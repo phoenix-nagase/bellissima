@@ -12,7 +12,7 @@ int func_80162FDC(void) {
 /* Accepts a loader request by mode, only while D_80182A44 is negative:
    mode 0 stores the two values, the second only if it is 1 to 0x1000; modes
    1 to 4 set flags in D_80182A44, and 2 to 4 only when D_80182A48 is 1;
-   mode 3 records the entry func_80161F48 returns in D_801E8D50. Returns 1 if
+   mode 3 records the entry filetab_entry returns in D_801E8D50. Returns 1 if
    the request was taken, 0 otherwise. */
 int func_80162FE8(int mode, int a, int b) {
     int *r;
@@ -53,7 +53,7 @@ int func_80162FE8(int mode, int a, int b) {
         if (D_80182A48 != 1) {
             return 0;
         }
-        r = func_80161F48(1, a);
+        r = filetab_entry(1, a);
         ((int *)D_801E8D50)[D_80182AB4 * 3] = (int) r;
         if (r == 0) {
             return 0;
@@ -73,7 +73,7 @@ int func_80162FE8(int mode, int a, int b) {
     return 1;
 }
 
-/* Looks up up to 60 entries by id with func_80161F48 into D_801E8D50,
+/* Looks up up to 60 entries by id with filetab_entry into D_801E8D50,
    marking each record's second word 1. Returns 0 if busy, given more than
    60 ids or an id is not found, else 1. The boot module's func_801CF00C is
    the same. */
@@ -85,7 +85,7 @@ int func_80163168(int *ids, unsigned int n) {
         return 0;
     }
     for (i = 0; i < n; i++) {
-        r = func_80161F48(1, *ids++);
+        r = filetab_entry(1, *ids++);
         ((int *)D_801E8D50)[i * 3] = (int)r;
         if (r == 0) {
             return 0;
@@ -150,7 +150,7 @@ void func_801632D0(Triple **v, int left, int right) {
 }
 
 /* Places up to 60 entries: for each id, looks up its entry with
-   func_80161F48 and allocates its length, rounded up to 2048-byte units,
+   filetab_entry and allocates its length, rounded up to 2048-byte units,
    upwards from D_80182AB8 (type 0) or downwards from D_80182ABC (type 1),
    stopping with "Not enough mem" when either crosses D_80182AC0. Each id is
    replaced by its position. The record pointers go to func_801632D0 with
@@ -179,7 +179,7 @@ int func_80163430(int *ids, unsigned int n, int arg) {
     y = D_80182ABC;
     for (i = 0; i < n; i++, p++) {
         ptrs[i] = &rec[i];
-        e = func_80161F48(0, *p);
+        e = filetab_entry(0, *p);
         rec[i].a = (int) e;
         v = *e;
         len = (((v & 0x0FFFFFFF) * 4 - 1) >> 11) + 1;
@@ -231,14 +231,14 @@ void func_80163658(void) {
 }
 
 /* Starts a request when the loader is free: records a three-word descriptor
-   (the entry from func_80161F48, zero, and the third word of the second
+   (the entry from filetab_entry, zero, and the third word of the second
    argument) and flags the loader busy. Returns 1 if started, 0 if not. */
 int func_80163698(int idx, int *src, int arg) {
     Triple t;
     if (D_80182A48 != 0) {
         return 0;
     }
-    t.a = (int) func_80161F48(0, idx);
+    t.a = (int) filetab_entry(0, idx);
     t.b = 0;
     t.c = src[2];
     D_80182AA0 = 1;
@@ -265,7 +265,7 @@ int func_80163760(int idx, Blob *dest) {
     }
     switch (D_80182A58) {
     case 0:
-        p = func_80161F48(0, idx);
+        p = filetab_entry(0, idx);
         while (CdControl(2, (unsigned char *)(p + 1), 0) == 0) {
             puts(D_801600BC);
         }
@@ -290,7 +290,7 @@ int func_80163760(int idx, Blob *dest) {
         return 0;
     case 3:
         *dest = *(Blob *)(D_80182A5C + 0x10);
-        p = func_80161F48(0, idx);
+        p = filetab_entry(0, idx);
         p[0] = (p[0] & 0xF0000000) | ((p[0] & 0xFFFFFFF) - 0x200 & 0xFFFFFFF);
         CdIntToPos(CdPosToInt((unsigned char *) (p + 1)) + 1, (unsigned char *)(p + 1));
         D_80182A58 = 0;
@@ -301,7 +301,7 @@ int func_80163760(int idx, Blob *dest) {
 
 void func_80163958(void)
 {
-    if (func_801627B8() == 2) {
+    if (cdld_poll() == 2) {
         if (D_80182A44 < 0) {
             D_80182A48 = 1;
         } else if (D_80182A44 & 0x40000000) {
@@ -350,18 +350,18 @@ void func_80163958(void)
     if ((D_80182A44 & 0x0FFFFFFF) != 0) {
         if (D_80182A44 < 0) {
             if (D_80182A44 & 4) {
-                if (func_80162A38(*(short *)&D_80182AA8,
+                if (cdvol_fade(*(short *)&D_80182AA8,
                                   *(short *)&D_80182A54))
                     D_80182A44 &= ~4;
             } else if (D_80182A44 & 8) {
-                if (func_80162824((Request *)&((int *)D_801E8D50)[D_80182AB4 * 3]))
+                if (cdld_set_channel((Request *)&((int *)D_801E8D50)[D_80182AB4 * 3]))
                     D_80182A44 &= ~8;
             } else if (D_80182A44 & 2) {
-                if (func_801626D4())
+                if (cdld_stop())
                     D_80182A44 &= ~2;
             } else if (D_80182A44 & 1) {
-                func_80162E98(*(short *)&D_80182A4C);
-                if (func_801624B4(&((int *)D_801E8D50)[D_80182AB4 * 3])) {
+                cdvol_set_start(*(short *)&D_80182A4C);
+                if (cdld_start(&((int *)D_801E8D50)[D_80182AB4 * 3])) {
                     D_80182A50 = D_80182AAC;
                     D_80182A44 &= ~1;
                 }
@@ -369,12 +369,12 @@ void func_80163958(void)
         } else {
             if (D_80182A44 & 0x40000000) {
                 if (D_80182A44 & 2) {
-                    if (func_801626D4()) {
+                    if (cdld_stop()) {
                         D_80182ACC = D_80182AA0 - 1;
                         D_80182A44 &= ~2;
                     }
                 } else if (D_80182A44 & 0x10000) {
-                    if (func_801624B4(&((int *)D_801E8D50)[D_80182ACC * 3]))
+                    if (cdld_start(&((int *)D_801E8D50)[D_80182ACC * 3]))
                         D_80182A44 &= ~0x10000;
                 }
             }

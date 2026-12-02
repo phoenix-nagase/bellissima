@@ -606,14 +606,14 @@ int func_801CCD10(int reload) {
 
 extern char D_801CA774[], D_801CA780[], D_801CA78C[];
 /* PROTO: declared int: a second call that sets v0 is what keeps sched1 from lifting
-   0x80016800 above the func_801CDB08 call, as retail has it. The definition
+   0x80016800 above the filetab_read call, as retail has it. The definition
    is void; an unprototyped call in the original would give the same. */
 extern int func_801CFC38(int pad);
-extern int func_801CDB08(void *dest, char *a, char *b, char *c);
-extern void func_801CDDE8(void);
+extern int filetab_read(void *dest, char *a, char *b, char *c);
+extern void cdld_init(void);
 
 /* Clear 0x80010000..0x80017FFF, start card handling, fill the record at
-   0x80016800 through func_801CDB08 from three strings, reset the loader,
+   0x80016800 through filetab_read from three strings, reset the loader,
    point D_801F7FE8 at the record and set up the title packets. */
 void func_801CCD4C(void) {
     unsigned int i;
@@ -623,8 +623,8 @@ void func_801CCD4C(void) {
         *p++ = 0;
     }
     func_801CFC38(1);
-    *(int *)0x80016800 = func_801CDB08((void *)0x80016804, D_801CA774, D_801CA780, D_801CA78C);
-    func_801CDDE8();
+    *(int *)0x80016800 = filetab_read((void *)0x80016804, D_801CA774, D_801CA780, D_801CA78C);
+    cdld_init();
     D_801F7FE8 = *(EXEC **)0x80016800;
     func_801CBAC4();
 }

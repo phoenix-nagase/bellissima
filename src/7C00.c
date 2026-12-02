@@ -29,8 +29,8 @@ extern unsigned char D_801E3940[];
 extern void memcpy(int arg, void *src, int size);
 extern unsigned char D_801DCE18[];
 
-extern int func_801CDD98(int, int);
-extern void func_801CE4B8(int *record);
+extern int filetab_entry(int, int);
+extern void cdld_request_count(int *record);
 
 /* BIOS calls, by table and number: TestEvent (B 0x0B), format (B 0x41),
    firstfile (B 0x42) and nextfile (B 0x43). */
@@ -132,9 +132,9 @@ extern void StopPAD(void);
 void func_801CFC00(int arg) {
     int record[4]; /* FAKE(pad): wider than the two fields used; sizes the frame */
 
-    record[0] = func_801CDD98(1, arg);
+    record[0] = filetab_entry(1, arg);
     record[1] = 1;
-    func_801CE4B8(record);
+    cdld_request_count(record);
 }
 
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
@@ -385,7 +385,6 @@ int func_801D08D8(int port, int slot) {
 /* Free blocks on a card: fifteen less the 8 KB blocks taken by the first
    count directory entries. */
 int func_801D0958(int count) {
-    int unused; /* FAKE(pad): unused local; purpose unknown */
     int i;
     int used = 0;
 
@@ -399,7 +398,6 @@ int func_801D0958(int count) {
 /* Whether the directory's first count entries include the named file. Names
    are compared up to the end of the one given, at most 21 characters. */
 int func_801D09AC(int count, char *name) {
-    int unused; /* FAKE(pad): unused local; purpose unknown */
     int i;
     int found = 0;
     int diff;

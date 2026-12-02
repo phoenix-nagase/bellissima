@@ -13,7 +13,7 @@ int func_80080428(int a0, int x, int y)
 {
     unsigned char *font;
     unsigned char *str = (unsigned char *)a0;
-    int c, k, i, x0, maxx, clut, w; /* FAKE(pad): unused local; purpose unknown */
+    int c, i, x0, maxx, clut, w;
     SPRT *p;
 
     maxx = 0;
@@ -545,10 +545,8 @@ void func_8008154C(void) {
 void func_800815A0(Tile16 *src, int a1, int a2)
 {
     Tile16 *dst;
-    u32 *prim; /* FAKE(pad): unused local; purpose unknown */
     int idx;
     int pos;
-    int base; /* FAKE(pad): unused local; purpose unknown */
     int vx;
     int y;
     int ytop;

@@ -79,7 +79,7 @@ void func_8007310C(void) { unsigned char *p = (unsigned char *)D_800B863C; char 
 
 /* Copies the first bytes of D_800B863C and fields of D_800B8670 into the
    D_800B71A8 block and into D_800B84A8, D_800B7F18, D_800B8200 and
-   D_800B8554, calling func_8007A2DC, func_80062664(1) and func_80068B4C on
+   D_800B8554, calling func_8007A2DC, func_80062664(1) and cdvol_set_mono on
    the way. */
 void func_80073150(void)
 {
@@ -116,7 +116,7 @@ void func_80073150(void)
     D_800B8200 = b;
     func_80062664(1);
     D_800B8554 = ((unsigned char *)D_800B8670)[0x210];
-    func_80068B4C(D_800B8554);
+    cdvol_set_mono(D_800B8554);
 }
 
 void func_8007321C(void)

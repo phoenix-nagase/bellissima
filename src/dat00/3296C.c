@@ -510,7 +510,7 @@ void func_8004B8E0(S8004B8E0 *a, S8004B8E0 *b, T8004B8E0 *o)
     Blk32 mat;
     int mag;
     int dx, dy, dz;
-    int ax, ay, az; /* FAKE(pad): unused local; purpose unknown */
+    int ax, az;
     int scale;
 
     rot[2] = 0;
@@ -859,7 +859,6 @@ int func_8004C5E4(Actor *p, int a, int b, int c)
 {
     int fc;
     int spd;
-    int prod; /* FAKE(pad): unused local; purpose unknown */
     int d;
     int t;
     int cond;
@@ -944,15 +943,16 @@ int func_8004C5E4(Actor *p, int a, int b, int c)
         }
 
         if (p->f134 > 0) {
-            if (d != 0 || p->f114 < p->f134)
-                goto integrate; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            if (d == 0 && p->f114 >= p->f134) {
+                p->st[a] = 0;
+                return 1;
+            }
         } else {
-            if (d != 0 || p->f134 < p->f114)
-                goto integrate;
+            if (d == 0 && p->f134 >= p->f114) {
+                p->st[a] = 0;
+                return 1;
+            }
         }
-        p->st[a] = 0;
-        return 1;
-    integrate:
         p->f34 = p->f34 + p->f44;
         func_8004C064(&p->f34);
         p->fA0 |= 0x10000;
@@ -973,7 +973,7 @@ int func_8004C5E4(Actor *p, int a, int b, int c)
    when func_8004D13C(p, rate) does. */
 int func_8004C940(Actor *p, int i, int sp, int rate)
 {
-    int d, ad, v, w, lim, ang, t3; /* FAKE(pad): unused local; purpose unknown */
+    int d, ad, v, lim, ang, t3;
 
     switch (p->st[i]) {
     case 0:

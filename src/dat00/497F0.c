@@ -354,11 +354,8 @@ void func_800622D0(unsigned char *str, int x, int y)
     v1c = *(int *)0x1F80001C;
     w = v1c + *(int *)0x1F800010;
 
-    if (c == 0)
-        goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-
     i = 0;
-    do {
+    while (c != 0) {
         if (c >= 0x21) {
             c = (c - 0x21) * step;
             p = (SPRT *)(*(int *)(D_800B7FF8 + 0x14) + D_800B85A8);
@@ -389,9 +386,8 @@ void func_800622D0(unsigned char *str, int x, int y)
         }
         i++;
         c = str[i];
-    } while (c != 0);
+    }
 
-done:
     *(int *)0x1F800000 = cur;
     *(int *)0x1F800004 = y;
 }
@@ -1047,7 +1043,7 @@ void func_800637BC(void)
     D_800B85F0 = 0;
 }
 
-void func_800639CC(void) { func_80067DA8((int *)0x80016804); func_8006809C(); D_800B81AC = D_80016800[0]; }
+void func_800639CC(void) { filetab_set((int *)0x80016804); cdld_init(); D_800B81AC = D_80016800[0]; }
 
 /* Stops drawing, callbacks, sound, CD and pads, and resets the GPU. */
 void func_80063A08(void)

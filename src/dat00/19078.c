@@ -226,19 +226,14 @@ void func_80031AD8(void) {
                 if (!(node->flags & 0x20000000)) {
                     node->vy += 0x744;
                 }
-                if ((node->flags & 0x0F000000) == 0x03000000) {
-                    int *q = &node->x;
-                    if (func_800266B4(0, q, 1) == 1) {
-                        func_800327F4(q, 0xA, 0x80, 3);
-                        node->flags = 0;
-                        goto after; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-                    }
-                }
-                if (node->y >= 0) {
+                if ((node->flags & 0x0F000000) == 0x03000000
+                    && func_800266B4(0, &node->x, 1) == 1) {
+                    func_800327F4(&node->x, 0xA, 0x80, 3);
+                    node->flags = 0;
+                } else if (node->y >= 0) {
                     node->flags = 0;
                 }
             }
-after:
             if (!(node->flags & 0x10000000)) {
                 node->angle1 += 0x20 + ((i & 3) << 5);
                 if (node->angle1 >= 0x1000) {

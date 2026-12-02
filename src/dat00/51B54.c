@@ -43,9 +43,9 @@
 void func_80069B54(int arg) {
     int record[4];
 
-    record[0] = (int) func_8006804C(1, arg);
+    record[0] = (int) filetab_entry(1, arg);
     record[1] = 1;
-    func_800688B0(record);
+    cdld_request_count(record);
 }
 
 int func_80069B8C(void) {
@@ -58,23 +58,13 @@ int func_80069B8C(void) {
     D_800B7D30 = 0;
 
     for (;;) {
-        if (D_800B7D30 >= 2)
-            goto set; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-
-        if (!(*(int *)(D_800B71A8 + 0x4C) & 0x1000)) {
-            if (D_800B8078 & 0x800)
-                goto set;
-            goto skip;
-        } else {
-            if (D_800B8278 != 0x802F)
-                goto skip;
+        if (D_800B7D30 >= 2
+            || (!(*(int *)(D_800B71A8 + 0x4C) & 0x1000) ? (D_800B8078 & 0x800) != 0
+                                                       : D_800B8278 == 0x802F)) {
+            D_800B84BC = 1;
+            D_800B7F8C = 2;
         }
 
-set:
-        D_800B84BC = 1;
-        D_800B7F8C = 2;
-
-skip:
         if (D_800B84BC == 1)
             break;
 
@@ -299,12 +289,9 @@ void func_80069CC4(void)
  * D_800BC134 or D_800B84E0, then the overlay text and the input-sequence
  * counter D_800B8104. */
 void func_8006A290(void) {
-    Ctx *p; /* FAKE(pad): unused local; purpose unknown */
     Ctx *q;
     int v;
     int t;
-    int *a; /* FAKE(pad): unused local; purpose unknown */
-    int *b; /* FAKE(pad): unused local; purpose unknown */
     int *c;
     int *bc;
 
@@ -346,7 +333,7 @@ void func_8006A290(void) {
             if (v < 0) {
                 v = 0;
             }
-            goto tail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto tail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; a copy of the tail in this arm is not merged by cross-jumping */
         } else if ((D_800B83B4 & 0x400800) == 0x800) {
             v = abs(bc[1] + 0x3A98000);
             v = 0xFF - (v >> 14);

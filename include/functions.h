@@ -48,22 +48,22 @@ extern int func_801CD688(void);
 extern void func_801CD6F8(void);
 extern int func_801CD7CC(int, int);
 extern int func_801CD8C0(int, int, int);  /* callee 3, callers 0 */
-extern int func_801CDB08(int, int, int, int);
-extern int func_801CDD98(int, int, int, int);  /* callee 2, callers 4 */
-extern void func_801CDDE8(void);
-extern int func_801CDE58(int);  /* callee 1, callers 0 */
-extern void func_801CE06C(void);
-extern int func_801CE304(int);
-extern int func_801CE4B8(int);  /* callee 1, callers 0 */
-extern int func_801CE578(void);
-extern int func_801CE65C(void);
-extern int func_801CE6C8(int);
-extern void func_801CE780(short value);
-extern void func_801CE7CC(int);
-extern int func_801CE8DC(int, int);
-extern void func_801CEBF4(int, int, int);  /* callee 1, callers 3 */
-extern void func_801CED3C(short level);
-extern void func_801CED74(int);  /* callee 1, callers 0 */
+extern int filetab_read(int, int, int, int);
+extern int filetab_entry(int, int, int, int);  /* callee 2, callers 4 */
+extern void cdld_init(void);
+extern int cdld_sync_cb(int);  /* callee 1, callers 0 */
+extern void cdld_vsync(void);
+extern int cdld_start(int);
+extern int cdld_request_count(int);  /* callee 1, callers 0 */
+extern int cdld_stop(void);
+extern int cdld_poll(void);
+extern int cdld_set_channel(int);
+extern void cdvol_set_mono(short value);
+extern void cdvol_set(int);
+extern int cdvol_fade(int, int);
+extern void cdvol_mute(int, int, int);  /* callee 1, callers 3 */
+extern void cdvol_set_start(short level);
+extern void cdld_ready_cb(int);  /* callee 1, callers 0 */
 extern int func_801CEE80(void);
 extern int func_801CEE8C(int, int, int);  /* callee 3, callers 0 */
 extern int func_801CF00C(int, int);  /* callee 2, callers 0 */
@@ -329,7 +329,7 @@ extern void func_801CD288(void);
 extern void func_801CD520(void);
 extern void func_801CD774(void);
 extern void func_801CD8B0(void);
-extern void func_801CDAF4(int *p);
+extern void filetab_set(int *p);
 extern void func_801CFC00(int arg);
 extern void func_801CFC38(void);
 extern void _card_clear(int value);

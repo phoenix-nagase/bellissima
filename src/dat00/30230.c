@@ -517,7 +517,7 @@ void func_800495DC(Unk800495DC *self)
             break;
         case 2: {
             int s = 6;
-            if (self->h[0] == s) goto state6; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            if (self->h[0] == s) goto state6; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; break instead differs (the h[i] == 6 test is not threaded) */
             if (self->fA0 < 0) break;
             if (!(self->flags & 0x20000)) break;
             if (func_8005B614((char *)self) > tbl[0]) {

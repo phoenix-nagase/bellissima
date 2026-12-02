@@ -1384,7 +1384,6 @@ void func_8007687C(void)
 void func_80076D10(void)
 {
     TILE *t;
-    int c; /* FAKE(pad): unused local; purpose unknown */
     if (D_800B7AE0 == 6) {
         D_800B83AC = 0;
         D_800B83A8 = 0;
@@ -2468,7 +2467,7 @@ void func_80078EF4(void)
         ((Sys71A8 *)D_800B71A8)->f4C &= ~0x800;
     }
     D_800B8554 = ((Opt8670 *)D_800B8670)->f210;
-    func_80068B4C(D_800B8554);
+    cdvol_set_mono(D_800B8554);
     D_800B83A8 = 1;
     D_800B80CC = 1;
     ((Opt8670 *)D_800B8670)->f20C = ((Sys71A8 *)D_800B71A8)->f4C;

@@ -95,8 +95,8 @@ void func_80160FAC(void)
 {
     unsigned char *p;
 
-    func_80161CA4((void *)0x80016804);
-    func_80161F98();
+    filetab_set((void *)0x80016804);
+    cdld_init();
 
     p = (unsigned char *)D_80016800;
     D_801EB708 = p;
@@ -194,7 +194,7 @@ void func_801611E0(void) {
     }
     func_80160D80(*(unsigned char *)(D_8016F938 + 0xAC4), vol);
     func_80161140(0);
-    e = func_80161F48(1, ids.v[mode]);
+    e = filetab_entry(1, ids.v[mode]);
     len = ((FileEnt *)e)->len;
     D_80182AFC = len * 6 / 15;
     q = e + 1;

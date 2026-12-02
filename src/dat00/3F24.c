@@ -1685,7 +1685,6 @@ void func_80020D08(void)
     int i, k, cnt;
     int lim;
     int x, y, z, d;
-    char *e; /* FAKE(pad): unused local; purpose unknown */
     char *ob;
 
     w = (Scratch3F24 *)0x1F800000;
@@ -2322,7 +2321,6 @@ int func_80022C7C(Scratch3F24 *w)
     u32 *p;
     int dx, dy, dz;
     int z;
-    int cx; /* FAKE(pad): unused local; purpose unknown */
 
     ((short *)w)[2] = 0;
     ((short *)w)[1] = 0;
@@ -3123,7 +3121,6 @@ void func_80024F64(void)
     POLY_G4 *pf;
     POLY_FT4 *q;
     int *m;
-    int *r; /* FAKE(pad): unused local; purpose unknown */
 
     {
         int v = D_800BC134[0];
@@ -3939,12 +3936,8 @@ int func_80026DDC(int *p) {
         y = (y & 7) + 0xF8;
     }
     t = D_800B84D8[(y << 8) + x];
-    if (t == 0) goto fail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-    q = D_800B828C[t];
-    if (q[3] == 0x5907) goto ok;
-fail:
-    return -0x20000;
-ok:
+    if (t == 0 || (q = D_800B828C[t])[3] != 0x5907)
+        return -0x20000;
     return (q[1] << 12) - 0x20000;
 }
 
@@ -3983,13 +3976,8 @@ int func_80026EA8(int *p)
     t0 = tile * 4;
     q = *(short **)(t0 + (int)D_800B828C);
 
-    if ((colorbase = tile) == 0)
-        goto fail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-    if (q[3] == 0x5907)
-        goto ok;
-fail:
-    return -0x20000;
-ok:
+    if ((colorbase = tile) == 0 || q[3] != 0x5907)
+        return -0x20000;
 
     A = (p[0] >> 11) + 0x180000;
     t1 = ((int)q[0]) << 12;

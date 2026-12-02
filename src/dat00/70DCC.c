@@ -751,7 +751,6 @@ Pair2 *func_8008AB04(Pair2 *out, int idx, int n)
 int func_8008AC28(void)
 {
     Pair2 cur;
-    int pad; /* FAKE(pad): unused local; purpose unknown */
     Pair2 prev;
     int i;
     int n;
@@ -981,10 +980,8 @@ top:
 void func_8008B4A0(void)
 {
     int i;
-    int v; /* FAKE(pad): unused local; purpose unknown */
     int j;
     S8008B4A0 *base;
-    unsigned short a, b, c, d; /* FAKE(pad): unused local; purpose unknown */
 
     for (i = 0; i < 17; i++) {
         ((S8008B4A0 *)D_800B81CC)[i].f4 = 0;
@@ -5072,7 +5069,7 @@ int func_80094FB8(void)
     }
     if (D_800B7DE0 < 2) {
         if (D_800B7E38 < 0x40) {
-            goto end; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            return;
         }
         if (D_800B7E38 < 0x60) {
             D_800B86D4 = 0;
@@ -5111,9 +5108,6 @@ int func_80094FB8(void)
     }
     func_80097E38();
     SetGeomOffset(D_800B80D4 / 2, D_800B8058 / 2);
-
-end:
-    ;
 }
 
 void func_80095160(void)
@@ -5968,7 +5962,6 @@ void func_80097428(void)
     int idx;
     int da;
     int pc;
-    int offz; /* FAKE(pad): unused local; purpose unknown */
     Work_80097428 w;
     Rec_80097428 *p;
 
@@ -7604,7 +7597,7 @@ void func_8009AD60(void) {
     case 2:
     case 8:
         want = 2;
-        goto check; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        break;
     case 21:
         D_800B82F8 = D_800B83CC;
         want = 0;
@@ -7616,7 +7609,6 @@ void func_8009AD60(void) {
     default:
         return;
     }
-check:
     if (D_800B82F8 == want) {
         D_800B84A8 = 1;
     }
@@ -7987,7 +7979,6 @@ void func_8009B970(void)
     int id;
     int n;
     int i;
-    int v; /* FAKE(pad): unused local; purpose unknown */
     TILE *t;
 
     found = 0;

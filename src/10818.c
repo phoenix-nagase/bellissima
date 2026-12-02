@@ -64,8 +64,8 @@ extern int D_801E3940;
 extern int D_801E3944;
 extern void memcpy(int arg, void *src, int size);
 extern unsigned char D_801DCE18[];
-extern int func_801CDD98(int, int);
-extern void func_801CE4B8(int *record);
+extern int filetab_entry(int, int);
+extern void cdld_request_count(int *record);
 extern char *D_801DCFE4[];
 extern char *D_801DD064[];
 extern char D_801CB094[];
@@ -1118,8 +1118,6 @@ int VSync(int a)
 {
     int s0;
     int s1;
-    int v; /* FAKE(pad): unused local; purpose unknown */
-    int b; /* FAKE(pad): unused local; purpose unknown */
 
     s0 = *D_801DD318;
     s1 = (*D_801DD31C - D_801DD320) & 0xFFFF;

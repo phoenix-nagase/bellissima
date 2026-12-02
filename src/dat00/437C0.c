@@ -18,7 +18,6 @@ void func_8005B7C0(Actor *self)
     int s1;
     int s0;
     int s5;
-    int a; /* FAKE(pad): unused local; purpose unknown */
     int d;
     int v;
     int step;

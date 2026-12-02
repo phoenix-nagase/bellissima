@@ -647,7 +647,6 @@ int func_8004F3D8(char *base, int index, int rate, int speed)
     char *p;
     int t;
     int diff;
-    int ad; /* FAKE(pad): unused local; purpose unknown */
     int d;
     int k;
 
@@ -866,7 +865,6 @@ int func_8004FA10(char *base, int index, int rate, int speed)
     char *p;
     int t;
     int diff;
-    int ad; /* FAKE(pad): unused local; purpose unknown */
     int d;
     int k;
 

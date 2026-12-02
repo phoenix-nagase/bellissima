@@ -157,12 +157,72 @@ middle of a stretch and next to another file's slice. The other fifteen
 owning units rest on the rebuild with their tables still attached to
 assembly. `tools/batch.py dat00` lists the 53 left, marked `switch`.
 
-The *between* files hold 233 functions. What would settle one: a string or
-static found to be shared with a neighbour once the functions are in C (a
-literal that was two symbols by mistake), or another build of the game with
-a different link. Call structure is suggestive only: `func_8008188C`
-dispatches to five handlers that sit just across its unit's limit in
-`6991C.c`, which reads like one source file but proves nothing.
+The *between* files hold 233 functions.
+
+### The between files
+
+Studied again once nearly all of their functions were in C, with
+`tools/analysis/between.py` (per file: the positions a boundary can take and
+what rules each out, `.bss` statics included, and the calls to and from the
+neighbours) and `tools/analysis/gpmode.py` (which small variables each
+function reaches with `$gp` and which with `lui`). Evidence, strongest first:
+
+1. Unit-local data shared with a neighbour, or placed inside a neighbour's
+   span: read-only data, small literals in `.sdata`, `.sbss` and `.bss`
+   statics. The 233 functions reach almost none of it: no read-only data at
+   all, two `.sdata` literals and one `.sbss` static (`6991C.c`) and the
+   `.bss` statics of `46A68.c`. No item is shared with another file, and the
+   few items they own sit between their neighbours' in every section. With
+   `--data` (initialised data taken as local to its users, an assumption) the
+   `.data` objects of `3296C.c`, `41B2C.c`, `497F0.c`, `5AF00.c`, `616E4.c`,
+   `67CF0.c` and `6991C.c` also sit between their neighbours' and tie only
+   functions of the same file together.
+2. Access mode: the only small variables reached with `$gp` in one function
+   and with a plain `lui` load or store in another are `D_800B8104` and
+   `D_800B8580` (`51B54.c` against `536B0.c`). A constant offset into a small
+   object (`D_800B8390`'s fields, `D_800B7D6C[1]`) goes through `lui` in every
+   unit, so it tells nothing. All game units build with the same flags. No
+   between file needs a setting of its own or of a neighbour.
+3. Calls, counted per file: functions whose only callers outside the file
+   are in the unit before or the unit after, those with none outside, and
+   functions of a neighbour whose only outside caller is the file. Taking
+   an address (`lui`/`addiu` of a function) counts as a call.
+4. Patterns in the C and twins in the other programs, noted only.
+
+Read-only data that no code names, found after a neighbour's tables, is
+another unit's and none of these files': `0x800191C4` (`FREE MISSION` and
+two more, the strings of `func_80070C38`'s array `D_800AD5E0`),
+`0x80019A94`-`0x80019BC8` (control names, the arrays at `0x800AD9E8` and
+`0x800ADA4C` of `func_80074CCC`) and `0x8001A2C0` (`Best Rank`, in the array
+at `0x800AF014` of `func_80085438`).
+
+| File | Cat. 1 and 2 | Cat. 3: outside callers only before / only after / none / several; neighbour functions called only from here | Cat. 4 | Verdict |
+|---|---|---|---|---|
+| `13970.c` | none | 1 / 3 / 14 / 1; `3F24.c`: `func_80025D78`, `func_800260F4`, `func_80026214`, `func_80026DDC`, `func_800273A0`; `19078.c`: `func_80032FEC`, `func_800336EC` | | still open |
+| `1CEC8.c` | none | 0 / 0 / 2 / 4; `1DF40.c`: `func_80035F40`, `func_80038740`, `func_80039260`, `func_8003A158` | | still open |
+| `29FF4.c` | none | 0 / 0 / 0 / 2 (both called only from `1DF40.c`) | | still open |
+| `2FC60.c` | none | 0 / 2 (`func_80047F14`, `func_80048040`) / 3 / 1 | `3296C.c` expands inline copies of `func_80047C60`, `func_80047CC0` and `func_80047E08`; their record-offset helper also expands in `3F24.c`, `228B0.c` and `2A064.c`, so a shared header is as likely | still open |
+| `3296C.c` | none; with `--data`, `func_8004B8E0`-`func_8004BBE8` share `0x800AB3F4` | 1 / 1 / 4 / 16, most from `38640.c`; `30230.c`: `func_80048230`, `func_8004A2AC` | the state halfwords at `+0xE4` as in `35F98.c` | still open |
+| `38488.c` | none | 0 / 1 / 0 / 0 | | still open |
+| `41B2C.c` | none; with `--data`, `func_8005A4F4`-`func_8005AAC0` share `0x800AB414` | 0 / 0 / 2 / 24 | | still open |
+| `46A68.c` | `.bss` statics `0x800B8BC0`-`0x800B8C2D` make `func_8005EDB4`-`func_8005F1C4` one object (known before) | 0 / 2 (`func_8005F050`, `func_8005F1C4`) / 1 / 6; `441E4.c`: `func_8005E700` | dat01's `3D5C.c` holds twins of `func_8005EDB4` to `func_8005F1C4`, in the same order, after the twin of `func_80069B54` (`51B54.c`) and before the SDK; the first four functions have none | still open; the twins suggest a split at `0x8005EDB4`, which data tying or separating `func_8005ED58` and `func_8005EDB4` would settle |
+| `497F0.c` | none; with `--data`, `func_80062B38` and `func_80062B98` share `0x800AC62C` | 4 / 1 / 20 / 14; `47220.c`: `func_8005F294` | `func_80063A08` is the twin of the boot module's `func_801CD774` (`3610.c`); that unit's twins are spread over five game files | still open |
+| `4BCA0.c` | none | 0 / 0 / 1 / 11 (`func_8006452C`, the heap allocator, from 14 files) | `func_80064F0C`, `func_80064FD8`: twins of `3610.c`, as above | still open |
+| `4D834.c` | none | 0 / 0 / 0 / 4; `func_8006646C` is taken by `4D034.c` and called by `4E5E0.c` | | still open |
+| `55B4C.c` | none | 1 / 1 / 19 / 4; `588E8.c`: `func_800708E8` | | still open; most of its functions are called only from inside it |
+| `5AF00.c` | none | 3 / 1 / 1 / 7, mostly from `55B4C.c`; `5BD60.c`: `func_800771B4`, `func_80078EB8` | | still open |
+| `616E4.c` | none; with `--data`, `func_800796E4`-`func_80079848` share `0x800AE958` | 3 / 6 / 1 / 3; the six are `func_8007A31C`-`func_8007A6D8` but `func_8007A4A4` | `func_8007A31C`-`func_8007A6D8` are `$gp` twins of the boot module's `0x801D0424`-`0x801D0880` (`7C00.c`), which there run on into the twin of `func_8007A720`, the next unit's first; dat00 orders `7C00.c`'s other twins differently (`func_80069B54`, `func_8007B390`, `func_8007F898`) | still open; calls and twins suggest a split at `0x8007A31C`, the rest to the unit after |
+| `67CF0.c` | none; with `--data`, `func_8007FD14` and `func_8007FD48` share `0x800AEC74` | 3 / 0 / 0 / 6 | | still open |
+| `6991C.c` | `.sbss` `D_800B7BC0` (`func_80082984`) and `.sdata` `Data`, `System` (`func_8008319C`) lie between `62720.c`'s and `6B530.c`'s, as either side allows | 6 / 3 / 10 / 8; the six include the five handlers `func_8008188C` (`68428.c`) dispatches to; `68428.c`: `func_800808A8` | `D_800B7BC0` is followed by a 4-byte hole before `6B530.c`'s statics; if a hole ends an object (unproven, below) the boundary is after `func_80082984` | still open |
+
+No range has evidence of the first two kinds, so none is merged, split or
+renamed: all sixteen files stay *between*. What would settle one is unit-local
+data in common with a neighbour, and these functions have almost none; the
+realistic sources are another build of the game (a demo or another region)
+whose link puts these functions elsewhere, or a symbol file. The five other
+retail releases link the game objects in USA's order (`docs/regions.md`,
+"Link order"); the first Japanese release gives one lead, on the start of
+`5AF00.c`.
 
 Not used as evidence, but worth knowing: the `.sbss` statics of every unit
 whose extent is known start on a multiple of 8, with 4-byte holes before
@@ -242,7 +302,7 @@ Five more SDK functions carry a `jtbl_` label and are not switches:
 `_patch_card`, the hand-written kernel patches described in
 `docs/executable.md`. They stay assembly.
 
-`4FDA8.c` already owned its slice; its switch function, `func_800683C0`, is
+`4FDA8.c` already owned its slice; its switch function, `cdld_stream_step`, is
 in C.
 
 ## Declarations
@@ -290,7 +350,7 @@ The game reads every data entry of `ACE2.DAT` from 3 on (the table of what
 each holds is in `docs/disc.md`, "The data entries"). dat01 reads none: its
 copies of the two request functions, `func_80163430` and `func_80163698`,
 have no caller, and its one table lookup outside the loader
-(`func_80161F48(1, n)` at `0x80161338`) is in table 1, that of `ACE2.STH`
+(`filetab_entry(1, n)` at `0x80161338`) is in table 1, that of `ACE2.STH`
 (the boot module reads the tables of `ACE2.DAT`, `ACE2.STH` and `ACE2.STP`
 in that order, `0x801CCD98`).
 
@@ -448,8 +508,8 @@ None of this is code. The parts are reached only as data through
 
 ## Open
 
-- The 15 *between* files: which neighbour, or which object of their own,
-  each function belongs to.
+- The 16 *between* files: which neighbour, or which object of their own,
+  each function belongs to ("The between files" above).
 - The game units are still several objects each. Further boundaries are
   listed by `tools/analysis/units.py` (duplicated strings, mostly), each
   known only to a range.

@@ -295,7 +295,7 @@ int func_8005CB10(S2C *p, int i) { int r; if (i < p->n) r = p->d[i]; else r = -1
 
 inline int func_8005CB3C(int a, int b) {
     unsigned char *n;
-    int i, x, cnt, thr; /* FAKE(pad): unused local; purpose unknown */
+    int i, x, thr;
 top:
     n = (unsigned char *)D_800B7EAC + a * 28;
     switch (n[0]) {
@@ -430,8 +430,7 @@ inline int func_8005CF6C(int i) {
 int func_8005CFEC(char *p, int i)
 {
     unsigned char *n;
-    unsigned char *s; /* FAKE(pad): unused local; purpose unknown */
-    int a, b, x, k, thr, s2; /* FAKE(pad): unused local; purpose unknown */
+    int a, b, x, s2;
     unsigned short *e;
     unsigned int *q;
     unsigned int u, v;
@@ -632,10 +631,12 @@ int func_8005D940(char *p, int i, int k)
         break;
     case 2:
         func_80054840((Actor *)p);
-        goto tail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        if (*(int *)(p + 0xD4) <= 0) {
+            func_80047C60((T47C60 *)p, i, 3);
+        }
+        break;
     case 1:
         func_800545A4(p, k);
-    tail:
         if (*(int *)(p + 0xD4) <= 0) {
             func_80047C60((T47C60 *)p, i, 3);
         }

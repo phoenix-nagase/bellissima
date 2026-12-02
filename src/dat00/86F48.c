@@ -762,7 +762,6 @@ int GetDrawEnv(int arg) {
 DISPENV *PutDispEnv(DISPENV *env)
 {
     int flags;
-    int data; /* FAKE(pad): unused local; purpose unknown */
     int x;
     int y;
     int x2;

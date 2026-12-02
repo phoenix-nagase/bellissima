@@ -25,8 +25,8 @@ extern void _SpuInit(int arg);
 extern unsigned char D_801E3940[];
 extern unsigned char *memcpy(unsigned char *d, unsigned char *s, int n);
 extern unsigned char D_801DCE18[];
-extern int func_801CDD98(int, int);
-extern void func_801CE4B8(int *record);
+extern int filetab_entry(int, int);
+extern void cdld_request_count(int *record);
 extern char *D_801DCFE4[];
 extern char *D_801DD064[];
 extern char D_801CB094[];
@@ -964,7 +964,6 @@ int GetDrawEnv(int arg) {
 DISPENV *PutDispEnv(DISPENV *env)
 {
     int flags;
-    int data; /* FAKE(pad): unused local; purpose unknown */
     int x;
     int y;
     int x2;
@@ -2355,7 +2354,7 @@ int CdControl(unsigned char com, unsigned char *param, unsigned char *result)
         }
         D_801DCFC0 = old;
         if (CD_cw(com, param, result, 0) == 0)
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; return ret + 1 in the loop instead differs */
     }
     D_801DCFC0 = old;
     ret = -1;

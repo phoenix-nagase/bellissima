@@ -518,7 +518,7 @@ int func_80051BB8(Actor *p)
         v = *(V16 *)&p->vx;
         v.w[1] -= 0x19000;
         deg = q % 24 + 0x18;
-        do {} while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
+        do {} while (0); /* FAKE(block): kept from the matched draft; purpose unknown; without it the function grows by 2 words */
         pv = (int *)&v;
         if (p->fEC & 4)
             func_800327F4(pv, deg, 0xC6, 0x10);
@@ -635,7 +635,6 @@ int func_80052498(Actor *p, int x)
     Cnt6 cnt = D_800187BC;
     V16 *tab[6] = { a0.v, b0.v, a1.v, b1.v, a2.v, b2.v };
     int s;
-    int d; /* FAKE(pad): unused local; purpose unknown */
     int m;
     int i;
 
@@ -668,7 +667,7 @@ int func_80052498(Actor *p, int x)
         int pos[3];
         int pad[22]; /* FAKE(pad): frame size */
         int old, step;
-        V16 *base, *e; /* FAKE(pad): unused local; purpose unknown */
+        V16 *base;
 
         if (p->fEC < 7)
             func_8005092C(p, (p->fEC << 12) >> 3, 1);
@@ -1254,8 +1253,12 @@ int func_8005406C(char *p, int v)
         *(int *)(p + 0xF0) = 0;
         *(int *)(p + 0xEC) = 0x78;
         if (abs(*(int *)(p + 0x28) - t0) <= 0x63FFF) {
-            if (func_800265A4((int *)(p + 0x24), (int *)v) < 0x2710)
-                goto L_clear; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            if (func_800265A4((int *)(p + 0x24), (int *)v) < 0x2710) {
+                *(int *)(p + 0x44) = 0;
+                *(int *)(p + 0x4C) = 0;
+                *(short *)(p + i * 2 + 0xE4) = 4;
+                break;
+            }
         }
         *(short *)(p + i * 2 + 0xE4) = 2;
         break;
@@ -1287,7 +1290,6 @@ int func_8005406C(char *p, int v)
             }
         }
         if ((*(int *)(p + 0xF0) & 3) == 3) {
-L_clear:
             *(int *)(p + 0x44) = 0;
             *(int *)(p + 0x4C) = 0;
             *(short *)(p + i * 2 + 0xE4) = 4;
@@ -2049,12 +2051,13 @@ int func_80055A14(Actor *p, int a, int b)
         t = (y - t) + tbl[8 + b];
         if (-0x6D6000 < t) {
             u = -0x6D6000 - t;
-            goto set2; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            p->f148 = u;
+            p->st[i] = 2;
+            break;
         }
         t = s1->a28 - tbl[8 + b];
         if ((unsigned)t < (unsigned)y) {
             u = t - y;
-        set2:
             p->f148 = u;
             p->st[i] = 2;
             break;
@@ -2491,8 +2494,12 @@ int func_8005689C(char *p, int v)
             m += 0x1770;
             j = abs(d) < m;
         }
-        if (j < 0)
-            goto five; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        if (j < 0) {
+            I(0x44) = 0;
+            I(0x4C) = 0;
+            ST(i) = 5;
+            break;
+        }
         if (j != 0)
             return 0;
         SETSTI(3);
@@ -2521,7 +2528,6 @@ int func_8005689C(char *p, int v)
             y = s[11];
         func_8004C160((Actor *)p, 1, e + 12, y - I(0x28), s[4], s[6], lo, sp, hi);
         if (e[16] < 0x1770) {
-        five:
             I(0x44) = 0;
             I(0x4C) = 0;
             ST(i) = 5;
@@ -2917,7 +2923,7 @@ int func_80057A24(Actor *p, int a)
 
     switch (p->st[i]) {
     case 0: {
-        do { v = i + 1; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
+        do { v = i + 1; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
         for (; v < 4; v++)
             p->st[v] = 0;
         p->c8A = 9;
@@ -2997,7 +3003,7 @@ int func_80057A24(Actor *p, int a)
             return 0;
         func_8004B8E0((S8004B8E0 *)(t + 9), (S8004B8E0 *)&p->vx, &out);
         if (out.d > 0)
-            do { p->st[i] = 0; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
+            do { p->st[i] = 0; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
         break;
     default:
         return 0;

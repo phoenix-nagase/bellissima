@@ -35,7 +35,6 @@ int func_8007A720(int port, int slot) {
 /* Free blocks on a card: fifteen less the 8 KB blocks taken by the first
    count directory entries. */
 int func_8007A7A0(int count) {
-    int unused; /* FAKE(pad): unused local; purpose unknown */
     int i;
     int used = 0;
 
@@ -49,7 +48,6 @@ int func_8007A7A0(int count) {
 /* Whether the directory's first count entries include the named file. Names
    are compared up to the end of the one given, at most 21 characters. */
 int func_8007A7F4(int count, char *name) {
-    int unused; /* FAKE(pad): unused local; purpose unknown */
     int i;
     int found = 0;
     int diff;
@@ -263,20 +261,17 @@ int func_8007AFAC(void)
 
     p = func_8006452C(0);
     D_800B8320 = func_8007B4E4(p);
-    if (D_800B8320 != 0)
-        goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+    if (D_800B8320 == 0) {
+        memcpy(D_800B71A8 + 0xE30, p, 0x200);
+        *(struct B360 *)(D_800B71A8 + 0x1030) = *(struct B360 *)(p + 0x200);
 
-    memcpy(D_800B71A8 + 0xE30, p, 0x200);
-    *(struct B360 *)(D_800B71A8 + 0x1030) = *(struct B360 *)(p + 0x200);
+        for (i = 0; i < 8; i++)
+            *(struct B21C *)(D_800B71A8 + 0x1390 + i * 0x21C) =
+                *(struct B21C *)(p + 0x560 + i * 0x21C);
 
-    for (i = 0; i < 8; i++)
-        *(struct B21C *)(D_800B71A8 + 0x1390 + i * 0x21C) =
-            *(struct B21C *)(p + 0x560 + i * 0x21C);
-
-    *(struct B360 *)(D_800B71A8 + 0x2470) = *(struct B360 *)(p + 0x1640);
-    *(struct B21C *)(D_800B71A8 + 0x27D0) = *(struct B21C *)(p + 0x19A0);
-
-done:
+        *(struct B360 *)(D_800B71A8 + 0x2470) = *(struct B360 *)(p + 0x1640);
+        *(struct B21C *)(D_800B71A8 + 0x27D0) = *(struct B21C *)(p + 0x19A0);
+    }
     return D_800B8320;
 }
 
@@ -577,15 +572,13 @@ void func_8007BBA0(void)
         func_80068DD4(2, 0, 0);
     while (func_8006903C() != -1)
         VSync(0);
-    if (D_800B8304 == 0) {
-        if (D_800B8438 != 0) goto L54; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+    if (D_800B8304 == 0 && D_800B8438 == 0) {
         if (D_800B7D78 & 0x6000000) {
             func_80062984(1, 0x54, 0x54);
             D_800B8438 = 1;
         }
     }
     if (D_800B8438 != 0) {
-L54:
         D_800B81E4 = 0;
         D_800B7D78 = 0;
     }

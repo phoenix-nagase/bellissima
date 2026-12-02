@@ -216,7 +216,7 @@ int func_8005A148(void *a0v, int a1)
             for (; i < n; i++, p++) {
                 if (key == *p) {
                     r = i + 1;
-                    goto check; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+                    goto check; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; r = 0 before the search with break instead differs */
                 }
             }
         }
@@ -666,7 +666,7 @@ int func_8005AFA8(char *p, int a1, int a2)
 {
     int *e;
     int *q;
-    int dx, dy, t, z, s2, lim, r, st, v; /* FAKE(pad): unused local; purpose unknown */
+    int dx, dy, t, z, s2, lim, r, v;
 
     e = (int *)(D_800B7F24 + *(short *)(p + 0x8C) * 0x58);
     e[0] |= 1;
@@ -751,7 +751,7 @@ int func_8005B3B4(void)
     int *base;
     int *obj0;
     int *obj;
-    int dx, dy, t, z, ret, v, c; /* FAKE(pad): unused local; purpose unknown */
+    int dx, dy, t, z, ret;
 
     base = (int *)D_800B7F24;
     obj0 = D_800BC790[0];

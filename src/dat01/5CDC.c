@@ -690,7 +690,6 @@ int GetDrawEnv(int arg) {
 DISPENV *PutDispEnv(DISPENV *env)
 {
     int flags;
-    int data; /* FAKE(pad): unused local; purpose unknown */
     int x;
     int y;
     int x2;
@@ -1160,7 +1159,6 @@ unsigned char _getctl(int index) {
 /* Sends n words to the data port. */
 int _cwb(unsigned int *src, int n) {
     int i;
-    int pad; /* FAKE(pad): unused local; purpose unknown */
     *D_80180C64 = 0x4000000;
     for (i = n - 1; i != -1; i--) {
         *D_80180C60 = *src++;

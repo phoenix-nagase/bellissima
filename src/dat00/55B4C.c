@@ -68,7 +68,6 @@ void func_8006DC88(void) {
     int d;
     int n;
     int off;
-    int s1; /* FAKE(pad): unused local; purpose unknown */
     int s2;
     int s3;
     int s4;
@@ -395,7 +394,7 @@ void func_8006E7A0(void)
     buf = func_8006452C(*(unsigned int *)(D_800BF6A0 + D_800B7F28) >> 2 << 2);
     for (i = 0; i < 2; i++)
         D_800BC0F0[i] = buf + ((int *)buf)[i + 2];
-    do { /* FAKE(block): kept from the matched draft; purpose unknown */
+    do { /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
         D_800B7F28 -= ((int *)buf)[0] - ((int *)buf)[3];
     } while (0);
 }

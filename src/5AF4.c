@@ -1,12 +1,12 @@
 #include "common.h"
 #include "variables.h"
 
-/* Two parallel four-entry tables reached through $gp: one of limits, one of
-   base pointers. See the reader at 0x801CDD98, which bounds-checks an index
-   against the first and returns an element address from the second. Named by
-   address until their purpose is established. */
-extern int *D_801DECC8;
-extern int *D_801DECCC;
+/* The file tables, reached through $gp: the entry counts and the entry
+   arrays of ACE2.DAT (type 0) and ACE2.STH (type 1). filetab_entry
+   bounds-checks an index against the first and returns an entry address
+   from the second. */
+extern int *filetab_count;
+extern int *filetab_entries;
 extern void func_801CF7FC(void);
 extern int CdReady(int mode, unsigned char *result);
 extern char D_801CA82C[];
@@ -34,16 +34,18 @@ typedef struct {
     unsigned int type : 3;
 } FileEnt;
 
-void func_801CDAF4(int *p) {
-    D_801DECC8 = p;
-    D_801DECCC = p + 3;
+/* Points the file tables (counts, then entry arrays) at p, as filetab_read
+   does. Same as dat00's filetab_set. */
+void filetab_set(int *p) {
+    filetab_count = p;
+    filetab_entries = p + 3;
 }
 
 extern int CdSync(int a, int b);
 extern int CdControlF(unsigned char com, unsigned char *param);
 extern int CdReadyCallback(int value);
 extern int CdSyncCallback(int value);
-extern void func_801CEBF4(int a);
+extern void cdvol_mute(int a);
 extern int CdGetSector(int a, int b);
 extern int CdPosToInt(int a);
 extern void func_801CD520(int a);
@@ -54,21 +56,21 @@ extern void puts(char *s);
 extern int CdRead(int a, int b, int c);
 extern int CdReadSync(int a, int b);
 extern int CdIntToPos(int a, void *b);
-extern void func_801CE7CC(short track);
+extern void cdvol_set(short track);
 extern void VSyncCallback(int callback);
-extern void func_801CE06C(void);
-void func_801CE780(short value);
-void func_801CED74(unsigned char mode);
-extern int func_801CE304(void *p);
-extern unsigned char D_801DED08[];
-void func_801CED3C(short level);
+extern void cdld_vsync(void);
+void cdvol_set_mono(short value);
+void cdld_ready_cb(unsigned char mode);
+extern int cdld_start(void *p);
+extern unsigned char cdld_request[];
+void cdvol_set_start(short level);
 
 /* Finds three files on the disc, reads the headers of the first two into buf
    (growing the read until a header fits), fills the two tables at
-   D_801DECC8/D_801DECCC with each header's entry count and entries, and turns
+   filetab_count/filetab_entries with each header's entry count and entries, and turns
    each entry's sector offset into an absolute disc position (relative to the
    first and third file). Returns the address past the second header. */
-int *func_801CDB08(int *buf, char *a, char *b, char *c)
+int *filetab_read(int *buf, char *a, char *b, char *c)
 {
     char *names[3];
     struct CdlLOC loc[3];
@@ -84,8 +86,8 @@ int *func_801CDB08(int *buf, char *a, char *b, char *c)
     int size;
     int base;
 
-    D_801DECC8 = buf;
-    D_801DECCC = buf + 3;
+    filetab_count = buf;
+    filetab_entries = buf + 3;
     p = buf + 6;
     names[0] = a;
     names[1] = b;
@@ -123,22 +125,22 @@ int *func_801CDB08(int *buf, char *a, char *b, char *c)
             sectors = size;
             continue;
         }
-        D_801DECC8[i] = p[1];
-        D_801DECCC[i] = (int)(p + 2);
+        filetab_count[i] = p[1];
+        filetab_entries[i] = (int)(p + 2);
         i++;
         p += p[1] * 2 + 2;
     }
-    D_801DECC8[2] = 0;
-    D_801DECCC[2] = p[2];
+    filetab_count[2] = 0;
+    filetab_entries[2] = p[2];
 
     for (i = 0; i < 2; i++) {
-        n = D_801DECC8[i];
+        n = filetab_count[i];
         if (i == 0) {
             base = CdPosToInt((int)&loc[0]);
         } else {
             base = CdPosToInt((int)&loc[2]);
         }
-        e = (SectorEnt *)D_801DECCC[i];
+        e = (SectorEnt *)filetab_entries[i];
         for (j = 0; j < n; j++) {
             q = &e->sector;
             CdIntToPos(q[j * 2] + base, &pos);
@@ -150,44 +152,45 @@ int *func_801CDB08(int *buf, char *a, char *b, char *c)
 
 /* The address of entry idx of table type (0 to 3, 8 bytes an entry), or null
    when either is out of range. */
-int *func_801CDD98(unsigned int type, unsigned int idx) {
+int *filetab_entry(unsigned int type, unsigned int idx) {
     unsigned int off;
 
     if (type < 4) {
         off = idx * 8;
-        if (idx < D_801DECC8[type]) {
-            return (int *)(D_801DECCC[type] + off);
+        if (idx < filetab_count[type]) {
+            return (int *)(filetab_entries[type] + off);
         }
     }
     return 0;
 }
 
-/* Resets the loader's state and installs func_801CE06C as its callback. The
+/* Resets the loader's state and installs cdld_vsync as its callback. The
    second store re-reads the variable the first just cleared, because both are
    volatile. */
-void func_801CDDE8(void) {
-    D_801DEC24 = 0;
-    D_801DEC20 = 0;
-    D_801DEC1C = 0;
-    D_801DEC3C = 0;
-    D_801DEC38 = D_801DEC3C;
+void cdld_init(void) {
+    cdld_error = 0;
+    cdld_stage = 0;
+    cdld_mode = 0;
+    cdld_ready_result1 = 0;
+    cdld_ready_result0 = cdld_ready_result1;
     D_801DEC40 = 0;
-    func_801CE780(D_801DEBF4);
-    func_801CE7CC(0);
-    func_801CED3C(0x1000);
-    D_801DEC4C = 1;
-    VSyncCallback((int) func_801CE06C);
+    cdvol_set_mono(cdvol_mono);
+    cdvol_set(0);
+    cdvol_set_start(0x1000);
+    cdld_filter_file = 1;
+    VSyncCallback((int) cdld_vsync);
 }
 
-/* Handles a loader event. Event 5, once, resets the sequence and issues
-   command 1. Event 2 advances D_801DEC20 one step through the sequence
-   selected by D_801DEC1C, issuing one command per step. */
-void func_801CDE58(unsigned char ev) {
+/* The CdSyncCallback (installed by cdld_start). Event 5 (disk error), once,
+   resets the sequence and sends CdlNop. Event 2 advances cdld_stage one step
+   through the sequence selected by cdld_mode, one command per step; dat00
+   has these steps in cdld_read_step and cdld_stream_step. */
+void cdld_sync_cb(unsigned char ev) {
     unsigned char arg;
-    if (ev == 5 && !(D_801DEC24 & 1)) {
-        D_801DEC20 = 0;
-        D_801DEC24 |= 1;
-        D_801DEC30 = 0;
+    if (ev == 5 && !(cdld_error & 1)) {
+        cdld_stage = 0;
+        cdld_error |= 1;
+        cdld_frames = 0;
         CdSyncCallback(0);
         CdControlF(1, 0);
         return;
@@ -195,58 +198,58 @@ void func_801CDE58(unsigned char ev) {
     if (ev != 2) {
         return;
     }
-    switch (D_801DEC1C) {
+    switch (cdld_mode) {
     case 0:
-        switch (D_801DEC20) {
+        switch (cdld_stage) {
         case 1:
             arg = 0xA0;
             CdControlF(0xE, (unsigned char *)&arg);
-            D_801DEC20 = 2;
+            cdld_stage = 2;
             break;
         case 2:
-            D_801DEC44 = 0;
-            CdReadyCallback((int) func_801CED74);
+            cdld_last_sector = 0;
+            CdReadyCallback((int) cdld_ready_cb);
             CdControlF(6, 0);
-            D_801DEC20 = 3;
+            cdld_stage = 3;
             break;
         case 3:
-            D_801DEC30 = 0;
-            D_801DEC34 = 0;
-            D_801DEC20 = 4;
+            cdld_frames = 0;
+            cdld_ready_count = 0;
+            cdld_stage = 4;
             break;
         case 4:
-            if (D_801DEC28 == 0) {
-                D_801DEC20 = 5;
+            if (cdld_remaining == 0) {
+                cdld_stage = 5;
                 CdSyncCallback(0);
             } else {
-                D_801DEC20 = 0;
-                func_801CE304(D_801DED08);
+                cdld_stage = 0;
+                cdld_start(cdld_request);
             }
             break;
         }
         break;
     case 1:
-        switch (D_801DEC20) {
+        switch (cdld_stage) {
         case 1:
-            CdControlF(0xD, (unsigned char *)&D_801DEC4C);
-            D_801DEC20 = 2;
+            CdControlF(0xD, (unsigned char *)&cdld_filter_file);
+            cdld_stage = 2;
             break;
         case 2:
             arg = 0xC8;
             CdControlF(0xE, (unsigned char *)&arg);
-            D_801DEC20 = 3;
+            cdld_stage = 3;
             break;
         case 3:
             CdControlF(6, 0);
-            D_801DEC20 = 4;
+            cdld_stage = 4;
             break;
         case 4:
-            func_801CEBF4(0);
-            D_801DEC30 = 0;
-            D_801DEC20 = 5;
+            cdvol_mute(0);
+            cdld_frames = 0;
+            cdld_stage = 5;
             break;
         case 5:
-            D_801DEC20 = 6;
+            cdld_stage = 6;
             break;
         }
         break;
@@ -255,7 +258,11 @@ void func_801CDE58(unsigned char ev) {
     }
 }
 
-void func_801CE06C(void)
+/* The VSyncCallback (installed by cdld_init): disc-error recovery every 8
+   frames (dat00's func_8006810C inlined), else records CdReady, runs
+   func_801CF7FC and handles the timeouts and the stream's frame budget; the
+   stream timeout is 0x97 frames where dat00 has 0xB5. */
+void cdld_vsync(void)
 {
     int pad[2]; /* FAKE(pad): frame size */
     int result;
@@ -263,17 +270,17 @@ void func_801CE06C(void)
     pad[0] = 0;
     pad[1] = 0;
 
-    if (D_801DEC24 & 1) {
+    if (cdld_error & 1) {
         int flag;
 
-        D_801DEC30++;
-        if ((D_801DEC30 & 7) != 0) {
+        cdld_frames++;
+        if ((cdld_frames & 7) != 0) {
             return;
         }
 
         result = CdSync(1, (int)pad);
 
-        switch (D_801DEC20) {
+        switch (cdld_stage) {
         case 0:
             if (result != 2) {
                 flag = 0;
@@ -282,7 +289,7 @@ void func_801CE06C(void)
                 flag = 0;
             } else {
                 CdControlF(0x13, 0);
-                D_801DEC20 = 1;
+                cdld_stage = 1;
                 flag = 0;
             }
             break;
@@ -292,7 +299,7 @@ void func_801CE06C(void)
                 flag = 1;
             } else if (result == 5) {
                 CdControlF(1, 0);
-                D_801DEC20 = 0;
+                cdld_stage = 0;
                 flag = 0;
             } else {
                 flag = 0;
@@ -306,16 +313,16 @@ void func_801CE06C(void)
 
         if (flag != 0) {
             D_801DEC40 = 0;
-            D_801DEC20 = 0;
-            D_801DEC24 = D_801DEC24 & -2;
-            func_801CE304(D_801DED08);
+            cdld_stage = 0;
+            cdld_error = cdld_error & -2;
+            cdld_start(cdld_request);
         }
         return;
     }
 
     CdReady(1, (unsigned char *)pad);
-    D_801DEC38 = pad[0];
-    D_801DEC3C = pad[1];
+    cdld_ready_result0 = pad[0];
+    cdld_ready_result1 = pad[1];
 
     if (D_801DEC40 < 0 && (pad[0] & 0x20)) {
         D_801DEC40 = 1;
@@ -323,47 +330,47 @@ void func_801CE06C(void)
 
     func_801CF7FC();
 
-    if (D_801DEC20 == 0) {
+    if (cdld_stage == 0) {
         return;
     }
 
-    switch (D_801DEC1C) {
+    switch (cdld_mode) {
     case 0:
-        if (D_801DEC20 != 4) {
+        if (cdld_stage != 4) {
             return;
         }
-        if (D_801DEC34 != 0) {
+        if (cdld_ready_count != 0) {
             return;
         }
-        D_801DEC30 = D_801DEC30 + 1;
-        if (D_801DEC30 < 0xB5) {
+        cdld_frames = cdld_frames + 1;
+        if (cdld_frames < 0xB5) {
             return;
         }
         CdControlF(9, 0);
         return;
 
     case 1:
-        if (D_801DEC20 != 5) {
+        if (cdld_stage != 5) {
             return;
         }
         if (D_801DEC40 > 0) {
-            if (D_801DEC28 > 0) {
-                D_801DEC28--;
+            if (cdld_remaining > 0) {
+                cdld_remaining--;
                 return;
             }
-            func_801CEBF4(1);
+            cdvol_mute(1);
             CdControlF(9, 0);
             D_801DEC40 = 0;
             return;
         }
 
-        D_801DEC30 = D_801DEC30 + 1;
-        if (D_801DEC30 < 0x97) {
+        cdld_frames = cdld_frames + 1;
+        if (cdld_frames < 0x97) {
             return;
         }
         CdSyncCallback(0);
-        D_801DEC20 = 0;
-        func_801CE304(D_801DED08);
+        cdld_stage = 0;
+        cdld_start(cdld_request);
         return;
 
     case 2:
@@ -373,45 +380,45 @@ void func_801CE06C(void)
 
 /* Starts a read request (an entry pointer, a mode, a value) when the loader
    is idle and the drive is ready: mode 0 takes the entry's length in
-   2048-byte sectors and stores the value in D_801DEC48; mode 1 takes
+   2048-byte sectors and stores the value in cdld_dest; mode 1 takes
    length * 48 / 15 * 50 / 60 and the entry's 3-bit type, and calls
-   func_801CEBF4(1). It then copies the request to D_801DED08, installs
-   func_801CDE58 as the sync callback and sends CdlSetloc with the entry's
+   cdvol_mute(1). It then copies the request to cdld_request, installs
+   cdld_sync_cb as the sync callback and sends CdlSetloc with the entry's
    position. Returns 1 if started, 0 if busy. */
-int func_801CE304(void *p) {
+int cdld_start(void *p) {
     Triple *q = p;
     int n;
     int pos;
     unsigned int len;
 
-    if (D_801DEC20 != 0 || CdSync(1, 0) != 2) {
+    if (cdld_stage != 0 || CdSync(1, 0) != 2) {
         return 0;
     }
     n = q->b;
     if (n != 1) {
         if (n == 0) {
-            D_801DEC48 = q->c;
+            cdld_dest = q->c;
             len = ((((unsigned int)((FileEnt *)q->a)->len << 2) - 1) >> 11) + 1;
-            D_801DEC28 = len;
-            D_801DEC20 = 1;
+            cdld_remaining = len;
+            cdld_stage = 1;
         }
     } else {
         len = ((FileEnt *)q->a)->len * 48 / 15;
         len = len * 50 / 60;
-        D_801DEC28 = len;
-        D_801DEC4D = ((FileEnt *)q->a)->type;
-        func_801CEBF4(1);
-        D_801DEC50 = D_801DEC54;
-        D_801DEC20 = n;
+        cdld_remaining = len;
+        cdld_filter_channel = ((FileEnt *)q->a)->type;
+        cdvol_mute(1);
+        cdvol_level = cdvol_start_level;
+        cdld_stage = n;
     }
-    D_801DEC3C = 0;
-    D_801DEC38 = D_801DEC3C;
+    cdld_ready_result1 = 0;
+    cdld_ready_result0 = cdld_ready_result1;
     D_801DEC40 = -1;
-    *(Triple *)D_801DED08 = *q;
-    D_801DEC1C = q->b;
+    *(Triple *)cdld_request = *q;
+    cdld_mode = q->b;
     pos = ((int *)q->a)[1];
-    D_801DEC2C = CdPosToInt((int)&pos);
-    CdSyncCallback((int)func_801CDE58);
+    cdld_start_sector = CdPosToInt((int)&pos);
+    CdSyncCallback((int)cdld_sync_cb);
     CdControlF(2, (unsigned char *)&pos);
     return 1;
 }
@@ -424,7 +431,8 @@ typedef struct {
     int mode;
 } PosRequest;
 
-int func_801CE4B8(PosRequest *r) {
+/* The count cdld_start sets for request r, including its 50/60 scaling. */
+int cdld_request_count(PosRequest *r) {
     int v = -1;
     switch (r->mode) {
     case 0:
@@ -441,28 +449,28 @@ int func_801CE4B8(PosRequest *r) {
 /* Completes the pending operation once the loader's state, the hardware
    status and the current stage agree: returns 1 when nothing is pending or
    when it completed, 0 otherwise. */
-int func_801CE578(void) {
-    if (D_801DEC20 == 0) {
+int cdld_stop(void) {
+    if (cdld_stage == 0) {
         return 1;
     }
     if (CdSync(1, 0) == 2) {
-        switch (D_801DEC1C) {
+        switch (cdld_mode) {
         case 0:
-            if (D_801DEC20 == 4 && D_801DEC40 >= 0) {
+            if (cdld_stage == 4 && D_801DEC40 >= 0) {
                 CdReadyCallback(0);
                 CdSyncCallback(0);
                 CdControlF(9, 0);
-                D_801DEC20 = 0;
+                cdld_stage = 0;
                 D_801DEC40 = 0;
                 return 1;
             }
             break;
         case 1:
-            if (D_801DEC20 == 5 && D_801DEC40 >= 0) {
-                func_801CEBF4(1);
+            if (cdld_stage == 5 && D_801DEC40 >= 0) {
+                cdvol_mute(1);
                 CdSyncCallback(0);
                 CdControlF(9, 0);
-                D_801DEC20 = 0;
+                cdld_stage = 0;
                 D_801DEC40 = 0;
                 return 1;
             }
@@ -476,22 +484,22 @@ int func_801CE578(void) {
 
 /* Polls the loader: 0 when no operation is pending, 1 when stage 5 (mode 0)
    or 6 (mode 1) was reached and is now cleared, 2 while still waiting. */
-int func_801CE65C(void) {
-    if (D_801DEC20 == 0) {
+int cdld_poll(void) {
+    if (cdld_stage == 0) {
         return 0;
     }
-    switch (D_801DEC1C) {
+    switch (cdld_mode) {
     case 0:
-        if (D_801DEC20 == 5) {
+        if (cdld_stage == 5) {
             D_801DEC40 = 0;
-            D_801DEC20 = 0;
+            cdld_stage = 0;
             return 1;
         }
         break;
     case 1:
-        if (D_801DEC20 == 6) {
+        if (cdld_stage == 6) {
             D_801DEC40 = 0;
-            D_801DEC20 = 0;
+            cdld_stage = 0;
             return 1;
         }
         break;
@@ -509,36 +517,38 @@ typedef struct {
 } Request;
 
 /* Starts a request in mode 1 when the loader is at stage 5: copies it to
-   D_801DED08, moves to stage 4 and issues command 13 with bits 28-30 of the
+   cdld_request, moves to stage 4 and issues command 13 with bits 28-30 of the
    word the request points to as its parameter. Returns 0 when the hardware status is not 2 or the stage is
    not 5, 1 otherwise. */
-int func_801CE6C8(Request *r) {
-    if (D_801DEC20 != 0) {
+int cdld_set_channel(Request *r) {
+    if (cdld_stage != 0) {
         if (CdSync(1, 0) != 2) {
             return 0;
         }
-        if (D_801DEC1C == 1) {
-            if (D_801DEC20 != 5) {
+        if (cdld_mode == 1) {
+            if (cdld_stage != 5) {
                 return 0;
             }
-            D_801DEC20 = 4;
-            *(Request *)D_801DED08 = *r;
-            D_801DEC4D = (*r->p >> 28) & 7;
-            CdControlF(13, (unsigned char *)&D_801DEC4C);
+            cdld_stage = 4;
+            *(Request *)cdld_request = *r;
+            cdld_filter_channel = (*r->p >> 28) & 7;
+            CdControlF(13, (unsigned char *)&cdld_filter_file);
         }
     }
     return 1;
 }
 
-void func_801CE780(short value) {
-    D_801DEBF4 = value;
-    if (D_801DEC1C == 1 && D_801DEC20 == 5) {
-        func_801CE7CC(D_801DEC50);
+/* Stores the mix flag cdvol_set reads (1: mono) and reapplies the level
+   while a stream plays. */
+void cdvol_set_mono(short value) {
+    cdvol_mono = value;
+    if (cdld_mode == 1 && cdld_stage == 5) {
+        cdvol_set(cdvol_level);
     }
 }
 
-/* Clamps lvl to 0..0x1000, stores it in D_801DEC50 and passes it to CdMix
-   scaled to 0..255, as func_801CEBF4 does. */
+/* Clamps lvl to 0..0x1000, stores it in cdvol_level and passes it to CdMix
+   scaled to 0..255, as cdvol_mute does. */
 static inline void set_cd_level(short lvl) {
     unsigned char d[4];
     short v;
@@ -548,8 +558,8 @@ static inline void set_cd_level(short lvl) {
     } else if (lvl > 0x1000) {
         lvl = 0x1000;
     }
-    D_801DEC50 = lvl;
-    if ((short)D_801DEBF4 == 1) {
+    cdvol_level = lvl;
+    if ((short)cdvol_mono == 1) {
         short n = lvl * 255 / 0x2000;
         v = n;
         if (n >= 256) {
@@ -577,34 +587,34 @@ static inline void set_cd_level(short lvl) {
     CdMix(d);
 }
 
-/* The level setter: set_cd_level as a function; func_801CE8DC has the same
+/* The level setter: set_cd_level as a function; cdvol_fade has the same
    body inlined three times. */
-void func_801CE7CC(short lvl) {
+void cdvol_set(short lvl) {
     set_cd_level(lvl);
 }
 
-/* Moves the level D_801DEC50 towards a by at most b: returns 1 once it is
+/* Moves the level cdvol_level towards a by at most b: returns 1 once it is
    within b and set to a, 0 after a partial step. */
-int func_801CE8DC(short a, short b) {
-    short d = D_801DEC50 - a;
+int cdvol_fade(short a, short b) {
+    short d = cdvol_level - a;
 
     if (abs(d) <= b) {
         set_cd_level(a);
         return 1;
     }
     if (d > 0) {
-        set_cd_level(D_801DEC50 - b);
+        set_cd_level(cdvol_level - b);
     } else {
-        set_cd_level(D_801DEC50 + b);
+        set_cd_level(cdvol_level + b);
     }
     return 0;
 }
 
 /* With a non-zero argument, passes four zero bytes on; otherwise clamps the
-   stored level D_801DEC50 to 0..0x1000 and passes it on as bytes scaled to
-   0..255 (all four equal when D_801DEBF4 is 1, otherwise in the first and
+   stored level cdvol_level to 0..0x1000 and passes it on as bytes scaled to
+   0..255 (all four equal when cdvol_mono is 1, otherwise in the first and
    third place only). */
-void func_801CEBF4(int a) {
+void cdvol_mute(int a) {
     unsigned char c[4];
     unsigned char d[4];
     if (a != 0) {
@@ -615,15 +625,15 @@ void func_801CEBF4(int a) {
         func_801CD520(0);
         CdMix(c);
     } else {
-        short lvl = D_801DEC50;
+        short lvl = cdvol_level;
         short v;
         if (lvl < 0) {
             lvl = 0;
         } else if (lvl > 0x1000) {
             lvl = 0x1000;
         }
-        D_801DEC50 = lvl;
-        if ((short) D_801DEBF4 == 1) {
+        cdvol_level = lvl;
+        if ((short) cdvol_mono == 1) {
             short n = lvl * 255 / 0x2000;
             v = n;
             if (n >= 256) {
@@ -654,40 +664,40 @@ void func_801CEBF4(int a) {
 }
 
 /* Clamps a level to 0x1000; a negative one is taken as the maximum too. */
-void func_801CED3C(short level) {
+void cdvol_set_start(short level) {
     if (level > 0x1000) {
         level = 0x1000;
     }
     if (level < 0) {
         level = 0x1000;
     }
-    D_801DEC54 = level;
+    cdvol_start_level = level;
 }
 
-/* Counts a call in D_801DEC34. For argument 1 it reads three bytes, checks
-   the number they give against the previous one (D_801DEC44) or the expected
-   D_801DEC2C, then reads 0x200 bytes to D_801DEC48 and counts D_801DEC28
+/* Counts a call in cdld_ready_count. For argument 1 it reads three bytes, checks
+   the number they give against the previous one (cdld_last_sector) or the expected
+   cdld_start_sector, then reads 0x200 bytes to cdld_dest and counts cdld_remaining
    down; any other argument, or a mismatch, sets the count to -1. Either way a
    finished or failed run ends with the calls to CdReadyCallback and
    CdControlF. */
-void func_801CED74(unsigned char mode) {
+void cdld_ready_cb(unsigned char mode) {
     int s = 0;
     int r;
     char buf[16];
-    D_801DEC34++;
+    cdld_ready_count++;
     if (mode == 1) {
         CdGetSector((int) buf, 3);
         r = CdPosToInt((int) buf);
-        if (D_801DEC44 == 0) {
-            s = D_801DEC2C != r;
-        } else if (r != D_801DEC44 + 1) {
+        if (cdld_last_sector == 0) {
+            s = cdld_start_sector != r;
+        } else if (r != cdld_last_sector + 1) {
             s = 2;
         }
-        D_801DEC44 = r;
-        CdGetSector(D_801DEC48, 0x200);
-        D_801DEC28 = D_801DEC28 - 1;
-        D_801DEC48 += 0x800;
-        if (D_801DEC28 == 0) {
+        cdld_last_sector = r;
+        CdGetSector(cdld_dest, 0x200);
+        cdld_remaining = cdld_remaining - 1;
+        cdld_dest += 0x800;
+        if (cdld_remaining == 0) {
             CdReadyCallback(0);
             CdControlF(9, 0);
         }
@@ -695,7 +705,7 @@ void func_801CED74(unsigned char mode) {
         s = 3;
     }
     if (s) {
-        D_801DEC28 = -1;
+        cdld_remaining = -1;
         CdReadyCallback(0);
         CdControlF(9, 0);
     }

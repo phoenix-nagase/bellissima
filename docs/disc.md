@@ -36,7 +36,7 @@ entry[count]:
     u32  offset    offset from the start of the archive, in 2048-byte sectors
 ```
 
-The units are the loader's. `func_801CDB08` reads the table of each file it
+The units are the loader's. `filetab_read` reads the table of each file it
 opens, adds every entry's offset to the file's first sector and stores the sum
 as a CD position. `func_801CF604`, having read the first sector of an entry as
 a PS-X EXE header, advances the entry's position by one sector and takes
@@ -79,7 +79,7 @@ dat01  0x80160000 rodata   0x80160CBC code  0x8016F938 data  0x80182A60 zeros
 ### How they run
 
 1. The BIOS runs `SLUS_004.04`. It clears `0x80010000`-`0x80018000`, then
-   `func_801CCD4C` has `func_801CDB08` read the tables of `ACE2.DAT` and
+   `func_801CCD4C` has `filetab_read` read the tables of `ACE2.DAT` and
    `ACE2.STH` into `0x80016804` onward and stores the address just past them
    (three `EXEC` records, `0x8001715C`) at `0x80016800`, and in `D_801F7FE8`.
 2. The start-up loader `func_801CCF14` reads the header sector of entries 0
@@ -189,24 +189,24 @@ The four units share three headers, as dat00's do: `include/dat01/structs.h`
 new work adds to the headers. One declaration per symbol is enough here too
 (`docs/dat00.md` explains why, for the `-G8` units). Where the units disagreed,
 the header follows the definition: `CdPosToInt` takes `unsigned char *`
-(its callers cast), `func_80161F48` takes unsigned arguments, and
+(its callers cast), `filetab_entry` takes unsigned arguments, and
 `CdMix`/`CdGetSector` are left unprototyped because their callers
 pass arguments the definitions ignore.
 
 ## Regions
 
-Every retail region shares the volume id `ACECOMBAT2` and the same five-file
-layout.
+Every retail release shares the volume id `ACECOMBAT2` and the same five-file
+layout. `docs/regions.md` compares them with the USA build file by file and
+function by function.
 
 | Region | Boot file | Size | Entry point | Built |
 |---|---|---|---|---|
 | USA | `SLUS_004.04` | 96,256 | `0x801CB614` | 1997-07-16 |
 | Japan | `SLPS_008.30` | 102,400 | `0x801CCBB8` | 1997-04-25 |
+| Japan (Rev 1) | `SLPS_008.30` | 100,352 | `0x801CCBC0` | 1997-07-10 |
 | Europe | `SCES_006.99` | 102,400 | `0x801CCBB8` | 1997-08-08 |
+| France | `SCES_009.01` | 102,400 | `0x801CCBB8` | 1997-08-08 |
+| Germany | `SCES_009.02` | 102,400 | `0x801CCBB8` | 1997-08-08 |
 
-Japan and Europe are the same size and share an entry point, but differ from
-each other across 59,058 bytes in 40 clusters. They are separate builds, not
-one build with substituted text. USA is a third build, and the smallest.
-
-Supporting another region therefore means a second set of segment boundaries
-rather than a second decompilation, since the C is shared.
+The C is shared; another release needs its own segment boundaries and a
+regional variant of the functions it changes.

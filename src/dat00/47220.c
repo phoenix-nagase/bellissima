@@ -123,7 +123,6 @@ void func_8005F508(void)
     int s0;
     unsigned short s3;
     u16 *s5;
-    short *p; /* FAKE(pad): unused local; purpose unknown */
     u8 *q;
     int i;
     int th;

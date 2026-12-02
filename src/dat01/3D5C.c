@@ -11,9 +11,9 @@
 void func_80163D5C(int arg) {
     int record[4]; /* FAKE(pad): wider than the two fields used; sizes the frame */
 
-    record[0] = (int)func_80161F48(1, arg);
+    record[0] = (int)filetab_entry(1, arg);
     record[1] = 1;
-    func_80162640((PosSource *)record);
+    cdld_request_count((PosSource *)record);
 }
 
 /* Pad setup: clears the two 25-byte send buffers, registers the receive

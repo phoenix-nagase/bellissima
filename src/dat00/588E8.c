@@ -20,7 +20,8 @@ void func_800708E8(void)
         ((Work71A8 *)D_800B71A8)->w[0x4C / 4] &= ~0x400;
         ((Work71A8 *)D_800B8670)->w[0x20C / 4] &= ~0x400;
         D_800B8084 = -1;
-        goto dflt; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        func_8007276C();
+        break;
     case 1:
         func_80098258(0);
         if (D_800B7D74 & 1)
@@ -67,7 +68,6 @@ void func_800708E8(void)
         func_80098258(0);
         break;
     default:
-    dflt:
         func_8007276C();
         break;
     }
@@ -126,8 +126,6 @@ int func_80070C38(void)
     char num[16];
     char buf[64];
     int i, j;
-    char *d; /* FAKE(pad): unused local; purpose unknown */
-    char *str; /* FAKE(pad): unused local; purpose unknown */
     int k;
     int b, a;
     int snd;
@@ -186,7 +184,11 @@ int func_80070C38(void)
             D_800B8304 = 2;
             func_80062984(2, 0x54, 0x54);
         }
-        goto tail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        if (D_800B8304 == 3) {
+            D_800B8518 = 0;
+            D_800B8280 = 1;
+        }
+        return 1;
 
     case 1:
         D_800B8084 = 0x19;
@@ -248,7 +250,7 @@ int func_80070C38(void)
             snd = 1;
             if (D_800B84F0 == 0) {
                 D_800B8018 = 2;
-                goto snd1;
+                goto snd1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
             }
             D_800B8018 = 5;
             func_80062984(1, 0x54, 0x54);
@@ -321,7 +323,6 @@ int func_80070C38(void)
             else
                 D_800B8304 = 2;
         }
-    tail:
         if (D_800B8304 == 3) {
             D_800B8518 = 0;
             D_800B8280 = 1;
@@ -759,15 +760,17 @@ int func_8007203C(int a0, int a1)
                 D_800B7AB4 = D_800B7AB4 + 1;
             }
 
-            if (D_800B7AB4 >= D_800B7ABC)
-                goto call; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            if (D_800B7AB4 >= D_800B7ABC) {
+                if (func_8006903C() != -1)
+                    func_80068DD4(2, 0, 0);
+                return 0;
+            }
         }
     }
 
     if (D_800B7FB0 & 0x08000000) {
         if (!(D_800B7D78 & 0x06000000))
             return 1;
-call:
         if (func_8006903C() != -1)
             func_80068DD4(2, 0, 0);
         return 0;
@@ -987,7 +990,7 @@ int func_8007276C(void)
         *(short *)(p + 0x18) = x0;
         *(short *)(p + 0x1A) = y1;
         *(short *)(p + 0x20) = x1;
-        do { /* FAKE(block): kept from the matched draft; purpose unknown */
+        do { /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
         } while (0);
         *(short *)(p + 0x22) = y1;
         addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 1, p);
@@ -1049,7 +1052,6 @@ int func_80072BF4(void)
 int func_80072D20(void)
 {
     u32 *p;
-    u32 otword; /* FAKE(pad): unused local; purpose unknown */
     unsigned char c;
 
     if (D_800B8390.x > 0)

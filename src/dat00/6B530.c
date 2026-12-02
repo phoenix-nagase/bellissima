@@ -358,7 +358,7 @@ void func_80083E0C(int mode)
     D_800BD1F8[5] = -100;
     D_800BD1F8[6] = 100;
 
-    do { D_800BC5A8 = *(V16 *)D_800BD1F8; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
+    do { D_800BC5A8 = *(V16 *)D_800BD1F8; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
     D_800BC5CC = *(V16 *)D_800BD208;
 
     D_800B86E8 = -1;
@@ -370,7 +370,7 @@ void func_80083E0C(int mode)
     D_800B7ED8 = 0;
     D_800B83E4 = 0;
     D_800B82A0 = 0;
-    do { D_800BC5B8[0] = 800; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
+    do { D_800BC5B8[0] = 800; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
     D_800BC5DC[0] = 0;
     D_800BC5E0[0] = -100;
     D_800BC5E4[0] = 100;
@@ -442,7 +442,6 @@ int func_800840A8(void)
 {
     char buf[16];
     int score;
-    int k; /* FAKE(pad): unused local; purpose unknown */
     int idx;
     unsigned char *e;
 
@@ -2565,8 +2564,6 @@ void func_80088B50(int arg0)
     int sel;
     int i;
     int w;
-    int y; /* FAKE(pad): unused local; purpose unknown */
-    int x; /* FAKE(pad): unused local; purpose unknown */
     TILE *p;
 
     D_800B83AC = -0x176;

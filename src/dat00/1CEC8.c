@@ -270,7 +270,6 @@ void func_80035834(A_35428 *a, int b)
     int f48;
     int t2;
     int i;
-    int *p; /* FAKE(pad): unused local; purpose unknown */
     int vv;
     int v18;
     int t;

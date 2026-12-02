@@ -13,9 +13,9 @@ The reference target is the USA release, `SLUS-00404`.
 
 | Target | Size | Rebuilds byte-exact | In C | Named |
 |---|---|---|---|---|
-| `SLUS_004.04` resident module | 94 KB | ✅ | 326 / 387 functions, 68,912 / 70,712 bytes | 286 / 387 functions |
-| `ACE2.DAT` entry 0, `dat00` (the game) | 640 KB | ✅ | 1,217 / 1,311 functions, 554,480 / 583,656 bytes | 329 / 1,311 functions |
-| `ACE2.DAT` entry 1, `dat01` (runs first) | 140 KB | ✅ | 312 / 351 functions, 58,520 / 60,364 bytes | 288 / 351 functions |
+| `SLUS_004.04` resident module | 94 KB | ✅ | 326 / 387 functions, 68,912 / 70,712 bytes | 303 / 387 functions |
+| `ACE2.DAT` entry 0, `dat00` (the game) | 640 KB | ✅ | 1,217 / 1,311 functions, 554,480 / 583,656 bytes | 348 / 1,311 functions |
+| `ACE2.DAT` entry 1, `dat01` (runs first) | 140 KB | ✅ | 312 / 351 functions, 58,520 / 60,364 bytes | 305 / 351 functions |
 
 `make` ends by comparing each rebuilt file with the one extracted from your
 disc:
@@ -145,7 +145,7 @@ local that sizes the stack frame, an empty `do { } while (0)`, a `goto` that
 shapes a loop. Every such form is marked with a searchable comment tag
 (`FAKE(..)`, `ALIAS`, `PROTO`), described in
 [`tools/docs/tags.md`](tools/docs/tags.md); `tools/tags.py --count` lists
-them, 375 at the time of writing, and `tools/tags.py --lint` fails
+them, 305 at the time of writing, and `tools/tags.py --lint` fails
 on an untagged one. They are the places to revisit as more of the game is
 understood.
 

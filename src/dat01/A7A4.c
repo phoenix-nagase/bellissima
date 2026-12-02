@@ -1213,8 +1213,6 @@ int VSync(int a)
 {
     int s0;
     int s1;
-    int v; /* FAKE(pad): unused local; purpose unknown */
-    int b; /* FAKE(pad): unused local; purpose unknown */
 
     s0 = *D_80181164;
     s1 = (*D_80181168 - D_8018116C) & 0xFFFF;

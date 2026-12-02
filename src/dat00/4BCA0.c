@@ -246,7 +246,7 @@ void func_80064010(int a, int b, int c, int d, int e, int f, int g)
     DrawSync(0);
 }
 
-void func_800644A4(void) { D_800B8420++; ResetRCnt(0xF2000001); D_800B7FA8++; D_800B82D4++; func_8006851C(); }
+void func_800644A4(void) { D_800B8420++; ResetRCnt(0xF2000001); D_800B7FA8++; D_800B82D4++; cdld_vsync(); }
 
 void func_800644F4(void) { D_800B851C = GetRCnt(0xF2000001); D_800B8598 = D_800B8420; DrawSyncCallback(0); }
 
