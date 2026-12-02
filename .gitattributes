@@ -1,0 +1,6 @@
+# Parallel branches all add lines to these: declarations by address, pins at
+# the end. Keep both sides' lines instead of conflicting. (Two branches
+# declaring one symbol differently then shows up in the build, which names it.)
+include/dat00/*.h merge=union
+include/dat01/*.h merge=union
+config/usa/symbol_addrs*.txt merge=union

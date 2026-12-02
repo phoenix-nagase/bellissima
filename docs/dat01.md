@@ -1,0 +1,96 @@
+# dat01, the first program
+
+Entry 1 of `ACE2.DAT` is the first program the resident module runs: a PS-X
+EXE that loads at `0x80160000` (`0x23000` bytes, entry `0x80160CC4`), with its
+own crt0, `$gp` and copy of the SDK, the MDEC (movie decoder) library
+included. It ends by `Exec`ing entry 0 (`docs/disc.md`).
+
+```
+0x80160000  +0x00000   read-only data, per object
+0x80160CBC  +0x00CBC   code
+0x8016F938  +0x0F938   writable data
+0x80182A40             .sdata ($gp points here)
+0x80182A60             .sbss and the rest: zeroed by crt0 from here
+```
+
+The configuration is `config/usa/dat01.yaml`, the C `src/dat01/`, the
+declarations `include/dat01/` (one header each for typedefs, globals and
+prototypes, as for dat00), the names `config/usa/symbol_addrs.dat01.txt`.
+
+## Small data
+
+The program makes 138 `$gp`-relative accesses, to addresses from `0x80182A40`
+to `0x80182AF4`, and all of them are in the two loader units, `1CA4.c` and
+`2FDC.c`, twins of the boot module's two `$gp` units. They are built at `-G8`;
+every other unit makes none and is `-G0`. The rest of the code reaches the
+globals beyond `0x80182AF4` with `lui`, which a `-G0` unit does whatever the
+size.
+
+## Units
+
+Most boundaries come from twins (`tools/twins.py dat01 --list`): a run of
+twins of one boot-module unit, starting or ending on the same function as
+there, is taken as that unit's code. Where only a coarse unit is supported, the
+unit is coarse.
+
+| Unit | Range | Functions | `-G` | What, and the evidence for its edges |
+|---|---|---|---|---|
+| `CBC.c` | `0x80160CBC`-`0x80161CA4` | 19 | 0 | start-up and the main loop, with code that drives the MDEC decoder (`time out in decoding`). Starts at the start of code (an empty function, then crt0, as in the boot module's `3610.c`); ends where the loader's twin begins. No twins inside but a second empty function, so one unit |
+| `1CA4.c` | `0x80161CA4`-`0x80162FDC` | 17 | 8 | CD-ROM loader, twin of `5AF4.c` |
+| `2FDC.c` | `0x80162FDC`-`0x80163D5C` | 11 | 8 | twin of `6E80.c` |
+| `3D5C.c` | `0x80163D5C`-`0x8016421C` | 6 | 0 | memory card: starts on the twin of `7C00.c`'s first function; ends at the first BIOS call stub, where library code begins |
+| `421C.c` | `0x8016421C`-`0x8016491C` | 36 | 0 | SDK: BIOS call stubs, the root counters, twins of `10818.c`'s `0x801D9884`-`0x801DAE38` (linked this early in dat00 too), and a hand-written routine that copies code from a data island ending at `0x8016491C` |
+| `491C.c` | `0x8016491C`-`0x80165CDC` | 29 | 0 | SDK: from the twin of `8F60.c`'s first function, after the hand-written object: `printf`, its formatter and helpers, the MDEC library (`MDEC_rest`, `MDEC_in_sync`, `MDEC_out_sync`, a status dump on timeout) and the start of the graphics library. Coarse: its end is `5CDC.c`'s start |
+| `5CDC.c` | `0x80165CDC`-`0x8016A21C` | 130 | 0 | twins of `A014.c` (graphics library onward) |
+| `A21C.c` | `0x8016A21C`-`0x8016A7A4` | 1 | 0 | the twin of `getintr` (CD-ROM library), isolated for its jump table as `10290.c` is: a placement, not a recovered boundary |
+| `A7A4.c` | `0x8016A7A4`-`0x8016F938` | 101 | 0 | CD-ROM, interrupt and sound libraries, twins of `10818.c` |
+
+Neither the boot module nor dat00 links the MDEC library (neither has its
+strings), so its functions have no twin to carry over.
+
+The SDK from `0x8016421C` is PsyQ 3.7 by its signatures (`docs/workflow.md`,
+"SDK names from signatures"): libapi (BIOS stubs and pad objects) to
+`0x80164884`; libc2 `printf` to `puts` and the `exit` stub; libpress, the
+MDEC library (`DecDCTReset` to `DecDCTvlc`), `0x801651E4`-`0x80165978`;
+libgpu from `0x80165CDC`; libcd from `0x80169968`, with streaming
+(`StSetRing`) that the other programs do not link; libetc from `0x8016D9B8`;
+libspu from `0x8016E7A4`. 286 of the 300 functions from `0x8016421C` are
+named; the rest are listed in `docs/workflow.md`, "Left unnamed in the SDK".
+
+`ChangeClearPAD` is a BIOS call stub and its padding; `SetRCnt`, the first
+root-counter function, follows it directly and is pinned so that splat does not
+take the two as one.
+
+## Read-only data
+
+Read-only data runs in link order, function by function:
+`0x80160000`-`0x80160040` is `CBC.c`'s, then the loader's two slices with
+their jump tables (owned by `1CA4.c` and `2FDC.c`, as before), then
+`0x80160108`-`0x8016031C`, the formatter's alone: three strings and its jump
+table. That slice is `491C.c`'s own, so the formatter's switch can be
+converted; the strings after it (`<NULL>`, the MDEC messages) stay assembly,
+reached by name. `0x8016085C`-`0x801608B8` is `getintr`'s alone, its
+jump table last, with `A7A4.c`'s data on both sides (as in the boot module),
+and is `A21C.c`'s own.
+
+## Twins carried over
+
+`tools/twins.py dat01 --transplant` on the new files carried 19 functions from
+the boot module and, with `--source dat00`, three more (`StartRCnt`,
+`StopRCnt`, `SendPAD`) whose boot twins are not in C or do not
+exist. `func_80163D5C` was carried by hand: transplant attributes `7C00.c`'s
+save title, a file-scope definition emitted before the first function, to that
+function and keeps it, though the function reaches no read-only data. Its
+dat01 callees are declared with other types than the boot module's, hence two
+casts.
+
+Kept as assembly: the `syscall` wrappers
+`EnterCriticalSection` and `ExitCriticalSection`, the hand-written `EnablePAD`,
+`DesablePAD`, `_patch_pad` and `_send_pad`, and the data island
+`func_80164900`. The BIOS call stubs are left out by `tools/batch.py` itself.
+
+## Open
+
+- Divide `CBC.c` and `491C.c` where data or statics give evidence.
+- The formatter, `prnt`, needs its strings written as literals when
+  converted, since its slice is now the file's.

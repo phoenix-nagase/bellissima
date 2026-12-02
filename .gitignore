@@ -1,0 +1,19 @@
+# No game data lives in this repository. Everything below is produced from the
+# user's own disc dump by `make setup` / `make split`.
+/disc
+/build
+/asm
+/.venv
+
+# splat regenerates these from the target image.
+/config/*/main.ld
+/config/*/undefined_funcs_auto.txt
+/config/*/undefined_syms_auto.txt
+
+# splat regenerates these for the programs in ACE2.DAT.
+/config/*/dat??.ld
+/config/*/undefined_*_auto.*.txt
+
+.DS_Store
+__pycache__/
+*.pyc

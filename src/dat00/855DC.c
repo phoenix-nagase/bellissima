@@ -1,0 +1,297 @@
+#include "common.h"
+#include "structs.h"
+#include "psyq/libgpu.h"
+#include "psyq/kernel.h"
+#include "dat00/structs.h"
+#include "dat00/variables.h"
+#include "dat00/functions.h"
+
+#define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
+
+/* Binary to BCD, as in src/A014.c. */
+#define itob(v) ((v) / 10 * 16 + (v) % 10)
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", InitHeap);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", Exec);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", FlushCache);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _bu_init);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", SystemError);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", OpenEvent);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", CloseEvent);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", TestEvent);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", EnableEvent);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", ChangeTh);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", EnterCriticalSection);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", ExitCriticalSection);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", open);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", read);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", write);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", close);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", format);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", firstfile);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", nextfile);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", Krom2RawAdd);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", ChangeClearPAD);
+
+int SetRCnt(int a0, short a1, int a2) {
+    int a3;
+    int t;
+    int c;
+    Unk9D72C *p;
+
+    a3 = 0x48;
+    t = a0 & 0xFFFF;
+    if (t >= 3) {
+        return 0;
+    }
+
+    p = (Unk9D72C *)((t << 4) + (int)D_800AFCBC);
+    c = (unsigned)t < 2;
+
+    p->field4 = 0;
+    p->field8 = a1;
+
+    if (c) {
+        if (a2 & 0x10) {
+            a3 = 0x49;
+        }
+        if (!(a2 & 0x1)) {
+            a3 |= 0x100;
+        }
+    } else if (t == 2) {
+        if (!(a2 & 0x1)) {
+            a3 = 0x248;
+        }
+    }
+
+    if (a2 & 0x1000) {
+        a3 |= 0x10;
+    }
+
+    ((Unk9D72C *)((t << 4) + (int)D_800AFCBC))->field4 = a3;
+    return 1;
+}
+
+/* Returns the count of root counter spec (0 to 2), or 0 for another. */
+int GetRCnt(int spec)
+{
+    int i = spec & 0xFFFF;
+
+    if (i >= 3)
+        return 0;
+    return *(volatile unsigned short *)((i << 4) + (int)D_800AFCBC);
+}
+
+int StartRCnt(int a0)
+{
+    int t = a0 & 0xFFFF;
+    u32 *p = D_800AFCB8;
+    *(volatile u32 *)&p[1] = p[1] | D_800AFCC0[t];
+    return t < 3;
+}
+
+int StopRCnt(unsigned short idx)
+{
+    *(volatile u32 *)&D_800AFCB8[1] &= ~D_800AFCC0[idx];
+    return 1;
+}
+
+/* Zeroes the count of root counter spec; returns 0 for an invalid one. */
+int ResetRCnt(int spec)
+{
+    int i = spec & 0xFFFF;
+
+    if (i >= 3)
+        return 0;
+    *(volatile unsigned short *)((i << 4) + (int)D_800AFCBC) = 0;
+    return 1;
+}
+
+void SetInitPadFlag(int value) {
+    D_800AFCD0 = value;
+}
+
+int ReadInitPadFlag(void) {
+    return D_800AFCD0;
+}
+
+/* Brackets its setup in a critical section, then hands its four arguments to
+   a handler. The pair differ only in which handler that is. */
+void PAD_init(int a, int b, int c, int d) {
+    EnterCriticalSection();
+    _patch_pad();
+    ExitCriticalSection();
+    ChangeClearPAD(0);
+    SetPatchPad();
+    PAD_init2(a, b, c, d);
+    D_800AFCD0 = 1;
+}
+
+/* Brackets its setup in a critical section, then hands its four arguments to
+   a handler. The pair differ only in which handler that is. */
+void InitPAD(int a, int b, int c, int d) {
+    EnterCriticalSection();
+    _patch_pad();
+    ExitCriticalSection();
+    ChangeClearPAD(0);
+    SetPatchPad();
+    InitPAD2(a, b, c, d);
+    D_800AFCD0 = 1;
+}
+
+void StartPAD(void) {
+    StartPAD2();
+    ChangeClearPAD(0);
+    EnablePAD();
+}
+
+void StopPAD(void) {
+    DesablePAD();
+    StopPAD2();
+    RemovePatchPad();
+}
+
+/* Installs the two handlers in the D_800B9930 block, registers it with SysDeqIntRP and SysEnqIntRP slot 1, and returns 1. */
+int SetPatchPad(void) {
+    int *q = &D_800B9934;
+    int *p = q - 1;
+    EnterCriticalSection();
+    *q = (int) _Pad1;
+    D_800B9938 = (int) _IsVSync;
+    D_800B9930 = 0;
+    D_800B993C = 0;
+    SysDeqIntRP(1, p);
+    SysEnqIntRP(1, p);
+    ExitCriticalSection();
+    return 1;
+}
+
+int RemovePatchPad(void) {
+    EnterCriticalSection();
+    SysDeqIntRP(1, &D_800B9930);
+    ExitCriticalSection();
+    return 1;
+}
+
+/* Clears a halfword of the port block, then spins ten iterations. */
+int _Pad1(void) {
+    volatile int i;
+    int pad[2]; /* FAKE(pad): frame size */
+
+    D_800AFCD4[5] = 0;
+    i = 10;
+    while (--i != -1) {
+    }
+    return 0;
+}
+
+/* Returns 1 when the vertical-blank interrupt is both enabled and pending. */
+int _IsVSync(void) {
+    volatile unsigned int *p = D_800AFCD8;
+
+    if (p[1] & 1) {
+        if (p[0] & 1)
+            goto pending; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+    }
+    return 0;
+pending:
+    return 1;
+}
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", InitPAD2);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", StartPAD2);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", StopPAD2);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", PAD_init2);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", SysEnqIntRP);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", SysDeqIntRP);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", EnablePAD);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", DesablePAD);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _patch_pad);
+
+void SendPAD(void *a, int b, void *c, int d)
+{
+    void *p = a;
+    int n = b;
+    void *q = c;
+    int m = d;
+
+    _send_pad(p, n, q, m);
+    _SendPAD(p, n, q, m);
+}
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _SendPAD);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _send_pad);
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", func_8009DD90);
+
+int rand(void)
+{
+    D_800B9940 = D_800B9940 * 0x41C64E6D + 0x3039;
+    return ((unsigned int)D_800B9940 >> 16) & 0x7FFF;
+}
+
+void srand(int value) {
+    D_800B9940 = value;
+}
+
+u8 *strcat(u8 *dst, u8 *src)
+{
+    u8 *ret;
+
+    if (dst == 0)
+        return 0;
+    if (src == 0)
+        return 0;
+    if (dst + strlen(dst) != src + strlen(src)) {
+        ret = dst;
+        while (*dst++)
+            ;
+        dst--;
+        while ((*dst++ = *src++))
+            ;
+        return ret;
+    }
+    return 0;
+}
+
+/* strlen */
+int strlen(char *s) {
+    int n = 0;
+    if (s == 0) {
+        return 0;
+    }
+    while (*s++) {
+        n++;
+    }
+    return n;
+}
+

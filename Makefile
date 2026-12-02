@@ -1,0 +1,214 @@
+# Matching decompilation of Ace Combat 2 (PlayStation)
+#
+# Bring your own disc dump:  make setup DISC=/path/to/"Ace Combat 2 (USA).bin"
+# Then:                      make            # build and verify
+#
+REGION      ?= usa
+VERSION     := SLUS_004.04
+ENTRY       := 0x801CB614
+LOAD_ADDR   := 0x801C8000
+SP_ADDR     := 0x801FFFF0
+REGION_TAG  := SLUS
+
+PYTHON      := ./.venv/bin/python
+CROSS       := mipsel-linux-gnu-
+TOOLCHAIN   := tools/toolchain/gcc-2.7.2-psx
+CPP         := $(TOOLCHAIN)/cpp
+CC1         := $(TOOLCHAIN)/cc1
+MASPSX      := $(PYTHON) tools/maspsx/maspsx.py
+
+# Namco shipped AC2 built by Psy-Q; ASPSX 2.34 matches the Dec 1996 libraries.
+ASPSX_VER   := 2.34
+# Small-data threshold. The module uses $gp-relative addressing, so the
+# original build used a non-zero value; see docs/executable.md.
+SDATA_G     ?= 0
+# AC2 was assembled with li left for the assembler to expand: retail uses the
+# addiu form, where maspsx's own expansion would emit ori.
+MASPSXFLAGS = --aspsx-version=$(ASPSX_VER) --dont-expand-li -G$(SDATA_G)
+CC1FLAGS    = -quiet -O2 -G$(SDATA_G)
+CPPFLAGS    := -lang-c -undef -D__GNUC__=2 -Iinclude
+# A syntax-only pass with the host compiler before the period one. cc1 2.7.2
+# segfaults on an undeclared variable, a call with no prototype in scope or a
+# conflicting declaration, naming a line but not the cause; clang names it.
+# Set SYNTAX_CHECK= to skip. (Not LINT: make predefines that as `lint`.)
+SYNTAX_CHECK = clang --target=mipsel-unknown-none-elf -std=gnu89 -fsyntax-only \
+               -Iinclude -D__GNUC__=2 -Wno-everything \
+               -Werror=implicit-function-declaration -Werror=implicit-int \
+               -Werror=incompatible-pointer-types -Werror=int-conversion
+AS          := $(CROSS)as
+LD          := $(CROSS)ld
+OBJCOPY     := $(CROSS)objcopy
+
+# -no-pad-sections keeps gas from rounding section sizes, which would shift
+# everything after the first object and break the byte match.
+# The threshold has to reach the assembler too: the compiler emits
+# `sw $reg,symbol` with a `.extern symbol, size` and lets the assembler decide
+# whether the symbol is small enough for $gp-relative addressing. At -G0 it
+# expands to lui+sw instead. This is per-file for the same reason as
+# CC1FLAGS — a non-zero -G applied to the split data sections reorganises them.
+ASFLAGS      = -EL -march=r3000 -mabi=32 -I. -Iinclude -no-pad-sections -O0 -G$(SDATA_G)
+
+CONFIG      := config/$(REGION)/main.yaml
+LD_SCRIPT   := config/$(REGION)/main.ld
+BUILD       := build/$(REGION)
+TARGET      := disc/$(REGION)/main.text
+ELF         := $(BUILD)/main.elf
+IMAGE       := $(BUILD)/main.text
+EXE         := $(BUILD)/$(VERSION)
+UNDEF_LD    := $(BUILD)/undefined.ld
+GP_LD       := config/$(REGION)/gp.ld
+
+# Only top-level asm counts as a source; nonmatchings/ is pulled in by
+# INCLUDE_ASM from the C files that replace it. The programs in ACE2.DAT have
+# their own trees beside main/ and in src/<program>/, and their own links,
+# below.
+S_FILES     := $(shell find asm/$(REGION)/main -name '*.s' -not -path '*/nonmatchings/*' 2>/dev/null | sort)
+C_FILES     := $(shell find src -maxdepth 1 -name '*.c' 2>/dev/null | sort)
+O_FILES     := $(addprefix $(BUILD)/,$(addsuffix .o,$(S_FILES) $(C_FILES)))
+
+# A C object also depends on every project header and on the assembly its
+# stubs include. Without this, editing a header or re-splitting leaves stale
+# objects in place and the build reports a mismatch that is not real.
+HEADERS     := $(shell find include -name '*.h' 2>/dev/null)
+STUB_ASM    := $(shell find asm/$(REGION)/main -path '*/nonmatchings/*' -name '*.s' 2>/dev/null)
+$(addprefix $(BUILD)/,$(addsuffix .o,$(C_FILES))): $(HEADERS) $(STUB_ASM)
+
+.PHONY: all setup toolchain split build verify clean distclean diff progress
+.DEFAULT_GOAL := all
+
+all: verify
+
+## setup: extract the files the build needs from your own disc dump
+setup:
+	@test -n "$(DISC)" || { echo "usage: make setup DISC=/path/to/disc.bin"; exit 1; }
+	$(PYTHON) tools/extract.py "$(DISC)"
+
+## toolchain: build the period compiler from source
+toolchain:
+	bash tools/get_toolchain.sh
+
+## split: regenerate asm and the linker scripts from the target images
+split: $(CONFIG)
+	rm -rf asm/$(REGION)/main $(LD_SCRIPT)
+	$(PYTHON) -m splat split $(CONFIG)
+	@$(foreach p,$(PROGRAMS),echo "splitting $(p)" && \
+	    rm -rf asm/$(REGION)/$(p) config/$(REGION)/$(p).ld && \
+	    $(PYTHON) -m splat split config/$(REGION)/$(p).yaml >/dev/null &&) true
+
+# src/5AF4.c and src/6E80.c are the two translation units that use
+# $gp-relative addressing, so they alone were built with a non-zero small-data
+# threshold. Not global: the
+# threshold applied to the split data sections makes the assembler reorganise
+# them.
+$(BUILD)/src/5AF4.c.o $(BUILD)/src/6E80.c.o: SDATA_G := 8
+# Their twins in entry 1 of ACE2.DAT; its other units are -G0 (docs/dat01.md).
+$(BUILD)/src/dat01/1CA4.c.o $(BUILD)/src/dat01/2FDC.c.o: SDATA_G := 8
+# The game code of entry 0, all of it: every unit of dat00 but the ones named
+# here, which are its SDK (-G0), from src/dat00/855DC.c on. Named this way round so that splitting a game
+# unit needs no change here. See docs/dat00.md; tools/batch.py reads this line.
+DAT00_G0 := 855DC 85EC4 866EC 86F48 8D368 8D8F0 91AA4 91E38
+$(patsubst %.c,$(BUILD)/%.c.o,$(filter-out $(DAT00_G0:%=src/dat00/%.c),$(wildcard src/dat00/*.c))): SDATA_G := 8
+
+# Units whose C was assembled with the divide-by-zero check (bnez, break 7)
+# after each divide: the ones holding the SDK's console formatter, and the CD/SPU
+# units whose _spu_FsetRXXa divides, and dat00 86F48.c for libgte ratan2. tools/trycc.py takes --expand-div for a
+# candidate from one of them.
+EXPAND_DIV := src/8F60.c src/10818.c src/dat00/85EC4.c src/dat00/86F48.c src/dat00/8D8F0.c src/dat00/91E38.c src/dat01/491C.c src/dat01/A7A4.c
+$(EXPAND_DIV:%.c=$(BUILD)/%.c.o): MASPSXFLAGS += --expand-div
+
+$(BUILD)/%.s.o: %.s
+	@mkdir -p $(dir $@)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+# C goes through the period toolchain: cpp -> cc1 -> maspsx -> gas.
+# maspsx stands in for Sony's ASPSX: a nop after each branch cc1 left unfilled
+# (modern gas would move an instruction in), its load-delay nops and its macro
+# expansions; without it the output cannot match retail.
+$(BUILD)/%.c.o: %.c $(wildcard config/$(REGION)/plain_externs.txt)
+	@mkdir -p $(dir $@)
+	@$(if $(SYNTAX_CHECK),$(SYNTAX_CHECK) $<)
+	$(CPP) $(CPPFLAGS) $< $(BUILD)/$*.i
+	$(CC1) $(CC1FLAGS) $(BUILD)/$*.i -o $(BUILD)/$*.s
+	@# With a non-zero -G the compiler appends every function body to the end of
+	@# its output, after the assembly stubs; put them back where they belong.
+	@if [ "$(SDATA_G)" != 0 ]; then \
+	    $(PYTHON) tools/ungpopt.py $(BUILD)/$*.s $(BUILD)/$*.s.tmp \
+	        $(wildcard config/$(REGION)/plain_externs.txt) $* && \
+	    mv $(BUILD)/$*.s.tmp $(BUILD)/$*.s; fi
+	$(MASPSX) $(MASPSXFLAGS) < $(BUILD)/$*.s > $(BUILD)/$*.masm
+	$(AS) $(ASFLAGS) -o $@ $(BUILD)/$*.masm
+
+$(UNDEF_LD): config/$(REGION)/undefined_funcs_auto.txt config/$(REGION)/undefined_syms_auto.txt
+	@mkdir -p $(dir $@)
+	cat $^ > $@
+
+$(ELF): $(O_FILES) $(UNDEF_LD) $(GP_LD) $(LD_SCRIPT)
+	$(LD) -EL --no-check-sections -T $(GP_LD) -T $(UNDEF_LD) -T $(LD_SCRIPT) \
+	      -Map $(BUILD)/main.map -o $@ $(O_FILES)
+
+$(IMAGE): $(ELF)
+	$(OBJCOPY) -O binary $< $@
+
+$(EXE): $(IMAGE)
+	$(PYTHON) tools/mkexe.py $< $@ --entry $(ENTRY) --addr $(LOAD_ADDR) \
+	          --sp $(SP_ADDR) --region $(REGION_TAG)
+
+# The two programs in ACE2.DAT, entries 0 and 1 (docs/disc.md). Each is a
+# PS-X EXE of its own: its own split config, link and header. Their C is in
+# src/dat00/ and src/dat01/, built as the boot module's is. They are built once `make setup` has extracted them, so an
+# older extraction still builds the resident module on its own.
+PROGRAMS    := $(foreach p,dat00 dat01,$(if $(wildcard disc/$(REGION)/$(p).text),$(p)))
+dat00_ENTRY := 0x8001BF2C
+dat00_ADDR  := 0x80018000
+dat01_ENTRY := 0x80160CC4
+dat01_ADDR  := 0x80160000
+
+define PROGRAM
+$(1)_C := $$(shell find src/$(1) -name '*.c' 2>/dev/null | sort)
+$(1)_O := $$(addprefix $(BUILD)/,$$(addsuffix .o,$$(shell find asm/$(REGION)/$(1) -name '*.s' \
+              -not -path '*/nonmatchings/*' 2>/dev/null | sort) $$($(1)_C)))
+$$(addprefix $(BUILD)/,$$(addsuffix .o,$$($(1)_C))): $(HEADERS) \
+    $$(shell find asm/$(REGION)/$(1) -path '*/nonmatchings/*' -name '*.s' 2>/dev/null)
+
+$(BUILD)/undefined.$(1).ld: config/$(REGION)/undefined_funcs_auto.$(1).txt config/$(REGION)/undefined_syms_auto.$(1).txt
+	@mkdir -p $$(dir $$@)
+	cat $$^ > $$@
+
+$(BUILD)/$(1).elf: $$($(1)_O) $(BUILD)/undefined.$(1).ld config/$(REGION)/$(1).ld
+	$(LD) -EL --no-check-sections -T $(BUILD)/undefined.$(1).ld -T config/$(REGION)/$(1).ld \
+	      -Map $(BUILD)/$(1).map -o $$@ $$($(1)_O)
+
+$(BUILD)/$(1).text: $(BUILD)/$(1).elf
+	$(OBJCOPY) -O binary $$< $$@
+
+$(BUILD)/$(1).exe: $(BUILD)/$(1).text
+	$(PYTHON) tools/mkexe.py $$< $$@ --entry $$($(1)_ENTRY) --addr $$($(1)_ADDR) \
+	          --sp $(SP_ADDR) --region $(REGION_TAG)
+endef
+$(foreach p,$(PROGRAMS),$(eval $(call PROGRAM,$(p))))
+PROGRAM_EXES := $(foreach p,$(PROGRAMS),$(BUILD)/$(p).exe)
+
+# Split output for a program is missing until `make split` has run since the
+# program was extracted.
+config/$(REGION)/dat%.ld config/$(REGION)/undefined_funcs_auto.dat%.txt config/$(REGION)/undefined_syms_auto.dat%.txt:
+	@echo "$@ is missing: run make split" >&2; exit 1
+
+build: $(EXE) $(PROGRAM_EXES)
+
+## verify: confirm the rebuilt images are byte-identical to the retail ones
+verify: $(EXE) $(PROGRAM_EXES)
+	@$(PYTHON) tools/verify.py $(REGION)
+
+## progress: report how much is real C rather than included assembly
+progress:
+	@$(PYTHON) tools/progress.py $(REGION)
+
+## diff: show where the rebuilt image diverges
+diff: $(IMAGE)
+	@$(PYTHON) tools/verify.py $(REGION) --verbose
+
+clean:
+	rm -rf build
+
+distclean: clean
+	rm -rf asm disc config/*/main.ld config/*/dat??.ld config/*/undefined_*_auto*.txt

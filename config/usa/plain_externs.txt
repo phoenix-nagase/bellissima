@@ -1,0 +1,42 @@
+# Small variables the $gp units reach with lui rather than $gp: each is
+# defined with an initialiser in one unit and declared extern in the others.
+# tools/ungpopt.py and tools/trycc.py drop their `.extern sym, size` lines.
+#
+# Format: one entry per line, `#` starts a comment.
+#   NAME                    every unit (the project-wide entries below)
+#   NAME @<program>/<unit>  that unit only; program is main, dat00 or dat01,
+#                           unit the source file's stem (src/dat00/51B54.c is
+#                           @dat00/51B54, src/5AF4.c is @main/5AF4)
+# Everything reads the list through tools/plainext.py (names_for), which
+# tools/trycc.py and tools/asmdiff.py call with the unit given by --unit or, by
+# default, the one that holds the function's address.
+D_800B71A8
+# Words of a .bss object that 5BD60.c declares as scalars: cc1 takes them for
+# small data (no address kept in a register), the assembler reaches them with
+# lui, as retail does.
+D_800BD1FC
+D_800BD200
+# Words of the .bss array D_800BCDD0[4] (the analog inputs) that 13970.c
+# declares as scalars, for the same reason.
+D_800BCDD4
+D_800BCDD8
+# A pointer that 3F24.c reaches with lui although it is in small data.
+D_800B7F14
+# Words of a .bss block that 1DF40.c reads as scalars, reloaded with lui each time.
+D_800BEBB8
+D_800BEBBC
+D_800BEBC0
+D_800BEBC4
+# Words of the .bss vectors at D_800BD1F8 and D_800BD208 that func_80095F6C
+# (70DCC, still assembly) reads and writes as scalars, with lui each time.
+D_800BD1F8
+D_800BD20C
+# Words of the camera block at D_800BC5A8 that 70DCC.c reads and writes as
+# scalars, reached with lui at each access.
+D_800BC5BC
+D_800BC5C0
+# Two variables that func_8006A290 reaches with lui and func_8006B6B0 with $gp;
+# the original had a file boundary between them (docs/toolchain.md), so only
+# the first unit lists them.
+D_800B8104 @dat00/51B54
+D_800B8580 @dat00/51B54
