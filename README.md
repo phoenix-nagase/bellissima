@@ -1,5 +1,10 @@
 # Bellissima
 
+[![decmp.dev: code](https://api.decmp.dev/badge/phoenix-nagase/bellissima.svg?label=code&measure=matched_code_percent)](https://decmp.dev/phoenix-nagase/bellissima)
+[![decmp.dev: functions](https://api.decmp.dev/badge/phoenix-nagase/bellissima.svg?label=functions&measure=functions)](https://decmp.dev/phoenix-nagase/bellissima)
+[![ByteMatch: code](https://bytematch.dev/phoenix-nagase/bellissima.svg?label=code&measure=matched_code_percent)](https://bytematch.dev/phoenix-nagase/bellissima)
+[![ByteMatch: functions](https://bytematch.dev/phoenix-nagase/bellissima.svg?label=functions&measure=matched_functions)](https://bytematch.dev/phoenix-nagase/bellissima)
+
 A matching decompilation of *Ace Combat 2* for the PlayStation: C source that
 recompiles, with the compiler and assembler the game was built with, to an
 executable byte-identical to the retail one. Every function not yet written in
@@ -33,8 +38,9 @@ Because the build is byte-identical whether or not a function has been
 converted, progress is measured by counting the functions that are still
 included as assembly: `make progress` prints the numbers in the table, and
 `tools/progress.py --readme` writes them into it. The same measure, in
-objdiff's report format, is in [`progress/`](progress/README.md) and on
-[decmp.dev](https://decmp.dev/phoenix-nagase/bellissima).
+objdiff's report format, is in [`progress/`](progress/README.md), on
+[decmp.dev](https://decmp.dev/phoenix-nagase/bellissima) and on
+[ByteMatch](https://bytematch.dev/phoenix-nagase/bellissima).
 
 A function is named when it has a real name in place of its address
 (`func_8009DE6C`). The library half of each program is Sony's PsyQ SDK 3.7,

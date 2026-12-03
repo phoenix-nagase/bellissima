@@ -4,7 +4,9 @@ One report per release, named after its boot file: `SLUS_004.04.json` (USA),
 `SCES_006.99.json` (Europe), `SCES_009.01.json` (France) and
 `SCES_009.02.json` (Germany). They are in objdiff's report format, which
 progress trackers read; `.github/workflows/progress.yml` uploads them to
-[decmp.dev](https://decmp.dev/phoenix-nagase/bellissima) on every push.
+[decmp.dev](https://decmp.dev/phoenix-nagase/bellissima) on every push and
+keeps each as an artifact named `<boot file>_report`, which
+[ByteMatch](https://bytematch.dev/phoenix-nagase/bellissima) reads.
 
 Every build rebuilds the retail bytes exactly, so a report measures what is
 written in C: a function counts as matched once it is C, and as unmatched
