@@ -10,7 +10,7 @@ extern unsigned char D_801CAC58[];
 /* The save file's title, as the card menu shows it: "ACECOMBAT2" in
    full-width Shift-JIS. The first thing in this unit's read-only data; the
    header writer below still reaches it by name. */
-const char D_801CA8F4[] = "\x82\x60\x82\x62\x82\x64\x82\x62\x82\x6E"
+const char save_title[] = "\x82\x60\x82\x62\x82\x64\x82\x62\x82\x6E"
                           "\x82\x6C\x82\x61\x82\x60\x82\x73\x82\x51";
 
 /* Callees still in assembly. Signatures come from the registers each call site
@@ -41,9 +41,9 @@ extern DIRENTRY *nextfile(DIRENTRY *dir);
 /* sprintf-shaped: a buffer, a format, then the values. */
 extern int sprintf(char *buf, char *fmt, ...);
 extern void _card_info(int chan);
-extern int func_801D069C(void);
-extern int func_801D07FC(void);
-extern void func_801D0880(void);
+extern int card_wait_sw_event(void);
+extern int card_wait_hw_event(void);
+extern void card_clear_hw_events(void);
 /* More BIOS calls: CloseEvent (B 0x09), ExitCriticalSection (syscall 2),
    and the file calls open, read, write and close (B 0x32, 0x34-0x36). */
 extern int CloseEvent(int event);
@@ -56,9 +56,9 @@ extern int close(int fd);
 extern void _card_clear(int chan);
 extern void _card_load(int chan);
 extern void StopCARD(void);
-extern int func_801D0C0C(int port, int slot);
-extern void func_801D07A4(void);
-extern int func_801D0720(void);
+extern int card_load_dir(int port, int slot);
+extern void card_clear_sw_events(void);
+extern int card_test_sw_event(void);
 /* _bu_init (A 0x70), OpenEvent (B 0x08), EnableEvent (B 0x0C) and
    ChangeClearPad (B 0x5B); the card driver's init and start. */
 extern void _bu_init(void);
@@ -72,22 +72,21 @@ extern void StartCARD(void);
    two as words. */
 typedef struct { char data[0x200]; } SaveBytes200;
 typedef struct { int data[0x360 / 4]; } SaveWords360;
-extern u8 D_801DF7E8[];
-extern int func_801D02D4(u8 *save);
-extern int func_801D03E4(u8 *data);
-extern int func_801D00C0(void);
+extern u8 save_buf[];
+extern int save_read_file(u8 *save);
+extern int save_sys_check_sum(u8 *data);
+extern int save_read_card(void);
 /* Pieces of the save file's header: the colour table and three icon frames. */
-extern char D_801DCB74[];
-extern char D_801DCB94[];
-extern char D_801DCC14[];
-extern char D_801DCC94[];
-typedef struct { char data[21]; } SaveTitle;
+extern char save_icon_clut[];
+extern char save_icon_0[];
+extern char save_icon_1[];
+extern char save_icon_2[];
 typedef struct { char data[32]; } SaveBytes20;
 typedef struct { char data[0x80]; } SaveBytes80;
-extern int func_801D09AC(int count, char *name);
-extern int func_801D0230(void);
-extern int func_801D08D8(int port, int slot);
-extern int func_801D0A38(int port, int slot, char *name, void *buf, int blocks);
+extern int card_dir_has_file(int count, char *name);
+extern int save_open(void);
+extern int card_dir_count(int port, int slot);
+extern int card_read_file(int port, int slot, char *name, void *buf, int blocks);
 
 /* Name tables with a shared fallback string used when the id is out of range. */
 extern char *D_801DCFE4[];
@@ -120,7 +119,7 @@ extern void DesablePAD(void);
 /* Callees of the thin wrappers below, still in assembly. Declared with no
    arguments because the wrappers pass none; their real signatures are
    whatever these turn out to take when they are converted. */
-extern void func_801D0424(int pad);
+extern void card_init(int pad);
 extern void CD_flush(void);
 extern int CD_sync(int mode, unsigned char *result);
 extern int CD_ready(int mode, unsigned char *result);
@@ -128,7 +127,10 @@ extern int CD_datasync(int mode);
 extern void StopPAD(void);
 
 /* Builds a two-field record on the stack and hands it over. The frame is
-   larger than the two fields need, so the local is wider than it is used. */
+   larger than the two fields need, so the local is wider than it is used.
+   It is cdld_request_count's frame count for entry arg of file table 1,
+   discarded; the same function is in the other two programs. */
+// name?: cdld_file_frames (the result is discarded and nothing calls it; purpose unknown)
 void func_801CFC00(int arg) {
     int record[4]; /* FAKE(pad): wider than the two fields used; sizes the frame */
 
@@ -139,17 +141,20 @@ void func_801CFC00(int arg) {
 
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
    turn the tail call into a jump, so it saves $ra, calls, and restores. Its
-   argument reaches func_801D0424 untouched, in the same register. */
-void func_801CFC38(int pad) {
-    func_801D0424(pad);
+   argument reaches card_init untouched, in the same register. sys_init_files
+   calls it with 1, where the game program's sys_init_hw calls its save_init,
+   which opens the card events the same way. */
+void save_init(int pad) {
+    card_init(pad);
 }
 
 /* Build the save file in the game's buffer: the 0x200-byte header at 0xE30
-   (magic, title, colour table, three icon frames), then load the card's copy
+   (magic, title, colour table, three icon frames; the third byte, the
+   icon's frame count, says one in Europe), then load the card's copy
    of the save over it. Of the two stored copies of the data, takes the first
    whose checksum is good, repairing the other from it. Returns 0, or -1 if the
    card would not load or neither copy is good. */
-int func_801CFC58(void) {
+int save_boot_load(void) {
     u8 *buf = D_801DCD14;
     u8 *hdr = buf + 0xE30;
     int i;
@@ -157,9 +162,13 @@ int func_801CFC58(void) {
 
     hdr[0] = 0x53;
     hdr[1] = 0x43;
+#ifdef REGION_EUROPE
+    hdr[2] = 0x11;
+#else
     hdr[2] = 0x13;
+#endif
     hdr[3] = 1;
-    *(SaveTitle *)(hdr + 4) = *(SaveTitle *)D_801CA8F4;
+    *(SaveTitle *)(hdr + 4) = *(SaveTitle *)save_title;
     {
         u8 *p = buf + 0xE4B;
         for (i = 0x1B; i >= 0; i--) {
@@ -167,21 +176,21 @@ int func_801CFC58(void) {
             p--;
         }
     }
-    *(SaveBytes20 *)(hdr + 0x60) = *(SaveBytes20 *)D_801DCB74;
-    *(SaveBytes80 *)(hdr + 0x80) = *(SaveBytes80 *)D_801DCB94;
-    *(SaveBytes80 *)(hdr + 0x100) = *(SaveBytes80 *)D_801DCC14;
-    *(SaveBytes80 *)(hdr + 0x180) = *(SaveBytes80 *)D_801DCC94;
+    *(SaveBytes20 *)(hdr + 0x60) = *(SaveBytes20 *)save_icon_clut;
+    *(SaveBytes80 *)(hdr + 0x80) = *(SaveBytes80 *)save_icon_0;
+    *(SaveBytes80 *)(hdr + 0x100) = *(SaveBytes80 *)save_icon_1;
+    *(SaveBytes80 *)(hdr + 0x180) = *(SaveBytes80 *)save_icon_2;
     *(int *)(D_801DCD14 + 0x8AC) = 0;
     *(short *)(D_801DCD14 + 0xABE) = 0x4FFF;
-    func_801D00C0();
-    if (D_801F7D08 != 0) {
+    save_read_card();
+    if (save_status != 0) {
         return -1;
     }
-    if (func_801D03E4(D_801DCD14 + 0x1030) == 1) {
+    if (save_sys_check_sum(D_801DCD14 + 0x1030) == 1) {
         *(SaveWords360 *)(D_801DCD14 + 0x8B4) = *(SaveWords360 *)(D_801DCD14 + 0x1030);
         ret = 0;
     } else {
-        if (func_801D03E4(D_801DCD14 + 0x2470) != 1) {
+        if (save_sys_check_sum(D_801DCD14 + 0x2470) != 1) {
             return -1;
         }
         *(SaveWords360 *)(D_801DCD14 + 0x1030) = *(SaveWords360 *)(D_801DCD14 + 0x2470);
@@ -193,30 +202,30 @@ int func_801CFC58(void) {
 }
 
 /* Load the save from the card in port 0 and, if that worked, copy its three
-   parts into the game's data. Returns func_801D02D4's status, also kept in
-   D_801F7D08. */
-int func_801D00C0(void) {
-    u8 *save = D_801DF7E8;
+   parts into the game's data. Returns save_read_file's status, also kept in
+   save_status. */
+int save_read_card(void) {
+    u8 *save = save_buf;
 
-    D_801F7D08 = func_801D02D4(save);
-    if (D_801F7D08 == 0) {
+    save_status = save_read_file(save);
+    if (save_status == 0) {
         *(SaveBytes200 *)(D_801DCD14 + 0xE30) = *(SaveBytes200 *)save;
         *(SaveWords360 *)(D_801DCD14 + 0x1030) = *(SaveWords360 *)(save + 0x200);
         *(SaveWords360 *)(D_801DCD14 + 0x2470) = *(SaveWords360 *)(save + 0x1640);
     }
-    return D_801F7D08;
+    return save_status;
 }
 
 /* Check the card in port 0, slot 0, retrying while it reports an error, and
    turn the answer into a status: 1 none, 2 unformatted, 3 error, 9 new card,
    0 ready. */
-int func_801D0230(void) {
+int save_open(void) {
     int i;
     int ret;
 
     i = 0;
     do {
-        ret = func_801D0C0C(0, 0);
+        ret = card_load_dir(0, 0);
         if (ret != -3) {
             break;
         }
@@ -237,21 +246,29 @@ int func_801D0230(void) {
 
 /* Find the save file on the card in port 0 and read its one block, trying
    three times. 0 on success, 7 if there is no save, 8 if it would not read,
-   otherwise the card's status from func_801D0230. */
-int func_801D02D4(u8 *save) {
+   otherwise the card's status from save_open. */
+int save_read_file(u8 *save) {
+#if defined(REGION_FRA)
+    char name[21] = "BESCES-00901ACECMBT2";
+#elif defined(REGION_GER)
+    char name[21] = "BESCES-00902ACECMBT2";
+#elif defined(REGION_EUR)
+    char name[21] = "BESCES-00699ACECMBT2";
+#else
     char name[21] = "BASLUS-00404ACECMBT2";
+#endif
     int status;
     int i;
 
-    status = func_801D0230();
+    status = save_open();
     if (status != 0 && status != 9) {
         return status;
     }
-    if (func_801D09AC(func_801D08D8(0, 0), name) == 0) {
+    if (card_dir_has_file(card_dir_count(0, 0), name) == 0) {
         return 7;
     }
     for (i = 0; i < 3; i++) {
-        if (func_801D0A38(0, 0, name, save, 1) >= 0) {
+        if (card_read_file(0, 0, name, save, 1) >= 0) {
             return 0;
         }
     }
@@ -260,7 +277,7 @@ int func_801D02D4(u8 *save) {
 
 /* Whether a save block's checksum holds: the sum of its first 0x35C bytes
    against the word that follows them. Returns 1 if so. */
-int func_801D03E4(u8 *data) {
+int save_sys_check_sum(u8 *data) {
     int sum = 0;
     u8 *p = data;
     int i = 0;
@@ -277,102 +294,102 @@ int func_801D03E4(u8 *data) {
    pads are to keep running, then open and enable the eight card events, four
    for the software driver (descriptor 0xF4000001) and four for the hardware
    (0xF0000011): done, error, timeout and new card. */
-void func_801D0424(int pad) {
+void card_init(int pad) {
     InitCARD(pad);
     StartCARD();
     _bu_init();
     ChangeClearPAD(0);
     EnterCriticalSection();
-    D_801F7CEC = OpenEvent(0xF4000001, 0x0004, 0x2000, 0);
-    D_801F7CF0 = OpenEvent(0xF4000001, 0x8000, 0x2000, 0);
-    D_801F7CF4 = OpenEvent(0xF4000001, 0x0100, 0x2000, 0);
-    D_801F7CF8 = OpenEvent(0xF4000001, 0x2000, 0x2000, 0);
-    D_801F7D0C = OpenEvent(0xF0000011, 0x0004, 0x2000, 0);
-    D_801F7D10 = OpenEvent(0xF0000011, 0x8000, 0x2000, 0);
-    D_801F7D14 = OpenEvent(0xF0000011, 0x0100, 0x2000, 0);
-    D_801F7D18 = OpenEvent(0xF0000011, 0x2000, 0x2000, 0);
+    card_ev_sw_ioe = OpenEvent(0xF4000001, 0x0004, 0x2000, 0);
+    card_ev_sw_error = OpenEvent(0xF4000001, 0x8000, 0x2000, 0);
+    card_ev_sw_timeout = OpenEvent(0xF4000001, 0x0100, 0x2000, 0);
+    card_ev_sw_new = OpenEvent(0xF4000001, 0x2000, 0x2000, 0);
+    card_ev_hw_ioe = OpenEvent(0xF0000011, 0x0004, 0x2000, 0);
+    card_ev_hw_error = OpenEvent(0xF0000011, 0x8000, 0x2000, 0);
+    card_ev_hw_timeout = OpenEvent(0xF0000011, 0x0100, 0x2000, 0);
+    card_ev_hw_new = OpenEvent(0xF0000011, 0x2000, 0x2000, 0);
     ExitCriticalSection();
-    EnableEvent(D_801F7CEC);
-    EnableEvent(D_801F7CF0);
-    EnableEvent(D_801F7CF4);
-    EnableEvent(D_801F7CF8);
-    EnableEvent(D_801F7D0C);
-    EnableEvent(D_801F7D10);
-    EnableEvent(D_801F7D14);
-    EnableEvent(D_801F7D18);
+    EnableEvent(card_ev_sw_ioe);
+    EnableEvent(card_ev_sw_error);
+    EnableEvent(card_ev_sw_timeout);
+    EnableEvent(card_ev_sw_new);
+    EnableEvent(card_ev_hw_ioe);
+    EnableEvent(card_ev_hw_error);
+    EnableEvent(card_ev_hw_timeout);
+    EnableEvent(card_ev_hw_new);
 }
 
 /* Shut down card handling: close all eight events with interrupts off, then
    stop the card driver. */
-void func_801D05EC(void) {
+void card_stop(void) {
     EnterCriticalSection();
-    CloseEvent(D_801F7CEC);
-    CloseEvent(D_801F7CF0);
-    CloseEvent(D_801F7CF4);
-    CloseEvent(D_801F7CF8);
-    CloseEvent(D_801F7D0C);
-    CloseEvent(D_801F7D10);
-    CloseEvent(D_801F7D14);
-    CloseEvent(D_801F7D18);
+    CloseEvent(card_ev_sw_ioe);
+    CloseEvent(card_ev_sw_error);
+    CloseEvent(card_ev_sw_timeout);
+    CloseEvent(card_ev_sw_new);
+    CloseEvent(card_ev_hw_ioe);
+    CloseEvent(card_ev_hw_error);
+    CloseEvent(card_ev_hw_timeout);
+    CloseEvent(card_ev_hw_new);
     ExitCriticalSection();
     StopCARD();
 }
 
 /* Wait for the software card driver to finish: 1 done, 2 error, 3 timeout,
    4 new card. */
-int func_801D069C(void) {
+int card_wait_sw_event(void) {
     while (1) {
-        if (TestEvent(D_801F7CEC) == 1) return 1;
-        if (TestEvent(D_801F7CF0) == 1) return 2;
-        if (TestEvent(D_801F7CF4) == 1) return 3;
-        if (TestEvent(D_801F7CF8) == 1) return 4;
+        if (TestEvent(card_ev_sw_ioe) == 1) return 1;
+        if (TestEvent(card_ev_sw_error) == 1) return 2;
+        if (TestEvent(card_ev_sw_timeout) == 1) return 3;
+        if (TestEvent(card_ev_sw_new) == 1) return 4;
     }
 }
 
 /* The same test without waiting: 0 while the driver is still busy. */
-int func_801D0720(void) {
-    if (TestEvent(D_801F7CEC) == 1) return 1;
-    if (TestEvent(D_801F7CF0) == 1) return 2;
-    if (TestEvent(D_801F7CF4) == 1) return 3;
-    if (TestEvent(D_801F7CF8) == 1) return 4;
+int card_test_sw_event(void) {
+    if (TestEvent(card_ev_sw_ioe) == 1) return 1;
+    if (TestEvent(card_ev_sw_error) == 1) return 2;
+    if (TestEvent(card_ev_sw_timeout) == 1) return 3;
+    if (TestEvent(card_ev_sw_new) == 1) return 4;
     return 0;
 }
 
 /* Clear the software card events by testing each once. */
-void func_801D07A4(void) {
-    TestEvent(D_801F7CEC);
-    TestEvent(D_801F7CF0);
-    TestEvent(D_801F7CF4);
-    TestEvent(D_801F7CF8);
+void card_clear_sw_events(void) {
+    TestEvent(card_ev_sw_ioe);
+    TestEvent(card_ev_sw_error);
+    TestEvent(card_ev_sw_timeout);
+    TestEvent(card_ev_sw_new);
 }
 
 /* Wait for the hardware card driver to finish: 1 done, 2 error, 3 timeout,
    4 new card. */
-int func_801D07FC(void) {
+int card_wait_hw_event(void) {
     while (1) {
-        if (TestEvent(D_801F7D0C) == 1) return 1;
-        if (TestEvent(D_801F7D10) == 1) return 2;
-        if (TestEvent(D_801F7D14) == 1) return 3;
-        if (TestEvent(D_801F7D18) == 1) return 4;
+        if (TestEvent(card_ev_hw_ioe) == 1) return 1;
+        if (TestEvent(card_ev_hw_error) == 1) return 2;
+        if (TestEvent(card_ev_hw_timeout) == 1) return 3;
+        if (TestEvent(card_ev_hw_new) == 1) return 4;
     }
 }
 
 /* Clear the hardware card events by testing each once. */
-void func_801D0880(void) {
-    TestEvent(D_801F7D0C);
-    TestEvent(D_801F7D10);
-    TestEvent(D_801F7D14);
-    TestEvent(D_801F7D18);
+void card_clear_hw_events(void) {
+    TestEvent(card_ev_hw_ioe);
+    TestEvent(card_ev_hw_error);
+    TestEvent(card_ev_hw_timeout);
+    TestEvent(card_ev_hw_new);
 }
 
 /* List a card's files into the directory table; returns how many there are. */
-int func_801D08D8(int port, int slot) {
+int card_dir_count(int port, int slot) {
     char path[32];
     DIRENTRY *dir;
     int count = 0;
 
     sprintf(path, "bu%1d%1d:*", port, slot);
-    dir = D_801F7978;
+    dir = card_dir;
     if (firstfile(path, dir) == dir) {
         do {
             count++;
@@ -384,20 +401,22 @@ int func_801D08D8(int port, int slot) {
 
 /* Free blocks on a card: fifteen less the 8 KB blocks taken by the first
    count directory entries. */
-int func_801D0958(int count) {
+#ifndef REGION_EUROPE
+int card_free_blocks(int count) {
     int i;
     int used = 0;
 
     for (i = 0; i < count; i++) {
-        used += (D_801F7978 + i)->size;
+        used += (card_dir + i)->size;
     }
     used = used / 8192;
     return 15 - used;
 }
+#endif
 
 /* Whether the directory's first count entries include the named file. Names
    are compared up to the end of the one given, at most 21 characters. */
-int func_801D09AC(int count, char *name) {
+int card_dir_has_file(int count, char *name) {
     int i;
     int found = 0;
     int diff;
@@ -409,7 +428,7 @@ int func_801D09AC(int count, char *name) {
             if (name[j] == 0) {
                 break;
             }
-            if (name[j] != D_801F7978[i].name[j]) {
+            if (name[j] != card_dir[i].name[j]) {
                 diff++;
                 break;
             }
@@ -424,7 +443,7 @@ int func_801D09AC(int count, char *name) {
 
 /* Read a file from a card, a whole number of 8 KB blocks; 0 on success. The
    open is asynchronous, so completion comes back through the card events. */
-int func_801D0A38(int port, int slot, char *name, void *buf, int blocks) {
+int card_read_file(int port, int slot, char *name, void *buf, int blocks) {
     char path[32];
     int fd;
     int ret;
@@ -435,9 +454,9 @@ int func_801D0A38(int port, int slot, char *name, void *buf, int blocks) {
     size = blocks * 8192;
     fd = open(path, 0x8001);
     if (fd != -1) {
-        func_801D07A4();
+        card_clear_sw_events();
         read(fd, buf, size);
-        while ((ret = func_801D0720()) == 0) {
+        while ((ret = card_test_sw_event()) == 0) {
         }
         if (ret == 1) {
             ret = 0;
@@ -453,7 +472,8 @@ int func_801D0A38(int port, int slot, char *name, void *buf, int blocks) {
 
 /* Write a file to a card, creating it with the given number of blocks first
    if asked; 0 on success. */
-int func_801D0B04(int port, int slot, char *name, void *buf, int blocks, int create) {
+#ifndef REGION_EUROPE
+int card_write_file(int port, int slot, char *name, void *buf, int blocks, int create) {
     char path[32];
     int fd;
     int ret;
@@ -470,9 +490,9 @@ int func_801D0B04(int port, int slot, char *name, void *buf, int blocks, int cre
     size = blocks * 8192;
     fd = open(path, 0x8002);
     if (fd != -1) {
-        func_801D07A4();
+        card_clear_sw_events();
         write(fd, buf, size);
-        while ((ret = func_801D0720()) == 0) {
+        while ((ret = card_test_sw_event()) == 0) {
         }
         if (ret == 1) {
             ret = 0;
@@ -485,15 +505,16 @@ int func_801D0B04(int port, int slot, char *name, void *buf, int blocks, int cre
     }
     return ret;
 }
+#endif
 
 /* Check a card and, if it is usable, load its directory: 1 ready, 2 new card,
    -1 none, -2 unformatted, -3 error. A new card is cleared first. */
-int func_801D0C0C(int port, int slot) {
+int card_load_dir(int port, int slot) {
     int chan = port * 16 + slot;
     int ret;
 
     _card_info(chan);
-    switch (func_801D069C()) {
+    switch (card_wait_sw_event()) {
     case 1:
         ret = 1;
         break;
@@ -505,9 +526,9 @@ int func_801D0C0C(int port, int slot) {
         break;
     case 4:
         ret = 2;
-        func_801D0880();
+        card_clear_hw_events();
         _card_clear(chan);
-        func_801D07FC();
+        card_wait_hw_event();
         break;
     default:
         ret = -3;
@@ -516,9 +537,9 @@ int func_801D0C0C(int port, int slot) {
     if (ret == -1 || ret == -3) {
         return ret;
     }
-    func_801D07A4();
+    card_clear_sw_events();
     _card_load(chan);
-    switch (func_801D069C()) {
+    switch (card_wait_sw_event()) {
     case 1:
         break;
     case 2:
@@ -538,14 +559,15 @@ int func_801D0C0C(int port, int slot) {
 }
 
 /* Format a card: 1 on success, -1 on timeout, -3 otherwise. */
-int func_801D0D3C(int port, int slot) {
+#ifndef REGION_EUROPE
+int card_format(int port, int slot) {
     char path[8];
     int ret;
 
     sprintf(path, "bu%1d%1d:", port, slot);
-    func_801D0880();
+    card_clear_hw_events();
     format(path);
-    ret = func_801D07FC();
+    ret = card_wait_hw_event();
     switch (ret) {
     case 1:
         break;
@@ -558,11 +580,13 @@ int func_801D0D3C(int port, int slot) {
     }
     return ret;
 }
+#endif
 
 /* Check a card: 1 present, 2 newly inserted, -1 timeout (none), -3 error. */
-int func_801D0DA4(int port, int slot) {
+#ifndef REGION_EUROPE
+int card_check(int port, int slot) {
     _card_info(port * 16 + slot);
-    switch (func_801D069C()) {
+    switch (card_wait_sw_event()) {
     case 1:
         return 1;
     case 2:
@@ -574,6 +598,7 @@ int func_801D0DA4(int port, int slot) {
     }
     return -3;
 }
+#endif
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", InitHeap);
 
@@ -603,11 +628,15 @@ INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", open);
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", read);
 
+#ifndef REGION_EUROPE
 INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", write);
+#endif
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", close);
 
+#ifndef REGION_EUROPE
 INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", format);
+#endif
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", firstfile);
 

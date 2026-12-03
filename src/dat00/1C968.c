@@ -7,13 +7,13 @@
 #include "dat00/functions.h"
 
 /* Sets up entry D_800B7F70 of the table at D_800B8540 (its first 24-byte
-   record fills the actor at D_800B803C and gives the record count), then
+   record fills the actor at plr_actor and gives the record count), then
    hands each further record by kind (low four bits of its first word) to a
-   slot of D_800BC790, D_800B8494, D_800B8760 or D_800B7DF4, or to
-   func_80032394, func_800327F4, func_80031C9C; slots left over are cleared. */
+   slot of D_800BC790, wpn_bullets, wpn_missiles or map_objs, or to
+   fx_spawn_smoke, fx_spawn_explosion, fx_spawn_debris; slots left over are cleared. */
 void func_80034968(void)
 {
-    Actor *a = (Actor *)D_800B803C;
+    PS *a = plr_actor;
     int n0 = 1, n4 = 0, n3 = 0, n8 = 0;
     int i, n;
     Rec24 *r;
@@ -21,25 +21,25 @@ void func_80034968(void)
     if (D_800B7F70 >= D_800B835C || D_800B7F70 < 0)
         D_800B7F70 = 0;
     if (D_800B7F70 == D_800B7FC4)
-        func_800352D0();
+        demo_replay_clear();
     D_800B7EA4 = 0;
-    if (D_800B86CC != 0)
-        func_8002B970();
-    func_8003203C();
-    func_80031AD8();
+    if (sky_rain_count != 0)
+        sky_rain_update();
+    fx_sprite_update();
+    fx_debris_update();
     D_800B7F60 = (Rec24 *)(D_800B8540 + D_800B7F70 * D_800B80F4 * 24);
     r = D_800B7F60;
     a->flags = r->w0;
-    a->f34 = r->a;
-    a->f38 = r->b;
-    a->f3C = r->c;
-    a->vx = r->x;
-    a->vy = r->y;
-    a->vz = r->z;
-    func_80060080(&a->f34, (int *)((char *)a + 0x88), (short *)((char *)a + 0xD0));
-    a->f1C = func_80026EA8(&a->vx);
-    if (D_800B7D14 == 5)
-        D_800B7E58 = ((unsigned short)r->d >> 8) & 3;
+    a->m.rot.pitch = r->a;
+    a->m.rot.yaw = r->b;
+    a->m.rot.roll = r->c;
+    a->m.pos.vx = r->x;
+    a->m.pos.vy = r->y;
+    a->m.pos.vz = r->z;
+    mat_from_angles(&a->m.rot.pitch, a->imat.f, (short *)&a->mat);
+    a->ground_y = map_ground_height(&a->m.pos.vx);
+    if (sys_mode == 5)
+        demo_replay_view = ((unsigned short)r->d >> 8) & 3;
     n = (unsigned short)r->d & 0x3F;
     for (i = 1; i < n; i++) {
         r = &D_800B7F60[i];
@@ -58,13 +58,13 @@ void func_80034968(void)
             break;
         }
         case 1:
-            func_80032394(&r->x, r->a, r->b, *(int *)&r->c);
+            fx_spawn_smoke(&r->x, r->a, r->b, *(int *)&r->c);
             break;
         case 2:
-            func_800327F4(&r->x, r->a, r->b, *(int *)&r->c);
+            fx_spawn_explosion(&r->x, r->a, r->b, *(int *)&r->c);
             break;
         case 4: {
-            Rec96 *q = (Rec96 *)D_800B8494 + n4;
+            Rec96 *q = (Rec96 *)wpn_bullets + n4;
             q->w[0] = r->w0;
             q->w[1] = r->x;
             q->w[2] = r->y;
@@ -76,7 +76,7 @@ void func_80034968(void)
             break;
         }
         case 3: {
-            Rec96 *q = (Rec96 *)D_800B8760 + n3;
+            Rec96 *q = (Rec96 *)wpn_missiles + n3;
             q->w[18] = r->w0;
             q->w[0] = r->x;
             q->w[1] = r->y;
@@ -88,12 +88,12 @@ void func_80034968(void)
             break;
         }
         case 8: {
-            Rec72 *q;
+            MapObj *q;
             for (; n8 < 24; n8++) {
-                if (!(((Rec72 *)D_800B7DF4)[n8].w0 & 0x4000000))
+                if (!(((MapObj *)map_objs)[n8].w0 & 0x4000000))
                     break;
             }
-            q = (Rec72 *)D_800B7DF4 + n8;
+            q = (MapObj *)map_objs + n8;
             q->w0 = r->w0;
             q->w4 = r->x;
             q->w8 = r->y;
@@ -108,18 +108,18 @@ void func_80034968(void)
             break;
         }
         case 5:
-            func_80031C9C(&r->x, r->a, r->b, *(int *)&r->c);
+            fx_spawn_debris(&r->x, r->a, r->b, *(int *)&r->c);
             break;
         }
     }
     for (; n0 < 64; n0++)
         *D_800BC790[n0] = 0;
     for (; n4 < 64; n4++)
-        ((Rec96 *)D_800B8494)[n4].w[0] = 0;
+        ((Rec96 *)wpn_bullets)[n4].w[0] = 0;
     for (; n3 < 16; n3++)
-        ((Rec96 *)D_800B8760)[n3].w[18] = 0;
-    for (; n8 < D_800B8470; n8++) {
-        Rec72 *q = (Rec72 *)D_800B7DF4 + n8;
+        ((Rec96 *)wpn_missiles)[n3].w[18] = 0;
+    for (; n8 < map_obj_count; n8++) {
+        MapObj *q = (MapObj *)map_objs + n8;
         if ((q->w0 & 0x4000100) != 0x4000100)
             q->w0 = 0;
     }

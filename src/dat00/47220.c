@@ -36,38 +36,55 @@
         *(int *)0x1F800048 = r->f48;
 #define ISDIGIT(x) ((x) >= '0' && (x) <= '9')
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
-#define FONTS (*(char **)(D_800B7E14 * 4 + D_800B8008 + 0x180))
+#define FONTS (*(char **)(disp_buf * 4 + D_800B8008 + 0x180))
 
 #define READ_AXES(tbl) \
-    func_8005F430(buf, (tbl) + 0x22); \
+    pad_scale_axes(buf, (tbl) + 0x22); \
     for (i = 0; i < 4; i++) { \
         if (((u8 *)(tbl))[0x40 + i] != 0xFF) { \
             u8 *q = (u8 *)(tbl) + i; \
-            D_800B7F1C |= 1 << q[0x40]; \
-            if (q[0x40] != 0 && (D_800B8600 & 2)) { \
-                D_800BCDD0[q[0x40]] = func_8005F2E4(buf[i]); \
-            } else if (q[0x40] != 0 && (D_800B8600 & 4)) { \
-                D_800BCDD0[q[0x40]] = func_8005F388(buf[i]); \
+            pad_axis_mask |= 1 << q[0x40]; \
+            if (q[0x40] != 0 && (pad_opt_flags & 2)) { \
+                pad_axes[q[0x40]] = pad_resp_quick(buf[i]); \
+            } else if (q[0x40] != 0 && (pad_opt_flags & 4)) { \
+                pad_axes[q[0x40]] = pad_resp_slow(buf[i]); \
             } else { \
-                D_800BCDD0[((u8 *)(tbl))[0x40 + i]] = buf[i]; \
+                pad_axes[((u8 *)(tbl))[0x40 + i]] = buf[i]; \
             } \
         } \
     }
 
-void func_8005F220(int a, int b) {
-    if (D_800B7A1C >= a || D_800B7A1C == 0) {
-        D_800B7A1C = a;
-        D_800B7A24 = 0;
-        D_800B7A20 = b;
+/* Starts vibration pattern a of pad_vib_patterns for b frames, unless a
+   pattern with a lower number is already running (pad_read plays it on an
+   's' pad while bit 3 of pad_opt_flags, VIBRATION OFF, is clear). */
+void pad_vib_start(int a, int b) {
+    if (pad_vib_pattern >= a || pad_vib_pattern == 0) {
+        pad_vib_pattern = a;
+        pad_vib_tick = 0;
+        pad_vib_len = b;
     }
 }
 
-void func_8005F250(int a) { int s = a & 1; if (s != D_800B7A18) { func_8005F1C4(0, s ? 0x140 : 0x40); D_800B7A18 = s; } }
+/* Sends the motor on/off bit to port 0 (0x140 or 0x40) when it changes.
+   Europe sends 0x40 either way. */
+void pad_vib_set_motor(int a) {
+    int s = a & 1;
+    if (s != pad_vib_motor) {
+#ifdef REGION_EUROPE
+        pad_set_act(0, 0x40);
+#else
+        pad_set_act(0, s ? 0x140 : 0x40);
+#endif
+        pad_vib_motor = s;
+    }
+}
 
-void func_8005F294(void) { int i = 3; int *p = D_800BCDDC; D_800B83D8 = 0; D_800B7D74 = 0; D_800B7FB0 = 0; D_800B7D78 = 0; D_800B7F1C = 0; for (; i >= 0; i--) *p-- = 0; D_800B8600 = 0; D_800B844C = 0; D_800B7A18 = 0; D_800B7A1C = 0; D_800B7A20 = 0; D_800B7A24 = 0; }
+/* Clears the pad type, buttons, axes, option flags and vibration state. */
+void pad_reset(void) { int i = 3; int *p = pad_axis_yaw; pad_type = 0; pad_mode_flags = 0; pad_held = 0; pad_pressed = 0; pad_axis_mask = 0; for (; i >= 0; i--) *p-- = 0; pad_opt_flags = 0; pad_vib_on = 0; pad_vib_motor = 0; pad_vib_pattern = 0; pad_vib_len = 0; pad_vib_tick = 0; }
 
-/* Adds a scaled lookup of the half-angle to a (a short angle), clamped to -0x1000..0xFFF. */
-short func_8005F2E4(short a) {
+/* RESPONSE QUICK curve (bit 1 of pad_opt_flags): adds a sine of half the axis
+   value a, scaled by 7/24, clamped to -0x1000..0xFFF. */
+short pad_resp_quick(short a) {
     short r = a;
     r += rsin((a / 2) & 0xFFF) * 7 / 24;
     if (r < -0x1000) r = -0x1000;
@@ -75,8 +92,9 @@ short func_8005F2E4(short a) {
     return r;
 }
 
-/* As func_8005F2E4, looking up the negated half-angle. */
-short func_8005F388(short a) {
+/* RESPONSE SLOW curve (bit 2 of pad_opt_flags): as pad_resp_quick with the
+   sine of the negated half value. */
+short pad_resp_slow(short a) {
     short r = a;
     r += rsin((-(a / 2)) & 0xFFF) * 7 / 24;
     if (r < -0x1000) r = -0x1000;
@@ -87,7 +105,7 @@ short func_8005F388(short a) {
 /* Maps four raw axis values through their 4-byte records (min, centre, max,
    dead zone): clamped to min..max, then 0 inside the dead zone and scaled to
    about +-0x1000 outside it. */
-void func_8005F430(short *buf, u16 *tbl) {
+void pad_scale_axes(short *buf, u16 *tbl) {
     int i;
     for (i = 0; i < 4; i++, buf++) {
         u8 *t = (u8 *)tbl + i * 4;
@@ -111,12 +129,15 @@ void func_8005F430(short *buf, u16 *tbl) {
     }
 }
 
-/* Reads the pad for this frame. The controller type in D_800B85E8[0]
+/* Reads the pad for this frame. The controller type in pad_ids[0]
  * ('A', '#', 'S', 's') selects the button table and how the four axes are
- * read; buttons end up as bits in D_800B7FB0/D_800B7100 (new presses in
- * D_800B7D78) and the byte-swapped raw words in D_800B8278 (edges in
- * D_800B8078, auto-repeat in D_800B84C0). */
-void func_8005F508(void)
+ * read; buttons end up as bits in pad_held/pad_held_prev (new presses in
+ * pad_pressed) and the byte-swapped raw words in pad_raw (edges in
+ * pad_raw_pressed, auto-repeat in pad_raw_repeat). The type bytes are the
+ * controller IDs 0x41 digital pad, 0x23 NeGcon, 0x53 analog joystick and
+ * 0x73 analog pad (pad_cfg_digital, _negcon, _joystick, _analog). Europe
+ * takes bits 0x4000000 and 0x8000000 from other buttons. */
+void pad_read(void)
 {
     short buf[4];
     Blk5F508 unused; /* FAKE(pad): written once and never read; purpose unknown */
@@ -130,57 +151,57 @@ void func_8005F508(void)
 
     unused = D_80018B40;
     s0 = 0;
-    func_8005F050();
-    s3 = D_800BC760[0];
-    D_800B7F1C = 0;
-    buf[0] = D_800BCE28[0][0];
-    buf[1] = D_800BCE28[0][1];
-    buf[2] = D_800BCE28[0][2];
-    buf[3] = D_800BCE28[0][3];
-    switch ((unsigned char)D_800B85E8[0]) {
+    pad_decode_all();
+    s3 = pad_buttons[0];
+    pad_axis_mask = 0;
+    buf[0] = pad_analog[0][0];
+    buf[1] = pad_analog[0][1];
+    buf[2] = pad_analog[0][2];
+    buf[3] = pad_analog[0][3];
+    switch ((unsigned char)pad_ids[0]) {
     case 'A':
         {
             int *d;
             k = 3;
-            d = D_800BCDDC;
+            d = pad_axis_yaw;
             for (; k >= 0; k--) *d-- = 0;
         }
-        s5 = D_800BD2D0;
-        D_800B83D8 = 1;
-        D_800BC760[0] = s3;
+        s5 = pad_cfg_digital;
+        pad_type = 1;
+        pad_buttons[0] = s3;
         if (s3 & 0x10) s0 |= 0x200000;
         if (s3 & 0x40) s0 |= 0x400000;
         if (s3 & 0x80) s0 |= 0x800000;
         if (s3 & 0x20) s0 |= 0x1000000;
         if (s3 & 8) s0 |= 0x2000000;
-        if (s3 & 0x4000) s0 |= 0x4000000;
-        if (s3 & 0x1000) s0 |= 0x8000000;
+        if (s3 & USA_EUR(0x4000, 0x2000)) s0 |= 0x4000000;
+        if (s3 & USA_EUR(0x1000, 0xD000)) s0 |= 0x8000000;
         if (s3 & 0x500) s0 |= 0x10000000;
         if (s3 & 0xA00) s0 |= 0x20000000;
         if (s3 & 1) s0 |= 0x40000000;
         break;
     case '#':
-        D_800B83D8 = 2;
-        s5 = D_800BD238;
+        pad_type = 2;
+        s5 = pad_cfg_negcon;
         READ_AXES(s5);
         if (buf[0] > 0x400) s3 |= 0x4000;
         if (buf[3] > 0x400) s3 |= 0x8000;
         if (buf[2] > 0x400) s3 |= 0x400;
-        D_800BC760[0] = s3;
+        pad_buttons[0] = s3;
         if (s3 & 0x10) s0 |= 0x200000;
         if (s3 & 0x40) s0 |= 0x400000;
         if (s3 & 0x80) s0 |= 0x800000;
         if (s3 & 0x20) s0 |= 0x1000000;
         if (s3 & 8) s0 |= 0x2000000;
         if (s3 & 0x2000) s0 |= 0x4000000;
-        if (s3 & 0x1000) s0 |= 0x8000000;
+        if (s3 & USA_EUR(0x1000, 0xD000)) s0 |= 0x8000000;
         if (s3 & 0x500) s0 |= 0x10000000;
         if (s3 & 0xA00) s0 |= 0x20000000;
         break;
     case 'S':
         {
-            u16 *t = D_800BC708;
-            if (D_800B7D74 & 8) { D_800B83D8 = 5; s5 = t; } else { D_800B83D8 = 3; s5 = t; }
+            u16 *t = pad_cfg_joystick;
+            if (pad_mode_flags & 8) { pad_type = 5; s5 = t; } else { pad_type = 3; s5 = t; }
         }
         READ_AXES(s5);
         th = 0x400;
@@ -189,15 +210,15 @@ void func_8005F508(void)
         if ((s3 & 0x80) || buf[1] < -th) s0 |= 0x800000;
         if ((s3 & 0x20) || buf[1] > th) s0 |= 0x1000000;
         if (s3 & 8) s0 |= 0x2000000;
-        if (s3 & 0xC000) s0 |= 0x4000000;
-        if (s3 & 0x1000) s0 |= 0x8000000;
+        if (s3 & USA_EUR(0xC000, 0xA000)) s0 |= 0x4000000;
+        if (s3 & USA_EUR(0x1000, 0x5000)) s0 |= 0x8000000;
         if (s3 & 0x500) s0 |= 0x10000000;
         if (s3 & 0xA00) s0 |= 0x20000000;
         if (s3 & 1) s0 |= 0x40000000;
         break;
     case 's':
-        D_800B83D8 = 4;
-        s5 = D_800BC520;
+        pad_type = 4;
+        s5 = pad_cfg_analog;
         READ_AXES(s5);
         th = 0xEAA;
         if ((s3 & 0x10) || buf[0] < -th || buf[2] < -th) s0 |= 0x200000;
@@ -205,35 +226,35 @@ void func_8005F508(void)
         if ((s3 & 0x80) || buf[1] < -th || buf[3] < -th) s0 |= 0x800000;
         if ((s3 & 0x20) || buf[1] > th || buf[3] > th) s0 |= 0x1000000;
         if (s3 & 8) s0 |= 0x2000000;
-        if (s3 & 0x4000) s0 |= 0x4000000;
-        if (s3 & 0x1000) s0 |= 0x8000000;
+        if (s3 & USA_EUR(0x4000, 0x2000)) s0 |= 0x4000000;
+        if (s3 & USA_EUR(0x1000, 0xD000)) s0 |= 0x8000000;
         if (s3 & 0x500) s0 |= 0x10000000;
         if (s3 & 0xA00) s0 |= 0x20000000;
         if (s3 & 1) s0 |= 0x40000000;
-        if (D_800B8600 & 8) {
-            D_800B844C = 0;
-            D_800B7A1C = 0;
-        } else if (D_800B7A1C != 0 && D_800B84D4 == 0) {
-            D_800B844C = (D_800AB42C[D_800B7A1C] & (1 << (D_800B7A24 & 0x1F))) != 0;
-            D_800B7A24++;
-            if (D_800B7A20 < D_800B7A24) {
-                D_800B7A1C = 0;
+        if (pad_opt_flags & 8) {
+            pad_vib_on = 0;
+            pad_vib_pattern = 0;
+        } else if (pad_vib_pattern != 0 && D_800B84D4 == 0) {
+            pad_vib_on = (pad_vib_patterns[pad_vib_pattern] & (1 << (pad_vib_tick & 0x1F))) != 0;
+            pad_vib_tick++;
+            if (pad_vib_len < pad_vib_tick) {
+                pad_vib_pattern = 0;
             }
         } else {
-            D_800B844C = 0;
+            pad_vib_on = 0;
         }
-        func_8005F250(D_800B844C);
+        pad_vib_set_motor(pad_vib_on);
         break;
     default:
         {
             int *d;
             k = 3;
-            d = D_800BCDDC;
-            D_800B7100 = 0;
-            D_800B83D8 = 0;
-            D_800B7FB0 = 0;
-            D_800B7D78 = 0;
-            D_800B7F1C = 0;
+            d = pad_axis_yaw;
+            pad_held_prev = 0;
+            pad_type = 0;
+            pad_held = 0;
+            pad_pressed = 0;
+            pad_axis_mask = 0;
             for (; k >= 0; k--) *d-- = 0;
         }
         return;
@@ -244,47 +265,47 @@ void func_8005F508(void)
         }
     }
     {
-        int old = D_800B7100;
-        D_800B7FB0 = s0;
-        D_800B7100 = s0;
-        D_800B7D78 = ~old & s0;
+        int old = pad_held_prev;
+        pad_held = s0;
+        pad_held_prev = s0;
+        pad_pressed = ~old & s0;
     }
-    if ((D_800B7D74 & 2) && (D_800B7F1C & 1)) {
-        D_800BCDD0[0] = -D_800BCDD0[0];
+    if ((pad_mode_flags & 2) && (pad_axis_mask & 1)) {
+        pad_axes[0] = -pad_axes[0];
     }
-    if ((D_800B7D74 & 4) && (D_800B7F1C & 2) && D_800BCDD0[1] != 0) {
-        D_800BCDD0[1] = ~D_800BCDD0[1];
+    if ((pad_mode_flags & 4) && (pad_axis_mask & 2) && pad_axes[1] != 0) {
+        pad_axes[1] = ~pad_axes[1];
     }
-    if (D_800B8600 & 1) {
-        if (D_800B7FB0 & 0x100000) {
-            D_800BCDDC[0] = D_800BCDD8;
-            D_800BCDD8 = 0;
+    if (pad_opt_flags & 1) {
+        if (pad_held & 0x100000) {
+            pad_axis_yaw[0] = pad_axis_roll;
+            pad_axis_roll = 0;
         } else {
-            D_800BCDDC[0] = 0;
+            pad_axis_yaw[0] = 0;
         }
     }
-    D_800B84C0 = 0;
+    pad_raw_repeat = 0;
     {
         int old;
-        k = ((u16 *)D_800BC760)[0];
+        k = ((u16 *)pad_buttons)[0];
         k = ((k << 8) & 0xFF00) | ((unsigned int)k >> 8);
-        k |= ((((u16 *)D_800BC760)[4] << 8) | (((u16 *)D_800BC760)[4] >> 8)) << 16;
-        old = D_800B8278;
-        D_800B8278 = k;
-        D_800B8078 = (k ^ old) & k;
-        if (D_800B8078 != 0) {
-            D_800B84C0 = D_800B8078;
-            D_800B84FC = 0;
+        k |= ((((u16 *)pad_buttons)[4] << 8) | (((u16 *)pad_buttons)[4] >> 8)) << 16;
+        old = pad_raw;
+        pad_raw = k;
+        pad_raw_pressed = (k ^ old) & k;
+        if (pad_raw_pressed != 0) {
+            pad_raw_repeat = pad_raw_pressed;
+            pad_repeat_timer = 0;
         } else if (k != 0) {
-            if ((unsigned)++D_800B84FC >= 10 && !((D_800B84FC - 10) & 3)) {
-                D_800B84C0 = k;
+            if ((unsigned)++pad_repeat_timer >= 10 && !((pad_repeat_timer - 10) & 3)) {
+                pad_raw_repeat = k;
             }
         }
     }
 }
 
 /* Extracts three angles from the short rotation matrix a into the int triple at b. */
-void func_8005FF04(short *a, int b)
+void mat_to_angles(short *a, int b)
 {
     LBlk16 bufLow;
     LBlk16 bufHigh;
@@ -313,7 +334,9 @@ void func_8005FF04(short *a, int b)
     ((int *)b)[0] = -ratan2(v5, SquareRoot0(v8 * v8 + v2 * v2));
 }
 
-void func_80060080(int *a, int *m, short *o) {
+/* Builds the rotation matrix for the angles a (Z, then X, then Y) in m
+   (0x4000 = 1.0) and its short form (0x1000 = 1.0) in o. */
+void mat_from_angles(int *a, int *m, short *o) {
     m[0] = 0x4000;
     m[1] = 0;
     m[2] = 0;
@@ -323,16 +346,19 @@ void func_80060080(int *a, int *m, short *o) {
     m[6] = 0;
     m[7] = 0;
     m[8] = 0x4000;
-    func_80060CD4(a[2], (int)m);
-    func_80060BD4(a[0], (int)m);
-    func_80060C54(a[1], (int)m);
-    func_800606F8(m, o);
+    mat_rot_z(a[2], (int)m);
+    mat_rot_x(a[0], (int)m);
+    mat_rot_y(a[1], (int)m);
+    mat_to_short(m, o);
 }
 
-void func_80060110(int *a, short *b) { a[0] = 0x4000; a[4] = 0x4000; a[8] = 0x4000; a[1] = 0; a[2] = 0; a[3] = 0; a[5] = 0; a[6] = 0; a[7] = 0; b[0] = 0x1000; b[1] = 0; b[2] = 0; b[3] = 0; b[4] = 0x1000; b[5] = 0; b[6] = 0; b[7] = 0; b[8] = 0x1000; }
+/* Sets the int matrix a and the short matrix b to identity. */
+void mat_identity(int *a, short *b) { a[0] = 0x4000; a[4] = 0x4000; a[8] = 0x4000; a[1] = 0; a[2] = 0; a[3] = 0; a[5] = 0; a[6] = 0; a[7] = 0; b[0] = 0x1000; b[1] = 0; b[2] = 0; b[3] = 0; b[4] = 0x1000; b[5] = 0; b[6] = 0; b[7] = 0; b[8] = 0x1000; }
 
-/* Builds the rotation matrix for the three angles in a, then converts it into out and the short form o. */
-void func_80060164(int *a, int *out, short *o, int c) {
+/* Turns the matrix out by the rotation for the three angles in a
+   (out = out * R(a), rebuilt by mat_orthonormalize), then stores its short
+   form in o and its angles in c. */
+void mat_rotate_local(int *a, int *out, short *o, int c) {
     int m[9];
     m[0] = 0x4000;
     m[1] = 0;
@@ -343,17 +369,19 @@ void func_80060164(int *a, int *out, short *o, int c) {
     m[6] = 0;
     m[7] = 0;
     m[8] = 0x4000;
-    func_80060CD4(a[2], (int)m);
-    func_80060BD4(a[0], (int)m);
-    func_80060C54(a[1], (int)m);
-    func_80060D54(out, (int)m);
-    func_80060968(a, m, out);
-    func_800606F8(out, o);
-    func_8005FF04(o, c);
+    mat_rot_z(a[2], (int)m);
+    mat_rot_x(a[0], (int)m);
+    mat_rot_y(a[1], (int)m);
+    mat_mul(out, (int)m);
+    mat_orthonormalize(a, m, out);
+    mat_to_short(out, o);
+    mat_to_angles(o, c);
 }
 
-/* Sets the draw flags and extents of record a from entry b of the rectangle table. */
-void func_8006022C(int a, int *m, int r) {
+/* Loads the rotation matrix a into the GTE with no translation, rotates
+   (0, 0, r >> 5) into m and scales it by 64: the velocity for speed r along
+   the matrix's Z axis (as obj_velocity_from_angles). */
+void obj_velocity_from_matrix(int a, int *m, int r) {
     SetRotMatrix((void *)a);
     *(int *)0x1F8000B4 = 0;
     *(int *)0x1F8000B0 = 0;
@@ -368,7 +396,10 @@ void func_8006022C(int a, int *m, int r) {
     m[2] <<= 6;
 }
 
-int func_800602DC(int *p, int *q)
+/* Adds the body-axis turn rates q to the three angles p (x, y, z: the
+   yaw and roll steps depend on the pitch p[0]), wrapping each to
+   -0x800..0x800. */
+int obj_turn(int *p, int *q)
 {
     int a, b, c, d;
     int t1, t2, t;
@@ -414,8 +445,9 @@ int func_800602DC(int *p, int *q)
 }
 
 /* Loads the rotation from words 4..6 of a into the GTE with no translation,
-   rotates (0, 0, word 12 >> 5) into words 13..15 and scales them by 64. */
-void func_8006059C(void *va) {
+   rotates (0, 0, word 12 >> 5) into words 13..15 and scales them by 64: the
+   object's velocity from its angles and speed (obj_move adds it). */
+void obj_velocity_from_angles(void *va) {
     int *a = va;
     short *sv = (short *)0x1F800090;
     sv[0] = a[4];
@@ -436,13 +468,18 @@ void func_8006059C(void *va) {
     a[15] <<= 6;
 }
 
-void func_80060690(int *p) { p[1] += p[14]; p[0] += p[13]; p[2] += p[15]; }
+/* Adds the velocity in words 13..15 to the position in words 0..2. */
+void obj_move(int *p) { p[1] += p[14]; p[0] += p[13]; p[2] += p[15]; }
 
-void func_800606C4(int *p) { p[1] -= p[14]; p[0] -= p[13]; p[2] -= p[15]; }
+/* Subtracts the velocity in words 13..15 from the position in words 0..2. */
+void obj_move_back(int *p) { p[1] -= p[14]; p[0] -= p[13]; p[2] -= p[15]; }
 
-void func_800606F8(int *m, short *o) { int i, j; for (i = 0; i < 3; i++) { int *q; short *r; for (j = 0, r = o, q = m; j < 3; j++) { *r++ = (short)*q++ >> 2; } m += 3; o += 3; } }
+/* Converts the 0x4000-scaled int matrix m to the 0x1000-scaled short matrix o. */
+void mat_to_short(int *m, short *o) { int i, j; for (i = 0; i < 3; i++) { int *q; short *r; for (j = 0, r = o, q = m; j < 3; j++) { *r++ = (short)*q++ >> 2; } m += 3; o += 3; } }
 
-int func_80060748(int a) {
+/* Length of a vector of length about 0x4000 from its squared length a:
+   0x3FE8 plus the index of the last of 48 table entries a reaches. */
+int vec_len_near_unit(int a) {
     int i = 47;
     int *p = D_800AB520;
 
@@ -455,32 +492,33 @@ int func_80060748(int a) {
     }
 }
 
-void func_8006077C(int *a, int *b)
+/* Scales a to length 0x4000 into b, in two passes of vec_len_near_unit. */
+void vec_normalize(int *a, int *b)
 {
     int v[3];
     int d;
 
-    v[0] = (a[0] << 14) / (d = func_80060748(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]));
+    v[0] = (a[0] << 14) / (d = vec_len_near_unit(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]));
     v[1] = (a[1] << 14) / d;
     v[2] = (a[2] << 14) / d;
 
-    d = func_80060748(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    d = vec_len_near_unit(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     b[0] = (v[0] << 14) / d;
     b[1] = (v[1] << 14) / d;
     b[2] = (v[2] << 14) / d;
 }
 
 /* Cross product of a and b (fixed point, >> 14) into out. */
-void func_800608C8(int *a, int *b, int *out) {
+void vec_cross(int *a, int *b, int *out) {
     out[0] = (a[1] * b[2] - a[2] * b[1]) >> 14;
     out[1] = (a[2] * b[0] - a[0] * b[2]) >> 14;
     out[2] = (a[0] * b[1] - a[1] * b[0]) >> 14;
 }
 
 /* Rebuilds the 3x3 matrix m (columns at stride 3) into out: the column picked
-   by the last nonzero component of a is passed through func_8006077C, the other
-   two are rebuilt from cross products (func_800608C8). Does nothing when a is zero. */
-void func_80060968(int *a, int *m, int *out)
+   by the last nonzero component of a is passed through vec_normalize, the other
+   two are rebuilt from cross products (vec_cross). Does nothing when a is zero. */
+void mat_orthonormalize(int *a, int *m, int *out)
 {
     int v0[4], v1[4], v2[4], v3[4];
     int off, i;
@@ -500,7 +538,7 @@ void func_80060968(int *a, int *m, int *out)
     v0[0] = *(int *)(off + (int)m);
     v0[1] = *(int *)(off + (int)m + 0xC);
     v0[2] = *(int *)(off + (int)m + 0x18);
-    func_8006077C(v0, v1);
+    vec_normalize(v0, v1);
 
     *(int *)(off + (int)out) = v1[0];
     *(int *)(off + (int)out + 0xC) = v1[1];
@@ -513,9 +551,9 @@ void func_80060968(int *a, int *m, int *out)
     v0[0] = m[i];
     v0[1] = m[i + 3];
     v0[2] = m[i + 6];
-    func_800608C8(v0, v1, v2);
+    vec_cross(v0, v1, v2);
     i = i - 1;
-    func_8006077C(v2, v0);
+    vec_normalize(v2, v0);
     if (i < 0)
         i = 2;
 
@@ -523,9 +561,9 @@ void func_80060968(int *a, int *m, int *out)
     out[i + 3] = v0[1];
     out[i + 6] = v0[2];
 
-    func_800608C8(v1, v0, v2);
+    vec_cross(v1, v0, v2);
     i = i + 1;
-    func_8006077C(v2, v3);
+    vec_normalize(v2, v3);
     if (i == 3)
         i = 0;
 
@@ -534,8 +572,9 @@ void func_80060968(int *a, int *m, int *out)
     out[i + 6] = v3[2];
 }
 
-/* Sine of a 4096-unit angle from a quarter-wave table (4096 = 1.0). */
-int func_80060B38(int a) {
+/* Sine of a 4096-unit angle from a quarter-wave table (0x4000 = 1.0, the
+   scale of the int matrices here). */
+int mat_sin(int a) {
     a -= (a / 4096) * 4096;
     if (a < 0) a += 0x1000;
     if (a >= 0x800) {
@@ -546,12 +585,13 @@ int func_80060B38(int a) {
     return D_800AB524[a];
 }
 
-void func_80060BD4(int a, int b) {
+/* Multiplies the matrix at b by a rotation of a about X, on the left. */
+void mat_rot_x(int a, int b) {
     int m[9];
     int x;
     int y;
-    x = func_80060B38(0x400 - a);
-    y = func_80060B38(a);
+    x = mat_sin(0x400 - a);
+    y = mat_sin(a);
     m[0] = 0x4000;
     m[1] = 0;
     m[2] = 0;
@@ -561,15 +601,16 @@ void func_80060BD4(int a, int b) {
     m[6] = 0;
     m[7] = y;
     m[8] = x;
-    func_80060D54(m, b);
+    mat_mul(m, b);
 }
 
-void func_80060C54(int a, int b) {
+/* Multiplies the matrix at b by a rotation of a about Y, on the left. */
+void mat_rot_y(int a, int b) {
     int m[9];
     int x;
     int y;
-    x = func_80060B38(0x400 - a);
-    y = func_80060B38(a);
+    x = mat_sin(0x400 - a);
+    y = mat_sin(a);
     m[0] = x;
     m[1] = 0;
     m[2] = y;
@@ -579,15 +620,16 @@ void func_80060C54(int a, int b) {
     m[6] = -y;
     m[7] = 0;
     m[8] = x;
-    func_80060D54(m, b);
+    mat_mul(m, b);
 }
 
-void func_80060CD4(int a, int b) {
+/* Multiplies the matrix at b by a rotation of a about Z, on the left. */
+void mat_rot_z(int a, int b) {
     int m[9];
     int x;
     int y;
-    x = func_80060B38(0x400 - a);
-    y = func_80060B38(a);
+    x = mat_sin(0x400 - a);
+    y = mat_sin(a);
     m[0] = x;
     m[1] = -y;
     m[2] = 0;
@@ -597,11 +639,11 @@ void func_80060CD4(int a, int b) {
     m[6] = 0;
     m[7] = 0;
     m[8] = 0x4000;
-    func_80060D54(m, b);
+    mat_mul(m, b);
 }
 
 /* Multiplies the 3x3 matrices a and b into the scratchpad at 0x1F8000E0 and stores the result, shifted down by 14, into b. */
-void func_80060D54(int *m, int bb) {
+void mat_mul(int *m, int bb) {
     int (*a)[3] = (int (*)[3])m;
     int (*b)[3] = (int (*)[3])bb;
     int (*t)[3] = (int (*)[3])0x1F8000E0;
@@ -626,35 +668,35 @@ void func_80060D54(int *m, int bb) {
 }
 
 // The program's entry: initialises, then runs the state returned by each
-// mode function until one returns 0.
-// name: main (calls __main, which GCC emits only at the start of main)
-int func_80060E64(void)
+// mode function until one returns 0 (sys_mode holds the current one,
+// sys_prev_mode the one before). The call to __main at its start is the
+// one GCC puts in every main.
+int main(void)
 {
     int state;
 
-    __main();
-    D_800B7D14 = 1;
-    func_80062FF0();
-    func_8005F508();
+    sys_mode = 1;
+    sys_init();
+    pad_read();
     VSync(0);
     state = 2;
     for (;;) {
-        D_800B83B0 = D_800B7D14;
-        D_800B7D14 = state;
+        sys_prev_mode = sys_mode;
+        sys_mode = state;
         if (state == 0)
             return;
         switch (state) {
         case 2:
-            state = func_8006DBBC();
+            state = title_run();
             break;
         case 3:
-            state = func_8007D010();
+            state = menu_run();
             break;
         case 4:
-            state = func_80029F50();
+            state = flt_run();
             break;
         case 5:
-            state = func_80069B8C();
+            state = demo_run();
             break;
         default:
             state = 0;
@@ -666,7 +708,7 @@ int func_80060E64(void)
 /* Formatted text output: %C sets the colour, %F the font, %d/%x/%X print
    numbers with optional width and zero fill, %s a string; two-byte
    character codes go to the wide-glyph routines. */
-void func_80060F3C(char *fmt, ...)
+void font_printf(char *fmt, ...)
 {
     char *ap;
     u8 *p;
@@ -682,7 +724,7 @@ void func_80060F3C(char *fmt, ...)
     zero = 0;
     buf = (char *)0x1F800180;
     {
-        Ent24 *src = ((Rec4C *)D_800B8228)->src;
+        Ent24 *src = ((Rec4C *)scratch_save_buf)->src;
         char *base = FONTS;
         s5 = base + *(int *)0x1F800024 * 0x1C;
         if (src->e != 0)
@@ -697,13 +739,13 @@ void func_80060F3C(char *fmt, ...)
             if ((u8)(c + 0x80) < 0x20) {
                 i = (c << 8) | p[1];
                 if (s7 != 0 && (u32)(i - 0x829F) < 0xF8) {
-                    func_80061B30(i, s7);
+                    font_put_kana(i, s7);
                 } else if (s6 != 0) {
-                    func_800617F0(i, s6);
+                    font_put_kanji(i, s6);
                 }
                 p++;
             } else {
-                func_80061D14(c, s5);
+                font_put_char(c, s5);
             }
             p++;
             continue;
@@ -745,9 +787,9 @@ void func_80060F3C(char *fmt, ...)
             if (ISDIGIT(*p)) {
                 int n = *p - '0';
                 if (n < 4) {
-#define R ((Rec4C *)D_800B8228)
+#define R ((Rec4C *)scratch_save_buf)
                     char *base;
-                    R->src = D_800B8110 + n;
+                    R->src = font_table + n;
                     R->f18 = n;
                     FILLREC(R)
                     TOSCR(R)
@@ -774,12 +816,12 @@ void func_80060F3C(char *fmt, ...)
                 if (width >= 2) {
                     if (zero) {
                         for (i = 0; i < width - 1; i++)
-                            func_80061D14('0', s5);
+                            font_put_char('0', s5);
                     } else {
                         { int *sc = (int *)0x1F800000; sc[0] = sc[0] + (width - 1) * sc[0x34 / 4]; }
                     }
                 }
-                func_80061D14('0', s5);
+                font_put_char('0', s5);
                 break;
             }
             neg = 0;
@@ -796,7 +838,7 @@ void func_80060F3C(char *fmt, ...)
             if (width != 0 && i >= 0) {
                 if (zero) {
                     for (k = 0; k < i + 1; k++)
-                        func_80061D14('0', s5);
+                        font_put_char('0', s5);
                 } else {
                     { int *sc = (int *)0x1F800000; sc[0] = sc[0] + (i + 1) * sc[0x34 / 4]; }
                 }
@@ -804,7 +846,7 @@ void func_80060F3C(char *fmt, ...)
             if (width == 0)
                 width = 0x20;
             for (i++; i < width; i++)
-                func_80061D14(buf[i], s5);
+                font_put_char(buf[i], s5);
             break;
         }
         case 'X':
@@ -815,7 +857,7 @@ void func_80060F3C(char *fmt, ...)
                 i = width - 1;
             if (v == 0) {
                 for (n = 0; n < width; n++)
-                    func_80061D14('0', s5);
+                    font_put_char('0', s5);
                 break;
             }
             do {
@@ -838,7 +880,7 @@ void func_80060F3C(char *fmt, ...)
             if (width == 0)
                 width = 0x20;
             for (i++; i < width; i++)
-                func_80061D14(buf[i], s5);
+                font_put_char(buf[i], s5);
             break;
         }
         case 's': {
@@ -848,20 +890,20 @@ void func_80060F3C(char *fmt, ...)
                 if ((u8)(d + 0x80) < 0x20) {
                     i = (d << 8) | q[1];
                     if (s7 != 0 && (u32)(i - 0x829F) < 0xF8) {
-                        func_80061B30(i, s7);
+                        font_put_kana(i, s7);
                     } else if (s6 != 0) {
-                        func_800617F0(i, s6);
+                        font_put_kanji(i, s6);
                     }
                     q++;
                 } else {
-                    func_80061D14(d, s5);
+                    font_put_char(d, s5);
                 }
                 q++;
             }
             break;
         }
         default:
-            func_80061D14(*p, s5);
+            font_put_char(*p, s5);
             break;
         }
         p++;

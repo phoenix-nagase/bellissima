@@ -8,28 +8,16 @@
 #include "../structs.h"
 #include "../psyq/libgpu.h"
 #include "../psyq/kernel.h"
+#include "../psyq/libcd.h"
+#include "../psyq/libspu.h"
+#include "../psyq/libetc.h"
+#include "../psyq/libgte.h"
 
 typedef struct { int a, b, c, d, e, f; } Ent24;
 
 typedef struct { int w[4]; } V16;
 
-/* The two camera records at D_800BC5A8 and D_800BC5CC: a position, a target
-   and a step count. */
-typedef struct { V16 pos; V16 tgt; int n; } Cam5A8;
-
 typedef struct { int w[8]; } Blk32;
-
-typedef struct {
-    int w0;
-    short x, y;
-    int pad0[2];
-    short a;
-    short b;
-    int pad1;
-    int c;
-} Dev2A0;
-
-typedef struct { int f[22]; } S58;
 
 typedef struct { unsigned char a, b, c, d; } S4;
 
@@ -37,53 +25,182 @@ typedef struct { unsigned char a, n, d[1]; } S2D;
 
 typedef struct { char a; unsigned char n; unsigned char d[1]; } S2C;
 
-/* Fields of the block D_800B71A8 points at are reached as struct members:
-   stores through it do not hold back loads of other globals. D_800B71A8 is
-   declared char *, so cast to this where fields are used. */
-typedef struct { int w[0x1000]; } Work71A8;
+/* The shared record (0x360 bytes), saved once per memory card file:
+   progress over all games, the GAME CONFIG options and the key
+   configuration. save_sys_rec points at the copy in play, GameState.sys. */
+typedef struct {
+    unsigned char missions[0x24];   /* per mission: bit 0 reached, bit 1 cleared */
+    int best_time[3][0x21];         /* per level and mission, 0 none */
+    int play_time;                  /* 0x1B0 total */
+    int best_rank;                  /* 0x1B4 */
+    unsigned char bonus_ac[0x10];   /* 0x1B8 rank grid aircraft earned (rank_owned) */
+    int kills;                      /* 0x1C8 total */
+    int losses;                     /* 0x1CC aircraft lost */
+    short ac_flown[0x18];           /* 0x1D0 per aircraft type: flights, -2 locked */
+    unsigned char last_slot;        /* 0x200 slot last written */
+    unsigned char unlocks;          /* 0x201 bits from the endings  ? */
+    unsigned char f202;
+    unsigned char f203;
+    short scr_x;                    /* 0x204 screen offset */
+    short scr_y;
+    unsigned short se_volume;       /* 0x208 snd_se_volume */
+    unsigned short cd_volume;       /* 0x20A snd_cd_volume */
+    int flags;                      /* 0x20C GameState.flags */
+    unsigned char opt_mono;         /* 0x210 STEREO / MONO */
+    unsigned char f211;             /* ON / OFF: flags 0x200 */
+    unsigned char f212;             /* ON / OFF: flags 0x100 */
+    unsigned char f213;             /* PER MISSION / ALL: flags 0x800 */
+    unsigned char opt_units;        /* 0x214 METERS / FEET */
+    unsigned char opt_hud_dir;      /* 0x215 NESW / DEGREES */
+    unsigned char menu_slot;        /* 0x216 save_menu_slot */
+    char pad217;
+    int pad_mode;                   /* 0x218 pad_mode_flags */
+    int pad_opts;                   /* 0x21C pad_opt_flags */
+    unsigned short keys_digital[0x20];  /* 0x220 pad_cfg_digital */
+    unsigned short keys_negcon[0x20];   /* 0x260 pad_cfg_negcon */
+    unsigned char a2A0[4];
+    unsigned char a2A4[16];
+    unsigned short keys_joystick[0x20]; /* 0x2B4 pad_cfg_joystick */
+    unsigned char a2F4[4];
+    unsigned char a2F8[16];
+    unsigned short keys_analog[0x20];   /* 0x308 pad_cfg_analog */
+    unsigned char a348[4];
+    unsigned char a34C[16];
+    int sum;                        /* 0x35C sum of the bytes before it */
+} SaveSys;
+
+/* A game slot record (0x21C bytes), one per saved game: the campaign's
+   progress, money and aircraft. save_slot_rec points at the copy in play,
+   GameState.slot. */
+typedef struct {
+    unsigned char level;            /* difficulty, GameState.level */
+    unsigned char ac_set;           /* GameState.ac_set */
+    unsigned char stage;            /* GameState.stage */
+    unsigned char branch;           /* msel_branch */
+    int alt_route;                  /* GameState.alt_route */
+    int money;                      /* 0x08 at most 9999990 */
+    int points;                     /* 0x0C rank_from_points */
+    unsigned char bonus_ac[0x10];   /* 0x10 rank grid aircraft earned (rank_owned) */
+    unsigned char ac_owned[0x10];   /* 0x20 per line-up entry, 1 owned */
+    unsigned char ac_seen[0x10];    /* 0x30 ? */
+    unsigned char ac_uses[0x10];    /* 0x40 times chosen, 0xFF none */
+    short last_ac;                  /* 0x50 line-up entry last chosen */
+    short losses;                   /* 0x52 aircraft lost */
+    int aces_down;                  /* 0x54 ? GameState.aces_down */
+    short wingman;                  /* 0x58 sup_wingman */
+    unsigned char wingman_down[2];  /* 0x5A stage each wingman was downed */
+    unsigned char stage_mission[0x16];  /* 0x5C mission played per stage */
+    unsigned char f72[0x16];
+    unsigned char f88[0x16];
+    unsigned char f9E[0x16];
+    unsigned char stage_kills[0x16][0xC];   /* 0xB4 debrief_kills per stage */
+    int play_time;                  /* 0x1BC 0 for an empty slot */
+    int stage_time[0x16];           /* 0x1C0 mission time per stage */
+    int sum;                        /* 0x218 sum of the bytes before it */
+} SaveSlot;
+
+/* The memory card file, as written by save_write_file: a 0x200-byte card
+   header ("SC", icon), the shared record, eight slots and a second copy of
+   the shared record and of the slot last written. */
+typedef struct {
+    unsigned char head[0x200];
+    SaveSys sys;                    /* 0x200 */
+    SaveSlot slot[8];               /* 0x560 */
+    SaveSys sys_bak;                /* 0x1640 */
+    SaveSlot slot_bak;              /* 0x19A0 */
+} SaveFile;
+
+/* The game state game_state points to (0x80010000, below the program; kept
+   across a reset while its 32-byte signature holds, sys_init_state_block):
+   what the menus chose for the mission, the GAME CONFIG settings, the
+   flight's results and debrief log, the shared and slot records in play and
+   the memory card file image. Stores through it do not hold back loads of
+   other globals, as stores through a plain pointer would. */
+typedef struct {
+    char sig[0x20];                 /* D_800AD93C */
+    int level;                      /* 0x20 difficulty, 0-2 */
+    int ac_set;                     /* 0x24 aircraft line-up (menu_set_ac_types) */
+    int stage;                      /* 0x28 campaign stage, 0-20 */
+    int alt_route;                  /* 0x2C ? 1 for missions 0x15, 0x18, 0x1B, 0x1D */
+    int mission;                    /* 0x30 mission number, 0-32 */
+    int aircraft;                   /* 0x34 the player's aircraft type */
+    int wingman;                    /* 0x38 sup_wingman, -1 none */
+    int wingman_ac;                 /* 0x3C the wingman's aircraft, -1 none */
+    int wingman_order;              /* 0x40 ? */
+    int aces_down;                  /* 0x44 ? SaveSlot.aces_down */
+    unsigned char units;            /* 0x48 SaveSys.opt_units */
+    unsigned char hud_dir;          /* 0x49 SaveSys.opt_hud_dir */
+    char pad4A[2];
+    int flags;                      /* 0x4C options; 0x400 free mission */
+    int end_time;                   /* 0x50 mission time (D_800B84E0) */
+    int end_hp;                     /* 0x54 hp at the end, -1 lost */
+    int events;                     /* 0x58 mission event bits */
+    int ok;                         /* 0x5C ? 1 at the start, 0 when failed */
+    int f60;                        /* 1 with bit 0 of pad_mode_flags */
+    unsigned char log[0x800];       /* 0x64 debrief_log */
+    unsigned char killers[0x40];    /* 0x864 debrief_log_killers */
+    int ending;                     /* 0x8A4 1-3, set by menu_init */
+    int demo_count;                 /* 0x8A8 ? title idle timeouts (title_top_update) */
+    int sys_merged;                 /* 0x8AC set by save_sys_merge */
+    int rank;                       /* 0x8B0 */
+    SaveSys sys;                    /* 0x8B4 */
+    SaveSlot slot;                  /* 0xC14 */
+    SaveFile file;                  /* 0xE30 */
+} GameState;
 
 typedef struct { int f[9]; } S36;
 
+/* A map object kind (the table D_800B7ED0, 12 bytes each, indexed by
+   MapObjPlace.kind), copied into a map object by flt_init_map_objs and
+   evt_set_map_obj: half-extents across and a height (each plus 0x14 in the
+   object), and two halfwords for the object's h30 and h32. */
 typedef struct {
-    char pad0[0xA8];
-    short a[6];
-    char pad1[0xE4 - 0xB4];
-    short b[4];
-    char pad2[0x114 - 0xEC];
-    int x, y, z;
-} T47C60;
-
-typedef struct { unsigned short a, b, c, d; short x, y; } Rect12;
+    unsigned short f0;          /* ? into the object's word 5; 0 stands for 0x100 */
+    unsigned short size_x;      /* ? */
+    unsigned short height;
+    unsigned short size_z;      /* ? */
+    short h30, h32;
+} MapObjKind;
 
 typedef struct { unsigned int tag; unsigned int w; } Ent8;
 
+/* The HUD's state and its message and small-text packets (hud_data, 0xB38
+   bytes from hud_init_state); the two-element arrays are per frame. */
 typedef struct {
-    int f0, f4, f8, fC;
-    int f10, f14, f18, f1C, f20, f24, f28, f2C, f30, f34;
-    int f38, f3C;
-    int f40;
-    char pad44[0x58 - 0x44];
+    int flags;                  /* built each frame by hud_frame */
+    int f4;
+    POLY_GT4 *banner[2];        /* hud_banner_draw letters */
+    int f10, f14, f18, f1C, f20;
+    int f24;                    /* left of f38, 0x1000 full */
+    int f28, f2C, f30, f34;
+    int f38;                    /* frames: hud_init_state's count times 30 */
+    int hp;                     /* player hp per hp_max, 0x1000 full */
+    int hp_max;
+    short f44, f46, f48, f4A, f4C, f4E;
+    short circle_r;             /* radius of hud_circle */
+    short f52, f54;
+    short pad56;
     int f58, f5C, f60, f64, f68, f6C;
-    char pad70[0x7C - 0x70];
+    char pad70[4];
+    int f74;                    /* seeker window half-size */
+    int f78;
     int f7C, f80, f84, f88;
-    int f8C, f90;
-    int f94, f98, f9C, fA0;
-    char padA4[0xB0 - 0xA4];
+    int f8C, f90;               /* altitude warning bounds against hud_alt_agl */
+    int radar_mode, radar_tgt, radar_lock, radar_sel;   /* hud_draw_radar's arguments */
+    int gun_range;
+    int fA8, fAC;               /* lock ranges for the two target classes */
     int fB0;
-    int n;
-    P_TAG *rec[28];
-    Ent8 ent[2];
-} Gfx8074;
+    int n;                      /* small-text sprites used this frame */
+    SPRT *text[2];              /* 100 small-text sprites each */
+    TILE msg_bg[2];             /* radio message box */
+    SPRT msg_spr[2];
+    DR_TPAGE msg_tpage[2][2];
+    DR_TPAGE text_tpage[2];
+    SPRT msg[2][64];            /* message glyphs (hud_msg_draw_text) */
+} HudData;
 
-typedef struct { short x, y, z; } Vec3S;
 
 typedef struct { unsigned int w0, w1; short v[8]; } Quad24;
-
-typedef struct {
-    u32 *p;
-    int b;
-    int c;
-} Request;
 
 typedef struct {
     int a;
@@ -91,84 +208,119 @@ typedef struct {
     int c;
 } Triple;
 
-typedef struct {
-    int w[15];
-} Blob;
 
-typedef struct { short x, y, w, h; } R4;
 
-typedef struct { int w[135]; } B21C;
-
-typedef struct { int vx, vy, vz, pad; } VecI;
-
-/* A camera move: from, to and a frame count. */
+/* A camera move: from, to and a frame count (the two at D_800BC5A8 and
+   D_800BC5CC). */
 typedef struct { V16 from; V16 to; int count; } CamMove;
 
-typedef struct { short vx, vy, vz, pad; } VecS;
-
-/* Camera-like record at D_800BD1D8: a short count at 4, two words at 0x24 and 0x28. */
-typedef struct { int unk0; short n; char pad[0x1E]; int a; int b; } S1;
 
 typedef struct { char pad[0xC]; unsigned char a, b; unsigned short c; } S97;
 
 typedef struct { int w[8]; } S32;
 
+/* A menu window (0x2C bytes; win_recs holds win_count of them, win_update
+   steps each): a box with a line of text, moved and sized by its open and
+   close animations from the from_ rectangle to the to_ one. */
 typedef struct {
-    char c0; char c1; char c2; char c3;
-    short s4; short s6; short s8; short sA; short sC; short sE;
-    char c10; char c11; char c12; char c13;
-    short s14; short s16; short s18; unsigned short s1A_; short s1C; short s1E;
-    short s20; short s22; short s24; short s26; int w28;
-} E;
+    char style;         /* 0 outlined (win_draw_outlined), else solid */
+    char mode;          /* brightness: 0 fading, 1 full, 2 pulsing; 3 and up no box */
+    char state;         /* 0 off, 1 shown, 2 to 5 animating (win_update) */
+    char bright;        /* brightness step, 0 to 0xF */
+    short x, y, w, h;
+    short step;         /* animation step, 0 to 12 */
+    short clut;         /* text colour in mode 1 */
+    char text_dx;       /* text offset from x, y */
+    char text_dy;
+    char font;          /* menu_font while drawing, when font_on is 1 */
+    char font_on;
+    short text_mode;    /* 0 typed out, 1 whole, 2 one character, negative none */
+    short text_pos;     /* characters typed so far */
+    short to_x;         /* animation target */
+    unsigned short to_y;
+    short to_w, to_h;
+    short from_x;       /* animation start */
+    short from_y, from_w, from_h;
+    int text;           /* the text's address */
+} Win;
 
-/* An actor record of the game program: flags at 0, position at 0x24, a set of
-   state shorts at 0xA8 and a second set at 0xE4. */
+/* Three angles of an actor (pitch, yaw, roll) and a fourth word. */
+typedef struct { int pitch, yaw, roll, pad; } Angles;
+
+/* The camera view (cam_view, 0x44 bytes): the view matrix the GTE is loaded
+   with, the eye, the point looked at and the roll about the line of sight.
+   cam_look_at builds the rotation from the last three and cam_set_eye the
+   translation from the eye; cam_apply does both. */
+typedef struct {
+    MATRIX m;           /* view rotation and translation */
+    VECTOR eye;
+    VECTOR at;
+    int roll;
+} CamView;
+
+/* The motion state at 0x24 of an actor and of the player's record, which
+   obj_move, obj_velocity_from_angles and the player's attitude code take by
+   pointer: position, attitude, speed and velocity. */
+typedef struct {
+    VECTOR pos;         /* position */
+    Angles rot;         /* attitude */
+    Angles rot_rate;    /* attitude rates */
+    int speed;
+    VECTOR vel;         /* velocity; the offset from the parent while placing an attached actor */
+    Angles path;        /* ? direction of travel, which the velocity follows */
+    Angles path_rate;   /* ? */
+} Motion;
+
+/* An actor of the game program (0x174 bytes; D_800BC790 points to each,
+   entry 0 being the player's record, PS, which shares the first 0x88
+   bytes): flags at 0, the motion state at 0x24, the state stack at 0xA8
+   and the step words at 0xE4. From 0x88 on the two differ (0xD0 is reload
+   here, a matrix in PS). */
 typedef struct {
     int flags;
     int f4;
-    char pad0[0x10];
-    int f18;
-    int f1C;
-    int f20;
-    int vx, vy, vz, f30, f34, f38;
-    int f3C;
-    int f40, f44, f48;
-    int f4C;
-    int f50, f54, f58;
-    int f5C;
-    int f60, f64, f68, f6C, f70, f74, f78, f7C, f80, f84;
+    int model;
+    int plr_dist;       /* distance to the player */
+    int slot;           /* own index in D_800BC790 */
+    int f14;
+    int hp;
+    int ground_y;       /* map_ground_height under the position */
+    int target;         /* index in D_800BC790 of the target, -1 for none */
+    Motion m;
     unsigned char c88;
-    unsigned char c89;
+    unsigned char mode; /* 0 start, 1 dying, 2 by ai_kind, 3 scripted */
     char c8A;
-    unsigned char c8B;
-    short s8C;
+    unsigned char ai_kind;
+    short tgt;          /* index in tgt_records */
     short s8E;
     short s90;
-    short s92;
-    short s94;
-    short s96;
+    short weapon;       /* index in D_800B8214 */
+    short spec;         /* index in D_800B8138 */
+    short evt;          /* event run by evt_run */
     short s98;
-    char pad3c[2];
+    short mnv_seq;
     short s9C;
-    char pad3d[2];
-    int fA0;
+    short parent;       /* index in D_800BC790 of the actor it is attached to */
+    int flags2;
     int fA4;
-    short a[6];
+    short a[6];         /* state stack */
     int fB4;
-    char pad5a[8];
-    int fC0;
-    char pad5b[4];
+    int script;         /* index in ai_script_nodes */
+    char padBC[4];
+    unsigned int script_time; /* time in the current ai_script_nodes entry */
+    int fC4;
     int fC8;
-    char pad5c[8];
+    int gun_timer;
+    int reload;
     int fD4;
-    char pad5c2[4];
+    int fD8;
     int fDC;
     int fE0;
-    short st[4];
+    short st[4];        /* step words */
     int fEC;
     int fF0;
     int fF4;
-    char pad6[0x10];
+    int fF8[4];         /* a point (ai_loiter_at) */
     int f108;
     int f10C;
     int f110;
@@ -179,9 +331,14 @@ typedef struct {
     int f134;
     int f138, f13C, f140, f144;
     int f148;
-    char pad10b[8];
+    int f14C;
+    char pad150[4];
     int f154;
     int f158;
+    int map_obj;        /* index in map_objs, -1 for none */
+    int f160;
+    int f164, f168, f16C;
+    char pad170[4];
 } Actor;
 
 /* One 8-byte entry of the font table: texture coordinates, size and a vertical offset. */
@@ -193,47 +350,64 @@ typedef struct { int w[9]; } Blk36;
 
 typedef struct { int w[25]; } Blk100;
 
+/* The player's record (plr_actor, D_800BC790[0]; 0x3F8 bytes): the first
+   0x88 bytes as in Actor, then the attitude matrices, the flight controls,
+   the model's parts and the engine exhaust. flt_init_player sets it up. */
 typedef struct {
-    int f0;
-    int f4;
-    int f8;
-    int pad0a[3];
-    int f18;
-    int pad0b[2];
-    int f24, f28, f2C;
-    int pad0c;
-    Blk16 f34;      
-    int pad1[4];    
-    int f54;        
-    int f58;        
-    int pad2[3];    
-    Blk16 f68;      
-    int pad3[4];    
-    Blk36 f88;      
-    Blk36 fAC;      
-    Blk16 fD0;      
-    Blk16 fE0;      
-    Blk16 fF0;      
-    Blk16 f100;     
-    int f110;       
-    int f114;
-    int f118;
-    int f11C;
-    int f120;
-    int f124;
-    int f128;
-    int pad11[0x42];
-    int f234;
-    int f238;
-    int f23C;
+    int flags;
+    int f4;             /* its entry in D_800B808C */
+    int model;          /* aircraft, index in plr_ac_specs */
+    int plr_dist;
+    int slot;
+    int f14;
+    int hp;
+    int ground_y;
+    int target;
+    Motion m;
+    S36 imat;           /* attitude matrix from m.rot (int) */
+    S36 path_imat;      /* matrix from m.path (int) */
+    MATRIX mat;         /* attitude matrix from m.rot */
+    MATRIX path_mat;    /* matrix from m.path, giving the velocity */
+    int plr_flags;      /* bit 0 stalled, bit 1 levelling off */
+    int ac_flags;       /* D_800AA954 for the aircraft */
+    int throttle;       /* speed << 9, stepped by plr_throttle */
+    int ctl_roll;       /* control rates, from the pad (plr_steer_*) */
+    int ctl_pitch;
+    int ctl_yaw;
+    int yaw_hold;       /* frames the yaw control is at its limit */
+    int f12C;
+    int f130;
+    int f134;
+    int f138;
+    int brake;          /* ? up while braking (plr_thrust_*) */
+    int f140;           /* ? */
+    unsigned char *parts[12]; /* model parts, drawn by obj_draw_all */
+    int part_ofs[12][3];      /* their offsets */
+    int part_rot[4][3];       /* ? */
+    int f234, f238, f23C;     /* drawing angles, from the control rates */
+    int burner;         /* ? up while accelerating; shortens the exhaust */
+    int nozzle[2][2];   /* exhaust centre of each engine */
+    int nozzle_pts[2][4][2]; /* exhaust corners of each engine */
+    int nozzle_z;
+    int engines;        /* number of exhausts drawn, 0 to 2 */
+    int exhaust_rgb[2]; /* exhaust colours, alternating by frame */
+    unsigned short shadow_u, shadow_v; /* ground shadow texture */
+    int roll_ret[3];    /* roll return rate by height band */
+    int f2B4;
+    POLY_F3 exhaust[2][2][4]; /* per frame buffer and engine */
 } PS;
 
+/* The flight camera (cam_obj, 0xEC bytes), laid out as the player's record
+   PS from 0x24: a motion state and the matrices built from its angles.
+   cam_follow, cam_circle and the mission sequences set it; the map and sky
+   drawers view the scene from it. */
 typedef struct {
-    int pad0[4];    
-    Blk16 f10;      
-    int pad1[9];    
-    Blk16 f44;      
-} PQ;
+    Motion m;           /* m.vel: the point cam_circle circles */
+    S36 imat;           /* matrix from m.rot (int) */
+    S36 path_imat;
+    MATRIX mat;         /* view matrix from m.rot */
+    MATRIX path_mat;
+} CamObj;
 
 typedef struct {
     int flag;
@@ -241,13 +415,6 @@ typedef struct {
 } Reloc;
 
 typedef struct { int v[4]; } V4;
-
-typedef struct {
-    int a;
-    int b;
-    int c;
-    int d;
-} V4_53330;
 
 typedef struct {
     int w[9];
@@ -269,46 +436,16 @@ typedef struct {
     int fieldA0;
 } InStruct;
 
+/* A kanji glyph cache (font_kanji_cache holds two, 16x16 and 12x12 cells),
+   set up by font_init_kanji_cache and sent to VRAM by font_kanji_upload. */
 typedef struct {
-    char pad00[0x14];
-    int f14;
-    char pad18[0x74];
-    short f8C;
-    char pad8E[4];
-    short f92;
-    short f94;
-    char pad96[0x3A];
-    int fD0;
-} S8005AAC0;
-
-typedef struct {
-    char pad00[4];
-    int f4;
-    char pad08[0x10];
-    unsigned int f18;
-} T8005AAC0;
-
-typedef struct {
-    int w;
-    int h;
-    int x;
-    int c;
-    int d;
-    int arr[256];
-    char *e;
-    int f;
-} Room18;
-
-typedef struct {
-    int field_0;
-    int field_4;
-    int field_8;
-    int field_C;
-    int field_10;
-    u32 arr[256];
-    int field_414;
-    int field_418;
-} Unk80064570;
+    int w, h;                   /* glyph cell size */
+    int page;                   /* texture page number minus 0x15 */
+    int x, y;                   /* where the cells start in the page */
+    u32 slot[256];              /* bit 31: glyph to upload */
+    char *pixels;               /* the glyphs, glyph_size bytes each */
+    int glyph_size;
+} KanjiCache;
 
 typedef struct {
     u32 unk0;       
@@ -318,26 +455,9 @@ typedef struct {
     u32 *ptr;       
 } T0;
 
-typedef struct {
-    u8  pad0;
-    u8  f1;
-    u8  f2;
-    u8  pad3;
-    u16 f4;
-    u8  pad6[6];
-    u16 fC;
-    u8  padE[10];
-    u16 f18;
-    u8  pad1A[6];
-    u16 f20;
-    u8  pad22[10];
-} Ent847;
-
 typedef struct { short x; short z; } Vec2s;
 
-typedef struct { int vx, vy, vz, pad; } Vec16;
 
-typedef struct { short vx, vy, vz, pad; } Vec8;
 
 typedef struct { short x, y; } Pair2;
 
@@ -353,53 +473,7 @@ typedef struct {
     int pad3[4];           
     int r30;               
     int r34;               
-} L8008B074;
-
-typedef struct {
-    char pad0[4];
-    unsigned short f4;
-    unsigned short f6;
-    unsigned short f8;
-    unsigned short fa;
-} Entry_8B7B4;
-
-typedef struct {
-    char pad0;
-    unsigned char b1;
-    unsigned char b2;
-    unsigned char b3;
-    unsigned short h4;
-    unsigned short h6;
-    unsigned short h8;
-    unsigned short ha;
-    unsigned short hc;
-    unsigned short he;
-    unsigned char b10;
-    unsigned char b11;
-    char pad12;
-    unsigned char b13;
-    short h14;
-    unsigned short h16;
-    unsigned short h18;
-    unsigned short h1a;
-    unsigned short h1c;
-    unsigned short h1e;
-    unsigned short h20;
-    unsigned short h22;
-    unsigned short h24;
-    unsigned short h26;
-    int w28;
-} Big_8B7B4;
-
-typedef struct {
-    unsigned short m[9];
-    char pad0[14];
-    int a20, a24, a28;
-    int pad1;
-    int b30, b34, b38;
-    int pad2;
-    int c40;
-} Unit70DCC;
+} PlaceNameProj;
 
 typedef struct {
     int dx, dy, dz;
@@ -410,59 +484,6 @@ typedef struct {
 
 typedef struct { int w[8]; } T20;
 
-typedef struct { int w[17]; } T44;
-
-typedef struct {
-    unsigned short x;
-    unsigned short y;
-    unsigned short w;
-    unsigned short h;
-    unsigned short dx;
-    unsigned short dy;
-    unsigned char  pad[8];
-    unsigned short tp;
-    unsigned char  b16;
-    unsigned char  b17;
-    unsigned char  flag;
-    unsigned char  r;
-    unsigned char  g;
-    unsigned char  b;
-} SpriteIn;
-
-typedef struct {
-    unsigned char  pad[3];
-    unsigned char  count;
-    unsigned int   w0;
-    unsigned int   w1;
-    unsigned int   w2;
-    unsigned int   w3;
-    unsigned int   w4;
-    unsigned int   w5;
-} SpriteOut;
-
-typedef struct {
-    u16 x;
-    u16 y;
-    u16 w;
-    u16 h;
-    u16 unk8;
-    u16 unkA;
-    u8 unkC[8];
-    u16 tpage;
-    u8 dtd;
-    u8 dfe;
-    u8 flag;
-    u8 r;
-    u8 g;
-    u8 b;
-} Unk800A1588Src;
-
-typedef struct {
-    int field0;
-    short field4;
-    short field6;
-} Unk_800A2118;
-
 typedef struct {
     int unk0;
     int unk4;
@@ -470,7 +491,7 @@ typedef struct {
     int unkC;
     int unk10;
     int unk14;
-} S_35428;
+} HudBlock;
 
 typedef struct {
     int f0;
@@ -482,39 +503,74 @@ typedef struct {
     int f6;
     int f7;
     int f8;
-} A_35428;
-typedef struct { char data[21]; } SaveTitle;
+} HudInitArgs;
 
+/* Where one point lies as seen from an actor's frame (vec_bearing,
+   vec_bearing_noroll): elevation and azimuth angles, the bank that would
+   bring it overhead, and the distance, negated when the point is on the frame's +z side. */
 typedef struct {
-    u32 tag;
-    u8 r0, g0, b0, code;
-    s16 x0, y0;
-    u16 w;
-    s16 h;
-} Tile16;
+    int pitch;
+    int yaw;
+    int roll;           /* ? bank towards it */
+    int pad;
+    int dist;
+} Bearing;
 
+/* The targeting record of an actor (0x58 bytes): tgt_records holds one per
+   actor slot, reached by Actor.tgt (its slot), record 0 the player's. The
+   tgt_ functions keep who it targets and who pursues it; the bearings are
+   kept by the AI steps and by ai_update. */
 typedef struct {
-    int x, y, z, pad, rx, ry;
-} S8004B8E0;
+    int flags;          /* 1 target bearing current, 2 to_plr refreshed, 4 near the player */
+    int target;         /* slot it targets, -1 for none */
+    int lock_time;      /* time on that target */
+    int pursuer;        /* slot that claimed it as its target, -1 for none */
+    int pursuers;       /* how many actors target it */
+    int hdg_diff;       /* tgt_angle_diff of its attitude against the target's */
+    unsigned int grade; /* 0 gun range, 1 missile range, 2-4 farther (tgt_update) */
+    Bearing to_tgt;     /* to the target (or the object it follows) */
+    Bearing to_point;   /* to the point it flies to */
+    Bearing to_plr;     /* to the player, every 16 frames */
+} TgtRecord;
 
+/* The flight record of an AI aircraft type (0x34 bytes): D_800B8138 holds
+   them, reached by Actor.spec. Its class, speeds, the limits and rates the
+   mnv_ steps turn with, its height band and its missile. */
 typedef struct {
-    int a, b, c, pad, d;
-} T8004B8E0;
+    int kind;               /* class, giving Actor.ai_kind (obj_init_aircraft) */
+    unsigned int spd_min;
+    unsigned int spd_cruise;
+    unsigned int spd_max;
+    int climb_max;          /* pitch for the largest height change (mnv_bank_steer) */
+    int bank_max;           /* bank of a full turn (mnv_bank_steer) */
+    unsigned int pitch_rate;
+    int yaw_rate;           /* yaw rate per bank (mnv_bank_steer) */
+    unsigned int roll_rate;
+    int accel;              /* speed step */
+    unsigned int alt_max;
+    unsigned int alt_min;
+    int missile;            /* index in D_800AB414 */
+} AiAcSpec;
 
+/* The flight record of a player aircraft (0x34 bytes; plr_ac_specs, by the
+   aircraft index in word 2 of the player actor): hit points, the rates and
+   limits of the three control axes, the top-speed loss and the
+   acceleration. */
 typedef struct {
-    int x, y, z, pad, rx, ry, rz;
-} S8004BBE8;
-
-typedef struct {
-    char pad00[0x34];
-    int unk34;
-    char pad38[0x1C];
-    int unk54;
-    char pad58[0x48];
-    unsigned int unkA0;
-    char padA4[0x68];
-    int unk10C;
-} Func8005B670Obj;
+    int hp;
+    int roll_band;          /* ? low 4 bits pick how roll_ret is scaled by height */
+    int roll_ret;           /* step back to 0 of the roll input */
+    int roll_max;
+    int pitch_ret;          /* step back to 0 of the pitch input */
+    int pitch_acc;          /* ? */
+    int pitch_max;
+    int yaw_step;
+    int yaw_max;
+    int spd_loss;           /* ? taken from 0x200 to scale the top speed */
+    int accel;              /* scales plr_accel_tab */
+    int f2C;
+    int hud_kind;           /* ? passed to hud_init */
+} PlrAcSpec;
 
 typedef struct {
     u8  b0;
@@ -525,83 +581,18 @@ typedef struct {
     int w8;
     int wC;
     int w10;
-} St_8004665C;
-
-typedef struct {
-    u8 pad00[4];
-    s16 field4;
-    u8 pad06[2];
-    volatile s16 field8;
-    u8 pad0A[6];
-} Unk9D72C;
+} FltPoint;
 
 typedef struct {
     int v[3];
 } S3;
 
-typedef struct {
-    char s[21];
-} Unk8007B23C;
-
-typedef struct {
-    short f0;
-    short f1;
-    short f2;
-    short f3;
-    short f4;
-    short f5;
-    short f6;
-    short f7;
-    unsigned char f8;
-    unsigned char f9;
-} DispInfo8009FEA0;
-
-typedef struct {
-    short f0;
-    short f2;
-    char f4[3];
-    char f7;
-    short f8;
-    short fA;
-    short fC;
-    short fE;
-    short f10;
-    short f12;
-    short f14;
-    short f16;
-    short f18;
-    short f1A;
-    short f1C;
-    short f1E;
-    short f20;
-    short f22;
-} Rec7CA0;
 
 typedef struct {
     int w[4];
 } Quad;
 
 typedef struct { int r, g, b; u16 a; } ClutRGB;
-
-typedef struct {
-    short left;
-    short right;
-} SpuVolume;
-
-typedef struct {
-    SpuVolume volume;
-    int reverb;
-    int mix;
-} SpuExtAttr;
-
-typedef struct {
-    unsigned int mask;
-    SpuVolume mvol;
-    SpuVolume mvolmode;
-    SpuVolume mvolx;
-    SpuExtAttr cd;
-    SpuExtAttr ext;
-} SpuCommonAttr;
 
 typedef struct {
     unsigned int voice;
@@ -627,116 +618,27 @@ typedef struct {
     unsigned short adsr2;
 } SpuVoiceAttr;
 
-typedef struct {
-    int x;
-    int y;
-    int z;
-    int unk0C;
-    int f10;
-    int f14;
-    int f18;
-    int unk1C;
-    int pad20[4];
-    int f30;
-    int pad34[8];
-    int f54;
-    int f58;
-    int f5C;
-} Unk3F24;
-
 typedef struct { int w[9]; } Copy24;
 
 typedef struct { int w[4]; } Copy16;
 
 typedef struct {
-    unsigned char pad0[0x44];
-    int f44;
-    int pad1;
-    int f4C;
-    unsigned char pad2[0x44];
-    short f94;
-    unsigned char pad3[0x4E];
-    short state[4];
-    int fEC;
-} Obj599;
-
-typedef struct {
     int w[4];
 } Tmp599;
 
-typedef struct {
-    u8 b0;
-    u8 b1;
-    u8 b2;
-    u8 b3;
-    s16 h4;
-    s16 h6;
-    s16 h8;
-    s16 hA;
-    s16 hC;
-    s16 hE;
-    u8 b10;
-    u8 b11;
-    u8 b12;
-    u8 b13;
-    s16 h14;
-    s16 h16;
-    u8 pad[16];
-    int ptr;
-} S82040;
-
+/* A menu line (menu_line_recs, 0x24 bytes each), stepped and drawn by
+   menu_line_update: it slides over 16 frames from its start to its end
+   points. */
 typedef struct {
     u8 pad0[4];
-    u8 unk4;
-    u8 unk5;
-    u8 unk6;
-    u8 unk7;
-    u16 f08;
-    u16 f0A;
-    u16 f0C;
-    u16 f0E;
-    s16 f10;
+    u8 layer;                   /* 0: ordering-table entry 0x7FF, 1: entry 2 */
+    u8 r, g, b;                 /* colour / 16 */
+    u16 x0, y0, x1, y1;         /* current end points */
+    s16 step;                   /* frame of the slide, 1-16; 0 when still */
     s16 f12;
-    s16 f14;
-    s16 f16;
-    s16 f18;
-    s16 f1A;
-    s16 f1C;
-    s16 f1E;
-    s16 f20;
-    s16 f22;
-} S82564;
-
-typedef struct {
-    u32 tag;
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 code;
-    u16 x0;
-    u16 y0;
-    u16 x1;
-    u16 y1;
-} Prim82564;
-
-typedef struct {
-    short f0;
-    short f1;
-    short f2;
-    short f3;
-} Rec800B8768;
-
-typedef struct {
-    short x0, x1, x2, x3, x4, x5, x6, x7, x8, x9;
-    unsigned short x10;
-    unsigned char x11, x12;
-} T8009FD20;
-
-typedef struct {
-    unsigned int pad[7];
-    unsigned int tag;
-    unsigned int rest[15];
-} DrawEnvLocal;
+    s16 to_x0, to_y0, to_x1, to_y1;
+    s16 from_x0, from_y0, from_x1, from_y1;
+} MenuLine;
 
 typedef struct {
     int f[0x88 / 4];
@@ -745,166 +647,134 @@ typedef struct {
     int uv;
 } Obj3F24;
 
+/* Model headers read by mdl_draw_ft (tag 0x5920), mdl_draw_gt (0x5930) and
+   mdl_draw_lit (0x5940): face counts, vertex count and the offsets from the
+   header of the face list and, for the lit form, of the vertex normals. The
+   vertices (SVECTOR) follow the header. */
+typedef struct { u8 ntri, nquad; u16 tag; u8 nvert, pad5; u16 faces; } MdlHead;
+typedef struct { u8 ntri, nquad; u16 tag; u8 nvert, pad5; u16 f6; u16 normals; u16 faces; } MdlHeadLit;
+
+/* A map cell model (tag 0x5907, map_models): face counts, vertex count, the
+   offset of the face list from the header; two vertex sets (far, then near)
+   of nvert SVECTOR each follow the header. */
+typedef struct { int f0; u8 ntri, nquad; u16 tag; u8 nvert, pad9; u16 faces; int fC; } MapModel;
+
+/* Face records of the model lists drawn by mdl_draw_*: idx holds the three
+   or four vertex indices, one per byte; col the colour and GPU code word(s)
+   and uv the texture words (CLUT in the first, texture page in the second)
+   copied into the packet. The lit forms hold normal indices in nv instead;
+   a lit quad without bit 25 of uv[2] is drawn untextured with nv as its
+   colour. */
+typedef struct { u32 idx; int col; int uv[3]; } MdlFaceFT3;
+typedef struct { u32 idx; int col; int uv[4]; } MdlFaceFT4;
+typedef struct { u32 idx; int col[3]; int uv[3]; } MdlFaceGT3;
+typedef struct { u32 idx; int col[4]; int uv[4]; } MdlFaceGT4;
+typedef struct { u32 idx; int nv; int uv[3]; } MdlFaceLT3;
+typedef struct { u32 idx; int nv; int uv[4]; } MdlFaceLT4;
+
+/* Face record of the flat-shaded menu models (mmdl_draw_f3, mmdl_draw_f4):
+   the vertex indices, one per byte, and the colour and GPU code word. */
+typedef struct { u32 idx; int col; } MdlFaceF;
+
+/* Face records of the map cell models: idx holds the vertex indices, one
+   per byte; col the colour and GPU code word; uv two sets of texture words
+   (bit 30 of flags picks the second). The low bits of flags give the
+   subdivision level and, for quads, the face type. */
+typedef struct { u32 idx; int col; int uv[2][3]; int flags; } MapFaceT;
+typedef struct { u32 idx; int col; int uv[2][4]; int flags; } MapFaceQ;
+
+/* One level of the face subdivision in map_subdiv_quad and map_subdiv_tri:
+   the new points (edge midpoints, and the centre of a quad) and their packed
+   texture coordinates. The next level's buffer follows. */
+typedef struct { SVECTOR v[5]; u16 uv[6]; } SubQuad;
+typedef struct { SVECTOR v[3]; u16 uv[4]; } SubTri;
+
+/* The scratchpad (0x1F800000) while the 3D scene is drawn. The area below
+   0x3B4 is laid out per pass: the map pass (map_draw_*) projects up to 64
+   cell model vertices and subdivides near faces; the model pass (mdl_draw_*)
+   projects up to 158 vertices with their depths as shorts; the object pass
+   projects a few points at a time and reuses the subdivision fields. */
 typedef struct {
-    int f0[0x48 / 4];
-    int sxy[4];
-    int f58[(0x6C - 0x58) / 4];
-    int sz[4];
-    int f7C[(0x224 - 0x7C) / 4];
-    int *f224;
-    u32 *f228;
-    int f22C;
-    int f230;
-    int f234;
-    int f238[(0x308 - 0x238) / 4];
-    int m308[(0x3B8 - 0x308) / 4];
-    u32 *ot;
-    int dist;
-    int f3C0[(0x3D4 - 0x3C0) / 4];
-    int *cam;
-    short sv[4];
-    int m3E0[8];
+    union {
+        struct {
+            int sxy[64];            /* 0x000 screen xy per vertex */
+            int sub[9];             /* 0x100 screen xy of subdivision points */
+            int sz[64];             /* 0x124 screen z per vertex */
+            unsigned char *sub_last; /* 0x224 buffer of the last subdivision level */
+            u32 *sub_ot;            /* 0x228 ordering table entry of the face */
+            u32 sub_code;           /* 0x22C colour and code of the face */
+            u32 sub_clut;           /* 0x230 */
+            u32 sub_tpage;          /* 0x234 */
+            SubQuad lv[4];          /* 0x238 subdivision level buffers */
+            union {
+                struct {
+                    int x0, z0, x1, z1; /* 0x308 grid window */
+                    int rows[23];   /* 0x318 cell mask per grid row */
+                } box;
+                int rot[8];         /* 0x308 sprite rotation matrix */
+            } area;
+            int cell_m[8];          /* 0x374 matrix with the cell's translation */
+            int zero_m[8];          /* 0x394 matrix with no translation */
+        } map;
+        struct {
+            int sxy[158];           /* 0x000 screen xy per vertex */
+            short sz[158];          /* 0x278 screen z per vertex */
+        } mdl;
+        struct {
+            SVECTOR v[9];           /* 0x000 points to project */
+            int sxy[9];             /* 0x048 */
+            int sz[9];              /* 0x06C */
+        } obj;
+    } s;
+    union {
+        int z;                      /* 0x3B4 GTE depth or normal clip result */
+        u32 *face;                  /* 0x3B4 face record for map_draw_quad_fan */
+    } otz;
+    u32 *ot;                        /* 0x3B8 */
+    int dist;                       /* 0x3BC */
+    int cx;                         /* 0x3C0 camera grid position */
+    int cz;                         /* 0x3C4 */
+    u32 clip_r;                     /* 0x3C8 vertices right of the screen */
+    u32 clip_l;                     /* 0x3CC left */
+    u32 clip_b;                     /* 0x3D0 below */
+    union {
+        u32 mask;                   /* 0x3D4 vertices above the screen */
+        int *pos;                   /* 0x3D4 camera position (object pass) */
+    } top;
+    short sv[4];                    /* 0x3D8 */
+    union {
+        struct {
+            int v[3];               /* 0x3E0 rotated cell offset */
+            int pad;
+            int dx, dz;             /* 0x3F0 cell offset from the camera */
+            int col, row;           /* 0x3F8 cell in the map */
+        } c;
+        int m[8];                   /* 0x3E0 camera matrix */
+    } view;
 } Scratch3F24;
 
 typedef struct {
     int v[4];
 } Four;
 
-typedef struct {
-    char pad0[0x8C];
-    short f_8C;
-    char pad1[0x1A];
-    short a[6];
-    char pad2[0x10];
-    int f_C4;
-} T5810C;
-
 typedef struct { int v[3]; } Three;
-
-/* The actor fields func_800495DC uses (see Actor). */
-typedef struct {
-    u32 flags;
-    u32 pad04[7];
-    int f20;
-    u8  pad24[0x66];
-    u8  f8A;
-    u8  pad8B[7];
-    s16 f92;
-    u8  pad94[0xC];
-    int fA0;
-    u32 padA4;
-    s16 h[6];
-    int fB4;
-    u8  padB8[0x2C];
-    s16 h4[4];
-    u8  padEC[0x1C];
-    int f108;
-    u8  pad10C[8];
-    int f114;
-    int f118;
-    int f11C;
-} Unk800495DC;
 
 /* Display context D_800B8008 points to: an ordering-table pointer per buffer at 0x178. */
 typedef struct { char pad[0x178]; u32 *ot[2]; } Disp8008;
 
-/* A conversion's flags, sign character, field width and precision. */
-typedef struct {
-    unsigned int minus : 1;
-    unsigned int plus : 1;
-    unsigned int alt : 1;
-    unsigned int zero : 1;
-    unsigned int hasprec : 1;
-    unsigned int h : 1;
-    unsigned int l : 1;
-    unsigned int L : 1;
-    char sign;
-    int width;
-    int prec;
-} FmtSpec;
-
 typedef struct { int a; int b; int c; int d; } Quad4;
-
-typedef struct {
-    char pad0[0x18];
-    int f18;
-    char pad1[0xC];
-    int f28;
-    char pad2[0x18];
-    int f44;
-    char pad3[0x4];
-    int f4C;
-    char pad4[0x44];
-    short f94;
-    char pad5[0xA];
-    int fA0;
-    char pad6[0x40];
-    short fE4[4];
-} Ent55864;
-
-typedef struct {
-    char pad0[0x18];
-    int f18;
-    char pad1[0x4];
-    int f20;
-    char pad2[0x10];
-} Rec800B;
-
-typedef struct {
-    unsigned char b[4];
-} B4;
-
-/* libetc's interrupt state (INTR.OBJ). */
-typedef struct {
-    unsigned short started;
-    unsigned short inInterrupt;
-    void (*handlers[11])(void);
-    unsigned short enMask;
-    unsigned short saveMask;
-} IntrEnv;
-
-/* libcd's timeout alarm (BIOS.OBJ): the VSync count to give up at, a
-   polling count, and the name of the waiting function. */
-typedef struct CdAlarm {
-    int time;
-    int count;
-    char *name;
-} CdAlarm;
-
-/* libcd's CdRead state (CDREAD.OBJ): sectors requested, destination,
-   current address, mode, sector size in words, sectors left, last and
-   first VSync, current sector, and the callbacks CdRead replaced. */
-typedef struct CdReadState {
-    volatile int nsector;
-    volatile int addr;
-    volatile int buf;
-    volatile int mode;
-    volatile int sectsize;
-    volatile int remain;
-    volatile int ltime;
-    int start;
-    volatile int pos;
-    volatile int oldsync;
-    volatile int oldready;
-} CdReadState;
-
-/* libcd's CdlLOC and CdlFILE (ISO9660.OBJ's directory cache). */
-typedef struct CdlLOC {
-    unsigned char minute;
-    unsigned char second;
-    unsigned char sector;
-    unsigned char track;
-} CdlLOC;
-
-typedef struct CdlFILE {
-    CdlLOC pos;
-    unsigned long size;
-    char name[16];
-} CdlFILE;
 
 typedef struct { int w0; int x, y, z; short a, b, c, d; } Rec24;
 
-typedef struct { int w0, w4, w8, wC, w10, w14, w18, w1C; char pad[0x10]; short h30, h32, h34; char pad2[0x12]; } Rec72;
+/* A map object (map_objs, 0x48 bytes each), set up by map_obj_init and
+   flt_init_map_objs. */
+typedef struct {
+    int w0, w4, w8, wC, w10, w14, w18, w1C;
+    int w20, w24, w28, w2C;
+    short h30, h32, h34;
+    short pad36;
+    V16 ofs;                    /* offset from the parent actor, when placed on one */
+} MapObj;
 
 typedef struct { int w[24]; } Rec96;
 
@@ -913,23 +783,7 @@ typedef struct { u32 w[10]; } PrimWords;
 /* Saved copy of the first 19 scratchpad words. */
 typedef struct { int w[19]; } ScratchSave;
 
-/* Option bytes and levels at 0x208 of D_800B8670 (func_80078EF4). */
-typedef struct {
-    char pad0[0x208];
-    unsigned short f208, f20A;
-    int f20C;
-    unsigned char f210, f211, f212, f213, f214, f215;
-} Opt8670;
-
-/* Fields of D_800B71A8 set from the options (func_80078EF4). */
-typedef struct {
-    char pad0[0x48];
-    unsigned char f48, f49;
-    char pad4A[2];
-    int f4C;
-} Sys71A8;
-
-/* A 0x4C-byte record from D_800B8108, copied to the scratchpad at 0x14. */
+/* A 0x4C-byte record from font_states, copied to the scratchpad at 0x14. */
 typedef struct {
     int f0, f4, f8, fC, f10;
     Ent24 *src;
@@ -986,47 +840,10 @@ typedef struct {
     int field_18;
     short field_1C;
     short field_1E;
-} Ent8006B3CC;
+} DemoText;
 
 typedef struct { int f0; int f4; } DK2;
 
-typedef struct { int w[135]; } CpA;
-
-typedef struct { int w[216]; } CpB;
-
-typedef struct {
-    char pad00[0x28];
-    unsigned int f28;
-    unsigned int f2c;
-    char pad30[0x14];
-    int f44;
-    char pad48[0x4];
-    int f4c;
-    char pad50[0x44];
-    short f94;
-    char pad96[0x4E];
-    short fe4;
-    char padE6[0x62];
-    unsigned int f148;
-} S54988;
-
-typedef struct {
-    char pad00[0x10];
-    int f10;
-    char pad14[0x4];
-    int f18;
-    char pad1C[0x4];
-    int f20;
-    char pad24[4];
-    unsigned int f28;
-    unsigned int f2c;
-} S54988b;
-
-typedef struct { int a; int b; int c; int d; } Q16_53080;
-
-typedef struct { int w[135]; } S540;
-
-typedef struct { int w[216]; } S864;
 
 typedef struct {
     int kind;
@@ -1045,28 +862,6 @@ typedef struct {
 
 typedef struct { unsigned short f0; unsigned char f2, f3; unsigned short f4; short f6; } Hdr;
 
-typedef struct {
-    unsigned char pad[4];
-    unsigned char f4;
-    unsigned char f5;
-    unsigned char f6;
-    unsigned char f7;
-    unsigned short f8;
-    unsigned short fA;
-    unsigned short fC;
-    unsigned short fE;
-    short f10;
-    short f12;
-    short f14;
-    short f16;
-    short f18;
-    short f1A;
-    short f1C;
-    short f1E;
-    short f20;
-    short f22;
-} S8008B4A0;
-
 typedef struct { int w[4]; } LBlk16;
 
 typedef struct { short s[9]; } Mat;
@@ -1075,33 +870,7 @@ typedef struct {
     short idx;
     short val;
     int w;
-} Ent85CF0;
-
-typedef struct {
-    char pad0[0x218];
-    int f218;
-    int f21C;
-    u16 a220[0x20];
-    u16 a260[0x20];
-    u8 a2A0[4];
-    u8 a2A4[16];
-    u16 a2B4[0x20];
-    u8 a2F4[4];
-    u8 a2F8[16];
-    u16 a308[0x20];
-    u8 a348[4];
-    u8 a34C[16];
-} Rec5BD60;
-
-typedef struct {
-    u8 flag;
-    u8 type;
-    s16 a;
-    s16 b;
-    s16 c;
-    s16 d;
-    s16 e;
-} Ent80036514;
+} RecSortie;
 
 typedef struct {
     u32 f0;
@@ -1133,12 +902,6 @@ typedef struct {
     int pad[8];
 } SP;
 
-typedef struct {
-    short m[3][3];
-    short pad;
-    int t[3];
-} SM;
-
 typedef struct { int w[4]; } Chunk16;
 
 typedef struct {
@@ -1150,7 +913,7 @@ typedef struct {
     unsigned short b;
     unsigned short c;
     unsigned short d;
-} Rec_80097428;
+} BriefModel;
 
 typedef struct {
     int v[4];
@@ -1159,62 +922,13 @@ typedef struct {
     short t[3];
     short pad2;
     int m[8];
-} Work_80097428;
+} BriefModelWork;
 
+
+/* A missile (wpn_missiles, 0x60 bytes each), set up by wpn_spawn_missile:
+   position, attitude, speed and velocity as in Motion, then the rest. */
 typedef struct {
-    int a, b, c, d;
-} Tmp4;
-
-typedef struct { int x, y, z, w; } Vec4_59788;
-
-typedef struct {
-    char pad0[0x10];
-    Vec4_59788 v1;
-    char pad1[0x10];
-    int f;
-    char pad2[0x10];
-    Vec4_59788 v2;
-    char pad3[0x14];
-} Local_59788;
-
-typedef struct {
-    char _0[0xC];
-    int f0c;
-    char _1[0x14];
-    int f24;
-    int f28;
-    int f2c;
-    char _2[4];
-    int f34;
-    int f38;
-    int f3c;
-} Obj3E6BC;
-
-typedef struct { unsigned a, b, c, d; } Words16;
-
-typedef struct {
-    unsigned w00;        
-    unsigned pad04[3];
-    unsigned w10;        
-    int      f14;        
-    unsigned pad18[15];
-    int      f54;        
-} Owner32B00;
-
-typedef struct {
-    unsigned w00;        
-    unsigned pad04[3];
-    unsigned w10;        
-    unsigned w14;        
-    unsigned w18;        
-    unsigned pad1C[6];
-    unsigned w34;        
-    unsigned w38;        
-    unsigned w3C;        
-} Src32B00;
-
-typedef struct {
-    Words16       q0;         
+    VECTOR pos;
     unsigned w10;        
     unsigned w14;        
     unsigned w18;        
@@ -1233,122 +947,41 @@ typedef struct {
     unsigned w58;        
     short    s5C;        
     short    s5E;        
-} Slot8760;
+} Missile;
 
+/* A menu panel, one of the 0x24-byte records at menu_boxes: stepped and
+   drawn by menu_box_step. States 1 and 5 move the box from the start
+   rectangle (sx..sh) to the target one (tx..th) over 16 frames, 2 opens it,
+   3 and 4 close it, 9 leaves it alone; 0 is at rest. Bit 2 of flags draws
+   it with menu_box_draw_frame, else with menu_box_draw_crosshair, whose
+   lines span the screen when kind is 1. */
 typedef struct {
-    int f0, f4;
-    char pad8[0x94 - 8];
-    int f94, f98, f9C, fA0;
-} G8074;
+    u16 flags;              /* 0x00 bit 2: framed; bits 0-1: ordering-table entry */
+    s16 kind;               /* 0x02 */
+    u8 r, g, b;             /* 0x04 colour */
+    u8 state;               /* 0x07 */
+    s16 x, y;               /* 0x08 centre */
+    s16 w, h;               /* 0x0C size */
+    s16 timer;              /* 0x10 */
+    s16 f12;
+    s16 tx, ty, tw, th;     /* 0x14 target rectangle */
+    s16 sx, sy, sw, sh;     /* 0x1C start rectangle */
+} MenuBox;
 
-typedef struct {
-    unsigned short flags;
-    unsigned char unk2[5];
-    unsigned char state;
-    short x;
-    short y;
-    short z;
-    short w;
-    short timer;
-    short unk12;
-    short a14;
-    short a16;
-    short a18;
-    short a1A;
-    short a1C;
-    short a1E;
-    short a20;
-    short a22;
-} Unk51B54;
-
-/* Unk51B54 seen as a box: colour at 4, centre at 8, width and height at 12. */
-typedef struct {
-    u16 flag;
-    s16 kind;
-    u8  r0, g0, b0, pad;
-    s16 x0, y0;
-    u16 w0, h0;
-} Unk51B54Box;
-
-typedef struct {
-    u32 flags;
-    int f04;
-    int f08;
-    int f0C;
-    int f10;
-    int f14;
-    int f18;
-    int f1C;
-    int f20;
-    int f24;
-    int f28;
-    int f2C;
-    int f30;
-    volatile int f34;
-    u8 pad38[0x50];
-    s16 s88[30];
-} Entry8003203C;
 
 typedef V16 Rec4;
 
-typedef struct { unsigned short f0, f2, f4, f6; short f8, fA; } Tbl12;
-
-typedef struct {
-    char pad0[0x24];
-    int x, y, z;
-    char pad1[0x12C];
-    int f15C, f160, f164, f168, f16C;
-} Obj170;
-
-typedef struct {
-    char pad0[0x10];
-    int a10;
-    char pad1[4];
-    int a18;
-    char pad2[4];
-    int a20;
-    int a24;
-    int a28;
-    int a2C;
-} SubObj;
-
 typedef struct { int v[3]; } Tri;
 
-typedef struct {
-    unsigned char f0[0x24];
-    int rows[3][0x21];
-    int w1B0;
-    int w1B4;
-    unsigned char b1B8[0x10];
-    int w1C8;
-    int w1CC;
-    short h1D0[0x18];
-    unsigned char b200;
-    unsigned char b201;
-    unsigned char b202;
-    unsigned char b203;
-} Rec7F548;
-
-typedef struct Rec31C9C_ {
-    u32 f00;
-    u32 f04;
-    u32 f08;
-    u32 f0C;
-    s16 f10;
-    s16 f12;
-    u32 f14;
-} Rec31C9C_;
-
-typedef struct Vtx31C9C_ {
-    s16 a;
-    s16 b;
-    s16 c;
-} Vtx31C9C_;
-
-typedef struct Prim31C9C_ {
-    u32 f00, f04, f08, f0C;
-    u32 f10, f14, f18, f1C;
-    u32 f20, f24, f28;
+/* A debris piece (fx_debris, 0xA8 bytes each), spawned by fx_spawn_debris
+   and moved by fx_debris_update; from 0x2C on, the polygon it is drawn with. */
+typedef struct FxDebris {
+    u32 flags;
+    int life;                   /* ? counts down by rate; the piece ends at 0 */
+    int rate;
+    int f0C;
+    int x, y, z, f1C;
+    int vx, vy, vz;
     u16 f2C, f2E;
     s16 f30, f32;
     u16 f34;
@@ -1362,13 +995,13 @@ typedef struct Prim31C9C_ {
     s16 f48, f4A, f4C, f4E;
     s16 f50, f52, f54, f56;
     s16 f58, f5A, f5C, f5E;
-    s16 f60;
-    u16 f62;
+    s16 angle1;
+    s16 angle2;
     s16 f64, f66;
     u32 f68, f6C, f70, f74, f78, f7C;
     u32 f80, f84, f88, f8C, f90;
     u32 f94, f98, f9C, fA0, fA4;
-} Prim31C9C_;
+} FxDebris;
 
 typedef struct {
     short x;
@@ -1379,13 +1012,7 @@ typedef struct {
     short dz;
     short duration;
     short unkE;
-} Frame80095C14;
-
-typedef struct {
-    short delta[4];
-    unsigned short prev[4];
-    short cur[4];
-} Vars80095C14;
+} BriefPathKey;
 
 typedef struct {
     short x, y;
@@ -1393,23 +1020,11 @@ typedef struct {
     u16 icon;
     u16 flags;
     u16 type;
-} Rec43088;
+} HudMarker;
 
-/* 0x28-byte primitive written by func_8009374C. */
-typedef struct { u32 tag, f4, f8, fC, f10, f14, f18, f1C, f20, f24; } Prim374C;
-
-/* 0x34-byte primitive written by func_800939BC. */
-typedef struct { u32 tag, f4, f8, fC, f10, f14, f18, f1C, f20, f24, f28, f2C, f30; } Prim39BC;
-
-typedef struct {
-    short vx;
-    short vy;
-    short vz;
-    short pad;
-} Vec32394;
-
-typedef struct { int w[4]; } Four32394;
-
+/* A sprite effect (fx_sprites, smoke and the like), spawned by
+   fx_spawn_smoke and its siblings and stepped by fx_sprite_update: v holds
+   the quad's corner offsets. */
 typedef struct {
     int flags;
     int v0;         
@@ -1424,11 +1039,11 @@ typedef struct {
     int f28;        
     int f2C;        
     int f30;        
-    int f34;        
+    volatile int f34;
     char pad[0x50]; 
-    Vec32394 v[8];  
+    SVECTOR v[8];  
     int *cb;        
-} Eff32394;
+} FxSprite;
 
 typedef struct {
     unsigned char flag;
@@ -1436,7 +1051,7 @@ typedef struct {
     unsigned short x;
     unsigned short y;
     unsigned short z;
-} Ent97E38;
+} BriefSprite;
 
 typedef struct {
     u32 id;
@@ -1447,40 +1062,16 @@ typedef struct {
     int y;
     int w;
     int h;
-} Unk80063CA0;
+} DbgWin;
 
-typedef struct { short v[34]; } Tab472CC;
+typedef struct { short v[34]; } FltMissionTracks;
 
-typedef struct { int v[9]; } Arg472CC;
+typedef struct { int v[9]; } FltStreamList;
 
-typedef struct { int w[0x60]; } Obj472CC;
-
-typedef struct {
-    int f0;
-    unsigned int f4;
-    unsigned int f8;
-    unsigned int fC;
-    char pad10[0x14];
-    int f24;
-    char pad28[0xC];
-} Spd5B7C0;
-
-typedef struct {
-    int f0;
-    int f4;
-    int f8;
-    int fC;
-    int f10;
-    int f14;
-    unsigned int f18;
-    char pad1C[0x10];
-    int f2C;
-    char pad30[0x28];
-} Trk5B7C0;
-
-
-/* Views used by func_800666A4: the record D_800B8228 points to, the table
+/* Views used by dbg_menu_update: the record scratch_save_buf points to, the table
    entry at its 0x14, and the block at D_800B7EC0. */
+/* name?: a record reached through the dbg entries' fC and f10; dbg_menu_update
+   reads its words 3 and 4. */
 typedef struct { int w[8]; } Sub66A4;
 
 typedef struct {
@@ -1496,7 +1087,7 @@ typedef struct {
     Ent66A4 *f14;
     int f18;
     int f1C, f20, f24, f28, f2C, f30, f34, f38, f3C, f40, f44, f48;
-} Rec66A4;
+} DbgScratchSave;
 
 typedef struct {
     char pad[0x214C];
@@ -1504,7 +1095,7 @@ typedef struct {
     int pad2150[2];
     int f2158;
     int f215C;
-} Base66A4;
+} DbgBlock;
 
 typedef struct { int w[3]; } Blk12;
 
@@ -1516,21 +1107,22 @@ typedef struct {
     int d;
     short x, y;
     unsigned char kind, type, zc, ang;
-} Blip40D00;
+} RadarBlip;
 
+/* name?: hud_draw_radar's pairs of words (pt, pt4). */
 typedef struct { int x, y; } Pt40D00;
 
-/* Target list of func_800436D8, at D_800B70F8 (doubly linked). */
-typedef struct Node436D8 {
-    struct Node436D8 *prev;
-    struct Node436D8 *next;
+/* Target list of hud_update_targets, at hud_target_nodes (doubly linked). */
+typedef struct HudTargetNode {
+    struct HudTargetNode *prev;
+    struct HudTargetNode *next;
     int key;
     int idx;
     short sx, sy;
-} Node436D8;
+} HudTargetNode;
 
-typedef struct { int w[5]; } Vec436D8;
-typedef struct { int w[7]; } Tab436D8;
+typedef struct { int w[5]; } HudTargetProj;
+typedef struct { int w[7]; } HudWarnMsgs;
 
 typedef struct {
     int pos[3];
@@ -1577,15 +1169,12 @@ typedef struct {
     TILE_1 t1[2];
 } Obj8564;
 
-typedef struct { u32 w[0xD8]; } Tbl360;
-
-typedef struct { u32 w[0x87]; } Tbl21C;
-
+/* name?: the six words of D_80018B40, copied by pad_read and not read. */
 typedef struct { int w[6]; } Blk5F508;
 
 typedef struct { int w[10]; } Uv10;
 
-/* The sprite func_8003DFE4 fills for one readout digit. */
+/* The sprite hud_fill_readout fills for one readout digit. */
 typedef struct {
     u32 tag;
     u32 rgbc;
@@ -1595,34 +1184,19 @@ typedef struct {
 } NumSprt;
 
 typedef struct {
-    int a, b, c, d;
-} Vec4_535A0;
-
-typedef struct {
     int f0;
     int pad[3];
     int f10;
     int f14;
     int f18;
-} Node80061ED0;
-
-typedef struct {
-    char pad0[0x30];
-    int f30;
-    int f34;
-    int f38;
-    int f3C;
-    int f40;
-    int pad44[2];
-    int f4C;
-} Rec8008B604;
+} FontTextList;
 
 typedef struct {
     int f0;
     int f4;
-} Pair8008B604;
+} BriefHead;
 
-/* One word of the record stream at D_800B7A00. */
+/* One word of the record stream at debrief_log_end. */
 typedef struct {
     unsigned int x : 8;
     unsigned int z : 8;
@@ -1630,26 +1204,16 @@ typedef struct {
     unsigned int f17 : 1;
     int h : 9;
     unsigned int t : 5;
-} Rec7A00;
+} DebriefLogEntry;
 
-/* The first twelve words of the record func_8002604C fills. */
-typedef struct {
-    int f0, f4, f8, fC, f10, f14, f18, f1C, f20, f24, f28, f2C;
-} A_2604C;
-
+/* name?: func_8005CABC's threshold table: n thresholds thr and the results
+   res picked by them. */
 typedef struct { unsigned char a, n, res[13], thr[1]; } S8005CABC;
 
 typedef struct { unsigned char r, g, b, cd; } Rgb4;
 
-/* One of the 0x24-byte records at D_800B7CA0. */
-typedef struct {
-    short s0, s2;
-    char c4, c5, c6, c7;
-    unsigned short s8, sA, sC, sE, s10, s12, s14, s16, s18, s1A;
-    unsigned short s1C, s1E, s20, s22;
-} R7CA0;
 
-typedef struct { char pad[0x12F8]; int n; } N12F8;
+typedef struct { char pad[USA_FRG(0x12F8, 0x1838)]; int n; } N12F8; /* France and Germany: at 0x1838 */
 
 typedef struct { u8 b0, b1; char pad2[0x38 - 2]; short x, y, z; } Rec40;
 
@@ -1664,20 +1228,11 @@ typedef struct {
     u16 padA;
 } Blip;
 
-typedef struct {
-    unsigned int len : 28;
-    unsigned int type : 3;
-} FileEnt;
-
-typedef struct { int w[0xA8 / 4]; } Rec8564;
-
-typedef struct { int w[7]; } Rec808C;
-
-typedef struct { int w[0x174 / 4]; } Rec82D8;
-
-typedef struct { int w[0x3F8 / 4]; } Rec803C;
-
-typedef struct { int w[0x60 / 4]; } Rec8760;
+/* An object's model set (D_800B808C, indexed by an actor's f4), filled by
+   flt_init_objects: w[1..3] point into the loaded model data; w[0] is 7 and
+   w[4..6] are 20000, 3000 and 1000 squared, probably the distances at which
+   the three models switch. */
+typedef struct { int w[7]; } ModelLods;
 
 typedef struct { int f[19]; } Ctx;
 
@@ -1687,15 +1242,15 @@ typedef struct { int w[7]; } Blk28;
 
 typedef struct { unsigned char r, g, b; } Rgb3;
 
+/* A frame buffer's display record (D_800BC250, one per buffer): its display
+   environment and a 0x4000-byte buffer disp_init allocates for it. */
 typedef struct {
-    char pad[0x14];
-    void *field;
-} T800BC250;
+    DISPENV disp;
+    void *buf;
+} DispBuf;
 
-/* The record D_800B863C points to and the block D_800B7EFC points to, as
-   func_8008CF44 reads them. */
-typedef struct { char pad[0x58]; short s58; } Rec863C_58;
-typedef struct { char pad[0xC28]; int wC28; } Blk7EFC_C28;
+/* The block D_800B7EFC points to, as sup_init reads it. */
+typedef struct { char pad[USA_FRG(0xC28, 0x1208)]; int wC28; } Blk7EFC_C28; /* France and Germany: at 0x1208 */
 
 /* Texture corners of one quad, in primitive layout (clut and tpage beside
    the first two corners). */
@@ -1709,42 +1264,6 @@ typedef struct {
     u8 u3, v3;
     u16 pad3;
 } UvQuad;
-
-typedef struct {
-    char pad00;
-    unsigned char b1;
-    unsigned char b2;
-    unsigned char b3;
-    unsigned short h4;
-    unsigned short h6;
-    unsigned short h8;
-    unsigned short hA;
-    unsigned short hC;
-    unsigned short hE;
-    unsigned char b10;
-    unsigned char b11;
-    unsigned char pad12;
-    unsigned char b13;
-    unsigned short h14;
-    unsigned short h16;
-    unsigned short h18;
-    unsigned short h1A;
-    unsigned short h1C;
-    unsigned short h1E;
-    unsigned short h20;
-    unsigned short h22;
-    unsigned short h24;
-    unsigned short h26;
-    int w28;
-    int pad2C;
-    unsigned short h30;
-    unsigned short h32;
-    unsigned short h34;
-    unsigned short h36;
-    short h38;
-    short h3A;
-    short h3C;
-} Unk800B8594;
 
 typedef struct { int p[4]; } PosCopy4;
 
@@ -1766,12 +1285,12 @@ typedef struct {
     u16 pad1;
 } PolyFT4W;
 
-/* A record of D_800B70E8 (func_8003671C): flags 0x10 = active, low nibble = kind
-   of animation; `kind` indexes the SparkTex table D_800AAFFC. */
-typedef struct { unsigned char flags, kind; short delay, life, age; unsigned short x, y; } Spark;
+/* A record of hud_banner_letters (hud_banner_draw): flags 0x10 = active, low nibble = kind
+   of animation; `kind` indexes the BannerGlyph table hud_banner_glyphs. */
+typedef struct { unsigned char flags, kind; short delay, life, age; unsigned short x, y; } BannerLetter;
 
-/* Texture rectangle of a Spark, 8 bytes each at D_800AAFFC. */
-typedef struct { unsigned char u, v; unsigned short w, h, pad; } SparkTex;
+/* Texture rectangle of a BannerLetter, 8 bytes each at hud_banner_glyphs. */
+typedef struct { unsigned char u, v; unsigned short w, h, pad; } BannerGlyph;
 
 typedef struct { u32 tag; u8 r0, g0, b0, code; u32 xy; u32 uv; u32 wh; } SprtW;
 
@@ -1785,6 +1304,8 @@ typedef struct { u32 tag; u32 rgbc0; u32 xy0; u32 rgbc1; u32 xy1; u32 rgbc2; u32
 
 typedef struct { u8 pad[3]; u8 len; u32 code; } TpageW;
 
+/* One frame's half of the gauge packets (hud_gauge_prims, 0x3C0 apart),
+   drawn by hud_draw_gauges, in word views of the SDK packets. */
 typedef struct {
     LineF3W l0, l1;
     LineF4W l2;
@@ -1793,9 +1314,9 @@ typedef struct {
     PolyG4W g;
     SprtW t[14];
     TpageW tp[3];
-} Panel44F84;
+    char pad3B8[8];
+} HudGaugePrims;
 
-typedef struct { short x, y; } Ofs44F84;
 
 typedef struct { V16 v[4]; } V16x4;
 
@@ -1803,34 +1324,35 @@ typedef struct { V16 v[2]; } V16x2;
 
 typedef struct { int n[6]; } Cnt6;
 
-/* Scratchpad as func_800953D4 uses it: projected screen points and depths
+/* Scratchpad as brief_trail_draw uses it: projected screen points and depths
    of the two 64-point trails. */
 typedef struct {
     int xy[2][0x40];
     short z[2][0x40];
-} Scr953D4;
+} BriefTrailScratch;
 
+/* A drawing-offset (0xE5) packet in a slot the size of a DR_AREA. */
 typedef struct { unsigned long tag; unsigned long code[2]; } RadarEnv2;
 
-typedef struct { unsigned long tag; unsigned long code[1]; } RadarEnv1;
-
+/* One frame's half of the radar packets (hud_radar_prims), drawn by
+   hud_draw_radar; the radar has three ranges (its mode argument). */
 typedef struct {
-    SPRT s0[9];
-    LINE_F3 l3[3];
-    LINE_F4 l4[6];
+    SPRT frame[3][3];           /* per range */
+    LINE_F3 fov[3];             /* per range */
+    LINE_F4 arc[3][2];          /* per range */
     LINE_F3 box[2];
     TILE bg;
-    RadarEnv2 area[2];
+    DR_AREA area[2];            /* the full screen, then the radar square */
     RadarEnv2 ofs[2];
-    RadarEnv1 mode[4];
-    TILE t0[0x23];
-    SPRT s1[0x20];
-    TILE t1[0x20];
-    TILE t2[0x10];
-    SPRT s2[0x20];
-    LINE_F2 la;
-    LINE_F2 lb;
-    LINE_F3 lc;
+    DR_TPAGE tpage[4];
+    TILE noise[0x23];           /* jammed: hud_data f7C clear and f88 set */
+    SPRT blip[0x20];            /* blip kinds 1 and 2 */
+    TILE dot[0x20];             /* blip kind 4 */
+    TILE msl[0x10];             /* blip kind 8: wpn_missiles */
+    SPRT mark[0x20];            /* blip kind 16 */
+    LINE_F2 la;                 /* flt_phase 0x100 */
+    LINE_F2 lb;                 /* hud_data f4 bit 8 */
+    LINE_F3 lc;                 /* hud_data f4 bit 8 */
 } RadarPrims;
 
 typedef struct { short x, y; } XY16;
@@ -1840,59 +1362,166 @@ typedef struct { unsigned char c[30]; } Order30;
 typedef struct { short v[4]; } Short4;
 
 /* Two camera records (eye and look-at) behind a two-word header. */
-typedef struct { int h[2]; Cam5A8 c[2]; } CamSet;
+typedef struct { int h[2]; CamMove c[2]; } CamSet;
 
 typedef struct { short s[96]; } S96;
 
 typedef struct { u32 tag; u32 c; int xy0; int xy1; } StarLine;
 
-typedef struct { int h[3]; VecS v[6]; StarLine l[2][3]; } StarRec;
+typedef struct { int h[3]; SVECTOR v[6]; StarLine l[2][3]; } StarRec;
 
 typedef struct { u32 tag; u32 c; int xy0; } Tl1;
 
-typedef struct { int mask; VecS v[3]; Tl1 t[2][3]; } Spk;
+typedef struct { int mask; SVECTOR v[3]; Tl1 t[2][3]; } Spk;
+
+
+typedef struct { int xy[9][17]; short z[9][17]; } BriefMapScratch;
+
+/* The tapes of the main HUD (hud_prims): the scale strip, five rows of
+   scale numbers, the readout digits, frame lines and marks, and the drawing
+   areas (the full screen, then three clip windows set per frame). The tapes
+   differ in digits per row and readout length only. */
+typedef struct {
+    SPRT strip;
+    SPRT num[5][3];
+    SPRT digit[5];
+    LINE_F3 frame[2];
+    LINE_F2 mark[2];
+    DR_AREA area;
+    DR_AREA clip[3];
+} HudSpdTape;
 
 typedef struct {
-    int flags;              
-    char pad04[0x14];
-    int unk18;              
-    char pad1C[0x08];
-    int x;                  
-    int y;                  
-    int z;                  
-    char pad30[0x08];
-    int angle;              
-    char pad3C[0x18];
-    int unk54;              
-    int unk58;              
-    char pad5C[0x04];
-    int unk60;              
-    char pad64[0x04];
-    int unk68;              
-    char pad6C[0x1D];
-    unsigned char state;    
-    char pad8A[0x14];
-    short index;            
-    int flags2;             
-    char padA4[0x04];
-    short arrA8[6];         
-    int unkB4;              
-    char padB8[0x08];
-    int unkC0;              
-    char padC4[0x20];
-    short arrE4[4];         
-    char padEC[0x28];
-    int unk114;             
-    int unk118;             
-    int unk11C;             
-    char pad120[0x3C];
-    int unk15C;             
-    int unk160;             
-    int unk164;             
-} Obj4B200;
+    SPRT strip;
+    SPRT num[5][4];
+    SPRT digit[4];
+    LINE_F3 frame[2];
+    LINE_F2 mark[2];
+    DR_AREA area;
+    DR_AREA clip[3];
+} HudAltTape;
 
-typedef struct { int w[19]; } ScrSave96BD8;
+typedef struct {
+    SPRT strip;
+    SPRT num[5][3];
+    SPRT digit[3];
+    LINE_F3 frame[2];
+    LINE_F2 mark[2];
+    DR_AREA area;
+    DR_AREA clip[3];
+} HudHdgTape;
 
-typedef struct { int xy[9][17]; short z[9][17]; } Scr96BD8;
+/* One frame's half of the main HUD packets (hud_prims), drawn by
+   hud_draw_main and hud_draw_alerts. */
+typedef struct {
+    HudSpdTape spd;             /* ? speed: 3-digit rows, vertical strip */
+    HudAltTape alt;             /* ? altitude: 4-digit rows, vertical strip */
+    HudHdgTape hdg;             /* heading: 3-digit rows, horizontal strip */
+    SPRT ladder_num[14];        /* ? */
+    LINE_F2 f7AC[2];
+    LINE_F3 ladder[28];         /* ? linked in pairs */
+    DR_AREA area;
+    DR_AREA clip;
+    LINE_F2 fA84[2];
+    LINE_F4 fAA4[16];
+    DR_TPAGE alert_tpage[3];    /* before, between and after the alert rows */
+    TILE alert_bg[10];          /* alert flag bits 0..9 */
+    SPRT alert[10];             /* alert flag bits 0..9 */
+    SPRT fDE4[4];
+    TILE fE34[10];
+    POLY_FT4 fED4[2];
+    POLY_F3 fF24[2];
+    SPRT warn[7];               /* alert flag bits 13..19 */
+} HudPrims;
+
+/* One frame's half of the gunsight packets (hud_gunsight_prims), drawn by
+   hud_draw_gunsight and hud_draw_range_bar. */
+typedef struct {
+    SPRT ring;                  /* lead ring, when a target is selected */
+    SPRT ring_fill[4];          /* range segments inside the ring */
+    SPRT lead;                  /* lead mark without a target */
+    TILE bar[5];                /* range bar */
+    LINE_F3 bar_line;           /* target range on the bar (hud_flags 0x1000) */
+    POLY_F3 bar_arrow;          /* target range on the bar, otherwise */
+    SPRT far_dot;               /* out of range (hud_flags 0x2000) */
+    SPRT far_mark;              /* out of range, otherwise */
+    SPRT label[3];              /* out of range, in range, flt_phase 0x100 */
+} HudGunsightPrims;
+
+/* One frame's half of the map display packets (hud_map_prims), drawn by
+   hud_draw_map. */
+typedef struct {
+    POLY_FT4 map;               /* the map texture */
+    LINE_F4 north;              /* ? rotated with the map */
+    LINE_F3 frame[2];           /* fixed square around the map */
+    LINE_F3 edge[2];            /* map edge, rotated */
+    LINE_F3 bound[2];           /* area boundary, rotated */
+    SPRT plr;                   /* the player at the centre */
+    SPRT blip[0x22];            /* hud_map_blip_count entries */
+    POLY_F3 tgt_arrow;          /* towards the nearest enemy, when far */
+    TILE bg;
+    DR_AREA area[2];            /* the full screen, then the map square */
+    DR_TPAGE tpage[2];
+} HudMapPrims;
+
+/* Scratchpad points of hud_draw_map (at 0x1F800200), rotated with the map
+   as one run of XY16 points: the map corners, the north mark, the area
+   boundary, then hud_map_blip_count blips; the enemy arrow follows the 34
+   blip slots. */
+typedef struct {
+    XY16 edge[4];
+    XY16 north[4];
+    XY16 bound[4];
+    XY16 blip[0x22];
+    XY16 arrow[3];
+} HudMapScr;
+
+/* One frame's half of the target display packets (hud_marker_prims): the
+   target markers, their icons, labels and range, the seeker, the target
+   arrow, the ring pointer and the lock-on marks. */
+typedef struct {
+    SPRT seeker[2];             /* hud_draw_seeker: with arg5, without */
+    SPRT marker[14];            /* one per hud_markers record */
+    SPRT icon[14];
+    SPRT label[14];             /* type label */
+    SPRT range[4];              /* the selected target's range digits */
+    SPRT msg[4];                /* texts below the sight */
+    POLY_F3 arrow[3];           /* hud_draw_target_arrow */
+    char pad44C[0xC];
+    LINE_F3 ring_ptr;           /* hud_draw_ring_pointer */
+    LINE_F3 lock[2][8];         /* lock-on marks, two colour sets */
+} HudMarkerPrims;
+
+/* A mission placement record (flt_placements, 0x14 bytes each), applied to
+   its actor by obj_init_placed; most fields go to the Actor field named
+   alike. */
+typedef struct {
+    unsigned short parent;      /* placed relative to this actor when set */
+    unsigned short f2;          /* selects Actor flags 0x4000/0x8000/0x8000000 */
+    unsigned short s8E;
+    unsigned short hp;
+    unsigned char kind;         /* aircraft 0, 1, 4, 7; surface 2, 3, 5, 6, 8, 9 */
+    unsigned char point;        /* flt_get_point index of the position */
+    unsigned char fA;           /* flt_get_point index (aircraft) */
+    unsigned char fB;
+    unsigned char model;
+    unsigned char fD;
+    unsigned char weapon;
+    unsigned char fF;
+    unsigned char spec;
+    unsigned char evt;
+    unsigned char f12;
+    unsigned char f13;
+} Placement;
+
+/* A map object placement (D_800B7EC8, 12 bytes each), read by
+   flt_init_map_objs. */
+typedef struct {
+    unsigned char flags;
+    unsigned char kind;         /* index into the MapObjKind table D_800B7ED0 */
+    unsigned char f2, f3;
+    short x, y, z;
+    short parent;               /* actor index, or 0 */
+} MapObjPlace;
 
 #endif /* DAT00_STRUCTS_H */

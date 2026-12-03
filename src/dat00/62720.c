@@ -6,23 +6,20 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Declared per unit: 5BD60.c reaches D_800BD1FC and D_800BD200 as scalars with
-   lui at each access (extern there, not a common), this unit as arrays. */
-extern int D_800BD1FC[];
-extern int D_800BD200[];
-
 /* Declared per unit: other units index D_800B83E8 with lui; this function
    reaches it as a scalar with $gp and its second byte with lui. */
 unsigned char D_800B83E8;
 extern unsigned char D_800B83E9[];
 
-int func_8007A720(int port, int slot) {
+/* Number of files on the card in port, slot: reads the directory
+   (firstfile/nextfile on card_dir_fmt, "bu%1d%1d:*") into card_dir. */
+int card_dir_count(int port, int slot) {
     char path[32];
     DIRENTRY *dir;
     int count = 0;
 
-    sprintf(path, D_80019F14, port, slot);
-    dir = D_800BC2C8;
+    sprintf(path, card_dir_fmt, port, slot);
+    dir = card_dir;
     if (firstfile(path, dir) == dir) {
         do {
             count++;
@@ -34,12 +31,12 @@ int func_8007A720(int port, int slot) {
 
 /* Free blocks on a card: fifteen less the 8 KB blocks taken by the first
    count directory entries. */
-int func_8007A7A0(int count) {
+int card_free_blocks(int count) {
     int i;
     int used = 0;
 
     for (i = 0; i < count; i++) {
-        used += (D_800BC2C8 + i)->size;
+        used += (card_dir + i)->size;
     }
     used = used / 8192;
     return 15 - used;
@@ -47,7 +44,7 @@ int func_8007A7A0(int count) {
 
 /* Whether the directory's first count entries include the named file. Names
    are compared up to the end of the one given, at most 21 characters. */
-int func_8007A7F4(int count, char *name) {
+int card_dir_has_file(int count, char *name) {
     int i;
     int found = 0;
     int diff;
@@ -59,7 +56,7 @@ int func_8007A7F4(int count, char *name) {
             if (name[j] == 0) {
                 break;
             }
-            if (name[j] != D_800BC2C8[i].name[j]) {
+            if (name[j] != card_dir[i].name[j]) {
                 diff++;
                 break;
             }
@@ -72,19 +69,21 @@ int func_8007A7F4(int count, char *name) {
     return found;
 }
 
-int func_8007A880(int port, int slot, char *name, void *buf, int blocks) {
+/* Reads blocks 8 KB blocks of the named file into buf, waiting on the card
+   events; 0 on success, -1 on failure. */
+int card_read_file(int port, int slot, char *name, void *buf, int blocks) {
     char path[32];
     int fd;
     int ret;
     int size;
 
-    sprintf(path, D_80019F20, port, slot, name);
+    sprintf(path, card_file_fmt, port, slot, name);
     size = blocks * 8192;
     fd = open(path, 0x8001);
     if (fd != -1) {
-        func_8007A61C();
+        card_clear_sw_events();
         read(fd, buf, size);
-        while ((ret = func_8007A5A8()) == 0) {
+        while ((ret = card_test_sw_event()) == 0) {
         }
         if (ret == 1) {
             ret = 0;
@@ -98,13 +97,15 @@ int func_8007A880(int port, int slot, char *name, void *buf, int blocks) {
     return ret;
 }
 
-int func_8007A94C(int port, int slot, char *name, void *buf, int blocks, int create) {
+/* Writes blocks 8 KB blocks from buf to the named file, first creating it
+   with that many blocks when create is 1; 0 on success, -1 on failure. */
+int card_write_file(int port, int slot, char *name, void *buf, int blocks, int create) {
     char path[32];
     int fd;
     int ret;
     int size;
 
-    sprintf(path, D_80019F20, port, slot, name);
+    sprintf(path, card_file_fmt, port, slot, name);
     if (create == 1) {
         fd = open(path, (blocks << 16) | 0x200);
         if (fd == -1) {
@@ -115,9 +116,9 @@ int func_8007A94C(int port, int slot, char *name, void *buf, int blocks, int cre
     size = blocks * 8192;
     fd = open(path, 0x8002);
     if (fd != -1) {
-        func_8007A61C();
+        card_clear_sw_events();
         write(fd, buf, size);
-        while ((ret = func_8007A5A8()) == 0) {
+        while ((ret = card_test_sw_event()) == 0) {
         }
         if (ret == 1) {
             ret = 0;
@@ -133,12 +134,12 @@ int func_8007A94C(int port, int slot, char *name, void *buf, int blocks, int cre
 
 /* Check a card and, if it is usable, load its directory: 1 ready, 2 new card,
    -1 none, -2 unformatted, -3 error. A new card is cleared first. */
-int func_8007AA54(int port, int slot) {
+int card_load_dir(int port, int slot) {
     int chan = port * 16 + slot;
     int ret;
 
     _card_info(chan);
-    switch (func_8007A534()) {
+    switch (card_wait_sw_event()) {
     case 1:
         ret = 1;
         break;
@@ -150,9 +151,9 @@ int func_8007AA54(int port, int slot) {
         break;
     case 4:
         ret = 2;
-        func_8007A6D8();
+        card_clear_hw_events();
         _card_clear(chan);
-        func_8007A664();
+        card_wait_hw_event();
         break;
     default:
         ret = -3;
@@ -161,9 +162,9 @@ int func_8007AA54(int port, int slot) {
     if (ret == -1 || ret == -3) {
         return ret;
     }
-    func_8007A61C();
+    card_clear_sw_events();
     _card_load(chan);
-    switch (func_8007A534()) {
+    switch (card_wait_sw_event()) {
     case 1:
         break;
     case 2:
@@ -182,14 +183,15 @@ int func_8007AA54(int port, int slot) {
     return ret;
 }
 
-int func_8007AB84(int port, int slot) {
+/* Formats the card ("bu%1d%1d:"): 1 done, -1 none, -3 error. */
+int card_format(int port, int slot) {
     char path[8];
     int ret;
 
-    sprintf(path, D_80019F2C, port, slot);
-    func_8007A6D8();
+    sprintf(path, card_dev_fmt, port, slot);
+    card_clear_hw_events();
     format(path);
-    ret = func_8007A664();
+    ret = card_wait_hw_event();
     switch (ret) {
     case 1:
         break;
@@ -204,9 +206,9 @@ int func_8007AB84(int port, int slot) {
 }
 
 /* Check a card: 1 present, 2 newly inserted, -1 timeout (none), -3 error. */
-int func_8007ABEC(int port, int slot) {
+int card_check(int port, int slot) {
     _card_info(port * 16 + slot);
-    switch (func_8007A534()) {
+    switch (card_wait_sw_event()) {
     case 1:
         return 1;
     case 2:
@@ -219,89 +221,106 @@ int func_8007ABEC(int port, int slot) {
     return -3;
 }
 
-/* Calls func_8007A31C, then fills the block at D_800B71A8 + 0xE30: the "SC" header bytes, a 0x15-byte string, 28 cleared bytes and four tables copied from data. */
-void func_8007AC68(int a)
+/* Opens the card events (card_init), then fills the save file header at
+   game_state + 0xE30: the "SC" magic, icon flag 0x13 (three frames; 0x11,
+   one frame, in Europe), one block, the title save_title, and the icon
+   palette and three icon frames. */
+void save_init(int a)
 {
     int i;
     char *p;
     char *q;
     char *r;
 
-    func_8007A31C(a);
+    card_init(a);
 
     i = 0x1B;
-    p = D_800B71A8;
+    p = (char *)game_state;
     q = p + 0xE30;
 
     p[0xE30] = 0x53;
     p[0xE31] = 0x43;
+#ifdef REGION_EUROPE
+    p[0xE32] = 0x11;
+#else
     p[0xE32] = 0x13;
+#endif
     p[0xE33] = 0x01;
 
-    memcpy(p + 0xE34, D_80019F38, 0x15);
+    memcpy(p + 0xE34, save_title, 0x15);
 
     r = p + 0xE4B;
     for (; i >= 0; i--, r--)
         r[0x44] = 0;
 
-    memcpy(q + 0x60, D_800AE97C, 0x20);
-    memcpy(q + 0x80, D_800AE99C, 0x80);
-    memcpy(q + 0x100, D_800AEA1C, 0x80);
-    memcpy(q + 0x180, D_800AEA9C, 0x80);
+    memcpy(q + 0x60, save_icon_clut, 0x20);
+    memcpy(q + 0x80, save_icon_0, 0x80);
+    memcpy(q + 0x100, save_icon_1, 0x80);
+    memcpy(q + 0x180, save_icon_2, 0x80);
 }
 
-int func_8007AF88(void) { return D_800B8320 = func_8007B2FC(); }
+/* Checks for the card (save_probe) and keeps the status in save_status. */
+int save_check_card(void) { return save_status = save_probe(); }
 
-int func_8007AFAC(void)
+/* Reads the save file to the heap top (save_read_file) and, when it read,
+   copies its parts into the game state: the 0x200-byte header to +0xE30, the
+   0x360-byte record to +0x1030, the eight 0x21C-byte slots to +0x1390 and
+   the two backups to +0x2470 and +0x27D0. Returns save_status. */
+int save_read_card(void)
 {
-    struct B360 { int w[0x360 / 4]; };
-    struct B21C { int w[0x21C / 4]; };
-    char *p;
+    SaveFile *p;
     int i;
 
-    p = func_8006452C(0);
-    D_800B8320 = func_8007B4E4(p);
-    if (D_800B8320 == 0) {
-        memcpy(D_800B71A8 + 0xE30, p, 0x200);
-        *(struct B360 *)(D_800B71A8 + 0x1030) = *(struct B360 *)(p + 0x200);
+    p = (SaveFile *)sys_heap_alloc(0);
+    save_status = save_read_file((char *)p);
+    if (save_status == 0) {
+        memcpy((char *)((int)game_state + 0xE30), p, 0x200); /* FAKE(expr): file.head through an int, so the inline copy does not assume it aligned */
+        game_state->file.sys = p->sys;
 
         for (i = 0; i < 8; i++)
-            *(struct B21C *)(D_800B71A8 + 0x1390 + i * 0x21C) =
-                *(struct B21C *)(p + 0x560 + i * 0x21C);
+            game_state->file.slot[i] = p->slot[i];
 
-        *(struct B360 *)(D_800B71A8 + 0x2470) = *(struct B360 *)(p + 0x1640);
-        *(struct B21C *)(D_800B71A8 + 0x27D0) = *(struct B21C *)(p + 0x19A0);
+        game_state->file.sys_bak = p->sys_bak;
+        game_state->file.slot_bak = p->slot_bak;
     }
-    return D_800B8320;
+    return save_status;
 }
 
-int func_8007B1EC(void) { return D_800B8320 = func_8007B5F4(D_800B71A8 + 0xE30); }
+/* Writes the save file from the game state at +0xE30 (save_write_file);
+   returns the status, also kept in save_status. */
+int save_write_card(void) { return save_status = save_write_file((char *)&game_state->file); }
 
-int func_8007B218(void) { return D_800B8320 = func_8007B434(); }
+/* Opens the card, formatting it if it is unformatted (save_open_format);
+   returns the status, also kept in save_status. */
+int save_format_card(void) { return save_status = save_open_format(); }
 
-int func_8007B23C(void) {
-    Unk8007B23C buf;
+/* Sets save_status to 4 (card full) when the card has no free block and no
+   save file; returns save_status. */
+int save_check_space(void) {
+    SaveTitle buf;
     int a;
     int b;
     int c;
 
-    buf = *(Unk8007B23C *)D_80019F50;
+    buf = *(SaveTitle *)save_file_name;
 
-    a = func_8007A720(0, 0);
-    b = func_8007A7A0(a);
-    c = func_8007A7F4(a, (char *)(&buf));
+    a = card_dir_count(0, 0);
+    b = card_free_blocks(a);
+    c = card_dir_has_file(a, (char *)(&buf));
 
     if (b <= 0 && c == 0)
-        D_800B8320 = 4;
+        save_status = 4;
 
-    return D_800B8320;
+    return save_status;
 }
 
-int func_8007B2FC(void) {
+/* Checks the card in port 0, slot 0 up to three times while it reports an
+   error; status 1 none, 3 error, 9 new card, 0 present. */
+int save_probe(void) {
     int i;
     int r;
     for (i = 0; i < 3; i++) {
-        r = func_8007ABEC(0, 0);
+        r = card_check(0, 0);
         if (r != -3) break;
     }
     switch (r) {
@@ -315,13 +334,13 @@ int func_8007B2FC(void) {
 /* Check the card in port 0, slot 0, retrying while it reports an error, and
    turn the answer into a status: 1 none, 2 unformatted, 3 error, 9 new card,
    0 ready. */
-int func_8007B390(void) {
+int save_open(void) {
     int i;
     int ret;
 
     i = 0;
     do {
-        ret = func_8007AA54(0, 0);
+        ret = card_load_dir(0, 0);
         if (ret != -3) {
             break;
         }
@@ -342,17 +361,17 @@ int func_8007B390(void) {
 
 /* Check the card, and when it reports unformatted, retry the format up to three
    times; returns 0 when the format succeeded, 1 or 3 on the two failures. */
-int func_8007B434(void) {
+int save_open_format(void) {
     int i;
     int ret;
 
-    ret = func_8007B390();
+    ret = save_open();
     if (ret != 2) {
         return ret;
     }
     i = 0;
     do {
-        ret = func_8007AB84(0, 0);
+        ret = card_format(0, 0);
         if (ret != -3) {
             break;
         }
@@ -368,74 +387,71 @@ int func_8007B434(void) {
     }
 }
 
-int func_8007B4E4(char *save) {
+/* Reads the one-block save file save_file_name into buf (three tries):
+   0 read, 7 no save file, 8 read failed, or save_open's status. */
+int save_read_file(char *save) {
     char name[21];
     int status;
     int i;
 
-    *(SaveTitle *)name = *(SaveTitle *)D_80019F50;
-    status = func_8007B390();
+    *(SaveTitle *)name = *(SaveTitle *)save_file_name;
+    status = save_open();
     if (status != 0 && status != 9) {
         return status;
     }
-    if (func_8007A7F4(func_8007A720(0, 0), name) == 0) {
+    if (card_dir_has_file(card_dir_count(0, 0), name) == 0) {
         return 7;
     }
     for (i = 0; i < 3; i++) {
-        if (func_8007A880(0, 0, name, save, 1) >= 0) {
+        if (card_read_file(0, 0, name, save, 1) >= 0) {
             return 0;
         }
     }
     return 8;
 }
 
-int func_8007B5F4(char *p) {
+/* Writes p as the one-block save file save_file_name (three tries), creating
+   it when absent: 0 written, 4 no free block, 6 write failed, or save_open's
+   status. */
+int save_write_file(char *p) {
     char name[21];
     int id;
     int slot;
     int ret;
     int i;
 
-    memcpy(name, D_80019F50, 21);
+    memcpy(name, save_file_name, 21);
 
-    ret = func_8007B390();
+    ret = save_open();
     if (ret != 0)
         return ret;
 
-    id = func_8007A720(0, 0);
-    slot = func_8007A7A0(id);
-    ret = func_8007A7F4(id, name);
+    id = card_dir_count(0, 0);
+    slot = card_free_blocks(id);
+    ret = card_dir_has_file(id, name);
 
-    if (slot <= 0) {
-        i = 0;
-        if (ret != 0)
-            goto second; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+    if (slot <= 0 && ret == 0)
         return 4;
+    if (ret == 0) {
+        for (i = 0; i < 3; i++) {
+            if (card_write_file(0, 0, name, p, 1, 1) >= 0)
+                return 0;
+        }
+        return 6;
     }
-
-    i = 0;
-    if (ret != 0)
-        goto second;
-    do {
-        if (func_8007A94C(0, 0, name, p, 1, 1) >= 0)
-            goto done;
-        i++;
-    } while (i < 3);
-    return 6;
-
-done:
-    return 0;
-
-second:
-    do {
-        if (func_8007A94C(0, 0, name, p, 1, 0) >= 0)
-            goto done;
-        i++;
-    } while (i < 3);
+    for (i = 0; i < 3; i++) {
+        if (card_write_file(0, 0, name, p, 1, 0) >= 0)
+            return 0;
+    }
     return 6;
 }
 
-void func_8007B75C(int i) { func_80080428(D_800AEB1C[i], 0x3C, 0xB4); }
+/* Prints the message for save status i (save_status_msgs) at 60, 180;
+   France and Germany first show its caption (func_8008BFE8). */
+void save_draw_status(int i) {
+    FRG_CAPTION(D_800B0E54[i]);
+    menu_print(save_status_msgs[i], 0x3C, 0xB4);
+}
 
 /* LZSS decompression; returns the end of the output. The stream starts with
    the number of bits of each back-reference that are the distance — the rest
@@ -443,7 +459,7 @@ void func_8007B75C(int i) { func_80080428(D_800AEB1C[i], 0x3C, 0xB4); }
    read from bit 0 up, 1 for a literal byte and 0 for a two-byte big-endian
    back-reference. A set bit above the last item ends the run; a zero flag byte
    ends the stream. A distance or length of zero stands for the largest. */
-u8 *func_8007B790(u8 *src, u8 *dst) {
+u8 *lzss_decode(u8 *src, u8 *dst) {
     int shift;
     u8 flags;
     int mask;
@@ -480,11 +496,13 @@ u8 *func_8007B790(u8 *src, u8 *dst) {
     return dst;
 }
 
-void func_8007B874(void) {
+/* Allocates the two full-screen textured quads (one per frame buffer) that
+   viewer_draw_model links at the back of the ordering table. */
+void viewer_init_bg(void) {
     int i;
-    D_800B816C = (POLY_FT4 *)func_8006452C(0x50);
+    viewer_bg = (POLY_FT4 *)sys_heap_alloc(0x50);
     for (i = 0; i < 2; i++) {
-        POLY_FT4 *p = D_800B816C + i;
+        POLY_FT4 *p = viewer_bg + i;
         *(unsigned *)p = 0x9000000;
         ((unsigned *)p)[1] = 0x2C505860;
         p->tpage = 5;
@@ -508,212 +526,227 @@ void func_8007B874(void) {
     }
 }
 
-void func_8007B930(void) {
-    D_800B8248 = func_8006452C(0x5A000);
-    D_800B8438 = 0;
+/* Allocates the 0x5A000-byte buffer for the viewer's file and clears the
+   load delay. */
+void viewer_alloc(void) {
+    viewer_buf = sys_heap_alloc(0x5A000);
+    viewer_load_delay = 0;
 }
 
-/* Read file D_800B74C8 + 0xB3 into the D_800B8248 buffer, wait for the read
-   callback, load the image at the offset in word 1 and point D_800BBFE0 at the
-   remaining entries (their count, word 0 less one, in D_800B8318). */
-void func_8007B95C(int arg) {
+/* Read file viewer_sel + 0xB3 into the viewer_buf buffer, wait for the read
+   callback, load the image at the offset in word 1 and point viewer_models at the
+   remaining entries (their count, word 0 less one, in viewer_model_count). */
+void viewer_load(int arg) {
     int *p;
     int i;
 
-    func_80069068((int)D_800B8248, 0, 0x100000, 0);
-    *(volatile int *)&D_800B8648 = 0; /* volatile: the callback below sets this flag */
-    D_800B7CFC = D_800B74C8 + 0xB3;
-    func_80069228(&D_800B7CFC, 1, (int)func_8007DFF0);
+    cdq_set_load_area((int)viewer_buf, 0, 0x100000, 0);
+    *(volatile int *)&menu_load_done = 0; /* volatile: the callback below sets this flag */
+    viewer_entry = viewer_sel + 0xB3;
+    cdq_load_list(&viewer_entry, 1, (int)menu_load_done_cb);
     /* The flag is set by the callback; read it on every pass. */
-    while (*(volatile int *)&D_800B8648 == 0) {
+    while (*(volatile int *)&menu_load_done == 0) {
     }
-    func_80064F0C((int *)(D_800B8248 + ((int *)D_800B8248)[1]));
-    p = (int *)D_800B8248;
-    D_800B8318 = p[0] - 1;
-    for (i = 0; i < D_800B8318; i++) {
-        D_800BBFE0[i] = (int *)(D_800B8248 + p[i + 2]);
+    sys_load_tim((int *)(viewer_buf + ((int *)viewer_buf)[1]));
+    p = (int *)viewer_buf;
+    viewer_model_count = p[0] - 1;
+    for (i = 0; i < viewer_model_count; i++) {
+        viewer_models[i] = (int *)(viewer_buf + p[i + 2]);
     }
-    D_800B74CC = 0;
-    func_8007BA34(0);
+    viewer_model = 0;
+    viewer_show_model(0);
 }
 
-void func_8007BA34(int idx) {
+/* Shows model idx of the loaded file: resets the camera and the rotation,
+   points viewer_text and viewer_mdl at the model's parts (words 1 and 2) and
+   uploads the images its remaining words point to. */
+void viewer_show_model(int idx) {
     int h;
     int i;
     int *q;
 
     h = 0x80;
-    D_800BD200[0] = -0xE10;
-    D_800BD1F8[0] = 0;
-    D_800BD1F8[1] = 0;
-    D_800BD208[0] = 0;
-    D_800BD20C[0] = 0;
-    D_800BD210[0] = 0;
-    D_800B8350[0] = h;
-    D_800B8350[1] = 0x600;
-    D_800B8350[2] = 0;
+    cam_view.eye.vz = -0xE10;
+    cam_view.eye.vx = 0;
+    cam_view.eye.vy = 0;
+    cam_view.at.vx = 0;
+    cam_view.at.vy = 0;
+    cam_view.at.vz = 0;
+    viewer_rot[0] = h;
+    viewer_rot[1] = 0x600;
+    viewer_rot[2] = 0;
 
-    D_800B7D40 = (int)D_800BBFE0[idx] + D_800BBFE0[idx][1];
-    D_800B84E8 = h;
-    D_800B7FCC = (int)D_800BBFE0[idx] + D_800BBFE0[idx][2];
+    viewer_text = (int)viewer_models[idx] + viewer_models[idx][1];
+    viewer_rot_x = h;
+    viewer_mdl = (int)viewer_models[idx] + viewer_models[idx][2];
 
-    for (i = 2, q = D_800BBFE0[idx] + 3; i < D_800BBFE0[idx][0]; i++, q++)
-        func_80064F0C((int *)(*q + (int)D_800BBFE0[idx]));
+    for (i = 2, q = viewer_models[idx] + 3; i < viewer_models[idx][0]; i++, q++)
+        sys_load_tim((int *)(*q + (int)viewer_models[idx]));
 }
 
-void func_8007BB48(void) { if (D_800B854C == 1) { D_800B854C = 0; func_8007B930(); } if (D_800B8750 == 0) func_8007BBA0(); else func_8007BF0C(); }
+/* Title-menu state 4, the model viewer: allocates on the first frame, then
+   runs the list or the view. */
+void viewer_update(void) { if (D_800B854C == 1) { D_800B854C = 0; viewer_alloc(); } if (viewer_mode == 0) viewer_list_update(); else viewer_view_update(); }
 
-void func_8007BBA0(void)
+/* The viewer's list: moves the cursor over the 47 names (four columns of
+   12), and on confirm, two frames later, loads the chosen entry and
+   switches to the view; cancel fades out (title_wipe) and returns to title
+   state 0. */
+void viewer_list_update(void)
 {
     int t;
 
-    D_800B8084 = 0x11;
-    if (func_8006903C() != -1)
-        func_80068DD4(2, 0, 0);
-    while (func_8006903C() != -1)
+    menu_title = 0x11;
+    if (cdq_get_stream_index() != -1)
+        cdq_stream_ctl(2, 0, 0);
+    while (cdq_get_stream_index() != -1)
         VSync(0);
-    if (D_800B8304 == 0 && D_800B8438 == 0) {
-        if (D_800B7D78 & 0x6000000) {
-            func_80062984(1, 0x54, 0x54);
-            D_800B8438 = 1;
+    if (title_wipe == 0 && viewer_load_delay == 0) {
+        if (pad_pressed & 0x6000000) {
+            snd_play(1, 0x54, 0x54);
+            viewer_load_delay = 1;
         }
     }
-    if (D_800B8438 != 0) {
-        D_800B81E4 = 0;
-        D_800B7D78 = 0;
+    if (viewer_load_delay != 0) {
+        pad_repeat = 0;
+        pad_pressed = 0;
     }
-    if (D_800B7D78 & 0x8000000) {
-        func_80062984(2, 0x54, 0x54);
-        D_800B8304 = 2;
+    if (pad_pressed & 0x8000000) {
+        snd_play(2, 0x54, 0x54);
+        title_wipe = 2;
     }
-    if (D_800B8304 == 3) {
-        D_800B7C6C = 0;
-        func_8006E70C();
-        D_800B7F28 = D_800B7F28 + 0xFFFA6000;
+    if (title_wipe == 3) {
+        opt_screen = 0;
+        title_start_stream();
+        sys_heap_used = sys_heap_used + 0xFFFA6000;
     }
-    if (D_800B81E4 & 0x1000000) {
-        D_800B74C8 = D_800B74C8 + 0xC;
-        if (D_800B74C8 >= 0x2F)
-            D_800B74C8 = D_800B74C8 - 0x30;
-        if (D_800B74C8 < 0)
-            D_800B74C8 = D_800B74C8 + 0xC;
-    } else if (D_800B81E4 & 0x800000) {
-        D_800B74C8 = D_800B74C8 - 0xC;
-        if (D_800B74C8 < 0)
-            D_800B74C8 = D_800B74C8 + 0x30;
-        if (D_800B74C8 >= 0x2F)
-            D_800B74C8 = D_800B74C8 - 0xC;
+    if (pad_repeat & 0x1000000) {
+        viewer_sel = viewer_sel + 0xC;
+        if (viewer_sel >= 0x2F)
+            viewer_sel = viewer_sel - 0x30;
+        if (viewer_sel < 0)
+            viewer_sel = viewer_sel + 0xC;
+    } else if (pad_repeat & 0x800000) {
+        viewer_sel = viewer_sel - 0xC;
+        if (viewer_sel < 0)
+            viewer_sel = viewer_sel + 0x30;
+        if (viewer_sel >= 0x2F)
+            viewer_sel = viewer_sel - 0xC;
     }
-    if (D_800B81E4 & 0x400000) {
+    if (pad_repeat & 0x400000) {
         int v;
-        t = D_800B74C8;
+        t = viewer_sel;
         if (t == 0x2E)
             v = 0x24;
         else if (t % 12 == 0xB)
             v = t - 0xB;
         else
             v = t + 1;
-        D_800B74C8 = v;
-    } else if (D_800B81E4 & 0x200000) {
+        viewer_sel = v;
+    } else if (pad_repeat & 0x200000) {
         int v;
-        t = D_800B74C8;
+        t = viewer_sel;
         if (t == 0x24)
             v = 0x2E;
         else if (t != 12 * (t / 12))
             v = t - 1;
         else
             v = t + 0xB;
-        D_800B74C8 = v;
+        viewer_sel = v;
     }
-    if (D_800B81E4 & 0x1E00000)
-        func_80062984(0, 0x54, 0x54);
-    if (D_800B8438 == 3) {
-        t = D_800B74C8;
-        D_800B8438 = 0;
-        D_800B8750 = 1;
-        func_8007B95C(t);
+    if (pad_repeat & 0x1E00000)
+        snd_play(0, 0x54, 0x54);
+    if (viewer_load_delay == 3) {
+        t = viewer_sel;
+        viewer_load_delay = 0;
+        viewer_mode = 1;
+        viewer_load(t);
     }
-    if (D_800B8438 > 0)
-        D_800B8438 = D_800B8438 + 1;
+    if (viewer_load_delay > 0)
+        viewer_load_delay = viewer_load_delay + 1;
     {
         int i;
         for (i = 0; i < 0x2F; i++) {
-            if (i == D_800B74C8)
-                D_800B83AC = 0;
+            if (i == viewer_sel)
+                menu_font_clut = 0;
             else
-                D_800B83AC = 7;
-            func_80080428(((int *)D_800B8388)[D_800AEB48[i]],
+                menu_font_clut = 7;
+            menu_print(((int *)menu_obj_names)[viewer_obj_ids[i]],
                           (i / 12) * 0x42 + 0x20,
                           (i % 12) * 0x20 + 0x30);
         }
     }
 }
 
-void func_8007BF0C(void) {
+/* The viewer's view: rotates the model with the pad, zooms between -0xE10
+   and -0x4B0, steps through the file's models on confirm, prints the
+   model's three text lines and "n/count", and draws it; cancel goes back to
+   the list. */
+void viewer_view_update(void) {
     char buf[8];
 
-    D_800B8084 = -1;
+    menu_title = -1;
 
-    if (D_800B7D78 & 0x8000000) {
-        func_80062984(2, 0x54, 0x54);
-        D_800B8750 = 0;
+    if (pad_pressed & 0x8000000) {
+        snd_play(2, 0x54, 0x54);
+        viewer_mode = 0;
     }
 
-    if (D_800B7FB0 & 0x1000000) {
-        D_800B8350[1] = D_800B8350[1] - 0x20;
-    } else if (D_800B7FB0 & 0x800000) {
-        D_800B8350[1] = D_800B8350[1] + 0x20;
+    if (pad_held & 0x1000000) {
+        viewer_rot[1] = viewer_rot[1] - 0x20;
+    } else if (pad_held & 0x800000) {
+        viewer_rot[1] = viewer_rot[1] + 0x20;
     }
-    D_800B8350[1] = D_800B8350[1] & 0xFFF;
+    viewer_rot[1] = viewer_rot[1] & 0xFFF;
 
-    if (D_800B7FB0 & 0x400000) {
-        D_800B84E8 = D_800B84E8 - 0x20;
-    } else if (D_800B7FB0 & 0x200000) {
-        D_800B84E8 = D_800B84E8 + 0x20;
+    if (pad_held & 0x400000) {
+        viewer_rot_x = viewer_rot_x - 0x20;
+    } else if (pad_held & 0x200000) {
+        viewer_rot_x = viewer_rot_x + 0x20;
     }
-    D_800B84E8 = D_800B84E8 & 0xFFF;
-    D_800B8350[0] = D_800B84E8;
+    viewer_rot_x = viewer_rot_x & 0xFFF;
+    viewer_rot[0] = viewer_rot_x;
 
-    D_800B8350[2] = 0;
+    viewer_rot[2] = 0;
 
-    if (D_800B7D78 & 0x6000000) {
-        func_80062984(1, 0x54, 0x54);
-        D_800B74CC = D_800B74CC + 1;
-        if (D_800B74CC >= D_800B8318)
-            D_800B74CC = 0;
-        func_8007BA34(D_800B74CC);
+    if (pad_pressed & 0x6000000) {
+        snd_play(1, 0x54, 0x54);
+        viewer_model = viewer_model + 1;
+        if (viewer_model >= viewer_model_count)
+            viewer_model = 0;
+        viewer_show_model(viewer_model);
     }
 
-    if (D_800B7FB0 & 0x10000000) {
-        D_800BD200[0] = D_800BD200[0] - 0x40;
-    } else if (D_800B7FB0 & 0x20000000) {
-        D_800BD200[0] = D_800BD200[0] + 0x40;
+    if (pad_held & 0x10000000) {
+        cam_view.eye.vz = cam_view.eye.vz - 0x40;
+    } else if (pad_held & 0x20000000) {
+        cam_view.eye.vz = cam_view.eye.vz + 0x40;
     }
-    if (D_800BD200[0] >= -0x4AF)
-        D_800BD200[0] = -0x4B0;
-    if (D_800BD200[0] < -0xE10)
-        D_800BD200[0] = -0xE10;
+    if (cam_view.eye.vz >= -0x4AF)
+        cam_view.eye.vz = -0x4B0;
+    if (cam_view.eye.vz < -0xE10)
+        cam_view.eye.vz = -0xE10;
 
-    D_800B83A8 = 1;
-    D_800B83AC = 0;
-    func_80080428(D_800B7D40 + 8, 0x20, 0x50);
-    func_80080428(D_800B7D40 + 0x10, 0x20, 0x70);
-    func_80080428(D_800B7D40 + 0x18, 0x20, 0x90);
+    menu_font = 1;
+    menu_font_clut = 0;
+    menu_print(viewer_text + 8, 0x20, 0x50);
+    menu_print(viewer_text + 0x10, 0x20, 0x70);
+    menu_print(viewer_text + 0x18, 0x20, 0x90);
 
-    func_80082FF4(D_800B74CC + 1, buf, 3);
-    func_80080428((int)buf, 0x108, 0x1A0);
-    func_80080428((int)D_800B74D0, 0x118, 0x1A0);
-    func_80082FF4(D_800B8318, buf, 3);
-    func_80080428((int)buf, 0x120, 0x1A0);
+    fmt_int_right(viewer_model + 1, buf, 3);
+    menu_print((int)buf, 0x108, 0x1A0);
+    menu_print((int)viewer_str_slash, 0x118, 0x1A0);
+    fmt_int_right(viewer_model_count, buf, 3);
+    menu_print((int)buf, 0x120, 0x1A0);
 
-    func_8007C188();
+    viewer_draw_model();
 }
 
-/* Links this frame's D_800B816C quad at ordering-table entry 0x7FF, sets the
-   projection (func_800A3DD4(0x180), offset 160,240), resets the D_800BD1D8
-   matrix, applies the D_800B8350 rotation with a zero vector and draws the
-   D_800B7FCC model. */
-void func_8007C188(void) {
+/* Links this frame's viewer_bg quad at ordering-table entry 0x7FF, sets the
+   projection (func_800A3DD4(0x180), offset 160,240), resets the cam_view
+   matrix, applies the viewer_rot rotation with a zero vector and draws the
+   viewer_mdl model. */
+void viewer_draw_model(void) {
     int v[3];
     POLY_FT4 *p;
     char *ot;
@@ -722,12 +755,12 @@ void func_8007C188(void) {
 
     /* FAKE(var): one variable holds the frame index * 4, then the ordering
        table slot's base, then the table pointer; all three share a register */
-    ot = (char *)(D_800B7E14 << 2);
+    ot = (char *)(disp_buf << 2);
     /* FAKE(var): t holds the quad's byte offset and then D_800B8008, which
        keeps that load below the quad's address */
-    t = (int)ot + D_800B7E14;
+    t = (int)ot + disp_buf;
     t <<= 3;
-    p = (POLY_FT4 *)((char *)D_800B816C + t);
+    p = (POLY_FT4 *)((char *)viewer_bg + t);
     t = D_800B8008;
     ot += t;
     setaddr(p, getaddr(*(u32 **)(ot + 0x178) + 0x7FF));
@@ -740,14 +773,17 @@ void func_8007C188(void) {
     } while (0);
     func_800A3DD4(0x180);
     SetGeomOffset(0xA0, 0xF0);
-    func_80093F08((S32 *)&D_800BD1D8, (int)((char *)&D_800BD1D8 + 0x20));
+    cam_apply(&cam_view, (int)&cam_view.eye);
     v[2] = 0;
     v[0] = 0;
-    func_800940B8((int *)&D_800BD1D8, v, D_800B8350);
-    func_800918C8(D_800B7FCC);
+    cam_model_matrix_local(&cam_view, v, viewer_rot);
+    mmdl_render_gt(viewer_mdl);
 }
 
-void func_8007C260(void)
+/* Sets up the sound test: level and line buffers, the viewer's file for the
+   current aircraft, the camera, the 28-track stream list and the buffer
+   SpuReadDecodedData fills. */
+void sndtest_init(void)
 {
     int buf[28];
     int i, j, k, m, a;
@@ -757,7 +793,7 @@ void func_8007C260(void)
 
     q = buf;
     d = (Chunk16 *)q;
-    s = (Chunk16 *)D_8001A178;
+    s = (Chunk16 *)sndtest_streams;
     e = s + 7;
     do {
         *d = *s;
@@ -765,58 +801,58 @@ void func_8007C260(void)
         d++;
     } while (s != e);
 
-    D_800B7B90 = 0;
-    D_800B7B94 = 1;
-    D_800B7B98 = 0;
-    D_800B7BBC = 0;
-    D_800B7B9C = D_800B7F28;
+    sndtest_track = 0;
+    sndtest_cursor = 1;
+    sndtest_playing = 0;
+    sndtest_view = 0;
+    sndtest_heap_save = sys_heap_used;
 
     for (i = 0; i < 2; i++) {
-        D_800B7BA8[i] = func_8006452C(8);
+        sndtest_peak_l[i] = sys_heap_alloc(8);
         for (j = 0; j < 2; j++)
-            *(int *)(D_800B7BA8[i] + j * 4) = 0;
+            *(int *)(sndtest_peak_l[i] + j * 4) = 0;
     }
 
     for (i = 0; i < 2; i++) {
-        D_800B7BB0[i] = func_8006452C(0x2800);
+        sndtest_lines[i] = sys_heap_alloc(0x2800);
         for (j = 0; j < 0x280; j++) {
-            int *r = (int *)(D_800B7BB0[i] + j * 16);
+            int *r = (int *)(sndtest_lines[i] + j * 16);
             r[0] = 0x03000000;
             r[1] = 0x40000000;
         }
     }
 
-    func_8007B930();
+    viewer_alloc();
 
-    if (!(*(unsigned char *)((char *)D_800B8670 + 0x201) & 8)) {
+    if (!(save_sys_rec->unlocks & 8)) {
         k = 0;
-        q = D_800AEB48;
-        D_800B74C8 = 0;
-        a = *(int *)((char *)D_800B71A8 + 0x34);
+        q = viewer_obj_ids;
+        viewer_sel = 0;
+        a = game_state->aircraft;
         do {
             if (a == *q)
-                D_800B74C8 = k;
+                viewer_sel = k;
             k++;
             q++;
         } while (k < 0x2F);
-        D_800B74CC = 0;
+        viewer_model = 0;
     }
 
-    func_8007B95C(D_800B74C8);
+    viewer_load(viewer_sel);
 
-    D_800BD1F8[0] = 0;
-    D_800BD1FC[0] = 0;
-    D_800BD200[0] = -0xE10;
-    D_800BD208[0] = 0;
-    D_800BD20C[0] = 0;
-    D_800BD210[0] = 0;
+    cam_view.eye.vx = 0;
+    cam_view.eye.vy = 0;
+    cam_view.eye.vz = -0xE10;
+    cam_view.at.vx = 0;
+    cam_view.at.vy = 0;
+    cam_view.at.vz = 0;
 
-    func_80068F54(buf, 0x1C);
-    func_80068DD4(0, 0xB40, 0x100);
+    cdq_set_stream_list(buf, 0x1C);
+    cdq_stream_ctl(0, 0xB40, 0x100);
 
-    D_800B7BA0 = (int)func_8006452C(0);
+    sndtest_wave_buf = (int)sys_heap_alloc(0);
     m = 0;
-    p = (short *)D_800B7BA0;
+    p = (short *)sndtest_wave_buf;
     for (; m < 0x200; m++) {
         p[0x200] = 0;
         p[0] = 0;
@@ -824,7 +860,11 @@ void func_8007C260(void)
     }
 }
 
-void func_8007C48C(void)
+/* Title-menu state 5, the sound test: reads the decoded audio, moves the
+   cursor over PLAY/STOP, <<, >> and EXIT, changes track or the view, starts
+   and stops the stream, draws the screen, and on leaving (title state 0)
+   waits for the stream to stop and restores the heap. */
+void sndtest_update(void)
 {
     int s0 = 0;
     int s1 = 1;
@@ -833,126 +873,126 @@ void func_8007C48C(void)
 
     if (D_800B854C == s1) {
         D_800B854C = 0;
-        func_8007C260();
+        sndtest_init();
     }
 
-    if (D_800B8304 != 0) {
-        D_800B7D78 = 0;
+    if (title_wipe != 0) {
+        pad_pressed = 0;
     }
 
-    D_800B7BA4 = SpuReadDecodedData((u8 *)D_800B7BA0, 5);
+    sndtest_wave_half = SpuReadDecodedData((u8 *)sndtest_wave_buf, 5);
 
-    t = func_8006903C();
+    t = cdq_get_stream_index();
     if (t == -1) {
-        D_800B7B98 = 0;
+        sndtest_playing = 0;
     } else {
-        D_800B7B90 = t;
-        D_800B7B98 = s1;
+        sndtest_track = t;
+        sndtest_playing = s1;
     }
 
-    bits = D_800B7D78;
+    bits = pad_pressed;
     if (bits & 0x200000) {
-        if (D_800B7B94 == 4)
-            D_800B7B94 = 1;
+        if (sndtest_cursor == 4)
+            sndtest_cursor = 1;
     } else if (bits & 0x1000000) {
-        if (D_800B7B94 == 3)
-            D_800B7B94 = 1;
-        else if (D_800B7B94 == 1)
-            D_800B7B94 = 2;
+        if (sndtest_cursor == 3)
+            sndtest_cursor = 1;
+        else if (sndtest_cursor == 1)
+            sndtest_cursor = 2;
     } else if (bits & 0x800000) {
-        if (D_800B7B94 == 2)
-            D_800B7B94 = 1;
-        else if (D_800B7B94 == 1)
-            D_800B7B94 = 3;
+        if (sndtest_cursor == 2)
+            sndtest_cursor = 1;
+        else if (sndtest_cursor == 1)
+            sndtest_cursor = 3;
     } else if (bits & 0x400000) {
-        D_800B7B94 = 4;
+        sndtest_cursor = 4;
     }
 
-    bits = D_800B7D78;
+    bits = pad_pressed;
     if (bits & 0x2000000) {
-        D_800B7B94 = 1;
+        sndtest_cursor = 1;
         s0 = 1;
     } else if (bits & 0x40000000) {
-        D_800B7BBC = D_800B7BBC + 1;
-        if (D_800B7BBC >= 3)
-            D_800B7BBC = 0;
+        sndtest_view = sndtest_view + 1;
+        if (sndtest_view >= 3)
+            sndtest_view = 0;
     }
 
-    bits = D_800B7D78;
+    bits = pad_pressed;
     if (bits & 0x10000000) {
         s0 = 1;
-        D_800B7B94 = 3;
+        sndtest_cursor = 3;
     }
     if (bits & 0x20000000) {
         s0 = 1;
-        D_800B7B94 = 2;
+        sndtest_cursor = 2;
     }
     if (bits & 0x4000000) {
         s0 = 1;
     }
     if (bits & 0x8000000) {
         s0 = 1;
-        D_800B7B94 = 4;
+        sndtest_cursor = 4;
     }
 
     if (s0) {
         s0 = 0;
 
-        if (D_800B7B94 == 2) {
-            D_800B7B90 = D_800B7B90 + 1;
+        if (sndtest_cursor == 2) {
+            sndtest_track = sndtest_track + 1;
             s0 = 1;
         }
-        if (D_800B7B94 == 3) {
-            D_800B7B90 = D_800B7B90 - 1;
+        if (sndtest_cursor == 3) {
+            sndtest_track = sndtest_track - 1;
             s0 = 1;
         }
 
-        if (D_800B7B90 < 0)
-            D_800B7B90 = 0x1B;
-        if (D_800B7B90 == 0x1C)
-            D_800B7B90 = 0;
+        if (sndtest_track < 0)
+            sndtest_track = 0x1B;
+        if (sndtest_track == 0x1C)
+            sndtest_track = 0;
 
-        if (D_800B7B98 == 1) {
-            if (D_800B7B94 == 1)
-                func_80068DD4(2, 0, 0);
+        if (sndtest_playing == 1) {
+            if (sndtest_cursor == 1)
+                cdq_stream_ctl(2, 0, 0);
         } else {
-            if (D_800B7B94 == 1)
+            if (sndtest_cursor == 1)
                 s0 = 1;
         }
 
         if (s0)
-            func_80068DD4(1, 3, D_800B7B90);
+            cdq_stream_ctl(1, 3, sndtest_track);
 
-        if (D_800B7B94 == 4) {
-            D_800B8304 = 2;
-            func_80062984(2, 0x54, 0x54);
-            func_80068DD4(2, 0, 0);
+        if (sndtest_cursor == 4) {
+            title_wipe = 2;
+            snd_play(2, 0x54, 0x54);
+            cdq_stream_ctl(2, 0, 0);
         }
     }
 
-    func_8007C7A4();
+    sndtest_draw();
 
-    if (D_800B8304 == 3) {
+    if (title_wipe == 3) {
         s0 = -1;
-        D_800B7C6C = 0;
-        D_800B7F28 = D_800B7B9C;
+        opt_screen = 0;
+        sys_heap_used = sndtest_heap_save;
 
         do {
-            if (func_8006903C() == s0)
+            if (cdq_get_stream_index() == s0)
                 break;
             VSync(0);
         } while (1);
 
-        func_8006E70C();
+        title_start_stream();
     }
 }
 
 /* Draws the two-channel level display: labels and the track number, peak
    tiles per channel from the buffers' extremes, both waveforms as line strips,
-   and (D_800B7BBC > 0) a line pair per sample rotated by func_80060B38; with
-   D_800B7BBC == 0 it also advances D_800B8350[1] and the D_800B74CC selection,
-   then calls func_8007C188. */
-int func_8007C7A4(void)
+   and (sndtest_view > 0) a line pair per sample rotated by mat_sin; with
+   sndtest_view == 0 it also advances viewer_rot[1] and the viewer_model selection,
+   then calls viewer_draw_model. */
+int sndtest_draw(void)
 {
     char buf[8];
     short *s5, *s6, *r;
@@ -967,39 +1007,39 @@ int func_8007C7A4(void)
     LINE_F2 *l;
     int off;
 
-    D_800B83AC = 0;
-    D_800B83A8 = 0;
-    D_800B7BB8 = 0;
-    off = (D_800B7BA4 == 0) << 9;
+    menu_font_clut = 0;
+    menu_font = 0;
+    sndtest_line_count = 0;
+    off = (sndtest_wave_half == 0) << 9;
     {
         /* FAKE(var): the second buffer's offset as its own sum; written inline the
            add order differs */
         int o2 = off + 0x400;
-        s6 = (short *)(D_800B7BA0 + o2);
+        s6 = (short *)(sndtest_wave_buf + o2);
     }
-    s5 = (short *)(D_800B7BA0 + off);
-    ot = ((Disp8008 *)D_800B8008)->ot[D_800B7E14];
-    if (D_800B8554 == 1)
+    s5 = (short *)(sndtest_wave_buf + off);
+    ot = ((Disp8008 *)D_800B8008)->ot[disp_buf];
+    if (snd_mono == 1)
         s6 = s5;
-    if (D_800B7BBC < 2) D_800B8084 = 0x13; else D_800B8084 = -1;
-    if (D_800B7BBC < 2 || D_800B7B98 == 0) {
-        func_80080428((int)D_800AEC04[D_800B7B90], 0x1F, 0x3C);
-        if (D_800B7B94 == 1) D_800B83AC = 0; else D_800B83AC = 7;
-        if (D_800B7B98 == 1)
-            func_80080428((int)D_800B74F4, 0x21, 0x1A4);
+    if (sndtest_view < 2) menu_title = 0x13; else menu_title = -1;
+    if (sndtest_view < 2 || sndtest_playing == 0) {
+        menu_print((int)sndtest_track_names[sndtest_track], 0x1F, 0x3C);
+        if (sndtest_cursor == 1) menu_font_clut = 0; else menu_font_clut = 7;
+        if (sndtest_playing == 1)
+            menu_print((int)sndtest_str_stop, 0x21, 0x1A4);
         else
-            func_80080428((int)D_800B74FC, 0x22, 0x1A4);
-        if (D_800B7B94 == 3) D_800B83AC = 0; else D_800B83AC = 7;
-        func_80080428((int)D_800B7504, 0x10, 0x1A4);
-        if (D_800B7B94 == 2) D_800B83AC = 0; else D_800B83AC = 7;
-        func_80080428((int)D_800B7508, 0x40, 0x1A4);
-        if (D_800B7B94 == 4) D_800B83AC = 0; else D_800B83AC = 7;
-        func_80080428((int)D_800B750C, 0x23, 0x1B8);
-        D_800B83AC = 0;
-        func_80082FF4(D_800B7B90 + 1, buf, 4);
-        func_80080428((int)buf, 0x24, 0x190);
-        if (D_800B7B98 == 1)
-            func_80080428((int)D_800B7514, 0x98, 0x50);
+            menu_print((int)sndtest_str_play, 0x22, 0x1A4);
+        if (sndtest_cursor == 3) menu_font_clut = 0; else menu_font_clut = 7;
+        menu_print((int)sndtest_str_prev, 0x10, 0x1A4);
+        if (sndtest_cursor == 2) menu_font_clut = 0; else menu_font_clut = 7;
+        menu_print((int)sndtest_str_next, 0x40, 0x1A4);
+        if (sndtest_cursor == 4) menu_font_clut = 0; else menu_font_clut = 7;
+        menu_print((int)sndtest_str_exit, 0x23, 0x1B8);
+        menu_font_clut = 0;
+        fmt_int_right(sndtest_track + 1, buf, 4);
+        menu_print((int)buf, 0x24, 0x190);
+        if (sndtest_playing == 1)
+            menu_print((int)sndtest_str_on, 0x98, 0x50);
 
         mxb = -0x8000;
         mxa = -0x8000;
@@ -1015,14 +1055,14 @@ int func_8007C7A4(void)
         }
         if (-mna > mxa) mxa = -mna;
         if (-mnb > mxb) mxb = -mnb;
-        *(int *)D_800B7BA8[0] = *(int *)(D_800B7BA8[0] + 4);
-        *(int *)D_800B7BAC[0] = *(int *)(D_800B7BAC[0] + 4);
-        *(int *)(D_800B7BA8[0] + 4) = mxa >> 8;
-        *(int *)(D_800B7BAC[0] + 4) = mxb >> 8;
-        *(int *)(D_800B7BA8[0] + 4) = (*(int *)(D_800B7BA8[0] + 4) >> 3) + 1;
-        *(int *)(D_800B7BAC[0] + 4) = (*(int *)(D_800B7BAC[0] + 4) >> 3) + 1;
+        *(int *)sndtest_peak_l[0] = *(int *)(sndtest_peak_l[0] + 4);
+        *(int *)sndtest_peak_r[0] = *(int *)(sndtest_peak_r[0] + 4);
+        *(int *)(sndtest_peak_l[0] + 4) = mxa >> 8;
+        *(int *)(sndtest_peak_r[0] + 4) = mxb >> 8;
+        *(int *)(sndtest_peak_l[0] + 4) = (*(int *)(sndtest_peak_l[0] + 4) >> 3) + 1;
+        *(int *)(sndtest_peak_r[0] + 4) = (*(int *)(sndtest_peak_r[0] + 4) >> 3) + 1;
 
-        w = (int *)D_800B7BA8[0];
+        w = (int *)sndtest_peak_l[0];
         k = w[1];
         v = w[0];
         if (k < v) {
@@ -1035,7 +1075,7 @@ int func_8007C7A4(void)
             }
         } else
             c0 = k;
-        w = (int *)D_800B7BAC[0];
+        w = (int *)sndtest_peak_r[0];
         k = w[1];
         v = w[0];
         if (k < v) {
@@ -1049,7 +1089,7 @@ int func_8007C7A4(void)
         } else
             c1 = k;
 
-        t = D_800B8680[D_800B7E14] + D_800B83EC;
+        t = menu_tile_prims[disp_buf] + menu_tile_count;
         for (j = 0; j < 2; j++) {
             if (j == 0) {
                 cnt = c0;
@@ -1071,12 +1111,12 @@ int func_8007C7A4(void)
                 t->tag.g0 = 0x80;
                 t->tag.b0 = 0;
                 addPrim(ot, t);
-                D_800B83EC++;
+                menu_tile_count++;
                 t++;
             }
         }
 
-        l = (LINE_F2 *)D_800B7BB0[D_800B7E14] + D_800B7BB8;
+        l = (LINE_F2 *)sndtest_lines[disp_buf] + sndtest_line_count;
         for (j = 0; j < 2; j++) {
             r = (j == 0) ? s5 : s6;
             c0 = r[0] / 512 + 0x190;
@@ -1090,23 +1130,23 @@ int func_8007C7A4(void)
                 l->tag.g0 = 0xC0;
                 l->tag.b0 = 0;
                 addPrim(ot, l);
-                D_800B7BB8++;
+                sndtest_line_count++;
                 l++;
                 c0 = c1;
             }
         }
     }
 
-    if (D_800B7BBC > 0) {
-        l = (LINE_F2 *)D_800B7BB0[D_800B7E14] + D_800B7BB8;
+    if (sndtest_view > 0) {
+        l = (LINE_F2 *)sndtest_lines[disp_buf] + sndtest_line_count;
         for (i = 0; i < 256; i++) {
             int a, b;
             int sa, sb;
             a = s5[i];
             b = s6[i];
-            sa = func_80060B38(i << 4);
-            sb = func_80060B38(0x400 - (i << 4));
-            ot = ((Disp8008 *)D_800B8008)->ot[D_800B7E14];
+            sa = mat_sin(i << 4);
+            sb = mat_sin(0x400 - (i << 4));
+            ot = ((Disp8008 *)D_800B8008)->ot[disp_buf];
             for (j = 0; j < 2; j++) {
                 if (j == 1)
                     a = b;
@@ -1120,62 +1160,64 @@ int func_8007C7A4(void)
                 l->y0 = c1 + 0xF0;
                 l->y1 = c1 + 0xF1;
                 l->tag.b0 = (a & 0x7C00) >> 7;
-                D_800B7BB8++;
+                sndtest_line_count++;
                 addPrim(ot, l);
                 l++;
             }
         }
     }
 
-    if (D_800B7BBC == 0) {
-        if (D_800B7B98 == 1) {
-            D_800B8350[1] = (D_800B8350[1] + 8) & 0xFFF;
-            if (D_800B8350[1] == 0x600) {
-                D_800B74CC++;
-                if (D_800B74CC >= D_800B8318)
-                    D_800B74CC = 0;
-                func_8007BA34(D_800B74CC);
+    if (sndtest_view == 0) {
+        if (sndtest_playing == 1) {
+            viewer_rot[1] = (viewer_rot[1] + 8) & 0xFFF;
+            if (viewer_rot[1] == 0x600) {
+                viewer_model++;
+                if (viewer_model >= viewer_model_count)
+                    viewer_model = 0;
+                viewer_show_model(viewer_model);
             }
         }
-        D_800B8350[0] = 0x200;
-        D_800B8350[2] = 0;
-        func_8007C188();
+        viewer_rot[0] = 0x200;
+        viewer_rot[2] = 0;
+        viewer_draw_model();
     }
 }
 
-/* Runs the main loop until D_800B84BC is 1, then restores the display state. */
-int func_8007D010(void) {
-    R4 r;
+/* Game state 3, the briefing and hangar menus: sets it up with menu_init,
+   runs frames until sys_mode_done is 1, then clears the screen and returns the
+   next state sys_next_mode. */
+int menu_run(void) {
+    RECT r;
     int one;
-    func_8007DCF0();
-    func_8005F508();
+    menu_init();
+    pad_read();
     one = 1;
     VSync(0);
 top:
-    if (D_800B84BC != one) {
-        func_8005F508();
-        func_8006E5C0();
-        func_80062808();
+    if (sys_mode_done != one) {
+        pad_read();
+        pad_repeat_update();
+        snd_update();
         func_80067DA0();
-        func_8007D0E4();
-        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        menu_frame();
+        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; while and for (;;) with break are rotated (test copied before the loop); retail tests at the top and jumps back at the bottom) */
     }
     VSync(0);
     SetDispMask(0);
     r.y = 0;
     r.x = 0;
-    r.w = D_800B80D4;
+    r.w = disp_w;
     r.h = 0x1E0;
-    ClearImage((RECT *)(&r), 0, 0, 0);
+    ClearImage(&r, 0, 0, 0);
     DrawSync(0);
     VSync(2);
-    func_80062E20();
-    func_80062F54();
-    return D_800B7F8C;
+    snd_stop_all();
+    snd_stop_all_and_stream();
+    return sys_next_mode;
 }
 
-/* End of frame: flips the buffer index D_800B7E14, submits the primitive lists of the eight 0x6A8-byte slots, clears the per-frame counters and selects the next buffer's tables. */
-void func_8007D0E4(void) {
+/* End of frame: flips the buffer index disp_buf, submits the primitive lists of the eight 0x6A8-byte slots, clears the per-frame counters and selects the next buffer's tables. */
+void menu_frame(void) {
     u8 *s1;
     int s0;
     int s2;
@@ -1189,19 +1231,19 @@ void func_8007D0E4(void) {
     u32 *p;
     u32 t;
 
-    func_80063CA0();
+    dbg_win_pick();
     func_80064008();
     D_800B84D4 = 0;
     func_8007D594();
     D_800B84E0 = D_800B84E0 + 1;
-    func_8007D59C();
+    menu_update_slots();
 
     s1 = (u8 *)(func_80064000());
-    func_80064570((Unk80064570 *)D_800B8224);
-    func_80064570((Unk80064570 *)(D_800B8224 + 0x41C));
+    font_kanji_upload((KanjiCache *)font_kanji_cache);
+    font_kanji_upload((KanjiCache *)(font_kanji_cache + 0x41C));
 
     if (*(int *)(D_800B7EC0 + 0x1AA4) & 2) {
-        func_800672A4();
+        dbg_info_draw();
     }
 
     DrawSync(0);
@@ -1211,10 +1253,10 @@ void func_8007D0E4(void) {
     }
 
     D_800B8770 = D_800B8770 + 1;
-    D_800B8774 = GetRCnt(0xF2000001);
-    D_800B7C8C = D_800B8420;
+    sys_work_rcnt = GetRCnt(0xF2000001);
+    sys_work_vblanks = sys_frame_vblanks;
     VSync(D_800B7D38);
-    D_800B8420 = 0;
+    sys_frame_vblanks = 0;
     ResetRCnt(0xF2000001);
     ResetGraph(1);
 
@@ -1236,9 +1278,9 @@ void func_8007D0E4(void) {
         func_800659DC(D_800B7EC0 + 0xD50);
     }
 
-    for (s0 = D_800B852C - 1; s0 >= 0; s0--) {
-        if (*(int *)((u8 *)D_800B7ECC[s0] + 4) & 2) {
-            func_800659DC((void *)D_800B7ECC[s0]);
+    for (s0 = dbg_win_count - 1; s0 >= 0; s0--) {
+        if (*(int *)((u8 *)dbg_win_list[s0] + 4) & 2) {
+            func_800659DC((void *)dbg_win_list[s0]);
         }
     }
 
@@ -1248,28 +1290,28 @@ void func_8007D0E4(void) {
 
     s4 = 0;
     s5 = 1;
-    v0 = *(volatile int *)&D_800B7E14 ^ 1; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    v0 = *(volatile int *)&disp_buf ^ 1; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
     v1 = *(volatile int *)&D_800B82D4;
     s3 = 0;
     D_800B82D4 = 0;
-    D_800B7E14 = v0;
+    disp_buf = v0;
     D_800B8360 = v1;
 
     do {
         s1 = D_800B7EC0 + s3;
 
         if (*(int *)(s1 + 4) & 0x102) {
-            ClearOTagR((void *)*(u32 *)(s1 + D_800B7E14 * 4 + 0x178),
+            ClearOTagR((void *)*(u32 *)(s1 + disp_buf * 4 + 0x178),
                           *(int *)(s1 + 0xC));
 
             if (*(int *)(s1 + 4) & 4) {
                 s2 = 0;
                 s0 = 0;
                 do {
-                    p = (u32 *)(s0 + *(int *)(s1 + D_800B7E14 * 4 + 0x180));
+                    p = (u32 *)(s0 + *(int *)(s1 + disp_buf * 4 + 0x180));
                     if (*p == s5) {
                         ClearOTagR((void *)(p + 4), 2);
-                        *(int *)(s0 + *(int *)(s1 + D_800B7E14 * 4 + 0x180)) = 0;
+                        *(int *)(s0 + *(int *)(s1 + disp_buf * 4 + 0x180)) = 0;
                     }
                     s2++;
                     s0 += 0x1C;
@@ -1277,7 +1319,7 @@ void func_8007D0E4(void) {
             }
 
             if (*(int *)(s1 + 4) & 8) {
-                ClearOTagR((void *)(s1 + (D_800B7E14 * 4 + 0x568)), 1);
+                ClearOTagR((void *)(s1 + (disp_buf * 4 + 0x568)), 1);
             }
 
             v1 = *(int *)(s1 + 0x3C);
@@ -1293,10 +1335,10 @@ void func_8007D0E4(void) {
 
         v1 = *(int *)(s1 + 4);
         if (v1 & 0x200) {
-            i = D_800B852C;
+            i = dbg_win_count;
             *(int *)(s1 + 4) = (v1 & ~0x200) | 3;
             if (i > 0) {
-                p = (u32 *)((i << 2) + (int)D_800B7ECC);
+                p = (u32 *)((i << 2) + (int)dbg_win_list);
                 do {
                     t = p[-1];
                     i--;
@@ -1305,9 +1347,9 @@ void func_8007D0E4(void) {
                     p--;
                 } while (i > 0);
             }
-            D_800B7ECC[0] = (u32)s1;
-            v1 = D_800B7ECC[0];
-            D_800B852C = D_800B852C + 1;
+            dbg_win_list[0] = (u32)s1;
+            v1 = dbg_win_list[0];
+            dbg_win_count = dbg_win_count + 1;
             *(int *)(v1 + 8) = 0;
         }
 
@@ -1324,28 +1366,29 @@ void func_8007D0E4(void) {
     D_800B8674 = 0;
     D_800B85B0 = 0;
 
-    j = D_800B7E14;
+    j = disp_buf;
 
     D_800B7FF8 = (int)(D_800BC250 + j * 24);
-    *(char **)D_800B869C = D_800B7CB0[j];
-    D_800B86B0 = D_800B7CC0[j];
-    D_800B86AC = D_800B7CB8[j];
-    D_800B86B8 = D_800B7CD0[j];
+    *(char **)prim_ft3_next = prim_ft3_buf[j];
+    prim_ft4_next = prim_ft4_buf[j];
+    prim_gt3_next = prim_gt3_buf[j];
+    prim_gt4_next = prim_gt4_buf[j];
 
-    ((void (*)(void *, void *))DrawSyncCallback)((void *)func_800644F4,
+    ((void (*)(void *, void *))DrawSyncCallback)((void *)sys_drawsync_cb,
                                               (void *)D_800BC250);
 }
 
+// name?: menu_frame_hook (empty; called by menu_frame before the frame counter)
 void func_8007D594(void) {
 }
 
 /* Scratchpad word i (0x1F800000 + i * 4). */
 #define SPW(i) (*(int *)(0x1F800000 + (i) * 4))
 
-/* Copies scratchpad words 0-6 and 8-18 to the buffer D_800B8228 points to. */
+/* Copies scratchpad words 0-6 and 8-18 to the buffer scratch_save_buf points to. */
 #define SP_SAVE() \
     { \
-        ScratchSave *save = (ScratchSave *)D_800B8228; \
+        ScratchSave *save = (ScratchSave *)scratch_save_buf; \
         save->w[0] = SPW(0); \
         save->w[1] = SPW(1); \
         save->w[2] = SPW(2); \
@@ -1367,10 +1410,10 @@ void func_8007D594(void) {
     }
 
 /* Swaps the scratchpad words through the buffers of slots 1, 3 and 2 (each
-   slot's pointer at +0x3C), running func_8007FAC4 with slot 3's and
-   func_800666A4 with slot 2's; before each load the current words go to
-   D_800B8228, and each load sets D_800B8008 to the slot. */
-void func_8007D59C(void) {
+   slot's pointer at +0x3C), running menu_update with slot 3's and
+   dbg_menu_update with slot 2's; before each load the current words go to
+   scratch_save_buf, and each load sets D_800B8008 to the slot. */
+void menu_update_slots(void) {
     SP_SAVE();
     {
         int *src = *(int **)(D_800B7EC0 + 0x6A8 + 0x3C);
@@ -1389,7 +1432,7 @@ void func_8007D59C(void) {
         SPW(11) = src[11];
         SPW(12) = src[12];
         D_800B8008 = (int)(D_800B7EC0 + 0x6A8);
-        D_800B8228 = (int)src;
+        scratch_save_buf = (int)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
         SPW(15) = src[15];
@@ -1403,7 +1446,7 @@ void func_8007D59C(void) {
 
         SPW(0) = src[0];
         D_800B8008 = (int)(D_800B7EC0 + 0x13F8);
-        D_800B8228 = (int)src;
+        scratch_save_buf = (int)src;
         SPW(1) = src[1];
         SPW(2) = src[2];
         SPW(3) = src[3];
@@ -1423,7 +1466,7 @@ void func_8007D59C(void) {
         SPW(17) = src[17];
         SPW(18) = src[18];
     }
-    func_8007FAC4();
+    menu_update();
     SP_SAVE();
     {
         int *src = *(int **)(D_800B7EC0 + 0xD50 + 0x3C);
@@ -1442,7 +1485,7 @@ void func_8007D59C(void) {
         SPW(11) = src[11];
         SPW(12) = src[12];
         D_800B8008 = (int)(D_800B7EC0 + 0xD50);
-        D_800B8228 = (int)src;
+        scratch_save_buf = (int)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
         SPW(15) = src[15];
@@ -1450,77 +1493,67 @@ void func_8007D59C(void) {
         SPW(17) = src[17];
         SPW(18) = src[18];
     }
-    func_800666A4();
+    dbg_menu_update();
 }
 
-void func_8007DCF0(void)
+/* Set-up of game state 3, the briefing and hangar menus: resets the display
+   globals, allocates the 0x9000-byte buffer D_800B83D0, then, by the previous
+   state (sys_prev_mode) and the game state's flags, loads the scene in the
+   foreground (menu_init_sync) or the background (menu_init_async), records a
+   result for missions 0x12-0x14 and calls func_80063A70, or ends the state at
+   once (next state 2); then puts the draw and display environments. */
+void menu_init(void)
 {
     int off;
 
-    func_8007E290();
-    func_8007E398();
-    D_800B83D0 = (u8 *)func_8006452C(0x9000);
+    menu_init_globals();
+    menu_init_gfx();
+    D_800B83D0 = (u8 *)sys_heap_alloc(0x9000);
 
-    if (D_800B83B0 != 4)
-        goto L_df84; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-
-    if (*(int *)(D_800B71A8 + 0x5C) != 0)
-        goto L_nonzero;
-
-    if (*(int *)(D_800B71A8 + 0x28) == 0x13 && (*(int *)(D_800B71A8 + 0x58) & 2)) {
-        func_8009B408();
-        *(int *)(D_800B71A8 + 0x8A4) = 1;
-        func_80063A70();
-        goto L_common;
+    if (sys_prev_mode == 4) {
+        if (game_state->ok == 0) {
+            if (game_state->stage == 0x13 && (game_state->events & 2)) {
+                debrief_add_time();
+                game_state->ending = 1;
+                func_80063A70();
+            } else if (game_state->flags & 0x400) {
+                sys_mode_done = 1;
+                sys_next_mode = 2;
+                return;
+            } else if (game_state->end_hp >= 0) {
+                menu_init_sync();
+            } else {
+                menu_init_async();
+            }
+        } else if (game_state->stage == 0x12 && !(game_state->events & 1)) {
+            debrief_tally_log();
+            game_state->ending = 2;
+            func_80063A70();
+        } else if (game_state->stage == 0x14) {
+            debrief_tally_log();
+            game_state->ending = 3;
+            func_80063A70();
+        } else {
+            menu_init_async();
+        }
+    } else {
+        menu_init_sync();
     }
 
-    if (*(int *)(D_800B71A8 + 0x4C) & 0x400) {
-        D_800B84BC = 1;
-        D_800B7F8C = 2;
-        return;
-    }
-    if (*(int *)(D_800B71A8 + 0x54) < 0)
-        goto L_e000;
-    goto L_df84;
-
-L_nonzero:
-    if (*(int *)(D_800B71A8 + 0x28) == 0x12 && !(*(int *)(D_800B71A8 + 0x58) & 1)) {
-        func_80099B2C();
-        *(int *)(D_800B71A8 + 0x8A4) = 2;
-        func_80063A70();
-        goto L_common;
-    }
-
-    if (*(int *)(D_800B71A8 + 0x28) != 0x14)
-        goto L_e000;
-
-    func_80099B2C();
-    *(int *)(D_800B71A8 + 0x8A4) = 3;
-    func_80063A70();
-    goto L_common;
-
-L_e000:
-    func_8007E000();
-    goto L_common;
-
-L_df84:
-    func_8007DF84();
-
-L_common:
-    off = D_800B7E14 * 0x5C + 0x40;
+    off = disp_buf * 0x5C + 0x40;
     PutDrawEnv(D_800B8008 + off);
     PutDispEnv((DISPENV *)D_800B7FF8);
     SetDispMask(1);
 }
 
-/* Builds the five-word argument block for func_80068F54 from a table and the two selector bytes, then calls it and func_80068DD4. */
-typedef struct { int x[33]; } T8007DEAC;
-void func_8007DEAC(void)
+/* Builds the five-word argument block for cdq_set_stream_list from a table and the two selector bytes, then calls it and cdq_stream_ctl. */
+typedef struct { int x[33]; } MenuMissionTracks;
+void menu_init_music(void)
 {
-    T8007DEAC t;
+    MenuMissionTracks t;
     int a[5];
 
-    t = *(T8007DEAC *)D_8001A1E8;
+    t = *(MenuMissionTracks *)menu_mission_tracks;
     a[0] = 0x15;
     if (D_800B83E8 > 0x1C)
         a[1] = 0x21;
@@ -1529,61 +1562,71 @@ void func_8007DEAC(void)
     a[2] = 0x11;
     a[3] = t.x[D_800B83E8];
     a[4] = t.x[D_800B83E9[0]];
-    func_80068F54(a, 5);
-    func_80068DD4(0, 0xB40, 0x100);
+    cdq_set_stream_list(a, 5);
+    cdq_stream_ctl(0, 0xB40, 0x100);
 }
 
-void func_8007DF84(void) {
-    func_8007E468();
-    func_8006C8C8();
-    func_800637BC();
+/* Loads the scene's two CD entries behind the loading screen
+   (sys_load_mode), then sets up the slots, the menu state and the music. */
+void menu_init_sync(void) {
+    menu_alloc_prims();
+    sys_load_mode();
+    sys_reset_state();
     func_8007E6AC();
-    func_80065034(D_800B80D4, D_800B8058, 8, 0);
-    func_8007E6B4();
+    func_80065034(disp_w, disp_h, 8, 0);
+    menu_init_slots();
     func_80065834();
-    func_8007EE9C();
-    func_8007DEAC();
+    menu_init_state();
+    menu_init_music();
 }
 
-void func_8007DFF0(void) { D_800B8648 = 1; }
+/* Completion callback of cdq_load_list: sets menu_load_done. */
+void menu_load_done_cb(void) { menu_load_done = 1; }
 
-/* Initialises the display and buffers, then registers the callback and sets up the packet buffers. */
-void func_8007E000(void) {
+/* Starts loading the scene's two CD entries in the background (n 1 when the
+   state's +0x5C is set) at the heap noted in menu_heap_mark, with minimal
+   packet buffers meanwhile, and picks the first page after the flight. */
+void menu_init_async(void) {
     int o1, o2;
-    func_8007FA24();
-    func_800637BC();
+    menu_init_common();
+    sys_reset_state();
     func_8007E6AC();
-    func_80065034(D_800B80D4, D_800B8058, 8, 0);
-    func_8007E6B4();
+    func_80065034(disp_w, disp_h, 8, 0);
+    menu_init_slots();
     func_80065834();
-    D_800B8648 = 0;
-    D_800B81B8 = D_800B7F28;
-    func_80069068(D_800B7F28 + (int)D_800BF6A0, 0, 0x100000, 0);
-    if (((Work71A8 *)D_800B71A8)->w[0x5C / 4] == 0) {
-        func_8007EDAC(&o1, &o2, 0);
+    menu_load_done = 0;
+    menu_heap_mark = sys_heap_used;
+    cdq_set_load_area(sys_heap_used + (int)sys_heap, 0, 0x100000, 0);
+    if (game_state->ok == 0) {
+        menu_entry_ids(&o1, &o2, 0);
     } else {
-        func_8007EDAC(&o1, &o2, 1);
+        menu_entry_ids(&o1, &o2, 1);
     }
-    D_800B84A0 = o2;
-    D_800B84A4[0] = o1;
-    func_80069228(&D_800B84A0, 2, (int)func_8007DFF0);
-    func_8006452C(0x100000);
-    func_8007E5BC();
-    func_8007EF68();
+    menu_entry_ac = o2;
+    menu_entry_mission[0] = o1;
+    cdq_load_list(&menu_entry_ac, 2, (int)menu_load_done_cb);
+    sys_heap_alloc(0x100000);
+    menu_alloc_prims_min();
+    menu_init_result_state();
 }
 
-void func_8007E0FC(void) { D_800B7F28 = D_800B81B8; func_8007E200(); func_8007E2D0(); func_8007E468(); func_8007EF1C(); func_8007DEAC(); }
+/* Once the background load is done (from debrief_frame and dmgcost_frame):
+   takes the heap back to the entries, links their parts, uploads the TIMs,
+   allocates the full packet buffers, resets the page state and starts the
+   music. */
+void menu_async_done(void) { sys_heap_used = menu_heap_mark; menu_link_parts(); menu_upload_tims(); menu_alloc_prims(); menu_init_state_async(); menu_init_music(); }
 
-/* func_8007E200 for the two buffers func_8007EDAC returns: resolves the
-   offset tables of both into D_800BC0F0[0..8] and moves D_800B7F28 by the
+/* menu_link_parts for the two buffers menu_entry_ids returns: resolves the
+   offset tables of both into D_800BC0F0[0..8] and moves sys_heap_used by the
    part of the first buffer before D_800BC10C[0]. */
+// name?: menu_link_parts_ids (never referenced; menu_link_parts on the entry numbers menu_entry_ids returns, read as addresses)
 void func_8007E144(void)
 {
     int o1, o2;
     int i;
     int b;
 
-    func_8007EDAC(&o1, &o2, 0);
+    menu_entry_ids(&o1, &o2, 0);
     {
         int a[2];
 
@@ -1596,54 +1639,68 @@ void func_8007E144(void)
         for (i = 2, b = a[1]; i < 9; i++) {
             D_800BC0F0[i] = (char *)(b + ((int *)b)[i]);
         }
-        D_800B7F28 += (int)D_800BC10C[0] - a[0];
+        sys_heap_used += (int)D_800BC10C[0] - a[0];
     }
 }
 
-void func_8007E200(void) {
+/* Points D_800BC0F0[0..8] at the parts of the two loaded entries (the
+   aircraft set's two, then the mission's seven) and moves the heap
+   sys_heap_used to the mission's part 5 (D_800BC10C). */
+void menu_link_parts(void) {
     int i;
-    int b = D_800B84A0;
+    int b = menu_entry_ac;
     for (i = 0; i < 2; i++) {
         D_800BC0F0[i] = (char *)(b + ((int *)b)[2 + i]);
     }
-    b = D_800B84A4[0];
+    b = menu_entry_mission[0];
     for (i = 2; i < 9; i++) {
         D_800BC0F0[i] = (char *)(b + ((int *)b)[i]);
     }
-    D_800B7F28 += (int)D_800BC10C[0] - D_800B84A0;
+    sys_heap_used += (int)D_800BC10C[0] - menu_entry_ac;
 }
 
-void func_8007E290(void) { D_800B7E60 = 1; D_800B80D4 = 0x140; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; D_800B8058 = 0x1E0; D_800B7F28 = D_800B8188; }
+/* Display globals of state 3: 320x480, interlaced (disp_interlace), and the heap
+   reset to sys_heap_mark; flt_init_globals sets the same for the flight at
+   320x240. */
+void menu_init_globals(void) { disp_interlace = 1; disp_w = 0x140; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; disp_h = 0x1E0; sys_heap_used = sys_heap_mark; }
 
-void func_8007E2D0(void) {
+/* Uploads every TIM of the two packs D_800BC10C and D_800BC110 (the
+   mission's parts 5 and 6). */
+void menu_upload_tims(void) {
     int i, n;
     u32 *p;
     n = *D_800BC10C[0];
     for (i = 0, p = D_800BC10C[0] + 1; i < n; i++, p++) {
-        func_80064F0C((int *)(*p + (u32)D_800BC10C[0]));
+        sys_load_tim((int *)(*p + (u32)D_800BC10C[0]));
     }
     i = 0;
     n = *D_800BC110[0];
     for (p = D_800BC110[0] + 1; i < n; i++, p++) {
-        func_80064F0C((int *)(*p + (u32)D_800BC110[0]));
+        sys_load_tim((int *)(*p + (u32)D_800BC110[0]));
     }
 }
 
-void func_8007E398(void) {
-    SetDefDispEnv((DISPENV *)(D_800BC250 + 0x18), 0, 0, D_800B80D4, D_800B8058);
-    if (D_800B7E60 == 0) {
-        SetDefDispEnv((DISPENV *)D_800BC250, D_800B8058, 0, D_800B80D4, D_800B8058);
+/* Sets the two display environments (both at 0,0 and interlaced when
+   disp_interlace is set, as menu_init_globals leaves it), the screen offset, the
+   geometry offset and the projection. */
+void menu_init_gfx(void) {
+    SetDefDispEnv((DISPENV *)(D_800BC250 + 0x18), 0, 0, disp_w, disp_h);
+    if (disp_interlace == 0) {
+        SetDefDispEnv((DISPENV *)D_800BC250, disp_h, 0, disp_w, disp_h);
     } else {
-        SetDefDispEnv((DISPENV *)D_800BC250, 0, 0, D_800B80D4, D_800B8058);
+        SetDefDispEnv((DISPENV *)D_800BC250, 0, 0, disp_w, disp_h);
         D_800BC250[0x28] = 1;
         D_800BC250[0x10] = 1;
     }
-    func_8007A2DC();
-    SetGeomOffset(D_800B80D4 / 2, D_800B8058 / 2);
+    opt_apply_screen_offset();
+    SetGeomOffset(disp_w / 2, disp_h / 2);
     func_800A3DD4(0x180);
 }
 
-void func_8007E468(void)
+/* Allocates the two 0x6000-byte packet areas (D_800BC250 + 0x14) and, per
+   frame buffer, 512 POLY_GT3 and 512 POLY_GT4 packets with their tag lengths
+   and codes set. */
+void menu_alloc_prims(void)
 {
     int i;
     int k;
@@ -1662,64 +1719,65 @@ void func_8007E468(void)
     p = D_800BC250;
     D_800B85A8 = 0;
     do {
-        *(char **)(p + 0x14) = func_8006452C(0x6000);
+        *(char **)(p + 0x14) = sys_heap_alloc(0x6000);
         i++;
         p += 0x18;
     } while (i < 2);
 
     c1 = 9;
     c2 = 0x34;
-    qq = D_800B7CD0;
+    qq = prim_gt4_buf;
     k = 0;
-    pp = D_800B7CB8;
+    pp = prim_gt3_buf;
 
-L:
-    *pp = func_8006452C(0x5000);
-    *qq = func_8006452C(0x6800);
+    do {
+        *pp = sys_heap_alloc(0x5000);
+        *qq = sys_heap_alloc(0x6800);
 
-    for (j = 0, off = 0; j < 0x200; j++, off += 0x28) {
-        *(char *)(off + (int)*pp + 3) = c1;
-        *(char *)(off + (int)*pp + 7) = c2;
-    }
+        for (j = 0, off = 0; j < 0x200; j++, off += 0x28) {
+            *(char *)(off + (int)*pp + 3) = c1;
+            *(char *)(off + (int)*pp + 7) = c2;
+        }
 
-    j = 0;
-    rr = qq;
-    c3 = 0xC;
-    c4 = 0x3C;
-    for (off = 0; j < 0x200; j++, off += 0x34) {
-        *(char *)(off + (int)*rr + 3) = c3;
-        *(char *)(off + (int)*rr + 7) = c4;
-    }
+        j = 0;
+        rr = qq;
+        c3 = 0xC;
+        c4 = 0x3C;
+        for (off = 0; j < 0x200; j++, off += 0x34) {
+            *(char *)(off + (int)*rr + 3) = c3;
+            *(char *)(off + (int)*rr + 7) = c4;
+        }
 
-    qq++;
-    k += 4;
-    pp++;
-    if (k < 8) goto L; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        qq++;
+        k += 4;
+        pp++;
+    } while (k < 8);
 
-    D_800B86AC = D_800B7CB8[D_800B7E14];
-    D_800B86B8 = D_800B7CD0[D_800B7E14];
+    prim_gt3_next = prim_gt3_buf[disp_buf];
+    prim_gt4_next = prim_gt4_buf[disp_buf];
 }
 
 /* Allocates the two 4 KiB buffers and the two sets of packet buffers, and selects the current ones. */
-void func_8007E5BC(void) {
+void menu_alloc_prims_min(void) {
     int i;
     char *p;
     D_800B85A8 = 0;
     for (i = 0, p = D_800BC250; i < 2; i++, p += 0x18) {
-        *(char **)(p + 0x14) = func_8006452C(0x1000);
+        *(char **)(p + 0x14) = sys_heap_alloc(0x1000);
     }
     for (i = 0; i < 2; i++) {
-        D_800B7CB8[i] = func_8006452C(0x28);
-        D_800B7CD0[i] = func_8006452C(0x34);
-        D_800B7CB8[i][3] = 9;
-        D_800B7CB8[i][7] = 0x34;
-        D_800B7CD0[i][3] = 0xC;
-        D_800B7CD0[i][7] = 0x3C;
+        prim_gt3_buf[i] = sys_heap_alloc(0x28);
+        prim_gt4_buf[i] = sys_heap_alloc(0x34);
+        prim_gt3_buf[i][3] = 9;
+        prim_gt3_buf[i][7] = 0x34;
+        prim_gt4_buf[i][3] = 0xC;
+        prim_gt4_buf[i][7] = 0x3C;
     }
-    D_800B86AC = D_800B7CB8[D_800B7E14];
-    D_800B86B8 = D_800B7CD0[D_800B7E14];
+    prim_gt3_next = prim_gt3_buf[disp_buf];
+    prim_gt4_next = prim_gt4_buf[disp_buf];
 }
 
+// name?: menu_init_hook (empty; called by menu_init_sync and menu_init_async after sys_reset_state)
 void func_8007E6AC(void) {
 }
 
@@ -1757,7 +1815,7 @@ void func_8007E6AC(void) {
 /* Sets up the positions, sizes and flags of slots 0 to 5 at D_800B7EC0,
    fills the records of slots 3, 2 and 5 and copies each to the scratchpad,
    and clears the colour of the tile packets of slots 4 and 5. */
-void func_8007E6B4(void)
+void menu_init_slots(void)
 {
     Slot6A8 *s;
     Rec4C *r;
@@ -1768,20 +1826,20 @@ void func_8007E6B4(void)
     s->flags = 7;
     s->x = 0;
     s->y = 0;
-    s->w = D_800B80D4;
-    s->h = D_800B8058;
+    s->w = disp_w;
+    s->h = disp_h;
     r = s->rec;
-    D_800B8228 = (int)r;
+    scratch_save_buf = (int)r;
 
     s = (Slot6A8 *)D_800B7EC0 + 1;
     D_800B8008 = (int)s;
     s->flags = 3;
     s->x = 0;
     s->y = 0;
-    s->w = D_800B80D4;
-    s->h = D_800B8058;
+    s->w = disp_w;
+    s->h = disp_h;
     r = s->rec;
-    D_800B8228 = (int)r;
+    scratch_save_buf = (int)r;
     *(int *)0x1F80001C = 0x7A88;
 
     s = (Slot6A8 *)D_800B7EC0 + 3;
@@ -1789,11 +1847,11 @@ void func_8007E6B4(void)
     s->flags = 7;
     s->x = 0;
     s->y = 0;
-    s->w = D_800B80D4;
-    s->h = D_800B8058;
+    s->w = disp_w;
+    s->h = disp_h;
     r = s->rec;
-    D_800B8228 = (int)r;
-    r->src = D_800B8110 + 3;
+    scratch_save_buf = (int)r;
+    r->src = font_table + 3;
     r->f18 = 3;
     FILLREC(r)
     TOSCR(r)
@@ -1805,11 +1863,11 @@ void func_8007E6B4(void)
     s->flags = 7;
     s->x = 0;
     s->y = 0;
-    s->w = D_800B80D4;
-    s->h = D_800B8058;
+    s->w = disp_w;
+    s->h = disp_h;
     r = s->rec;
-    D_800B8228 = (int)r;
-    r->src = D_800B8110 + 3;
+    scratch_save_buf = (int)r;
+    r->src = font_table + 3;
     r->f18 = 3;
     FILLREC(r)
     TOSCR(r)
@@ -1819,13 +1877,13 @@ void func_8007E6B4(void)
     *(int *)0x1F800010 = 1;
 
     r = s->rec;
-    D_800B8228 = (int)r;
+    scratch_save_buf = (int)r;
     s->flags = 0xC;
     s->w = 0x50;
     s->h = 0x60;
     s->x = 2;
     s->y = 4;
-    s->f34 = (int)func_8006728C;
+    s->f34 = (int)dbg_info_toggle_format;
     s->flags |= 0x40;
     for (i = 0; i < 2; i++) {
         ((u8 *)s->tile[i])[4] = 0;
@@ -1840,10 +1898,10 @@ void func_8007E6B4(void)
     s->x = 0xA0;
     s->y = 0x78;
     s->w = 0x48;
-    s->h = D_800B7F38 * 12;
+    s->h = dbg_menu_count * 12;
     r = s->rec;
-    D_800B8228 = (int)r;
-    r->src = D_800B8110 + 1;
+    scratch_save_buf = (int)r;
+    r->src = font_table + 1;
     r->f18 = 1;
     FILLREC(r)
     TOSCR(r)
@@ -1856,137 +1914,154 @@ void func_8007E6B4(void)
     }
 }
 
-void func_8007EDAC(int *o1, int *o2, int n, int unused) {
-    int m = ((unsigned char *)D_800B863C)[2];
+/* Picks the scene's two CD entries from the slot record save_slot_rec: o2 the
+   aircraft set (record[1] + 4), o1 the mission's (record[2] + n + 6, or + 13
+   for missions 14-16 when word 1 is 1). */
+void menu_entry_ids(int *o1, int *o2, int n, int unused) {
+    int m = save_slot_rec->stage;
     int t = m + n;
     *o1 = t + 6;
-    if (*(int *)((char *)D_800B863C + 4) == 1 && (unsigned)(t - 0xE) < 3) {
+    if (save_slot_rec->alt_route == 1 && (unsigned)(t - 0xE) < 3) {
         *o1 = t + 0xD;
     }
-    *o2 = ((unsigned char *)D_800B863C)[1] + 4;
+    *o2 = save_slot_rec->ac_set + 4;
 }
 
+// name?: title_init_hook (empty; called only by title_init_once)
 void func_8007EE0C(void) {
 }
 
-void func_8007EE14(void) { char *p = D_800B71A8; D_800B7DEC = 1; *(int*)(p+0x5C) = 1; }
+// name?: menu_set_continue (sets msel_state to 1 and the state's +0x5C, with which menu_init_async asks for the next mission; called before state 3 is entered from the title menus; what +0x5C stands for is not pinned)
+void func_8007EE14(void) { GameState *p = game_state; msel_state = 1; p->ok = 1; }
 
 /* Typed int with no return value: retail keeps $v0 live to the end. */
 /* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
-int func_8007EE2C(void) {
-    char *p;
+int menu_init_data(void) {
+    GameState *p;
     int v;
-    func_80098A6C(); func_800910F0(); func_80091BF0(); func_8007F014(); func_8007FA54();
-    p = D_800B71A8;
-    v = *(int *)(p + 0x4C);
-    if (v & 0x800) *(int *)(p + 0x4C) = (v & ~3) | 4;
+    menu_init_tables(); mmdl_init_tables(); mmdl_init_aircraft_tables(); menu_init_mission(); menu_init_page_prims();
+    p = game_state;
+    v = p->flags;
+    if (v & 0x800) p->flags = (v & ~3) | 4;
 }
 
-void func_8007EE9C(void) {
+/* Starts the menus on page 3 (msel_frame): resets the page state, sets up
+   the shared graphics and tables, notes the heap in D_800B84CC and clamps a
+   mission number above 0x14 to 0. */
+void menu_init_state(void) {
     char *p;
     int v;
-    D_800B8488 = 3;
+    menu_page = 3;
     D_800B8620 = 1;
-    D_800B802C = 0;
-    D_800B7DEC = 1;
+    menu_tick = 0;
+    msel_state = 1;
     D_800B864C = 1;
-    D_800B806C = 0;
-    D_800B7EBC = 0;
+    menu_page_switching = 0;
+    menu_page_step = 0;
     D_800B86A4 = 0;
-    func_8007FA24();
-    func_8007EE2C();
-    func_8007FD14();
-    p = D_800B71A8;
-    v = *(int *)(p + 0x28);
-    D_800B84CC = D_800B7F28;
+    menu_init_common();
+    menu_init_data();
+    menu_snd_reset();
+    p = (char *)game_state;
+    v = *(int *)(p + 0x28); /* FAKE(expr): GameState.stage, raw: the field form changes the assembly */
+    D_800B84CC = sys_heap_used;
     if (v > 0x14) {
-        *(int *)(p + 0x28) = 0;
+        *(int *)(p + 0x28) = 0; /* FAKE(expr): GameState.stage, as above */
     }
 }
 
-void func_8007EF1C(void) { D_800B7DEC = 1; D_800B864C = 1; D_800B806C = 0; D_800B7EBC = 0; D_800B86A4 = 0; func_8007EE2C(); func_8009B4C8(); D_800B84CC = D_800B7F28; }
+/* menu_init_state's resets for the background-load route; also sets up the
+   ranking graphics. */
+void menu_init_state_async(void) { msel_state = 1; D_800B864C = 1; menu_page_switching = 0; menu_page_step = 0; D_800B86A4 = 0; menu_init_data(); rank_init_prims(); D_800B84CC = sys_heap_used; }
 
-void func_8007EF68(void) {
-    if (!(*(int *)(D_800B71A8 + 0x4C) & 0x400)) {
-        if (*(int *)(D_800B71A8 + 0x54) < 0) {
-            D_800B8488 = 0;
-        } else if (*(int *)(D_800B71A8 + 0x5C) == 0) {
-            if (*(int *)(D_800B71A8 + 0x54) != 0x1000) {
-                D_800B8488 = 0;
+/* Picks the first page after a flight: 1 (debrief_frame), or 0
+   (dmgcost_frame) when the state's +0x54 is negative or, with +0x5C clear,
+   not 0x1000; then resets the page state and sets up the debriefing. */
+void menu_init_result_state(void) {
+    if (!(game_state->flags & 0x400)) {
+        if (game_state->end_hp < 0) {
+            menu_page = 0;
+        } else if (game_state->ok == 0) {
+            if (game_state->end_hp != 0x1000) {
+                menu_page = 0;
             }
         } else {
-            D_800B8488 = 1;
+            menu_page = 1;
         }
     } else {
-        D_800B8488 = 1;
+        menu_page = 1;
     }
-    func_80098A6C();
+    menu_init_tables();
     D_800B8620 = 1;
-    D_800B802C = 0;
+    menu_tick = 0;
     D_800B864C = 1;
-    D_800B806C = 0;
-    D_800B7EBC = 0;
+    menu_page_switching = 0;
+    menu_page_step = 0;
     D_800B86A4 = 0;
-    func_80098B7C();
-    func_8007FD14();
+    debrief_init_prims();
+    menu_snd_reset();
 }
 
-/* Copy the three words at D_800BC0F8 and fields of the record at D_800B863C
-   into the game state, look up the record's entries with func_8009D0A8 and set bit 0
-   of each listed byte of D_800B8670. */
-void func_8007F014(void) {
+/* Copy the three words at D_800BC0F8 and fields of the record at save_slot_rec
+   into the game state, look up the record's entries with msel_stage_missions and set bit 0
+   of each listed byte of save_sys_rec. */
+void menu_init_mission(void) {
     int v[3];
-    unsigned char *p;
+    SaveSlot *p;
     int i;
 
     D_800B8478 = D_800BC0F8[0];
     D_800B8040[0] = (int)D_800BC0F8[1];
     D_800B8040[1] = (int)D_800BC0F8[2];
-    p = (unsigned char *)D_800B863C;
-    ((Work71A8 *)D_800B71A8)->w[0x28 / 4] = p[2];
-    ((Work71A8 *)D_800B71A8)->w[0x2C / 4] = ((int *)p)[1];
-    D_800B84A8 = p[3];
-    func_8009D0A8(p[2], v);
+    p = save_slot_rec;
+    game_state->stage = p->stage;
+    game_state->alt_route = p->alt_route;
+    msel_branch = p->branch;
+    msel_stage_missions(p->stage, v);
     D_800B7CCC = v[0];
     D_800B83E8 = v[1];
     D_800B83E9[0] = v[2];
     for (i = 0; i < D_800B7CCC; i++) {
-        unsigned char *b = (unsigned char *)D_800B8670;
+        SaveSys *b = save_sys_rec;
 
-        b[(&D_800B83E8)[i]] |= 1;
+        b->missions[(&D_800B83E8)[i]] |= 1;
     }
 }
 
 /* Writes the checksum of a 0x21C-byte record: the sum of its first 0x218
    bytes into the word that follows them. The first value of n is never
    read. */
-void func_8007F0F4(char *data) {
+void save_slot_set_sum(SaveSlot *data) {
     int n = 0;
     u8 *p = (u8 *)data;
     int i;
 
-    *(int *)(data + 0x218) = 0;
+    data->sum = 0;
     i = 0;
     n = 0x218;
     while (i < n) {
         i++;
-        *(int *)(data + 0x218) += *p++;
+        data->sum += *p++;
     }
 }
 
-int func_8007F12C(unsigned char *p) { int s = 0; unsigned char *q = p; int i = 0; int n = 0x218; while (i < n) { i++; s += *q++; } return s == *(int*)(p + 0x218); }
+/* Whether a 0x21C-byte slot record's checksum holds (see save_slot_set_sum).
+   Returns 1 if so. */
+int save_slot_check_sum(SaveSlot *p) { int s = 0; unsigned char *q = (unsigned char *)p; int i = 0; int n = 0x218; while (i < n) { i++; s += *q++; } return s == p->sum; }
 
-void func_8007F16C(void) {
+/* Resets the eight slot records of the game state and the backup slot. */
+void save_slot_init_all(void) {
     int i;
-    char *p = D_800B71A8 + 0x1390;
+    SaveSlot *p = game_state->file.slot;
     for (i = 0; i < 8; i++) {
-        func_8007F1CC(p);
-        p += 0x21C;
+        save_slot_init(p);
+        p++;
     }
-    func_8007F1CC(D_800B71A8 + 0x27D0);
+    save_slot_init(&game_state->file.slot_bak);
 }
 
-void func_8007F1CC(char *p)
+/* Resets a 0x21C-byte slot record to a new game and writes its checksum. */
+void save_slot_init(SaveSlot *p)
 {
     int i;
     int j;
@@ -1997,15 +2072,15 @@ void func_8007F1CC(char *p)
     unsigned char c5;
 
     i = 0xF;
-    q = p + 0xF;
+    q = (char *)p + 0xF;
 
-    p[0] = 1;
-    p[1] = 0;
-    p[2] = 0;
-    *(int *)(p + 4) = 0;
-    p[3] = 0;
-    *(int *)(p + 8) = 0;
-    *(int *)(p + 0xC) = 0;
+    p->level = 1;
+    p->ac_set = 0;
+    p->stage = 0;
+    p->alt_route = 0;
+    p->branch = 0;
+    p->money = 0;
+    p->points = 0;
 
     for (; i >= 0; i--) {
         q[0x10] = 0;
@@ -2013,76 +2088,76 @@ void func_8007F1CC(char *p)
     }
 
     i = 2;
-    p[0x21] = 1;
-    p[0x20] = 1;
+    p->ac_owned[1] = 1;
+    p->ac_owned[0] = 1;
     for (; i < 0x10; i++)
-        *(p + i + 0x20) = 0;
+        p->ac_owned[i] = 0;
 
     i = 2;
-    p[0x31] = 1;
-    p[0x30] = 1;
+    p->ac_seen[1] = 1;
+    p->ac_seen[0] = 1;
     for (; i < 0x10; i++)
-        *(p + i + 0x30) = 0;
+        p->ac_seen[i] = 0;
 
     i = 2;
-    p[0x41] = 0;
-    p[0x40] = 0;
+    p->ac_uses[1] = 0;
+    p->ac_uses[0] = 0;
     for (; i < 0x10; i++)
-        *(p + i + 0x40) = 0xFF;
+        p->ac_uses[i] = 0xFF;
 
-    q1 = p + 0x15;
+    q1 = (char *)p + 0x15;
     c5 = 0xFF;
     i = 0x15;
-    *(short *)(p + 0x50) = 0;
-    *(short *)(p + 0x52) = 0;
-    *(int *)(p + 0x54) = 0;
-    *(short *)(p + 0x58) = 0;
-    p[0x5A] = 0;
-    p[0x5B] = 0;
+    p->last_ac = 0;
+    p->losses = 0;
+    p->aces_down = 0;
+    p->wingman = 0;
+    p->wingman_down[0] = 0;
+    p->wingman_down[1] = 0;
     for (; i >= 0; i--) {
         q1[0x5C] = c5;
         q1--;
     }
 
     i = 0;
-    r = p;
+    r = (char *)p;
     for (; i < 0x16; i++, r += 0xC) {
         j = 0xB;
         q2 = r + 0xBF;
-        *(p + i + 0x72) = 0;
-        *(p + i + 0x88) = 0;
-        *(p + i + 0x9E) = 0;
+        p->f72[i] = 0;
+        p->f88[i] = 0;
+        p->f9E[i] = 0;
         for (; j >= 0; j--) {
             *q2 = 0;
             q2--;
         }
     }
 
-    *(int *)(p + 0x1BC) = 0;
+    p->play_time = 0;
     i = 0x15;
-    q1 = p + 0x54;
+    q1 = (char *)p + 0x54;
     for (; i >= 0; i--) {
         *(int *)(q1 + 0x1C0) = 0;
         q1 -= 4;
     }
-    *(int *)(p + 0x218) = 0;
-    func_8007F0F4(p);
+    p->sum = 0;
+    save_slot_set_sum(p);
 }
 
-/* Copies the first two settings of D_800B71A8 (words 8 and 9) to
-   D_800B863C, sets its word 0x6F, passes word 9 to func_80098B38 and
-   zeroes whichever of the two halfwords at D_800B8670 + 0x1D0, indexed by
-   D_800B837C[0], is negative. */
-void func_8007F328(void)
+/* Copies the first two settings of game_state (words 8 and 9) to
+   save_slot_rec, sets its word 0x6F, passes word 9 to menu_set_ac_types and
+   zeroes whichever of the two halfwords at save_sys_rec + 0x1D0, indexed by
+   menu_ac_types[0], is negative. */
+void save_slot_new_game(void)
 {
     short *q;
 
-    ((u8 *)D_800B863C)[0] = ((int *)D_800B71A8)[8];
-    ((u8 *)D_800B863C)[1] = ((int *)D_800B71A8)[9];
-    D_800B863C[0x6F] = 1;
-    func_80098B38(((int *)D_800B71A8)[9]);
+    save_slot_rec->level = game_state->level;
+    save_slot_rec->ac_set = game_state->ac_set;
+    save_slot_rec->play_time = 1;
+    menu_set_ac_types(game_state->ac_set);
 
-    q = &((short *)D_800B8670)[((u8 *)D_800B837C)[0] + 0xE8];
+    q = &save_sys_rec->ac_flown[((u8 *)menu_ac_types)[0]];
     if (q[0] < 0)
         q[0] = 0;
     q++;
@@ -2090,172 +2165,174 @@ void func_8007F328(void)
         q[0] = 0;
 }
 
-void func_8007F3D8(void)
+/* FREE MISSION set-up (title_game_choice 2, which also sets state flag 0x400):
+   fills the scratch slot record from the state's words 8-12 (the mission
+   chosen in the list) and makes every aircraft available. */
+void save_slot_new_free_mission(void)
 {
     int i;
     int v;
     int t;
-    u8 *p;
-    int *src;
+    SaveSlot *p;
+    GameState *src;
 
-    ((u8 *)D_800B863C)[0] = ((int *)D_800B71A8)[8];
-    ((u8 *)D_800B863C)[1] = ((int *)D_800B71A8)[9];
-    ((u8 *)D_800B863C)[2] = ((int *)D_800B71A8)[10];
+    save_slot_rec->level = game_state->level;
+    save_slot_rec->ac_set = game_state->ac_set;
+    save_slot_rec->stage = game_state->stage;
 
-    v = ((int *)D_800B71A8)[11];
-    p = (u8 *)D_800B863C;
-    p[3] = 1;
-    src = (int *)D_800B71A8;
-    *(int *)(p + 4) = v;
-    t = src[12];
+    v = game_state->alt_route;
+    p = save_slot_rec;
+    p->branch = 1;
+    src = game_state;
+    p->alt_route = v;
+    t = src->mission;
 
     if (t == 8) {
-        *(int *)((u8 *)D_800B863C + 0x54) = 0;
+        save_slot_rec->aces_down = 0;
     } else if (t == 0xE) {
-        *(int *)((u8 *)D_800B863C + 0x54) = 1;
+        save_slot_rec->aces_down = 1;
     } else if (t == 0x10) {
-        *(int *)((u8 *)D_800B863C + 0x54) = 2;
+        save_slot_rec->aces_down = 2;
     } else if (t == 0x1E) {
-        *(int *)((u8 *)D_800B863C + 0x54) = 3;
+        save_slot_rec->aces_down = 3;
     } else if (t == 0x20) {
-        *(int *)((u8 *)D_800B863C + 0x54) = 4;
+        save_slot_rec->aces_down = 4;
     }
 
-    func_80098B38(((int *)D_800B71A8)[9]);
+    menu_set_ac_types(game_state->ac_set);
 
     for (i = 0; i < 0x10; i++) {
-        if (*(short *)((((u8 *)D_800B837C)[i] << 1) + (int)D_800B8670 + 0x1D0) >= -1) {
-            *(u8 *)((char *)D_800B863C + i + 0x20) = 1;
-            *(u8 *)((char *)D_800B863C + i + 0x30) = 1;
+        if (save_sys_rec->ac_flown[((u8 *)menu_ac_types)[i]] >= -1) {
+            save_slot_rec->ac_owned[i] = 1;
+            save_slot_rec->ac_seen[i] = 1;
         }
     }
 }
 
-/* Merges the record at arg with the one at D_800B71A8 + 0x8B4 (flag bytes
+/* Merges the record at arg with the one at game_state + 0x8B4 (flag bytes
    or-ed, nonzero minima, maxima or sums, halfwords clamped to 0x7FFF),
-   copies the result to both and sets the word at D_800B71A8 + 0x8AC. */
-int func_8007F548(char *arg)
+   copies the result to both and sets the word at game_state + 0x8AC. */
+int save_sys_merge(SaveSys *a)
 {
-    Rec7F548 *a = (Rec7F548 *)arg;
-    Rec7F548 *b;
+    SaveSys *b;
     int i, j, x, y, v, lim;
     short r;
 
-    b = (Rec7F548 *)(D_800B71A8 + 0x8B4);
+    b = &game_state->sys;
 
     for (i = 0; i < 0x21; i++) {
-        if (a->f0[i] & 3)
-            b->f0[i] |= a->f0[i];
-        a->f0[i] = b->f0[i];
+        if (a->missions[i] & 3)
+            b->missions[i] |= a->missions[i];
+        a->missions[i] = b->missions[i];
     }
 
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 0x21; j++) {
-            x = a->rows[i][j];
+            x = a->best_time[i][j];
             if (x != 0) {
-                y = b->rows[i][j];
+                y = b->best_time[i][j];
                 if (x < y || y == 0)
-                    b->rows[i][j] = x;
+                    b->best_time[i][j] = x;
             }
         }
         for (j = 0; j < 0x21; j++)
-            a->rows[i][j] = b->rows[i][j];
+            a->best_time[i][j] = b->best_time[i][j];
     }
 
-    x = b->w1B0;
-    y = a->w1B0;
+    x = b->play_time;
+    y = a->play_time;
     if (x < y) {
-        if (*(int *)(D_800B71A8 + 0x8AC) == 0)
-            y = b->w1B0 + a->w1B0;
+        if (game_state->sys_merged == 0)
+            y = b->play_time + a->play_time;
     } else {
         y = x;
     }
-    a->w1B0 = y;
-    b->w1B0 = y;
-    x = b->w1B4;
-    y = a->w1B4;
+    a->play_time = y;
+    b->play_time = y;
+    x = b->best_rank;
+    y = a->best_rank;
     if (x < y)
-        b->w1B4 = y;
+        b->best_rank = y;
     else
-        a->w1B4 = x;
+        a->best_rank = x;
 
     for (i = 0; i < 0x10; i++) {
-        b->b1B8[i] |= a->b1B8[i];
-        a->b1B8[i] = b->b1B8[i];
+        b->bonus_ac[i] |= a->bonus_ac[i];
+        a->bonus_ac[i] = b->bonus_ac[i];
     }
 
-    x = b->w1C8;
-    y = a->w1C8;
+    x = b->kills;
+    y = a->kills;
     if (x < y) {
-        if (*(int *)(D_800B71A8 + 0x8AC) == 0)
-            y = b->w1C8 + a->w1C8;
+        if (game_state->sys_merged == 0)
+            y = b->kills + a->kills;
     } else {
         y = x;
     }
-    a->w1C8 = y;
-    b->w1C8 = y;
-    x = b->w1CC;
-    y = a->w1CC;
+    a->kills = y;
+    b->kills = y;
+    x = b->losses;
+    y = a->losses;
     if (x < y) {
-        if (*(int *)(D_800B71A8 + 0x8AC) == 0)
-            y = b->w1CC + a->w1CC;
+        if (game_state->sys_merged == 0)
+            y = b->losses + a->losses;
     } else {
         y = x;
     }
-    a->w1CC = y;
-    b->w1CC = y;
+    a->losses = y;
+    b->losses = y;
 
     lim = 0x7FFF;
     for (i = 0; i < 0x18; i++) {
-        if (*(int *)(D_800B71A8 + 0x8AC) == 0 && b->h1D0[i] > 0 && a->h1D0[i] > 0) {
-            v = b->h1D0[i] + a->h1D0[i];
+        if (game_state->sys_merged == 0 && b->ac_flown[i] > 0 && a->ac_flown[i] > 0) {
+            v = b->ac_flown[i] + a->ac_flown[i];
         } else {
-            x = b->h1D0[i];
-            v = a->h1D0[i];
+            x = b->ac_flown[i];
+            v = a->ac_flown[i];
             if (v < x)
                 v = x;
         }
         if (lim < v)
             v = 0x7FFF;
         r = v;
-        b->h1D0[i] = a->h1D0[i] = r;
+        b->ac_flown[i] = a->ac_flown[i] = r;
     }
 
-    b->b201 |= a->b201;
-    a->b201 = b->b201;
-    if (a->b202 != 0)
-        b->b202 = 1;
-    a->b202 = b->b202;
-    if (a->b203 != 0)
-        b->b203 = 1;
-    a->b203 = b->b203;
+    b->unlocks |= a->unlocks;
+    a->unlocks = b->unlocks;
+    if (a->f202 != 0)
+        b->f202 = 1;
+    a->f202 = b->f202;
+    if (a->f203 != 0)
+        b->f203 = 1;
+    a->f203 = b->f203;
 
-    *(int *)(D_800B71A8 + 0x8AC) = 1;
+    game_state->sys_merged = 1;
     return 1;
 }
 
 /* Writes a save block's checksum: the sum of its first 0x35C bytes into the
-   word that follows them (the check is func_8007F898). The first value of n
+   word that follows them (the check is save_sys_check_sum). The first value of n
    is never read. */
-void func_8007F860(u8 *data) {
+void save_sys_set_sum(SaveSys *data) {
     int n = 0; /* FAKE(dead): the first value of n is never read */
-    u8 *p = data;
+    u8 *p = (u8 *)data;
     int i;
 
-    *(int *)(data + 0x35C) = 0;
+    data->sum = 0;
     i = 0;
     n = 0x35C;
     while (i < n) {
         i++;
-        *(int *)(data + 0x35C) += *p++;
+        data->sum += *p++;
     }
 }
 
 /* Whether a save block's checksum holds: the sum of its first 0x35C bytes
    against the word that follows them. Returns 1 if so. */
-int func_8007F898(u8 *data) {
+int save_sys_check_sum(SaveSys *data) {
     int sum = 0;
-    u8 *p = data;
+    u8 *p = (u8 *)data;
     int i = 0;
     int n = 0x35C;
 
@@ -2263,12 +2340,18 @@ int func_8007F898(u8 *data) {
         i++;
         sum += *p++;
     }
-    return sum == *(int *)(data + 0x35C);
+    return sum == data->sum;
 }
 
-void func_8007F8D8(void) { func_8007F910(D_800B71A8 + 0x1030); func_8007F910(D_800B71A8 + 0x2470); }
+/* Resets the 0x360-byte record at +0x1030 of the game state and its backup
+   at +0x2470. */
+void save_sys_init_both(void) { save_sys_init(&game_state->file.sys); save_sys_init(&game_state->file.sys_bak); }
 
-void func_8007F910(char *a)
+/* Resets a 0x360-byte record (the one save_sys_rec points to in play: the
+   options word at 0x20C, the screen offset at 0x204 (y 0x18 in Europe), the
+   aircraft halfwords at 0x1D0 set to -2, the distance unit at 0x214 0 in
+   France and Germany), calls keycfg_record_defaults on it and writes its checksum. */
+void save_sys_init(SaveSys *a)
 {
     int i;
     char *p;
@@ -2276,10 +2359,10 @@ void func_8007F910(char *a)
     int v;
 
     i = 0x23;
-    p = a + 0x23;
-    a[0x201] = 0;
-    a[0x202] = 0;
-    a[0x203] = 0;
+    p = (char *)a + 0x23;
+    a->unlocks = 0;
+    a->f202 = 0;
+    a->f203 = 0;
     do {
         *p = 0;
         i--;
@@ -2287,16 +2370,16 @@ void func_8007F910(char *a)
     } while (i >= 0);
 
     for (i = 0; i < 3; i++) {
-        for (j = 0x20, p = a + i * 0x84 + 0xA4; j >= 0; j--) {
+        for (j = 0x20, p = (char *)a + i * 0x84 + 0xA4; j >= 0; j--) {
             *(int *)p = 0;
             p -= 4;
         }
     }
 
     i = 0xF;
-    p = a + 0xF;
-    *(int *)(a + 0x1B0) = 0;
-    *(int *)(a + 0x1B4) = 0;
+    p = (char *)a + 0xF;
+    a->play_time = 0;
+    a->best_rank = 0;
     do {
         *(char *)(p + 0x1B8) = 0;
         i--;
@@ -2305,114 +2388,127 @@ void func_8007F910(char *a)
 
     v = -2;
     i = 0x17;
-    p = a + 0x2E;
-    *(int *)(a + 0x1C8) = 0;
-    *(int *)(a + 0x1CC) = 0;
+    p = (char *)a + 0x2E;
+    a->kills = 0;
+    a->losses = 0;
     do {
         *(short *)(p + 0x1D0) = v;
         i--;
         p -= 2;
     } while (i >= 0);
 
-    *(int *)(a + 0x20C) = 0xB0C;
-    *(short *)(a + 0x208) = 0x27FF;
-    *(short *)(a + 0x20A) = 0x4FFF;
+#ifdef REGION_PAL
+    a->scr_y = 0x18;
+#endif
+    a->flags = 0xB0C;
+    a->se_volume = 0x27FF;
+    a->cd_volume = 0x4FFF;
 
-    a[0x200] = 0;
-    a[0x216] = 0;
-    *(short *)(a + 0x204) = 0;
-    *(short *)(a + 0x206) = 0;
-    a[0x210] = 0;
-    a[0x211] = 1;
-    a[0x212] = 1;
-    a[0x213] = 1;
-    a[0x214] = 1;
-    a[0x215] = 0;
+    a->last_slot = 0;
+    a->menu_slot = 0;
+    a->scr_x = 0;
+#ifndef REGION_PAL
+    a->scr_y = 0;
+#endif
+    a->opt_mono = 0;
+    a->f211 = 1;
+    a->f212 = 1;
+    a->f213 = 1;
+    a->opt_units = USA_FRG(1, 0);
+    a->opt_hud_dir = 0;
 
-    func_80076E90(a);
-    *(int *)(a + 0x35C) = 0;
-    func_8007F860(a);
+    keycfg_record_defaults((u8 *)a);
+    a->sum = 0;
+    save_sys_set_sum(a);
 }
 
-void func_8007FA24(void) {
-    func_80098164();
-    func_8007FEE4();
-    func_80080AB0();
+/* Sets up the menu background (menu_bg_init) and the parts menu_text_init and
+   win_init set up. */
+void menu_init_common(void) {
+    menu_bg_init();
+    menu_text_init();
+    win_init();
 }
 
-void func_8007FA54(void) {
-    func_800833D4();
-    func_80089FA4();
-    func_80094570();
-    func_8008CB10();
-    func_80098334();
-    func_80098790();
-    func_8009BE7C();
-    func_80090374();
-    func_80085A6C();
-    func_80085968();
-    func_80080904();
+/* Sets up the graphics of the menu pages' modules (mission select, briefing,
+   sup_, wipe, arrows, ranking, hangar floor and others). */
+void menu_init_page_prims(void) {
+    msel_choice_pic_init();
+    msel_init_prims();
+    brief_init_prims();
+    sup_init_prims();
+    menu_wipe_init();
+    menu_arrows_init();
+    rank_grid_init_prims();
+    hgr_init_floor();
+    rec_sorties_init_bars();
+    rec_sorties_init_icons();
+    menu_buttons_init();
 }
 
-void func_8007FAC4(void)
+/* Runs the current menu page (menu_page: 0 dmgcost, 1 debrief, 2 rank,
+   3 msel_frame, 4 brief, 5 sup, 6 acsel) and the shared parts; a page
+   change (menu_page_step) takes effect two frames later, and step 9 instead
+   stops the wipe. */
+void menu_update(void)
 {
     int pad[2]; /* FAKE(pad): frame size */
 
-    if (D_800B7EBC != 0)
-        D_800B806C = 1;
+    if (menu_page_step != 0)
+        menu_page_switching = 1;
 
-    if (D_800B806C == 1) {
-        D_800B7D78 = 0;
-        D_800B7FB0 = 0;
+    if (menu_page_switching == 1) {
+        pad_pressed = 0;
+        pad_held = 0;
         D_800B8620 = 0;
     }
 
-    if (D_800B8488 < 3)
-        func_80080124(1);
+    if (menu_page < 3)
+        menu_text_begin(1);
     else
-        func_80080124(0);
+        menu_text_begin(0);
 
-    if (D_800B8488 < 0)
-        D_800B8488 = 3;
-    if (D_800B8488 >= 7)
-        D_800B8488 = 6;
+    if (menu_page < 0)
+        menu_page = 3;
+    if (menu_page >= 7)
+        menu_page = 6;
 
     D_800B8170 = 0;
-    D_800B81FC = 0;
-    D_800B83EC = 0;
+    menu_line_count = 0;
+    menu_tile_count = 0;
 
-    switch (D_800B8488) {
+    switch (menu_page) {
     case 0:
-        func_8009D22C();
+        dmgcost_frame();
         break;
     case 1:
-        func_80099114();
+        debrief_frame();
         break;
     case 2:
-        func_8009B970();
+        rank_frame();
         break;
     case 3:
-        func_80083530();
+        msel_frame();
         break;
     case 4:
-        func_8008B6F0();
+        brief_frame();
         break;
     case 5:
-        func_8008D618();
+        sup_frame();
         break;
     case 6:
-        func_8008F080();
+        acsel_frame();
         break;
     }
 
-    func_800817BC();
+    win_update_all();
 
-    if (D_800B8100 > 0) {
+    if (win_count > 0) {
         int i = 0;
-        int n = D_800B8100;
+        int n = win_count;
         int a = D_800B86A4;
-        int b = D_800B806C;
-        int p = D_800B8594;
+        int b = menu_page_switching;
+        int p = (int)win_recs;
 
     top:
         if (a != 0 || b != 0) {
@@ -2422,27 +2518,27 @@ void func_8007FAC4(void)
         p += 0x2C;
         i++;
         if (i < n)
-            goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto loop (loop.md goto-loop), not tried) */
     }
 
-    func_8007FCF0();
+    menu_title_draw_cur();
 
-    if (D_800B806C == 0)
-        D_800B802C = D_800B802C + 1;
+    if (menu_page_switching == 0)
+        menu_tick = menu_tick + 1;
 
-    func_8007FD48();
-    func_80080318();
+    menu_snd_update();
+    menu_text_flush();
 
-    if (D_800B806C == 1) {
+    if (menu_page_switching == 1) {
         if (D_800B827C == 1) {
-            if (D_800B7EBC == 9) {
-                D_800B80E4 = 0;
+            if (menu_page_step == 9) {
+                menu_wipe_tick = 0;
             } else {
                 D_800B8620 = 1;
-                D_800B8488 = D_800B8488 + D_800B7EBC;
+                menu_page = menu_page + menu_page_step;
             }
-            D_800B7EBC = 0;
-            D_800B806C = 0;
+            menu_page_step = 0;
+            menu_page_switching = 0;
             D_800B827C = 0;
         } else {
             D_800B827C = 1;

@@ -38,7 +38,7 @@ entry[count]:
 
 The units are the loader's. `filetab_read` reads the table of each file it
 opens, adds every entry's offset to the file's first sector and stores the sum
-as a CD position. `func_801CF604`, having read the first sector of an entry as
+as a CD position. `cdq_read_exec_header`, having read the first sector of an entry as
 a PS-X EXE header, advances the entry's position by one sector and takes
 `0x200` off its size: one sector is 0x200 words. With these units the table
 covers the file exactly: the last entry ends at byte 97,918,976, the size of
@@ -79,16 +79,16 @@ dat01  0x80160000 rodata   0x80160CBC code  0x8016F938 data  0x80182A60 zeros
 ### How they run
 
 1. The BIOS runs `SLUS_004.04`. It clears `0x80010000`-`0x80018000`, then
-   `func_801CCD4C` has `filetab_read` read the tables of `ACE2.DAT` and
+   `sys_init_files` has `filetab_read` read the tables of `ACE2.DAT` and
    `ACE2.STH` into `0x80016804` onward and stores the address just past them
-   (three `EXEC` records, `0x8001715C`) at `0x80016800`, and in `D_801F7FE8`.
-2. The start-up loader `func_801CCF14` reads the header sector of entries 0
-   and 1 into `EXEC[0]` and `EXEC[1]` (`func_801CF604`, which copies the 60
+   (three `EXEC` records, `0x8001715C`) at `0x80016800`, and in `sys_exec`.
+2. The start-up loader `boot_load_step` reads the header sector of entries 0
+   and 1 into `EXEC[0]` and `EXEC[1]` (`cdq_read_exec_header`, which copies the 60
    bytes at header offset `0x10`), loads entry 2 into a heap at `0x800C0000`
    and uses its three parts (a sound upload and two TIM packs) for the
    start-up screens, then loads the images of entries 0 and 1 to the
-   `t_addr` of their records (`func_801CF53C`).
-3. `func_801CD46C` copies `EXEC[1]` to `EXEC[2]`, sets its stack to
+   `t_addr` of their records (`cdq_load_entry`).
+3. `sys_exec_next` copies `EXEC[1]` to `EXEC[2]`, sets its stack to
    `0x801FFFF0` and calls `Exec`: entry 1 runs first. Its crt0 clears up to
    `0x801ECF38`, over the boot executable, so nothing of that stays resident.
 4. Entry 1 reads the record pointer from `0x80016800` and copies `EXEC[0]` to
@@ -97,12 +97,12 @@ dat01  0x80160000 rodata   0x80160CBC code  0x8016F938 data  0x80182A60 zeros
    (movie decoding) library, which the other two do not.
 5. Entry 0 holds a way back: `func_80063A70` copies `EXEC[1]` to `EXEC[2]`,
    stops the loader, reads entry 1 again to the record's `t_addr`,
-   `0x80160000` (`func_80069490(1, EXEC[2], func_80063A60)` at `0x80063BF4`,
-   the twin of the boot module's `func_801CF53C`; `FAIL REQCOMP` is what it
+   `0x80160000` (`cdq_load_entry(1, EXEC[2], func_80063A60)` at `0x80063BF4`,
+   the twin of the boot module's `cdq_load_entry`; `FAIL REQCOMP` is what it
    prints when that request is refused), sets the stack and calls `Exec`.
    The re-read is needed because the game's heap covers entry 1's range (see
    below). Its callers are in the title and briefing scenes
-   (`func_800708E8`, `func_8007276C`, `func_8007DCF0`).
+   (`title_screen_update`, `title_top_update`, `menu_init`).
 
 The only fixed interface between the programs is low RAM below `0x80018000`:
 the file tables at `0x80016804` and the record pointer at `0x80016800`. No
@@ -129,15 +129,15 @@ entry (its one table lookup is in the `ACE2.STH` table). `docs/dat00.md`,
 
 | Entries | Parts | Read by | Contents |
 |---|---|---|---|
-| 2 | 3 | boot module, `func_801CCF14`, to `0x800C0000` | a sound bank (`0x687C0` bytes) and two TIM packs, for the start-up screens |
-| 3 | 2 | game, title scene (`func_8006C9C4`), to `0x800CCA08` | title screen: a pack of 29 (26 models, two tables, a pack of 22) and a pack of 74 TIM, the first the `ACE COMBAT 2` logo |
-| 4, 5 | 2 | game, briefing scene (`func_8006CA08`, `func_8007E000`), to `0x800F8A08` behind the loading screen | two line-ups of 16 of the 24 aircraft: 16 LZSS-compressed TIM (a `128x256` texture sheet each) and 48 models, three per aircraft |
+| 2 | 3 | boot module, `boot_load_step`, to `0x800C0000` | a sound bank (`0x687C0` bytes) and two TIM packs, for the start-up screens |
+| 3 | 2 | game, title scene (`sys_load_title`), to `0x800CCA08` | title screen: a pack of 29 (26 models, two tables, a pack of 22) and a pack of 74 TIM, the first the `ACE COMBAT 2` logo |
+| 4, 5 | 2 | game, briefing scene (`sys_load_menu`, `menu_init_async`), to `0x800F8A08` behind the loading screen | two line-ups of 16 of the 24 aircraft: 16 LZSS-compressed TIM (a `128x256` texture sheet each) and 48 models, three per aircraft |
 | 6-29 | 7 | the same request, straight after entry 4 or 5 (`0x80151A08`) | one per mission: 21 in order, then alternatives for missions 14-16. A `0x148`-byte table, two `0x7D20`-byte parts of briefing text, the same in most entries (`[Interception of invasion unit]` in entry 6), two packs of models (14, and 12 to 18), a pack of 111 or 128 TIM (menu graphics) and one of 4 to 14 (the map) |
-| 30-53 | - | game, mode 4 (`func_8006CA78`) and mode 5 (`func_8006CEAC`) | 24 entries, chosen by a word of the game state, presumably the aircraft number: word 0 is the offset of a TIM at the end, data before it |
+| 30-53 | - | game, mode 4 (`sys_load_flight`) and mode 5 (`sys_load_demo`) | 24 entries, chosen by a word of the game state, presumably the aircraft number: word 0 is the offset of a TIM at the end, data before it |
 | 54-77 | 4 | mode 4; mode 5 reads entry 67 | 24 entries, chosen by another word; the last part is a TIM |
 | 78-167 | 11 | mode 4 | thirty triples, `78 + 3k + v` with `v` 0 to 2 |
 | 168-178 | 10 | mode 5 | |
-| 179-225 | 2-9 | title scene's menus (`func_8007B95C`), entry `179 + n` | no size word: the count comes first. The model display, one entry per subject: a data-sheet picture (`ACE COMBAT 2 MODEL DISPLAY`, the A-4 in entry 179), then packs |
+| 179-225 | 2-9 | title scene's menus (`viewer_load`), entry `179 + n` | no size word: the count comes first. The model display, one entry per subject: a data-sheet picture (`ACE COMBAT 2 MODEL DISPLAY`, the A-4 in entry 179), then packs |
 
 Mode 4 is presumably the flight itself. What entries 30-225 hold has not
 been examined beyond their headers and the one picture.
@@ -184,7 +184,7 @@ src/dat01/F5A4.c`). The program's other two switch functions are in its
 assembly segments.
 
 The four units share three headers, as dat00's do: `include/dat01/structs.h`
-(typedefs), `variables.h` (every global, one per line, by address) and
+(typedefs, after the shared and SDK headers it includes), `variables.h` (every global, one per line, by address) and
 `functions.h` (prototypes, by address). The files declare nothing themselves;
 new work adds to the headers. One declaration per symbol is enough here too
 (`docs/dat00.md` explains why, for the `-G8` units). Where the units disagreed,

@@ -7,33 +7,27 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-#define I(o) (*(int *)(p + (o)))
-
-#define OW(o) (*(int *)(ob + (o)))
-
-#define TUV(k) (*(u16 *)(m + 0x18 + (k) * 2))
-
-#define MID(o, p, q) \
-    ((VecS *)(m + (o)))->vx = (((VecS *)(p))->vx + ((VecS *)(q))->vx) >> 1; \
-    ((VecS *)(m + (o)))->vy = (((VecS *)(p))->vy + ((VecS *)(q))->vy) >> 1; \
-    ((VecS *)(m + (o)))->vz = (((VecS *)(p))->vz + ((VecS *)(q))->vz) >> 1
-#define UV(k) (*(u16 *)(m + 0x28 + (k) * 2))
+#define MID(k, p, q) \
+    m->v[k].vx = (((SVECTOR *)(p))->vx + ((SVECTOR *)(q))->vx) >> 1; \
+    m->v[k].vy = (((SVECTOR *)(p))->vy + ((SVECTOR *)(q))->vy) >> 1; \
+    m->v[k].vz = (((SVECTOR *)(p))->vz + ((SVECTOR *)(q))->vz) >> 1
 #define VIS(f) ((s1 & (f)) != (f) && (s1 & ((f) << 16)) != ((f) << 16) && \
                 (s2 & (f)) != (f) && (s2 & ((f) << 16)) != ((f) << 16))
 
+/* FAKE(expr): packet words stored through PrimWords; the same stores as
+   *(u32 *)&p->tag compile to different code in sky_init */
 #define PRIM_W(p, o) (((PrimWords *)(p))->w[(o) / 4])
-#define PRIM_U(p, o) (*(u32 *)((char *)(p) + (o)))
 
 void __main(void) {
 }
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/3F24", _start);
 
-/* Takes n bytes from the POLY_FT3 packet pointer D_800B869C. */
+/* Takes n bytes from the POLY_FT3 packet pointer prim_ft3_next. */
 static inline unsigned char *GetPrimFT3(int n)
 {
-    unsigned char *p = *(unsigned char **)D_800B869C;
-    *(unsigned char **)D_800B869C = p + n;
+    unsigned char *p = *(unsigned char **)prim_ft3_next;
+    *(unsigned char **)prim_ft3_next = p + n;
     return p;
 }
 
@@ -43,17 +37,17 @@ static inline unsigned char *GetPrimFT3(int n)
    vertex depth from w and links the packet into the ordering table at
    w + 0x3B8. Record word 8 bit 30 picks the second UV set; faces past depth
    0x780 get a neutral colour and a CLUT chosen by depth. */
-void func_8001BFE8(unsigned char *a, int n, unsigned char *w)
+void map_draw_tris(MapFaceT *a, int n, Scratch3F24 *w)
 {
     int i;
     u32 m;
     int i0, i1, i2;
     int k;
-    unsigned char *prim;
+    POLY_FT3 *prim;
     int d;
 
-    for (i = n - 1; i >= 0; i--, a += 0x24) {
-        m = *(u32 *)a;
+    for (i = n - 1; i >= 0; i--, a++) {
+        m = a->idx;
         i0 = m & 0xFF;
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
@@ -62,81 +56,83 @@ void func_8001BFE8(unsigned char *a, int n, unsigned char *w)
         else
             m = (1 << i0) | (1 << i1) | (1 << i2);
         if (m != 0) {
-            if ((*(u32 *)(w + 0x3CC) & m) == m)
+            if ((w->clip_l & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3C8) & m) == m)
+            if ((w->clip_r & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3D4) & m) == m)
+            if ((w->top.mask & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3D0) & m) == m)
+            if ((w->clip_b & m) == m)
                 continue;
         }
-        gte_ldsxy3(*(int *)(w + i0 * 4), *(int *)(w + i1 * 4), *(int *)(w + i2 * 4));
+        gte_ldsxy3(w->s.map.sxy[i0], w->s.map.sxy[i1], w->s.map.sxy[i2]);
         gte_nclip();
-        if (*(int *)(w + i1 * 4 + 0x124) < *(int *)(w + i0 * 4 + 0x124)) m = *(int *)(w + i0 * 4 + 0x124); else m = *(int *)(w + i1 * 4 + 0x124);
-        gte_stopz(w + 0x3B4);
-        if (*(int *)(w + 0x3B4) <= 0)
+        if (w->s.map.sz[i1] < w->s.map.sz[i0]) m = w->s.map.sz[i0]; else m = w->s.map.sz[i1];
+        gte_stopz(&w->otz.z);
+        if (w->otz.z <= 0)
             continue;
-        if (m < *(u32 *)(w + i2 * 4 + 0x124))
-            m = *(u32 *)(w + i2 * 4 + 0x124);
+        if (m < (u32)w->s.map.sz[i2])
+            m = (u32)w->s.map.sz[i2];
         m >>= 4;
         if (m == 0)
             continue;
         if (m >= 0x880)
             continue;
-        prim = GetPrimFT3(0x20);
+        prim = (POLY_FT3 *)GetPrimFT3(0x20);
+        /* FAKE(expr): k is the word index (2 or 5) of the chosen UV set; a->uv[set][j]
+           adds a multiply by the set size */
         k = 2;
-        if (((int *)a)[8] & 0x40000000)
+        if (a->flags & 0x40000000)
             k = 5;
         if (m > 0x780) {
             d = m - 0x780;
             if (d >= 0x100)
                 continue;
-            *(int *)(prim + 4) = 0x24808080;
-            *(int *)(prim + 0xC) = ((int *)a)[k] + ((d << 12) & 0xF0000);
+            *(int *)&prim->tag.r0 = 0x24808080;
+            *(int *)&prim->u0 = ((int *)a)[k] + ((d << 12) & 0xF0000);
         } else {
-            *(int *)(prim + 4) = ((int *)a)[1];
-            *(int *)(prim + 0xC) = ((int *)a)[k];
+            *(int *)&prim->tag.r0 = a->col;
+            *(int *)&prim->u0 = ((int *)a)[k];
         }
-        *(int *)(prim + 0x14) = ((int *)a)[k + 1];
-        *(int *)(prim + 0x1C) = ((int *)a)[k + 2];
-        *(int *)(prim + 0x8) = *(int *)(w + i0 * 4);
-        *(int *)(prim + 0x10) = *(int *)(w + i1 * 4);
-        *(int *)(prim + 0x18) = *(int *)(w + i2 * 4);
-        addPrim(*(u32 **)(w + 0x3B8) + m, prim);
+        *(int *)&prim->u1 = ((int *)a)[k + 1];
+        *(int *)&prim->u2 = ((int *)a)[k + 2];
+        *(int *)&prim->x0 = w->s.map.sxy[i0];
+        *(int *)&prim->x1 = w->s.map.sxy[i1];
+        *(int *)&prim->x2 = w->s.map.sxy[i2];
+        addPrim(w->ot + m, prim);
     }
 }
 
-/* Grid-row drawer like func_80023584 with a different cell lookup: the
-   row and column are folded into 0..0xFF, the byte at D_800B84D8[row << 8
-   | column] picks model D_800B828C[byte] (0 is an empty cell), and models
+/* Grid-row drawer like map_draw_rows_high with a different cell lookup: the
+   row and column are folded into 0..0xFF, the byte at map_cells[row << 8
+   | column] picks model map_models[byte] (0 is an empty cell), and models
    may have up to 64 vertices, the first 32 clip-tested. Bit 0x400 of
    D_800B83B4 turns off the small offset applied to the cell position. */
-void func_8001C2AC(unsigned char *w, int y, int idx, int h)
+void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
 {
     int i, j, k, b;
     int n;
     int x, s;
-    unsigned char *m;
+    MapModel *m;
     unsigned char *v;
     unsigned char *a;
 
-    for (; y <= *(int *)(w + 0x314); y++, idx++) {
-        i = *(int *)(w + 0x308);
+    for (; y <= w->s.map.area.box.z1; y++, idx++) {
+        i = w->s.map.area.box.x0;
         j = 0;
-        for (; i <= *(int *)(w + 0x310); i++, j++) {
+        for (; i <= w->s.map.area.box.x1; i++, j++) {
             int b = 1 << j;
-            if (*(int *)(w + idx * 4 + 0x318) & b)
-                goto found; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            if (w->s.map.area.box.rows[idx] & b)
+                goto found; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: same found/again shape as map_draw_rows_high) */
         }
         {
             int b = 1 << j;
-            if (!(*(int *)(w + idx * 4 + 0x318) & b))
+            if (!(w->s.map.area.box.rows[idx] & b))
                 continue;
         }
     found:
         k = 0x16;
-        x = *(int *)(w + idx * 4 + 0x318);
+        x = w->s.map.area.box.rows[idx];
     again:
         if (!(x & (b = 1 << k))) {
             k--;
@@ -146,116 +142,116 @@ void func_8001C2AC(unsigned char *w, int y, int idx, int h)
         if (k < 0)
             return;
         j = 0;
-        i = *(int *)(w + 0x308);
-        k = *(int *)(w + 0x310) - i;
-        *(int *)(w + 0x3F4) = (*(int *)(w + 0x3C4) - ((y - 0x81) << 12) - 0x800) >> 2;
+        i = w->s.map.area.box.x0;
+        k = w->s.map.area.box.x1 - i;
+        w->view.c.dz = (w->cz - ((y - 0x81) << 12) - 0x800) >> 2;
         if (y < 0)
-            *(int *)(w + 0x3FC) = y & 7;
+            w->view.c.row = y & 7;
         else if (y >= 0x100)
-            *(int *)(w + 0x3FC) = (y & 7) + 0xF8;
+            w->view.c.row = (y & 7) + 0xF8;
         else
-            *(int *)(w + 0x3FC) = y;
+            w->view.c.row = y;
         for (; j <= k; i++, j++) {
             {
-                int x = (*(int *)(w + 0x3C0) - ((0x80 - i) << 12) + 0x800) >> 2;
-                *(int *)(w + 0x3F0) = x;
-                *(int *)(w + 0x3BC) = x * x + h * h + *(int *)(w + 0x3F4) * *(int *)(w + 0x3F4);
+                int x = (w->cx - ((0x80 - i) << 12) + 0x800) >> 2;
+                w->view.c.dx = x;
+                w->dist = x * x + h * h + w->view.c.dz * w->view.c.dz;
             }
-            if (*(int *)(w + 0x3BC) > 0x120F7800)
+            if (w->dist > 0x120F7800)
                 continue;
-            ((int *)w)[0x3BC / 4] = SquareRoot0(*(int *)(w + 0x3BC));
-            ((short *)w)[0x3D8 / 2] = *(int *)(w + 0x3F0);
-            ((short *)w)[0x3DA / 2] = h;
-            ((short *)w)[0x3DC / 2] = *(int *)(w + 0x3F4);
+            w->dist = SquareRoot0(w->dist);
+            w->sv[0] = w->view.c.dx;
+            w->sv[1] = h;
+            w->sv[2] = w->view.c.dz;
             if (!(D_800B83B4 & 0x400)) {
-                *(short *)(w + 0x3D8) = *(u16 *)(w + 0x3D8) - (*(int *)(w + 0x3F0) >> 7);
-                *(short *)(w + 0x3DA) = *(u16 *)(w + 0x3DA) + (*(int *)(w + 0x3BC) >> 7);
-                *(short *)(w + 0x3DC) = *(u16 *)(w + 0x3DC) - (*(int *)(w + 0x3F4) >> 7);
+                w->sv[0] = (u16)w->sv[0] - (w->view.c.dx >> 7);
+                w->sv[1] = (u16)w->sv[1] + (w->dist >> 7);
+                w->sv[2] = (u16)w->sv[2] - (w->view.c.dz >> 7);
             }
-            if (*(int *)(w + 0x3BC) < 0x1001) {
-                *(short *)(w + 0x3D8) = *(u16 *)(w + 0x3D8) << 2;
-                *(short *)(w + 0x3DA) = *(u16 *)(w + 0x3DA) << 2;
-                *(short *)(w + 0x3DC) = *(u16 *)(w + 0x3DC) << 2;
+            if (w->dist < 0x1001) {
+                w->sv[0] = (u16)w->sv[0] << 2;
+                w->sv[1] = (u16)w->sv[1] << 2;
+                w->sv[2] = (u16)w->sv[2] << 2;
             }
-            gte_ldv0(w + 0x3D8);
+            gte_ldv0(w->sv);
             gte_rtv0();
-            gte_stlvnl(w + 0x3E0);
-            *(int *)(w + 0x388) = *(int *)(w + 0x3E0) << 1;
-            *(int *)(w + 0x38C) = *(int *)(w + 0x3E4) << 1;
-            *(int *)(w + 0x390) = *(int *)(w + 0x3E8) << 1;
-            gte_SetTransMatrix(w + 0x374);
+            gte_stlvnl(w->view.c.v);
+            w->s.map.cell_m[5] = w->view.c.v[0] << 1;
+            w->s.map.cell_m[6] = w->view.c.v[1] << 1;
+            w->s.map.cell_m[7] = w->view.c.v[2] << 1;
+            gte_SetTransMatrix(w->s.map.cell_m);
             if (i < 0)
-                *(int *)(w + 0x3F8) = i & 7;
+                w->view.c.col = i & 7;
             else if (i >= 0x100)
-                *(int *)(w + 0x3F8) = (i & 7) + 0xF8;
+                w->view.c.col = (i & 7) + 0xF8;
             else
-                *(int *)(w + 0x3F8) = i;
-            s = D_800B84D8[(*(int *)(w + 0x3FC) << 8) | *(int *)(w + 0x3F8)];
+                w->view.c.col = i;
+            s = map_cells[(w->view.c.row << 8) | w->view.c.col];
             if (s == 0)
                 continue;
-            m = (unsigned char *)D_800B828C[s];
-            if (*(u16 *)(m + 6) != 0x5907) {
+            m = (MapModel *)map_models[s];
+            if (m->tag != 0x5907) {
                 D_800B81C0++;
                 continue;
             }
-            if (m[8] > 0x40) {
+            if (m->nvert > 0x40) {
                 D_800B81C0 |= 1;
                 continue;
             }
-            *(int *)(w + 0x3D4) = 0;
-            *(int *)(w + 0x3D0) = 0;
-            *(int *)(w + 0x3CC) = 0;
-            *(int *)(w + 0x3C8) = 0;
-            if (*(int *)(w + 0x3BC) > 0x1000)
-                v = m + 0x10;
+            w->top.mask = 0;
+            w->clip_b = 0;
+            w->clip_l = 0;
+            w->clip_r = 0;
+            if (w->dist > 0x1000)
+                v = (unsigned char *)(m + 1);
             else
-                v = m + (m[8] * 8 + 0x10);
-            n = m[8];
+                v = (unsigned char *)m + (m->nvert * 8 + 0x10);
+            n = m->nvert;
             for (s = 0; s < n;) {
                 gte_ldv3c(v + s * 8);
                 gte_rtpt();
                 s += 3;
-                gte_stsxy3c(w + (s * 4 - 12));
-                gte_stsz3c(w + (s * 4 + 0x118));
+                gte_stsxy3c(&w->s.map.sxy[s - 3]);
+                gte_stsz3c(&w->s.map.sz[s - 3]);
             }
             for (s = 0; s < n; s++) {
                 int x, z;
                 if (s >= 0x20)
                     break;
-                x = *(short *)(w + s * 4);
+                x = (short)w->s.map.sxy[s];
                 if (x < 0)
-                    *(int *)(w + 0x3CC) |= 1 << s;
+                    w->clip_l |= 1 << s;
                 else if (x >= 0x140)
-                    *(int *)(w + 0x3C8) |= 1 << s;
-                z = *(int *)(w + s * 4) & 0xFFFF0000;
+                    w->clip_r |= 1 << s;
+                z = w->s.map.sxy[s] & 0xFFFF0000;
                 if (z < 0)
-                    *(int *)(w + 0x3D4) |= 1 << s;
+                    w->top.mask |= 1 << s;
                 else if (z > 0xEFFFFF)
-                    *(int *)(w + 0x3D0) |= 1 << s;
+                    w->clip_b |= 1 << s;
             }
             if (n < 0x20) {
                 s = (1 << n) - 1;
-                *(int *)(w + 0x3B4) = s;
-                if (*(int *)(w + 0x3CC) == s)
+                w->otz.z = s;
+                if (w->clip_l == s)
                     continue;
-                if (*(int *)(w + 0x3C8) == s)
+                if (w->clip_r == s)
                     continue;
-                if (*(int *)(w + 0x3D4) == s)
+                if (w->top.mask == s)
                     continue;
-                if (*(int *)(w + 0x3D0) == s)
+                if (w->clip_b == s)
                     continue;
             }
-            a = m + *(u16 *)(m + 0xA);
-            if (*(int *)(w + 0x3BC) > 0x1000) {
-                if (m[4])
-                    func_8001BFE8(a, m[4], w);
-                if (m[5])
-                    func_8001C8D0(a + m[4] * 0x24, m[5], w);
+            a = (unsigned char *)m + m->faces;
+            if (w->dist > 0x1000) {
+                if (m->ntri)
+                    map_draw_tris((MapFaceT *)a, m->ntri, w);
+                if (m->nquad)
+                    map_draw_quads((MapFaceQ *)(a + m->ntri * 0x24), m->nquad, w);
             } else {
-                if (m[4])
-                    func_8001DEAC(a, v, m[4], w);
-                if (m[5])
-                    func_8001D210(a + m[4] * 0x24, v, m[5], w);
+                if (m->ntri)
+                    map_draw_tris_near((MapFaceT *)a, v, m->ntri, w);
+                if (m->nquad)
+                    map_draw_quads_near((MapFaceQ *)(a + m->ntri * 0x24), v, m->nquad, w);
             }
         }
     }
@@ -265,19 +261,19 @@ void func_8001C2AC(unsigned char *w, int y, int idx, int h)
    quadrilaterals: skips faces clipped by the masks at w + 0x3C8..0x3D4, culls
    by the GTE normal clip and takes the farthest vertex depth. Record word 10
    bit 30 picks the second UV set; past depth 0x780 a face of type 4 is handed
-   to func_8001CC28, others get a neutral colour and a CLUT chosen by depth.
+   to map_draw_quad_fan, others get a neutral colour and a CLUT chosen by depth.
    Each POLY_FT4 is linked into the ordering table at w + 0x3B8. */
-void func_8001C8D0(unsigned char *a, int n, unsigned char *w)
+void map_draw_quads(MapFaceQ *a, int n, Scratch3F24 *w)
 {
     int i;
     u32 m;
     int i0, i1, i2, i3;
     int k;
-    unsigned char *prim;
+    POLY_FT4 *prim;
     int d;
 
-    for (i = n - 1; i >= 0; i--, a += 0x2C) {
-        m = *(u32 *)a;
+    for (i = n - 1; i >= 0; i--, a++) {
+        m = a->idx;
         i0 = m & 0xFF;
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
@@ -287,194 +283,199 @@ void func_8001C8D0(unsigned char *a, int n, unsigned char *w)
         else
             m = (1 << i0) | (1 << i1) | (1 << i2) | (1 << i3);
         if (m != 0) {
-            if ((*(u32 *)(w + 0x3CC) & m) == m)
+            if ((w->clip_l & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3C8) & m) == m)
+            if ((w->clip_r & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3D4) & m) == m)
+            if ((w->top.mask & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3D0) & m) == m)
+            if ((w->clip_b & m) == m)
                 continue;
         }
-        gte_ldsxy3(*(int *)(w + i0 * 4), *(int *)(w + i1 * 4), *(int *)(w + i2 * 4));
+        gte_ldsxy3(w->s.map.sxy[i0], w->s.map.sxy[i1], w->s.map.sxy[i2]);
         gte_nclip();
-        if (*(int *)(w + i1 * 4 + 0x124) < *(int *)(w + i0 * 4 + 0x124))
-            m = *(int *)(w + i0 * 4 + 0x124);
+        if (w->s.map.sz[i1] < w->s.map.sz[i0])
+            m = w->s.map.sz[i0];
         else
-            m = *(int *)(w + i1 * 4 + 0x124);
-        gte_stopz(w + 0x3B4);
-        if (*(int *)(w + 0x3B4) <= 0)
+            m = w->s.map.sz[i1];
+        gte_stopz(&w->otz.z);
+        if (w->otz.z <= 0)
             continue;
-        if (m < *(u32 *)(w + i2 * 4 + 0x124))
-            m = *(u32 *)(w + i2 * 4 + 0x124);
-        if (m < *(u32 *)(w + i3 * 4 + 0x124))
-            m = *(u32 *)(w + i3 * 4 + 0x124);
+        if (m < (u32)w->s.map.sz[i2])
+            m = (u32)w->s.map.sz[i2];
+        if (m < (u32)w->s.map.sz[i3])
+            m = (u32)w->s.map.sz[i3];
         m >>= 4;
         if (m == 0)
             continue;
         if (m >= 0x880)
             continue;
-        prim = D_800B86B0;
+        prim = (POLY_FT4 *)prim_ft4_next;
+        /* FAKE(expr): k is the word index (2 or 6) of the chosen UV set; a->uv[set][j]
+           adds a multiply by the set size */
         k = 2;
-        if (((int *)a)[10] & 0x40000000)
+        if (a->flags & 0x40000000)
             k = 6;
         if (m > 0x780) {
-            if ((((int *)a)[10] & 0xFF) == 4) {
-                *(unsigned char **)(w + 0x3B4) = a;
-                *(u32 **)(w + 0x228) = *(u32 **)(w + 0x3B8) + m;
-                func_8001CC28(i0, i1, i2, i3);
+            if ((a->flags & 0xFF) == 4) {
+                w->otz.face = (u32 *)a;
+                w->s.map.sub_ot = w->ot + m;
+                map_draw_quad_fan(i0, i1, i2, i3);
                 continue;
             }
             d = m - 0x780;
             if (d >= 0x100)
                 continue;
-            *(int *)(prim + 4) = 0x2C808080;
-            *(int *)(prim + 0xC) = ((int *)a)[k] + ((d << 12) & 0xF0000);
+            *(int *)&prim->tag.r0 = 0x2C808080;
+            *(int *)&prim->u0 = ((int *)a)[k] + ((d << 12) & 0xF0000);
         } else {
-            *(int *)(prim + 4) = ((int *)a)[1];
-            *(int *)(prim + 0xC) = ((int *)a)[k];
+            *(int *)&prim->tag.r0 = a->col;
+            *(int *)&prim->u0 = ((int *)a)[k];
         }
-        *(int *)(prim + 0x14) = ((int *)a)[k + 1];
-        *(int *)(prim + 0x1C) = ((int *)a)[k + 2];
-        *(int *)(prim + 0x24) = ((int *)a)[k + 3];
-        *(int *)(prim + 0x8) = *(int *)(w + i0 * 4);
-        *(int *)(prim + 0x10) = *(int *)(w + i1 * 4);
-        *(int *)(prim + 0x18) = *(int *)(w + i2 * 4);
-        *(int *)(prim + 0x20) = *(int *)(w + i3 * 4);
-        addPrim(*(u32 **)(w + 0x3B8) + m, prim);
-        D_800B86B0 += 0x28;
+        *(int *)&prim->u1 = ((int *)a)[k + 1];
+        *(int *)&prim->u2 = ((int *)a)[k + 2];
+        *(int *)&prim->u3 = ((int *)a)[k + 3];
+        *(int *)&prim->x0 = w->s.map.sxy[i0];
+        *(int *)&prim->x1 = w->s.map.sxy[i1];
+        *(int *)&prim->x2 = w->s.map.sxy[i2];
+        *(int *)&prim->x3 = w->s.map.sxy[i3];
+        addPrim(w->ot + m, prim);
+        prim_ft4_next += 0x28;
     }
 }
 
-void func_8001CC28(int a, int b, int c, int d)
+/* Draws the far terrain quad whose record is at scratchpad 0x3B4 (corners
+   a b c d) as four POLY_FT3 around the midpoint of b and c, each with its own
+   depth CLUT, linked at the ordering-table entry stored at 0x228. */
+void map_draw_quad_fan(int a, int b, int c, int d)
 {
-    u32 *s = (u32 *)0x1F800000;
+    Scratch3F24 *s = (Scratch3F24 *)0x1F800000;
     u32 *P;
     u32 *p;
 
-    P = *(u32 **)&s[0x3B4 / 4];
-    s[0x100 / 4] = ((s[b] + s[c]) & 0xFFFEFFFE) >> 1;
-    s[0x230 / 4] = (((P[2] & 0xFEFE) >> 1) + ((P[5] & 0xFEFE) >> 1)) | (P[2] & 0xFFFF0000);
-    s[0x234 / 4] = P[3] & 0xFFFF0000;
-    s[0x110 / 4] = (((int *)s)[0x124 / 4 + a] + ((int *)s)[0x124 / 4 + b] + ((int *)s)[0x124 / 4 + c] + ((int *)s)[0x124 / 4 + d]) >> 2;
+    P = s->otz.face;
+    s->s.map.sub[0] = ((s->s.map.sxy[b] + s->s.map.sxy[c]) & 0xFFFEFFFE) >> 1;
+    s->s.map.sub_clut = (((P[2] & 0xFEFE) >> 1) + ((P[5] & 0xFEFE) >> 1)) | (P[2] & 0xFFFF0000);
+    s->s.map.sub_tpage = P[3] & 0xFFFF0000;
+    s->s.map.sub[4] = (s->s.map.sz[a] + s->s.map.sz[b] + s->s.map.sz[c] + s->s.map.sz[d]) >> 2;
 
     {
         int m, n;
-        m = ((int *)s)[0x124 / 4 + a];
-        n = ((int *)s)[0x124 / 4 + b];
+        m = s->s.map.sz[a];
+        n = s->s.map.sz[b];
         if (m < n)
             m = n;
-        s[0x22C / 4] = m;
-        if (s[0x22C / 4] < s[0x110 / 4])
-            s[0x22C / 4] = s[0x110 / 4];
-        if (s[0x22C / 4] <= 0x7800)
-            s[0x22C / 4] = 0;
+        s->s.map.sub_code = m;
+        if (s->s.map.sub_code < s->s.map.sub[4])
+            s->s.map.sub_code = s->s.map.sub[4];
+        if (s->s.map.sub_code <= 0x7800)
+            s->s.map.sub_code = 0;
         else
-            s[0x22C / 4] = (s[0x22C / 4] >> 4) - 0x780;
+            s->s.map.sub_code = (s->s.map.sub_code >> 4) - 0x780;
     }
-    if (s[0x22C / 4] < 0x100) {
-        p = (u32 *)D_800B869C[0]++;
+    if (s->s.map.sub_code < 0x100) {
+        p = (u32 *)prim_ft3_next[0]++;
         p[1] = 0x24808080;
-        p[3] = P[2] + ((s[0x22C / 4] << 12) & 0xF0000);
+        p[3] = P[2] + ((s->s.map.sub_code << 12) & 0xF0000);
         p[5] = P[3];
-        p[7] = s[0x230 / 4];
-        p[2] = s[a];
-        p[4] = s[b];
-        p[6] = s[0x100 / 4];
-        addPrim(*(u32 **)&s[0x228 / 4], p);
+        p[7] = s->s.map.sub_clut;
+        p[2] = s->s.map.sxy[a];
+        p[4] = s->s.map.sxy[b];
+        p[6] = s->s.map.sub[0];
+        addPrim(s->s.map.sub_ot, p);
     }
     {
         int m, n;
-        m = ((int *)s)[0x124 / 4 + b];
-        n = ((int *)s)[0x124 / 4 + d];
+        m = s->s.map.sz[b];
+        n = s->s.map.sz[d];
         if (m < n)
             m = n;
-        s[0x22C / 4] = m;
-        if (s[0x22C / 4] < s[0x110 / 4])
-            s[0x22C / 4] = s[0x110 / 4];
-        if (s[0x22C / 4] <= 0x7800)
-            s[0x22C / 4] = 0;
+        s->s.map.sub_code = m;
+        if (s->s.map.sub_code < s->s.map.sub[4])
+            s->s.map.sub_code = s->s.map.sub[4];
+        if (s->s.map.sub_code <= 0x7800)
+            s->s.map.sub_code = 0;
         else
-            s[0x22C / 4] = (s[0x22C / 4] >> 4) - 0x780;
+            s->s.map.sub_code = (s->s.map.sub_code >> 4) - 0x780;
     }
-    if (s[0x22C / 4] < 0x100) {
-        p = (u32 *)D_800B869C[0]++;
+    if (s->s.map.sub_code < 0x100) {
+        p = (u32 *)prim_ft3_next[0]++;
         p[1] = 0x24808080;
-        p[3] = s[0x230 / 4] | ((s[0x22C / 4] << 12) & 0xF0000);
+        p[3] = s->s.map.sub_clut | ((s->s.map.sub_code << 12) & 0xF0000);
         p[5] = P[3];
         p[7] = P[5];
-        p[2] = s[0x100 / 4];
-        p[4] = s[b];
-        p[6] = s[d];
-        addPrim(*(u32 **)&s[0x228 / 4], p);
+        p[2] = s->s.map.sub[0];
+        p[4] = s->s.map.sxy[b];
+        p[6] = s->s.map.sxy[d];
+        addPrim(s->s.map.sub_ot, p);
     }
     {
         int m, n;
-        m = ((int *)s)[0x124 / 4 + d];
-        n = ((int *)s)[0x124 / 4 + c];
+        m = s->s.map.sz[d];
+        n = s->s.map.sz[c];
         if (m < n)
             m = n;
-        s[0x22C / 4] = m;
-        if (s[0x22C / 4] < s[0x110 / 4])
-            s[0x22C / 4] = s[0x110 / 4];
-        if (s[0x22C / 4] <= 0x7800)
-            s[0x22C / 4] = 0;
+        s->s.map.sub_code = m;
+        if (s->s.map.sub_code < s->s.map.sub[4])
+            s->s.map.sub_code = s->s.map.sub[4];
+        if (s->s.map.sub_code <= 0x7800)
+            s->s.map.sub_code = 0;
         else
-            s[0x22C / 4] = (s[0x22C / 4] >> 4) - 0x780;
+            s->s.map.sub_code = (s->s.map.sub_code >> 4) - 0x780;
     }
-    if (s[0x22C / 4] < 0x100) {
-        p = (u32 *)D_800B869C[0]++;
+    if (s->s.map.sub_code < 0x100) {
+        p = (u32 *)prim_ft3_next[0]++;
         p[1] = 0x24808080;
-        p[3] = s[0x230 / 4] | ((s[0x22C / 4] << 12) & 0xF0000);
-        p[5] = P[5] | s[0x234 / 4];
+        p[3] = s->s.map.sub_clut | ((s->s.map.sub_code << 12) & 0xF0000);
+        p[5] = P[5] | s->s.map.sub_tpage;
         p[7] = P[4];
-        p[2] = s[0x100 / 4];
-        p[4] = s[d];
-        p[6] = s[c];
-        addPrim(*(u32 **)&s[0x228 / 4], p);
+        p[2] = s->s.map.sub[0];
+        p[4] = s->s.map.sxy[d];
+        p[6] = s->s.map.sxy[c];
+        addPrim(s->s.map.sub_ot, p);
     }
     {
         int m, n;
-        m = ((int *)s)[0x124 / 4 + a];
-        n = ((int *)s)[0x124 / 4 + c];
+        m = s->s.map.sz[a];
+        n = s->s.map.sz[c];
         if (m < n)
             m = n;
-        s[0x22C / 4] = m;
-        if (s[0x22C / 4] < s[0x110 / 4])
-            s[0x22C / 4] = s[0x110 / 4];
-        if (s[0x22C / 4] <= 0x7800)
-            s[0x22C / 4] = 0;
+        s->s.map.sub_code = m;
+        if (s->s.map.sub_code < s->s.map.sub[4])
+            s->s.map.sub_code = s->s.map.sub[4];
+        if (s->s.map.sub_code <= 0x7800)
+            s->s.map.sub_code = 0;
         else
-            s[0x22C / 4] = (s[0x22C / 4] >> 4) - 0x780;
+            s->s.map.sub_code = (s->s.map.sub_code >> 4) - 0x780;
     }
-    if (s[0x22C / 4] < 0x100) {
-        p = (u32 *)D_800B869C[0]++;
+    if (s->s.map.sub_code < 0x100) {
+        p = (u32 *)prim_ft3_next[0]++;
         p[1] = 0x24808080;
-        p[3] = s[0x230 / 4] | ((s[0x22C / 4] << 12) & 0xF0000);
-        p[5] = P[4] | s[0x234 / 4];
+        p[3] = s->s.map.sub_clut | ((s->s.map.sub_code << 12) & 0xF0000);
+        p[5] = P[4] | s->s.map.sub_tpage;
         p[7] = P[2];
-        p[2] = s[0x100 / 4];
-        p[4] = s[c];
-        p[6] = s[a];
-        addPrim(*(u32 **)&s[0x228 / 4], p);
+        p[2] = s->s.map.sub[0];
+        p[4] = s->s.map.sxy[c];
+        p[6] = s->s.map.sxy[a];
+        addPrim(s->s.map.sub_ot, p);
     }
 }
 
-/* Quadrilateral twin of func_8001DEAC for the record list a (n records of
+/* Quadrilateral twin of map_draw_tris_near for the record list a (n records of
    0x2C bytes, vertex normals in u): a face whose record level (word 10 & 7)
-   exceeds w[0x3BC] >> 10 is handed to func_8001D5A8 for subdivision, with
+   exceeds w[0x3BC] >> 10 is handed to map_subdiv_quad for subdivision, with
    w + 0x224 pointing at the work block for the levels left; others become a
    POLY_FT4 linked into the ordering table at w + 0x3B8. Record word 10's low
    byte set keeps back-facing faces. */
-void func_8001D210(unsigned char *a, unsigned char *u, int n, unsigned char *w)
+void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F24 *w)
 {
     int i;
     u32 m;
     int i0, i1, i2, i3;
-    unsigned char *prim;
+    POLY_FT4 *prim;
 
-    for (i = n - 1; i >= 0; i--, a += 0x2C) {
-        m = *(u32 *)a;
+    for (i = n - 1; i >= 0; i--, a++) {
+        m = a->idx;
         i0 = m & 0xFF;
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
@@ -484,55 +485,55 @@ void func_8001D210(unsigned char *a, unsigned char *u, int n, unsigned char *w)
         else
             m = (1 << i0) | (1 << i1) | (1 << i2) | (1 << i3);
         if (m != 0) {
-            if ((*(u32 *)(w + 0x3CC) & m) == m)
+            if ((w->clip_l & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3C8) & m) == m)
+            if ((w->clip_r & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3D4) & m) == m)
+            if ((w->top.mask & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3D0) & m) == m)
+            if ((w->clip_b & m) == m)
                 continue;
         }
-        gte_ldsxy3(*(int *)(w + i0 * 4), *(int *)(w + i1 * 4), *(int *)(w + i2 * 4));
+        gte_ldsxy3(w->s.map.sxy[i0], w->s.map.sxy[i1], w->s.map.sxy[i2]);
         gte_nclip();
-        if (*(int *)(w + i1 * 4 + 0x124) < *(int *)(w + i0 * 4 + 0x124))
-            m = *(int *)(w + i0 * 4 + 0x124);
+        if (w->s.map.sz[i1] < w->s.map.sz[i0])
+            m = w->s.map.sz[i0];
         else
-            m = *(int *)(w + i1 * 4 + 0x124);
-        gte_stopz(w + 0x3B4);
-        if (!(((int *)a)[10] & 0xFF) && *(int *)(w + 0x3B4) <= 0)
+            m = w->s.map.sz[i1];
+        gte_stopz(&w->otz.z);
+        if (!(a->flags & 0xFF) && w->otz.z <= 0)
             continue;
-        if (m < *(u32 *)(w + i2 * 4 + 0x124))
-            m = *(u32 *)(w + i2 * 4 + 0x124);
-        if (m < *(u32 *)(w + i3 * 4 + 0x124))
-            m = *(u32 *)(w + i3 * 4 + 0x124);
+        if (m < (u32)w->s.map.sz[i2])
+            m = (u32)w->s.map.sz[i2];
+        if (m < (u32)w->s.map.sz[i3])
+            m = (u32)w->s.map.sz[i3];
         m >>= 6;
         if (m == 0)
             continue;
-        if ((((int *)a)[10] & 7) > (u32)(*(int *)(w + 0x3BC) >> 10)) {
-            *(u32 **)(w + 0x228) = *(u32 **)(w + 0x3B8) + m;
-            *(int *)(w + 0x22C) = ((int *)a)[1];
-            *(int *)(w + 0x230) = ((int *)a)[2] & 0xFFFF0000;
-            *(int *)(w + 0x234) = ((int *)a)[3] & 0xFFFF0000;
-            *(unsigned char **)(w + 0x224) = (unsigned char *)(((((int *)a)[10] & 7) - (*(int *)(w + 0x3BC) >> 10)) * 0x34 + (int)w) + 0x204;
-            func_8001D5A8(u + i0 * 8, u + i1 * 8, u + i2 * 8, u + i3 * 8,
-                          ((int *)a)[2], ((int *)a)[3], ((int *)a)[4], ((int *)a)[5], w + 0x238);
+        if ((a->flags & 7) > (u32)(w->dist >> 10)) {
+            w->s.map.sub_ot = w->ot + m;
+            w->s.map.sub_code = a->col;
+            w->s.map.sub_clut = a->uv[0][0] & 0xFFFF0000;
+            w->s.map.sub_tpage = a->uv[0][1] & 0xFFFF0000;
+            w->s.map.sub_last = (unsigned char *)(((a->flags & 7) - (w->dist >> 10)) * 0x34 + (int)w) + 0x204;
+            map_subdiv_quad(u + i0 * 8, u + i1 * 8, u + i2 * 8, u + i3 * 8,
+                          a->uv[0][0], a->uv[0][1], a->uv[0][2], a->uv[0][3], w->s.map.lv);
             continue;
         }
-        if (*(int *)(w + 0x3B4) <= 0)
+        if (w->otz.z <= 0)
             continue;
-        prim = D_800B86B0;
-        D_800B86B0 = prim + 0x28;
-        *(int *)(prim + 0x4) = ((int *)a)[1];
-        *(int *)(prim + 0xC) = ((int *)a)[2];
-        *(int *)(prim + 0x14) = ((int *)a)[3];
-        *(int *)(prim + 0x1C) = ((int *)a)[4];
-        *(int *)(prim + 0x24) = ((int *)a)[5];
-        *(int *)(prim + 0x8) = *(int *)(w + i0 * 4);
-        *(int *)(prim + 0x10) = *(int *)(w + i1 * 4);
-        *(int *)(prim + 0x18) = *(int *)(w + i2 * 4);
-        *(int *)(prim + 0x20) = *(int *)(w + i3 * 4);
-        addPrim(*(u32 **)(w + 0x3B8) + m, prim);
+        prim = (POLY_FT4 *)prim_ft4_next;
+        prim_ft4_next = (char *)(prim + 1);
+        *(int *)&prim->tag.r0 = a->col;
+        *(int *)&prim->u0 = a->uv[0][0];
+        *(int *)&prim->u1 = a->uv[0][1];
+        *(int *)&prim->u2 = a->uv[0][2];
+        *(int *)&prim->u3 = a->uv[0][3];
+        *(int *)&prim->x0 = w->s.map.sxy[i0];
+        *(int *)&prim->x1 = w->s.map.sxy[i1];
+        *(int *)&prim->x2 = w->s.map.sxy[i2];
+        *(int *)&prim->x3 = w->s.map.sxy[i3];
+        addPrim(w->ot + m, prim);
     }
 }
 
@@ -541,156 +542,156 @@ void func_8001D210(unsigned char *a, unsigned char *u, int n, unsigned char *w)
    points to 0x1F800100, and either recurses into each sub-quad that is not
    wholly off one screen edge (with mv + 0x34 as the next level's buffer) or,
    at the depth whose buffer is the one at 0x1F800224, adds a front-facing
-   POLY_FT4 per visible sub-quad at D_800B86B0. */
-void func_8001D5A8(void *a, void *b, void *c, void *d, u32 ta, u32 tb, u32 tc, u32 td, void *mv)
+   POLY_FT4 per visible sub-quad at prim_ft4_next. */
+void map_subdiv_quad(void *a, void *b, void *c, void *d, u32 ta, u32 tb, u32 tc, u32 td, void *mv)
 {
-    char *m = mv;
-    u32 *s = (u32 *)0x1F800000;
-    u32 *ot = ((Scratch3F24 *)0x1F800000)->f228;
+    SubQuad *m = mv;
+    Scratch3F24 *s = (Scratch3F24 *)0x1F800000;
+    u32 *ot = s->s.map.sub_ot;
     int s1, s2;
     int i;
     int ha, hb, hc, hd;
 
-    MID(0x00, a, b);
-    MID(0x08, a, c);
-    MID(0x10, a, d);
-    MID(0x18, b, d);
+    MID(0, a, b);
+    MID(1, a, c);
+    MID(2, a, d);
+    MID(3, b, d);
     s1 = 0;
     s2 = 0;
-    MID(0x20, c, d);
+    MID(4, c, d);
 
-    gte_ldv3(a, m, b);
+    gte_ldv3(a, &m->v[0], b);
     gte_rtpt();
     ha = (ta & 0xFEFE) >> 1;
     hb = (tb & 0xFEFE) >> 1;
-    UV(0) = ha + hb;
+    m->uv[0] = ha + hb;
     hc = (tc & 0xFEFE) >> 1;
-    UV(1) = ha + hc;
-    gte_stsxy3c((void *)0x1F800100);
-    gte_ldv3c(m + 8);
+    m->uv[1] = ha + hc;
+    gte_stsxy3c(&s->s.map.sub[0]);
+    gte_ldv3c(&m->v[1]);
     gte_rtpt();
     hd = (td & 0xFEFE) >> 1;
-    UV(2) = ha + hd;
-    UV(3) = hb + hd;
-    gte_stsxy3c((void *)0x1F80010C);
-    gte_ldv3(c, m + 0x20, d);
+    m->uv[2] = ha + hd;
+    m->uv[3] = hb + hd;
+    gte_stsxy3c(&s->s.map.sub[3]);
+    gte_ldv3(c, &m->v[4], d);
     gte_rtpt();
-    UV(4) = hc + hd;
-    gte_stsxy3c((void *)0x1F800118);
+    m->uv[4] = hc + hd;
+    gte_stsxy3c(&s->s.map.sub[6]);
 
     for (i = 8; i >= 0; i--) {
-        if (*(short *)((char *)s + 0x100 + i * 4) < 0)
+        if ((short)s->s.map.sub[i] < 0)
             s1 |= 1 << i;
-        else if (*(short *)((char *)s + 0x100 + i * 4) >= 0x140)
+        else if ((short)s->s.map.sub[i] >= 0x140)
             s1 |= 1 << (i + 16);
-        if ((int)(*(u32 *)((char *)s + 0x100 + i * 4) & 0xFFFF0000) < 0)
+        if ((int)(s->s.map.sub[i] & 0xFFFF0000) < 0)
             s2 |= 1 << i;
-        else if ((int)(*(u32 *)((char *)s + 0x100 + i * 4) & 0xFFFF0000) > 0xEFFFFF)
+        else if ((int)(s->s.map.sub[i] & 0xFFFF0000) > 0xEFFFFF)
             s2 |= 1 << (i + 16);
     }
 
-    if (m == *(char **)&s[0x224 / 4]) {
-        POLY_FT4 *p = (POLY_FT4 *)D_800B86B0;
-        gte_ldsxy3(s[0x100 / 4], s[0x104 / 4], s[0x10C / 4]);
+    if ((unsigned char *)m == s->s.map.sub_last) {
+        POLY_FT4 *p = (POLY_FT4 *)prim_ft4_next;
+        gte_ldsxy3(s->s.map.sub[0], s->s.map.sub[1], s->s.map.sub[3]);
         gte_nclip();
         if (VIS(0x1B)) {
-            gte_stopz(&s[0x3B4 / 4]);
-            if ((int)s[0x3B4 / 4] > 0) {
-                ((u32 *)p)[1] = s[0x22C / 4];
-                ((u32 *)p)[3] = ta | s[0x230 / 4];
-                ((u32 *)p)[5] = UV(0) | s[0x234 / 4];
-                ((u32 *)p)[7] = UV(1);
-                ((u32 *)p)[9] = UV(2);
-                ((u32 *)p)[2] = s[0x100 / 4];
-                ((u32 *)p)[4] = s[0x104 / 4];
-                ((u32 *)p)[6] = s[0x10C / 4];
-                ((u32 *)p)[8] = s[0x110 / 4];
+            gte_stopz(&s->otz.z);
+            if (s->otz.z > 0) {
+                *(u32 *)&p->tag.r0 = s->s.map.sub_code;
+                *(u32 *)&p->u0 = ta | s->s.map.sub_clut;
+                *(u32 *)&p->u1 = m->uv[0] | s->s.map.sub_tpage;
+                *(u32 *)&p->u2 = m->uv[1];
+                *(u32 *)&p->u3 = m->uv[2];
+                *(u32 *)&p->x0 = s->s.map.sub[0];
+                *(u32 *)&p->x1 = s->s.map.sub[1];
+                *(u32 *)&p->x2 = s->s.map.sub[3];
+                *(u32 *)&p->x3 = s->s.map.sub[4];
                 addPrim(ot, p);
                 p++;
             }
         }
-        gte_ldsxy3(s[0x104 / 4], s[0x108 / 4], s[0x110 / 4]);
+        gte_ldsxy3(s->s.map.sub[1], s->s.map.sub[2], s->s.map.sub[4]);
         gte_nclip();
         if (VIS(0x36)) {
-            gte_stopz(&s[0x3B4 / 4]);
-            if ((int)s[0x3B4 / 4] > 0) {
-                ((u32 *)p)[1] = s[0x22C / 4];
-                ((u32 *)p)[3] = UV(0) | s[0x230 / 4];
-                ((u32 *)p)[5] = tb | s[0x234 / 4];
-                ((u32 *)p)[7] = UV(2);
-                ((u32 *)p)[9] = UV(3);
-                ((u32 *)p)[2] = s[0x104 / 4];
-                ((u32 *)p)[4] = s[0x108 / 4];
-                ((u32 *)p)[6] = s[0x110 / 4];
-                ((u32 *)p)[8] = s[0x114 / 4];
+            gte_stopz(&s->otz.z);
+            if (s->otz.z > 0) {
+                *(u32 *)&p->tag.r0 = s->s.map.sub_code;
+                *(u32 *)&p->u0 = m->uv[0] | s->s.map.sub_clut;
+                *(u32 *)&p->u1 = tb | s->s.map.sub_tpage;
+                *(u32 *)&p->u2 = m->uv[2];
+                *(u32 *)&p->u3 = m->uv[3];
+                *(u32 *)&p->x0 = s->s.map.sub[1];
+                *(u32 *)&p->x1 = s->s.map.sub[2];
+                *(u32 *)&p->x2 = s->s.map.sub[4];
+                *(u32 *)&p->x3 = s->s.map.sub[5];
                 addPrim(ot, p);
                 p++;
             }
         }
-        gte_ldsxy3(s[0x10C / 4], s[0x110 / 4], s[0x118 / 4]);
+        gte_ldsxy3(s->s.map.sub[3], s->s.map.sub[4], s->s.map.sub[6]);
         gte_nclip();
         if (VIS(0xD8)) {
-            gte_stopz(&s[0x3B4 / 4]);
-            if ((int)s[0x3B4 / 4] > 0) {
-                ((u32 *)p)[1] = s[0x22C / 4];
-                ((u32 *)p)[3] = UV(1) | s[0x230 / 4];
-                ((u32 *)p)[5] = UV(2) | s[0x234 / 4];
-                ((u32 *)p)[7] = tc;
-                ((u32 *)p)[9] = UV(4);
-                ((u32 *)p)[2] = s[0x10C / 4];
-                ((u32 *)p)[4] = s[0x110 / 4];
-                ((u32 *)p)[6] = s[0x118 / 4];
-                ((u32 *)p)[8] = s[0x11C / 4];
+            gte_stopz(&s->otz.z);
+            if (s->otz.z > 0) {
+                *(u32 *)&p->tag.r0 = s->s.map.sub_code;
+                *(u32 *)&p->u0 = m->uv[1] | s->s.map.sub_clut;
+                *(u32 *)&p->u1 = m->uv[2] | s->s.map.sub_tpage;
+                *(u32 *)&p->u2 = tc;
+                *(u32 *)&p->u3 = m->uv[4];
+                *(u32 *)&p->x0 = s->s.map.sub[3];
+                *(u32 *)&p->x1 = s->s.map.sub[4];
+                *(u32 *)&p->x2 = s->s.map.sub[6];
+                *(u32 *)&p->x3 = s->s.map.sub[7];
                 addPrim(ot, p);
                 p++;
             }
         }
-        gte_ldsxy3(s[0x110 / 4], s[0x114 / 4], s[0x11C / 4]);
+        gte_ldsxy3(s->s.map.sub[4], s->s.map.sub[5], s->s.map.sub[7]);
         gte_nclip();
         if (VIS(0x1B0)) {
-            gte_stopz(&s[0x3B4 / 4]);
-            if ((int)s[0x3B4 / 4] > 0) {
-                ((u32 *)p)[1] = s[0x22C / 4];
-                ((u32 *)p)[3] = UV(2) | s[0x230 / 4];
-                ((u32 *)p)[5] = UV(3) | s[0x234 / 4];
-                ((u32 *)p)[7] = UV(4);
-                ((u32 *)p)[9] = td;
-                ((u32 *)p)[2] = s[0x110 / 4];
-                ((u32 *)p)[4] = s[0x114 / 4];
-                ((u32 *)p)[6] = s[0x11C / 4];
-                ((u32 *)p)[8] = s[0x120 / 4];
+            gte_stopz(&s->otz.z);
+            if (s->otz.z > 0) {
+                *(u32 *)&p->tag.r0 = s->s.map.sub_code;
+                *(u32 *)&p->u0 = m->uv[2] | s->s.map.sub_clut;
+                *(u32 *)&p->u1 = m->uv[3] | s->s.map.sub_tpage;
+                *(u32 *)&p->u2 = m->uv[4];
+                *(u32 *)&p->u3 = td;
+                *(u32 *)&p->x0 = s->s.map.sub[4];
+                *(u32 *)&p->x1 = s->s.map.sub[5];
+                *(u32 *)&p->x2 = s->s.map.sub[7];
+                *(u32 *)&p->x3 = s->s.map.sub[8];
                 addPrim(ot, p);
                 p++;
             }
         }
-        D_800B86B0 = (char *)p;
+        prim_ft4_next = (char *)p;
         return;
     }
     if (VIS(0x1B))
-        func_8001D5A8(a, m, m + 8, m + 0x10, ta, UV(0), UV(1), UV(2), m + 0x34);
+        map_subdiv_quad(a, &m->v[0], &m->v[1], &m->v[2], ta, m->uv[0], m->uv[1], m->uv[2], m + 1);
     if (VIS(0x36))
-        func_8001D5A8(m, b, m + 0x10, m + 0x18, UV(0), tb, UV(2), UV(3), m + 0x34);
+        map_subdiv_quad(&m->v[0], b, &m->v[2], &m->v[3], m->uv[0], tb, m->uv[2], m->uv[3], m + 1);
     if (VIS(0xD8))
-        func_8001D5A8(m + 8, m + 0x10, c, m + 0x20, UV(1), UV(2), tc, UV(4), m + 0x34);
+        map_subdiv_quad(&m->v[1], &m->v[2], c, &m->v[4], m->uv[1], m->uv[2], tc, m->uv[4], m + 1);
     if (VIS(0x1B0))
-        func_8001D5A8(m + 0x10, m + 0x18, m + 0x20, d, UV(2), UV(3), UV(4), td, m + 0x34);
+        map_subdiv_quad(&m->v[2], &m->v[3], &m->v[4], d, m->uv[2], m->uv[3], m->uv[4], td, m + 1);
 }
 
 /* Draws the record list a (n records of 0x24 bytes, vertex normals in u):
    skips faces clipped by the masks at w + 0x3C8..0x3D4, culls by the GTE
    normal clip unless record byte 0x20 is set, and takes the farthest vertex
    depth. A face whose record level (word 8 & 7) exceeds w[0x3BC] >> 10 is
-   handed to func_8001E1CC for subdivision; others become a POLY_FT3 linked
+   handed to map_subdiv_tri for subdivision; others become a POLY_FT3 linked
    into the ordering table at w + 0x3B8. */
-void func_8001DEAC(unsigned char *a, unsigned char *u, int n, unsigned char *w)
+void map_draw_tris_near(MapFaceT *a, unsigned char *u, int n, Scratch3F24 *w)
 {
     int i;
     u32 m;
     int i0, i1, i2;
-    unsigned char *prim;
+    POLY_FT3 *prim;
 
-    for (i = n - 1; i >= 0; i--, a += 0x24) {
-        m = *(u32 *)a;
+    for (i = n - 1; i >= 0; i--, a++) {
+        m = a->idx;
         i0 = m & 0xFF;
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
@@ -699,63 +700,63 @@ void func_8001DEAC(unsigned char *a, unsigned char *u, int n, unsigned char *w)
         else
             m = (1 << i0) | (1 << i1) | (1 << i2);
         if (m != 0) {
-            if ((*(u32 *)(w + 0x3CC) & m) == m)
+            if ((w->clip_l & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3C8) & m) == m)
+            if ((w->clip_r & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3D4) & m) == m)
+            if ((w->top.mask & m) == m)
                 continue;
-            if ((*(u32 *)(w + 0x3D0) & m) == m)
+            if ((w->clip_b & m) == m)
                 continue;
         }
-        gte_ldsxy3(*(int *)(w + i0 * 4), *(int *)(w + i1 * 4), *(int *)(w + i2 * 4));
+        gte_ldsxy3(w->s.map.sxy[i0], w->s.map.sxy[i1], w->s.map.sxy[i2]);
         gte_nclip();
-        if (*(int *)(w + i1 * 4 + 0x124) < *(int *)(w + i0 * 4 + 0x124))
-            m = *(int *)(w + i0 * 4 + 0x124);
+        if (w->s.map.sz[i1] < w->s.map.sz[i0])
+            m = w->s.map.sz[i0];
         else
-            m = *(int *)(w + i1 * 4 + 0x124);
-        gte_stopz(w + 0x3B4);
-        if (*(int *)(w + 0x3B4) <= 0 && a[0x20] == 0)
+            m = w->s.map.sz[i1];
+        gte_stopz(&w->otz.z);
+        if (w->otz.z <= 0 && *(unsigned char *)&a->flags == 0) /* low byte set: keep back faces */
             continue;
-        if (m < *(u32 *)(w + i2 * 4 + 0x124))
-            m = *(u32 *)(w + i2 * 4 + 0x124);
+        if (m < (u32)w->s.map.sz[i2])
+            m = (u32)w->s.map.sz[i2];
         m >>= 6;
         if (m == 0)
             continue;
-        if ((((int *)a)[8] & 7) > (u32)(*(int *)(w + 0x3BC) >> 10)) {
-            *(u32 **)(w + 0x228) = *(u32 **)(w + 0x3B8) + m;
-            *(int *)(w + 0x22C) = ((int *)a)[1];
-            *(int *)(w + 0x230) = ((int *)a)[2] & 0xFFFF0000;
-            *(int *)(w + 0x234) = ((int *)a)[3] & 0xFFFF0000;
-            func_8001E1CC(u + i0 * 8, u + i1 * 8, u + i2 * 8, ((int *)a)[2], ((int *)a)[3], ((int *)a)[4],
-                          ((u32)((int *)a)[8] >> (*(int *)(w + 0x3BC) >> 10)) & 0xF0F0F0, w + 0x238);
+        if ((a->flags & 7) > (u32)(w->dist >> 10)) {
+            w->s.map.sub_ot = w->ot + m;
+            w->s.map.sub_code = a->col;
+            w->s.map.sub_clut = a->uv[0][0] & 0xFFFF0000;
+            w->s.map.sub_tpage = a->uv[0][1] & 0xFFFF0000;
+            map_subdiv_tri(u + i0 * 8, u + i1 * 8, u + i2 * 8, a->uv[0][0], a->uv[0][1], a->uv[0][2],
+                          ((u32)a->flags >> (w->dist >> 10)) & 0xF0F0F0, w->s.map.lv);
             continue;
         }
-        if (*(int *)(w + 0x3B4) <= 0)
+        if (w->otz.z <= 0)
             continue;
-        prim = GetPrimFT3(0x20);
-        *(int *)(prim + 0x4) = ((int *)a)[1];
-        *(int *)(prim + 0xC) = ((int *)a)[2];
-        *(int *)(prim + 0x14) = ((int *)a)[3];
-        *(int *)(prim + 0x1C) = ((int *)a)[4];
-        *(int *)(prim + 0x8) = *(int *)(w + i0 * 4);
-        *(int *)(prim + 0x10) = *(int *)(w + i1 * 4);
-        *(int *)(prim + 0x18) = *(int *)(w + i2 * 4);
-        addPrim(*(u32 **)(w + 0x3B8) + m, prim);
+        prim = (POLY_FT3 *)GetPrimFT3(0x20);
+        *(int *)&prim->tag.r0 = a->col;
+        *(int *)&prim->u0 = a->uv[0][0];
+        *(int *)&prim->u1 = a->uv[0][1];
+        *(int *)&prim->u2 = a->uv[0][2];
+        *(int *)&prim->x0 = w->s.map.sxy[i0];
+        *(int *)&prim->x1 = w->s.map.sxy[i1];
+        *(int *)&prim->x2 = w->s.map.sxy[i2];
+        addPrim(w->ot + m, prim);
     }
 }
 
 /* Splits the triangle a b c (texture words ta..tc) at its edge midpoints,
    written to mv with their texture coordinates at mv + 0x18, and projects
    the six points to 0x1F800100. At level 0 it instead adds the projected
-   triangle as a front-facing POLY_FT3 at D_800B869C. Otherwise the number
+   triangle as a front-facing POLY_FT3 at prim_ft3_next. Otherwise the number
    of non-zero nibble groups in lvl (0xF0, 0xF000, 0xF00000) picks a split
    into four, three or two sub-triangles; each one not wholly off one
    screen edge recurses with lvl halved and mv + 0x20 as its buffer. */
-void func_8001E1CC(void *a, void *b, void *c, u32 ta, u32 tb, u32 tc, u32 lvl, void *mv)
+void map_subdiv_tri(void *a, void *b, void *c, u32 ta, u32 tb, u32 tc, u32 lvl, void *mv)
 {
-    char *m = mv;
-    u32 *s = (u32 *)0x1F800000;
+    SubTri *m = mv;
+    Scratch3F24 *s = (Scratch3F24 *)0x1F800000;
     int s1, s2;
     int i, j;
     int k;
@@ -767,46 +768,46 @@ void func_8001E1CC(void *a, void *b, void *c, u32 ta, u32 tb, u32 tc, u32 lvl, v
     s1 = 0;
     ha = (ta & 0xFEFE) >> 1;
     hb = (tb & 0xFEFE) >> 1;
-    TUV(0) = ha + hb;
-    gte_stsxy3c(&s[0x100 / 4]);
+    m->uv[0] = ha + hb;
+    gte_stsxy3c(&s->s.map.sub[0]);
     if (lvl == 0) {
         u32 *p;
-        gte_ldsxy3(s[0x100 / 4], s[0x104 / 4], s[0x108 / 4]);
+        gte_ldsxy3(s->s.map.sub[0], s->s.map.sub[1], s->s.map.sub[2]);
         gte_nclip();
-        p = (u32 *)D_800B869C[0];
-        gte_stopz(&s[0x3B4 / 4]);
-        if ((int)s[0x3B4 / 4] <= 0)
+        p = (u32 *)prim_ft3_next[0];
+        gte_stopz(&s->otz.z);
+        if (s->otz.z <= 0)
             return;
-        p[1] = s[0x22C / 4];
-        p[3] = ta | s[0x230 / 4];
-        p[5] = tb | s[0x234 / 4];
+        p[1] = s->s.map.sub_code;
+        p[3] = ta | s->s.map.sub_clut;
+        p[5] = tb | s->s.map.sub_tpage;
         p[7] = tc;
-        p[2] = s[0x100 / 4];
-        p[4] = s[0x104 / 4];
-        p[6] = s[0x108 / 4];
-        p[0] = (p[0] & 0xFF000000) | (**(u32 **)&s[0x228 / 4] & 0xFFFFFF);
-        setaddr(*(u32 **)&s[0x228 / 4], p);
-        *(unsigned char **)D_800B869C += 0x20;
+        p[2] = s->s.map.sub[0];
+        p[4] = s->s.map.sub[1];
+        p[6] = s->s.map.sub[2];
+        p[0] = (p[0] & 0xFF000000) | (*s->s.map.sub_ot & 0xFFFFFF);
+        setaddr(s->s.map.sub_ot, p);
+        *(unsigned char **)prim_ft3_next += 0x20;
         return;
     }
-    MID(0x00, a, b);
-    MID(0x08, b, c);
-    MID(0x10, a, c);
-    gte_ldv3c(m);
+    MID(0, a, b);
+    MID(1, b, c);
+    MID(2, a, c);
+    gte_ldv3c(m->v);
     gte_rtpt();
     hc = (tc & 0xFEFE) >> 1;
-    TUV(1) = hb + hc;
-    TUV(2) = ha + hc;
-    gte_stsxy3c((void *)0x1F80010C);
+    m->uv[1] = hb + hc;
+    m->uv[2] = ha + hc;
+    gte_stsxy3c(&s->s.map.sub[3]);
 
     for (i = 5; i >= 0; i--) {
-        if (*(short *)((char *)s + 0x100 + i * 4) < 0)
+        if ((short)s->s.map.sub[i] < 0)
             s1 |= 1 << i;
-        else if (*(short *)((char *)s + 0x100 + i * 4) >= 0x140)
+        else if ((short)s->s.map.sub[i] >= 0x140)
             s1 |= 1 << (i + 16);
-        if ((int)(*(u32 *)((char *)s + 0x100 + i * 4) & 0xFFFF0000) < 0)
+        if ((int)(s->s.map.sub[i] & 0xFFFF0000) < 0)
             s2 |= 1 << i;
-        else if ((int)(*(u32 *)((char *)s + 0x100 + i * 4) & 0xFFFF0000) > 0xEFFFFF)
+        else if ((int)(s->s.map.sub[i] & 0xFFFF0000) > 0xEFFFFF)
             s2 |= 1 << (i + 16);
     }
 
@@ -821,78 +822,81 @@ void func_8001E1CC(void *a, void *b, void *c, u32 ta, u32 tb, u32 tc, u32 lvl, v
     lvl = (lvl >> 1) & 0xF0F0F0;
     if (k == 3) {
         if (VIS(0x29))
-            func_8001E1CC(a, m, m + 0x10, ta, TUV(0), TUV(2), lvl, m + 0x20);
+            map_subdiv_tri(a, &m->v[0], &m->v[2], ta, m->uv[0], m->uv[2], lvl, m + 1);
         if (VIS(0x1A))
-            func_8001E1CC(m, b, m + 8, TUV(0), tb, TUV(1), lvl, m + 0x20);
+            map_subdiv_tri(&m->v[0], b, &m->v[1], m->uv[0], tb, m->uv[1], lvl, m + 1);
         if (VIS(0x34))
-            func_8001E1CC(m + 0x10, m + 8, c, TUV(2), TUV(1), tc, lvl, m + 0x20);
+            map_subdiv_tri(&m->v[2], &m->v[1], c, m->uv[2], m->uv[1], tc, lvl, m + 1);
         if (VIS(0x380))
-            func_8001E1CC(m + 8, m + 0x10, m, TUV(1), TUV(2), TUV(0), lvl, m + 0x20);
+            map_subdiv_tri(&m->v[1], &m->v[2], &m->v[0], m->uv[1], m->uv[2], m->uv[0], lvl, m + 1);
     } else if (k == 2) {
         if (VIS(0x29))
-            func_8001E1CC(a, m, m + 0x10, ta, TUV(0), TUV(2), lvl, m + 0x20);
+            map_subdiv_tri(a, &m->v[0], &m->v[2], ta, m->uv[0], m->uv[2], lvl, m + 1);
         if (VIS(0xE))
-            func_8001E1CC(m, b, c, TUV(0), tb, tc, lvl, m + 0x20);
+            map_subdiv_tri(&m->v[0], b, c, m->uv[0], tb, tc, lvl, m + 1);
         if (VIS(0x2C))
-            func_8001E1CC(c, m + 0x10, m, tc, TUV(2), TUV(0), lvl, m + 0x20);
+            map_subdiv_tri(c, &m->v[2], &m->v[0], tc, m->uv[2], m->uv[0], lvl, m + 1);
     } else if (j & 0xF0) {
         if (VIS(0xE))
-            func_8001E1CC(m, b, c, TUV(0), tb, tc, lvl, m + 0x20);
+            map_subdiv_tri(&m->v[0], b, c, m->uv[0], tb, tc, lvl, m + 1);
         if (VIS(0xD))
-            func_8001E1CC(a, m, c, ta, TUV(0), tc, lvl, m + 0x20);
+            map_subdiv_tri(a, &m->v[0], c, ta, m->uv[0], tc, lvl, m + 1);
     } else {
         if (VIS(0x23))
-            func_8001E1CC(a, b, m + 0x10, ta, tb, TUV(2), lvl, m + 0x20);
+            map_subdiv_tri(a, b, &m->v[2], ta, tb, m->uv[2], lvl, m + 1);
         if (VIS(0x26))
-            func_8001E1CC(m + 0x10, b, c, TUV(2), tb, tc, lvl, m + 0x20);
+            map_subdiv_tri(&m->v[2], b, c, m->uv[2], tb, tc, lvl, m + 1);
     }
 }
 
-/* Unless arg0 is 0xFC568000: prepares the scratchpad work area for the
-   position D_800BC130, loads the transposed matrix D_800BC1DC and calls
-   the grid-row drawer chosen by D_800B7C98. */
-void func_8001E954(void *arg0)
+/* Draws the terrain. Unless arg0 is 0xFC568000: prepares the scratchpad
+   work area for the position cam_obj, loads the transposed matrix
+   cam_obj.mat and calls the grid-row drawer chosen by map_high (set while the
+   camera height cam_obj.m.pos.vy is above -0x3A98000): the tiled pattern of
+   map_draw_rows_high, or map_draw_objs and the map_cells grid of
+   map_draw_rows. */
+void map_draw(void *arg0)
 {
     int *s2;
-    unsigned char *s1;
+    Scratch3F24 *s1;
     unsigned char *s0;
     int *q;
 
     if (arg0 == (void *)0xFC568000)
         return;
 
-    q = (int *)(D_800B7E14 * 4 + D_800B8008);
-    s2 = D_800BC130;
-    *(int *)0x1F8003B8 = q[0x5E];
+    q = (int *)(disp_buf * 4 + D_800B8008);
+    s2 = &cam_obj.m.pos.vx;
+    ((Scratch3F24 *)0x1F800000)->ot = (u32 *)q[0x5E];
 
-    s1 = (unsigned char *)0x1F800000;
-    if (D_800B7C98)
-        func_80023B3C((unsigned char *)0x1F800000);
+    s1 = (Scratch3F24 *)0x1F800000;
+    if (map_high)
+        map_find_rows_high((unsigned char *)0x1F800000);
     else
-        func_8001EAEC((unsigned char *)0x1F800000);
+        map_find_rows((unsigned char *)0x1F800000);
 
-    s0 = s1 + 0x374;
-    TransposeMatrix((int *)D_800BC1DC, (int *)s0);
+    s0 = (unsigned char *)s1->s.map.cell_m;
+    TransposeMatrix((int *)&cam_obj.mat, (int *)s0);
     SetRotMatrix(s0);
 
-    if (D_800B7C98) {
+    if (map_high) {
         int a;
         int t;
 
-        t = D_800B8114;
+        t = map_scroll_x;
         a = ((-s2[0]) >> 11) + t % 4096;
-        t = D_800B8120;
-        *(int *)(s1 + 0x3C0) = a;
-        *(int *)(s1 + 0x3C4) = ((-s2[2]) >> 11) + t % 4096;
-        func_80023584(s1, *(int *)(s1 + 0x30C), 0,
+        t = map_scroll_z;
+        s1->cx = a;
+        s1->cz = ((-s2[2]) >> 11) + t % 4096;
+        map_draw_rows_high(s1, s1->s.map.area.box.z0, 0,
                       ((int)0xFC568000 - s2[1]) >> 13);
     } else {
-        *(int *)(s1 + 0x3C0) = (-s2[0]) >> 11;
-        *(int *)(s1 + 0x3C4) = (-s2[2]) >> 11;
-        if (D_800B8470)
-            func_80022F9C(s2, s1);
+        s1->cx = (-s2[0]) >> 11;
+        s1->cz = (-s2[2]) >> 11;
+        if (map_obj_count)
+            map_draw_objs(s2, s1);
         SetRotMatrix(s0);
-        func_8001C2AC(s1, *(int *)(s1 + 0x30C), 0,
+        map_draw_rows(s1, s1->s.map.area.box.z0, 0,
                       (-s2[1]) >> 13);
     }
 }
@@ -953,15 +957,15 @@ void func_8001E954(void *arg0)
 
 #define NEG(o) { int t = H(o); H(o) = -t; }
 
-/* Variant of func_80023B3C with eight corner points: clears the row
+/* Variant of map_find_rows_high with eight corner points: clears the row
    masks at w + 0x318, rotates the corner directions by the matrix at
-   D_800BC130 + 0xAC and projects each onto the plane at height 0 and onto
+   cam_obj.mat and projects each onto the plane at height 0 and onto
    the one at -0xBB8, setting a bit in a mask for each that reaches it. If
    any does, builds five outline points at w + 0x40 (x) and w + 0x60 (z),
-   passes the outline's edges to func_8001F9DC and stores their bounding
+   passes the outline's edges to map_mark_line and stores their bounding
    box, offset by the camera position, at w + 0x308 to w + 0x314; otherwise
    that box is cleared. */
-void func_8001EAEC(unsigned char *w)
+void map_find_rows(unsigned char *w)
 {
     int i;
     int f;
@@ -980,7 +984,7 @@ void func_8001EAEC(unsigned char *w)
     W(0x3AC) = 0;
     W(0x3A8) = 0;
     SetTransMatrix(w + 0x394);
-    g = D_800BC130;
+    g = &cam_obj.m.pos.vx;
     SetRotMatrix(g + 0x2B);
     for (i = 7; i >= 0; i--) {
         W(i * 4 + 0x20) = 0x200;
@@ -1003,7 +1007,7 @@ void func_8001EAEC(unsigned char *w)
     W(0x310) = -0xFF;
     if (f != 0) {
         H(0x3D8) = 0;
-        H(0x3DA) = D_800BC144[0];
+        H(0x3DA) = cam_obj.m.rot.yaw;
         H(0x3DC) = 0;
         RotMatrixYXZ((short *)(w + 0x3D8), (int *)(w + 0x394));
         SetRotMatrix(w + 0x394);
@@ -1133,11 +1137,11 @@ void func_8001EAEC(unsigned char *w)
             if (W(0x314) < W(i * 4 + 0x60))
                 W(0x314) = W(i * 4 + 0x60);
         }
-        func_8001F9DC(W(0x40), W(0x60), W(0x44), W(0x64));
-        func_8001F9DC(W(0x40), W(0x60), W(0x48), W(0x68));
-        func_8001F9DC(W(0x44), W(0x64), W(0x4C), W(0x6C));
-        func_8001F9DC(W(0x4C), W(0x6C), W(0x50), W(0x70));
-        func_8001F9DC(W(0x50), W(0x70), W(0x48), W(0x68));
+        map_mark_line(W(0x40), W(0x60), W(0x44), W(0x64));
+        map_mark_line(W(0x40), W(0x60), W(0x48), W(0x68));
+        map_mark_line(W(0x44), W(0x64), W(0x4C), W(0x6C));
+        map_mark_line(W(0x4C), W(0x6C), W(0x50), W(0x70));
+        map_mark_line(W(0x50), W(0x70), W(0x48), W(0x68));
         s = ((g[0] >> 11) + 0x80800) >> 12;
         W(0x308) += s;
         W(0x310) += s;
@@ -1165,7 +1169,7 @@ void func_8001EAEC(unsigned char *w)
    the x and z steps (+1 or -1) to scratchpad 0x80..0x8C, both ends made
    relative to the origin at 0x308/0x30C, then runs the x-major or the
    z-major half. */
-void func_8001F9DC(int x, int z, int x1, int z1)
+void map_mark_line(int x, int z, int x1, int z1)
 {
     char *w = (char *)0x1F800000;
 
@@ -1178,15 +1182,15 @@ void func_8001F9DC(int x, int z, int x1, int z1)
     W(0x88) = x1 < x ? -1 : 1;
     W(0x8C) = z1 < z ? -1 : 1;
     if (W(0x80) >= W(0x84))
-        func_8001FAA8(x, z, x1, z1);
+        map_mark_line_x(x, z, x1, z1);
     else
-        func_8001FB3C(x, z, x1, z1);
+        map_mark_line_z(x, z, x1, z1);
 }
 
 /* Marks the cells of a line from (x, z) towards x1 in the row masks at
    scratchpad 0x318, stepping x each time (the x-major half of
-   func_8001F9DC); the deltas and steps are in scratchpad 0x80..0x8C. */
-void func_8001FAA8(int x, int z, int x1, int z1)
+   map_mark_line); the deltas and steps are in scratchpad 0x80..0x8C. */
+void map_mark_line_x(int x, int z, int x1, int z1)
 {
     char *w = (char *)0x1F800000;
     int d2 = W(0x84) * 2;
@@ -1206,7 +1210,7 @@ void func_8001FAA8(int x, int z, int x1, int z1)
 }
 
 /* The z-major half of the same line marking: steps z towards z1. */
-void func_8001FB3C(int x, int z, int x1, int z1)
+void map_mark_line_z(int x, int z, int x1, int z1)
 {
     char *w = (char *)0x1F800000;
     int d2 = W(0x80) * 2;
@@ -1231,82 +1235,82 @@ void func_8001FB3C(int x, int z, int x1, int z1)
    culls each face by its GTE normal clip, takes the farthest vertex depth
    from w and links the packet into the ordering table at w + 0x3B8. Returns
    the end of the list. */
-unsigned char *func_8001FBD0(unsigned char *a, int n, unsigned char *w)
+unsigned char *mdl_draw_ft3(MdlFaceFT3 *a, int n, Scratch3F24 *w)
 {
     int i;
     u32 m;
     int i0, i1, i2;
-    unsigned char *prim;
+    POLY_FT3 *prim;
 
-    for (i = 0; i < n; i++, a += 0x14) {
-        m = *(u32 *)a;
+    for (i = 0; i < n; i++, a++) {
+        m = a->idx;
         i0 = m & 0xFF;
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
-        gte_ldsxy3(*(int *)(w + i0 * 4), *(int *)(w + i1 * 4), *(int *)(w + i2 * 4));
+        gte_ldsxy3(w->s.mdl.sxy[i0], w->s.mdl.sxy[i1], w->s.mdl.sxy[i2]);
         gte_nclip();
-        if (*(short *)(w + i0 * 2 + 0x278) > *(short *)(w + i1 * 2 + 0x278))
-            m = *(short *)(w + i0 * 2 + 0x278);
+        if (w->s.mdl.sz[i0] > w->s.mdl.sz[i1])
+            m = w->s.mdl.sz[i0];
         else
-            m = *(short *)(w + i1 * 2 + 0x278);
-        gte_stopz(w + 0x3B4);
-        if (*(int *)(w + 0x3B4) <= 0)
+            m = w->s.mdl.sz[i1];
+        gte_stopz(&w->otz.z);
+        if (w->otz.z <= 0)
             continue;
-        if (m < (u32)*(short *)(w + i2 * 2 + 0x278))
-            m = *(short *)(w + i2 * 2 + 0x278);
+        if (m < (u32)w->s.mdl.sz[i2])
+            m = w->s.mdl.sz[i2];
         m >>= 3;
         if (m == 0)
             continue;
         if (m >= 0x880)
             continue;
-        prim = *(unsigned char **)D_800B869C;
-        *(unsigned char **)D_800B869C = prim + 0x20;
-        *(int *)(prim + 0x4) = ((int *)a)[1];
-        *(int *)(prim + 0xC) = ((int *)a)[2];
-        *(int *)(prim + 0x14) = ((int *)a)[3];
-        *(int *)(prim + 0x1C) = ((int *)a)[4];
-        *(int *)(prim + 0x8) = *(int *)(w + i0 * 4);
-        *(int *)(prim + 0x10) = *(int *)(w + i1 * 4);
-        *(int *)(prim + 0x18) = *(int *)(w + i2 * 4);
-        addPrim(*(u32 **)(w + 0x3B8) + m, prim);
+        prim = prim_ft3_next[0];
+        *(unsigned char **)prim_ft3_next = (unsigned char *)(prim + 1);
+        *(int *)&prim->tag.r0 = a->col;
+        *(int *)&prim->u0 = a->uv[0];
+        *(int *)&prim->u1 = a->uv[1];
+        *(int *)&prim->u2 = a->uv[2];
+        *(int *)&prim->x0 = w->s.mdl.sxy[i0];
+        *(int *)&prim->x1 = w->s.mdl.sxy[i1];
+        *(int *)&prim->x2 = w->s.mdl.sxy[i2];
+        addPrim(w->ot + m, prim);
     }
-    return a;
+    return (unsigned char *)a;
 }
 
-/* Checks the 0x5920 tag of a record, projects its vertex triples through the
-   GTE into the work area w (depth words halved), then runs the two optional
-   follow-up routines. */
-void func_8001FD98(unsigned char *a, unsigned char *w)
+/* Draws a model of format 0x5920: checks the tag, projects its vertex
+   triples through the GTE into the work area w (depth words halved), then
+   draws its triangle list (mdl_draw_ft3) and quad list (mdl_draw_ft4). */
+void mdl_draw_ft(unsigned char *a, Scratch3F24 *w)
 {
-    unsigned char *p;
+    MdlHead *p;
     int i, m;
     unsigned char n;
     unsigned char *t, *src;
 
-    p = a;
-    if (*(unsigned short *)(p + 2) != 0x5920) {
+    p = (MdlHead *)a;
+    if (p->tag != 0x5920) {
         D_800B81C0++;
     } else {
-        n = p[4];
+        n = p->nvert;
         if (n >= 0x9F) {
             D_800B81C0 = 1;
         } else {
-            src = p + 8;
+            src = (unsigned char *)(p + 1);
             m = n;
             for (i = 0; i < m; i += 3) {
                 gte_ldv3c(src + i * 8);
                 gte_rtpt();
-                gte_stsxy3c(w + i * 4);
-                gte_stsz3c(w + 0x3C8);
-                *(short *)(w + i * 2 + 0x278) = *(unsigned *)(w + 0x3C8) >> 1;
-                *(short *)(w + i * 2 + 0x27A) = *(unsigned *)(w + 0x3CC) >> 1;
-                *(short *)(w + i * 2 + 0x27C) = *(unsigned *)(w + 0x3D0) >> 1;
+                gte_stsxy3c(&w->s.mdl.sxy[i]);
+                gte_stsz3c(&w->clip_r);
+                w->s.mdl.sz[i] = w->clip_r >> 1;
+                w->s.mdl.sz[i + 1] = w->clip_l >> 1;
+                w->s.mdl.sz[i + 2] = w->clip_b >> 1;
             }
-            t = a + *(unsigned short *)(p + 6);
-            if (p[0] != 0)
-                t = func_8001FBD0(t, p[0], w);
-            if (p[1] != 0)
-                func_8001FEDC(t, p[1], w);
+            t = a + p->faces;
+            if (p->ntri != 0)
+                t = mdl_draw_ft3((MdlFaceFT3 *)t, p->ntri, w);
+            if (p->nquad != 0)
+                mdl_draw_ft4((MdlFaceFT4 *)t, p->nquad, w);
         }
     }
 }
@@ -1315,280 +1319,282 @@ void func_8001FD98(unsigned char *a, unsigned char *w)
    quadrilaterals: culls each face by its GTE normal clip, takes the farthest
    vertex depth from w and links the packet into the ordering table at
    w + 0x3B8. Returns the end of the list. */
-unsigned char *func_8001FEDC(unsigned char *a, int n, unsigned char *w)
+unsigned char *mdl_draw_ft4(MdlFaceFT4 *a, int n, Scratch3F24 *w)
 {
     int i;
     u32 m;
     int i0, i1, i2, i3;
-    unsigned char *prim;
+    POLY_FT4 *prim;
 
-    for (i = 0; i < n; i++, a += 0x18) {
-        m = *(u32 *)a;
+    for (i = 0; i < n; i++, a++) {
+        m = a->idx;
         i0 = m & 0xFF;
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
         i3 = m >> 24;
-        gte_ldsxy3(*(int *)(w + i0 * 4), *(int *)(w + i1 * 4), *(int *)(w + i2 * 4));
+        gte_ldsxy3(w->s.map.sxy[i0], w->s.map.sxy[i1], w->s.map.sxy[i2]);
         gte_nclip();
-        if (*(short *)(w + i0 * 2 + 0x278) > *(short *)(w + i1 * 2 + 0x278))
-            m = *(short *)(w + i0 * 2 + 0x278);
+        if (w->s.mdl.sz[i0] > w->s.mdl.sz[i1])
+            m = w->s.mdl.sz[i0];
         else
-            m = *(short *)(w + i1 * 2 + 0x278);
-        gte_stopz(w + 0x3B4);
-        if (*(int *)(w + 0x3B4) <= 0)
+            m = w->s.mdl.sz[i1];
+        gte_stopz(&w->otz.z);
+        if (w->otz.z <= 0)
             continue;
-        if (m < (u32)*(short *)(w + i2 * 2 + 0x278))
-            m = *(short *)(w + i2 * 2 + 0x278);
-        if (m < (u32)*(short *)(w + i3 * 2 + 0x278))
-            m = *(short *)(w + i3 * 2 + 0x278);
+        if (m < (u32)w->s.mdl.sz[i2])
+            m = w->s.mdl.sz[i2];
+        if (m < (u32)w->s.mdl.sz[i3])
+            m = w->s.mdl.sz[i3];
         m >>= 3;
         if (m == 0)
             continue;
         if (m >= 0x880)
             continue;
-        prim = D_800B86B0;
-        D_800B86B0 = prim + 0x28;
-        *(int *)(prim + 0x4) = ((int *)a)[1];
-        *(int *)(prim + 0xC) = ((int *)a)[2];
-        *(int *)(prim + 0x14) = ((int *)a)[3];
-        *(int *)(prim + 0x1C) = ((int *)a)[4];
-        *(int *)(prim + 0x24) = ((int *)a)[5];
-        *(int *)(prim + 0x8) = *(int *)(w + i0 * 4);
-        *(int *)(prim + 0x10) = *(int *)(w + i1 * 4);
-        *(int *)(prim + 0x18) = *(int *)(w + i2 * 4);
-        *(int *)(prim + 0x20) = *(int *)(w + i3 * 4);
-        addPrim(*(u32 **)(w + 0x3B8) + m, prim);
+        prim = (POLY_FT4 *)prim_ft4_next;
+        prim_ft4_next = (char *)(prim + 1);
+        *(int *)&prim->tag.r0 = a->col;
+        *(int *)&prim->u0 = a->uv[0];
+        *(int *)&prim->u1 = a->uv[1];
+        *(int *)&prim->u2 = a->uv[2];
+        *(int *)&prim->u3 = a->uv[3];
+        *(int *)&prim->x0 = w->s.map.sxy[i0];
+        *(int *)&prim->x1 = w->s.map.sxy[i1];
+        *(int *)&prim->x2 = w->s.map.sxy[i2];
+        *(int *)&prim->x3 = w->s.map.sxy[i3];
+        addPrim(w->ot + m, prim);
     }
-    return a;
+    return (unsigned char *)a;
 }
 
 /* Draws the record list a (n records of 0x1C bytes) as gouraud-shaded,
    textured triangles: culls each face by its GTE normal clip, takes the
    farthest vertex depth from w and links the packet into the ordering table
    at w + 0x3B8. Returns the end of the list. */
-unsigned char *func_800200E4(unsigned char *a, int n, unsigned char *w)
+unsigned char *mdl_draw_gt3(MdlFaceGT3 *a, int n, Scratch3F24 *w)
 {
     int i;
     u32 m;
     int i0, i1, i2;
-    unsigned char *prim;
+    POLY_GT3 *prim;
 
-    for (i = 0; i < n; i++, a += 0x1C) {
-        m = *(u32 *)a;
+    for (i = 0; i < n; i++, a++) {
+        m = a->idx;
         i0 = m & 0xFF;
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
-        gte_ldsxy3(*(int *)(w + i0 * 4), *(int *)(w + i1 * 4), *(int *)(w + i2 * 4));
+        gte_ldsxy3(w->s.mdl.sxy[i0], w->s.mdl.sxy[i1], w->s.mdl.sxy[i2]);
         gte_nclip();
-        if (*(short *)(w + i0 * 2 + 0x278) > *(short *)(w + i1 * 2 + 0x278))
-            m = *(short *)(w + i0 * 2 + 0x278);
+        if (w->s.mdl.sz[i0] > w->s.mdl.sz[i1])
+            m = w->s.mdl.sz[i0];
         else
-            m = *(short *)(w + i1 * 2 + 0x278);
-        gte_stopz(w + 0x3B4);
-        if (*(int *)(w + 0x3B4) <= 0)
+            m = w->s.mdl.sz[i1];
+        gte_stopz(&w->otz.z);
+        if (w->otz.z <= 0)
             continue;
-        if (m < (u32)*(short *)(w + i2 * 2 + 0x278))
-            m = *(short *)(w + i2 * 2 + 0x278);
+        if (m < (u32)w->s.mdl.sz[i2])
+            m = w->s.mdl.sz[i2];
         m >>= 6;
         if (m == 0)
             continue;
         if (m >= 0x880)
             continue;
-        prim = D_800B86AC;
-        D_800B86AC = prim + 0x28;
-        *(int *)(prim + 0x4) = ((int *)a)[1];
-        *(int *)(prim + 0x10) = ((int *)a)[2];
-        *(int *)(prim + 0x1C) = ((int *)a)[3];
-        *(int *)(prim + 0xC) = ((int *)a)[4];
-        *(int *)(prim + 0x18) = ((int *)a)[5];
-        *(int *)(prim + 0x24) = ((int *)a)[6];
-        *(int *)(prim + 0x8) = *(int *)(w + i0 * 4);
-        *(int *)(prim + 0x14) = *(int *)(w + i1 * 4);
-        *(int *)(prim + 0x20) = *(int *)(w + i2 * 4);
-        addPrim(*(u32 **)(w + 0x3B8) + m, prim);
+        prim = (POLY_GT3 *)prim_gt3_next;
+        prim_gt3_next = (char *)(prim + 1);
+        *(int *)&prim->tag.r0 = a->col[0];
+        *(int *)&prim->r1 = a->col[1];
+        *(int *)&prim->r2 = a->col[2];
+        *(int *)&prim->u0 = a->uv[0];
+        *(int *)&prim->u1 = a->uv[1];
+        *(int *)&prim->u2 = a->uv[2];
+        *(int *)&prim->x0 = w->s.mdl.sxy[i0];
+        *(int *)&prim->x1 = w->s.mdl.sxy[i1];
+        *(int *)&prim->x2 = w->s.mdl.sxy[i2];
+        addPrim(w->ot + m, prim);
     }
-    return a;
+    return (unsigned char *)a;
 }
 
-/* Checks the 0x5930 tag of a record, projects its vertex triples through the
-   GTE into the work area w, then runs the two optional
-   follow-up routines. */
-void func_800202C4(unsigned char *a, unsigned char *w)
+/* Draws a model of format 0x5930 (the near level of detail): checks the tag,
+   projects its vertex triples through the GTE into the work area w, then
+   draws its triangle list (mdl_draw_gt3) and quad list (mdl_draw_gt4). */
+void mdl_draw_gt(unsigned char *a, Scratch3F24 *w)
 {
-    unsigned char *p;
+    MdlHead *p;
     int i, m;
     unsigned char n;
     unsigned char *t, *src;
 
-    p = a;
-    if (*(unsigned short *)(p + 2) != 0x5930) {
+    p = (MdlHead *)a;
+    if (p->tag != 0x5930) {
         D_800B81C0++;
     } else {
-        n = p[4];
+        n = p->nvert;
         if (n >= 0x9F) {
             D_800B81C0 = 1;
         } else {
-            src = p + 8;
+            src = (unsigned char *)(p + 1);
             m = n;
             for (i = 0; i < m; i += 3) {
                 gte_ldv3c(src + i * 8);
                 gte_rtpt();
-                gte_stsxy3c(w + i * 4);
-                gte_stsz3c(w + 0x3C8);
-                *(short *)(w + i * 2 + 0x278) = *(int *)(w + 0x3C8);
-                *(short *)(w + i * 2 + 0x27A) = *(int *)(w + 0x3CC);
-                *(short *)(w + i * 2 + 0x27C) = *(int *)(w + 0x3D0);
+                gte_stsxy3c(&w->s.mdl.sxy[i]);
+                gte_stsz3c(&w->clip_r);
+                w->s.mdl.sz[i] = w->clip_r;
+                w->s.mdl.sz[i + 1] = w->clip_l;
+                w->s.mdl.sz[i + 2] = w->clip_b;
             }
-            t = a + *(unsigned short *)(p + 6);
-            if (p[0] != 0)
-                t = func_800200E4(t, p[0], w);
-            if (p[1] != 0)
-                func_800203FC(t, p[1], w);
+            t = a + p->faces;
+            if (p->ntri != 0)
+                t = mdl_draw_gt3((MdlFaceGT3 *)t, p->ntri, w);
+            if (p->nquad != 0)
+                mdl_draw_gt4((MdlFaceGT4 *)t, p->nquad, w);
         }
     }
 }
 
-/* Draws the record list a (n records of 0x24 bytes) as textured
-   quadrilaterals: culls each face by its GTE normal clip, takes the farthest
-   vertex depth from w and links the packet into the ordering table at
-   w + 0x3B8. Returns the end of the list. */
-unsigned char *func_800203FC(unsigned char *a, int n, unsigned char *w)
+/* Draws the record list a (n records of 0x24 bytes) as gouraud-shaded,
+   textured quadrilaterals (POLY_GT4): culls each face by its GTE normal clip,
+   takes the farthest vertex depth from w and links the packet into the
+   ordering table at w + 0x3B8. Returns the end of the list. */
+unsigned char *mdl_draw_gt4(MdlFaceGT4 *a, int n, Scratch3F24 *w)
 {
     int i;
     u32 m;
     int i0, i1, i2, i3;
-    unsigned char *prim;
+    POLY_GT4 *prim;
 
-    for (i = 0; i < n; i++, a += 0x24) {
-        m = *(u32 *)a;
+    for (i = 0; i < n; i++, a++) {
+        m = a->idx;
         i0 = m & 0xFF;
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
         i3 = m >> 24;
-        gte_ldsxy3(*(int *)(w + i0 * 4), *(int *)(w + i1 * 4), *(int *)(w + i2 * 4));
+        gte_ldsxy3(w->s.map.sxy[i0], w->s.map.sxy[i1], w->s.map.sxy[i2]);
         gte_nclip();
-        if (*(short *)(w + i0 * 2 + 0x278) > *(short *)(w + i1 * 2 + 0x278))
-            m = *(short *)(w + i0 * 2 + 0x278);
+        if (w->s.mdl.sz[i0] > w->s.mdl.sz[i1])
+            m = w->s.mdl.sz[i0];
         else
-            m = *(short *)(w + i1 * 2 + 0x278);
-        gte_stopz(w + 0x3B4);
-        if (*(int *)(w + 0x3B4) <= 0)
+            m = w->s.mdl.sz[i1];
+        gte_stopz(&w->otz.z);
+        if (w->otz.z <= 0)
             continue;
-        if (m < (u32)*(short *)(w + i2 * 2 + 0x278))
-            m = *(short *)(w + i2 * 2 + 0x278);
-        if (m < (u32)*(short *)(w + i3 * 2 + 0x278))
-            m = *(short *)(w + i3 * 2 + 0x278);
+        if (m < (u32)w->s.mdl.sz[i2])
+            m = w->s.mdl.sz[i2];
+        if (m < (u32)w->s.mdl.sz[i3])
+            m = w->s.mdl.sz[i3];
         m >>= 6;
         if (m == 0)
             continue;
         if (m >= 0x880)
             continue;
-        prim = D_800B86B8;
-        D_800B86B8 = prim + 0x34;
-        *(int *)(prim + 0x4) = ((int *)a)[1];
-        *(int *)(prim + 0x10) = ((int *)a)[2];
-        *(int *)(prim + 0x1C) = ((int *)a)[3];
-        *(int *)(prim + 0x28) = ((int *)a)[4];
-        *(int *)(prim + 0xC) = ((int *)a)[5];
-        *(int *)(prim + 0x18) = ((int *)a)[6];
-        *(int *)(prim + 0x24) = ((int *)a)[7];
-        *(int *)(prim + 0x30) = ((int *)a)[8];
-        *(int *)(prim + 0x8) = *(int *)(w + i0 * 4);
-        *(int *)(prim + 0x14) = *(int *)(w + i1 * 4);
-        *(int *)(prim + 0x20) = *(int *)(w + i2 * 4);
-        *(int *)(prim + 0x2C) = *(int *)(w + i3 * 4);
-        addPrim(*(u32 **)(w + 0x3B8) + m, prim);
+        prim = (POLY_GT4 *)prim_gt4_next;
+        prim_gt4_next = (char *)(prim + 1);
+        *(int *)&prim->tag.r0 = a->col[0];
+        *(int *)&prim->r1 = a->col[1];
+        *(int *)&prim->r2 = a->col[2];
+        *(int *)&prim->r3 = a->col[3];
+        *(int *)&prim->u0 = a->uv[0];
+        *(int *)&prim->u1 = a->uv[1];
+        *(int *)&prim->u2 = a->uv[2];
+        *(int *)&prim->u3 = a->uv[3];
+        *(int *)&prim->x0 = w->s.map.sxy[i0];
+        *(int *)&prim->x1 = w->s.map.sxy[i1];
+        *(int *)&prim->x2 = w->s.map.sxy[i2];
+        *(int *)&prim->x3 = w->s.map.sxy[i3];
+        addPrim(w->ot + m, prim);
     }
-    return a;
+    return (unsigned char *)a;
 }
 
 /* Draws the record list a (n records of 0x14 bytes) as lit, textured triangles:
    culls each face by its GTE normal clip, takes the farthest vertex depth
    from w, lights the three vertex normals in u and links the packet into the
    ordering table at w + 0x3B8. Returns the end of the list. */
-unsigned char *func_80020628(unsigned char *a, int n, unsigned char *u, unsigned char *w)
+unsigned char *mdl_draw_lit_gt3(MdlFaceLT3 *a, int n, unsigned char *u, Scratch3F24 *w)
 {
     int i;
     u32 m;
     int i0, i1, i2;
-    unsigned char *prim;
+    POLY_GT3 *prim;
     int code;
     int nv;
 
-    for (i = 0; i < n; i++, a += 0x14) {
-        m = *(u32 *)a;
+    for (i = 0; i < n; i++, a++) {
+        m = a->idx;
         i0 = m & 0xFF;
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
-        gte_ldsxy3(*(int *)(w + i0 * 4), *(int *)(w + i1 * 4), *(int *)(w + i2 * 4));
+        gte_ldsxy3(w->s.mdl.sxy[i0], w->s.mdl.sxy[i1], w->s.mdl.sxy[i2]);
         gte_nclip();
-        if (*(short *)(w + i0 * 2 + 0x278) > *(short *)(w + i1 * 2 + 0x278))
-            m = *(short *)(w + i0 * 2 + 0x278);
+        if (w->s.mdl.sz[i0] > w->s.mdl.sz[i1])
+            m = w->s.mdl.sz[i0];
         else
-            m = *(short *)(w + i1 * 2 + 0x278);
-        gte_stopz(w + 0x3B4);
-        if (*(int *)(w + 0x3B4) <= 0)
+            m = w->s.mdl.sz[i1];
+        gte_stopz(&w->otz.z);
+        if (w->otz.z <= 0)
             continue;
-        if (m < (u32)*(short *)(w + i2 * 2 + 0x278))
-            m = *(short *)(w + i2 * 2 + 0x278);
+        if (m < (u32)w->s.mdl.sz[i2])
+            m = w->s.mdl.sz[i2];
         m >>= 6;
         if (m == 0)
             continue;
         if (m >= 0x880)
             continue;
         code = 0x34808080;
-        prim = D_800B86AC;
-        D_800B86AC = prim + 0x28;
+        prim = (POLY_GT3 *)prim_gt3_next;
+        prim_gt3_next = (char *)(prim + 1);
         gte_ldrgb(&code);
-        nv = *(int *)(a + 4);
+        nv = a->nv;
         gte_ldv3(u + (nv & 0xFF) * 8, u + ((nv >> 5) & 0x7F8), u + ((nv >> 13) & 0x7F8));
         gte_nct();
-        *(int *)(prim + 0xC) = *(int *)(a + 0x8);
-        *(int *)(prim + 0x18) = *(int *)(a + 0xC);
-        gte_strgb3(prim + 4, prim + 0x10, prim + 0x1C);
-        *(int *)(prim + 0x24) = *(int *)(a + 0x10);
-        *(int *)(prim + 0x8) = *(int *)(w + i0 * 4);
-        *(int *)(prim + 0x14) = *(int *)(w + i1 * 4);
-        *(int *)(prim + 0x20) = *(int *)(w + i2 * 4);
-        addPrim(*(u32 **)(w + 0x3B8) + m, prim);
+        *(int *)&prim->u0 = a->uv[0];
+        *(int *)&prim->u1 = a->uv[1];
+        gte_strgb3(&prim->tag.r0, &prim->r1, &prim->r2);
+        *(int *)&prim->u2 = a->uv[2];
+        *(int *)&prim->x0 = w->s.mdl.sxy[i0];
+        *(int *)&prim->x1 = w->s.mdl.sxy[i1];
+        *(int *)&prim->x2 = w->s.mdl.sxy[i2];
+        addPrim(w->ot + m, prim);
     }
-    return a;
+    return (unsigned char *)a;
 }
 
-/* Checks the 0x5940 tag of a record, projects its vertex triples through the
-   GTE into the work area w, then runs the two optional follow-up routines. */
-void func_80020854(unsigned char *a, unsigned char *w)
+/* Draws a model of format 0x5940 (the player aircraft's parts): checks the
+   tag, projects its vertex triples through the GTE into the work area w, then
+   draws its lit triangle list (mdl_draw_lit_gt3) and quad list
+   (mdl_draw_lit_quads). */
+void mdl_draw_lit(unsigned char *a, Scratch3F24 *w)
 {
-    unsigned char *p;
+    MdlHeadLit *p;
     int i, m;
     unsigned char n;
     unsigned char *t, *u, *src;
 
-    p = a;
-    if (*(unsigned short *)(p + 2) != 0x5940) {
+    p = (MdlHeadLit *)a;
+    if (p->tag != 0x5940) {
         D_800B81C0++;
     } else {
-        n = p[4];
+        n = p->nvert;
         if (n >= 0x9F) {
             D_800B81C0 = 1;
         } else {
-            src = p + 0xC;
+            src = (unsigned char *)(p + 1);
             m = n;
             for (i = 0; i < m; i += 3) {
                 gte_ldv3c(src + i * 8);
                 gte_rtpt();
-                gte_stsxy3c(w + i * 4);
-                gte_stsz3c(w + 0x3C8);
-                *(short *)(w + i * 2 + 0x278) = *(int *)(w + 0x3C8);
-                *(short *)(w + i * 2 + 0x27A) = *(int *)(w + 0x3CC);
-                *(short *)(w + i * 2 + 0x27C) = *(int *)(w + 0x3D0);
+                gte_stsxy3c(&w->s.mdl.sxy[i]);
+                gte_stsz3c(&w->clip_r);
+                w->s.mdl.sz[i] = w->clip_r;
+                w->s.mdl.sz[i + 1] = w->clip_l;
+                w->s.mdl.sz[i + 2] = w->clip_b;
             }
-            t = a + *(unsigned short *)(p + 0xA);
-            u = a + *(unsigned short *)(p + 8);
-            if (p[0] != 0)
-                t = func_80020628(t, p[0], u, w);
-            if (p[1] != 0)
-                func_800209A8(t, p[1], u, w);
+            t = a + p->faces;
+            u = a + p->normals;
+            if (p->ntri != 0)
+                t = mdl_draw_lit_gt3((MdlFaceLT3 *)t, p->ntri, u, w);
+            if (p->nquad != 0)
+                mdl_draw_lit_quads((MdlFaceLT4 *)t, p->nquad, u, w);
         }
     }
 }
@@ -1598,82 +1604,82 @@ void func_80020854(unsigned char *a, unsigned char *w)
    from w. A record with word 4 bit 25 set becomes a lit, textured POLY_GT4
    (vertex normals in u), any other a flat POLY_F4; each is linked into the
    ordering table at w + 0x3B8. Returns the end of the list. */
-unsigned char *func_800209A8(unsigned char *a, int n, unsigned char *u, unsigned char *w)
+unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u, Scratch3F24 *w)
 {
     int i;
     u32 m;
     int i0, i1, i2, i3;
 
-    for (i = 0; i < n; i++, a += 0x18) {
-        m = *(u32 *)a;
+    for (i = 0; i < n; i++, a++) {
+        m = a->idx;
         i0 = m & 0xFF;
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
         i3 = m >> 24;
-        gte_ldsxy3(*(int *)(w + i0 * 4), *(int *)(w + i1 * 4), *(int *)(w + i2 * 4));
+        gte_ldsxy3(w->s.map.sxy[i0], w->s.map.sxy[i1], w->s.map.sxy[i2]);
         gte_nclip();
-        if (*(short *)(w + i0 * 2 + 0x278) > *(short *)(w + i1 * 2 + 0x278))
-            m = *(short *)(w + i0 * 2 + 0x278);
+        if (w->s.mdl.sz[i0] > w->s.mdl.sz[i1])
+            m = w->s.mdl.sz[i0];
         else
-            m = *(short *)(w + i1 * 2 + 0x278);
-        gte_stopz(w + 0x3B4);
-        if (*(int *)(w + 0x3B4) <= 0)
+            m = w->s.mdl.sz[i1];
+        gte_stopz(&w->otz.z);
+        if (w->otz.z <= 0)
             continue;
-        if (m < (u32)*(short *)(w + i2 * 2 + 0x278))
-            m = *(short *)(w + i2 * 2 + 0x278);
-        if (m < (u32)*(short *)(w + i3 * 2 + 0x278))
-            m = *(short *)(w + i3 * 2 + 0x278);
+        if (m < (u32)w->s.mdl.sz[i2])
+            m = w->s.mdl.sz[i2];
+        if (m < (u32)w->s.mdl.sz[i3])
+            m = w->s.mdl.sz[i3];
         m >>= 6;
         if (m == 0)
             continue;
         if (m >= 0x880)
             continue;
-        if (((int *)a)[4] & 0x2000000) {
-            unsigned char *prim;
+        if (a->uv[2] & 0x2000000) {
+            POLY_GT4 *prim;
             int code;
             int nv;
 
             code = 0x3C808080;
-            prim = D_800B86B8;
-            D_800B86B8 = prim + 0x34;
+            prim = (POLY_GT4 *)prim_gt4_next;
+            prim_gt4_next = (char *)(prim + 1);
             gte_ldrgb(&code);
-            nv = ((int *)a)[1];
+            nv = a->nv;
             gte_ldv3(u + (nv & 0xFF) * 8, u + ((nv >> 5) & 0x7F8), u + ((nv >> 13) & 0x7F8));
             gte_nct();
-            *(int *)(prim + 0xC) = ((int *)a)[2];
-            *(int *)(prim + 0x18) = ((int *)a)[3];
-            gte_strgb3(prim + 4, prim + 0x10, prim + 0x1C);
+            *(int *)&prim->u0 = a->uv[0];
+            *(int *)&prim->u1 = a->uv[1];
+            gte_strgb3(&prim->tag.r0, &prim->r1, &prim->r2);
             gte_ldv0(u + ((u32)nv >> 24) * 8);
             gte_ncs();
-            *(int *)(prim + 0x24) = ((int *)a)[4];
-            *(int *)(prim + 0x30) = ((int *)a)[5];
-            gte_strgb(prim + 0x28);
-            *(int *)(prim + 0x8) = *(int *)(w + i0 * 4);
-            *(int *)(prim + 0x14) = *(int *)(w + i1 * 4);
-            *(int *)(prim + 0x20) = *(int *)(w + i2 * 4);
-            *(int *)(prim + 0x2C) = *(int *)(w + i3 * 4);
-            addPrim(*(u32 **)(w + 0x3B8) + m, prim);
+            *(int *)&prim->u2 = a->uv[2];
+            *(int *)&prim->u3 = a->uv[3];
+            gte_strgb(&prim->r3);
+            *(int *)&prim->x0 = w->s.map.sxy[i0];
+            *(int *)&prim->x1 = w->s.map.sxy[i1];
+            *(int *)&prim->x2 = w->s.map.sxy[i2];
+            *(int *)&prim->x3 = w->s.map.sxy[i3];
+            addPrim(w->ot + m, prim);
         } else {
-            unsigned char *prim;
+            POLY_F4 *prim;
 
-            prim = D_800B8444;
-            D_800B8444 = prim + 0x18;
-            *(int *)(prim + 0x4) = ((int *)a)[1];
-            *(int *)(prim + 0x8) = *(int *)(w + i0 * 4);
-            *(int *)(prim + 0xC) = *(int *)(w + i1 * 4);
-            *(int *)(prim + 0x10) = *(int *)(w + i2 * 4);
-            *(int *)(prim + 0x14) = *(int *)(w + i3 * 4);
-            addPrim(*(u32 **)(w + 0x3B8) + m, prim);
+            prim = (POLY_F4 *)prim_f4_next;
+            prim_f4_next = (char *)(prim + 1);
+            *(int *)&prim->tag.r0 = a->nv;
+            *(int *)&prim->x0 = w->s.map.sxy[i0];
+            *(int *)&prim->x1 = w->s.map.sxy[i1];
+            *(int *)&prim->x2 = w->s.map.sxy[i2];
+            *(int *)&prim->x3 = w->s.map.sxy[i3];
+            addPrim(w->ot + m, prim);
         }
     }
-    return a;
+    return (unsigned char *)a;
 }
 
-/* Draws the objects near the camera: the 16 entries of D_800B8760, the
+/* Draws the objects near the camera: the 16 entries of wpn_missiles, the
    player object D_800BC790[0] part by part, the other entries of
-   D_800BC790, and the D_800B7C94, D_800B804C, D_800B80B8 and D_800B8564
+   D_800BC790, and the plr_muzzle_flash, sky_rain, D_800B80B8 and fx_debris
    primitives. */
-void func_80020D08(void)
+void obj_draw_all(void)
 {
     int m[8];
     int pad[4]; /* FAKE(pad): frame size */
@@ -1685,31 +1691,31 @@ void func_80020D08(void)
     int i, k, cnt;
     int lim;
     int x, y, z, d;
-    char *ob;
+    PS *ob;
 
     w = (Scratch3F24 *)0x1F800000;
-    w->ot = *(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178);
-    w->cam = D_800BC130;
+    w->ot = *(u32 **)(disp_buf * 4 + D_800B8008 + 0x178);
+    w->top.pos = &cam_obj.m.pos.vx;
     w->sv[1] = 0;
     w->sv[0] = 0;
-    w->sv[2] = D_800BC148[0];
-    RotMatrixYXZ(w->sv, w->m3E0);
-    TransposeMatrix(w->m3E0, m);
-    TransposeMatrix(D_800BC130 + 0x2B, w->m3E0);
-    func_80022C7C(w);
-    func_80022774((Obj3F24 *)D_800B85D0, m, w);
+    w->sv[2] = cam_obj.m.rot.roll;
+    RotMatrixYXZ(w->sv, w->view.m);
+    TransposeMatrix(w->view.m, m);
+    TransposeMatrix((int *)&cam_obj.mat, w->view.m);
+    obj_draw_lines(w);
+    obj_draw_sprites((Obj3F24 *)fx_sprites, m, w);
     i = 0;
     lim = 0xF423F;
     for (; i < 0x10; i++) {
-        if (((Obj8760 *)D_800B8760)[i].flags & 0x100) {
-            Obj8760 *b = &((Obj8760 *)D_800B8760)[i];
-            x = (b->pos[0] - w->cam[0]) >> 12;
-            y = (b->pos[1] - w->cam[1]) >> 12;
-            z = (b->pos[2] - w->cam[2]) >> 12;
+        if (((Obj8760 *)wpn_missiles)[i].flags & 0x100) {
+            Obj8760 *b = &((Obj8760 *)wpn_missiles)[i];
+            x = (b->pos[0] - w->top.pos[0]) >> 12;
+            y = (b->pos[1] - w->top.pos[1]) >> 12;
+            z = (b->pos[2] - w->top.pos[2]) >> 12;
             if (abs(x) + abs(y) + abs(z) <= 0xAFFF) {
                 w->dist = x * x + y * y + z * z;
                 if (w->dist <= 0x120F7800) {
-                    SetRotMatrix(w->m3E0);
+                    SetRotMatrix(w->view.m);
                     if (w->dist <= lim) {
                         w->sv[0] = x << 2;
                         w->sv[1] = y << 2;
@@ -1721,176 +1727,176 @@ void func_80020D08(void)
                     }
                     gte_ldv0(w->sv);
                     gte_rtv0();
-                    gte_stlvnl(&w->m3E0[5]);
-                    gte_SetTransMatrix(w->m3E0);
+                    gte_stlvnl(&w->view.m[5]);
+                    gte_SetTransMatrix(w->view.m);
                     w->sv[0] = b->ang[0];
                     w->sv[1] = b->ang[1];
                     w->sv[2] = b->ang[2];
                     RotMatrixYXZ(w->sv, m);
-                    SetMulMatrix(w->m3E0, m);
+                    SetMulMatrix(w->view.m, m);
                     if (w->dist <= lim)
-                        func_800202C4(D_800B86B4, (unsigned char *)w);
+                        mdl_draw_gt(D_800B86B4, w);
                     else
-                        func_8001FD98(D_800B86A8, (unsigned char *)w);
+                        mdl_draw_ft(D_800B86A8, w);
                 }
             }
         }
     }
-    if (D_800B868C == 2 && D_800B80C0 == 0 && (*D_800BC790[0] & 0x700) == 0x700) {
-        ob = (char *)D_800BC790[0];
+    if (cam_mode == 2 && cam_target == 0 && (*D_800BC790[0] & 0x700) == 0x700) {
+        ob = (PS *)D_800BC790[0];
         m2[7] = 0;
         m2[6] = 0;
         m2[5] = 0;
-        MulMatrix0(D_800BCE68, ob + 0xD0, m);
+        MulMatrix0(gte_light_matrix, &ob->mat, m);
         SetLightMatrix((short *)m);
-        w->sv[0] = OW(0x238);
-        w->sv[1] = OW(0x23C);
-        w->sv[2] = OW(0x234);
+        w->sv[0] = ob->f238;
+        w->sv[1] = ob->f23C;
+        w->sv[2] = ob->f234;
         RotMatrix(w->sv, m);
         SetRotMatrix(m);
         m[5] = 0;
-        m[6] = OW(0x178);
-        m[7] = OW(0x17C);
+        m[6] = ob->part_ofs[0][1];
+        m[7] = ob->part_ofs[0][2];
         SetTransMatrix(m);
-        if (OW(0x298) != 0)
-            func_800223D8((unsigned char *)ob, 0, (unsigned char *)w);
-        if (OW(0x298) >= 2)
-            func_800223D8((unsigned char *)ob, 1, (unsigned char *)w);
-        if (OW(0x148) != 0) {
-            func_80022334((int *)(ob + 0x174), (int *)(ob + 0x180), m);
-            func_80020854(*(unsigned char **)(ob + 0x148), (unsigned char *)w);
+        if (ob->engines != 0)
+            obj_draw_exhaust(ob, 0, w);
+        if (ob->engines >= 2)
+            obj_draw_exhaust(ob, 1, w);
+        if (ob->parts[1] != 0) {
+            obj_set_part_trans(ob->part_ofs[0], ob->part_ofs[1], m);
+            mdl_draw_lit(ob->parts[1], w);
         }
-        if (OW(0x14C) != 0) {
-            func_80022334((int *)(ob + 0x174), (int *)(ob + 0x18C), m);
-            if (OW(0x13C) != 0) {
-                if (OW(8) == 0) {
-                    w->sv[1] = OW(0x13C);
+        if (ob->parts[2] != 0) {
+            obj_set_part_trans(ob->part_ofs[0], ob->part_ofs[2], m);
+            if (ob->brake != 0) {
+                if (ob->model == 0) {
+                    w->sv[1] = ob->brake;
                     w->sv[0] = 0;
                 } else {
-                    w->sv[0] = -OW(0x13C);
+                    w->sv[0] = -ob->brake;
                     w->sv[1] = 0;
                 }
                 w->sv[2] = 0;
                 RotMatrixYXZ(w->sv, m2);
                 SetMulMatrix(m, m2);
-                func_80020854(*(unsigned char **)(ob + 0x14C), (unsigned char *)w);
+                mdl_draw_lit(ob->parts[2], w);
                 SetRotMatrix(m);
             } else {
-                func_80020854(*(unsigned char **)(ob + 0x14C), (unsigned char *)w);
+                mdl_draw_lit(ob->parts[2], w);
             }
         }
-        if (OW(0x170) != 0) {
-            func_80022334((int *)(ob + 0x174), (int *)(ob + 0x1F8), m);
-            if (OW(0x13C) != 0) {
-                if (OW(8) == 0) {
-                    w->sv[1] = -OW(0x13C);
+        if (ob->parts[11] != 0) {
+            obj_set_part_trans(ob->part_ofs[0], ob->part_ofs[11], m);
+            if (ob->brake != 0) {
+                if (ob->model == 0) {
+                    w->sv[1] = -ob->brake;
                     w->sv[0] = 0;
                 } else {
-                    w->sv[0] = OW(0x13C);
+                    w->sv[0] = ob->brake;
                     w->sv[1] = 0;
                 }
                 w->sv[2] = 0;
                 RotMatrixYXZ(w->sv, m2);
                 SetMulMatrix(m, m2);
-                func_80020854(*(unsigned char **)(ob + 0x170), (unsigned char *)w);
+                mdl_draw_lit(ob->parts[11], w);
                 SetRotMatrix(m);
             } else {
-                func_80020854(*(unsigned char **)(ob + 0x170), (unsigned char *)w);
+                mdl_draw_lit(ob->parts[11], w);
             }
         }
-        if (OW(0x158) != 0) {
-            func_80022334((int *)(ob + 0x174), (int *)(ob + 0x1B0), m);
-            w->sv[1] = -OW(0x23C) * 2;
+        if (ob->parts[5] != 0) {
+            obj_set_part_trans(ob->part_ofs[0], ob->part_ofs[5], m);
+            w->sv[1] = -ob->f23C * 2;
             w->sv[2] = 0;
             w->sv[0] = 0;
             RotMatrixYXZ(w->sv, m2);
-            w->sv[0] = OW(0x21C);
-            w->sv[1] = OW(0x220);
-            w->sv[2] = OW(0x224);
+            w->sv[0] = ob->part_rot[2][0];
+            w->sv[1] = ob->part_rot[2][1];
+            w->sv[2] = ob->part_rot[2][2];
             RotMatrixYXZ(w->sv, m3);
             MulMatrix((S32 *)m3, (Blk32 *)m2);
             SetMulMatrix(m, m3);
-            func_80020854(*(unsigned char **)(ob + 0x158), (unsigned char *)w);
+            mdl_draw_lit(ob->parts[5], w);
             SetRotMatrix(m);
         }
-        if (OW(0x15C) != 0) {
-            func_80022334((int *)(ob + 0x174), (int *)(ob + 0x1BC), m);
-            w->sv[1] = -OW(0x23C) * 2;
+        if (ob->parts[6] != 0) {
+            obj_set_part_trans(ob->part_ofs[0], ob->part_ofs[6], m);
+            w->sv[1] = -ob->f23C * 2;
             w->sv[2] = 0;
             w->sv[0] = 0;
             RotMatrixYXZ(w->sv, m2);
-            w->sv[0] = OW(0x228);
-            w->sv[1] = OW(0x22C);
-            w->sv[2] = OW(0x230);
+            w->sv[0] = ob->part_rot[3][0];
+            w->sv[1] = ob->part_rot[3][1];
+            w->sv[2] = ob->part_rot[3][2];
             RotMatrixYXZ(w->sv, m3);
             MulMatrix((S32 *)m3, (Blk32 *)m2);
             SetMulMatrix(m, m3);
-            func_80020854(*(unsigned char **)(ob + 0x15C), (unsigned char *)w);
+            mdl_draw_lit(ob->parts[6], w);
             SetRotMatrix(m);
         }
-        if (OW(0x160) != 0) {
-            func_80022334((int *)(ob + 0x174), (int *)(ob + 0x1C8), m);
-            w->sv[0] = OW(0x234) >> 1;
-            if (*(int *)(D_800B71A8 + 0x60) == 1)
+        if (ob->parts[7] != 0) {
+            obj_set_part_trans(ob->part_ofs[0], ob->part_ofs[7], m);
+            w->sv[0] = ob->f234 >> 1;
+            if (game_state->f60 == 1)
                 w->sv[0] = w->sv[0] >> 2;
             w->sv[2] = 0;
             w->sv[1] = 0;
             RotMatrixYXZ(w->sv, m2);
             SetMulMatrix(m, m2);
-            func_80020854(*(unsigned char **)(ob + 0x160), (unsigned char *)w);
+            mdl_draw_lit(ob->parts[7], w);
             SetRotMatrix(m);
         }
-        if (OW(0x164) != 0) {
-            func_80022334((int *)(ob + 0x174), (int *)(ob + 0x1D4), m);
-            w->sv[0] = -OW(0x234) >> 1;
-            if (*(int *)(D_800B71A8 + 0x60) == 1)
+        if (ob->parts[8] != 0) {
+            obj_set_part_trans(ob->part_ofs[0], ob->part_ofs[8], m);
+            w->sv[0] = -ob->f234 >> 1;
+            if (game_state->f60 == 1)
                 w->sv[0] = w->sv[0] >> 2;
             w->sv[2] = 0;
             w->sv[1] = 0;
             RotMatrixYXZ(w->sv, m2);
             SetMulMatrix(m, m2);
-            func_80020854(*(unsigned char **)(ob + 0x164), (unsigned char *)w);
+            mdl_draw_lit(ob->parts[8], w);
             SetRotMatrix(m);
         }
         m[5] = 0;
-        m[6] = OW(0x178);
-        m[7] = OW(0x17C);
+        m[6] = ob->part_ofs[0][1];
+        m[7] = ob->part_ofs[0][2];
         SetTransMatrix(m);
-        func_80020854(*(unsigned char **)(ob + 0x144), (unsigned char *)w);
-        if (OW(0x168) != 0) {
-            func_80022334((int *)(ob + 0x174), (int *)(ob + 0x1E0), m);
+        mdl_draw_lit(ob->parts[0], w);
+        if (ob->parts[9] != 0) {
+            obj_set_part_trans(ob->part_ofs[0], ob->part_ofs[9], m);
             w->sv[2] = 0;
             w->sv[0] = 0;
-            w->sv[1] = -OW(0x140);
+            w->sv[1] = -ob->f140;
             if (w->sv[1] < -0x200)
                 w->sv[1] = -0x200;
             RotMatrixYXZ(w->sv, m2);
             SetMulMatrix(m, m2);
-            func_80020854(*(unsigned char **)(ob + 0x168), (unsigned char *)w);
+            mdl_draw_lit(ob->parts[9], w);
             SetRotMatrix(m);
         }
-        if (OW(0x16C) != 0) {
-            func_80022334((int *)(ob + 0x174), (int *)(ob + 0x1EC), m);
+        if (ob->parts[10] != 0) {
+            obj_set_part_trans(ob->part_ofs[0], ob->part_ofs[10], m);
             w->sv[2] = 0;
             w->sv[0] = 0;
-            w->sv[1] = OW(0x140);
+            w->sv[1] = ob->f140;
             if (w->sv[1] > 0x200)
                 w->sv[1] = 0x200;
             RotMatrixYXZ(w->sv, m2);
             SetMulMatrix(m, m2);
-            func_80020854(*(unsigned char **)(ob + 0x16C), (unsigned char *)w);
+            mdl_draw_lit(ob->parts[10], w);
             SetRotMatrix(m);
         }
-        if (OW(0x150) != 0) {
-            func_80022334((int *)(ob + 0x174), (int *)(ob + 0x198), m);
-            w->sv[0] = OW(0x204);
-            w->sv[1] = OW(0x208);
-            w->sv[2] = OW(0x20C);
+        if (ob->parts[3] != 0) {
+            obj_set_part_trans(ob->part_ofs[0], ob->part_ofs[3], m);
+            w->sv[0] = ob->part_rot[0][0];
+            w->sv[1] = ob->part_rot[0][1];
+            w->sv[2] = ob->part_rot[0][2];
             RotMatrixYXZ(w->sv, m3);
-            if (*(int *)(D_800B71A8 + 0x60) == 1)
-                w->sv[0] = OW(0x238) * 4 + (OW(0x234) >> 2);
+            if (game_state->f60 == 1)
+                w->sv[0] = ob->f238 * 4 + (ob->f234 >> 2);
             else
-                w->sv[0] = OW(0x238) * 4 + OW(0x234);
+                w->sv[0] = ob->f238 * 4 + ob->f234;
             if (w->sv[0] > 0) {
                 w->sv[2] = 0;
                 w->sv[1] = 0;
@@ -1898,19 +1904,19 @@ void func_80020D08(void)
                 MulMatrix((S32 *)m3, (Blk32 *)m2);
             }
             SetMulMatrix(m, m3);
-            func_80020854(*(unsigned char **)(ob + 0x150), (unsigned char *)w);
+            mdl_draw_lit(ob->parts[3], w);
             SetRotMatrix(m);
         }
-        if (OW(0x154) != 0) {
-            func_80022334((int *)(ob + 0x174), (int *)(ob + 0x1A4), m);
-            w->sv[0] = OW(0x210);
-            w->sv[1] = OW(0x214);
-            w->sv[2] = OW(0x218);
+        if (ob->parts[4] != 0) {
+            obj_set_part_trans(ob->part_ofs[0], ob->part_ofs[4], m);
+            w->sv[0] = ob->part_rot[1][0];
+            w->sv[1] = ob->part_rot[1][1];
+            w->sv[2] = ob->part_rot[1][2];
             RotMatrixYXZ(w->sv, m3);
-            if (*(int *)(D_800B71A8 + 0x60) == 1)
-                w->sv[0] = OW(0x238) * 4 - (OW(0x234) >> 2);
+            if (game_state->f60 == 1)
+                w->sv[0] = ob->f238 * 4 - (ob->f234 >> 2);
             else
-                w->sv[0] = OW(0x238) * 4 - OW(0x234);
+                w->sv[0] = ob->f238 * 4 - ob->f234;
             if (w->sv[0] > 0) {
                 w->sv[2] = 0;
                 w->sv[1] = 0;
@@ -1918,11 +1924,11 @@ void func_80020D08(void)
                 MulMatrix((S32 *)m3, (Blk32 *)m2);
             }
             SetMulMatrix(m, m3);
-            func_80020854(*(unsigned char **)(ob + 0x154), (unsigned char *)w);
+            mdl_draw_lit(ob->parts[4], w);
             SetRotMatrix(m);
         }
     }
-    if (D_800B868C == 1 || (D_800B868C == 2 && D_800B80C0 == 0))
+    if (cam_mode == 1 || (cam_mode == 2 && cam_target == 0))
         i = 1;
     else
         i = 0;
@@ -1933,10 +1939,10 @@ void func_80020D08(void)
         if ((D_800BC790[i][0] & 0x500) != 0x500)
             continue;
         o = D_800BC790[i];
-        dx = o[9] - w->cam[0];
+        dx = o[9] - w->top.pos[0];
         x = dx >> 12;
-        y = (o[10] - w->cam[1]) >> 12;
-        dz = o[11] - w->cam[2];
+        y = (o[10] - w->top.pos[1]) >> 12;
+        dz = o[11] - w->top.pos[2];
         z = dz >> 12;
         if (abs(x) + abs(y) + abs(z) > 0xAFFF)
             continue;
@@ -1944,7 +1950,7 @@ void func_80020D08(void)
         if (w->dist > 0x120F7800)
             continue;
         t = D_800B808C + o[1] * 0x1C;
-        gte_SetRotMatrix(w->m3E0);
+        gte_SetRotMatrix(w->view.m);
         if (o[0] & 0x1000000) {
             x -= dx >> 19;
             y += SquareRoot0(w->dist) >> 7;
@@ -1961,34 +1967,34 @@ void func_80020D08(void)
         }
         gte_ldv0(w->sv);
         gte_rtv0();
-        gte_stlvnl(&w->m3E0[5]);
-        gte_SetTransMatrix(w->m3E0);
+        gte_stlvnl(&w->view.m[5]);
+        gte_SetTransMatrix(w->view.m);
         w->sv[0] = o[13];
         w->sv[1] = o[14];
         w->sv[2] = o[15];
         RotMatrixYXZ(w->sv, m);
-        SetMulMatrix(w->m3E0, m);
+        SetMulMatrix(w->view.m, m);
         if (w->dist < *(int *)(t + 0x18) && (*(int *)t & 4))
-            func_800202C4(*(unsigned char **)(t + 0xC), (unsigned char *)w);
+            mdl_draw_gt(*(unsigned char **)(t + 0xC), w);
         else if (w->dist < *(int *)(t + 0x14) && (*(int *)t & 2))
-            func_8001FD98(*(unsigned char **)(t + 8), (unsigned char *)w);
+            mdl_draw_ft(*(unsigned char **)(t + 8), w);
         else
-            func_8001FD98(*(unsigned char **)(t + 4), (unsigned char *)w);
+            mdl_draw_ft(*(unsigned char **)(t + 4), w);
     }
-    if (*D_800B7C94 & 0x100) {
-        int f = (((Obj7C94 *)D_800B7C94)->t >> 8) % ((Obj7C94 *)D_800B7C94)->n;
+    if (*plr_muzzle_flash & 0x100) {
+        int f = (((Obj7C94 *)plr_muzzle_flash)->t >> 8) % ((Obj7C94 *)plr_muzzle_flash)->n;
         int *u;
         int *p;
-        int o = D_800B7E14 * 0x28 + 0x38;
-        u = ((Obj7C94 *)D_800B7C94)->uv + f * 4;
-        p = (int *)((char *)D_800B7C94 + o);
+        int o = disp_buf * 0x28 + 0x38;
+        u = ((Obj7C94 *)plr_muzzle_flash)->uv + f * 4;
+        p = (int *)((char *)plr_muzzle_flash + o);
         p[3] = u[0];
         p[5] = u[1];
         p[7] = u[2];
         p[9] = u[3];
         addPrim(w->ot, p);
-        if (D_800B803C[0x110 / 4] & 0x10) {
-            Obj7C94 *g = (Obj7C94 *)D_800B7C94 + 1;
+        if (plr_actor->plr_flags & 0x10) {
+            Obj7C94 *g = (Obj7C94 *)plr_muzzle_flash + 1;
             u = g->uv + f * 4;
             p = (int *)((char *)g + o);
             p[3] = u[0];
@@ -1998,16 +2004,16 @@ void func_80020D08(void)
             addPrim(w->ot, p);
         }
     }
-    if (D_800B86CC != 0 && D_800B7C98 == 0) {
-        w->m3E0[7] = 0;
-        w->m3E0[6] = 0;
-        w->m3E0[5] = 0;
-        gte_SetTransMatrix(w->m3E0);
-        TransposeMatrix(D_800BC1DC, w->m3E0);
-        gte_SetRotMatrix(w->m3E0);
-        for (i = 0; i < D_800B86CC; i++) {
-            Obj804C *a = &((Obj804C *)D_800B804C)[i];
-            LINE_F2 *l = a->l[D_800B7E14];
+    if (sky_rain_count != 0 && map_high == 0) {
+        w->view.m[7] = 0;
+        w->view.m[6] = 0;
+        w->view.m[5] = 0;
+        gte_SetTransMatrix(w->view.m);
+        TransposeMatrix((int *)&cam_obj.mat, w->view.m);
+        gte_SetRotMatrix(w->view.m);
+        for (i = 0; i < sky_rain_count; i++) {
+            Obj804C *a = &((Obj804C *)sky_rain)[i];
+            LINE_F2 *l = a->l[disp_buf];
             gte_ldv3c(a->v[0]);
             gte_rtpt();
             gte_stsxy3(&l[0].x0, &l[0].x1, &l[1].x0);
@@ -2024,21 +2030,21 @@ void func_80020D08(void)
         }
     }
     if (D_800B8730 != 0 &&
-        (((D_800B83B4 & 0x40000) && D_800B7C98 == 0) || ((D_800B83B4 & 0x80000) && D_800B7C98 != 0))) {
-        w->m3E0[7] = 0;
-        w->m3E0[6] = 0;
-        w->m3E0[5] = 0;
-        gte_SetTransMatrix(w->m3E0);
-        TransposeMatrix(D_800BC1DC, w->m3E0);
-        gte_SetRotMatrix(w->m3E0);
-        if (D_800B7C98 != 0 || (D_800B83B4 & 0x200000))
+        (((D_800B83B4 & 0x40000) && map_high == 0) || ((D_800B83B4 & 0x80000) && map_high != 0))) {
+        w->view.m[7] = 0;
+        w->view.m[6] = 0;
+        w->view.m[5] = 0;
+        gte_SetTransMatrix(w->view.m);
+        TransposeMatrix((int *)&cam_obj.mat, w->view.m);
+        gte_SetRotMatrix(w->view.m);
+        if (map_high != 0 || (D_800B83B4 & 0x200000))
             cnt = D_800B8730;
         else
             cnt = D_800B8730 >> 2;
         for (i = 0; i < cnt; i++) {
             Obj80B8 *a = &((Obj80B8 *)D_800B80B8)[i];
             if ((D_800B84E0 + i) & a->mask) {
-                TILE_1 *l = a->t[D_800B7E14];
+                TILE_1 *l = a->t[disp_buf];
                 gte_ldv3c(a->v[0]);
                 gte_rtpt();
                 gte_stsxy3(&l[0].x0, &l[1].x0, &l[2].x0);
@@ -2051,15 +2057,15 @@ void func_80020D08(void)
             }
         }
     }
-    for (i = 0; i < D_800B8124; i++) {
+    for (i = 0; i < fx_debris_count; i++) {
         short *v;
         Obj8564 *b;
-        if (!(((Obj8564 *)D_800B8564)[i].flags & 0x100))
+        if (!(((Obj8564 *)fx_debris)[i].flags & 0x100))
             continue;
-        b = &((Obj8564 *)D_800B8564)[i];
-        x = (b->pos[0] - w->cam[0]) >> 12;
-        y = (b->pos[1] - w->cam[1]) >> 12;
-        z = (b->pos[2] - w->cam[2]) >> 12;
+        b = &((Obj8564 *)fx_debris)[i];
+        x = (b->pos[0] - w->top.pos[0]) >> 12;
+        y = (b->pos[1] - w->top.pos[1]) >> 12;
+        z = (b->pos[2] - w->top.pos[2]) >> 12;
         if (abs(x) + abs(y) + abs(z) > 0xAFFF)
             continue;
         w->dist = x * x + y * y + z * z;
@@ -2076,35 +2082,35 @@ void func_80020D08(void)
             w->sv[1] = y;
             w->sv[2] = z;
         }
-        gte_SetRotMatrix(w->m3E0);
+        gte_SetRotMatrix(w->view.m);
         gte_ldv0(w->sv);
         gte_rtv0();
-        gte_stlvnl(&w->m3E0[5]);
-        gte_SetTransMatrix(w->m3E0);
+        gte_stlvnl(&w->view.m[5]);
+        gte_SetTransMatrix(w->view.m);
         w->sv[0] = b->ang[0];
         w->sv[1] = b->ang[1];
         w->sv[2] = b->ang[2];
         RotMatrixYXZ(w->sv, m);
-        SetMulMatrix(w->m3E0, m);
+        SetMulMatrix(w->view.m, m);
         gte_ldv3c(v);
         gte_rtpt();
-        gte_stsxy3c(w->f0);
-        gte_stsz3c(&w->f238[(0x278 - 0x238) / 4]);
-        d = *(short *)((char *)w + 0x278);
-        if (d <= *(short *)((char *)w + 0x27A))
-            d = *(short *)((char *)w + 0x27A);
-        if (d < *(short *)((char *)w + 0x27C))
-            d = *(short *)((char *)w + 0x27C);
+        gte_stsxy3c(w->s.mdl.sxy);
+        gte_stsz3c(w->s.mdl.sz);
+        d = w->s.mdl.sz[0];
+        if (d <= w->s.mdl.sz[1])
+            d = w->s.mdl.sz[1];
+        if (d < w->s.mdl.sz[2])
+            d = w->s.mdl.sz[2];
         if (w->dist <= 0xEFFFF)
             d >>= 6;
         else
             d >>= 4;
         if (d != 0 && d < 0x880) {
-            int *p = (int *)&b->f3[D_800B7E14];
-            int *q = (int *)&b->t1[D_800B7E14];
-            q[2] = p[2] = w->f0[0];
-            p[3] = w->f0[1];
-            p[4] = w->f0[2];
+            int *p = (int *)&b->f3[disp_buf];
+            int *q = (int *)&b->t1[disp_buf];
+            q[2] = p[2] = w->s.mdl.sxy[0];
+            p[3] = w->s.mdl.sxy[1];
+            p[4] = w->s.mdl.sxy[2];
             addPrim(w->ot + d, p);
             addPrim(w->ot + d, q);
         }
@@ -2112,12 +2118,12 @@ void func_80020D08(void)
 }
 
 /* Stores pos minus the transformed point of vec into out[5..7] and passes out to SetTransMatrix. */
-void func_80022334(int *pos, int *vec, int *out) {
+void obj_set_part_trans(int *pos, int *vec, int *out) {
     int t[3];
-    Vec3S *sv = (Vec3S *)0x1F8003D8;
-    sv->x = vec[0];
-    sv->y = vec[1];
-    sv->z = vec[2];
+    SVECTOR *sv = (SVECTOR *)0x1F8003D8;
+    sv->vx = vec[0];
+    sv->vy = vec[1];
+    sv->vz = vec[2];
     ApplyRotMatrix(sv, t);
     out[5] = pos[0] - t[0];
     out[6] = pos[1] - t[1];
@@ -2125,82 +2131,91 @@ void func_80022334(int *pos, int *vec, int *out) {
     SetTransMatrix(out);
 }
 
-/* Builds five points of shape k of object o in w (a centre, whose third
-   coordinate is o[0x294] - o[0x240] / 4 plus the low two bits of
+/* Exhaust glow of nozzle k of the player aircraft o (obj_draw_all draws one
+   per engine, engines; flt_init_player sets the nozzle corners; the colour
+   flickers between the two exhaust_rgb by frame).
+   Builds five points of shape k of object o in w (a centre, whose third
+   coordinate is nozzle_z - burner / 4 plus the low two bits of
    D_800B84E0, and four corners), projects them through the GTE and links
    four semi-transparent POLY_F3 from the object's packet buffer for frame
-   D_800B7E14, then entry k of the draw-mode buffer at (&D_800B7F10)[frame],
+   disp_buf, then entry k of the draw-mode buffer at (&D_800B7F10)[frame],
    into the ordering table at the farthest depth. */
-void func_800223D8(unsigned char *o, int k, unsigned char *w)
+void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w)
 {
     int color;
     int c;
     int n;
     int i;
     int z;
-    unsigned char *p;
-    unsigned char *q;
+    POLY_F3 *p;
+    POLY_F3 *q;
     int d;
 
     if (D_800B84E0 & 1) {
         int mask = 0xFFFFFF;
-        c = *(int *)(o + 0x29C);
+        c = o->exhaust_rgb[0];
         c = c & mask;
     } else {
-        c = *(int *)(o + 0x2A0);
+        c = o->exhaust_rgb[1];
     }
     color = c | 0x22000000;
     n = 1;
-    ((short *)w)[0] = *(int *)(o + (k << 3) + 0x244);
-    ((short *)w)[1] = *(int *)(o + (k << 3) + 0x248);
-    ((short *)w)[2] = *(int *)(o + 0x294) - (*(int *)(o + 0x240) >> 2) + (D_800B84E0 & 3);
+    w->s.obj.v[0].vx = o->nozzle[k][0];
+    w->s.obj.v[0].vy = o->nozzle[k][1];
+    w->s.obj.v[0].vz = o->nozzle_z - (o->burner >> 2) + (D_800B84E0 & 3);
     for (i = 0; i < 4; i++, n++) {
-        ((short *)w)[n * 4] = *(int *)(o + (k * 32 + i * 8) + 0x254);
-        ((short *)w)[n * 4 + 1] = *(int *)(o + (k * 32 + i * 8) + 0x258);
-        ((short *)w)[n * 4 + 2] = *(int *)(o + 0x294);
+        w->s.obj.v[n].vx = o->nozzle_pts[k][i][0];
+        w->s.obj.v[n].vy = o->nozzle_pts[k][i][1];
+        w->s.obj.v[n].vz = o->nozzle_z;
     }
     for (i = 0; i < n; i += 3) {
-        gte_ldv3c(w + i * 8);
+        gte_ldv3c(&w->s.obj.v[i]);
         gte_rtpt();
-        gte_stsxy3c(w + (i * 4 + 0x48));
-        gte_stsz3c(w + (i * 4 + 0x6C));
+        gte_stsxy3c(&w->s.obj.sxy[i]);
+        gte_stsz3c(&w->s.obj.sz[i]);
     }
-    z = *(int *)(w + 0x6C);
+    z = w->s.obj.sz[0];
     for (i = 1; i < n; i++) {
-        if (z < *(int *)(w + i * 4 + 0x6C))
-            z = *(int *)(w + i * 4 + 0x6C);
+        if (z < w->s.obj.sz[i])
+            z = w->s.obj.sz[i];
     }
     z >>= 6;
-    d = D_800B7E14;
-    p = o + (d * 0xA0 + 0x2B8) + k * 0x50;
-    *(int *)(p + 0x8) = *(int *)(w + 0x48);
-    *(int *)(p + 0xC) = *(int *)(w + 0x4C);
-    *(int *)(p + 0x10) = *(int *)(w + 0x50);
-    *(int *)(p + 0x4) = color;
-    addPrim(*(u32 **)(w + 0x3B8) + z, p);
+    d = disp_buf;
+    p = o->exhaust[d][k];
+    *(int *)&p->x0 = w->s.obj.sxy[0];
+    *(int *)&p->x1 = w->s.obj.sxy[1];
+    *(int *)&p->x2 = w->s.obj.sxy[2];
+    *(int *)&p->tag.r0 = color;
+    addPrim(w->ot + z, p);
     q = p;
-    p += 0x14;
-    *(int *)(p + 0x8) = *(int *)(w + 0x48);
-    *(int *)(p + 0xC) = *(int *)(w + 0x50);
-    *(int *)(p + 0x10) = *(int *)(w + 0x54);
-    *(int *)(p + 0x4) = color;
-    addPrim(*(u32 **)(w + 0x3B8) + z, p);
-    *(int *)(q + 0x30) = *(int *)(w + 0x48);
-    *(int *)(q + 0x34) = *(int *)(w + 0x54);
-    *(int *)(q + 0x38) = *(int *)(w + 0x58);
-    *(int *)(q + 0x2C) = color;
-    p = q + 0x28;
-    addPrim(*(u32 **)(w + 0x3B8) + z, p);
-    *(int *)(q + 0x44) = *(int *)(w + 0x48);
-    *(int *)(q + 0x48) = *(int *)(w + 0x58);
-    *(int *)(q + 0x4C) = *(int *)(w + 0x4C);
-    *(int *)(q + 0x40) = color;
-    p = q + 0x3C;
-    addPrim(*(u32 **)(w + 0x3B8) + z, p);
-    addPrim(*(u32 **)(w + 0x3B8) + z, ((char **)&D_800B7F10)[d] + k * 8);
+    p++;
+    *(int *)&p->x0 = w->s.obj.sxy[0];
+    *(int *)&p->x1 = w->s.obj.sxy[2];
+    *(int *)&p->x2 = w->s.obj.sxy[3];
+    *(int *)&p->tag.r0 = color;
+    addPrim(w->ot + z, p);
+    *(int *)&q[2].x0 = w->s.obj.sxy[0];
+    *(int *)&q[2].x1 = w->s.obj.sxy[3];
+    *(int *)&q[2].x2 = w->s.obj.sxy[4];
+    *(int *)&q[2].tag.r0 = color;
+    p = q + 2;
+    addPrim(w->ot + z, p);
+    *(int *)&q[3].x0 = w->s.obj.sxy[0];
+    *(int *)&q[3].x1 = w->s.obj.sxy[4];
+    *(int *)&q[3].x2 = w->s.obj.sxy[1];
+    *(int *)&q[3].tag.r0 = color;
+    p = q + 3;
+    addPrim(w->ot + z, p);
+    addPrim(w->ot + z, ((char **)&D_800B7F10)[d] + k * 8);
 }
 
-void func_80022774(Obj3F24 *a0, void *a1, Scratch3F24 *w)
+/* Draws the 32 sprite records at a0 (0xCC bytes, flags 0x500 set) within
+   range of the camera: projects each record's quad (rotated by a1 for flag
+   0x10000000, by the angle in word 14 of plr_actor for flag bits 3), takes its texture
+   frame from the record's frame table and links the POLY_FT4 of this frame
+   into the ordering table; near type-3 records are subdivided through
+   map_subdiv_quad instead. */
+void obj_draw_sprites(Obj3F24 *a0, void *a1, Scratch3F24 *w)
 {
     int i;
     int *r;
@@ -2213,14 +2228,14 @@ void func_80022774(Obj3F24 *a0, void *a1, Scratch3F24 *w)
 
     w->sv[2] = 0;
     w->sv[0] = 0;
-    w->sv[1] = D_800B803C[0x38 / 4];
-    RotMatrixYXZ(w->sv, w->m308);
-    MulMatrix2(w->m3E0, w->m308);
+    w->sv[1] = plr_actor->m.rot.yaw;
+    RotMatrixYXZ(w->sv, w->s.map.area.rot);
+    MulMatrix2(w->view.m, w->s.map.area.rot);
     for (i = 0; i < 32; i++) {
         int *c;
         if ((a0[i].f[0] & 0x500) != 0x500)
             continue;
-        c = w->cam;
+        c = w->top.pos;
         cx = c[0];
         dx = (a0[i].f[1] - cx) >> 12;
         dy = (a0[i].f[2] - c[1]) >> 12;
@@ -2232,7 +2247,7 @@ void func_80022774(Obj3F24 *a0, void *a1, Scratch3F24 *w)
         if (w->dist > 0x120F7800)
             continue;
         q = a0[i].v0;
-        SetRotMatrix(w->m3E0);
+        SetRotMatrix(w->view.m);
         if (w->dist < 1000000) {
             q = a0[i].v1;
             w->sv[0] = dx << 2;
@@ -2245,47 +2260,47 @@ void func_80022774(Obj3F24 *a0, void *a1, Scratch3F24 *w)
         }
         gte_ldv0(w->sv);
         gte_rtv0();
-        gte_stlvnl(&w->m3E0[5]);
-        gte_SetTransMatrix(w->m3E0);
+        gte_stlvnl(&w->view.m[5]);
+        gte_SetTransMatrix(w->view.m);
         if (r[0] & 0x10000000) {
             SetRotMatrix(a1);
         } else if (r[0] & 3) {
-            SetRotMatrix(w->m308);
+            SetRotMatrix(w->s.map.area.rot);
         }
         gte_ldv0(q + 0x18);
         gte_rtps();
-        gte_stsxy(&w->sxy[3]);
-        gte_stsz(&w->sz[0]);
+        gte_stsxy(&w->s.obj.sxy[3]);
+        gte_stsz(&w->s.obj.sz[0]);
         gte_ldv3c(q);
         gte_rtpt();
-        gte_stsxy3c(w->sxy);
+        gte_stsxy3c(w->s.obj.sxy);
         if (r[0] & 3) {
-            gte_stsz3c(&w->sz[1]);
-            if (w->sz[1] < w->sz[0])
-                z = w->sz[0];
+            gte_stsz3c(&w->s.obj.sz[1]);
+            if (w->s.obj.sz[1] < w->s.obj.sz[0])
+                z = w->s.obj.sz[0];
             else
-                z = w->sz[1];
-            if (z < w->sz[2])
-                z = w->sz[2];
-            if (z < w->sz[3])
-                z = w->sz[3];
+                z = w->s.obj.sz[1];
+            if (z < w->s.obj.sz[2])
+                z = w->s.obj.sz[2];
+            if (z < w->s.obj.sz[3])
+                z = w->s.obj.sz[3];
             z >>= 4;
         } else {
-            z = w->sz[0] >> 4;
+            z = w->s.obj.sz[0] >> 4;
         }
         if ((unsigned)(z - 1) >= 0x87F)
             continue;
-        p = (u32 *)((char *)r + (D_800B7E14 * 40 + 0x38));
+        p = (u32 *)((char *)r + (disp_buf * 40 + 0x38));
         if (r[0x28 / 4] != 0) {
             int v = r[0x24 / 4] >> 8;
             p[1] = r[0x20 / 4] | (v * 0x010101);
         } else {
             p[1] = r[0x20 / 4];
         }
-        p[2] = w->sxy[0];
-        p[4] = w->sxy[1];
-        p[6] = w->sxy[2];
-        p[8] = w->sxy[3];
+        p[2] = w->s.obj.sxy[0];
+        p[4] = w->s.obj.sxy[1];
+        p[6] = w->s.obj.sxy[2];
+        p[8] = w->s.obj.sxy[3];
         t = (int *)(r[0xC8 / 4] + ((r[0x14 / 4] >> 8) % r[0x2C / 4]) * 16);
         p[3] = t[0];
         p[5] = t[1];
@@ -2293,12 +2308,12 @@ void func_80022774(Obj3F24 *a0, void *a1, Scratch3F24 *w)
         p[9] = t[3];
         if (w->dist < 1000000) {
             if ((r[0] & 0xF) == 3) {
-                w->f22C = 0x2E808080;
-                w->f228 = w->ot + (z >> 2);
-                w->f230 = t[0] & 0xFFFF0000;
-                w->f234 = t[1] & 0xFFFF0000;
-                w->f224 = w->f238;
-                func_8001D5A8(q, q + 8, q + 0x10, q + 0x18, t[0], t[1], t[2], t[3], w->f238);
+                w->s.map.sub_code = 0x2E808080;
+                w->s.map.sub_ot = w->ot + (z >> 2);
+                w->s.map.sub_clut = t[0] & 0xFFFF0000;
+                w->s.map.sub_tpage = t[1] & 0xFFFF0000;
+                w->s.map.sub_last = (unsigned char *)w->s.map.lv;
+                map_subdiv_quad(q, q + 8, q + 0x10, q + 0x18, t[0], t[1], t[2], t[3], w->s.map.lv);
                 continue;
             }
             addPrim(w->ot + (z >> 2), p);
@@ -2308,13 +2323,13 @@ void func_80022774(Obj3F24 *a0, void *a1, Scratch3F24 *w)
     }
 }
 
-/* Projects up to 64 entries of D_800B8494 (0x60 bytes each, bit 0x100 of the
+/* Projects up to 64 entries of wpn_bullets (0x60 bytes each, bit 0x100 of the
    first word marks one in use) relative to the camera: entries within range
    get their point and its offset transformed by the GTE, and the packet at
-   entry offset 0x40 + D_800B7E14 * 16 receives the two screen positions and
+   entry offset 0x40 + disp_buf * 16 receives the two screen positions and
    is linked into the ordering table at the nearer depth. No value is
    returned. */
-int func_80022C7C(Scratch3F24 *w)
+int obj_draw_lines(Scratch3F24 *w)
 {
     int i;
     int *r;
@@ -2322,18 +2337,18 @@ int func_80022C7C(Scratch3F24 *w)
     int dx, dy, dz;
     int z;
 
-    ((short *)w)[2] = 0;
-    ((short *)w)[1] = 0;
-    ((short *)w)[0] = 0;
-    ((short *)w)[10] = 0;
-    ((short *)w)[9] = 0;
-    ((short *)w)[8] = 0;
+    w->s.obj.v[0].vz = 0;
+    w->s.obj.v[0].vy = 0;
+    w->s.obj.v[0].vx = 0;
+    w->s.obj.v[2].vz = 0;
+    w->s.obj.v[2].vy = 0;
+    w->s.obj.v[2].vx = 0;
     for (i = 0; i < 64; i++) {
         int *c;
-        if (!(*(int *)(D_800B8494 + i * 0x60) & 0x100))
+        if (!(*(int *)(wpn_bullets + i * 0x60) & 0x100))
             continue;
-        r = (int *)(D_800B8494 + i * 0x60);
-        c = w->cam;
+        r = (int *)(wpn_bullets + i * 0x60);
+        c = w->top.pos;
         dx = (r[1] - c[0]) >> 12;
         dy = (r[2] - c[1]) >> 12;
         dz = (r[3] - c[2]) >> 12;
@@ -2346,30 +2361,30 @@ int func_80022C7C(Scratch3F24 *w)
             w->sv[0] = dx << 2;
             w->sv[1] = dy << 2;
             w->sv[2] = dz << 2;
-            ((short *)w)[4] = r[9] << 2;
-            ((short *)w)[5] = r[10] << 2;
-            ((short *)w)[6] = r[11] << 2;
+            w->s.obj.v[1].vx = r[9] << 2;
+            w->s.obj.v[1].vy = r[10] << 2;
+            w->s.obj.v[1].vz = r[11] << 2;
         } else {
             w->sv[0] = dx;
             w->sv[1] = dy;
             w->sv[2] = dz;
-            ((short *)w)[4] = r[9];
-            ((short *)w)[5] = r[10];
-            ((short *)w)[6] = r[11];
+            w->s.obj.v[1].vx = r[9];
+            w->s.obj.v[1].vy = r[10];
+            w->s.obj.v[1].vz = r[11];
         }
-        SetRotMatrix(w->m3E0);
+        SetRotMatrix(w->view.m);
         gte_ldv0(w->sv);
         gte_rtv0();
-        gte_stlvnl(&w->m3E0[5]);
-        gte_SetTransMatrix(w->m3E0);
-        gte_ldv3c(w);
+        gte_stlvnl(&w->view.m[5]);
+        gte_SetTransMatrix(w->view.m);
+        gte_ldv3c(w->s.obj.v);
         gte_rtpt();
-        gte_stsxy3c(w->sxy);
-        gte_stsz3c(w->sz);
-        if (w->sz[0] < w->sz[1])
-            z = w->sz[0];
+        gte_stsxy3c(w->s.obj.sxy);
+        gte_stsz3c(w->s.obj.sz);
+        if (w->s.obj.sz[0] < w->s.obj.sz[1])
+            z = w->s.obj.sz[0];
         else
-            z = w->sz[1];
+            z = w->s.obj.sz[1];
         if (w->dist < 1000000)
             z >>= 6;
         else
@@ -2378,41 +2393,41 @@ int func_80022C7C(Scratch3F24 *w)
             continue;
         if (z >= 0x880)
             continue;
-        p = (u32 *)((char *)r + (D_800B7E14 * 16 + 0x40));
-        p[2] = w->sxy[0];
-        p[3] = w->sxy[1];
+        p = (u32 *)((char *)r + (disp_buf * 16 + 0x40));
+        p[2] = w->s.obj.sxy[0];
+        p[3] = w->s.obj.sxy[1];
         addPrim(w->ot + z, p);
     }
 }
 
-/* Draws the D_800B8470 objects of D_800B7DF4 (0x48-byte records) whose
+/* Draws the map_obj_count objects of map_objs (0x48-byte records) whose
    flags have 0x500 set and whose cell (words 6, 7) lies in the grid window
    w[0x308..0x314]: places each relative to pos, skips far ones, optionally
    applies the record's rotation (flag 0x10000000), then transforms,
-   clip-tests and draws model D_800B828C[word 5] like func_80023584.
+   clip-tests and draws model map_models[word 5] like map_draw_rows_high.
    Declared int with no return value. */
 /* PROTO: declared int although it returns no value */
-int func_80022F9C(int *pos, unsigned char *w)
+int map_draw_objs(int *pos, Scratch3F24 *w)
 {
     int i;
     int n, s;
     int dx, x, y, z;
     int *r;
-    unsigned char *m;
+    MapModel *m;
     unsigned char *v;
     unsigned char *a;
 
-    for (i = 0; i < D_800B8470; i++) {
-        r = (int *)(D_800B7DF4 + i * 0x48);
+    for (i = 0; i < map_obj_count; i++) {
+        r = (int *)(map_objs + i * 0x48);
         if ((r[0] & 0x500) != 0x500)
             continue;
-        if ((u32)r[6] < (u32)*(int *)(w + 0x308))
+        if ((u32)r[6] < (u32)w->s.map.area.box.x0)
             continue;
-        if ((u32)*(int *)(w + 0x310) < (u32)r[6])
+        if ((u32)w->s.map.area.box.x1 < (u32)r[6])
             continue;
-        if ((u32)r[7] < (u32)*(int *)(w + 0x30C))
+        if ((u32)r[7] < (u32)w->s.map.area.box.z0)
             continue;
-        if ((u32)*(int *)(w + 0x314) < (u32)r[7])
+        if ((u32)w->s.map.area.box.z1 < (u32)r[7])
             continue;
         dx = r[1] - pos[0];
         x = dx >> 13;
@@ -2420,96 +2435,96 @@ int func_80022F9C(int *pos, unsigned char *w)
         z = (r[3] - pos[2]) >> 13;
         if (abs(x) + abs(y) + abs(z) > 0xAFFF)
             continue;
-        *(int *)(w + 0x3BC) = x * x + y * y + z * z;
-        if (*(int *)(w + 0x3BC) > 0x120F7800)
+        w->dist = x * x + y * y + z * z;
+        if (w->dist > 0x120F7800)
             continue;
-        *(int *)(w + 0x3BC) = SquareRoot0(*(int *)(w + 0x3BC));
-        *(short *)(w + 0x3D8) = x - (dx >> 20);
+        w->dist = SquareRoot0(w->dist);
+        w->sv[0] = x - (dx >> 20);
         if (r[0] & 0x1000000)
-            *(short *)(w + 0x3DA) = y + (*(int *)(w + 0x3BC) >> 7);
+            w->sv[1] = y + (w->dist >> 7);
         else
-            *(short *)(w + 0x3DA) = y;
-        *(short *)(w + 0x3DC) = z - (z >> 7);
-        if (*(int *)(w + 0x3BC) < 0x1001) {
-            *(short *)(w + 0x3D8) = *(u16 *)(w + 0x3D8) << 2;
-            *(short *)(w + 0x3DA) = *(u16 *)(w + 0x3DA) << 2;
-            *(short *)(w + 0x3DC) = *(u16 *)(w + 0x3DC) << 2;
+            w->sv[1] = y;
+        w->sv[2] = z - (z >> 7);
+        if (w->dist < 0x1001) {
+            w->sv[0] = (u16)w->sv[0] << 2;
+            w->sv[1] = (u16)w->sv[1] << 2;
+            w->sv[2] = (u16)w->sv[2] << 2;
         }
-        gte_SetRotMatrix(w + 0x374);
-        gte_ldv0(w + 0x3D8);
+        gte_SetRotMatrix(w->s.map.cell_m);
+        gte_ldv0(w->sv);
         gte_rtv0();
-        gte_stlvnl(w + 0x3E0);
-        *(int *)(w + 0x388) = *(int *)(w + 0x3E0) << 1;
-        *(int *)(w + 0x38C) = *(int *)(w + 0x3E4) << 1;
-        *(int *)(w + 0x390) = *(int *)(w + 0x3E8) << 1;
-        gte_SetTransMatrix(w + 0x374);
+        gte_stlvnl(w->view.c.v);
+        w->s.map.cell_m[5] = w->view.c.v[0] << 1;
+        w->s.map.cell_m[6] = w->view.c.v[1] << 1;
+        w->s.map.cell_m[7] = w->view.c.v[2] << 1;
+        gte_SetTransMatrix(w->s.map.cell_m);
         if (r[0] & 0x10000000) {
-            *(short *)(w + 0x3D8) = *(short *)((char *)r + 0x30);
-            *(short *)(w + 0x3DA) = *(short *)((char *)r + 0x32);
-            *(short *)(w + 0x3DC) = *(short *)((char *)r + 0x34);
-            RotMatrixYXZ((short *)(w + 0x3D8), (int *)(w + 0x394));
-            MulMatrix0(w + 0x374, w + 0x394, w + 0x100);
-            SetRotMatrix(w + 0x100);
+            w->sv[0] = *(short *)((char *)r + 0x30);
+            w->sv[1] = *(short *)((char *)r + 0x32);
+            w->sv[2] = *(short *)((char *)r + 0x34);
+            RotMatrixYXZ(w->sv, w->s.map.zero_m);
+            MulMatrix0(w->s.map.cell_m, w->s.map.zero_m, w->s.map.sub);
+            SetRotMatrix(w->s.map.sub);
         }
-        m = (unsigned char *)D_800B828C[r[5]];
-        if (*(u16 *)(m + 6) != 0x5907) {
+        m = (MapModel *)map_models[r[5]];
+        if (m->tag != 0x5907) {
             D_800B81C0++;
             continue;
         }
-        if (m[8] >= 0x20) {
+        if (m->nvert >= 0x20) {
             D_800B81C0 |= 1;
             continue;
         }
-        *(int *)(w + 0x3D4) = 0;
-        *(int *)(w + 0x3D0) = 0;
-        *(int *)(w + 0x3CC) = 0;
-        *(int *)(w + 0x3C8) = 0;
-        if (*(int *)(w + 0x3BC) > 0x1000)
-            v = m + 0x10;
+        w->top.mask = 0;
+        w->clip_b = 0;
+        w->clip_l = 0;
+        w->clip_r = 0;
+        if (w->dist > 0x1000)
+            v = (unsigned char *)(m + 1);
         else
-            v = m + (m[8] * 8 + 0x10);
-        n = m[8];
+            v = (unsigned char *)m + (m->nvert * 8 + 0x10);
+        n = m->nvert;
         for (s = 0; s < n;) {
             gte_ldv3c(v + s * 8);
             gte_rtpt();
             s += 3;
-            gte_stsxy3c(w + (s * 4 - 12));
-            gte_stsz3c(w + (s * 4 + 0x118));
+            gte_stsxy3c(&w->s.map.sxy[s - 3]);
+            gte_stsz3c(&w->s.map.sz[s - 3]);
         }
         for (s = 0; s < n; s++) {
-            int x = *(short *)(w + s * 4);
+            int x = (short)w->s.map.sxy[s];
             int z;
             if (x < 0)
-                *(int *)(w + 0x3CC) |= 1 << s;
+                w->clip_l |= 1 << s;
             else if (x >= 0x140)
-                *(int *)(w + 0x3C8) |= 1 << s;
-            z = *(int *)(w + s * 4) & 0xFFFF0000;
+                w->clip_r |= 1 << s;
+            z = w->s.map.sxy[s] & 0xFFFF0000;
             if (z < 0)
-                *(int *)(w + 0x3D4) |= 1 << s;
+                w->top.mask |= 1 << s;
             else if (z > 0xEFFFFF)
-                *(int *)(w + 0x3D0) |= 1 << s;
+                w->clip_b |= 1 << s;
         }
         s = (1 << n) - 1;
-        *(int *)(w + 0x3B4) = s;
-        if (*(int *)(w + 0x3CC) == s)
+        w->otz.z = s;
+        if (w->clip_l == s)
             continue;
-        if (*(int *)(w + 0x3C8) == s)
+        if (w->clip_r == s)
             continue;
-        if (*(int *)(w + 0x3D4) == s)
+        if (w->top.mask == s)
             continue;
-        if (*(int *)(w + 0x3D0) == s)
+        if (w->clip_b == s)
             continue;
-        a = m + *(u16 *)(m + 0xA);
-        if (*(int *)(w + 0x3BC) > 0x1000) {
-            if (m[4])
-                func_8001BFE8(a, m[4], w);
-            if (m[5])
-                func_8001C8D0(a + m[4] * 0x24, m[5], w);
+        a = (unsigned char *)m + m->faces;
+        if (w->dist > 0x1000) {
+            if (m->ntri)
+                map_draw_tris((MapFaceT *)a, m->ntri, w);
+            if (m->nquad)
+                map_draw_quads((MapFaceQ *)(a + m->ntri * 0x24), m->nquad, w);
         } else {
-            if (m[4])
-                func_8001DEAC(a, v, m[4], w);
-            if (m[5])
-                func_8001D210(a + m[4] * 0x24, v, m[5], w);
+            if (m->ntri)
+                map_draw_tris_near((MapFaceT *)a, v, m->ntri, w);
+            if (m->nquad)
+                map_draw_quads_near((MapFaceQ *)(a + m->ntri * 0x24), v, m->nquad, w);
         }
     }
 }
@@ -2518,35 +2533,35 @@ int func_80022F9C(int *pos, unsigned char *w)
    has a bit set: for each column w[0x308]..w[0x310] it sets the
    translation from the cell position and height h, skips cells past
    distance 0x120F7800 (squared), picks the cell's model through
-   D_800ACF08 and D_800B873C, transforms and clip-tests its vertices, and
+   map_high_cells and map_high_models, transforms and clip-tests its vertices, and
    draws its faces with the near (distance <= 0x1000) or far routines.
    Models without the 0x5907 tag or with 32 or more vertices bump the error
    flags in D_800B81C0. */
-void func_80023584(unsigned char *w, int y, int idx, int h)
+void map_draw_rows_high(Scratch3F24 *w, int y, int idx, int h)
 {
     int i, j, k, b;
     int n;
     int x, s;
-    unsigned char *m;
+    MapModel *m;
     unsigned char *v;
     unsigned char *a;
 
-    for (; y <= *(int *)(w + 0x314); y++, idx++) {
-        i = *(int *)(w + 0x308);
+    for (; y <= w->s.map.area.box.z1; y++, idx++) {
+        i = w->s.map.area.box.x0;
         j = 0;
-        for (; i <= *(int *)(w + 0x310); i++, j++) {
+        for (; i <= w->s.map.area.box.x1; i++, j++) {
             int b = 1 << j;
-            if (*(int *)(w + idx * 4 + 0x318) & b)
-                goto found; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            if (w->s.map.area.box.rows[idx] & b)
+                goto found; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: jump out of the inner loop past a retest, and the documented goto bit-search loop) */
         }
         {
             int b = 1 << j;
-            if (!(*(int *)(w + idx * 4 + 0x318) & b))
+            if (!(w->s.map.area.box.rows[idx] & b))
                 continue;
         }
     found:
         k = 0x16;
-        x = *(int *)(w + idx * 4 + 0x318);
+        x = w->s.map.area.box.rows[idx];
     again:
         if (!(x & (b = 1 << k))) {
             k--;
@@ -2556,105 +2571,105 @@ void func_80023584(unsigned char *w, int y, int idx, int h)
         if (k < 0)
             return;
         j = 0;
-        i = *(int *)(w + 0x308);
-        k = *(int *)(w + 0x310) - i;
+        i = w->s.map.area.box.x0;
+        k = w->s.map.area.box.x1 - i;
         {
-            int t = *(int *)(w + 0x3C4) - ((y - 0x81) << 12) - 0x800;
-            ((int *)w)[0x3F4 / 4] = (t >> 2) - (t >> 8);
+            int t = w->cz - ((y - 0x81) << 12) - 0x800;
+            w->view.c.dz = (t >> 2) - (t >> 8);
         }
-        *(int *)(w + 0x3FC) = (y + D_800B8120 / 4096) & 7;
+        w->view.c.row = (y + map_scroll_z / 4096) & 7;
         for (; j <= k; j++, i++) {
             {
-                int x = (*(int *)(w + 0x3C0) - ((0x80 - i) << 12) + 0x800) >> 2;
-                *(int *)(w + 0x3F0) = x;
-                *(int *)(w + 0x3BC) = x * x + h * h + *(int *)(w + 0x3F4) * *(int *)(w + 0x3F4);
+                int x = (w->cx - ((0x80 - i) << 12) + 0x800) >> 2;
+                w->view.c.dx = x;
+                w->dist = x * x + h * h + w->view.c.dz * w->view.c.dz;
             }
-            if (*(int *)(w + 0x3BC) > 0x120F7800)
+            if (w->dist > 0x120F7800)
                 continue;
-            *(int *)(w + 0x3BC) = SquareRoot0(*(int *)(w + 0x3BC));
+            w->dist = SquareRoot0(w->dist);
             {
-                int x = *(int *)(w + 0x3F0);
+                int x = w->view.c.dx;
                 x -= x >> 7;
-                *(int *)(w + 0x3F0) = x;
-                *(short *)(w + 0x3D8) = x;
+                w->view.c.dx = x;
+                w->sv[0] = x;
             }
-            *(short *)(w + 0x3DC) = *(int *)(w + 0x3F4);
-            *(short *)(w + 0x3DA) = h + (*(int *)(w + 0x3BC) >> 7);
-            if (*(int *)(w + 0x3BC) < 0x1001) {
-                *(short *)(w + 0x3D8) = *(u16 *)(w + 0x3D8) << 2;
-                *(short *)(w + 0x3DA) = *(u16 *)(w + 0x3DA) << 2;
-                *(short *)(w + 0x3DC) = *(u16 *)(w + 0x3DC) << 2;
+            w->sv[2] = w->view.c.dz;
+            w->sv[1] = h + (w->dist >> 7);
+            if (w->dist < 0x1001) {
+                w->sv[0] = (u16)w->sv[0] << 2;
+                w->sv[1] = (u16)w->sv[1] << 2;
+                w->sv[2] = (u16)w->sv[2] << 2;
             }
-            gte_ldv0(w + 0x3D8);
+            gte_ldv0(w->sv);
             gte_rtv0();
-            gte_stlvnl(w + 0x3E0);
-            *(int *)(w + 0x388) = *(int *)(w + 0x3E0) << 1;
-            *(int *)(w + 0x38C) = *(int *)(w + 0x3E4) << 1;
-            *(int *)(w + 0x390) = *(int *)(w + 0x3E8) << 1;
-            gte_SetTransMatrix(w + 0x374);
+            gte_stlvnl(w->view.c.v);
+            w->s.map.cell_m[5] = w->view.c.v[0] << 1;
+            w->s.map.cell_m[6] = w->view.c.v[1] << 1;
+            w->s.map.cell_m[7] = w->view.c.v[2] << 1;
+            gte_SetTransMatrix(w->s.map.cell_m);
             {
-                int t = (i - D_800B8114 / 4096) & 7;
-                *(int *)(w + 0x3F8) = t;
-                m = D_800B873C[D_800ACF08[(*(int *)(w + 0x3FC) << 3) | t]];
+                int t = (i - map_scroll_x / 4096) & 7;
+                w->view.c.col = t;
+                m = (MapModel *)map_high_models[map_high_cells[(w->view.c.row << 3) | t]];
             }
-            if (*(u16 *)(m + 6) != 0x5907) {
+            if (m->tag != 0x5907) {
                 D_800B81C0++;
                 continue;
             }
-            if (m[8] >= 0x20) {
+            if (m->nvert >= 0x20) {
                 D_800B81C0 |= 0x10;
                 continue;
             }
-            *(int *)(w + 0x3D4) = 0;
-            *(int *)(w + 0x3D0) = 0;
-            *(int *)(w + 0x3CC) = 0;
-            *(int *)(w + 0x3C8) = 0;
-            if (*(int *)(w + 0x3BC) > 0x1000)
-                v = m + 0x10;
+            w->top.mask = 0;
+            w->clip_b = 0;
+            w->clip_l = 0;
+            w->clip_r = 0;
+            if (w->dist > 0x1000)
+                v = (unsigned char *)(m + 1);
             else
-                v = m + (m[8] * 8 + 0x10);
-            n = m[8];
+                v = (unsigned char *)m + (m->nvert * 8 + 0x10);
+            n = m->nvert;
             for (s = 0; s < n;) {
                 gte_ldv3c(v + s * 8);
                 gte_rtpt();
                 s += 3;
-                gte_stsxy3c(w + (s * 4 - 12));
-                gte_stsz3c(w + (s * 4 + 0x118));
+                gte_stsxy3c(&w->s.map.sxy[s - 3]);
+                gte_stsz3c(&w->s.map.sz[s - 3]);
             }
             for (s = 0; s < n; s++) {
-                int x = *(short *)(w + s * 4);
+                int x = (short)w->s.map.sxy[s];
                 int z;
                 if (x < 0)
-                    *(int *)(w + 0x3CC) |= 1 << s;
+                    w->clip_l |= 1 << s;
                 else if (x >= 0x140)
-                    *(int *)(w + 0x3C8) |= 1 << s;
-                z = *(int *)(w + s * 4) & 0xFFFF0000;
+                    w->clip_r |= 1 << s;
+                z = w->s.map.sxy[s] & 0xFFFF0000;
                 if (z < 0)
-                    *(int *)(w + 0x3D4) |= 1 << s;
+                    w->top.mask |= 1 << s;
                 else if (z > 0xEFFFFF)
-                    *(int *)(w + 0x3D0) |= 1 << s;
+                    w->clip_b |= 1 << s;
             }
             s = (1 << n) - 1;
-            *(int *)(w + 0x3B4) = s;
-            if (*(int *)(w + 0x3CC) == s)
+            w->otz.z = s;
+            if (w->clip_l == s)
                 continue;
-            if (*(int *)(w + 0x3C8) == s)
+            if (w->clip_r == s)
                 continue;
-            if (*(int *)(w + 0x3D4) == s)
+            if (w->top.mask == s)
                 continue;
-            if (*(int *)(w + 0x3D0) == s)
+            if (w->clip_b == s)
                 continue;
-            a = m + *(u16 *)(m + 0xA);
-            if (*(int *)(w + 0x3BC) > 0x1000) {
-                if (m[4])
-                    func_8001BFE8(a, m[4], w);
-                if (m[5])
-                    func_8001C8D0(a + m[4] * 0x24, m[5], w);
+            a = (unsigned char *)m + m->faces;
+            if (w->dist > 0x1000) {
+                if (m->ntri)
+                    map_draw_tris((MapFaceT *)a, m->ntri, w);
+                if (m->nquad)
+                    map_draw_quads((MapFaceQ *)(a + m->ntri * 0x24), m->nquad, w);
             } else {
-                if (m[4])
-                    func_8001DEAC(a, v, m[4], w);
-                if (m[5])
-                    func_8001D210(a + m[4] * 0x24, v, m[5], w);
+                if (m->ntri)
+                    map_draw_tris_near((MapFaceT *)a, v, m->ntri, w);
+                if (m->nquad)
+                    map_draw_quads_near((MapFaceQ *)(a + m->ntri * 0x24), v, m->nquad, w);
             }
         }
     }
@@ -2667,7 +2682,7 @@ void func_80023584(unsigned char *w, int y, int idx, int h)
     gte_ldv0(w + 0x3D8); \
     gte_rtv0tr(); \
     gte_stlvnl(w + 0x3E0); \
-    if (D_800B7C98) { \
+    if (map_high) { \
         int z = W(0x3E4); \
         int t = g[1] >> 13; \
         if (z + t >= -0x1D4C) { \
@@ -2707,13 +2722,13 @@ void func_80023584(unsigned char *w, int y, int idx, int h)
 #define NEG(o) { int t = H(o); H(o) = -t; }
 
 /* Clears the row masks at w + 0x318, then rotates four corner directions
-   by the matrix at D_800BC130 + 0xAC and projects each onto the plane at
-   height -0x1D4C (D_800B7C98 set) or -0x3A98, setting a bit in a mask for
+   by the matrix at cam_obj.mat and projects each onto the plane at
+   height -0x1D4C (map_high set) or -0x3A98, setting a bit in a mask for
    each that reaches it. If any does, builds five outline points at w + 0x40
-   (x) and w + 0x60 (z), passes the outline's edges to func_8001F9DC and
+   (x) and w + 0x60 (z), passes the outline's edges to map_mark_line and
    stores their bounding box, offset by the camera position, at w + 0x308 to
    w + 0x314; otherwise that box is cleared. */
-void func_80023B3C(unsigned char *w)
+void map_find_rows_high(unsigned char *w)
 {
     int i;
     int f;
@@ -2732,7 +2747,7 @@ void func_80023B3C(unsigned char *w)
     W(0x3AC) = 0;
     W(0x3A8) = 0;
     SetTransMatrix(w + 0x394);
-    g = D_800BC130;
+    g = &cam_obj.m.pos.vx;
     SetRotMatrix(g + 0x2B);
     for (i = 0; i < 4; i++) {
         W(i * 4 + 0x20) = 0x200;
@@ -2755,7 +2770,7 @@ void func_80023B3C(unsigned char *w)
     W(0x310) = -0xFF;
     if (f != 0) {
         H(0x3D8) = 0;
-        H(0x3DA) = D_800BC144[0];
+        H(0x3DA) = cam_obj.m.rot.yaw;
         H(0x3DC) = 0;
         RotMatrixYXZ((short *)(w + 0x3D8), (int *)(w + 0x394));
         SetRotMatrix(w + 0x394);
@@ -2886,11 +2901,11 @@ void func_80023B3C(unsigned char *w)
             if (W(0x314) < W(i * 4 + 0x60))
                 W(0x314) = W(i * 4 + 0x60);
         }
-        func_8001F9DC(W(0x40), W(0x60), W(0x44), W(0x64));
-        func_8001F9DC(W(0x40), W(0x60), W(0x48), W(0x68));
-        func_8001F9DC(W(0x44), W(0x64), W(0x4C), W(0x6C));
-        func_8001F9DC(W(0x4C), W(0x6C), W(0x50), W(0x70));
-        func_8001F9DC(W(0x50), W(0x70), W(0x48), W(0x68));
+        map_mark_line(W(0x40), W(0x60), W(0x44), W(0x64));
+        map_mark_line(W(0x40), W(0x60), W(0x48), W(0x68));
+        map_mark_line(W(0x44), W(0x64), W(0x4C), W(0x6C));
+        map_mark_line(W(0x4C), W(0x6C), W(0x50), W(0x70));
+        map_mark_line(W(0x50), W(0x70), W(0x48), W(0x68));
         s = ((g[0] >> 11) + 0x80800) >> 12;
         W(0x308) += s;
         W(0x310) += s;
@@ -2912,13 +2927,14 @@ void func_80023B3C(unsigned char *w)
 #undef ANG
 #undef NEG
 
-/* Sets the clear colour (from the D_800AA874 entry D_800B83B4 & 7 selects, or
-   the colour at D_800B848C, D_800B8450, D_800B8440 for entry 0), allocates the
-   screen primitives with func_8006452C and fills in both buffers' copies: a
+/* Sets up the sky. Fades the CLUT row 0x1EE towards a colour (from the
+   D_800AA874 entry D_800B83B4 & 7 selects, or fog_r, fog_g, fog_b for entry
+   0), allocates the
+   screen primitives with sys_heap_alloc and fills in both buffers' copies: a
    full-screen POLY_F4, three texture-page changes, flat and Gouraud quads in
-   the three colour triples at D_800B8524, D_800B83DC and D_800B848C, and the
+   the three colour triples at D_800B8524, D_800B83DC and fog_r, and the
    textured quads of D_800B7C78, D_800B7D28 and D_800B8630. */
-void func_80024880(void)
+void sky_init(void)
 {
     int i, j;
     POLY_F4 *f;
@@ -2928,28 +2944,28 @@ void func_80024880(void)
     i = D_800B83B4 & 7;
     if (i != 0) {
         u32 c = D_800AA874[i][2];
-        func_80064010(0, 0x1EE, 0x10, c & 0xFF, (c >> 8) & 0xFF, (D_800AA874[i][2] >> 16) & 0xFF, 0);
+        fog_clut_fade(0, 0x1EE, 0x10, c & 0xFF, (c >> 8) & 0xFF, (D_800AA874[i][2] >> 16) & 0xFF, 0);
     } else {
-        func_80064010(0, 0x1EE, 0x10, D_800B848C, D_800B8450, D_800B8440, 0);
+        fog_clut_fade(0, 0x1EE, 0x10, fog_r, fog_g, fog_b, 0);
     }
-    D_800B8454 = (POLY_F4 *)func_8006452C(0x30);
-    D_800B845C = (POLY_G4 *)func_8006452C(0x48);
-    D_800B85B4 = (POLY_G4 *)func_8006452C(0x48);
-    D_800B84B0 = (POLY_F4 *)func_8006452C(0x30);
-    D_800B84B8 = (POLY_G4 *)func_8006452C(0x48);
-    D_800B8614 = (POLY_G4 *)func_8006452C(0x48);
-    D_800B7D58 = (POLY_F4 *)func_8006452C(0x30);
-    D_800B7D5C = (POLY_G4 *)func_8006452C(0x48);
-    D_800B7EC4 = (POLY_G4 *)func_8006452C(0x48);
-    D_800B7F44 = (POLY_F4 *)func_8006452C(0x30);
-    D_800B7C74 = func_8006452C(0x10);
-    D_800B7F10 = func_8006452C(0x10);
-    D_800B7F14 = func_8006452C(0x10);
-    D_800B7C78 = (POLY_FT4 *)func_8006452C(0x50);
+    D_800B8454 = (POLY_F4 *)sys_heap_alloc(0x30);
+    D_800B845C = (POLY_G4 *)sys_heap_alloc(0x48);
+    D_800B85B4 = (POLY_G4 *)sys_heap_alloc(0x48);
+    D_800B84B0 = (POLY_F4 *)sys_heap_alloc(0x30);
+    D_800B84B8 = (POLY_G4 *)sys_heap_alloc(0x48);
+    D_800B8614 = (POLY_G4 *)sys_heap_alloc(0x48);
+    D_800B7D58 = (POLY_F4 *)sys_heap_alloc(0x30);
+    D_800B7D5C = (POLY_G4 *)sys_heap_alloc(0x48);
+    D_800B7EC4 = (POLY_G4 *)sys_heap_alloc(0x48);
+    D_800B7F44 = (POLY_F4 *)sys_heap_alloc(0x30);
+    D_800B7C74 = sys_heap_alloc(0x10);
+    D_800B7F10 = sys_heap_alloc(0x10);
+    D_800B7F14 = sys_heap_alloc(0x10);
+    D_800B7C78 = (POLY_FT4 *)sys_heap_alloc(0x50);
     for (j = 0; j < 2; j++)
-        D_800B7D28[j] = (POLY_FT4 *)func_8006452C(0xF0);
+        D_800B7D28[j] = (POLY_FT4 *)sys_heap_alloc(0xF0);
     for (j = 0; j < 2; j++)
-        D_800B8630[j] = (POLY_FT4 *)func_8006452C(0x140);
+        D_800B8630[j] = (POLY_FT4 *)sys_heap_alloc(0x140);
 
     for (i = 0; i < 2; i++) {
         f = &D_800B7F44[i];
@@ -2963,9 +2979,9 @@ void func_80024880(void)
         f->y2 = 0xF0;
         f->x3 = 0x140;
         f->y3 = 0xF0;
-        SetDrawTPage((DR_MODE *)(D_800B7C74 + i * 8), 0, 1, 0x20);
-        SetDrawTPage((DR_MODE *)(D_800B7F10 + i * 8), 0, 1, 0x20);
-        SetDrawTPage((DR_MODE *)(D_800B7F14 + i * 8), 0, 1, 0x20);
+        SetDrawTPage((DR_TPAGE *)(D_800B7C74 + i * 8), 0, 1, 0x20);
+        SetDrawTPage((DR_TPAGE *)(D_800B7F10 + i * 8), 0, 1, 0x20);
+        SetDrawTPage((DR_TPAGE *)(D_800B7F14 + i * 8), 0, 1, 0x20);
 
         f = &D_800B8454[i];
         PRIM_W(f, 4) = 0x28000000;
@@ -2976,7 +2992,7 @@ void func_80024880(void)
 
         f = &D_800B84B0[i];
         PRIM_W(f, 0) = 0x05000000;
-        PRIM_U(f, 4) = D_800AA874[D_800B83B4 & 7][0] | 0x28000000;
+        *(u32 *)&f->tag.r0 = D_800AA874[D_800B83B4 & 7][0] | 0x28000000;
 
         g = &D_800B845C[i];
         PRIM_W(g, 0) = 0x08000000;
@@ -2997,10 +3013,10 @@ void func_80024880(void)
         g = &D_800B84B8[i];
         j = D_800B83B4 & 7;
         PRIM_W(g, 0) = 0x08000000;
-        PRIM_U(g, 4) = D_800AA874[j][0] | 0x38000000;
-        PRIM_U(g, 0xC) = D_800AA874[j][0];
-        PRIM_U(g, 0x14) = D_800AA874[j][1];
-        PRIM_U(g, 0x1C) = D_800AA874[j][1];
+        *(u32 *)&g->tag.r0 = D_800AA874[j][0] | 0x38000000;
+        *(u32 *)&g->r1 = D_800AA874[j][0];
+        *(u32 *)&g->r2 = D_800AA874[j][1];
+        *(u32 *)&g->r3 = D_800AA874[j][1];
 
         g = &D_800B85B4[i];
         PRIM_W(g, 4) = 0x38000000;
@@ -3011,107 +3027,109 @@ void func_80024880(void)
         g->g1 = D_800B83A4;
         g->b1 = D_800B8378;
         PRIM_W(g, 0) = 0x08000000;
-        g->r2 = D_800B848C;
-        g->g2 = D_800B8450;
-        g->b2 = D_800B8440;
-        g->r3 = D_800B848C;
-        g->g3 = D_800B8450;
-        g->b3 = D_800B8440;
+        g->r2 = fog_r;
+        g->g2 = fog_g;
+        g->b2 = fog_b;
+        g->r3 = fog_r;
+        g->g3 = fog_g;
+        g->b3 = fog_b;
 
         g = &D_800B8614[i];
         j = D_800B83B4 & 7;
         PRIM_W(g, 0) = 0x08000000;
-        PRIM_U(g, 4) = D_800AA874[j][1] | 0x38000000;
-        PRIM_U(g, 0xC) = D_800AA874[j][1];
-        PRIM_U(g, 0x14) = D_800AA874[j][2];
-        PRIM_U(g, 0x1C) = D_800AA874[j][2];
+        *(u32 *)&g->tag.r0 = D_800AA874[j][1] | 0x38000000;
+        *(u32 *)&g->r1 = D_800AA874[j][1];
+        *(u32 *)&g->r2 = D_800AA874[j][2];
+        *(u32 *)&g->r3 = D_800AA874[j][2];
 
         f = &D_800B7D58[i];
-        PRIM_U(f, 4) = 0x28888888;
+        *(u32 *)&f->tag.r0 = 0x28888888;
         PRIM_W(f, 0) = 0x05000000;
 
         g = &D_800B7D5C[i];
-        PRIM_U(g, 4) = 0x38888888;
-        PRIM_U(g, 0x1C) = 0x888888;
-        PRIM_U(g, 0x14) = 0x888888;
-        PRIM_U(g, 0xC) = 0x888888;
+        *(u32 *)&g->tag.r0 = 0x38888888;
+        *(u32 *)&g->r3 = 0x888888;
+        *(u32 *)&g->r2 = 0x888888;
+        *(u32 *)&g->r1 = 0x888888;
         PRIM_W(g, 0) = 0x08000000;
 
         g = &D_800B7EC4[i];
         PRIM_W(g, 0) = 0x08000000;
-        PRIM_U(g, 4) = 0x38888888;
-        PRIM_U(g, 0x1C) = 0x888888;
-        PRIM_U(g, 0x14) = 0x888888;
-        PRIM_U(g, 0xC) = 0x888888;
+        *(u32 *)&g->tag.r0 = 0x38888888;
+        *(u32 *)&g->r3 = 0x888888;
+        *(u32 *)&g->r2 = 0x888888;
+        *(u32 *)&g->r1 = 0x888888;
 
         t = &D_800B7C78[i];
-        PRIM_U(t, 0xC) = 0x7A000000;
-        PRIM_U(t, 0x1C) = 0x3F00;
+        *(u32 *)&t->u0 = 0x7A000000;
+        *(u32 *)&t->u2 = 0x3F00;
         PRIM_W(t, 0) = 0x09000000;
-        PRIM_U(t, 4) = 0x2E808080;
-        PRIM_U(t, 0x14) = 0x38003F;
-        PRIM_U(t, 0x24) = 0x3F3F;
+        *(u32 *)&t->tag.r0 = 0x2E808080;
+        *(u32 *)&t->u1 = 0x38003F;
+        *(u32 *)&t->u3 = 0x3F3F;
 
         for (j = 0; j < 6; j++) {
             t = &D_800B7D28[i][j];
             PRIM_W(t, 0) = 0x09000000;
-            PRIM_U(t, 4) = D_800AA8F4[j] | 0x2E000000;
-            PRIM_U(t, 0xC) = D_800AA90C[j];
-            PRIM_U(t, 0x14) = 0x38403F;
-            PRIM_U(t, 0x1C) = 0x7F00;
-            PRIM_U(t, 0x24) = 0x7F3F;
+            *(u32 *)&t->tag.r0 = D_800AA8F4[j] | 0x2E000000;
+            *(u32 *)&t->u0 = D_800AA90C[j];
+            *(u32 *)&t->u1 = 0x38403F;
+            *(u32 *)&t->u2 = 0x7F00;
+            *(u32 *)&t->u3 = 0x7F3F;
         }
 
         for (j = 0; j < 8; j++) {
             t = &D_800B8630[i][j];
-            PRIM_U(t, 4) = 0x2E808080;
+            *(u32 *)&t->tag.r0 = 0x2E808080;
             PRIM_W(t, 0) = 0x09000000;
             switch (j & 3) {
             case 0:
-                PRIM_U(t, 0xC) = 0x79C00000;
-                PRIM_U(t, 0x1C) = 0x3F00;
-                PRIM_U(t, 0x14) = 0x3A009B;
-                PRIM_U(t, 0x24) = 0x3F9B;
+                *(u32 *)&t->u0 = 0x79C00000;
+                *(u32 *)&t->u2 = 0x3F00;
+                *(u32 *)&t->u1 = 0x3A009B;
+                *(u32 *)&t->u3 = 0x3F9B;
                 break;
             case 1:
-                PRIM_U(t, 0xC) = 0x79C04000;
-                PRIM_U(t, 0x14) = 0x3A409B;
-                PRIM_U(t, 0x1C) = 0x7F00;
-                PRIM_U(t, 0x24) = 0x7F9B;
+                *(u32 *)&t->u0 = 0x79C04000;
+                *(u32 *)&t->u1 = 0x3A409B;
+                *(u32 *)&t->u2 = 0x7F00;
+                *(u32 *)&t->u3 = 0x7F9B;
                 break;
             case 2:
-                PRIM_U(t, 0xC) = 0x79C08000;
-                PRIM_U(t, 0x14) = 0x3A809B;
-                PRIM_U(t, 0x1C) = 0xBF00;
-                PRIM_U(t, 0x24) = 0xBF9B;
+                *(u32 *)&t->u0 = 0x79C08000;
+                *(u32 *)&t->u1 = 0x3A809B;
+                *(u32 *)&t->u2 = 0xBF00;
+                *(u32 *)&t->u3 = 0xBF9B;
                 break;
             default:
-                PRIM_U(t, 0xC) = 0x79C0C000;
-                PRIM_U(t, 0x14) = 0x3AC09B;
-                PRIM_U(t, 0x1C) = 0xFF00;
-                PRIM_U(t, 0x24) = 0xFF9B;
+                *(u32 *)&t->u0 = 0x79C0C000;
+                *(u32 *)&t->u1 = 0x3AC09B;
+                *(u32 *)&t->u2 = 0xFF00;
+                *(u32 *)&t->u3 = 0xFF9B;
                 break;
             }
         }
     }
 }
 
-#define OT (*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178))
+#define OT (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
 
-/* Unless D_800BC134 is -0x3A98000 or D_800BC140 is between -0x4BF and
+/* Draws the sky gradient behind the scene.
+   Unless D_800BC134 is -0x3A98000 or &cam_obj.m.rot.pitch is between -0x4BF and
    -0x341: rotates screen offsets by the angle -D_800BC148 and fills the
    primitives for this frame
    (a POLY_F4 and two POLY_G4 from one of three table sets, picked by
-   D_800B7C98, D_800B83B4 and the D_800B8748 timer, which also starts the
-   func_80062984 effects), plus the six POLY_FT4 of D_800B7D28 and the
+   map_high, D_800B83B4 and sky_flash_timer; with D_800B83B4 bit 0x10000 the
+   grey lightning set shows when that timer runs out, and sky_thunder_timer
+   starts sounds 0x82 and 0x83 or 0x84), plus the six POLY_FT4 of D_800B7D28 and the
    POLY_FT4 of D_800B7C78 in one mode or the four POLY_FT4 of D_800B8630,
    placed by D_800BC144, in the other; links them into the ordering
    table. */
-void func_80024F64(void)
+void sky_draw(void)
 {
     int x[4];
     int y[4];
-    Vec3S v;
+    SVECTOR v;
     int o[3];
     int h, b, c;
     int lim;
@@ -3123,20 +3141,20 @@ void func_80024F64(void)
     int *m;
 
     {
-        int v = D_800BC134[0];
+        int v = cam_obj.m.pos.vy;
         if (v == -0x3A98000)
             return;
-        if (D_800B7C98)
+        if (map_high)
             h = v + 0x3A98000;
         else
             h = v;
     }
     lim = 0x148 - abs((h >> 11) / 160);
-    if ((unsigned int)(D_800BC140[0] + 0x4BF) < 0x17F)
+    if ((unsigned int)(cam_obj.m.rot.pitch + 0x4BF) < 0x17F)
         return;
     m = (int *)0x1F800098;
     c = -(h >> 19);
-    b = D_800BC140[0] * 0x9B9 >> 12;
+    b = cam_obj.m.rot.pitch * 0x9B9 >> 12;
     if (abs(c) > 200) {
         if (c >= 0)
             c = 200;
@@ -3144,57 +3162,57 @@ void func_80024F64(void)
             c = -200;
         lim = 10;
     }
-    v.y = 0;
-    v.x = 0;
-    v.z = -D_800BC148[0];
+    v.vy = 0;
+    v.vx = 0;
+    v.vz = -cam_obj.m.rot.roll;
     RotMatrixYXZ((short *)&v, m);
     SetRotMatrix(m);
     m[7] = 0;
     m[6] = 0;
     m[5] = 0;
     SetTransMatrix(m);
-    if (abs(D_800BC140[0]) < 0x400)
-        v.y = -0x78;
+    if (abs(cam_obj.m.rot.pitch) < 0x400)
+        v.vy = -0x78;
     else
-        v.y = 0x78;
-    v.x = -0xCD;
-    v.z = 0;
-    v.y += b + c;
+        v.vy = 0x78;
+    v.vx = -0xCD;
+    v.vz = 0;
+    v.vy += b + c;
     ApplyRotMatrix(&v, o);
-    v.x = 0xCD;
+    v.vx = 0xCD;
     x[0] = o[0] + 0xA0;
     y[0] = o[1] + 0x78;
     ApplyRotMatrix(&v, o);
     x[1] = o[0] + 0xA0;
     y[1] = o[1] + 0x78;
-    if (D_800B7C98 && (D_800B83B4 & 7)) {
-        p3 = &D_800B84B0[D_800B7E14];
-        p4 = &D_800B84B8[D_800B7E14];
-        pf = &D_800B8614[D_800B7E14];
+    if (map_high && (D_800B83B4 & 7)) {
+        p3 = &D_800B84B0[disp_buf];
+        p4 = &D_800B84B8[disp_buf];
+        pf = &D_800B8614[disp_buf];
     } else {
-        p3 = &D_800B8454[D_800B7E14];
-        p4 = &D_800B845C[D_800B7E14];
-        pf = &D_800B85B4[D_800B7E14];
+        p3 = &D_800B8454[disp_buf];
+        p4 = &D_800B845C[disp_buf];
+        pf = &D_800B85B4[disp_buf];
     }
-    if ((D_800B83B4 & 0x10000) && D_800B820C != 0x40) {
-        if (D_800B7C98) {
-            D_800B8748++;
-            D_800B86F4++;
+    if ((D_800B83B4 & 0x10000) && flt_phase != 0x40) {
+        if (map_high) {
+            sky_flash_timer++;
+            sky_thunder_timer++;
         } else {
-            if (D_800B84E0 > D_800B8748) {
-                p3 = &D_800B7D58[D_800B7E14];
-                p4 = &D_800B7D5C[D_800B7E14];
-                pf = &D_800B7EC4[D_800B7E14];
-                D_800B8748 = D_800B84E0 + rand() / 72 % 450 + 0x96;
+            if (D_800B84E0 > sky_flash_timer) {
+                p3 = &D_800B7D58[disp_buf];
+                p4 = &D_800B7D5C[disp_buf];
+                pf = &D_800B7EC4[disp_buf];
+                sky_flash_timer = D_800B84E0 + rand() / 72 % 450 + 0x96;
             }
-            if (D_800B84E0 > D_800B86F4) {
-                func_80062984(0x82, 100, 100);
-                func_80062984((D_800B84E0 & 1) ? 0x83 : 0x84, 100, 100);
-                D_800B86F4 = D_800B8748 + 0x1E;
+            if (D_800B84E0 > sky_thunder_timer) {
+                snd_play(0x82, 100, 100);
+                snd_play((D_800B84E0 & 1) ? 0x83 : 0x84, 100, 100);
+                sky_thunder_timer = sky_flash_timer + 0x1E;
             }
         }
     }
-    if (lim < D_800BC140[0] && D_800BC140[0] < 0x800 - lim) {
+    if (lim < cam_obj.m.rot.pitch && cam_obj.m.rot.pitch < 0x800 - lim) {
         p3->x0 = 0;
         p3->y0 = 0;
         p3->x1 = 0x140;
@@ -3203,16 +3221,16 @@ void func_80024F64(void)
         p3->y2 = 0xF0;
         p3->x3 = 0x140;
         p3->y3 = 0xF0;
-        if (D_800B7C98) {
-            v.z = 0;
-            v.x = 0;
-            if (abs(D_800BC130[4]) <= 0x400)
-                v.y = -0x26E;
+        if (map_high) {
+            v.vz = 0;
+            v.vx = 0;
+            if (abs(cam_obj_w[4]) <= 0x400)
+                v.vy = -0x26E;
             else
-                v.y = 0x26E;
-            v.y += b;
+                v.vy = 0x26E;
+            v.vy += b;
             ApplyRotMatrix(&v, o);
-            q = &D_800B7C78[D_800B7E14];
+            q = &D_800B7C78[disp_buf];
             q->x0 = o[0] + 0x80;
             q->y0 = o[1] + 0x58;
             q->x1 = o[0] + 0xBF;
@@ -3222,62 +3240,62 @@ void func_80024F64(void)
             q->x3 = o[0] + 0xBF;
             q->y3 = o[1] + 0x97;
             addPrim(OT, q);
-            ((Vec3S *)0x1F800090)->z = 0;
-            ((Vec3S *)0x1F800090)->x = 0;
+            ((SVECTOR *)0x1F800090)->vz = 0;
+            ((SVECTOR *)0x1F800090)->vx = 0;
             if (!(D_800B83B4 & 0x800)) {
                 for (i = 0; i < 6; i++) {
                     int s = D_800AA93C[i];
-                    int d = (D_800BC140[0] << 8) / (0x40000 / s);
+                    int d = (cam_obj.m.rot.pitch << 8) / (0x40000 / s);
                     s -= d;
-                    if (abs(D_800BC140[0]) <= 0x400)
-                        ((Vec3S *)0x1F800090)->y = s - 0x26E;
+                    if (abs(cam_obj.m.rot.pitch) <= 0x400)
+                        ((SVECTOR *)0x1F800090)->vy = s - 0x26E;
                     else
-                        ((Vec3S *)0x1F800090)->y = 0x26E - s;
-                    ((Vec3S *)0x1F800090)->y += b;
-                    ApplyRotMatrix((Vec3S *)0x1F800090, (int *)0x1F800080);
-                    q = D_800B7D28[D_800B7E14] + i;
+                        ((SVECTOR *)0x1F800090)->vy = 0x26E - s;
+                    ((SVECTOR *)0x1F800090)->vy += b;
+                    ApplyRotMatrix((SVECTOR *)0x1F800090, (int *)0x1F800080);
+                    q = D_800B7D28[disp_buf] + i;
                     {
                         int d = (D_800AA924[i] >> 1) - 0xA0;
-                        q->x0 = ((VecI *)0x1F800080)->vx - d;
+                        q->x0 = ((VECTOR *)0x1F800080)->vx - d;
                     }
                     {
                         int d = (D_800AA924[i] >> 1) - 0x78;
-                        q->y0 = ((VecI *)0x1F800080)->vy - d;
+                        q->y0 = ((VECTOR *)0x1F800080)->vy - d;
                     }
                     {
                         int t = D_800AA924[i];
                         int d = (t >> 1) - 0xA0;
                         int e;
-                        e = ((VecI *)0x1F800080)->vx - d - 1;
+                        e = ((VECTOR *)0x1F800080)->vx - d - 1;
                         q->x1 = e + t;
                     }
                     {
                         int d = (D_800AA924[i] >> 1) - 0x78;
-                        q->y1 = ((VecI *)0x1F800080)->vy - d;
+                        q->y1 = ((VECTOR *)0x1F800080)->vy - d;
                     }
                     {
                         int d = (D_800AA924[i] >> 1) - 0xA0;
-                        q->x2 = ((VecI *)0x1F800080)->vx - d;
+                        q->x2 = ((VECTOR *)0x1F800080)->vx - d;
                     }
                     {
                         int t = D_800AA924[i];
                         int d = (t >> 1) - 0x78;
                         int e;
-                        e = ((VecI *)0x1F800080)->vy - d - 1;
+                        e = ((VECTOR *)0x1F800080)->vy - d - 1;
                         q->y2 = e + t;
                     }
                     {
                         int t = D_800AA924[i];
                         int d = (t >> 1) - 0xA0;
                         int e;
-                        e = ((VecI *)0x1F800080)->vx - d - 1;
+                        e = ((VECTOR *)0x1F800080)->vx - d - 1;
                         q->x3 = e + t;
                     }
                     {
                         int t = D_800AA924[i];
                         int d = (t >> 1) - 0x78;
                         int e;
-                        e = ((VecI *)0x1F800080)->vy - d - 1;
+                        e = ((VECTOR *)0x1F800080)->vy - d - 1;
                         q->y3 = e + t;
                     }
                     addPrim(OT, q);
@@ -3285,17 +3303,17 @@ void func_80024F64(void)
             }
         }
     } else {
-        if (abs(D_800BC140[0]) < 0x400)
-            v.y = -0x190;
+        if (abs(cam_obj.m.rot.pitch) < 0x400)
+            v.vy = -0x190;
         else
-            v.y = 0x190;
-        v.x = -0xCD;
-        v.z = 0;
-        v.y += b + c;
+            v.vy = 0x190;
+        v.vx = -0xCD;
+        v.vz = 0;
+        v.vy += b + c;
         ApplyRotMatrix(&v, o);
         p3->x0 = o[0] + 0xA0;
         p3->y0 = o[1] + 0x78;
-        v.x = 0xCD;
+        v.vx = 0xCD;
         ApplyRotMatrix(&v, o);
         p3->x1 = o[0] + 0xA0;
         p3->y1 = o[1] + 0x78;
@@ -3308,13 +3326,13 @@ void func_80024F64(void)
     p4->y0 = y[0];
     p4->x1 = x[1];
     p4->y1 = y[1];
-    v.y = b + c;
-    v.x = -0xCD;
-    v.z = 0;
+    v.vy = b + c;
+    v.vx = -0xCD;
+    v.vz = 0;
     ApplyRotMatrix(&v, o);
     p4->x2 = o[0] + 0xA0;
     p4->y2 = o[1] + 0x78;
-    v.x = 0xCD;
+    v.vx = 0xCD;
     ApplyRotMatrix(&v, o);
     p4->x3 = o[0] + 0xA0;
     p4->y3 = o[1] + 0x78;
@@ -3322,16 +3340,16 @@ void func_80024F64(void)
     pf->y0 = p4->y2;
     pf->x1 = p4->x3;
     pf->y1 = p4->y3;
-    v.y = h / 0xB8000 - 4;
-    if (abs(D_800BC130[4]) < 0x400)
-        v.y = -v.y;
-    v.x = -0xCD;
-    v.z = 0;
-    v.y += b + c;
+    v.vy = h / 0xB8000 - 4;
+    if (abs(cam_obj.m.rot.pitch) < 0x400)
+        v.vy = -v.vy;
+    v.vx = -0xCD;
+    v.vz = 0;
+    v.vy += b + c;
     ApplyRotMatrix(&v, o);
     pf->x2 = o[0] + 0xA0;
     pf->y2 = o[1] + 0x78;
-    v.x = 0xCD;
+    v.vx = 0xCD;
     ApplyRotMatrix(&v, o);
     pf->x3 = o[0] + 0xA0;
     pf->y3 = o[1] + 0x78;
@@ -3343,7 +3361,7 @@ void func_80024F64(void)
     }
     if (D_800B83B4 & 0x8000)
         return;
-    if (D_800B7C98)
+    if (map_high)
         return;
     j = D_800BC144[0] % 0x1000 - 0x80;
     if (j < 0)
@@ -3358,39 +3376,39 @@ void func_80024F64(void)
         k -= 0x9C;
     k = -0x138 - k;
     for (n = 0, u = 0; n < 4; u += 0x9C, n++) {
-        q = D_800B8630[D_800B7E14] + (j & 3);
-        if (abs(D_800BC140[0]) < 0x400) {
-            v.x = k + u;
-            v.y = -0x40;
+        q = D_800B8630[disp_buf] + (j & 3);
+        if (abs(cam_obj.m.rot.pitch) < 0x400) {
+            v.vx = k + u;
+            v.vy = -0x40;
         } else {
-            v.x = -u - k;
-            v.y = 0x40;
+            v.vx = -u - k;
+            v.vy = 0x40;
         }
-        v.z = 0;
-        v.y += b + c;
+        v.vz = 0;
+        v.vy += b + c;
         ApplyRotMatrix(&v, o);
         x[0] = o[0] + 0xA0;
         y[0] = o[1] + 0x78;
-        if (abs(D_800BC140[0]) < 0x400)
-            v.x = k + u + 0x9C;
+        if (abs(cam_obj.m.rot.pitch) < 0x400)
+            v.vx = k + u + 0x9C;
         else
-            v.x = -u - k - 0x9C;
+            v.vx = -u - k - 0x9C;
         ApplyRotMatrix(&v, o);
         x[1] = o[0] + 0xA0;
         y[1] = o[1] + 0x78;
-        if (abs(D_800BC140[0]) < 0x400)
-            v.x = k + u;
+        if (abs(cam_obj.m.rot.pitch) < 0x400)
+            v.vx = k + u;
         else
-            v.x = -u - k;
-        v.y = b + c;
-        v.z = 0;
+            v.vx = -u - k;
+        v.vy = b + c;
+        v.vz = 0;
         ApplyRotMatrix(&v, o);
         x[2] = o[0] + 0xA0;
         y[2] = o[1] + 0x78;
-        if (abs(D_800BC140[0]) < 0x400)
-            v.x = k + u + 0x9C;
+        if (abs(cam_obj.m.rot.pitch) < 0x400)
+            v.vx = k + u + 0x9C;
         else
-            v.x = -u - k - 0x9C;
+            v.vx = -u - k - 0x9C;
         ApplyRotMatrix(&v, o);
         x[3] = o[0] + 0xA0;
         y[3] = o[1] + 0x78;
@@ -3411,6 +3429,12 @@ void func_80024F64(void)
 
 #undef OT
 
+// name?: flt_check_end (ends the flight with result 3 or moves flt_phase to state 0x40 or 0x100; called in the plr_stage states 1, 3, 5 and 6 of 13970.c; the states are not identified)
+/* Either ends the flight (sys_mode_done = 1, sys_next_mode = 3) or switches
+   flt_phase to 0x100 (mission flag 0x02000000 of pad_pressed set) or to 0x40
+   once flt_phase_time passes 0x14A frames (0x41A in mission 0x1F, 0x36B in
+   Europe; no limit when a0 is 0), calling demo_replay_clear on the way into
+   0x40. */
 int func_80025D78(int a0) {
     int a2;
     int a1;
@@ -3421,9 +3445,9 @@ int func_80025D78(int a0) {
     a2 = 0x14A;
 
     a1 = 4;
-    if (D_800B820C == a1) {
+    if (flt_phase == a1) {
         a1 = 1;
-    } else if (D_800B820C == 0x40) {
+    } else if (flt_phase == 0x40) {
         if (D_800B7EA0 == a1)
             a1 = 1;
         else
@@ -3432,12 +3456,12 @@ int func_80025D78(int a0) {
         a1 = 0;
     }
 
-    if (D_800B8690 == 0x1F && D_800B820C == 4
-        && !(*(int *)(D_800B71A8 + 0x58) & 1)) {
-        a2 = 0x41A;
-        if (D_800B8278 == 0x802F) {
-            D_800B84BC = 1;
-            D_800B7F8C = 3;
+    if (D_800B8690 == 0x1F && flt_phase == 4
+        && !(game_state->events & 1)) {
+        a2 = NTSC_PAL(0x41A, 0x36B);
+        if (pad_raw == 0x802F) {
+            sys_mode_done = 1;
+            sys_next_mode = 3;
             return;
         }
     }
@@ -3445,56 +3469,56 @@ int func_80025D78(int a0) {
     if (a0 == 0)
         a2 = 0xFFFF;
 
-    if ((D_800B7D78 & 0x02000000) && D_800B8174 == 0) {
+    if ((pad_pressed & 0x02000000) && D_800B8174 == 0) {
         if (a1 == 0) {
-            D_800B84BC = 1;
-            D_800B7F8C = 3;
+            sys_mode_done = 1;
+            sys_next_mode = 3;
             return;
         }
         if (D_800B7E18 & 0x01000000) {
-            D_800B84BC = 1;
-            D_800B7F8C = 3;
+            sys_mode_done = 1;
+            sys_next_mode = 3;
             return;
         }
         if (!(D_800B83B4 & 0x100)) {
-            D_800B84BC = 1;
-            D_800B7F8C = 3;
+            sys_mode_done = 1;
+            sys_next_mode = 3;
             return;
         }
-        if (D_800B820C == 0x40)
-            func_800352D0();
-        D_800B820C = 0x100;
-        D_800B7DE4 = 0;
-        D_800B7DB0 = 0;
-        D_800B8230 = 0;
-        D_800B7C94[0] = 0;
+        if (flt_phase == 0x40)
+            demo_replay_clear();
+        flt_phase = 0x100;
+        plr_stage_time = 0;
+        plr_stage = 0;
+        flt_phase_time = 0;
+        plr_muzzle_flash[0] = 0;
         return;
     }
 
-    state = D_800B820C;
+    state = flt_phase;
     c = 0x40;
     if (state == c)
         return;
 
-    v = D_800B8230;
+    v = flt_phase_time;
     if (a2 < v) {
         if (D_800B83B4 & 0x800000) {
-            D_800B84BC = 1;
-            D_800B7F8C = 3;
+            sys_mode_done = 1;
+            sys_next_mode = 3;
             return;
         }
         if (D_800B839C) {
-            D_800B84BC = 1;
-            D_800B7F8C = 3;
+            sys_mode_done = 1;
+            sys_next_mode = 3;
             return;
         }
         if (D_800B7E18 & 0x01000000) {
-            D_800B84BC = 1;
-            D_800B7F8C = 3;
+            sys_mode_done = 1;
+            sys_next_mode = 3;
             return;
         }
     } else {
-        if (!(D_800B8278 & 0x20))
+        if (!(pad_raw & 0x20))
             return;
         if (v < 0x1F)
             return;
@@ -3507,34 +3531,34 @@ int func_80025D78(int a0) {
     }
 
     D_800B7EA0 = state;
-    D_800B820C = c;
-    D_800B7DE4 = 0;
-    D_800B7DB0 = 0;
-    D_800B8230 = 0;
-    func_800352D0();
+    flt_phase = c;
+    plr_stage_time = 0;
+    plr_stage = 0;
+    flt_phase_time = 0;
+    demo_replay_clear();
 }
 
 #define SPW(o) (*(int *)(0x1F800000 + (o)))
 
-/* Prints the on/off word for flag bit a of D_800B8698 at (SPW(0), y)
+/* Prints the on/off word for flag bit a of flt_options at (SPW(0), y)
    (D_800B7088 when set, D_800B708C when clear). When a is the selected item
    1 << v the line is highlighted (colour 2, then 7) and, while a key of
-   0xA060 is pressed in D_800B8078, the bit is toggled. Declared int with no
+   0xA060 is pressed in pad_raw_pressed, the bit is toggled. Declared int with no
    return value: the exit delay slot stays empty. */
 /* PROTO: declared int although it returns no value; the exit delay slot stays empty */
-int func_80025F98(int a, int y, int v)
+int pause_draw_toggle(int a, int y, int v)
 {
     v = 1 << v;
 
     if (a == v) {
-        if (D_800B8078 & 0xA060)
-            D_800B8698 ^= a;
+        if (pad_raw_pressed & 0xA060)
+            flt_options ^= a;
         SPW(0x10) = 2;
     }
-    if (D_800B8698 & a)
-        func_800622D0(D_800B7088, SPW(0), y);
+    if (flt_options & a)
+        font_print_ascii(D_800B7088, SPW(0), y);
     else
-        func_800622D0(D_800B708C, SPW(0), y);
+        font_print_ascii(D_800B708C, SPW(0), y);
     if (a == v)
         SPW(0x10) = 7;
 }
@@ -3544,33 +3568,33 @@ int func_80025F98(int a, int y, int v)
 /* Fills the first twelve words of the record out from ctrl (with bit 0x100
    set) and the ten arguments, several of them shifted left by 11; words 0x28
    and 0x2C are derived from word 8. */
-void func_8002604C(char *out0, int ctrl, int a2, int a3,
+void map_obj_init(char *out0, int ctrl, int a2, int a3,
                    int p4, int p5, int p6, int p7,
                    int p8, int p9, int p10)
 {
-    A_2604C *out = (A_2604C *)out0;
+    MapObj *out = (MapObj *)out0;
 
-    out->f18 = a2;
-    out->f0 = ctrl | 0x100;
-    out->f1C = a3;
+    out->w18 = a2;
+    out->w0 = ctrl | 0x100;
+    out->w1C = a3;
     {
-        int a = (out->f18 - 0x80) * 4096;
+        int a = (out->w18 - 0x80) * 4096;
         int b = p4 + 0x800;
-        out->f4 = (a + b) << 11;
+        out->w4 = (a + b) << 11;
     }
-    out->f8 = -p6 << 11;
+    out->w8 = -p6 << 11;
     {
         int a = (0x80 - a3) * 4096;
         int b = p5 - 0x800;
-        out->fC = (a - b) << 11;
+        out->wC = (a - b) << 11;
     }
-    out->f14 = p7;
-    out->f20 = (p8 >> 1) + 0x14;
-    out->f24 = (p9 >> 1) + 0x14;
+    out->w14 = p7;
+    out->w20 = (p8 >> 1) + 0x14;
+    out->w24 = (p9 >> 1) + 0x14;
     {
-        int t = out->f8;
-        out->f28 = t;
-        out->f2C = t - ((p10 + 0x14) << 11);
+        int t = out->w8;
+        out->w28 = t;
+        out->w2C = t - ((p10 + 0x14) << 11);
     }
 }
 
@@ -3578,7 +3602,7 @@ void func_8002604C(char *out0, int ctrl, int a2, int a3,
    set, 0x100000 clear) of another group (bits 0xF0000) than a[18] whose
    position b[9..11] lies within a size-dependent distance of a[0..2] on each
    axis, or -1. */
-int func_800260F4(int *a)
+int col_find_obj(int *a)
 {
     int i;
     int thr;
@@ -3624,7 +3648,7 @@ int func_800260F4(int *a)
    moved by +-(a[9..11] << 11) and by -a[5..7]. Writes the difference from
    the entry (first test) or the moved position (the others) to out[0..2] and
    returns the entry index, or -1. */
-int func_80026214(int *a, int *out)
+int col_find_obj_swept(int *a, int *out)
 {
     int *p;
     int i;
@@ -3722,7 +3746,7 @@ int func_80026214(int *a, int *out)
 /* Distance between the points a and b in units of 0x800: exact from the
    squares while the sum of the axis distances is at most 0xAFFF, from
    units of 0x4000 up to 0x57FFF, and 0x100000 beyond. */
-int func_800265A4(int *a, int *b)
+int vec_distance(int *a, int *b)
 {
     int dx = a[0] - b[0];
     int dy = a[1] - b[1];
@@ -3746,13 +3770,13 @@ int func_800265A4(int *a, int *b)
     return r;
 }
 
-/* Tests the position pos against the world: the boxes of the D_800B7DF4
+/* Tests the position pos against the world: the boxes of the map_objs
    records on its map tile (3), two mission-specific volumes (0), the tile's
    0x5907 record and height grid (1, 2 or 3 by the tile number against
-   D_800B81E8 and D_800B821C) and, when D_800B820C bit 0 is set, the 64
+   D_800B81E8 and D_800B821C) and, when flt_phase bit 0 is set, the 64
    D_800BC790 objects other than self's group (3). Returns 0 when clear.
    mode 0 adds a 0x20000 margin to the heights. */
-int func_800266B4(int self, int *pos, int mode) {
+int col_test_world(int self, int *pos, int mode) {
     int gx, gz;
     int i;
     u32 *o;
@@ -3781,9 +3805,9 @@ int func_800266B4(int self, int *pos, int mode) {
     else if (gz >= 0x100)
         gz = (gz & 7) + 0xF8;
 
-    if (D_800B8470 != 0) {
-        for (i = 0; i < D_800B8470; i++) {
-            o = (u32 *)(i * 0x48 + (int)D_800B7DF4);
+    if (map_obj_count != 0) {
+        for (i = 0; i < map_obj_count; i++) {
+            o = (u32 *)(i * 0x48 + (int)map_objs);
             f = o[0];
             if ((f & 0x100100) != 0x100)
                 continue;
@@ -3829,7 +3853,7 @@ int func_800266B4(int self, int *pos, int mode) {
     if (D_800B8690 == 0x21 && (D_800BC798[0][0] & 0x100) && gx == 0x74 && (u32)(gz - 0x71) < 8 &&
         (u32)(pos[1] + 0x117FFF) <= 0x117FFE && (u32)(pos[0] + 0x5CBBFFF) <= 0x1827FE &&
         (u32)(pos[2] + 0xFBD637FF) <= 0x39377FE) {
-        int *a = (int *)D_800B7DF4;
+        int *a = (int *)map_objs;
         if (!(a[0x48 / 4] & 0x400)) {
             a[0x48 / 4] |= 0x400;
             a[0x90 / 4] |= 0x400;
@@ -3837,9 +3861,9 @@ int func_800266B4(int self, int *pos, int mode) {
         return 0;
     }
 
-    c = D_800B84D8[(gz << 8) + gx];
+    c = map_cells[(gz << 8) + gx];
     c4 = c * 4;
-    t = *(short **)(c4 + (int)D_800B828C);
+    t = *(short **)(c4 + (int)map_models);
     if (c == 0 || t[3] != 0x5907) {
         if (D_800B83B4 & 0x400)
             return 2;
@@ -3892,7 +3916,7 @@ int func_800266B4(int self, int *pos, int mode) {
         return 3;
     }
 
-    if (D_800B820C & 1) {
+    if (flt_phase & 1) {
         for (i = 0; i < 64; i++) {
             g = D_800BC790[i][0];
             if ((g & 0x8000100) == 0x8000100 && (self & 0xF0000) != (g & 0xF0000)) {
@@ -3920,7 +3944,7 @@ int func_800266B4(int self, int *pos, int mode) {
 }
 
 /* Height of the map tile under position p: the tile's height field when it carries the 0x5907 tag, else a default. */
-int func_80026DDC(int *p) {
+int map_tile_height(int *p) {
     int x = ((p[0] >> 11) + 0x80000) >> 12;
     int y = (0x81000 - (p[2] >> 11)) >> 12;
     int t;
@@ -3935,19 +3959,19 @@ int func_80026DDC(int *p) {
     } else if (y >= 0x100) {
         y = (y & 7) + 0xF8;
     }
-    t = D_800B84D8[(y << 8) + x];
-    if (t == 0 || (q = D_800B828C[t])[3] != 0x5907)
+    t = map_cells[(y << 8) + x];
+    if (t == 0 || (q = map_models[t])[3] != 0x5907)
         return -0x20000;
     return (q[1] << 12) - 0x20000;
 }
 
 /* Lookup at the position p: the map tile under it, its 0x5907 record from
-   D_800B828C, then a cell of the tile's 8x8 grid in D_800BC104 and a byte of
+   map_models, then a cell of the tile's 8x8 grid in D_800BC104 and a byte of
    that cell's 16 in D_800BC108. Returns the lower of the record's level and
    the negated byte minus 0x20000, or
    -0x20000 without a record. The scratch variable v holds the record
    address first and the result later. */
-int func_80026EA8(int *p)
+int map_ground_height(int *p)
 {
     int x, z, t0;
     unsigned char tile;
@@ -3972,9 +3996,9 @@ int func_80026EA8(int *p)
     else if (z >= 0x100)
         z = (z & 7) + 0xF8;
 
-    tile = D_800B84D8[(z << 8) + x];
+    tile = map_cells[(z << 8) + x];
     t0 = tile * 4;
-    q = *(short **)(t0 + (int)D_800B828C);
+    q = *(short **)(t0 + (int)map_models);
 
     if ((colorbase = tile) == 0 || q[3] != 0x5907)
         return -0x20000;
@@ -4003,7 +4027,10 @@ int func_80026EA8(int *p)
     return t1 - 0x20000;
 }
 
-int func_80027040(int *p0, int *p1, int *p2, short *p3)
+/* Distance from p1 to p2 (units of 0x800, 0x100000 when far), and in p3[0]
+   and p3[1] the pitch and heading of p2 as seen from p1 in the frame turned
+   by the angles p0. */
+int vec_local_angles(int *p0, int *p1, int *p2, short *p3)
 {
     int m[4];
     short v[3];
@@ -4090,13 +4117,13 @@ int func_80027040(int *p0, int *p1, int *p2, short *p3)
     } while (0)
 
 /* Plays sound id with a pair of 0..0x7F levels: vol less the distance term
- * from func_80027040, split by the returned angle; silent beyond range. */
-int func_80027280(int id, int vol, void *pos)
+ * from vec_local_angles, split by the returned angle; silent beyond range. */
+int snd_play_at(int id, int vol, void *pos)
 {
     short ang[4];
     int r, h, h0, l, a, b;
 
-    r = func_80027040(D_800BC140, D_800BC140 - 4, pos, ang);
+    r = vec_local_angles(D_800BC140, D_800BC140 - 4, pos, ang);
     if (r > 0x8000)
         return;
     b = vol - (r >> 8);
@@ -4115,18 +4142,19 @@ int func_80027280(int id, int vol, void *pos)
     CLIP7F(a);
     CLIP7F(b);
     if (a > 0 || b > 0)
-        func_80062984(id, a, b);
+        snd_play(id, a, b);
 }
 
 
-/* Plays sound 0x1C with a pair of 0..0x7F levels: vol less the distance term
- * from func_80027040, split by the returned angle. */
-int func_800273A0(int vol, void *pos)
+/* Sets the left and right levels (0..0x7F) of the voice playing sound 0x1C:
+ * vol less the distance term from vec_local_angles, split by the returned
+ * angle. */
+int snd_pan_1c_at(int vol, void *pos)
 {
     short ang[4];
     int r, h, h0, l, a, b;
 
-    r = func_80027040(D_800BC140, D_800BC140 - 4, pos, ang);
+    r = vec_local_angles(&cam_obj.m.rot.pitch, &cam_obj.m.pos.vx, pos, ang);
     b = vol - (r >> 6);
     h0 = abs(ang[1] + 0x400);
     if (h0 > 0x800)
@@ -4143,16 +4171,16 @@ int func_800273A0(int vol, void *pos)
     CLIP7F(a);
     CLIP7F(b);
     if (a > 0 || b > 0)
-        func_80062C84(0x1C, a, b);
+        snd_set_volume(0x1C, a, b);
 }
 
 /* Runs a sequence of setup steps, sets D_800B8690 and D_800B83B4 from byte
    3 of the record at D_800BC110, uploads an eight-entry table (3, with 0x880 at index 3)
    through func_80065034, sizes the buffer at D_800B8540 from the memory left
    below 0x138800 (at most 210 units of 0x480 bytes), clears the counters and
-   installs func_800644A4 as the vertical-blank callback before showing the
+   installs sys_vsync_cb as the vertical-blank callback before showing the
    display. */
-void func_800274A4(void)
+void flt_init(void)
 {
     int arr[8];
     int i;
@@ -4163,18 +4191,18 @@ void func_800274A4(void)
     int result;
     char *p;
 
-    func_800276C4();
-    func_8006C8C8();
+    flt_init_globals();
+    sys_load_mode();
 
     idx = *((u8 *)D_800BC110[0] + 3);
     val = D_800AA9B4[idx];
     D_800B8690 = idx;
     D_800B83B4 = val;
 
-    func_80027700();
-    func_800637BC();
-    func_80027AFC();
-    func_80027B30();
+    flt_init_gfx();
+    sys_reset_state();
+    flt_init_options();
+    flt_init_pause();
 
     fill = 3;
     for (i = 7; i >= 0; i--)
@@ -4183,37 +4211,37 @@ void func_800274A4(void)
     i = 0x880;
     arr[3] = i;
 
-    func_80065034(D_800B80D4, D_800B8058, 8, (int)arr);
+    func_80065034(disp_w, disp_h, 8, (int)arr);
 
-    func_80027BC4();
+    flt_init_slots();
     func_80065834();
-    func_80027C68();
+    flt_load_env();
     func_800288BC();
-    func_800289A0();
-    func_80024880();
-    func_80028824();
-    func_80028BB4();
+    flt_link_data();
+    sky_init();
+    flt_init_fog_cluts();
+    flt_init_objects();
 
-    n = D_800B803C[2];
-    func_80035428(*(int *)(n * 0x34 + D_800B7E68 + 0x30));
+    n = plr_actor->model;
+    hud_init(plr_ac_specs[n].hud_kind);
 
-    func_8005C1E4();
+    debrief_log_init();
 
     fill = 0x30;
-    result = (u32)(0x138800 - D_800B7F28) / 24 / fill;
+    result = (u32)(0x138800 - sys_heap_used) / 24 / fill;
 
-    D_800B7DE4 = 0;
-    D_800B7DB0 = 0;
-    D_800B8230 = 0;
+    plr_stage_time = 0;
+    plr_stage = 0;
+    flt_phase_time = 0;
     D_800B80F4 = fill;
-    D_800B820C = 2;
+    flt_phase = 2;
     D_800B7E6C = result;
     if (result >= 0xD3)
         D_800B7E6C = 0xD2;
 
     {
         int m = 0x480;
-        p = func_8006452C(D_800B7E6C * m);
+        p = sys_heap_alloc(D_800B7E6C * m);
     }
     D_800B8540 = p;
     D_800B7F60 = (Rec24 *)p;
@@ -4224,21 +4252,27 @@ void func_800274A4(void)
     D_800B7C64 = 0;
     D_800B85AC = 0;
     D_800B7EA0 = 0;
-    D_800B7E58 = 0;
+    demo_replay_view = 0;
     D_800B835C = 0;
-    D_800B82A8 = 0;
+    demo_replay_view_prev = 0;
     D_800B8174 = 0;
 
-    VSyncCallback((int)func_800644A4);
+    VSyncCallback((int)sys_vsync_cb);
 
-    PutDrawEnv((int)((char *)D_800B8008 + (D_800B7E14 * 0x5C + 0x40)));
+    PutDrawEnv((int)((char *)D_800B8008 + (disp_buf * 0x5C + 0x40)));
     PutDispEnv((DISPENV *)D_800B7FF8);
     SetDispMask(1);
 }
 
-void func_800276C4(void) { D_800B80D4 = 0x140; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; D_800B7E60 = 0; D_800B8058 = 0xF0; D_800B7F28 = D_800B8188; }
+/* Sets the 320x240 display size, clears six counters and resets the heap
+   mark sys_heap_used to sys_heap_mark. */
+void flt_init_globals(void) { disp_w = 0x140; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; disp_interlace = 0; disp_h = 0xF0; sys_heap_used = sys_heap_mark; }
 
-void func_80027700(void)
+/* Sets up both display environments and the geometry offset, then allocates
+   the two frames' primitive pools (POLY_F3, F4, FT3, FT4, GT3, GT4), writes
+   each packet's length and code, and points the prim_*_next cursors at this
+   frame's pools. */
+void flt_init_gfx(void)
 {
     char *env;
     char *p;
@@ -4249,22 +4283,22 @@ void func_80027700(void)
     int idx;
 
     env = D_800BC268;
-    SetDefDispEnv((DISPENV *)env, 0, 0, D_800B80D4, D_800B8058);
-    if (D_800B7E60 == 0) {
-        SetDefDispEnv((DISPENV *)(env - 0x18), 0, D_800B8058, D_800B80D4, D_800B8058);
+    SetDefDispEnv((DISPENV *)env, 0, 0, disp_w, disp_h);
+    if (disp_interlace == 0) {
+        SetDefDispEnv((DISPENV *)(env - 0x18), 0, disp_h, disp_w, disp_h);
     } else {
-        SetDefDispEnv((DISPENV *)(env - 0x18), 0, 0, D_800B80D4, D_800B8058);
+        SetDefDispEnv((DISPENV *)(env - 0x18), 0, 0, disp_w, disp_h);
         D_800BC278[0] = 1;
         D_800BC260[0] = 1;
     }
-    func_8007A2DC();
+    opt_apply_screen_offset();
     i = 0;
     p = D_800BC250;
-    SetGeomOffset(D_800B80D4 / 2, D_800B8058 / 2);
+    SetGeomOffset(disp_w / 2, disp_h / 2);
     func_800A3DD4(0x180);
     D_800B85A8 = 0;
     do {
-        *(char **)(p + 0x14) = func_8006452C(0x2000);
+        *(char **)(p + 0x14) = sys_heap_alloc(0x2000);
         i++;
         p += 0x18;
     } while (i < 2);
@@ -4282,71 +4316,75 @@ void func_80027700(void)
                 D_800B7ED4 = -0xDAC;
             }
         }
-        D_800B8578[j] = func_8006452C(0xA00);
-        D_800B8588[j] = func_8006452C(0xC00);
-        D_800B7CB0[j] = func_8006452C(0xC000);
-        D_800B7CC0[j] = func_8006452C(0xF000);
-        D_800B7CB8[j] = func_8006452C(0x7800);
-        D_800B7CD0[j] = func_8006452C(0x6800);
+        prim_f3_buf[j] = sys_heap_alloc(0xA00);
+        prim_f4_buf[j] = sys_heap_alloc(0xC00);
+        prim_ft3_buf[j] = sys_heap_alloc(0xC000);
+        prim_ft4_buf[j] = sys_heap_alloc(0xF000);
+        prim_gt3_buf[j] = sys_heap_alloc(0x7800);
+        prim_gt4_buf[j] = sys_heap_alloc(0x6800);
         for (k = 0; k < 0x80; k++) {
-            D_800B8578[j][k * 0x14 + 3] = 4;
-            D_800B8578[j][k * 0x14 + 7] = 0x20;
+            prim_f3_buf[j][k * 0x14 + 3] = 4;
+            prim_f3_buf[j][k * 0x14 + 7] = 0x20;
         }
         for (k = 0; k < 0x80; k++) {
-            D_800B8588[j][k * 0x18 + 3] = 5;
-            D_800B8588[j][k * 0x18 + 7] = 0x28;
+            prim_f4_buf[j][k * 0x18 + 3] = 5;
+            prim_f4_buf[j][k * 0x18 + 7] = 0x28;
         }
         for (k = 0; k < 0x600; k++) {
-            D_800B7CB0[j][k * 0x20 + 3] = 7;
-            D_800B7CB0[j][k * 0x20 + 7] = 0x24;
+            prim_ft3_buf[j][k * 0x20 + 3] = 7;
+            prim_ft3_buf[j][k * 0x20 + 7] = 0x24;
         }
         for (k = 0; k < 0x600; k++) {
-            D_800B7CC0[j][k * 0x28 + 3] = 9;
-            D_800B7CC0[j][k * 0x28 + 7] = 0x2C;
+            prim_ft4_buf[j][k * 0x28 + 3] = 9;
+            prim_ft4_buf[j][k * 0x28 + 7] = 0x2C;
         }
         for (k = 0; k < 0x300; k++) {
-            D_800B7CB8[j][k * 0x28 + 3] = 9;
-            D_800B7CB8[j][k * 0x28 + 7] = 0x34;
+            prim_gt3_buf[j][k * 0x28 + 3] = 9;
+            prim_gt3_buf[j][k * 0x28 + 7] = 0x34;
         }
         for (k = 0; k < 0x200; k++) {
-            D_800B7CD0[j][k * 0x34 + 3] = 0xC;
-            D_800B7CD0[j][k * 0x34 + 7] = 0x3C;
+            prim_gt4_buf[j][k * 0x34 + 3] = 0xC;
+            prim_gt4_buf[j][k * 0x34 + 7] = 0x3C;
         }
     }
 
-    idx = D_800B7E14;
-    a = D_800B8578[idx];
-    b = D_800B8588[idx];
-    c = D_800B7CB0[idx];
-    d = D_800B7CC0[idx];
-    e = D_800B7CB8[idx];
-    f = D_800B7CD0[idx];
-    D_800B843C = a;
-    D_800B8444 = b;
-    D_800B869C[0] = (POLY_FT3 *)c;
-    D_800B86B0 = d;
-    D_800B86AC = e;
-    D_800B86B8 = f;
+    idx = disp_buf;
+    a = prim_f3_buf[idx];
+    b = prim_f4_buf[idx];
+    c = prim_ft3_buf[idx];
+    d = prim_ft4_buf[idx];
+    e = prim_gt3_buf[idx];
+    f = prim_gt4_buf[idx];
+    prim_f3_next = a;
+    prim_f4_next = b;
+    prim_ft3_next[0] = (POLY_FT3 *)c;
+    prim_ft4_next = d;
+    prim_gt3_next = e;
+    prim_gt4_next = f;
 }
 
-void func_80027AFC(void) {
+/* Loads flt_options from the configuration at game_state + 0x4C, keeps the
+   pad type the flight starts with and resets the frame counter D_800B84E0. */
+void flt_init_options(void) {
     int v;
 
     D_800B7D38 = 2;
-    v = D_800B83D8;
+    v = pad_type;
     D_800B84E0 = 0;
-    D_800B8698 = *(int *)(D_800B71A8 + 0x4C);
-    D_800B8484 = 1;
-    D_800B81EC = v;
+    flt_options = game_state->flags;
+    dbg_info_page = 1;
+    flt_start_pad_type = v;
 }
 
-/* Clears the six counters and builds two 24-byte quad templates in a fresh buffer. */
-void func_80027B30(void) {
+/* Clears the six counters and builds two 24-byte quad templates in a fresh
+   buffer: the semi-transparent POLY_F4 box flt_draw puts behind the pause
+   menu (pause_box). */
+void flt_init_pause(void) {
     Quad24 *q;
     int i;
     D_800B8258 = 0; D_800B7DD0 = 0; D_800B7D8C = 0; D_800B82E8 = 0; D_800B8688 = 0; D_800B7E18 = 0;
-    q = (Quad24 *)func_8006452C(0x30);
-    D_800B8500 = q;
+    q = (Quad24 *)sys_heap_alloc(0x30);
+    pause_box = q;
     for (i = 0; i < 2; i++) {
         q[i].w0 = 0x05000000; q[i].w1 = 0x2A000000;
         q[i].v[0] = 0x10; q[i].v[1] = 0x14; q[i].v[2] = 0xA8; q[i].v[3] = 0x14;
@@ -4355,9 +4393,9 @@ void func_80027B30(void) {
 }
 
 /* Resets display slots 1, 3 and 2 of the D_800B7EC0 block to a 320x240 area at
-   the origin, selecting each in turn (D_800B8008 and its record in D_800B8228);
+   the origin, selecting each in turn (D_800B8008 and its record in scratch_save_buf);
    slot 1 also gets a black colour and flags 0x483. */
-int func_80027BC4(void)
+int flt_init_slots(void)
 {
     Slot6A8 *s = (Slot6A8 *)D_800B7EC0;
     Slot6A8 *p;
@@ -4372,7 +4410,7 @@ int func_80027BC4(void)
     p->b = 0;
     p->g = 0;
     p->r = 0;
-    D_800B8228 = (int)p->rec;
+    scratch_save_buf = (int)p->rec;
     p->flags |= 0x480;
     p = &s[3];
     D_800B8008 = (int)p;
@@ -4381,7 +4419,7 @@ int func_80027BC4(void)
     p->x = 0;
     p->w = 0x140;
     p->h = 0xF0;
-    D_800B8228 = (int)p->rec;
+    scratch_save_buf = (int)p->rec;
     p = &s[2];
     D_800B8008 = (int)p;
     p->flags = 7;
@@ -4389,13 +4427,13 @@ int func_80027BC4(void)
     p->x = 0;
     p->w = 0x140;
     p->h = 0xF0;
-    D_800B8228 = (int)p->rec;
+    scratch_save_buf = (int)p->rec;
 }
 
-/* Scratchpad words and the save record D_800B8228 points to; SAVE copies the
+/* Scratchpad words and the save record scratch_save_buf points to; SAVE copies the
    scratchpad state into the record and LOAD copies a record back. */
 #define SPW(o) (*(int *)(0x1F800000 + (o)))
-#define DW(o) (((PrimWords *)D_800B8228)->w[(o) / 4])
+#define DW(o) (((PrimWords *)scratch_save_buf)->w[(o) / 4])
 
 #define SAVE() \
     DW(0x00) = SPW(0x00); DW(0x04) = SPW(0x04); DW(0x08) = SPW(0x08); \
@@ -4416,12 +4454,12 @@ int func_80027BC4(void)
 
 /* Word i of the current scratchpad save record, and the table its word 5
    points to. */
-#define R(i) (((int *)D_800B8228)[i])
+#define R(i) (((int *)scratch_save_buf)[i])
 #define T(k) ((int *)((int *)R(5))[k])
 
-/* Fills words 5 to 18 of the save record from the table at D_800B8110 + 0x30. */
+/* Fills words 5 to 18 of the save record from the table at font_table + 0x30. */
 #define INIT() \
-    R(5) = (int)D_800B8110 + 0x30; R(6) = 2; \
+    R(5) = (int)font_table + 0x30; R(6) = 2; \
     R(7) = T(3)[6]; R(8) = ((int *)R(5))[2]; \
     R(9) = T(3)[5]; R(14) = T(4)[5]; \
     R(10) = T(3)[2]; R(15) = T(4)[2]; \
@@ -4441,12 +4479,12 @@ int func_80027BC4(void)
    capped at 0xFF), then swaps the scratchpad state with the record of
    D_800B7EC0 + 0x6A8 to run func_80065CFC on it, and twice with the record of
    D_800B7EC0 + 0x1AA0 to fill words 5 to 18 of its scratchpad state. */
-void func_80027C68(void)
+void flt_load_env(void)
 {
     unsigned char *p;
 
-    D_800B8120 = 0;
-    D_800B8114 = 0;
+    map_scroll_z = 0;
+    map_scroll_x = 0;
     p = (unsigned char *)D_800BC110[0];
     D_800B81E8 = p[0];
     D_800B821C = p[1];
@@ -4459,25 +4497,25 @@ void func_80027C68(void)
     D_800B83A4 = p[1];
     D_800B8378 = p[2];
     p += 4;
-    D_800B848C = p[0];
-    D_800B8450 = p[1];
-    D_800B8440 = p[2];
+    fog_r = p[0];
+    fog_g = p[1];
+    fog_b = p[2];
     p += 4;
     D_800B8128 = p[0];
     D_800B80E8 = p[1];
     D_800B80BC = p[2];
-    if (D_800B848C > 0xFF)
-        D_800B848C = 0xFF;
-    if (D_800B8450 > 0xFF)
-        D_800B8450 = 0xFF;
-    if (D_800B8440 > 0xFF)
-        D_800B8440 = 0xFF;
+    if (fog_r > 0xFF)
+        fog_r = 0xFF;
+    if (fog_g > 0xFF)
+        fog_g = 0xFF;
+    if (fog_b > 0xFF)
+        fog_b = 0xFF;
 
     SAVE();
     {
         int *c = *(int **)(D_800B7EC0 + 0x6E4);
         D_800B8008 = (int)(D_800B7EC0 + 0x6A8);
-        D_800B8228 = (int)c;
+        scratch_save_buf = (int)c;
         LOAD(c);
     }
     *(int *)(D_800B7EC0 + 0x6C8) = D_800B8128;
@@ -4488,7 +4526,7 @@ void func_80027C68(void)
     {
         int *c = *(int **)(D_800B7EC0 + 0x1ADC);
         D_800B8008 = (int)(D_800B7EC0 + 0x1AA0);
-        D_800B8228 = (int)c;
+        scratch_save_buf = (int)c;
         LOAD(c);
     }
     INIT();
@@ -4496,7 +4534,7 @@ void func_80027C68(void)
     SAVE();
     {
         int *c = *(int **)(D_800B7EC0 + 0x1ADC);
-        D_800B8228 = (int)c;
+        scratch_save_buf = (int)c;
         D_800B8008 = (int)(D_800B7EC0 + 0x1AA0);
         LOAD(c);
     }
@@ -4509,49 +4547,52 @@ void func_80027C68(void)
 #undef INIT
 #undef PART
 
-/* Draws two 16-line strips by calling func_80064010 over a range of rows. */
-void func_80028824(void) {
+/* Draws two 16-line strips by calling fog_clut_fade over a range of rows. */
+void flt_init_fog_cluts(void) {
     int i;
     for (i = 0x1F0; i < 0x200; i++) {
-        func_80064010(0, i, 0x10, D_800B848C, D_800B8450, D_800B8440, 0);
+        fog_clut_fade(0, i, 0x10, fog_r, fog_g, fog_b, 0);
     }
     for (i = 0x1E0; i < 0x200; i++) {
-        func_80064010(0x100, i, 0x10, D_800B848C, D_800B8450, D_800B8440, 0);
+        fog_clut_fade(0x100, i, 0x10, fog_r, fog_g, fog_b, 0);
     }
 }
 
+// name?: flt_init_view (resets the matrices at cam_obj.imat and sets cam_mode to 1, which obj_draw_all reads as a view mode; the other values are not identified)
+/* Resets the matrix pair cam_obj.imat, cam_obj.mat and sets cam_mode_saved, cam_mode (1),
+   cam_circle_height (6000), cam_target and cam_circle_radius. */
 void func_800288BC(void) {
-    func_80060110((int *)D_800BC194, (short *)(D_800BC194 + 0x48));
-    D_800B7FD0 = 1;
-    D_800B868C = 1;
-    D_800B8474 = 0x1770;
-    D_800B80C0 = 0;
-    D_800B86F0 = 0x1000;
+    mat_identity(cam_obj.imat.f, (short *)&cam_obj.mat);
+    cam_mode_saved = 1;
+    cam_mode = 1;
+    cam_circle_height = 0x1770;
+    cam_target = 0;
+    cam_circle_radius = 0x1000;
 }
 
 /* Sets the GTE light matrix's first row (0x1000, -0x1000, 0x1000) and the
    colour matrix's first column (0xC8 while bit 0x800 of D_800B83B4 is set,
    else 0x44C), clearing its other first- and second-row entries.
-   Defined without a prototype: func_80029780 passes it two pointers into the
+   Defined without a prototype: flt_init_player passes it two pointers into the
    model header, which it does not read. */
-/* PROTO: defined unprototyped on purpose; func_80029780 passes it two pointers it does not read */
-void func_80028904()
+/* PROTO: defined unprototyped on purpose; flt_init_player passes it two pointers it does not read */
+void flt_init_light()
 {
-    D_800BCE68[1] = -0x1000;
-    D_800BCE68[0] = D_800BCE68[2] = 0x1000;
-    SetLightMatrix(D_800BCE68);
+    gte_light_matrix[1] = -0x1000;
+    gte_light_matrix[0] = gte_light_matrix[2] = 0x1000;
+    SetLightMatrix(gte_light_matrix);
     if (D_800B83B4 & 0x800)
-        D_800BCEA8[0] = D_800BCEA8[3] = D_800BCEA8[6] = 0xC8;
+        gte_color_matrix[0] = gte_color_matrix[3] = gte_color_matrix[6] = 0xC8;
     else
-        D_800BCEA8[0] = D_800BCEA8[3] = D_800BCEA8[6] = 0x44C;
-    D_800BCEA8[4] = D_800BCEA8[5] = D_800BCEA8[1] = D_800BCEA8[2] = 0;
-    SetColorMatrix(D_800BCEA8);
+        gte_color_matrix[0] = gte_color_matrix[3] = gte_color_matrix[6] = 0x44C;
+    gte_color_matrix[4] = gte_color_matrix[5] = gte_color_matrix[1] = gte_color_matrix[2] = 0;
+    SetColorMatrix(gte_color_matrix);
 }
 
 /* Turns the offset tables of two loaded data blocks into pointers (16 and
    0x100+ entries into new buffers, then single entries into globals) and
-   allocates the 24-entry table at D_800B7DF4, clearing one word of each. */
-void func_800289A0(void)
+   allocates the 24-entry table at map_objs, clearing one word of each. */
+void flt_link_data(void)
 {
     u32 *q;
     char *s;
@@ -4563,8 +4604,8 @@ void func_800289A0(void)
     int i;
     int n;
 
-    q = (u32 *)func_8006452C(0x40);
-    D_800B873C = (unsigned char **)q;
+    q = (u32 *)sys_heap_alloc(0x40);
+    map_high_models = (unsigned char **)q;
     for (i = 0, s = (char *)D_800BC10C[0] + 4, pp = D_800BC10C; i < 16; i++, s += 4)
         q[i] = *(u32 *)s + (u32)pp[0];
 
@@ -4572,38 +4613,40 @@ void func_800289A0(void)
     s += 4;
     D_800B86B4 = (unsigned char *)(*(u32 *)s + (u32)D_800BC10C[0]);
     v = (char *)(*(u32 *)(s + 4) + (u32)D_800BC10C[0]);
-    D_800B7E68 = (char *)(*(u32 *)(v + 4) + (u32)v);
+    /* FAKE(expr): v is a count and ten section offsets; read as fields of a
+       struct the loads are scheduled differently */
+    plr_ac_specs = (PlrAcSpec *)(*(u32 *)(v + 4) + (u32)v);
     D_800B7E40 = (int *)(*(u32 *)(v + 8) + (u32)v);
     D_800B8260 = (int *)(*(u32 *)(v + 12) + (u32)v);
     D_800B85F8 = (int *)(*(u32 *)(v + 16) + (u32)v);
     D_800B7F3C = (int *)(*(u32 *)(v + 20) + (u32)v);
     D_800B8140 = (int *)(*(u32 *)(v + 24) + (u32)v);
-    D_800B8034 = (int *)(*(u32 *)(v + 28) + (u32)v);
-    D_800B84C4 = (int *)(*(u32 *)(v + 32) + (u32)v);
+    plr_accel_tab = (int *)(*(u32 *)(v + 28) + (u32)v);
+    plr_brake_tab = (int *)(*(u32 *)(v + 32) + (u32)v);
     D_800B8738 = (int *)(*(u32 *)(v + 36) + (u32)v);
-    D_800B80C4 = (int *)(*(u32 *)(v + 40) + (u32)v);
+    plr_drift_tab = (int *)(*(u32 *)(v + 40) + (u32)v);
 
-    r = (u32 *)func_8006452C(0x460);
-    D_800B828C = (short **)r;
+    r = (u32 *)sys_heap_alloc(0x460);
+    map_models = (short **)r;
     t = D_800BC0F8[0];
     s = (char *)t + 4;
     n = (int)t[0] - 1;
     for (i = 0; i < 0x100; i++, s += 4)
         r[i] = *(u32 *)s + (u32)D_800BC10C[-5];
-    D_800B84D8 = (unsigned char *)(*(u32 *)s + (u32)D_800BC0F8[0]);
+    map_cells = (unsigned char *)(*(u32 *)s + (u32)D_800BC0F8[0]);
     s += 4;
     for (; i < n; i++, s += 4)
-        ((u32 *)D_800B828C)[i] = *(u32 *)s + (u32)D_800BC0F8[0];
+        ((u32 *)map_models)[i] = *(u32 *)s + (u32)D_800BC0F8[0];
 
-    D_800B7DF4 = func_8006452C(0x6C0);
-    for (i = 0x17, w = (u32 *)(D_800B7DF4 + 0x678); i >= 0; i--) {
+    map_objs = sys_heap_alloc(0x6C0);
+    for (i = 0x17, w = (u32 *)(map_objs + 0x678); i >= 0; i--) {
         *w = 0;
         w -= 0x12;
     }
 }
 
 /* Allocates the mission's work buffers and initialises their records. */
-void func_80028BB4(void)
+void flt_init_objects(void)
 {
     int i, j, k;
     int t;
@@ -4612,33 +4655,33 @@ void func_80028BB4(void)
     StarLine *l;
     Tl1 *m;
     StarRec *q;
-    Rec808C *r2;
+    ModelLods *r2;
     int o;
     int *w;
     int *s;
     u32 c0, c1, c2, col;
     int n;
-    VecS *v;
+    SVECTOR *v;
 
-    D_800B8270 = func_8006452C(0x40);
-    D_800B803C = (int *)func_8006452C(0x3F8);
-    D_800B82D8 = func_8006452C(0x5B8C);
-    D_800B8564 = (u32)func_8006452C(0x2A00);
-    D_800B8124 = 0x40;
-    for (i = 0; i < D_800B8124; i++) {
-        ((Rec8564 *)D_800B8564)[i].w[0] = 0;
-        ((Rec8564 *)D_800B8564)[i].w[0x7C / 4] = 0x04000000;
-        ((Rec8564 *)D_800B8564)[i].w[0x68 / 4] = 0x04000000;
-        ((Rec8564 *)D_800B8564)[i].w[0x9C / 4] = 0x02000000;
-        ((Rec8564 *)D_800B8564)[i].w[0x90 / 4] = 0x02000000;
+    D_800B8270 = sys_heap_alloc(0x40);
+    plr_actor = (PS *)sys_heap_alloc(0x3F8);
+    D_800B82D8 = sys_heap_alloc(0x5B8C);
+    fx_debris = (u32)sys_heap_alloc(0x2A00);
+    fx_debris_count = 0x40;
+    for (i = 0; i < fx_debris_count; i++) {
+        ((FxDebris *)fx_debris)[i].flags = 0;
+        ((FxDebris *)fx_debris)[i].f7C = 0x04000000;
+        ((FxDebris *)fx_debris)[i].f68 = 0x04000000;
+        ((FxDebris *)fx_debris)[i].f9C = 0x02000000;
+        ((FxDebris *)fx_debris)[i].f90 = 0x02000000;
     }
     if (D_800B83B4 & 0x10000) {
-        D_800B8748 = 0x97;
-        D_800B86F4 = 0xB5;
-        D_800B804C = (u8 *)func_8006452C(0x4E00);
-        D_800B86CC = 0x80;
-        for (i = 0; i < D_800B86CC; i++) {
-            q = &((StarRec *)D_800B804C)[i];
+        sky_flash_timer = 0x97;
+        sky_thunder_timer = 0xB5;
+        sky_rain = (u8 *)sys_heap_alloc(0x4E00);
+        sky_rain_count = 0x80;
+        for (i = 0; i < sky_rain_count; i++) {
+            q = &((StarRec *)sky_rain)[i];
             for (j = 0; j < 3; j++) {
                 l = &q->l[0][j];
                 l->tag = 0x03000000;
@@ -4656,7 +4699,7 @@ void func_80028BB4(void)
             }
         }
     } else {
-        D_800B86CC = 0;
+        sky_rain_count = 0;
     }
     if (D_800B83B4 & 0xC0000) {
         t = 0;
@@ -4664,7 +4707,7 @@ void func_80028BB4(void)
             D_800B8730 = 0x200;
         else
             D_800B8730 = 0x80;
-        D_800B80B8 = func_8006452C(D_800B8730 * 100);
+        D_800B80B8 = sys_heap_alloc(D_800B8730 * 100);
         for (i = 0; i < D_800B8730; i++) {
             r = &((Spk *)D_800B80B8)[i];
             for (j = 0; j < 3; j++, t++) {
@@ -4716,47 +4759,47 @@ void func_80028BB4(void)
 
     n = *D_800BC0FC[0] / 3;
     s = D_800BC0FC[0] + 1;
-    D_800B808C = func_8006452C((n + 2) * 0x1C);
+    D_800B808C = sys_heap_alloc((n + 2) * 0x1C);
     for (i = 0; i < n + 2; i++) {
-        ((Rec808C *)D_800B808C)[i].w[0] = 7;
-        ((Rec808C *)D_800B808C)[i].w[4] = 0x17D78400;
-        ((Rec808C *)D_800B808C)[i].w[5] = 0x895440;
-        ((Rec808C *)D_800B808C)[i].w[6] = 0xF4240;
+        ((ModelLods *)D_800B808C)[i].w[0] = 7;
+        ((ModelLods *)D_800B808C)[i].w[4] = 0x17D78400;
+        ((ModelLods *)D_800B808C)[i].w[5] = 0x895440;
+        ((ModelLods *)D_800B808C)[i].w[6] = 0xF4240;
     }
     for (i = 0; i < n; i++, s += 3) {
-        ((Rec808C *)D_800B808C)[i].w[1] = s[0] + (int)D_800BC0FC[0];
-        ((Rec808C *)D_800B808C)[i].w[2] = s[1] + (int)D_800BC0FC[0];
-        ((Rec808C *)D_800B808C)[i].w[3] = s[2] + (int)D_800BC0FC[0];
+        ((ModelLods *)D_800B808C)[i].w[1] = s[0] + (int)D_800BC0FC[0];
+        ((ModelLods *)D_800B808C)[i].w[2] = s[1] + (int)D_800BC0FC[0];
+        ((ModelLods *)D_800B808C)[i].w[3] = s[2] + (int)D_800BC0FC[0];
     }
     D_800B86F8 = i;
     D_800B8264 = i;
-    r2 = (Rec808C *)D_800B808C + D_800B86F8;
+    r2 = (ModelLods *)D_800B808C + D_800B86F8;
     D_800B86F8++;
     s = (int *)D_800BC0F4[0];
     r2->w[1] = (int)s + s[2];
     r2->w[2] = (int)D_800BC0F4[0] + s[3];
     r2->w[3] = (int)D_800BC0F4[0] + s[4];
 
-    ((Rec803C *)D_800B803C)->w[0] = 0;
+    plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)
-        ((Rec82D8 *)D_800B82D8)[i].w[0] = 0;
+        ((Actor *)D_800B82D8)[i].flags = 0;
 
     i = 0;
     for (j = 0; j < 1; j++) {
-        D_800BC790[i] = (int *)&((Rec803C *)D_800B803C)[j];
-        ((Rec803C *)D_800B803C)[j].w[4] = i;
+        D_800BC790[i] = (int *)&plr_actor[j];
+        plr_actor[j].slot = i;
         i++;
     }
     for (j = 0; j < 0x3F; j++) {
-        D_800BC790[i] = (int *)&((Rec82D8 *)D_800B82D8)[j];
-        ((Rec82D8 *)D_800B82D8)[j].w[4] = i;
+        D_800BC790[i] = (int *)&((Actor *)D_800B82D8)[j];
+        ((Actor *)D_800B82D8)[j].slot = i;
         i++;
     }
     /* PROTO: called with an argument it does not take */
-    ((void (*)(int))func_800472CC)(0);
+    ((void (*)(int))flt_init_mission)(0);
 
     if (D_800B8690 == 0x19 || D_800B8690 == 0x21) {
-        unsigned char *m = (unsigned char *)D_800B828C[0x100];
+        unsigned char *m = (unsigned char *)map_models[0x100];
         int d;
         if (D_800B8690 == 0x19) {
             D_800B813C = -0x1C0;
@@ -4767,67 +4810,66 @@ void func_80028BB4(void)
             D_800B7D10 = -0x12A;
             d = -0x12A;
         }
-        v = (VecS *)(m + 0x10);
+        v = (SVECTOR *)(m + 0x10);
         v[4].vy = v[5].vy = v[6].vy = v[7].vy = d;
         v += m[8];
         /* FAKE(expr): the zero term gives d a fifth reference, which ranks it
            before m for its register; the original use is not known */
         v[4].vy = v[5].vy = v[6].vy = v[7].vy = d * 4 + ((d << 1) & 1);
         if (D_800B8690 == 0x19) {
-            func_8002604C(D_800B7DF4, 0x3000400, 0x8E, 0x91, 0, -0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
-            func_8002604C(D_800B7DF4 + 0x48, 0x3000400, 0x8E, 0x8B, 0, 0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
+            map_obj_init(map_objs, 0x3000400, 0x8E, 0x91, 0, -0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
+            map_obj_init(map_objs + 0x48, 0x3000400, 0x8E, 0x8B, 0, 0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
         } else {
-            func_8002604C(D_800B7DF4, 0x3000400, 0x74, 0x78, 0, 0x20C, 1, 0x100, 0x320, 0x190, 0x254);
-            func_8002604C(D_800B7DF4 + 0x48, 0x1000000, 0x74, 0x71, -0x24F, 0x400, 0xA55, 0x101, 1, 1, 1);
-            func_8002604C(D_800B7DF4 + 0x90, 0x1000000, 0x74, 0x71, 0x24F, 0x400, 0xA55, 0x102, 1, 1, 1);
+            map_obj_init(map_objs, 0x3000400, 0x74, 0x78, 0, 0x20C, 1, 0x100, 0x320, 0x190, 0x254);
+            map_obj_init(map_objs + 0x48, 0x1000000, 0x74, 0x71, -0x24F, 0x400, 0xA55, 0x101, 1, 1, 1);
+            map_obj_init(map_objs + 0x90, 0x1000000, 0x74, 0x71, 0x24F, 0x400, 0xA55, 0x102, 1, 1, 1);
         }
     }
 
 
-    p = D_800B7DF4;
-    D_800B8470 = 0;
+    p = map_objs;
+    map_obj_count = 0;
     for (i = 0; i < 0x18; i++) {
         if (*(int *)p & 0x100)
-            D_800B8470++;
+            map_obj_count++;
         p += 0x48;
     }
-    func_80029780(D_800B803C);
+    flt_init_player(plr_actor);
 
-    D_800B85D0 = func_8006452C(0x1980);
+    fx_sprites = sys_heap_alloc(0x1980);
     for (i = 0; i < 32; i++) {
-        *(int *)(D_800B85D0 + i * 0xCC) = 0;
+        *(int *)(fx_sprites + i * 0xCC) = 0;
         for (k = 0; k < 2; k++) {
             o = k * 40 + 0x38;
-            w = (int *)(D_800B85D0 + i * 0xCC + o);
+            w = (int *)(fx_sprites + i * 0xCC + o);
             w[0] = 0x09000000;
             w[1] = 0x2C808080;
         }
     }
-    D_800B8758 = (int *)func_80032608(D_800B803C + 9, 0x32, 0x80);
+    plr_shadow = (int *)fx_spawn_shadow(&plr_actor->m.pos.vx, 0x32, 0x80);
 
-    D_800B8494 = func_8006452C(0x1800);
+    wpn_bullets = sys_heap_alloc(0x1800);
     for (i = 0; i < 64; i++) {
-        *(int *)(D_800B8494 + i * 0x60) = 0;
+        *(int *)(wpn_bullets + i * 0x60) = 0;
         for (k = 0; k < 2; k++) {
             o = k * 16 + 0x40;
-            w = (int *)(D_800B8494 + i * 0x60 + o);
+            w = (int *)(wpn_bullets + i * 0x60 + o);
             w[0] = 0x03000000;
             w[1] = 0x4060F0FF;
         }
     }
 
-    D_800B8760 = func_8006452C(0x600);
+    wpn_missiles = sys_heap_alloc(0x600);
     for (i = 0xF; i >= 0; i--)
-        ((Rec8760 *)D_800B8760)[i].w[0x48 / 4] = 0;
+        ((Missile *)wpn_missiles)[i].w48 = 0;
 }
 
 /* Sets up the player object: position and matrices, the aircraft's
-   parameters from the D_800B7E68 table, the model header at D_800BC0F0[0]
+   parameters from the plr_ac_specs table, the model header at D_800BC0F0[0]
    (extents, 16 flat triangles, part pointers and offsets), one D_800B808C
-   record, and the buffer at D_800B7C94. */
-void func_80029780(int *pp)
+   record, and the buffer at plr_muzzle_flash. */
+void flt_init_player(PS *p)
 {
-    char *p = (char *)pp;
     int i;
     int f14;
     int f18;
@@ -4840,97 +4882,97 @@ void func_80029780(int *pp)
     int c;
     int y;
     unsigned short *q;
-    char *e;
+    PlrAcSpec *e;
     int *buf;
     int o;
 
-    func_80060080((int *)(p + 0x34), (int *)(p + 0x88), (short *)(p + 0xD0));
+    mat_from_angles((int *)&p->m.rot, (int *)&p->imat, (short *)&p->mat);
     {
         int m = D_800B8690;
-        I(0x54) = 0x18000;
+        p->m.speed = 0x18000;
         if (m == 0x10) {
-            I(0x54) = 0x30000;
+            p->m.speed = 0x30000;
         }
     }
-    func_8006022C((int)(p + 0xD0), (int *)(p + 0x58), I(0x54));
-    *(u32 *)(p + 8) = *(u32 *)(D_800B71A8 + 0x34);
-    if (*(u32 *)(p + 8) >= 0x18) {
-        *(u32 *)(p + 8) = 1;
+    obj_velocity_from_matrix((int)&p->mat, &p->m.vel.vx, p->m.speed);
+    *(u32 *)&p->model = game_state->aircraft;
+    if (*(u32 *)&p->model >= 0x18) {
+        *(u32 *)&p->model = 1;
     }
-    I(0x4C) = 0;
-    I(0x48) = 0;
-    I(0x44) = 0;
-    I(0x80) = 0;
-    I(0x7C) = 0;
-    I(0x78) = 0;
-    *(V16 *)(p + 0x68) = *(V16 *)(p + 0x34);
-    *(S36 *)(p + 0xAC) = *(S36 *)(p + 0x88);
-    *(Blk32 *)(p + 0xF0) = *(Blk32 *)(p + 0xD0);
-    I(0x110) = 8;
-    I(0x114) = D_800AA954[I(8)];
-    if (I(0x114) & 0x2000000) {
-        I(0) |= 0x10000000;
+    p->m.rot_rate.roll = 0;
+    p->m.rot_rate.yaw = 0;
+    p->m.rot_rate.pitch = 0;
+    p->m.path_rate.roll = 0;
+    p->m.path_rate.yaw = 0;
+    p->m.path_rate.pitch = 0;
+    p->m.path = p->m.rot;
+    p->path_imat = p->imat;
+    p->path_mat = p->mat;
+    p->plr_flags = 8;
+    p->ac_flags = D_800AA954[p->model];
+    if (p->ac_flags & 0x2000000) {
+        p->flags |= 0x10000000;
     }
-    I(0x12C) = 0x1869F00;
-    I(0x11C) = 0;
-    I(0x120) = 0;
-    I(0x124) = 0;
-    I(0x128) = 0;
-    I(0x130) = 0;
-    I(0x13C) = 0;
-    I(0x140) = 0;
-    I(0x240) = 0;
-    I(0x234) = 0;
-    I(0x238) = 0;
-    I(0x23C) = 0;
-    I(0x118) = I(0x54) << 9;
-    switch (I(0x114) & 0xF000) {
+    p->f12C = 0x1869F00;
+    p->ctl_roll = 0;
+    p->ctl_pitch = 0;
+    p->ctl_yaw = 0;
+    p->yaw_hold = 0;
+    p->f130 = 0;
+    p->brake = 0;
+    p->f140 = 0;
+    p->burner = 0;
+    p->f234 = 0;
+    p->f238 = 0;
+    p->f23C = 0;
+    p->throttle = p->m.speed << 9;
+    switch (p->ac_flags & 0xF000) {
     case 0x1000:
-        I(0x138) = 0x48;
+        p->f138 = 0x48;
         break;
     case 0x2000:
-        I(0x138) = 0x50;
+        p->f138 = 0x50;
         break;
     case 0x3000:
-        I(0x138) = 0x58;
+        p->f138 = 0x58;
         break;
     default:
-        I(0x138) = 0x40;
+        p->f138 = 0x40;
         break;
     }
-    k = I(8);
+    k = p->model;
 
-    I(0x18) = *(int *)((char *)(k * 0x34 + (int)D_800B7E68));
-    I(0x134) = 2;
-    if (I(0x114) & 0x1000000) {
-        I(0x134) = 4;
+    p->hp = plr_ac_specs[k].hp;
+    p->f134 = 2;
+    if (p->ac_flags & 0x1000000) {
+        p->f134 = 4;
     }
-    I(0x2A8) = I(0x2AC) = I(0x2B0) = *(int *)((char *)(k * 0x34 + (int)D_800B7E68) + 8);
-    I(0x2B4) = (*(int *)((char *)(k * 0x34 + (int)D_800B7E68) + 0x2C) * 0xBE) >> 11;
-    if ((u32)I(0x2B4) >= 0x100) {
-        I(0x2B4) = 0x80;
+    p->roll_ret[0] = p->roll_ret[1] = p->roll_ret[2] = plr_ac_specs[k].roll_ret;
+    p->f2B4 = (plr_ac_specs[k].f2C * 0xBE) >> 11;
+    if ((u32)p->f2B4 >= 0x100) {
+        p->f2B4 = 0x80;
     }
-    e = (char *)(k * 0x34 + (int)D_800B7E68);
-    switch (*(int *)(e + 4) & 0xF) {
+    e = (PlrAcSpec *)(k * 0x34 + (int)plr_ac_specs); /* FAKE(expr): the integer sum gives retail's operand order; &plr_ac_specs[k] swaps it */
+    switch (e->roll_band & 0xF) {
     case 0:
-        I(0x2B0) = *(int *)(e + 8) * 0xD9 / 256;
+        p->roll_ret[2] = e->roll_ret * 0xD9 / 256;
         break;
     case 1:
-        I(0x2A8) = *(int *)(e + 8) * 0xCC / 256;
-        I(0x2B0) = *(int *)(e + 8) * 0xE6 / 256;
+        p->roll_ret[0] = e->roll_ret * 0xCC / 256;
+        p->roll_ret[2] = e->roll_ret * 0xE6 / 256;
         break;
     case 2:
-        I(0x2A8) = *(int *)(e + 8) * 0xB3 / 256;
+        p->roll_ret[0] = e->roll_ret * 0xB3 / 256;
         break;
     }
     h = D_800BC0F0[0];
     i = 0;
     o = *(int *)(h + 4);
-    I(0x29C) = o;
-    I(0x2A0) = *(int *)(h + 8);
-    I(0x174) = 0;
-    I(0x178) = *(unsigned short *)(h + 0xC) * 2;
-    I(0x17C) = *(unsigned short *)(h + 0xE) * 2;
+    p->exhaust_rgb[0] = o;
+    p->exhaust_rgb[1] = *(int *)(h + 8);
+    p->part_ofs[0][0] = 0;
+    p->part_ofs[0][1] = *(unsigned short *)(h + 0xC) * 2;
+    p->part_ofs[0][2] = *(unsigned short *)(h + 0xE) * 2;
     flags = o;
     hh = *(unsigned short *)(h + 0x10);
     y = *(unsigned short *)(h + 0x12);
@@ -4938,14 +4980,14 @@ void func_80029780(int *pp)
     w = *(unsigned short *)(h + 0x16);
     f18 = *(unsigned short *)(h + 0x18);
     c = 0xFF;
-    func_80028904(h + 0x1A, h + 0x20);
-    *(unsigned short *)(p + 0x2A4) = *(unsigned short *)(h + 0x26);
-    *(unsigned short *)(p + 0x2A6) = *(unsigned short *)(h + 0x28);
+    flt_init_light(h + 0x1A, h + 0x20);
+    p->shadow_u = *(unsigned short *)(h + 0x26);
+    p->shadow_v = *(unsigned short *)(h + 0x28);
     q = (unsigned short *)(h + 0x2A);
     for (; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             for (k = 0; k < 4; k++) {
-                POLY_F3 *f = (POLY_F3 *)(p + 0x2B8 + i * 0xA0 + j * 0x50 + k * 0x14);
+                POLY_F3 *f = &p->exhaust[i][j][k];
                 SetPolyF3(f);
                 f->tag.r0 = c;
                 f->tag.g0 = c;
@@ -4953,120 +4995,124 @@ void func_80029780(int *pp)
             }
         }
     }
-    I(0x294) = f14;
-    I(0x244) = -hh;
-    I(0x24C) = hh;
-    I(0x248) = y;
-    I(0x250) = y;
+    p->nozzle_z = f14;
+    p->nozzle[0][0] = -hh;
+    p->nozzle[1][0] = hh;
+    p->nozzle[0][1] = y;
+    p->nozzle[1][1] = y;
     n = (flags & 0xF000000) >> 24;
     if (flags & 0xF000000) {
-        I(0x298) = n;
+        p->engines = n;
         if (flags & 0x10000000) {
-            I(0x254) = -hh - w;
-            I(0x258) = y - f18;
-            I(0x25C) = -hh + w;
-            I(0x260) = y - f18;
-            I(0x264) = -hh + w;
-            I(0x268) = y + f18;
-            I(0x26C) = -hh - w;
-            I(0x270) = y + f18;
+            p->nozzle_pts[0][0][0] = -hh - w;
+            p->nozzle_pts[0][0][1] = y - f18;
+            p->nozzle_pts[0][1][0] = -hh + w;
+            p->nozzle_pts[0][1][1] = y - f18;
+            p->nozzle_pts[0][2][0] = -hh + w;
+            p->nozzle_pts[0][2][1] = y + f18;
+            p->nozzle_pts[0][3][0] = -hh - w;
+            p->nozzle_pts[0][3][1] = y + f18;
             if (n >= 2) {
-                I(0x274) = hh - w;
-                I(0x278) = y - f18;
-                I(0x27C) = hh + w;
-                I(0x280) = y - f18;
-                I(0x284) = hh + w;
-                I(0x288) = y + f18;
-                I(0x28C) = hh - w;
-                I(0x290) = y + f18;
+                p->nozzle_pts[1][0][0] = hh - w;
+                p->nozzle_pts[1][0][1] = y - f18;
+                p->nozzle_pts[1][1][0] = hh + w;
+                p->nozzle_pts[1][1][1] = y - f18;
+                p->nozzle_pts[1][2][0] = hh + w;
+                p->nozzle_pts[1][2][1] = y + f18;
+                p->nozzle_pts[1][3][0] = hh - w;
+                p->nozzle_pts[1][3][1] = y + f18;
             }
         } else {
-            I(0x254) = -hh - w;
-            I(0x258) = y;
-            I(0x25C) = -hh;
-            I(0x260) = y - f18;
-            I(0x264) = -hh + w;
-            I(0x268) = y;
-            I(0x26C) = -hh;
-            I(0x270) = y + f18;
+            p->nozzle_pts[0][0][0] = -hh - w;
+            p->nozzle_pts[0][0][1] = y;
+            p->nozzle_pts[0][1][0] = -hh;
+            p->nozzle_pts[0][1][1] = y - f18;
+            p->nozzle_pts[0][2][0] = -hh + w;
+            p->nozzle_pts[0][2][1] = y;
+            p->nozzle_pts[0][3][0] = -hh;
+            p->nozzle_pts[0][3][1] = y + f18;
             if (n >= 2) {
-                I(0x274) = hh - w;
-                I(0x278) = y;
-                I(0x27C) = hh;
-                I(0x280) = y - f18;
-                I(0x284) = hh + w;
-                I(0x288) = y;
-                I(0x28C) = hh;
-                I(0x290) = y + f18;
+                p->nozzle_pts[1][0][0] = hh - w;
+                p->nozzle_pts[1][0][1] = y;
+                p->nozzle_pts[1][1][0] = hh;
+                p->nozzle_pts[1][1][1] = y - f18;
+                p->nozzle_pts[1][2][0] = hh + w;
+                p->nozzle_pts[1][2][1] = y;
+                p->nozzle_pts[1][3][0] = hh;
+                p->nozzle_pts[1][3][1] = y + f18;
             }
         }
     } else {
-        I(0x298) = 0;
+        p->engines = 0;
     }
     for (k = 0; k < 12; k++, q++) {
         if (*q != 0) {
-            *(char **)(p + 0x144 + k * 4) = D_800BC0F0[0] + *q;
+            p->parts[k] = (unsigned char *)D_800BC0F0[0] + *q;
         } else {
-            *(char **)(p + 0x144 + k * 4) = 0;
+            p->parts[k] = 0;
         }
     }
     for (k = 1; k < 12; k++, q += 3) {
-        I(0x174 + k * 0xC) = (short)q[0];
-        I(0x178 + k * 0xC) = (short)q[1];
-        I(0x17C + k * 0xC) = (short)q[2];
+        p->part_ofs[k][0] = (short)q[0];
+        p->part_ofs[k][1] = (short)q[1];
+        p->part_ofs[k][2] = (short)q[2];
     }
     for (k = 0; k < 4; q += 3, k++) {
-        I(0x204 + k * 0xC) = (short)q[0];
-        I(0x208 + k * 0xC) = (short)q[1];
-        I(0x20C + k * 0xC) = (short)q[2];
+        p->part_rot[k][0] = (short)q[0];
+        p->part_rot[k][1] = (short)q[1];
+        p->part_rot[k][2] = (short)q[2];
     }
-    ((PS *)p)->f4 = D_800B86F8;
+    p->f4 = D_800B86F8;
     {
-        Rec808C *r = (Rec808C *)D_800B808C + D_800B86F8;
+        ModelLods *r = (ModelLods *)D_800B808C + D_800B86F8;
         r->w[1] = (int)(D_800BC0F0[0] + q[0]);
         D_800B86F8++;
         r->w[2] = (int)(D_800BC0F0[0] + q[1]);
         r->w[3] = (int)(D_800BC0F0[0] + q[2]);
     }
-    buf = (int *)func_8006452C(0x198);
-    D_800B7C94 = buf;
-    switch (((PS *)p)->f114 & 0x30000000) {
+    buf = (int *)sys_heap_alloc(0x198);
+    plr_muzzle_flash = buf;
+    switch (p->ac_flags & 0x30000000) {
     case 0:
-        func_80032290((char *)buf, 0);
+        plr_muzzle_flash_init((char *)buf, 0);
         break;
     case 0x10000000:
-        func_80032290((char *)buf, 1);
+        plr_muzzle_flash_init((char *)buf, 1);
         break;
     case 0x20000000:
-        func_80032290((char *)buf, 0);
-        func_80032290((char *)(D_800B7C94 + 0x33), 1);
+        plr_muzzle_flash_init((char *)buf, 0);
+        plr_muzzle_flash_init((char *)(plr_muzzle_flash + 0x33), 1);
         break;
     case 0x30000000:
-        func_80032290((char *)buf, 2);
+        plr_muzzle_flash_init((char *)buf, 2);
         break;
     }
 }
 
-int func_80029F50(void)
+/* Game state 4, the flight: sets it up with flt_init, starts sounds 0x18
+   to 0x1A and 0x1C, runs flt_frame until sys_mode_done is set,
+   then clears the screen, saves flt_options to the configuration and returns
+   the next state sys_next_mode. */
+int flt_run(void)
 {
     RECT rect;
     int state;
 
-    func_800274A4();
-    func_8005F508();
+    flt_init();
+    pad_read();
     state = 1;
     VSync(0);
-    func_80062984(0x18, 0x24, 0x24);
-    func_80062984(0x19, 0x24, 0x24);
-    func_80062984(0x1A, 0x24, 0x24);
-    func_80062984(0x1C, 1, 1);
+    snd_play(0x18, 0x24, 0x24);
+    snd_play(0x19, 0x24, 0x24);
+    snd_play(0x1A, 0x24, 0x24);
+    snd_play(0x1C, 1, 1);
 
 top:
-    if (D_800B84BC != state) {
-        func_8005F508();
-        func_80062808();
-        func_8002A060();
-        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+    if (sys_mode_done != state) {
+        pad_read();
+        snd_update();
+        flt_frame();
+        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; same unrotated loop as menu_run, not tried) */
     }
 
     VSync(0);
@@ -5075,24 +5121,24 @@ top:
     rect.y = 0;
     rect.x = 0;
     rect.h = 0x1E0;
-    rect.w = D_800B80D4;
+    rect.w = disp_w;
     ClearImage(&rect, 0, 0, 0);
 
     DrawSync(0);
     VSync(2);
 
-    *(int *)(D_800B71A8 + 0x4C) = D_800B8698;
-    func_80062E20();
-    func_80062F54();
-    return D_800B7F8C;
+    game_state->flags = flt_options;
+    snd_stop_all();
+    snd_stop_all_and_stream();
+    return sys_next_mode;
 }
 
 /* Per-frame tail of the flight loop: unless paused (D_800B84D4), updates the
    object distances, the position history ring at D_800B8540 and the scroll
-   offsets D_800B8114/D_800B8120; then waits for the frame, puts the display
+   offsets map_scroll_x/map_scroll_z; then waits for the frame, puts the display
    environment, and swaps and clears the ordering tables of the eight draw
    environments at D_800B7EC0. */
-void func_8002A060(void)
+void flt_frame(void)
 {
     char *w;
     int i;
@@ -5101,21 +5147,21 @@ void func_8002A060(void)
     RECT r;
 
     w = 0;
-    func_80063CA0();
-    if ((D_800B7D78 & 0x02000000)
-        && ((D_800B820C & 3) || ((D_800B820C & 0x100) && (unsigned)(D_800B7DB0 - 3) < 2)))
+    dbg_win_pick();
+    if ((pad_pressed & 0x02000000)
+        && ((flt_phase & 3) || ((flt_phase & 0x100) && (unsigned)(plr_stage - 3) < 2)))
         D_800B84D4 ^= 1;
     if (D_800B84D4 == 0) {
-        if (D_800B820C == 4 && D_800B8690 == 0x21)
-            func_80031078(D_800B803C);
+        if (flt_phase == 4 && D_800B8690 == 0x21)
+            plr_m21_accomplished(plr_actor);
         else {
-            m = D_800B820C;
+            m = flt_phase;
             if (m != 0x40) {
                 for (i = 1; i < 0x40; i++) {
                     int *o = D_800BC790[i];
 
                     if (o[0] & 0x100) {
-                        int d = func_800265A4(D_800B803C + 9, o + 9);
+                        int d = vec_distance(&plr_actor->m.pos.vx, o + 9);
 
                         o[3] = d;
                         if (!(o[0] & 0x200) && d < 0x10000)
@@ -5127,7 +5173,7 @@ void func_8002A060(void)
                 r.h = 1;
                 r.x = (D_800B84E0 & 7) * 0x10 + 0x80;
                 MoveImage(&r, 0x70, 0x1E7);
-                if ((D_800B820C & 3) || ((D_800B820C & 0x1C) && D_800B8230 < 0x5A)) {
+                if ((flt_phase & 3) || ((flt_phase & 0x1C) && flt_phase_time < 0x5A)) {
                     int k = D_800B7C64 % D_800B7E6C;
 
                     D_800B7EA4 = 1;
@@ -5136,17 +5182,17 @@ void func_8002A060(void)
                     D_800B7F60 = (Rec24 *)(D_800B8540 + k * 0x480);
                 } else
                     D_800B7EA4 = 0;
-                func_8002BB48();
+                flt_update();
                 if (D_800B7EA4 != 0) {
                     Rec24 *e = D_800B7F60;
 
-                    e->w0 = D_800B803C[0];
-                    e->x = D_800B803C[9];
-                    e->y = D_800B803C[10];
-                    e->z = D_800B803C[11];
-                    e->a = D_800B803C[13];
-                    e->b = D_800B803C[14];
-                    e->c = D_800B803C[15];
+                    e->w0 = plr_actor->flags;
+                    e->x = plr_actor->m.pos.vx;
+                    e->y = plr_actor->m.pos.vy;
+                    e->z = plr_actor->m.pos.vz;
+                    e->a = plr_actor->m.rot.pitch;
+                    e->b = plr_actor->m.rot.yaw;
+                    e->c = plr_actor->m.rot.roll;
                     if (D_800B835C >= D_800B7E6C) {
                         D_800B835C = D_800B7E6C;
                         D_800B7FC4 = D_800B7F70 + 1;
@@ -5161,56 +5207,56 @@ void func_8002A060(void)
                 }
             } else {
                 func_80025D78(0);
-                if (D_800B820C == m) {
+                if (flt_phase == m) {
                     func_80034968();
-                    func_80034EC8();
+                    demo_replay_camera();
                     D_800B7F70++;
                 }
             }
         }
-        SetRotMatrix(D_800B803C + 0x34);
+        SetRotMatrix(&plr_actor->mat);
         {
-            i = 0x200 - (abs(D_800BC134[0] + 0x03A98000) >> 16);
+            i = 0x200 - (abs(cam_obj.m.pos.vy + 0x03A98000) >> 16);
             if (i < 0x40)
                 i = 0x40;
             *(short *)0x1F800092 = 0;
             *(short *)0x1F800090 = 0;
             *(short *)0x1F800094 = i * 8;
-            ApplyRotMatrix((Vec3S *)0x1F800090, (int *)0x1F800080);
-            D_800B8114 = (D_800B8114 - (*(int *)0x1F800080 >> 3)) % 0x8000;
-            D_800B8120 = (D_800B8120 - (*(int *)0x1F800088 >> 3)) % 0x8000;
+            ApplyRotMatrix((SVECTOR *)0x1F800090, (int *)0x1F800080);
+            map_scroll_x = (map_scroll_x - (*(int *)0x1F800080 >> 3)) % 0x8000;
+            map_scroll_z = (map_scroll_z - (*(int *)0x1F800088 >> 3)) % 0x8000;
         }
         D_800B84E0++;
-        D_800B8230++;
-        D_800B7DE4++;
+        flt_phase_time++;
+        plr_stage_time++;
     }
     {
         int lim = 0xFC568000;
 
-        D_800B7EE8 = D_800B7C98;
-        if (D_800BC134[0] < lim)
-            D_800B7C98 = 1;
+        D_800B7EE8 = map_high;
+        if (cam_obj.m.pos.vy < lim)
+            map_high = 1;
         else
-            D_800B7C98 = 0;
-        func_8002A8B8(lim);
+            map_high = 0;
+        flt_draw(lim);
     }
     DrawSync(0);
     if (w)
         func_80065CFC(w);
     D_800B8770++;
-    D_800B8774 = GetRCnt(0xF2000001);
-    D_800B7C8C = D_800B8420;
+    sys_work_rcnt = GetRCnt(0xF2000001);
+    sys_work_vblanks = sys_frame_vblanks;
     VSync(2);
-    D_800B8420 = 0;
+    sys_frame_vblanks = 0;
     ResetRCnt(0xF2000001);
     ResetGraph(1);
     PutDispEnv((DISPENV *)D_800B7FF8);
-    if (D_800B7C98 != D_800B7EE8) {
+    if (map_high != D_800B7EE8) {
         u8 *b = D_800B7EC0;
         int c;
 
         w = (char *)b + 0x6A8;
-        if (D_800B7C98 != 0) {
+        if (map_high != 0) {
             c = D_800AA880[(D_800B83B4 & 7) * 4];
             *(int *)(b + 0x75C) = c;
         } else {
@@ -5227,8 +5273,8 @@ void func_8002A060(void)
         func_800659DC(D_800B7EC0 + 0x13F8);
     if (*(int *)(D_800B7EC0 + 0xD54) & 2)
         func_800659DC(D_800B7EC0 + 0xD50);
-    for (m = D_800B852C - 1; m >= 0; m--) {
-        u8 *e = (u8 *)D_800B7ECC[m];
+    for (m = dbg_win_count - 1; m >= 0; m--) {
+        u8 *e = (u8 *)dbg_win_list[m];
 
         if (*(int *)(e + 4) & 2)
             func_800659DC(e);
@@ -5236,7 +5282,7 @@ void func_8002A060(void)
     {
         int n;
 
-        D_800B7E14 ^= 1;
+        disp_buf ^= 1;
         n = D_800B82D4;
         D_800B82D4 = 0;
         D_800B8360 = n;
@@ -5245,19 +5291,19 @@ void func_8002A060(void)
         w = (char *)D_800B7EC0 + k * 0x6A8;
 
         if (*(int *)(w + 4) & 0x102) {
-            ClearOTagR(*(u32 **)(w + 0x178 + D_800B7E14 * 4), *(int *)(w + 0xC));
+            ClearOTagR(*(u32 **)(w + 0x178 + disp_buf * 4), *(int *)(w + 0xC));
             if (*(int *)(w + 4) & 4) {
                 for (i = 0; i < 1; i++) {
-                    int *rec = (int *)(i * 0x1C + *(int *)(w + 0x180 + D_800B7E14 * 4));
+                    int *rec = (int *)(i * 0x1C + *(int *)(w + 0x180 + disp_buf * 4));
 
                     if (*rec == 1) {
                         ClearOTagR((u32 *)((char *)rec + 0x10), 2);
-                        *(int *)(i * 0x1C + *(int *)(w + 0x180 + D_800B7E14 * 4)) = 0;
+                        *(int *)(i * 0x1C + *(int *)(w + 0x180 + disp_buf * 4)) = 0;
                     }
                 }
             }
             if (*(int *)(w + 4) & 8)
-                ClearOTagR((u32 *)(w + 0x568 + D_800B7E14 * 4), 1);
+                ClearOTagR((u32 *)(w + 0x568 + disp_buf * 4), 1);
             {
                 int *v = *(int **)(w + 0x3C);
 
@@ -5272,107 +5318,108 @@ void func_8002A060(void)
                 *(int *)(w + 4) &= ~0x100;
         }
         if (*(int *)(w + 4) & 0x200) {
-            int n = D_800B852C;
+            int n = dbg_win_count;
 
             *(int *)(w + 4) = (*(int *)(w + 4) & ~0x200) | 3;
             for (; n > 0; n--) {
-                int *q = (int *)D_800B7ECC[n - 1];
+                int *q = (int *)dbg_win_list[n - 1];
 
-                D_800B7ECC[n] = (u32)q;
+                dbg_win_list[n] = (u32)q;
                 q[2]++;
             }
-            D_800B7ECC[0] = (u32)w;
-            ((int *)D_800B7ECC[0])[2] = 0;
-            D_800B852C++;
+            dbg_win_list[0] = (u32)w;
+            ((int *)dbg_win_list[0])[2] = 0;
+            dbg_win_count++;
         }
     }
     D_800B85A8 = 0;
     D_800B8624 = 0;
-    D_800B7FF8 = (int)(D_800BC250 + D_800B7E14 * 0x18);
-    D_800B843C = D_800B8578[D_800B7E14];
-    D_800B8444 = D_800B8588[D_800B7E14];
+    D_800B7FF8 = (int)(D_800BC250 + disp_buf * 0x18);
+    prim_f3_next = prim_f3_buf[disp_buf];
+    prim_f4_next = prim_f4_buf[disp_buf];
     {
-        POLY_FT3 **pp = D_800B869C;
+        POLY_FT3 **pp = prim_ft3_next;
 
-        *pp = (POLY_FT3 *)D_800B7CB0[D_800B7E14];
+        *pp = (POLY_FT3 *)prim_ft3_buf[disp_buf];
     }
-    D_800B86B0 = D_800B7CC0[D_800B7E14];
-    D_800B86AC = D_800B7CB8[D_800B7E14];
-    D_800B86B8 = D_800B7CD0[D_800B7E14];
-    DrawSyncCallback((int)func_800644F4);
+    prim_ft4_next = prim_ft4_buf[disp_buf];
+    prim_gt3_next = prim_gt3_buf[disp_buf];
+    prim_gt4_next = prim_gt4_buf[disp_buf];
+    DrawSyncCallback((int)sys_drawsync_cb);
 }
 
-#define OT (*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178))
+#define OT (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
 
 #define DRAW(c) \
     if ((c) > 0) { \
-        POLY_F4 *q = &D_800B7F44[D_800B7E14]; \
+        POLY_F4 *q = &D_800B7F44[disp_buf]; \
         u32 *ot = OT; \
         ((int *)q)[1] = (c) | 0x2A000000; \
         addPrim(ot, q); \
-        addPrim(ot, (DR_MODE *)(D_800B7C74 + D_800B7E14 * 8)); \
+        addPrim(ot, (DR_MODE *)(D_800B7C74 + disp_buf * 8)); \
     }
 
-/* Swaps the scratchpad state in and out of three buffers around
-   func_80024F64 and func_80020D08, draws a fade quad, and prints the HUD
-   text lines. */
-void func_8002A8B8(int a)
+/* Draws a flight frame: swaps the scratchpad state in and out of three
+   buffers around sky_draw, map_draw and obj_draw_all, draws a fade quad,
+   prints the HUD text lines and, while D_800B84D4 is 1, the pause menu (pad
+   type and the flt_options toggles). */
+void flt_draw(int a)
 {
     int *r;
     int s, c, n, y;
 
-    if (D_800B868C)
-        func_800332C4();
-    if (D_800B868C == 0)
-        r = D_800BC130;
+    if (cam_mode)
+        cam_follow();
+    if (cam_mode == 0)
+        r = &cam_obj.m.pos.vx;
     else
-        r = D_800B803C + 9;
-    if (((PrimWords *)D_800B803C)->w[0] & 0x400) {
-        ((PrimWords *)D_800B8758)->w[0] |= 0x400;
-        ((PrimWords *)D_800B8758)->w[1] = ((PrimWords *)D_800B803C)->w[9];
-        ((PrimWords *)D_800B8758)->w[2] = ((PrimWords *)D_800B803C)->w[7] + 0x10000;
-        ((PrimWords *)D_800B8758)->w[3] = ((PrimWords *)D_800B803C)->w[11];
+        r = &plr_actor->m.pos.vx;
+    if (((PrimWords *)plr_actor)->w[0] & 0x400) {
+        ((PrimWords *)plr_shadow)->w[0] |= 0x400;
+        ((PrimWords *)plr_shadow)->w[1] = ((PrimWords *)plr_actor)->w[9];
+        ((PrimWords *)plr_shadow)->w[2] = ((PrimWords *)plr_actor)->w[7] + 0x10000;
+        ((PrimWords *)plr_shadow)->w[3] = ((PrimWords *)plr_actor)->w[11];
     } else {
-        ((PrimWords *)D_800B8758)->w[0] &= ~0x400;
+        ((PrimWords *)plr_shadow)->w[0] &= ~0x400;
     }
     SAVE();
     {
         int *p = *(int **)(D_800B7EC0 + 0x6E4);
         D_800B8008 = (int)(D_800B7EC0 + 0x6A8);
-        D_800B8228 = (int)p;
+        scratch_save_buf = (int)p;
         LOAD(p);
     }
-    func_80024F64();
+    sky_draw();
     SAVE();
     {
         int *p = *(int **)(D_800B7EC0 + 0x1434);
         D_800B8008 = (int)(D_800B7EC0 + 0x13F8);
-        D_800B8228 = (int)p;
+        scratch_save_buf = (int)p;
         LOAD(p);
     }
     SAVE();
-    func_8001E954((void *)D_800BC130[1]);
-    func_80020D08();
-    LOAD((int *)D_800B8228);
-    if (D_800B820C != 0x40)
-        ((void (*)(int *, int *))func_80035574)(r, D_800B803C);
+    map_draw((void *)cam_obj.m.pos.vy);
+    obj_draw_all();
+    LOAD((int *)scratch_save_buf);
+    if (flt_phase != 0x40)
+        ((void (*)(int *, int *))hud_frame)(r, (int *)plr_actor);
     if (D_800BC134[0] < -0x3298000) {
         if ((D_800B83B4 & 0x400800) == 0x800) {
             s = abs(D_800BC134[0] + 0x3A98000);
             s = 0xFF - (s >> 14);
             if (s > 0) {
                 s = s * 0x10101;
-                SetDrawTPage((DR_MODE *)(D_800B7C74 + D_800B7E14 * 8), 0, 1, 0x41);
+                SetDrawTPage((DR_TPAGE *)(D_800B7C74 + disp_buf * 8), 0, 1, 0x41);
                 DRAW(s)
             }
         } else {
             s = abs(D_800BC134[0] + 0x3A98000);
             s = 0xFF - (s >> 15);
-            if (!(D_800B83B4 & 0x400000) && D_800B7C98) {
+            if (!(D_800B83B4 & 0x400000) && map_high) {
                 if (s < 0x25)
                     s = 0x25;
-                if (D_800BC140[0] > 0x200) {
-                    int d = (D_800BC140[0] >> 2) - 0xC0;
+                if (cam_obj.m.rot.pitch > 0x200) {
+                    int d = (cam_obj.m.rot.pitch >> 2) - 0xC0;
                     if (d > 0) {
                         s += d;
                         if (s > 0xFF)
@@ -5388,94 +5435,94 @@ void func_8002A8B8(int a)
     {
         int *p = *(int **)(D_800B7EC0 + 0xD8C);
         D_800B8008 = (int)(D_800B7EC0 + 0xD50);
-        D_800B8228 = (int)p;
+        scratch_save_buf = (int)p;
         LOAD(p);
     }
     if (D_800B84D4 == 1) {
         n = 1;
-        if (D_800B84C0 & 0x1000)
-            D_800B7090--;
-        else if (D_800B84C0 & 0x4000)
-            D_800B7090++;
-        if (D_800B8698 & 0x400)
+        if (pad_raw_repeat & 0x1000)
+            pause_cursor--;
+        else if (pad_raw_repeat & 0x4000)
+            pause_cursor++;
+        if (flt_options & 0x400)
             n++;
-        if (D_800B7090 < 0)
-            D_800B7090 = n;
-        if (n < D_800B7090)
-            D_800B7090 = 0;
+        if (pause_cursor < 0)
+            pause_cursor = n;
+        if (n < pause_cursor)
+            pause_cursor = 0;
         SPW(0x10) = 7;
-        func_800622D0(D_800B7094, 0x8C, 0x74);
-        addPrim(OT + 2, &D_800B8500[D_800B7E14]);
+        font_print_ascii(D_800B7094, 0x8C, 0x74);
+        addPrim(OT + 2, &pause_box[disp_buf]);
         y = 0x18;
-        switch (D_800B83D8) {
+        switch (pad_type) {
         case 1:
-            func_800622D0(D_80018000, 0x14, y);
+            font_print_ascii(D_80018000, 0x14, y);
             break;
         case 2:
-            func_800622D0(D_800B709C, 0x14, y);
+            font_print_ascii(D_800B709C, 0x14, y);
             break;
         case 3:
-            func_800622D0(D_8001800C, 0x14, y);
+            font_print_ascii(D_8001800C, 0x14, y);
             break;
         case 4:
-            func_800622D0(D_8001801C, 0x14, y);
+            font_print_ascii(D_8001801C, 0x14, y);
             break;
         case 5:
-            func_800622D0(D_80018030, 0x14, y);
+            font_print_ascii(D_80018030, 0x14, y);
             break;
         }
-        if (D_800B83D8 && D_800B83D8 != D_800B81EC) {
+        if (pad_type && pad_type != flt_start_pad_type) {
             SPW(0x10) = 6;
-            func_800622D0(D_800B70A4, SPW(0), y);
+            font_print_ascii(D_800B70A4, SPW(0), y);
             SPW(0x10) = 7;
         }
         y += 0xC;
-        func_800622D0(D_80018044, 0x2C, y);
-        func_80025F98(1, y, D_800B7090);
+        font_print_ascii(D_80018044, 0x2C, y);
+        pause_draw_toggle(1, y, pause_cursor);
         y += 0xC;
-        func_800622D0(D_800B70A8, 0x5C, y);
-        func_80025F98(2, y, D_800B7090);
+        font_print_ascii(D_800B70A8, 0x5C, y);
+        pause_draw_toggle(2, y, pause_cursor);
         y += 0xC;
-        if (D_800B8698 & 0x400) {
-            func_800622D0(D_800B70B0, 0x64, y);
-            func_80025F98(4, y, D_800B7090);
+        if (flt_options & 0x400) {
+            font_print_ascii(D_800B70B0, 0x64, y);
+            pause_draw_toggle(4, y, pause_cursor);
         }
     }
-    if (D_800B868C == 3) {
+    if (cam_mode == 3) {
         SPW(0x10) = 0xB;
-        func_800622D0(D_800AAA44, 0x7C, 0xD8);
+        font_print_ascii(D_800AAA44, 0x7C, 0xD8);
     }
-    if ((D_800B820C & 0x1C) || ((D_800B820C & 0x100) && D_800B7DB0 == 7)) {
-        if ((!(D_800B820C & 4) || D_800B8690 != 0x21) && D_800B8174 == 0) {
+    if ((flt_phase & 0x1C) || ((flt_phase & 0x100) && plr_stage == 7)) {
+        if ((!(flt_phase & 4) || D_800B8690 != 0x21) && D_800B8174 == 0) {
             SPW(0x10) = 7;
-            func_800622D0(D_800B70B8, 0xB8, 0xCC);
+            font_print_ascii(D_800B70B8, 0xB8, 0xCC);
             SPW(0x10) = 4;
-            if ((D_800B83B4 & 0x100) && !(D_800B7E18 & 0x1000000) && !(D_800B820C & 0x18))
-                func_800622D0(D_800B70C0, SPW(0), 0xCC);
+            if ((D_800B83B4 & 0x100) && !(D_800B7E18 & 0x1000000) && !(flt_phase & 0x18))
+                font_print_ascii(D_800B70C0, SPW(0), 0xCC);
             else
-                func_800622D0(D_800B70C8, SPW(0), 0xCC);
-            if (D_800B8230 >= 0x1F && !(D_800B83B4 & 0x800000) && D_800B839C == 0 &&
+                font_print_ascii(D_800B70C8, SPW(0), 0xCC);
+            if (flt_phase_time >= 0x1F && !(D_800B83B4 & 0x800000) && D_800B839C == 0 &&
                 !(D_800B7E18 & 0x1000000)) {
                 SPW(0x10) = 7;
-                if (D_800B83D8 == 2)
-                    func_800622D0(D_800B70D0, 0xC8, 0xD4);
+                if (pad_type == 2)
+                    font_print_ascii(D_800B70D0, 0xC8, 0xD4);
                 else
-                    func_800622D0(D_800B70D8, 0xC8, 0xD4);
+                    font_print_ascii(D_800B70D8, 0xC8, 0xD4);
                 SPW(0x10) = 4;
-                func_800622D0(D_800B70E0, SPW(0), 0xD4);
+                font_print_ascii(D_800B70E0, SPW(0), 0xD4);
                 SPW(0x10) = 7;
             }
         }
-    } else if (D_800B820C & 0x40) {
+    } else if (flt_phase & 0x40) {
         if (D_800B84E0 & 0xC) {
             SPW(0x10) = 0xB;
-            func_800622D0(D_800AAA3C, 0xFC, 0x10);
+            font_print_ascii(D_800AAA3C, 0xFC, 0x10);
         }
         SPW(0x10) = 7;
-        func_800622D0(D_80018050, 0x9C, 0xDC);
+        font_print_ascii(D_80018050, 0x9C, 0xDC);
     }
     func_80067D98();
-    func_800666A4();
+    dbg_menu_update();
 }
 
 #undef SPW

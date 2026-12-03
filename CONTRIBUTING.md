@@ -26,6 +26,10 @@ make progress             # the counts your change moved
 - A name changes through `tools/rename.py`, which updates the symbol file,
   every use and the function's twins in the other programs, and the build must
   stay byte-identical after it. Give the evidence for a name in a comment.
+- Raw offsets become struct fields through `tools/structs.py retype`, which
+  keeps only the rewrites that leave the unit's assembly unchanged
+  (`docs/workflow.md`, "Recovering a struct"). A struct name defined twice
+  with different bodies fails the tag lint.
 
 ## Forms that only steer the compiler
 

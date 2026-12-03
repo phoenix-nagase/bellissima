@@ -9,159 +9,173 @@
 /* Declared per unit: other units reach D_800B83E8 as a scalar with $gp; this
    one indexes it with lui. */
 extern unsigned char D_800B83E8[];
-#define OT (*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178))
+#define OT (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
 
-int func_8008191C(char *p) {
-    if (func_80082314(p) != 0) {
+/* Window state 2: per frame, steps the width, height, x and y toward the target in that
+   order, one at a time (each step draws the window); once all four have
+   arrived the window becomes state 1 and is drawn. */
+int win_anim_whxy(char *p) {
+    if (win_step_w(p) != 0) {
         return 0;
     }
-    if (func_800823A8(p) != 0) {
+    if (win_step_h(p) != 0) {
         return 0;
     }
-    if (func_8008243C(p) != 0) {
+    if (win_step_x(p) != 0) {
         return 0;
     }
-    if (func_800824D0(p) != 0) {
+    if (win_step_y(p) != 0) {
         return 0;
     }
     p[2] = 1;
-    return func_80082040(p);
+    return win_draw(p);
 }
 
-int func_8008198C(char *p) {
-    if (func_8008243C(p) != 0) {
+/* Window state 3: per frame, steps x, y, the width and height toward the target in that
+   order, one at a time (each step draws the window); once all four have
+   arrived the window becomes state 1 and is drawn. */
+int win_anim_xywh(char *p) {
+    if (win_step_x(p) != 0) {
         return 0;
     }
-    if (func_800824D0(p) != 0) {
+    if (win_step_y(p) != 0) {
         return 0;
     }
-    if (func_80082314(p) != 0) {
+    if (win_step_w(p) != 0) {
         return 0;
     }
-    if (func_800823A8(p) != 0) {
+    if (win_step_h(p) != 0) {
         return 0;
     }
     p[2] = 1;
-    return func_80082040(p);
+    return win_draw(p);
 }
 
-int func_800819FC(char *p) {
-    if (func_80082314(p) != 0) {
+/* Window state 4: per frame, steps the width, height, y and x toward the target in that
+   order, one at a time (each step draws the window); once all four have
+   arrived the window becomes state 1 and is drawn. */
+int win_anim_whyx(char *p) {
+    if (win_step_w(p) != 0) {
         return 0;
     }
-    if (func_800823A8(p) != 0) {
+    if (win_step_h(p) != 0) {
         return 0;
     }
-    if (func_800824D0(p) != 0) {
+    if (win_step_y(p) != 0) {
         return 0;
     }
-    if (func_8008243C(p) != 0) {
+    if (win_step_x(p) != 0) {
         return 0;
     }
     p[2] = 1;
-    return func_80082040(p);
+    return win_draw(p);
 }
 
-int func_80081A6C(char *p) {
-    if (func_800824D0(p) != 0) {
+/* Window state 5: per frame, steps y, x, the width and height toward the target in that
+   order, one at a time (each step draws the window); once all four have
+   arrived the window becomes state 1 and is drawn. */
+int win_anim_yxwh(char *p) {
+    if (win_step_y(p) != 0) {
         return 0;
     }
-    if (func_8008243C(p) != 0) {
+    if (win_step_x(p) != 0) {
         return 0;
     }
-    if (func_80082314(p) != 0) {
+    if (win_step_w(p) != 0) {
         return 0;
     }
-    if (func_800823A8(p) != 0) {
+    if (win_step_h(p) != 0) {
         return 0;
     }
     p[2] = 1;
-    return func_80082040(p);
+    return win_draw(p);
 }
 
-#define OTS(i) (((Disp8008 *)D_800B8008)->ot[D_800B7E14] + (i))
+#define OTS(i) (((Disp8008 *)D_800B8008)->ot[disp_buf] + (i))
 
-void func_80081ADC(void *p)
+/* Window style 0: a border of four TILEs (green p[3] * 16), then the
+   inside as two semi-transparent TILEs, the first green when p[1] is set. */
+void win_draw_outlined(void *p)
 {
-    S82040 *s = (S82040 *)p;
+    Win *s = (Win *)p;
     TILE *t;
 
-    t = D_800B8680[D_800B7E14] + D_800B83EC;
-    t->x0 = s->h4;
-    t->y0 = s->h6;
-    t->w = s->h8;
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
+    t->x0 = s->x;
+    t->y0 = s->y;
+    t->w = s->w;
     t->h = 2;
-    t->tag.g0 = s->b3 << 4;
+    t->tag.g0 = s->bright << 4;
     t->tag.b0 = 0;
     t->tag.r0 = 0;
     t->tag.code &= ~2;
-    D_800B83EC++;
+    menu_tile_count++;
 
     t++;
-    t->x0 = s->h4;
-    t->y0 = s->h6;
+    t->x0 = s->x;
+    t->y0 = s->y;
     t->w = 1;
-    t->h = s->hA;
-    t->tag.g0 = s->b3 << 4;
+    t->h = s->h;
+    t->tag.g0 = s->bright << 4;
     t->tag.b0 = 0;
     t->tag.r0 = 0;
     t->tag.code &= ~2;
-    CatPrim((int *)(D_800B8680[D_800B7E14] + (D_800B83EC - 1)), (int)t);
-    D_800B83EC++;
+    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (int)t);
+    menu_tile_count++;
 
     t++;
-    t->x0 = s->h4 + s->h8;
-    t->y0 = s->h6;
+    t->x0 = s->x + s->w;
+    t->y0 = s->y;
     t->w = 1;
-    t->h = s->hA;
-    t->tag.g0 = s->b3 << 4;
+    t->h = s->h;
+    t->tag.g0 = s->bright << 4;
     t->tag.b0 = 0;
     t->tag.r0 = 0;
     t->tag.code &= ~2;
-    CatPrim((int *)(D_800B8680[D_800B7E14] + (D_800B83EC - 1)), (int)t);
-    D_800B83EC++;
+    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (int)t);
+    menu_tile_count++;
 
     t++;
-    t->x0 = s->h4;
-    t->y0 = s->h6 + s->hA;
-    t->w = s->h8 + 1;
+    t->x0 = s->x;
+    t->y0 = s->y + s->h;
+    t->w = s->w + 1;
     t->h = 2;
-    t->tag.g0 = s->b3 << 4;
+    t->tag.g0 = s->bright << 4;
     t->tag.b0 = 0;
     t->tag.r0 = 0;
     t->tag.code &= ~2;
-    CatPrim((int *)(D_800B8680[D_800B7E14] + (D_800B83EC - 1)), (int)t);
-    AddPrims((P_TAG *)((Disp8008 *)D_800B8008)->ot[D_800B7E14], (P_TAG *)(D_800B8680[D_800B7E14] + (++D_800B83EC - 4)), (P_TAG *)t);
+    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (int)t);
+    AddPrims((P_TAG *)((Disp8008 *)D_800B8008)->ot[disp_buf], (P_TAG *)(menu_tile_prims[disp_buf] + (++menu_tile_count - 4)), (P_TAG *)t);
 
     t++;
     t->tag.code |= 2;
-    if (s->b1 == 0) {
+    if (s->mode == 0) {
         t->tag.r0 = 0;
         t->tag.g0 = 0;
         t->tag.b0 = 0;
     } else {
         t->tag.r0 = 0;
-        t->tag.g0 = (15 - (s->b3 >> 2)) << 4;
+        t->tag.g0 = (15 - (s->bright >> 2)) << 4;
         t->tag.b0 = 0;
     }
-    t->x0 = s->h4;
-    t->y0 = s->h6;
-    t->w = s->h8;
-    t->h = s->hA;
+    t->x0 = s->x;
+    t->y0 = s->y;
+    t->w = s->w;
+    t->h = s->h;
     addPrim(OTS(1), t);
-    D_800B83EC++;
+    menu_tile_count++;
 
     t++;
     t->tag.r0 = 0;
     t->tag.g0 = 0;
     t->tag.b0 = 0;
     t->tag.code |= 2;
-    t->x0 = s->h4;
-    t->y0 = s->h6;
-    t->w = s->h8;
-    t->h = s->hA;
+    t->x0 = s->x;
+    t->y0 = s->y;
+    t->w = s->w;
+    t->h = s->h;
     addPrim(OTS(1), t);
-    D_800B83EC++;
+    menu_tile_count++;
 }
 
 /* Adds two TILEs for the rectangle at arg + 4 (x, y, w, h): an inset one
@@ -169,12 +183,12 @@ void func_80081ADC(void *p)
    otherwise), then the full rectangle with green arg[3] * 16. The second
    word of the ordering-table entry is updated in place, the second time
    through the tag view. */
-void func_80081EA4(void *arg)
+void win_draw_solid(void *arg)
 {
     TILE *prim;
     u8 *tp;
 
-    prim = D_800B8680[D_800B7E14] + D_800B83EC;
+    prim = menu_tile_prims[disp_buf] + menu_tile_count;
     prim->tag.code &= 0xFD;
     tp = arg;
     if (tp[1] == 0) {
@@ -193,7 +207,7 @@ void func_80081EA4(void *arg)
     setaddr(prim, getaddr(OT + 1));
     {
         u32 *ot = OT;
-        D_800B83EC++;
+        menu_tile_count++;
         *(u32 *)((char *)ot + 4) = (*(u32 *)((char *)ot + 4) & 0xFF000000) | ((u32)prim & 0xFFFFFF);
     }
 
@@ -209,186 +223,199 @@ void func_80081EA4(void *arg)
     setaddr(prim, getaddr(OT + 1));
     {
         u32 *ot = OT;
-        D_800B83EC++;
+        menu_tile_count++;
         setaddr(ot + 1, prim);
     }
 }
 
-int func_80082040(char *p)
+/* Draws window p when it is on screen: its text (typed out a character a
+   frame with a click when field 0x14 is 0 or 2, whole when 1), then its
+   brightness from mode p[1] (fading, full or pulsing on win_frame) and the
+   box in style p[0] (win_draw_outlined or win_draw_solid). */
+int win_draw(char *p)
 {
-    S82040 *s = (S82040 *)p;
+    Win *s = (Win *)p;
     int old;
 
-    if (s->h4 >= 0x141) goto end; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-    if (s->h4 + s->h8 < 0) goto end;
-    if (s->h6 >= 0x1E1) goto end;
-    if (s->h6 + s->hA < 0) goto end;
+    if (s->x >= 0x141) return;
+    if (s->x + s->w < 0) return;
+    if (s->y >= 0x1E1) return;
+    if (s->y + s->h < 0) return;
 
-    if (s->h14 >= 0) {
-        if (s->b13 == 1) {
-            old = D_800B83A8;
-            D_800B83A8 = s->b12;
+    if (s->text_mode >= 0) {
+        if (s->font_on == 1) {
+            old = menu_font;
+            menu_font = s->font;
         }
 
-        D_800B83AC = 0;
-        D_800B80CC = 1;
+        menu_font_clut = 0;
+        menu_font_prop = 1;
 
-        if (s->h14 == 0 && s->b2 == 1) {
-            if (s->b1 != 0)
-                D_800B83AC = 3;
-            s->h14 = func_8008085C(s->ptr, s->h4 + s->b10,
-                                   s->h6 + s->b11, s->h16);
+        if (s->text_mode == 0 && s->state == 1) {
+            if (s->mode != 0)
+                menu_font_clut = 3;
+            s->text_mode = menu_print_typed(s->text, s->x + s->text_dx,
+                                   s->y + s->text_dy, s->text_pos);
             if (D_800B7FA8 & 1) {
-                if (*(u8 *)(s->ptr + s->h16) != 0x20)
-                    func_80062984(6, 0x54, 0x54);
-                s->h16 = (s16)(*(u16 *)&s->h16 + 1);
+                if (*(u8 *)(s->text + s->text_pos) != 0x20)
+                    snd_play(6, 0x54, 0x54);
+                s->text_pos = (s16)(*(u16 *)&s->text_pos + 1);
             }
-        } else if (s->h14 == 2 && s->b2 == 1) {
-            if (s->b1 != 0)
-                D_800B83AC = 3;
-            s->h14 = func_800808A8(s->ptr, s->h4 + s->b10,
-                                   s->h6 + s->b11, s->h16);
+        } else if (s->text_mode == 2 && s->state == 1) {
+            if (s->mode != 0)
+                menu_font_clut = 3;
+            s->text_mode = menu_print_nth_char(s->text, s->x + s->text_dx,
+                                   s->y + s->text_dy, s->text_pos);
             if (D_800B7FA8 & 1) {
-                if (*(u8 *)(s->ptr + s->h16) != 0x20)
-                    func_80062984(6, 0x54, 0x54);
-                s->h16 = (s16)(*(u16 *)&s->h16 + 1);
+                if (*(u8 *)(s->text + s->text_pos) != 0x20)
+                    snd_play(6, 0x54, 0x54);
+                s->text_pos = (s16)(*(u16 *)&s->text_pos + 1);
             }
-        } else if (s->h14 == 1) {
-            if (s->b1 != 0)
-                D_800B83AC = 3;
+        } else if (s->text_mode == 1) {
+            if (s->mode != 0)
+                menu_font_clut = 3;
             else
-                D_800B83AC = s->hE;
-            func_80080428(s->ptr, s->h4 + s->b10, s->h6 + s->b11);
+                menu_font_clut = s->clut;
+            menu_print(s->text, s->x + s->text_dx, s->y + s->text_dy);
         }
 
-        if (s->b13 == 1)
-            D_800B83A8 = old;
+        if (s->font_on == 1)
+            menu_font = old;
     }
 
-    if (s->b1 >= 3) goto end;
+    if (s->mode >= 3) return;
 
-    if (s->b1 == 0) {
-        if (s->b3 < 8)
-            s->b3 = 7;
-        else if (D_800B85E0 & 1)
-            s->b3 = s->b3 - 1;
+    if (s->mode == 0) {
+        if (s->bright < 8)
+            s->bright = 7;
+        else if (win_frame & 1)
+            s->bright = s->bright - 1;
         else
-            s->b3 = 7;
-    } else if (s->b1 == 1) {
-        s->b3 = 0xF;
-    } else if (s->b1 == 2) {
-        int flags = D_800B85E0;
+            s->bright = 7;
+    } else if (s->mode == 1) {
+        s->bright = 0xF;
+    } else if (s->mode == 2) {
+        int flags = win_frame;
         if (flags & 0x20)
-            s->b3 = 0xF - ((flags & 0x1F) >> 1);
+            s->bright = 0xF - ((flags & 0x1F) >> 1);
         else
-            s->b3 = (flags & 0x1F) >> 1;
+            s->bright = (flags & 0x1F) >> 1;
     }
 
-    if (s->b0 == 0)
-        func_80081ADC(s);
+    if (s->style == 0)
+        win_draw_outlined(s);
     else
-        func_80081EA4(s);
-
-end:
-    ;
+        win_draw_solid(s);
 }
 
-int func_80082314(char *p) {
+/* Moves the window's width one of twelve steps from its start toward its
+   target and draws it; returns 0 when it is already there. */
+int win_step_w(char *p) {
     short *q = (short *)p;
     if (q[4] == q[14]) return 0;
     q[4] = q[18] + (q[14] - q[18]) * q[6] / 12;
     if (q[6] == 12) q[6] = 0; else q[6] = q[6] + 1;
-    func_80082040(p);
+    win_draw(p);
     return 1;
 }
 
-int func_800823A8(char *p) {
+/* Moves the window's height one of twelve steps from its start toward its
+   target and draws it; returns 0 when it is already there. */
+int win_step_h(char *p) {
     short *q = (short *)p;
     if (q[5] == q[15]) return 0;
     q[5] = q[19] + (q[15] - q[19]) * q[6] / 12;
     if (q[6] == 12) q[6] = 0; else q[6] = q[6] + 1;
-    func_80082040(p);
+    win_draw(p);
     return 1;
 }
 
-int func_8008243C(char *p) {
+/* Moves the window's x one of twelve steps from its start toward its
+   target and draws it; returns 0 when it is already there. */
+int win_step_x(char *p) {
     short *q = (short *)p;
     if (q[2] == q[12]) return 0;
     q[2] = q[16] + (q[12] - q[16]) * q[6] / 12;
     if (q[6] == 12) q[6] = 0; else q[6] = q[6] + 1;
-    func_80082040(p);
+    win_draw(p);
     return 1;
 }
 
-int func_800824D0(char *p) {
+/* Moves the window's y one of twelve steps from its start toward its
+   target and draws it; returns 0 when it is already there. */
+int win_step_y(char *p) {
     short *q = (short *)p;
     if (q[3] == q[13]) return 0;
     q[3] = q[17] + (q[13] - q[17]) * q[6] / 12;
     if (q[6] == 12) q[6] = 0; else q[6] = q[6] + 1;
-    func_80082040(p);
+    win_draw(p);
     return 1;
 }
 
-void func_80082564(int arg)
+/* Steps a menu line's slide (16 frames from its start to its end points,
+   eased) and, unless it is off screen, adds it to ordering-table entry
+   0x7FF (field 4 = 0) or entry 2 (field 4 = 1). */
+void menu_line_update(int arg)
 {
-    S82564 *p = (S82564 *)arg;
-    Prim82564 *prim;
+    MenuLine *p = (MenuLine *)arg;
+    LINE_F2 *prim;
 
-    if (p->f10 != 0) {
-        if (p->f10 == 16) {
-            p->f10 = 0;
-            p->f08 = p->f14;
-            p->f0C = p->f18;
-            p->f0A = p->f16;
-            p->f0E = p->f1A;
+    if (p->step != 0) {
+        if (p->step == 16) {
+            p->step = 0;
+            p->x0 = p->to_x0;
+            p->x1 = p->to_x1;
+            p->y0 = p->to_y0;
+            p->y1 = p->to_y1;
         } else {
-            p->f08 = p->f1C + (p->f14 - p->f1C) * p->f10 / 16 + (p->f14 - p->f1C) * (16 - p->f10) / 32;
-            p->f0C = p->f20 + (p->f18 - p->f20) * p->f10 / 16 + (p->f18 - p->f20) * (16 - p->f10) / 32;
-            p->f0A = p->f1E + (p->f16 - p->f1E) * p->f10 / 16 + (p->f16 - p->f1E) * (16 - p->f10) / 32;
-            p->f0E = p->f22 + (p->f1A - p->f22) * p->f10 / 16 + (p->f1A - p->f22) * (16 - p->f10) / 32;
-            p->f10 = p->f10 + 1;
+            p->x0 = p->from_x0 + (p->to_x0 - p->from_x0) * p->step / 16 + (p->to_x0 - p->from_x0) * (16 - p->step) / 32;
+            p->x1 = p->from_x1 + (p->to_x1 - p->from_x1) * p->step / 16 + (p->to_x1 - p->from_x1) * (16 - p->step) / 32;
+            p->y0 = p->from_y0 + (p->to_y0 - p->from_y0) * p->step / 16 + (p->to_y0 - p->from_y0) * (16 - p->step) / 32;
+            p->y1 = p->from_y1 + (p->to_y1 - p->from_y1) * p->step / 16 + (p->to_y1 - p->from_y1) * (16 - p->step) / 32;
+            p->step = p->step + 1;
         }
     }
 
-    if (p->f0A >= 0x1E1) return;
-    if (p->f0E >= 0x1E1) return;
-    if (p->f08 >= 0x141) return;
-    if (p->f0C >= 0x141) return;
+    if (p->y0 >= 0x1E1) return;
+    if (p->y1 >= 0x1E1) return;
+    if (p->x0 >= 0x141) return;
+    if (p->x1 >= 0x141) return;
 
-    prim = (Prim82564 *)(D_800B8370[D_800B7E14] + D_800B81FC);
+    prim = (LINE_F2 *)(menu_line_prims[disp_buf] + menu_line_count);
 
-    prim->x0 = p->f08;
-    prim->y0 = p->f0A;
-    prim->x1 = p->f0C;
-    prim->y1 = p->f0E;
-    prim->r = p->unk5 << 4;
-    prim->g = p->unk6 << 4;
-    prim->b = p->unk7 << 4;
+    prim->x0 = p->x0;
+    prim->y0 = p->y0;
+    prim->x1 = p->x1;
+    prim->y1 = p->y1;
+    prim->tag.r0 = p->r << 4;
+    prim->tag.g0 = p->g << 4;
+    prim->tag.b0 = p->b << 4;
 
-    if (p->unk4 == 0) {
-        addPrim((u32 *)(*(int *)((char *)(D_800B7E14 * 4 + D_800B8008) + 0x178) + 0x1FFC), (u32 *)prim);
+    if (p->layer == 0) {
+        addPrim((u32 *)(*(int *)((char *)(disp_buf * 4 + D_800B8008) + 0x178) + 0x1FFC), (u32 *)prim);
     }
-    if (p->unk4 == 1) {
-        addPrim((u32 *)(*(int *)((char *)(D_800B7E14 * 4 + D_800B8008) + 0x178) + 0x8), (u32 *)prim);
+    if (p->layer == 1) {
+        addPrim((u32 *)(*(int *)((char *)(disp_buf * 4 + D_800B8008) + 0x178) + 0x8), (u32 *)prim);
     }
 
-    D_800B81FC = D_800B81FC + 1;
+    menu_line_count = menu_line_count + 1;
 }
 
-/* Allocates the work buffers and sets up two 64x32 grey sprites. */
-void func_8008287C(void) {
+/* Sets up the page title plate: no title shown, two draw-mode pairs and
+   two 64x32 grey sprites, one per frame buffer. */
+void menu_title_init(void) {
     int i;
     SPRT *s;
-    D_800B8400 = 0;
-    D_800B875C = 9;
-    D_800B80B0 = (SPRT *)func_8006452C(0x28);
+    menu_title_shown = 0;
+    menu_title_slide = 9;
+    menu_title_sprt = (SPRT *)sys_heap_alloc(0x28);
     for (i = 0; i < 2; i++) {
-        D_800B7DC0[i] = (int)func_8006452C(0x18);
+        menu_title_mode[i] = (int)sys_heap_alloc(0x18);
     }
     for (i = 0; i < 2; i++) {
-        SetDrawMode((DR_MODE *)D_800B7DC0[i], 0, 0, 8, 0);
-        SetDrawMode((DR_MODE *)(D_800B7DC0[i] + 0xC), 0, 0, 8, 0);
-        s = D_800B80B0 + i;
+        SetDrawMode((DR_MODE *)menu_title_mode[i], 0, 0, 8, 0);
+        SetDrawMode((DR_MODE *)(menu_title_mode[i] + 0xC), 0, 0, 8, 0);
+        s = menu_title_sprt + i;
         SetSprt(s);
         s->w = 0x40;
         s->h = 0x20;
@@ -398,93 +425,102 @@ void func_8008287C(void) {
     }
 }
 
-void func_80082984(int idx)
+/* Draws title plate idx (menu_title; negative hides it) at the right of the
+   screen: on a change the old plate slides out and the new one slides in,
+   8 pixels a frame, starting bright and settling to normal colour;
+   position and texture come from the menu_title_tab_* table. */
+void menu_title_draw(int idx)
 {
     int off;
     int val;
     SPRT *spr;
 
     if (idx < 0) {
-        D_800B8400 = idx;
+        menu_title_shown = idx;
         return;
     }
 
-    if (idx != D_800B8400) {
-        val = D_800B875C * 8 + 0xF8;
-        if (D_800B7D14 == 2)
-            D_800B875C = 9;
-        if (D_800B875C < 9)
-            D_800B875C = D_800B875C + 1;
+    if (idx != menu_title_shown) {
+        val = menu_title_slide * 8 + 0xF8;
+        if (sys_mode == 2)
+            menu_title_slide = 9;
+        if (menu_title_slide < 9)
+            menu_title_slide = menu_title_slide + 1;
         else
-            D_800B8400 = idx;
-        idx = D_800B8400;
+            menu_title_shown = idx;
+        idx = menu_title_shown;
         off = idx * 8;
     } else {
         int x;
-        x = D_800B875C;
-        D_800B8400 = idx;
+        x = menu_title_slide;
+        menu_title_shown = idx;
         val = x * 8 + 0xF8;
         if (x > 0)
-            D_800B875C = x - 1;
+            menu_title_slide = x - 1;
         off = idx * 8;
     }
 
-    SetDrawMode((DR_MODE *)D_800B7DC0[D_800B7E14], 0, 1,
-                  *(short *)(D_800AEECE + off), 0);
-    SetDrawMode((DR_MODE *)(D_800B7DC0[D_800B7E14] + 0xC), 0, 0,
-                  *(short *)(D_800AEECE + off), 0);
+    SetDrawMode((DR_MODE *)menu_title_mode[disp_buf], 0, 1,
+                  *(short *)(menu_title_tab_tpage + off), 0);
+    SetDrawMode((DR_MODE *)(menu_title_mode[disp_buf] + 0xC), 0, 0,
+                  *(short *)(menu_title_tab_tpage + off), 0);
 
-    spr = D_800B80B0 + D_800B7E14;
+    spr = menu_title_sprt + disp_buf;
 
-    if (D_800B875C != 0)
-        D_800B7BC0 = 0x7C;
+    if (menu_title_slide != 0)
+        menu_title_fade = 0x7C;
 
-    if (D_800B7BC0 != 0)
-        D_800B7BC0 = D_800B7BC0 - 4;
+    if (menu_title_fade != 0)
+        menu_title_fade = menu_title_fade - 4;
 
-    spr->tag.r0 = D_800B7BC0 - 0x80;
-    spr->tag.g0 = D_800B7BC0 - 0x80;
-    spr->tag.b0 = D_800B7BC0 - 0x80;
+    spr->tag.r0 = menu_title_fade - 0x80;
+    spr->tag.g0 = menu_title_fade - 0x80;
+    spr->tag.b0 = menu_title_fade - 0x80;
     spr->x0 = val;
-    spr->y0 = *(u16 *)(D_800AEECC + off);
-    spr->u0 = *(u16 *)(D_800AEED0 + off);
-    spr->v0 = *(u16 *)(D_800AEED2 + off);
+    spr->y0 = *(u16 *)(menu_title_tab_y + off);
+    spr->u0 = *(u16 *)(menu_title_tab_u + off);
+    spr->v0 = *(u16 *)(menu_title_tab_v + off);
     spr->clut = (idx == 0xE) ? 0x798A : 0x7950;
 
-    setaddr(D_800B7DC0[D_800B7E14] + 0xC, spr);
-    setaddr(spr, D_800B7DC0[D_800B7E14]);
-    setaddr(D_800B7DC0[D_800B7E14],
-            getaddr(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178)));
-    setaddr(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178),
-            D_800B7DC0[D_800B7E14] + 0xC);
+    setaddr(menu_title_mode[disp_buf] + 0xC, spr);
+    setaddr(spr, menu_title_mode[disp_buf]);
+    setaddr(menu_title_mode[disp_buf],
+            getaddr(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178)));
+    setaddr(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178),
+            menu_title_mode[disp_buf] + 0xC);
 }
 
+// name?: menu_stub0 (empty; no caller found)
 void func_80082C00(void) {
 }
 
+// name?: menu_stub1 (empty; no caller found)
 void func_80082C08(void) {
 }
 
+// name?: menu_stub2 (empty; no caller found)
 void func_80082C10(void) {
 }
 
+// name?: menu_stub3 (empty; no caller found)
 void func_80082C18(void) {
 }
 
-/* Formats a frame count (clamped, 60 per second) as a 10-byte string "HHH:MM'SS\""
- * (hours, minutes, seconds), blank-padding the first two digits. */
-void func_80082C20(int a0, void *out)
+/* Formats a frame count (clamped, 60 per second, 50 in Europe) as a 10-byte
+ * string "HHH:MM'SS\"" (hours, minutes, seconds), blank-padding the first two
+ * digits. */
+void fmt_play_time(int a0, void *out)
 {
     char *a1 = out;
     int v = a0;
     int h, m, s, c;
 
-    if (v > 0xCDFE5FF)
-        v = 0xCDFE5FF;
+    if (v > NTSC_PAL(0xCDFE5FF, 0xABA94FF))
+        v = NTSC_PAL(0xCDFE5FF, 0xABA94FF);
     if (v < 0)
         v = 0;
 
-    v /= 60;
+    v /= NTSC_PAL(60, 50);
     h = v / 3600;
     m = v / 60 % 60;
     s = v % 60;
@@ -509,15 +545,18 @@ void func_80082C20(int a0, void *out)
     a1[10] = '\0';
 }
 
-void func_80082E0C(int frames, u8 *out) {
+/* Formats a frame count (60 per second, 50 in Europe, clamped below 60
+   minutes) as the 9-byte string MM'SS"CC (hundredths); 0 or less gives
+   --'--"--. */
+void fmt_mission_time(int frames, u8 *out) {
     int q;
     int r;
     int seconds;
     int minutes;
     int centis;
 
-    if (frames > 0x34BBF) {
-        frames = 0x34BBF;
+    if (frames > NTSC_PAL(0x34BBF, 0x2BF1F)) {
+        frames = NTSC_PAL(0x34BBF, 0x2BF1F);
     }
     out[2] = 0x27;
     out[5] = 0x22;
@@ -532,14 +571,14 @@ void func_80082E0C(int frames, u8 *out) {
         return;
     }
 
-    q = frames / 60;
-    r = frames - q * 60;
+    q = frames / NTSC_PAL(60, 50);
+    r = frames - q * NTSC_PAL(60, 50);
     frames = q;
 
     seconds = frames / 60;
     minutes = seconds;
     seconds = frames - minutes * 60;
-    centis = r * 100 / 60;
+    centis = r * 100 / NTSC_PAL(60, 50);
 
     if (minutes < 10) {
         out[0] = 0x20;
@@ -556,7 +595,7 @@ void func_80082E0C(int frames, u8 *out) {
 /* Write n right-aligned in width - 1 characters: the sign (space or minus) in
    buf[0], digits ending at buf[width - 2], spaces before them, a terminating
    zero; 0 shows as a single 0. */
-void func_80082FF4(int n, char *buf, int width) {
+void fmt_int_right(int n, char *buf, int width) {
     int start;
 
     if (n < 0) {
@@ -581,30 +620,34 @@ void func_80082FF4(int n, char *buf, int width) {
     }
 }
 
-/* Resets menu state and reads the saved selection. */
-void func_80083090(void) {
+/* Mission select start: resets its state and the heap to the menu's level,
+   sets up the tab windows, lines, map and panel and calls
+   cdq_stream_ctl(1, 1, 0); with bit 0x400 of word 0x4C of game_state set,
+   it selects the offered mission equal to word 0x30 and asks to be run
+   again. */
+void msel_init(void) {
     D_800B8620 = 0;
     D_800B82AC = 0;
     D_800B865C = 1;
-    D_800B7DEC = 1;
-    D_800B8084 = 0;
-    D_800B8511 = 0;
-    D_800B8100 = 0;
-    D_800B80F0 = 0;
-    D_800B7F28 = D_800B84CC;
-    func_8008319C();
-    func_8008375C();
-    func_8008962C();
-    func_800832E0(0);
+    msel_state = 1;
+    menu_title = 0;
+    msel_tab = 0;
+    win_count = 0;
+    win_active = 0;
+    sys_heap_used = D_800B84CC;
+    msel_tabs_init();
+    menu_lines_init();
+    msel_map_init();
+    msel_panel_init(0);
     D_800B7CD8 = D_800B7CD8 & 1;
     if (D_800B7CCC == 1) {
         D_800B7CD8 = 0;
     }
-    func_80068DD4(1, 1, 0);
-    if (((Work71A8 *)D_800B71A8)->w[0x4C / 4] & 0x400) {
+    cdq_stream_ctl(1, 1, 0);
+    if (game_state->flags & 0x400) {
         D_800B8620 = 1;
-        D_800B7EBC = 1;
-        if (D_800B7CCC == 2 && ((Work71A8 *)D_800B71A8)->w[0x30 / 4] == D_800B83E8[1]) {
+        menu_page_step = 1;
+        if (D_800B7CCC == 2 && game_state->mission == D_800B83E8[1]) {
             D_800B7CD8 = 1;
         } else {
             D_800B7CD8 = 0;
@@ -613,94 +656,100 @@ void func_80083090(void) {
     }
 }
 
-/* Clears byte 0 of the sixteen D_800B8594 records, then sets up entries 0-3
-   with fixed sizes and the words of D_800AEFAC..D_800B7524. */
-void func_8008319C(void)
+/* Clears the sixteen windows, then sets up windows 0-3 as the tab bar:
+   Mission, Arsenal, Data and System, 70 pixels apart. */
+void msel_tabs_init(void)
 {
     int i;
-    E *e, *p1, *p2, *p3;
+    Win *e, *p1, *p2, *p3;
 
     for (i = 0; i < 16; i++)
-        EN(i)->c0 = 0;
+        win_recs[i].style = 0;
 
     for (i = 0; i < 4; i++) {
-        EN(i)->c2 = 4;
-        EN(i)->c3 = 0xB;
+        win_recs[i].state = 4;
+        win_recs[i].bright = 0xB;
         p1 = EN(i);
-        p1->s18 = i * 0x46 + 0x14;
-        p1->s4 = p1->s20 = 0x14;
-        p1->s6 = p1->s22 = 0x28;
-        p1->s1C = p1->s8 = p1->s24 = 0x3C;
-        p1->s1A_ = p1->s1E = p1->sA = p1->s26 = 0x28;
-        p1->sC = 0;
-        p1->c11 = 0xC;
+        p1->to_x = i * 0x46 + 0x14;
+        p1->x = p1->from_x = 0x14;
+        p1->y = p1->from_y = 0x28;
+        p1->to_w = p1->w = p1->from_w = 0x3C;
+        p1->to_y = p1->to_h = p1->h = p1->from_h = 0x28;
+        p1->step = 0;
+        p1->text_dy = 0xC;
         p2 = EN(i);
-        p2->c13 = 0;
-        p2->s14 = -1;
+        p2->font_on = 0;
+        p2->text_mode = -1;
         p3 = EN(i);
-        p3->sE = 7;
-        p3->s16 = 0;
+        p3->clut = 7;
+        p3->text_pos = 0;
     }
-    e = EN(0);
-    e->c10 = 8;
-    e->s6 = e->s22 = -0x29;
-    e->w28 = (int)D_800AEFAC;
-    EN(1)->w28 = (int)D_800AEFB8;
-    EN(1)->c10 = 8;
-    EN(2)->w28 = (int)D_800B751C;
-    EN(2)->c10 = 0xC;
-    EN(3)->w28 = (int)D_800B7524;
-    EN(3)->c10 = 8;
+    e = &win_recs[0];
+    e->text_dx = 8;
+    e->y = e->from_y = -0x29;
+    e->text = (int)msel_str_mission;
+    win_recs[1].text = (int)msel_str_arsenal;
+    win_recs[1].text_dx = 8;
+    win_recs[2].text = (int)msel_str_data;
+    win_recs[2].text_dx = 0xC;
+    win_recs[3].text = (int)msel_str_system;
+    win_recs[3].text_dx = 8;
 }
 
-void func_800832E0(int a) {
-    char *p = D_800B7CA0;
-    short *q;
-    short *r;
-    p[7] = 3;
-    q = (short *)D_800B7CA0;
-    *(short *)p = 0;
-    q[1] = 1;
-    q[8] = 0;
+/* Starts panel 0 at menu_boxes moving to the mission select's box
+   (0x104, 0x118, 0x44, 0x68); a = 0 starts it from the full screen. */
+void msel_panel_init(int a) {
+    MenuBox *p = menu_boxes;
+    MenuBox *q;
+    MenuBox *r;
+    p->state = 3;
+    q = menu_boxes;
+    p->flags = 0;
+    q->kind = 1;
+    q->timer = 0;
     if (a == 0) {
-        q[4] = 0x140;
-        q[5] = 0x1E0;
-        q[6] = 0;
-        q[7] = 0;
+        q->x = 0x140;
+        q->y = 0x1E0;
+        q->w = 0;
+        q->h = 0;
     }
-    r = (short *)D_800B7CA0;
-    r[10] = 0x104;
-    r[11] = 0x118;
-    r[12] = 0x44;
-    r[13] = 0x68;
-    r[14] = (unsigned short)r[4];
-    r[15] = (unsigned short)r[5];
-    r[16] = (unsigned short)r[6];
-    r[17] = (unsigned short)r[7];
+    r = menu_boxes;
+    r->tx = 0x104;
+    r->ty = 0x118;
+    r->tw = 0x44;
+    r->th = 0x68;
+    r->sx = (unsigned short)r->x;
+    r->sy = (unsigned short)r->y;
+    r->sw = (unsigned short)r->w;
+    r->sh = (unsigned short)r->h;
 }
 
-void func_80083368(void) {
-    char *p = D_800B7CA0;
-    char *q;
-    *(short *)p = 6;
-    p[7] = 3;
-    q = D_800B7CA0;
-    *(short *)(q + 2) = 1;
-    *(short *)(q + 0x14) = 0x104;
-    *(short *)(q + 0x16) = 0xA0;
-    *(short *)(q + 0x18) = 0x44;
-    *(short *)(q + 0x10) = 0;
-    *(short *)(q + 0x1A) = 0x68;
-    *(short *)(q + 0x1C) = *(unsigned short *)(q + 8);
-    *(short *)(q + 0x1E) = *(unsigned short *)(q + 0xA);
-    *(short *)(q + 0x20) = *(unsigned short *)(q + 0xC);
-    *(short *)(q + 0x22) = *(unsigned short *)(q + 0xE);
+/* Starts panel 0 at menu_boxes moving to the shop's box (0x104, 0xA0,
+   0x44, 0x68). */
+void shop_panel_init(void) {
+    MenuBox *p = menu_boxes;
+    MenuBox *q;
+    p->flags = 6;
+    p->state = 3;
+    q = menu_boxes;
+    q->kind = 1;
+    q->tx = 0x104;
+    q->ty = 0xA0;
+    q->tw = 0x44;
+    q->timer = 0;
+    q->th = 0x68;
+    q->sx = (u16)q->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
+    q->sy = (u16)q->y;
+    q->sw = (u16)q->w;
+    q->sh = (u16)q->h;
 }
 
-void func_800833D4(void) {
+/* Allocates the two POLY_FT4s (one per frame buffer) msel_choice_pic_draw
+   fills. */
+void msel_choice_pic_init(void) {
     int i;
-    POLY_FT4 *b = (POLY_FT4 *)func_8006452C(0x50);
-    D_800B8734 = b;
+    POLY_FT4 *b = (POLY_FT4 *)sys_heap_alloc(0x50);
+    msel_choice_pics = b;
     for (i = 0; i < 2; i++) {
         POLY_FT4 *p = b + i;
         ((int *)p)[0] = 0x09000000;
@@ -709,11 +758,11 @@ void func_800833D4(void) {
     }
 }
 
-/* Fills this frame's POLY_FT4 at D_800B8734 (texture half chosen by
+/* Fills this frame's POLY_FT4 at msel_choice_pics (texture half chosen by
    D_800B7CD8) and links it into the ordering table. */
-void func_8008342C(void)
+void msel_choice_pic_draw(void)
 {
-    POLY_FT4 *p = &D_800B8734[D_800B7E14];
+    POLY_FT4 *p = &msel_choice_pics[disp_buf];
 
     if (D_800B7CD8 == 0) {
         p->clut = 0x7850;
@@ -744,5 +793,5 @@ void func_8008342C(void)
     p->y2 = 0x148;
     p->x3 = 0x124;
     p->y3 = 0x148;
-    addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178), p);
+    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178), p);
 }

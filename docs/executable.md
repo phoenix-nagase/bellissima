@@ -105,7 +105,7 @@ there are hand-written (below).
 
 Code ends at `0x801DCB38`, where the last function returns, and writable data
 begins immediately on an 8-byte boundary with no padding. The two words from
-`0x801DCB38` to `0x801DCB40` are variables; the second, `D_801DCB3C`, is the
+`0x801DCB38` to `0x801DCB40` are variables; the second, `boot_state`, is the
 state of the main state machine. They had been taken for a function because the
 boundary was rounded up to 16 bytes.
 

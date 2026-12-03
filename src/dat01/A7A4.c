@@ -343,7 +343,7 @@ void *CdSearchFile(void *fpp, unsigned char *name)
     unsigned char *q;
     unsigned char *np;
     unsigned char *base;
-    struct CdfileRec *dp;
+    CdlFILE *dp;
     int i;
     int lv;
     int off;
@@ -400,7 +400,7 @@ void *CdSearchFile(void *fpp, unsigned char *name)
 
     i = 0;
     base = D_801E9238;
-    dp = (struct CdfileRec *)(base - 8);
+    dp = (CdlFILE *)(base - 8);
     np = base;
     off = 0;
 
@@ -410,7 +410,7 @@ void *CdSearchFile(void *fpp, unsigned char *name)
         if (_cmp((int)np, (int)dir) != 0) {
             if (D_80180D54 >= 2)
                 printf(D_801609B4, dir);
-            *(struct CdfileRec *)fpp = *dp;
+            *(CdlFILE *)fpp = *dp;
             return dp;
         }
         dp++;
@@ -495,7 +495,7 @@ int CD_newmedia(void)
 
             i++;
             if (i >= 0x80)
-                goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+                break;
             if (p >= (unsigned char *)&D_801EB630)
                 break;
         }
@@ -504,7 +504,6 @@ int CD_newmedia(void)
     if (i < 0x80)
         *(int *)((unsigned char *)D_801E9834 + i * 44) = 0;
 
-done:
     D_80181054 = 0;
     if (D_80180D54 >= 2)
         printf(D_80160A8C, i);
@@ -595,6 +594,7 @@ int cd_read(int a, int b, int c)
 }
 
 /* Copies n bytes from src to dst, forward, no overlap handling. */
+// name?: libcd's own byte copy (an SDK helper; its PsyQ name is not certain)
 void func_8016C290(unsigned char *dst, unsigned char *src, int n) {
     while (n--) {
         *dst++ = *src++;
@@ -808,7 +808,7 @@ void StClearRing(void)
     D_801ECF10 = 0;
     D_801EB6F0 = 0;
     init_ring_status(0, D_801ECF34);
-    D_801EB66C = 0;
+    StCdIntrFlag = 0;
     D_801EB644 = 0;
     D_801EB640 = 0;
 }
@@ -833,7 +833,7 @@ void data_ready_callback(void)
 
     p = (Obj *)(D_801ECF30 + (D_801ECF14 << 5));
     p->type = 2;
-    *(Unk4 *)D_801EB630 = *(Unk4 *)((char *)p + 0x1C);
+    *(CdlLOC *)D_801EB630 = *(CdlLOC *)((char *)p + 0x1C);
     v = p->val;
     w = D_801ECF10;
     fn = (void (*)())D_801EB664;
@@ -860,7 +860,7 @@ void StSetStream(int a0, int a1, int a2, int a3, int a4) {
     int s0 = a0;
     int s1 = a3;
     int s2 = a4;
-    func_8016CE38(1);
+    StSetMask(1);
     s0 = s0 & 1;
     D_801ECF20 = 0;
     D_801EB664 = s1;
@@ -933,7 +933,11 @@ int StGetNext(unsigned long **a0, unsigned long **a1)
     return 1;
 }
 
-void func_8016CE38(int a0, int a1, int a2)
+/* Sets the stream's mask flag and its start and end frames, which
+   StCdInterrupt checks; StSetStream calls it first with 1 and its own start
+   and end frames, as libcd's StSetStream calls StSetMask, and a library
+   signature agrees. */
+void StSetMask(int a0, int a1, int a2)
 {
     D_801ECF28 = a0;
     D_801EB6A0 = a1;
@@ -961,7 +965,7 @@ void StCdInterrupt(int pad)
         return;
 
     if (D_801EB648 != 0 && (*D_8018112C & 0x1000000)) {
-        D_801EB66C = 1;
+        StCdIntrFlag = 1;
         if (D_801ECF20 != 0)
             D_801EB6F8++;
         D_80181154 = 1;
@@ -1463,6 +1467,7 @@ unsigned short *restartIntr(void) {
 /* Clears n words forward from p. Three identical copies of this helper exist
    in the module (also at 0x8016E488 and 0x8016E730), which is what a static
    function compiled into several objects looks like once linked. */
+// name?: memclr (libetc's static, one copy per object; the copies cannot share the name)
 void func_8016E290(int *p, int n) {
     while (n--) {
         *p++ = 0;
@@ -1509,6 +1514,8 @@ void setIntrVSync(int i, unsigned int v) {
     }
 }
 
+/* Clears n words forward from p: intr_vb's copy of the memclr static. */
+// name?: memclr (libetc's static, one copy per object; the copies cannot share the name)
 void func_8016E488(int *p, int n) {
     while (n--) {
         *p++ = 0;
@@ -1566,24 +1573,26 @@ void *setIntrDMA(int index, void *func)
     return prev;
 }
 
+/* Clears n words forward from p: intr_dma's copy of the memclr static. */
+// name?: memclr (libetc's static, one copy per object; the copies cannot share the name)
 void func_8016E730(int *p, int n) {
     while (n--) {
         *p++ = 0;
     }
 }
 
-int func_8016E75C(int value) {
+int SetVideoMode(int value) {
     int previous = D_80182260;
 
     D_80182260 = value;
     return previous;
 }
 
-int func_8016E774(void) {
+int GetVideoMode(void) {
     return D_80182260;
 }
 
-void func_8016E784(void) {
+void SpuInit(void) {
     _SpuInit(0);
 }
 
@@ -1686,7 +1695,7 @@ lp:
     *q = 0;
     i++;
     q++;
-    if (i < 10) goto lp; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+    if (i < 10) goto lp; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; do-while over the ten clears is 4 bytes shorter (loop-optimised)) */
 
     if (arg0 == 0) {
         D_801826F8 = 0x200;

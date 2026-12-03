@@ -47,24 +47,27 @@
     { int t = *p; if (v) t |= 0x70; *p = t; } \
     p++;
 
-/* Finds the region under the cursor and its edge or corner code (no return value). */
-int func_80063CA0(void)
+/* Finds the open debug window under the cursor (dbg_cursor_x/y, 8.8 fixed):
+   its id goes to dbg_win_hover (-1 for none), the border, title-bar or corner
+   part hit to dbg_win_hit_part, and the cursor relative to the window (to its
+   client area when no part is hit) to dbg_cursor_rel_x/y. No return value. */
+int dbg_win_pick(void)
 {
     int i;
-    Unk80063CA0 *p;
+    DbgWin *p;
     int px, py;
     int A;
     int e;
     int t;
     int u;
 
-    for (i = 0; i < D_800B852C; i++) {
-        p = (Unk80063CA0 *)D_800B7ECC[i];
+    for (i = 0; i < dbg_win_count; i++) {
+        p = (DbgWin *)dbg_win_list[i];
         if (!(p->flags & 2))
             continue;
 
-        px = D_800B7EF8 / 256;
-        py = D_800B7F04 / 256;
+        px = dbg_cursor_x / 256;
+        py = dbg_cursor_y / 256;
 
         if (px < p->x)
             continue;
@@ -75,7 +78,7 @@ int func_80063CA0(void)
         if (py >= p->y + p->h + 0x0A)
             continue;
 
-        D_800B8544 = p->id;
+        dbg_win_hover = p->id;
         A = 0;
 
         if (p->flags & 8) {
@@ -127,29 +130,34 @@ int func_80063CA0(void)
             }
         }
 
-        D_800B84DC = A;
+        dbg_win_hit_part = A;
         if (A == 0) {
             int q, r; q = px - 2;
-            D_800B871C = q - p->x;
+            dbg_cursor_rel_x = q - p->x;
             r = py - 8;
-            D_800B8724 = r - p->y;
+            dbg_cursor_rel_y = r - p->y;
         }
         break;
         }
-        D_800B871C = px - p->x;
-        D_800B8724 = py - p->y;
+        dbg_cursor_rel_x = px - p->x;
+        dbg_cursor_rel_y = py - p->y;
     }
 
-    if (i == D_800B852C)
-        D_800B8544 = -1;
+    if (i == dbg_win_count)
+        dbg_win_hover = -1;
 }
 
+// name?: dbg_frame_stub (returns 0; callers keep the result as a pointer, purpose unknown)
 int func_80064000(void) { return 0; }
 
+// name?: dbg_win_update (empty; called each frame right after dbg_win_pick, purpose unknown)
 void func_80064008(void) {
 }
 
-void func_80064010(int a, int b, int c, int d, int e, int f, int g)
+/* Reads the 16-colour CLUT at (a, b) and writes c CLUT rows from row b - g
+   that fade it towards the colour (d, e, f) (8-bit components), one step per
+   row; called with the fog colour. */
+void fog_clut_fade(int a, int b, int c, int d, int e, int f, int g)
 {
     ClutRGB col[16];
     RECT rect;
@@ -246,38 +254,46 @@ void func_80064010(int a, int b, int c, int d, int e, int f, int g)
     DrawSync(0);
 }
 
-void func_800644A4(void) { D_800B8420++; ResetRCnt(0xF2000001); D_800B7FA8++; D_800B82D4++; cdld_vsync(); }
+/* Vertical-blank callback: counts the blank in the frame and other counters,
+   restarts root counter 1 (horizontal blanks) and runs the CD loader's per-blank step. */
+void sys_vsync_cb(void) { sys_frame_vblanks++; ResetRCnt(0xF2000001); D_800B7FA8++; D_800B82D4++; cdld_vsync(); }
 
-void func_800644F4(void) { D_800B851C = GetRCnt(0xF2000001); D_800B8598 = D_800B8420; DrawSyncCallback(0); }
+/* Draw-end callback: records root counter 1 and the blanks counted when the
+   GPU finished the frame (shown by the debug page), then removes itself. */
+void sys_drawsync_cb(void) { sys_draw_rcnt = GetRCnt(0xF2000001); sys_draw_vblanks = sys_frame_vblanks; DrawSyncCallback(0); }
 
-char *func_8006452C(int n) {
-    char *p = D_800BF6A0 + D_800B7F28;
+/* Takes n bytes from the top of the 0x138800-byte heap (null past its end);
+   n of 0 returns the current top. Nothing is freed singly. */
+char *sys_heap_alloc(int n) {
+    char *p = sys_heap + sys_heap_used;
     if (n == 0) {
         return p;
     }
-    D_800B7F28 += n;
-    return (unsigned)D_800B7F28 > 0x138800 ? 0 : p;
+    sys_heap_used += n;
+    return (unsigned)sys_heap_used > 0x138800 ? 0 : p;
 }
 
-void func_80064570(Unk80064570 *p) {
+/* Loads into VRAM the rows of the Kanji glyph cache whose entries carry the
+   changed bit 0x80000000, then clears the top flag bits of all 256 entries. */
+void font_kanji_upload(KanjiCache *p) {
     RECT rect;
     int i;
     int j;
     int row;
     int s3;
 
-    s3 = (((p->field_8 + 0x15) % 16) << 6) + (p->field_C >> 2);
-    rect.y = (((p->field_8 + 0x15) >> 4) << 8) + p->field_10;
-    rect.w = p->field_0 >> 2;
-    rect.h = p->field_0 << 2;
+    s3 = (((p->page + 0x15) % 16) << 6) + (p->x >> 2);
+    rect.y = (((p->page + 0x15) >> 4) << 8) + p->y;
+    rect.w = p->w >> 2;
+    rect.h = p->w << 2;
 
     for (i = 0; i < 16; i++) {
         row = i * 4;
-        if (p->arr[i * 4] != 0) {
+        if (p->slot[i * 4] != 0) {
             for (j = 0; j < 4; j++) {
-                if (p->arr[row + j] & 0x80000000) {
+                if (p->slot[row + j] & 0x80000000) {
                     rect.x = s3 + i * rect.w;
-                    LoadImage(&rect, (u32 *)(p->field_414 + row * p->field_418));
+                    LoadImage(&rect, (u32 *)(p->pixels + row * p->glyph_size));
                     break;
                 }
             }
@@ -285,12 +301,12 @@ void func_80064570(Unk80064570 *p) {
     }
 
     for (i = 0; i < 0x100; i++)
-        p->arr[i] &= 0x0FFFFFFF;
+        p->slot[i] &= 0x0FFFFFFF;
 }
 
 /* Expands the Kanji ROM glyph of code arg into dst, one byte per pixel pair
    of bits (0, 7, 0x70 or 0x77), 120 bytes, then clears dst up to 0x80. */
-void func_800646DC(u8 *dst, int arg)
+void font_kanji_glyph16(u8 *dst, int arg)
 {
     unsigned short *src;
     int i;
@@ -387,8 +403,8 @@ void func_800646DC(u8 *dst, int arg)
 
 /* Draws the Kanji ROM glyph for a character code (address from Krom2RawAdd)
    into 0x48 bytes of 4-bit pixels at d, scaled to three quarters with the
-   merged pixels shaded. */
-void func_800648FC(u8 *d, int code) {
+   merged pixels shaded; the loader for the 12-dot font size. */
+void font_kanji_glyph12(u8 *d, int code) {
     u16 *s;
     u8 *p;
     u32 r, r2;
@@ -420,7 +436,7 @@ void func_800648FC(u8 *d, int code) {
    header says there is one, then its pixel block. Returns 0 for something that
    is not a TIM (id 0x10, pixel mode 0-3); otherwise bit 0 is set if a palette
    was loaded and bit 1 if the image was. */
-int func_80064F0C(int *tim) {
+int sys_load_tim(int *tim) {
     int loaded = 0;
     int image;
     int mode;
@@ -431,11 +447,11 @@ int func_80064F0C(int *tim) {
     image = 2;
     mode = tim[1] & 3;
     if (tim[1] & 8) {
-        image = func_80064FD8((u32 *)(tim + 2), 2) / 4 + 2;
+        image = sys_load_tim_block((u32 *)(tim + 2), 2) / 4 + 2;
         loaded = 1;
         DrawSync(0);
     }
-    if (func_80064FD8((u32 *)(tim + image), mode)) {
+    if (sys_load_tim_block((u32 *)(tim + image), mode)) {
         loaded |= 2;
     }
     DrawSync(0);
@@ -444,7 +460,7 @@ int func_80064F0C(int *tim) {
 
 /* Upload one TIM block — a length word, the frame-buffer rectangle, then the
    pixels — and return the block's length. The second argument is unused. */
-int func_80064FD8(u32 *block, int mode) {
+int sys_load_tim_block(u32 *block, int mode) {
     RECT rect;
     int len = block[0];
 

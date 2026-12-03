@@ -6,45 +6,49 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Scratchpad word i, and the record D_800B8228 points to. */
+/* Scratchpad word i, and the record scratch_save_buf points to. */
 #define SPW(i) (*(int *)(0x1F800000 + (i) * 4))
-#define REC66A4 ((Rec66A4 *)D_800B8228)
+#define REC66A4 ((DbgScratchSave *)scratch_save_buf)
 
-/* Fills D_800B8C48 with seven fixed entries and one or three more chosen by
-   D_800B7D14, and stores the count in D_800B7F38. */
-void func_800665E0(void) {
+/* Builds the debug ROOT MENU (labels in dbg_menu_labels: 0 the title, 2 debug
+   window on/off, 4 font, 5-7 and 10 start the title, briefing, game or
+   attract mode, 8 ground map, 11 free camera).
+   Fills dbg_menu_items with seven fixed entries and one or three more chosen by
+   sys_mode, and stores the count in dbg_menu_count. */
+void dbg_menu_build(void) {
     int n = 0;
-    D_800B8C48[n++] = 0;
-    D_800B8C48[n++] = 2;
-    D_800B8C48[n++] = 4;
-    D_800B8C48[n++] = 5;
-    D_800B8C48[n++] = 6;
-    D_800B8C48[n++] = 7;
-    D_800B8C48[n++] = 10;
-    switch (D_800B7D14) {
+    dbg_menu_items[n++] = 0;
+    dbg_menu_items[n++] = 2;
+    dbg_menu_items[n++] = 4;
+    dbg_menu_items[n++] = 5;
+    dbg_menu_items[n++] = 6;
+    dbg_menu_items[n++] = 7;
+    dbg_menu_items[n++] = 10;
+    switch (sys_mode) {
     case 2:
-        D_800B8C48[n++] = 1;
+        dbg_menu_items[n++] = 1;
         break;
     case 4:
-        D_800B8C48[n++] = 8;
-        D_800B8C48[n++] = 11;
-        D_800B8C48[n++] = 1;
+        dbg_menu_items[n++] = 8;
+        dbg_menu_items[n++] = 11;
+        dbg_menu_items[n++] = 1;
         break;
     default:
-        D_800B8C48[n++] = 1;
+        dbg_menu_items[n++] = 1;
         break;
     }
-    D_800B7F38 = n;
+    dbg_menu_count = n;
 }
 
-/* Handles the list of entries in D_800B8C48 when the flags at
+/* The debug ROOT MENU window (slot 5).
+   Handles the list of entries in dbg_menu_items when the flags at
    D_800B7EC0 + 0x214C have bit 1 set: loads the scratchpad words from the
    record at 0x2184, picks the entry whose band (height word 8 from word 3)
-   holds D_800B8724, acts on it when the input bit 0x200000 is set, and
+   holds dbg_cursor_rel_y, acts on it when the input bit 0x200000 is set, and
    prints the entries with markers around the picked one. Otherwise, on
-   input 0x400000 while D_800B8544 is negative, sets bit 0x200, positions
-   the block from D_800B7EF8 and D_800B7F04 and calls func_80065CFC. */
-int func_800666A4(void)
+   input 0x400000 while dbg_win_hover is negative, sets bit 0x200, positions
+   the block from dbg_cursor_x and dbg_cursor_y and calls func_80065CFC. */
+int dbg_menu_update(void)
 {
     u8 *b = D_800B7EC0;
     int fl = *(int *)(b + 0x214C);
@@ -53,7 +57,7 @@ int func_800666A4(void)
     int i;
 
     if (fl & 2) {
-        int *save = (int *)D_800B8228;
+        int *save = (int *)scratch_save_buf;
         int *src;
         int v2, v3, v7, v8, v14, v18;
 
@@ -96,7 +100,7 @@ int func_800666A4(void)
         SPW(13) = src[13];
         v14 = src[14];
         D_800B8008 = (int)rec;
-        D_800B8228 = (int)src;
+        scratch_save_buf = (int)src;
         SPW(7) = v7;
         SPW(14) = v14;
         SPW(15) = src[15];
@@ -108,16 +112,16 @@ int func_800666A4(void)
         SPW(18) = v18;
 
         sel = -1;
-        if (D_800B8544 == *(int *)(b + 0x2148) && D_800B84DC == 0) {
+        if (dbg_win_hover == *(int *)(b + 0x2148) && dbg_win_hit_part == 0) {
             int j;
-            for (j = 0; j < D_800B7F38; j++) {
-                if (D_800B8724 >= SPW(3) + j * SPW(8) && D_800B8724 < SPW(3) + j * SPW(8) + SPW(8)) {
+            for (j = 0; j < dbg_menu_count; j++) {
+                if (dbg_cursor_rel_y >= SPW(3) + j * SPW(8) && dbg_cursor_rel_y < SPW(3) + j * SPW(8) + SPW(8)) {
                     sel = j;
                     break;
                 }
             }
-            if ((D_800B85F0 & 0x200000) && sel >= 0) {
-                switch (D_800B8C48[sel]) {
+            if ((dbg_cursor_buttons & 0x200000) && sel >= 0) {
+                switch (dbg_menu_items[sel]) {
                 case 2: {
                     u8 *e = D_800B7EC0;
                     int f = *(int *)(e + 0x1AA4);
@@ -128,14 +132,14 @@ int func_800666A4(void)
                     break;
                 }
                 case 3:
-                    if (++D_800B8484 >= 2)
-                        D_800B8484 = 0;
+                    if (++dbg_info_page >= 2)
+                        dbg_info_page = 0;
                     break;
                 case 4: {
                     int *s;
 
                     {
-                        int *save = (int *)D_800B8228;
+                        int *save = (int *)scratch_save_buf;
                         save[0] = SPW(0);
                         save[1] = SPW(1);
                         save[2] = SPW(2);
@@ -170,7 +174,7 @@ int func_800666A4(void)
                     SPW(11) = s[11];
                     SPW(12) = s[12];
                     D_800B8008 = (int)(D_800B7EC0 + 0x1AA0);
-                    D_800B8228 = (int)s;
+                    scratch_save_buf = (int)s;
                     SPW(13) = s[13];
                     SPW(14) = s[14];
                     SPW(15) = s[15];
@@ -180,7 +184,7 @@ int func_800666A4(void)
                     if (++s[6] >= 4)
                         s[6] = 0;
 
-                    REC66A4->f14 = (Ent66A4 *)((char *)D_800B8110 + REC66A4->f18 * 0x18);
+                    REC66A4->f14 = (Ent66A4 *)((char *)font_table + REC66A4->f18 * 0x18);
                     REC66A4->f18 = REC66A4->f18;
                     REC66A4->f1C = REC66A4->f14->fC->w[6];
                     REC66A4->f20 = REC66A4->f14->f8;
@@ -196,7 +200,7 @@ int func_800666A4(void)
                     REC66A4->f48 = REC66A4->f14->f4;
 
                     {
-                        Rec66A4 *r = REC66A4;
+                        DbgScratchSave *r = REC66A4;
                         SPW(5) = (int)r->f14;
                         SPW(6) = r->f18;
                         SPW(7) = r->f1C;
@@ -233,7 +237,7 @@ int func_800666A4(void)
 {
                     int *t = *(int **)(D_800B7EC0 + 0x2184);
                     D_800B8008 = (int)(D_800B7EC0 + 0x2148);
-                    D_800B8228 = (int)t;
+                    scratch_save_buf = (int)t;
                     SPW(0) = t[0];
                     SPW(1) = t[1];
                     SPW(2) = t[2];
@@ -257,23 +261,23 @@ int func_800666A4(void)
                     break;
                 }
                 case 5:
-                    D_800B84BC = 1;
-                    D_800B7F8C = 2;
+                    sys_mode_done = 1;
+                    sys_next_mode = 2;
                     break;
                 case 6:
-                    D_800B84BC = 1;
-                    D_800B7F8C = 3;
+                    sys_mode_done = 1;
+                    sys_next_mode = 3;
                     break;
                 case 7:
-                    D_800B84BC = 1;
-                    D_800B7F8C = 4;
+                    sys_mode_done = 1;
+                    sys_next_mode = 4;
                     break;
                 case 10:
-                    D_800B84BC = 1;
-                    D_800B7F8C = 5;
+                    sys_mode_done = 1;
+                    sys_next_mode = 5;
                     break;
                 case 8: {
-                    u8 *e = (u8 *)(D_800B84B4 * 0x6A8 + (int)D_800B7EC0);
+                    u8 *e = (u8 *)(dbg_map_win * 0x6A8 + (int)D_800B7EC0);
                     int f = *(int *)(e + 4);
                     if (f & 2)
                         func_8006646C((char *)e);
@@ -282,8 +286,8 @@ int func_800666A4(void)
                     break;
                 }
                 case 11:
-                    D_800B868C = 0;
-                    D_800B80C0 = 0;
+                    cam_mode = 0;
+                    cam_target = 0;
                     return;
                 case 1:
                     func_8006646C((char *)rec);
@@ -291,31 +295,36 @@ int func_800666A4(void)
                 }
             }
         }
-        for (i = 0; i < D_800B7F38; i++) {
+        for (i = 0; i < dbg_menu_count; i++) {
             if (sel > 0 && i == sel)
-                func_80060F3C(D_800B7114);
-            func_80060F3C(D_800ACED8[D_800B8C48[i]]);
+                font_printf(D_800B7114);
+            font_printf(dbg_menu_labels[dbg_menu_items[i]]);
             if (sel > 0 && i == sel)
-                func_80060F3C(D_800B711C);
+                font_printf(D_800B711C);
         }
-    } else if (D_800B8544 < 0 && (D_800B85F0 & 0x400000)) {
-        ((Base66A4 *)b)->f214C = fl | 0x200;
-        ((Base66A4 *)b)->f2158 = D_800B7EF8 / 256 - 3;
-        ((Base66A4 *)b)->f215C = D_800B7F04 / 256 - 3;
+    } else if (dbg_win_hover < 0 && (dbg_cursor_buttons & 0x400000)) {
+        ((DbgBlock *)b)->f214C = fl | 0x200;
+        ((DbgBlock *)b)->f2158 = dbg_cursor_x / 256 - 3;
+        ((DbgBlock *)b)->f215C = dbg_cursor_y / 256 - 3;
         func_80065CFC(rec);
     }
 }
 
-void func_8006728C(void) { D_800B8448 ^= 0xE; }
+/* Click handler of the debug info window: toggles the number formats
+   (dbg_info_format bits 1-3: hex, KB, raw frames). */
+void dbg_info_toggle_format(void) { dbg_info_format ^= 0xE; }
 
-void func_800672A4(void)
+/* The debug info window (slot 4): prints the WORK and draw-end timings and
+   then page dbg_info_page (0 statistics, 1 camera readout); a click on it
+   flips the page. */
+void dbg_info_draw(void)
 {
     int *save;
     int *src;
     u8 *base;
     int v2, v3, v7, v8, v13, v18;
 
-    save = (int *)D_800B8228;
+    save = (int *)scratch_save_buf;
 
     save[0] = *(int *)0x1F800000;
     save[1] = *(int *)0x1F800004;
@@ -357,7 +366,7 @@ void func_800672A4(void)
     *(int *)0x1F800030 = src[12];
     v13 = src[13];
     D_800B8008 = (int)(base + 0x1AA0);
-    D_800B8228 = (int)src;
+    scratch_save_buf = (int)src;
     *(int *)0x1F80001C = v7;
     *(int *)0x1F800034 = v13;
     *(int *)0x1F800038 = src[14];
@@ -369,155 +378,158 @@ void func_800672A4(void)
     *(int *)0x1F800004 = v3;
     *(int *)0x1F800048 = v18;
 
-    if (D_800B8544 == *(int *)(base + 0x1AA0)) {
-        if (D_800B84DC == 0) {
-            if ((D_800B85F0 & 0x200000) != 0) {
-                D_800B8484 = D_800B8484 + 1;
-                if (D_800B8484 >= 2) {
-                    D_800B8484 = 0;
+    if (dbg_win_hover == *(int *)(base + 0x1AA0)) {
+        if (dbg_win_hit_part == 0) {
+            if ((dbg_cursor_buttons & 0x200000) != 0) {
+                dbg_info_page = dbg_info_page + 1;
+                if (dbg_info_page >= 2) {
+                    dbg_info_page = 0;
                 }
             }
         }
     }
 
-    func_80060F3C(D_80018D50, D_800B7C8C, D_800B8774);
-    func_80060F3C(D_80018D60, D_800B8598, D_800B851C);
+    font_printf(D_80018D50, sys_work_vblanks, sys_work_rcnt);
+    font_printf(D_80018D60, sys_draw_vblanks, sys_draw_rcnt);
 
     if (D_800B81C0 != 0) {
-        func_80060F3C(D_80018D70, D_800B81C0);
+        font_printf(D_80018D70, D_800B81C0);
     }
 
-    switch (D_800B8484) {
+    switch (dbg_info_page) {
     case 0:
-        func_800675F4();
+        dbg_info_stats();
         break;
     case 1:
-        func_80067A7C();
+        dbg_info_camera();
         break;
     }
 }
 
 /* Debug statistics page: six counters (format chosen by bit 1 of
- * D_800B8448), two frame counts as m:ss.t, then, while the line limit of the
+ * dbg_info_format), two frame counts as m:ss.t, then, while the line limit of the
  * current view allows, memory figures and per-buffer primitive usage. */
-void func_800675F4(void)
+void dbg_info_stats(void)
 {
     int limit;
     int i;
     int sum;
 
-    if (D_800B8448 & 2) {
-        func_80060F3C(D_800B7120, D_800B82C4);
-        func_80060F3C(D_800B7120, D_800B82D0);
-        func_80060F3C(D_800B7120, D_800B82DC);
-        func_80060F3C(D_800B7120, D_800B82E4);
-        func_80060F3C(D_800B7120, D_800B82F0);
-        func_80060F3C(D_800B7120, D_800B82F4);
+    if (dbg_info_format & 2) {
+        font_printf(D_800B7120, D_800B82C4);
+        font_printf(D_800B7120, D_800B82D0);
+        font_printf(D_800B7120, D_800B82DC);
+        font_printf(D_800B7120, D_800B82E4);
+        font_printf(D_800B7120, D_800B82F0);
+        font_printf(D_800B7120, D_800B82F4);
     } else {
-        func_80060F3C(D_800B7128, D_800B82C4);
-        func_80060F3C(D_800B7128, D_800B82D0);
-        func_80060F3C(D_800B7128, D_800B82DC);
-        func_80060F3C(D_800B7128, D_800B82E4);
-        func_80060F3C(D_800B7128, D_800B82F0);
-        func_80060F3C(D_800B7128, D_800B82F4);
+        font_printf(D_800B7128, D_800B82C4);
+        font_printf(D_800B7128, D_800B82D0);
+        font_printf(D_800B7128, D_800B82DC);
+        font_printf(D_800B7128, D_800B82E4);
+        font_printf(D_800B7128, D_800B82F0);
+        font_printf(D_800B7128, D_800B82F4);
     }
-    func_80060F3C(D_80018D7C, D_800B7FA8 / 3600, D_800B7FA8 / 60 - D_800B7FA8 / 3600 * 60, D_800B7FA8 / 6 - D_800B7FA8 / 60 * 10);
-    func_80060F3C(D_80018D7C, D_800B84E0 / 1800, D_800B84E0 / 30 - D_800B84E0 / 1800 * 60, D_800B84E0 / 3 - D_800B84E0 / 30 * 10);
+    font_printf(D_80018D7C, D_800B7FA8 / 3600, D_800B7FA8 / 60 - D_800B7FA8 / 3600 * 60, D_800B7FA8 / 6 - D_800B7FA8 / 60 * 10);
+    font_printf(D_80018D7C, D_800B84E0 / 1800, D_800B84E0 / 30 - D_800B84E0 / 1800 * 60, D_800B84E0 / 3 - D_800B84E0 / 30 * 10);
     limit = *(int *)(D_800B8008 + 0x1C);
     if (*(int *)0x1F800004 >= limit)
         return;
-    if (D_800B8448 & 4)
-        func_80060F3C(D_80018D8C, (u32)D_800B85A8 >> 10, (((u32)D_800B85A8 & 0x3FF) * 1000) >> 10);
+    if (dbg_info_format & 4)
+        font_printf(D_80018D8C, (u32)D_800B85A8 >> 10, (((u32)D_800B85A8 & 0x3FF) * 1000) >> 10);
     else
-        func_80060F3C(D_80018DA0, D_800B85A8);
+        font_printf(D_80018DA0, D_800B85A8);
     if (*(int *)0x1F800004 >= limit)
         return;
-    if (D_800B8448 & 4)
-        func_80060F3C(D_80018DAC, (u32)D_800B7F28 >> 10, (((u32)D_800B7F28 & 0x3FF) * 1000) >> 10);
+    if (dbg_info_format & 4)
+        font_printf(D_80018DAC, (u32)sys_heap_used >> 10, (((u32)sys_heap_used & 0x3FF) * 1000) >> 10);
     else
-        func_80060F3C(D_80018DBC, D_800B7F28);
+        font_printf(D_80018DBC, sys_heap_used);
     if (*(int *)0x1F800004 >= limit)
         return;
     for (i = 0, sum = 0; i < 25; i++)
         sum += ((int *)D_800B82C0)[i];
     sum *= 4;
-    func_80060F3C(D_80018DC8, sum / 10, sum % 10);
+    font_printf(D_80018DC8, sum / 10, sum % 10);
     if (*(int *)0x1F800004 >= limit)
         return;
-    func_80060F3C(D_800B7130, ((u32)D_800B869C[0] - (u32)D_800B7CB0[D_800B7E14]) >> 5);
-    func_80060F3C(D_800B7138, ((u32)D_800B86B0 - (u32)D_800B7CC0[D_800B7E14]) / 40);
-    func_80060F3C(D_800B7140, ((u32)D_800B86AC - (u32)D_800B7CB8[D_800B7E14]) / 40);
-    func_80060F3C(D_800B7148, ((u32)D_800B86B8 - (u32)D_800B7CD0[D_800B7E14]) / 52);
-    func_80060F3C(D_800B7150, ((u32)D_800B843C - (u32)D_800B8578[D_800B7E14]) / 20);
-    func_80060F3C(D_800B7158, ((u32)D_800B8444 - (u32)D_800B8588[D_800B7E14]) / 24);
-    func_80060F3C(D_800B7160, D_800B8624);
+    font_printf(D_800B7130, ((u32)prim_ft3_next[0] - (u32)prim_ft3_buf[disp_buf]) >> 5);
+    font_printf(D_800B7138, ((u32)prim_ft4_next - (u32)prim_ft4_buf[disp_buf]) / 40);
+    font_printf(D_800B7140, ((u32)prim_gt3_next - (u32)prim_gt3_buf[disp_buf]) / 40);
+    font_printf(D_800B7148, ((u32)prim_gt4_next - (u32)prim_gt4_buf[disp_buf]) / 52);
+    font_printf(D_800B7150, ((u32)prim_f3_next - (u32)prim_f3_buf[disp_buf]) / 20);
+    font_printf(D_800B7158, ((u32)prim_f4_next - (u32)prim_f4_buf[disp_buf]) / 24);
+    font_printf(D_800B7160, D_800B8624);
 }
 
-/* Prints the debug readout of the current D_800BC790 entry and a set of globals. */
-void func_80067A7C(void)
+/* Debug info page 1: the camera (No=Camera, HUD, COCKPIT or object), the
+   position of the current D_800BC790 entry, and stage and stick figures. */
+void dbg_info_camera(void)
 {
     int *s0;
     char *fmt;
     int s1;
 
-    if (D_800B868C == 0) {
+    if (cam_mode == 0) {
         int *q = D_800BC790[0];
-        s0 = D_800BC130;
+        s0 = &cam_obj.m.pos.vx;
         s1 = q[6];
     } else {
-        int *q = D_800BC790[D_800B80C0];
+        int *q = D_800BC790[cam_target];
         s0 = q + 9;
         s1 = q[6];
     }
 
-    switch (D_800B868C) {
+    switch (cam_mode) {
     case 0:
-        func_80060F3C(D_80018DDC);
+        font_printf(D_80018DDC);
         break;
     case 1:
-        func_80060F3C(D_800B7168);
+        font_printf(D_800B7168);
         break;
     case 5:
-        func_80060F3C(D_80018DE8);
+        font_printf(D_80018DE8);
         break;
     default:
-        func_80060F3C(D_800B7170, D_800B80C0);
+        font_printf(D_800B7170, cam_target);
         break;
     }
 
-    func_80060F3C(D_800B7178, s1);
-    func_80060F3C(D_80018DF4, s0[0] >> 11, s0[1] >> 11, s0[2] >> 11);
-    func_80060F3C(D_80018E08, s0[4], s0[5], s0[6]);
+    font_printf(D_800B7178, s1);
+    font_printf(D_80018DF4, s0[0] >> 11, s0[1] >> 11, s0[2] >> 11);
+    font_printf(D_80018E08, s0[4], s0[5], s0[6]);
 
     fmt = D_800B7180;
-    func_80060F3C(fmt, D_800B82C4, D_800B82D0);
-    func_80060F3C(fmt, D_800B82DC, D_800B82E4);
-    func_80060F3C(fmt, D_800B82F0, D_800B82F4);
+    font_printf(fmt, D_800B82C4, D_800B82D0);
+    font_printf(fmt, D_800B82DC, D_800B82E4);
+    font_printf(fmt, D_800B82F0, D_800B82F4);
 
-    if ((unsigned)(D_800B7D14 - 4) < 2) {
+    if ((unsigned)(sys_mode - 4) < 2) {
         if (*(int *)0x1F800004 < *(int *)(D_800B8008 + 0x1C)) {
-            func_80060F3C(D_80018E1C, D_800B8690);
+            font_printf(D_80018E1C, D_800B8690);
 
-            func_80060F3C(D_80018E28, D_800B7D8C, abs(D_800B7DD0 / 10) >> 11, D_800B82E8);
+            font_printf(D_80018E28, D_800B7D8C, abs(D_800B7DD0 / 10) >> 11, D_800B82E8);
 
-            if (D_800B8448 & 8) {
-                func_80060F3C(D_80018E38, D_800B7E6C, D_800B7F70,
+            if (dbg_info_format & 8) {
+                font_printf(D_80018E38, D_800B7E6C, D_800B7F70,
                               D_800B835C);
             } else {
-                func_80060F3C(D_80018E38, D_800B7E6C / 30,
+                font_printf(D_80018E38, D_800B7E6C / 30,
                               D_800B7F70 / 30, D_800B835C / 30);
             }
 
-            func_80060F3C(D_800B7188, D_800BCDD4);
-            func_80060F3C(D_800B7190, D_800BCDD8);
-            func_80060F3C(D_800B7198, D_800BCDDC[0]);
-            func_80060F3C(D_800B71A0, D_800BCDD0[0]);
+            font_printf(D_800B7188, pad_axis_pitch);
+            font_printf(D_800B7190, pad_axis_roll);
+            font_printf(D_800B7198, pad_axis_yaw[0]);
+            font_printf(D_800B71A0, pad_axes[0]);
         }
     }
 }
 
+// name?: dbg_frame_hook (empty; called before dbg_menu_update each frame, purpose unknown)
 void func_80067D98(void) {
 }
 
+// name?: dbg_input_hook (empty; called after the pad is read each frame, purpose unknown)
 void func_80067DA0(void) {
 }

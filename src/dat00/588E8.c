@@ -6,122 +6,132 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-#define W ((Work71A8 *)D_800B71A8)
-#define W8670 ((Work71A8 *)D_800B8670)
+#define W game_state
+#define SYS save_sys_rec
 
-void func_800708E8(void)
+/* Title-mode frame: runs the screen chosen by title_screen (0 the top menu,
+   1 the game-start menu, 2 loading a save, 3 the options, 6 the ending text,
+   7 the final rank), then the heading and the open or close wipe. */
+void title_screen_update(void)
 {
-    func_80080124(0);
+    menu_text_begin(0);
     D_800B8170 = 0;
-    D_800B81FC = 0;
-    D_800B83EC = 0;
-    switch (D_800B8518) {
+    menu_line_count = 0;
+    menu_tile_count = 0;
+    switch (title_screen) {
     case 0:
-        ((Work71A8 *)D_800B71A8)->w[0x4C / 4] &= ~0x400;
-        ((Work71A8 *)D_800B8670)->w[0x20C / 4] &= ~0x400;
-        D_800B8084 = -1;
-        func_8007276C();
+        game_state->flags &= ~0x400;
+        save_sys_rec->flags &= ~0x400;
+        menu_title = -1;
+        title_top_update();
         break;
     case 1:
-        func_80098258(0);
-        if (D_800B7D74 & 1)
-            ((Work71A8 *)D_800B71A8)->w[0x60 / 4] = 1;
+        menu_draw_bg(0);
+        if (pad_mode_flags & 1)
+            game_state->f60 = 1;
         else
-            ((Work71A8 *)D_800B71A8)->w[0x60 / 4] = 0;
-        if (func_80070C38() != 1) {
+            game_state->f60 = 0;
+        if (title_game_update() != 1) {
             func_8007EE14();
-            D_800B84BC = 1;
-            D_800B7F8C = 3;
+            sys_mode_done = 1;
+            sys_next_mode = 3;
         }
         break;
     case 2:
-        if (!func_80087CEC(D_800B8280)) {
-            D_800B8280 = 0;
-            func_800817BC();
-            if (D_800B8304 == 3) {
-                D_800B8280 = 1;
-                D_800B8518 = D_800B8364;
+        if (!save_menu_load(title_screen_new)) {
+            title_screen_new = 0;
+            win_update_all();
+            if (title_wipe == 3) {
+                title_screen_new = 1;
+                title_screen = title_cursor;
             }
         } else {
-            func_800817BC();
-            D_800B83A8 = 1;
+            win_update_all();
+            menu_font = 1;
         }
         break;
     case 3:
-        func_80073D60();
-        func_80098258(0);
+        opt_update();
+        menu_draw_bg(0);
         break;
     case 4:
-        func_80062F54();
+        snd_stop_all_and_stream();
         func_80063A70();
         break;
     case 5:
         func_80072E50();
-        func_80098258(0);
+        menu_draw_bg(0);
         break;
     case 6:
-        func_80071E00();
-        func_80098258(0);
+        title_ending_update();
+        menu_draw_bg(0);
         break;
     case 7:
-        func_800716DC();
-        func_80098258(0);
+        title_rank_update();
+        menu_draw_bg(0);
         break;
     default:
-        func_8007276C();
+        title_top_update();
         break;
     }
-    func_80070B10();
-    if (D_800B8304 == 3)
-        D_800B8304 = 1;
-    if (D_800B8304 == 1)
-        func_80072D20();
-    else if (D_800B8304 == 2)
-        func_80072BF4();
-    func_80080318();
+    title_draw_heading();
+    if (title_wipe == 3)
+        title_wipe = 1;
+    if (title_wipe == 1)
+        title_wipe_open();
+    else if (title_wipe == 2)
+        title_wipe_close();
+    menu_text_flush();
 }
 
-void func_80070AFC(void) { D_800B8364 = 0; D_800B8304 = 2; }
+/* Starts the close wipe with title_cursor 0, so the screen that ends with
+   it returns to the top menu; called from the save screen in title mode. */
+void title_back_to_top(void) { title_cursor = 0; title_wipe = 2; }
 
-void func_80070B10(void) { func_80082984(D_800B8084); }
+/* Draws the heading selected by menu_title. */
+void title_draw_heading(void) { menu_title_draw(menu_title); }
 
-/* Sets the menu defaults from the pad state and starts the screen. */
-void func_80070B34(void) {
-    D_800B7D6C[2] = 0;
-    D_800B7D6C[1] = 0;
-    D_800B7D6C[0] = 0;
-    if (D_800B863C[0x1BC / 4] > 0) {
-        D_800B7D6C[1] = 1;
-        D_800B7D6C[0] = 1;
+/* Game-start menu set-up: which of CONTINUE, NEW GAME and FREE MISSION are
+   offered (from the save slot and the record at save_sys_rec), the default
+   choice and screen, and the level and aircraft defaults. */
+void title_game_init(void) {
+    title_game_avail[2] = 0;
+    title_game_avail[1] = 0;
+    title_game_avail[0] = 0;
+    if (save_slot_rec->play_time > 0) {
+        title_game_avail[1] = 1;
+        title_game_avail[0] = 1;
     }
-    if (((unsigned char *)D_800B8670)[0x201] & 2) {
-        D_800B7D6C[2] = 1;
-        D_800B7D6C[1] = 1;
+    if (save_sys_rec->unlocks & 2) {
+        title_game_avail[2] = 1;
+        title_game_avail[1] = 1;
     }
-    if (D_800B7D6C[1] == 0) {
-        D_800B8018 = 2;
+    if (title_game_avail[1] == 0) {
+        title_game_state = 2;
     } else {
-        D_800B8018 = 0;
+        title_game_state = 0;
     }
-    if (D_800B7D6C[0] == 1) {
-        D_800B8210 = 0;
+    if (title_game_avail[0] == 1) {
+        title_game_choice = 0;
     } else {
-        D_800B8210 = 1;
+        title_game_choice = 1;
     }
-    if (((Work71A8 *)D_800B71A8)->w[0x4C / 4] & 0x400) {
-        D_800B8018 = 1;
-        D_800B8210 = 2;
+    if (game_state->flags & 0x400) {
+        title_game_state = 1;
+        title_game_choice = 2;
     }
-    D_800B8274 = 1;
-    D_800B8628 = 0;
-    func_80068DD4(2, 0, 0);
+    title_level_sel = 1;
+    title_aircraft_sel = 0;
+    cdq_stream_ctl(2, 0, 0);
 }
 
-/* Menu state machine stepped once a frame: D_800B8018 selects the screen,
-   whose text is drawn through func_80080428; the pad bits in D_800B7D78 move
+/* Game-start menu ("Game"), stepped once a frame: title_game_state selects the
+   screen (0 the CONTINUE / NEW GAME / FREE MISSION choice, 1 the free mission
+   list, 2 "Play Level", 3 "Aircrafts", 4 start, 5 the save prompt), whose text is drawn through menu_print; the pad bits in pad_pressed move
    the cursor (0x400000, 0x200000), confirm (0x6000000) or cancel (0x8000000).
-   Returns 0 from state 4, 1 otherwise. */
-int func_80070C38(void)
+   Returns 0 from state 4, 1 otherwise. France and Germany add a caption
+   to states 0 to 3. */
+int title_game_update(void)
 {
     char num[16];
     char buf[64];
@@ -131,89 +141,92 @@ int func_80070C38(void)
     int snd;
     int n;
 
-    if (D_800B8280 == 1) {
-        D_800B8280 = 0;
-        func_80070B34();
-        D_800B846C = 1;
+    if (title_screen_new == 1) {
+        title_screen_new = 0;
+        title_game_init();
+        title_game_wait = 1;
         return 1;
     }
-    if (D_800B846C == 2) {
-        D_800B846C = 0;
-    } else if (D_800B846C == 1) {
-        D_800B846C = 2;
+    if (title_game_wait == 2) {
+        title_game_wait = 0;
+    } else if (title_game_wait == 1) {
+        title_game_wait = 2;
         return 1;
     }
 
-    switch (D_800B8018) {
+    switch (title_game_state) {
     case 0:
-        D_800B8084 = 0x12;
-        D_800B83A8 = 1;
-        D_800B83AC = 0;
-        W->w[0x4C / 4] &= ~0x400;
-        W8670->w[0x20C / 4] &= ~0x400;
-        func_80080428((int)D_800B7224, 0x20, 0x20);
+        menu_title = 0x12;
+        menu_font = 1;
+        menu_font_clut = 0;
+        W->flags &= ~0x400;
+        SYS->flags &= ~0x400;
+        menu_print((int)D_800B7224, 0x20, 0x20);
         for (i = 0, j = 0; i < 3; i++, j++) {
-            if (D_800B7D6C[i] == 0) {
+            if (title_game_avail[i] == 0) {
                 j--;
             } else {
-                if (i == D_800B8210)
-                    D_800B83AC = 0;
+                if (i == title_game_choice)
+                    menu_font_clut = 0;
                 else
-                    D_800B83AC = 7;
-                func_80080428((int)D_800AD5E0[i], 0x30, j * 32 + 0x40);
+                    menu_font_clut = 7;
+                menu_print((int)title_game_labels[i], 0x30, j * 32 + 0x40);
             }
         }
-        if (D_800B7D78 & 0x400000) {
-            if (D_800B7D6C[D_800B8210 + 1] != 0 && D_800B8210 < 2) {
-                D_800B8210 = D_800B8210 + 1;
-                func_80062984(0, 0x54, 0x54);
+        if (pad_pressed & 0x400000) {
+            if (title_game_avail[title_game_choice + 1] != 0 && title_game_choice < 2) {
+                title_game_choice = title_game_choice + 1;
+                snd_play(0, 0x54, 0x54);
             }
-        } else if ((D_800B7D78 & 0x200000) && D_800B7D6C[D_800B8210 - 1] != 0 && D_800B8210 > 0) {
-            D_800B8210 = D_800B8210 - 1;
-            func_80062984(0, 0x54, 0x54);
+        } else if ((pad_pressed & 0x200000) && title_game_avail[title_game_choice - 1] != 0 && title_game_choice > 0) {
+            title_game_choice = title_game_choice - 1;
+            snd_play(0, 0x54, 0x54);
         }
-        if (D_800B8304 == 0 && (D_800B7D78 & 0x6000000)) {
-            if (D_800B8210 == 1)
-                D_800B8018 = 2;
-            else if (D_800B8210 == 0)
-                D_800B8018 = 4;
-            else if (D_800B8210 == 2)
-                D_800B8018 = 1;
-            func_80062984(1, 0x54, 0x54);
-        } else if (D_800B7D78 & 0x8000000) {
-            D_800B8304 = 2;
-            func_80062984(2, 0x54, 0x54);
+        if (title_wipe == 0 && (pad_pressed & 0x6000000)) {
+            if (title_game_choice == 1)
+                title_game_state = 2;
+            else if (title_game_choice == 0)
+                title_game_state = 4;
+            else if (title_game_choice == 2)
+                title_game_state = 1;
+            snd_play(1, 0x54, 0x54);
+        } else if (pad_pressed & 0x8000000) {
+            title_wipe = 2;
+            snd_play(2, 0x54, 0x54);
         }
-        if (D_800B8304 == 3) {
-            D_800B8518 = 0;
-            D_800B8280 = 1;
+        if (title_wipe == 3) {
+            title_screen = 0;
+            title_screen_new = 1;
         }
+        FRG_CAPTION(D_800AF7FC[title_game_choice]);
         return 1;
 
     case 1:
-        D_800B8084 = 0x19;
-        D_800B83AC = 0;
-        D_800B83A8 = 1;
-        func_80080428((int)D_800191EC, 0x20, 0x20);
-        D_800B80CC = 1;
-        if (D_800B84F0 == 0)
-            D_800B83AC = 7;
+        menu_title = 0x19;
+        menu_font_clut = 0;
+        menu_font = 1;
+        menu_print((int)D_800191EC, 0x20, 0x20);
+        menu_font_prop = 1;
+        if (title_free_choice == 0)
+            menu_font_clut = 7;
         else
-            D_800B83AC = 0;
-        func_80080428((int)D_800B722C, 0x20, 0x168);
-        if (D_800B84F0 == 0) {
-            func_8007321C();
-            D_800B83AC = 0;
+            menu_font_clut = 0;
+        menu_print((int)D_800B722C, 0x20, 0x168);
+        if (title_free_choice == 0) {
+            title_free_mission_step();
+            FRG_CAPTION(((char **)D_800B8410)[W->mission]);
+            menu_font_clut = 0;
         } else {
-            D_800B83AC = 7;
+            FRG_CAPTION(D_800AF834);
+            menu_font_clut = 7;
         }
-        func_80073458(W->w[0x30 / 4]);
-        func_80080428(((int *)D_800B8404)[W->w[0x30 / 4]], 0x20, 0x60);
-        D_800B83A8 = 1;
+        title_draw_mission_pic(W->mission);
+        menu_print(((int *)D_800B8404)[W->mission], 0x20, 0x60);
+        menu_font = 1;
         k = 0;
         n = 0;
         do {
-            buf[n] = ((char **)D_800B8288)[W->w[0x30 / 4]][k];
+            buf[n] = ((char **)D_800B8288)[W->mission][k];
             if (buf[n] == '\n')
                 buf[n] = ' ';
             if (buf[n] == '-')
@@ -222,445 +235,504 @@ int func_80070C38(void)
                 break;
             k++;
         } while (n < 0x40);
-        func_80080428((int)buf, D_800AD600[W->w[0x30 / 4]], 0x94);
-        D_800B83A8 = 1;
+        menu_print((int)buf, D_800AD600[W->mission], 0x94);
+        menu_font = 1;
         for (i = 0; i < 3; i++) {
-            {
-                char *r = (char *)(i * 0x84 + (int)D_800B8670);
-                func_80082E0C(((int *)(r + (W->w[0x30 / 4] << 2)))[9], num);
-            }
-            D_800B80CC = 1;
-            D_800B83A8 = 0;
-            func_80080428((int)D_800AD5EC[i], 0xA8, i * 32 + 0xDB);
-            D_800B80CC = 0;
-            D_800B83A8 = 1;
-            func_80080428((int)num, 0xE0, i * 32 + 0xD7);
+            fmt_mission_time(SYS->best_time[i][W->mission], num);
+            menu_font_prop = 1;
+            menu_font = 0;
+            menu_print((int)title_level_labels[i], 0xA8, i * 32 + 0xDB);
+            menu_font_prop = 0;
+            menu_font = 1;
+            menu_print((int)num, 0xE0, i * 32 + 0xD7);
         }
-        D_800B80CC = 1;
-        if (D_800B7D78 & 0x400000) {
-            if (D_800B84F0 != 1) {
-                D_800B84F0 = 1;
-                func_80062984(0, 0x54, 0x54);
+        menu_font_prop = 1;
+        if (pad_pressed & 0x400000) {
+            if (title_free_choice != 1) {
+                title_free_choice = 1;
+                snd_play(0, 0x54, 0x54);
             }
-        } else if ((D_800B7D78 & 0x200000) && D_800B84F0 != 0) {
-            D_800B84F0 = 0;
-            func_80062984(0, 0x54, 0x54);
+        } else if ((pad_pressed & 0x200000) && title_free_choice != 0) {
+            title_free_choice = 0;
+            snd_play(0, 0x54, 0x54);
         }
-        if (D_800B7D78 & 0x6000000) {
+        if (pad_pressed & 0x6000000) {
             snd = 1;
-            if (D_800B84F0 == 0) {
-                D_800B8018 = 2;
-                goto snd1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            if (title_free_choice == 0) {
+                title_game_state = 2;
+                goto snd1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; a copy of the call here takes snd as the constant 1 and is not cross-jumped; goto ret became break) */
             }
-            D_800B8018 = 5;
-            func_80062984(1, 0x54, 0x54);
-            D_800B7E5C = -1;
-            goto ret;
-            return 1;
+            title_game_state = 5;
+            snd_play(1, 0x54, 0x54);
+            title_save_state = -1;
+            break;
         }
-        if (D_800B7D78 & 0x8000000) {
-            W->w[0x4C / 4] &= ~0x400;
-            W8670->w[0x20C / 4] &= ~0x400;
-            func_80070B34();
+        if (pad_pressed & 0x8000000) {
+            W->flags &= ~0x400;
+            SYS->flags &= ~0x400;
+            title_game_init();
             snd = 2;
         snd1:
-            func_80062984(snd, 0x54, 0x54);
+            snd_play(snd, 0x54, 0x54);
             return 1;
         }
         return 1;
 
     case 5:
-        D_800B8084 = 0x19;
-        D_800B83AC = 0;
-        D_800B83A8 = 1;
-        func_80080428((int)D_800191EC, 0x20, 0x20);
-        func_80071980(1);
-        if (D_800B7D78 & 0x8000000) {
-            D_800B8018 = 1;
-            D_800B84F0 = 0;
-            func_80062984(2, 0x54, 0x54);
+        menu_title = 0x19;
+        menu_font_clut = 0;
+        menu_font = 1;
+        menu_print((int)D_800191EC, 0x20, 0x20);
+        title_save_prompt(1);
+        if (pad_pressed & 0x8000000) {
+            title_game_state = 1;
+            title_free_choice = 0;
+            snd_play(2, 0x54, 0x54);
             return 1;
         }
         return 1;
 
     case 2:
-        D_800B8084 = 0x16;
-        D_800B83A8 = 1;
-        D_800B83AC = 0;
-        func_80080428((int)D_800191FC, 0x20, 0x20);
+        menu_title = 0x16;
+        menu_font = 1;
+        menu_font_clut = 0;
+        menu_print((int)D_800191FC, 0x20, 0x20);
         for (i = 0, j = 0; i < 3; i++, j++) {
-            if (i == D_800B8274)
-                D_800B83AC = 0;
+            if (i == title_level_sel)
+                menu_font_clut = 0;
             else
-                D_800B83AC = 7;
-            func_80080428((int)D_800AD5EC[i], 0x30, j * 32 + 0x40);
+                menu_font_clut = 7;
+            menu_print((int)title_level_labels[i], 0x30, j * 32 + 0x40);
         }
-        if ((D_800B7D78 & 0x400000) && D_800B8274 < 2) {
-            D_800B8274 = D_800B8274 + 1;
-            func_80062984(0, 0x54, 0x54);
-        } else if ((D_800B7D78 & 0x200000) && D_800B8274 > 0) {
-            D_800B8274 = D_800B8274 - 1;
-            func_80062984(0, 0x54, 0x54);
+        if ((pad_pressed & 0x400000) && title_level_sel < 2) {
+            title_level_sel = title_level_sel + 1;
+            snd_play(0, 0x54, 0x54);
+        } else if ((pad_pressed & 0x200000) && title_level_sel > 0) {
+            title_level_sel = title_level_sel - 1;
+            snd_play(0, 0x54, 0x54);
         }
-        if (D_800B7D78 & 0x6000000) {
-            func_80062984(1, 0x54, 0x54);
-            W->w[0x20 / 4] = D_800B8274;
-            if (((unsigned char *)D_800B8670)[0x201] & 1) {
-                D_800B8018 = 3;
-            } else if (D_800B8210 == 1) {
-                D_800B8018 = 4;
-                W->w[0x24 / 4] = D_800B8628;
-                func_80071EA0(0);
-            } else if (D_800B8210 == 2) {
-                D_800B8018 = 4;
+        if (pad_pressed & 0x6000000) {
+            snd_play(1, 0x54, 0x54);
+            W->level = title_level_sel;
+            if (save_sys_rec->unlocks & 1) {
+                title_game_state = 3;
+            } else if (title_game_choice == 1) {
+                title_game_state = 4;
+                W->ac_set = title_aircraft_sel;
+                title_story_init(0);
+            } else if (title_game_choice == 2) {
+                title_game_state = 4;
             }
-        } else if (D_800B7D78 & 0x8000000) {
-            func_80062984(2, 0x54, 0x54);
-            if (D_800B8210 == 2)
-                D_800B8018 = 1;
-            else if (D_800B7D6C[1] == 1)
-                D_800B8018 = 0;
+        } else if (pad_pressed & 0x8000000) {
+            snd_play(2, 0x54, 0x54);
+            if (title_game_choice == 2)
+                title_game_state = 1;
+            else if (title_game_avail[1] == 1)
+                title_game_state = 0;
             else
-                D_800B8304 = 2;
+                title_wipe = 2;
         }
-        if (D_800B8304 == 3) {
-            D_800B8518 = 0;
-            D_800B8280 = 1;
+        if (title_wipe == 3) {
+            title_screen = 0;
+            title_screen_new = 1;
         }
+        FRG_CAPTION(D_800AF808[title_level_sel]);
         return 1;
 
     case 3:
-        D_800B8084 = 0x1A;
-        D_800B83A8 = 1;
-        D_800B83AC = 0;
-        func_80080428((int)D_80019208, 0x20, 0x20);
+        menu_title = 0x1A;
+        menu_font = 1;
+        menu_font_clut = 0;
+        menu_print((int)D_80019208, 0x20, 0x20);
         for (i = 0; i < 2; i++) {
-            if (i == D_800B8628)
-                D_800B83AC = 0;
+            if (i == title_aircraft_sel)
+                menu_font_clut = 0;
             else
-                D_800B83AC = 7;
-            func_80080428((int)D_800AD5F8[i], 0x30, i * 32 + 0x40);
+                menu_font_clut = 7;
+            menu_print((int)title_aircraft_labels[i], 0x30, i * 32 + 0x40);
         }
-        if (D_800B7D78 & 0x400000) {
-            if (D_800B8628 != 1) {
-                D_800B8628 = 1;
-                func_80062984(0, 0x54, 0x54);
+        if (pad_pressed & 0x400000) {
+            if (title_aircraft_sel != 1) {
+                title_aircraft_sel = 1;
+                snd_play(0, 0x54, 0x54);
             }
-        } else if ((D_800B7D78 & 0x200000) && D_800B8628 != 0) {
-            D_800B8628 = 0;
-            func_80062984(0, 0x54, 0x54);
+        } else if ((pad_pressed & 0x200000) && title_aircraft_sel != 0) {
+            title_aircraft_sel = 0;
+            snd_play(0, 0x54, 0x54);
         }
-        if (D_800B7D78 & 0x6000000) {
-            func_80062984(1, 0x54, 0x54);
-            D_800B8018 = 4;
-            W->w[0x24 / 4] = D_800B8628;
-            if (D_800B8210 == 1)
-                func_80071EA0(0);
+#ifdef REGION_FRA_GER
+        if (pad_pressed & 0x6000000) {
+            snd_play(1, 0x54, 0x54);
+            title_game_state = 4;
+            W->ac_set = title_aircraft_sel;
+            if (title_game_choice == 1)
+                title_story_init(0);
+        } else if (pad_pressed & 0x8000000) {
+            snd_play(2, 0x54, 0x54);
+            title_game_state = 2;
+        }
+        func_8008BFE8(D_800AF814[title_aircraft_sel]);
+        return 1;
+#else
+        if (pad_pressed & 0x6000000) {
+            snd_play(1, 0x54, 0x54);
+            title_game_state = 4;
+            W->ac_set = title_aircraft_sel;
+            if (title_game_choice == 1)
+                title_story_init(0);
             return 1;
         }
-        if (D_800B7D78 & 0x8000000) {
-            func_80062984(2, 0x54, 0x54);
-            D_800B8018 = 2;
+        if (pad_pressed & 0x8000000) {
+            snd_play(2, 0x54, 0x54);
+            title_game_state = 2;
             return 1;
         }
         return 1;
+#endif
 
     case 4:
-        D_800B8084 = -1;
-        if (D_800B8210 == 1) {
-            W->w[0x4C / 4] &= ~0x400;
-            W8670->w[0x20C / 4] &= ~0x400;
-            if (func_80071F10(0) == 0) {
-                func_8007F1CC((char *)D_800B863C);
-                func_8007F328();
+        menu_title = -1;
+        if (title_game_choice == 1) {
+            W->flags &= ~0x400;
+            SYS->flags &= ~0x400;
+            if (title_story_frame(0) == 0) {
+                save_slot_init(save_slot_rec);
+                save_slot_new_game();
                 return 0;
             }
             return 1;
         }
-        if (D_800B8210 == 2) {
-            D_800B863C = (int *)D_800BCEE8;
-            W->w[0x4C / 4] |= 0x400;
+        if (title_game_choice == 2) {
+            save_slot_rec = (SaveSlot *)D_800BCEE8;
+            W->flags |= 0x400;
             a = D_800BCF38[0];
             b = D_800BCF40[0];
-            func_8007F1CC(D_800BCEE8);
-            ((short *)D_800B863C)[0x50 / 2] = a & 0xF;
-            ((short *)D_800B863C)[0x58 / 2] = b & 1;
-            func_8007F3D8();
+            save_slot_init((SaveSlot *)D_800BCEE8);
+            save_slot_rec->last_ac = a & 0xF;
+            save_slot_rec->wingman = b & 1;
+            save_slot_new_free_mission();
             return 0;
         }
-        W->w[0x4C / 4] &= ~0x400;
-        W8670->w[0x20C / 4] &= ~0x400;
+        W->flags &= ~0x400;
+        SYS->flags &= ~0x400;
         return 0;
 
     }
-ret:
     return 1;
 }
 
-void func_800716C0(void) { D_800B7DC8 = 0; D_800B8530 = 0; D_800B8658 = 0; D_800B7E5C = -1; }
+/* Resets the rank screen and the save prompt. */
+void title_rank_init(void) { title_rank_state = 0; title_rank_shown = 0; title_save_timer = 0; title_save_state = -1; }
 
-/* Frame update driven by D_800B7DC8 and the pad bits: draws the counter
-   D_800B8530 and its labels, and in state 3 either sets flag 0x1000 (0x3000)
-   in the record at D_800B71A8 or clears both and resets the state. */
-void func_800716DC(void)
+/* Rank screen after the campaign ends ("Rank"): counts title_rank_shown up to
+   the rank at 0x8B0 of the game_state block with its badge and name, then
+   offers the save prompt. When the close wipe ends it either sets flag 0x1000
+   (0x3000) and leaves for state 5, or clears both and returns to the top
+   menu. */
+void title_rank_update(void)
 {
-    if (D_800B8280 == 1) {
-        func_800716C0();
-        D_800B8280 = 0;
-        D_800B8084 = -1;
+    if (title_screen_new == 1) {
+        title_rank_init();
+        title_screen_new = 0;
+        menu_title = -1;
     }
 
-    if (D_800B7DC8 == 0) {
-        D_800B83AC = 0;
-        D_800B83A8 = 1;
-        D_800B80CC = 1;
-        func_80080428((int)D_800B7234, 0x20, 0x20);
+    if (title_rank_state == 0) {
+        menu_font_clut = 0;
+        menu_font = 1;
+        menu_font_prop = 1;
+        menu_print((int)D_800B7234, 0x20, 0x20);
 
         if ((D_800B7FA8 & 7) == 0) {
-            if (D_800B8530 < *(int *)(D_800B71A8 + 0x8B0)) {
-                func_80062984(0, 0x54, 0x54);
-                D_800B8530 = D_800B8530 + 1;
+            if (title_rank_shown < game_state->rank) {
+                snd_play(0, 0x54, 0x54);
+                title_rank_shown = title_rank_shown + 1;
             }
         }
 
-        func_8009CAEC(0xA0, 0xF0, D_800B8530, 0x3E8);
+        rank_draw_badge(0xA0, 0xF0, title_rank_shown, 0x3E8);
 
-        func_80080428(((int *)D_800B7D34)[D_800B8530], 0x40, 0x40);
-        D_800B83A8 = 2;
+        menu_print(((int *)D_800B7D34)[title_rank_shown], 0x40, 0x40);
+        menu_font = 2;
 
         if (D_800B7FA8 & 0x20)
-            func_80080428((int)D_80019214, 0xC8, 0x1A4);
+            menu_print((int)D_80019214, 0xC8, 0x1A4);
 
-        if (D_800B8078 & 0x8F0) {
-            func_80062984(1, 0x54, 0x54);
-            if (D_800B8530 < *(int *)(D_800B71A8 + 0x8B0))
-                D_800B8530 = *(int *)(D_800B71A8 + 0x8B0);
+#ifdef REGION_EUROPE
+        if (pad_pressed & 0x0E000000) {
+#else
+        if (pad_raw_pressed & 0x8F0) {
+#endif
+            snd_play(1, 0x54, 0x54);
+            if (title_rank_shown < game_state->rank)
+                title_rank_shown = game_state->rank;
             else
-                D_800B7DC8 = 1;
+                title_rank_state = 1;
         }
     } else {
-        func_80071980(0);
-        if (D_800B7D78 & 0x8000000) {
-            func_80062984(2, 0x54, 0x54);
-            if ((unsigned)(D_800B7E5C + 1) < 2) {
-                D_800B8364 = 1;
-                D_800B8304 = 2;
-            } else if (D_800B7E5C > 0) {
-                D_800B7E5C = -1;
+        title_save_prompt(0);
+        if (pad_pressed & 0x8000000) {
+            snd_play(2, 0x54, 0x54);
+            if ((unsigned)(title_save_state + 1) < 2) {
+                title_cursor = 1;
+                title_wipe = 2;
+            } else if (title_save_state > 0) {
+                title_save_state = -1;
             }
         }
     }
 
-    if (D_800B8304 == 3) {
-        unsigned char *q = (unsigned char *)D_800B863C;
+    if (title_wipe == 3) {
+        SaveSlot *q = save_slot_rec;
 
-        if (*q != 0) {
-            char *p = D_800B71A8;
-            int f = *(int *)(p + 0x4C);
+        if (q->level != 0) {
+            GameState *p = game_state;
+            int f = p->flags;
 
-            if (!(f & 0x400) && *(int *)(p + 0x8A4) == D_800B8304) {
-                *(int *)(p + 0x4C) = f | 0x1000;
-                if (*q == 2 && *(int *)(p + 0x8B0) == 0x14)
-                    *(int *)(p + 0x4C) = f | 0x3000;
-                D_800B84BC = 1;
-                D_800B7F8C = 5;
+            if (!(f & 0x400) && p->ending == title_wipe) {
+                p->flags = f | 0x1000;
+                if (q->level == 2 && p->rank == 0x14)
+                    p->flags = f | 0x3000;
+                sys_mode_done = 1;
+                sys_next_mode = 5;
                 return;
             }
         }
 
         {
-            char *p2 = D_800B71A8;
-            char *q2 = (char *)D_800B863C;
-            *(int *)(p2 + 0x8A4) = 0;
-            *(int *)(p2 + 0x4C) &= ~0x1000;
-            *(int *)(p2 + 0x4C) &= ~0x2000;
-            func_8007F1CC(q2);
-            D_800B8518 = 0;
-            D_800B8280 = 1;
+            GameState *p2 = game_state;
+            SaveSlot *q2 = save_slot_rec;
+            p2->ending = 0;
+            p2->flags &= ~0x1000;
+            p2->flags &= ~0x2000;
+            save_slot_init(q2);
+            title_screen = 0;
+            title_screen_new = 1;
         }
     }
 }
 
-void func_80071980(int a0)
+/* Memory card save prompt ("Save"), stepped by title_save_state: checks the
+   card, asks to format it ("Format Memory card ?"), writes the save and shows
+   "Save OK !" or "No Memory card.". France and Germany add a caption to
+   most states. */
+void title_save_prompt(int a0)
 {
     int old;
     int state;
 
-    old = D_800B7E5C;
-    func_80080428((int)D_800B722C, 0x20, 0x168);
-    state = D_800B7E5C;
+    old = title_save_state;
+    menu_print((int)D_800B722C, 0x20, 0x168);
+    state = title_save_state;
 
     switch (state) {
     case -5:
-        func_80071DB4();
-        func_8007B75C(2);
-        D_800B83A8 = 0;
-        func_80080428((int)D_80019214, 0x60, 0x110);
+        title_save_poll_card();
+        save_draw_status(2);
+        menu_font = 0;
+        menu_print((int)D_80019214, 0x60, 0x110);
         break;
 
     case -4:
-        func_80071DB4();
-        D_800B83A8 = 1;
-        func_80080428((int)D_80019338, 0x40, 0xA0);
-        D_800B83A8 = 0;
-        func_80080428((int)D_80019350, 0x60, 0xE0);
-        func_80080428((int)D_800B723C, 0x60, 0x100);
-        func_800809E0(D_800B83D8 == 2 ? 9 : 5, 1, 0x88, 0xFC);
-        func_80080428((int)D_800B7244, 0xA8, 0x100);
+        title_save_poll_card();
+        menu_font = 1;
+        menu_print((int)D_80019338, 0x40, 0xA0);
+        menu_font = 0;
+        menu_print((int)D_80019350, 0x60, 0xE0);
+        menu_print((int)D_800B723C, 0x60, 0x100);
+        menu_draw_button(pad_type == 2 ? 9 : USA_EUR(5, 4), 1, 0x88, 0xFC);
+        menu_print((int)D_800B7244, 0xA8, 0x100);
+        FRG_CAPTION(D_800AF828);
         break;
 
     case -3:
-        if (++D_800B8658 == 4) {
-            D_800B7E5C = func_8007B218();
-            if (D_800B7E5C == 0)
-                D_800B7E5C = func_80089044(a0);
+        if (++title_save_timer == 4) {
+            title_save_state = save_format_card();
+            if (title_save_state == 0)
+                title_save_state = save_merge_write(a0);
         } else {
-            func_80080428(D_800AD624[0], 0x40, 0xA0);
-            func_80080428(D_800AD640[0], 0x40, 0xE0);
+            menu_print(D_800AD624[0], 0x40, 0xA0);
+            menu_print(D_800AD640[0], 0x40, 0xE0);
+            FRG_CAPTION(D_800AF830);
         }
         break;
 
     case -2:
-        if (++D_800B8658 == 4) {
-            D_800B7E5C = func_80089044(a0);
+        if (++title_save_timer == 4) {
+            title_save_state = save_merge_write(a0);
         } else {
-            func_80080428(D_800AD624[0], 0x40, 0xA0);
-            func_80080428(D_800AD640[0], 0x40, 0xE0);
+            menu_print(D_800AD624[0], 0x40, 0xA0);
+            menu_print(D_800AD640[0], 0x40, 0xE0);
+            FRG_CAPTION(D_800AF830);
         }
-        if (D_800B7E5C == 2) {
-            D_800B7E5C = -5;
-            D_800B8658 = 0;
+        if (title_save_state == 2) {
+            title_save_state = -5;
+            title_save_timer = 0;
         }
         break;
 
     case -1:
         if (a0 == 1)
-            func_80080428(D_800AD628[0], 0x40, 0xA0);
+            menu_print(D_800AD628[0], 0x40, 0xA0);
         else
-            func_80080428(D_800AD62C[0], 0x40, 0xA0);
-        D_800B83A8 = 0;
-        func_80080428((int)D_80019350, 0x60, 0xE0);
-        func_80080428((int)D_800B723C, 0x60, 0x100);
-        func_800809E0(D_800B83D8 == 2 ? 9 : 5, 1, 0x88, 0xFC);
-        func_80080428((int)D_800B7244, 0xA8, 0x100);
+            menu_print(D_800AD62C[0], 0x40, 0xA0);
+        menu_font = 0;
+        menu_print((int)D_80019350, 0x60, 0xE0);
+        menu_print((int)D_800B723C, 0x60, 0x100);
+        menu_draw_button(pad_type == 2 ? 9 : USA_EUR(5, 4), 1, 0x88, 0xFC);
+        menu_print((int)D_800B7244, 0xA8, 0x100);
+        FRG_CAPTION(D_800AF81C[a0]);
         break;
 
     case 0:
-        func_80080428((int)D_80019364, 0x40, 0xA0);
+        menu_print((int)D_80019364, 0x40, 0xA0);
         break;
 
     case 1:
-        if (++D_800B8658 >= 4) {
-            if (func_8007AF88() != state)
-                D_800B7E5C = -1;
+        if (++title_save_timer >= 4) {
+            if (save_check_card() != state)
+                title_save_state = -1;
         }
-        func_80080428((int)D_80019370, 0x40, 0xA0);
-        func_80080428(D_800AD630[0], 0x40, 0xC0);
+        menu_print((int)D_80019370, 0x40, 0xA0);
+        menu_print(D_800AD630[0], 0x40, 0xC0);
+        FRG_CAPTION(D_800AF824);
         break;
 
     case 0x63:
         break;
 
     default:
-        func_80071DB4();
-        func_8007B75C(D_800B7E5C);
+        title_save_poll_card();
+        save_draw_status(title_save_state);
         break;
     }
 
-    if (D_800B7E5C >= 0) {
-        if (D_800B8078 & 0x8F0)
-            D_800B7D78 |= 0x8000000;
-        D_800B83A8 = 0;
-        func_80080428((int)D_80019214, 0x60, 0x110);
+    if (title_save_state >= 0) {
+#ifdef REGION_EUROPE
+        if (pad_pressed & 0x06000000)
+#else
+        if (pad_raw_pressed & 0x8F0)
+#endif
+            pad_pressed |= 0x8000000;
+        menu_font = 0;
+        menu_print((int)D_80019214, 0x60, 0x110);
     }
 
-    if (D_800B7E5C == -1) {
-        if (D_800B7D78 & 0x2000000) {
-            func_80062984(1, 0x54, 0x54);
-            D_800B7E5C = -2;
+    if (title_save_state == -1) {
+        if (pad_pressed & 0x2000000) {
+            snd_play(1, 0x54, 0x54);
+            title_save_state = -2;
         }
     }
 
-    if (D_800B7E5C == -4) {
-        if (D_800B7D78 & 0x2000000) {
-            func_80062984(1, 0x54, 0x54);
-            D_800B7E5C = -3;
+    if (title_save_state == -4) {
+        if (pad_pressed & 0x2000000) {
+            snd_play(1, 0x54, 0x54);
+            title_save_state = -3;
         }
-        if (D_800B7D78 & 0x8000000)
-            D_800B7E5C = 0x63;
+        if (pad_pressed & 0x8000000)
+            title_save_state = 0x63;
     }
 
-    if (D_800B7E5C == -5) {
-        if (D_800B8078 & 0x8F0) {
-            func_80062984(1, 0x54, 0x54);
-            D_800B7E5C = -4;
-            D_800B7D78 &= 0xF7FFFFFF;
+    if (title_save_state == -5) {
+#ifdef REGION_EUROPE
+        if (pad_pressed & 0x0E000000) {
+#else
+        if (pad_raw_pressed & 0x8F0) {
+#endif
+            snd_play(1, 0x54, 0x54);
+            title_save_state = -4;
+            pad_pressed &= 0xF7FFFFFF;
         }
     }
 
-    if (D_800B7E5C != old)
-        D_800B8658 = 0;
+    if (title_save_state != old)
+        title_save_timer = 0;
 }
 
-void func_80071DB4(void) { int r; if (++D_800B8658 >= 4) { r = func_8007AF88(); if (r == 1) D_800B7E5C = r; } }
+/* After four frames in a state, checks the card and goes to state 1 (no
+   card) if save_check_card says so. */
+void title_save_poll_card(void) { int r; if (++title_save_timer >= 4) { r = save_check_card(); if (r == 1) title_save_state = r; } }
 
-/* Steps the state in D_800B85C8, starting it when D_800B8280 is 1.
+/* Ending screen (title_screen 6, after the last mission): plays the ending
+   text over the camera path, then returns to the top menu. Steps
+   title_ending_state, starting it when title_screen_new is 1.
    Returns nothing but is not void: with void the last branch's delay slot
    is filled. */
-int func_80071E00(void) {
-    if (D_800B8280 == 1) {
-        func_80071EA0(1);
-        D_800B8280 = 0;
-        D_800B85C8 = 1;
-        D_800B8084 = -1;
+int title_ending_update(void) {
+    if (title_screen_new == 1) {
+        title_story_init(1);
+        title_screen_new = 0;
+        title_ending_state = 1;
+        menu_title = -1;
     }
-    if (D_800B85C8 == 1) {
-        D_800B85C8 = func_80071F10(1);
-    } else if (D_800B85C8 == 0) {
-        D_800B85C8 = -1;
-        D_800B8364 = 1;
-        D_800B8304 = 2;
+    if (title_ending_state == 1) {
+        title_ending_state = title_story_frame(1);
+    } else if (title_ending_state == 0) {
+        title_ending_state = -1;
+        title_cursor = 1;
+        title_wipe = 2;
     }
-    if (D_800B8304 == 3) {
-        D_800B8518 = 0;
-        D_800B8280 = 1;
+    if (title_wipe == 3) {
+        title_screen = 0;
+        title_screen_new = 1;
     }
 }
 
-void func_80071EA0(int a) {
-    func_80071F44(a);
-    func_80072380(a);
-    func_80068DD4(0, 0xB40, 0x100);
+/* Sets up a text-and-camera sequence, 0 the new-game prologue, 1 the ending:
+   its text, its camera path and its music stream. */
+void title_story_init(int a) {
+    title_story_text_init(a);
+    title_story_cam_init(a);
+    cdq_stream_ctl(0, 0xB40, 0x100);
     if (a == 0) {
-        func_80068DD4(1, 0, 1);
+        cdq_stream_ctl(1, 0, 1);
     } else if (a == 1) {
-        func_80068DD4(1, 0, 2);
+        cdq_stream_ctl(1, 0, 2);
     }
 }
 
-int func_80071F10(int a) { return func_8007203C(a, func_800724D8(a)); }
+/* One frame of the sequence: camera and models, then the text; 0 when done. */
+int title_story_frame(int a) { return title_story_text_draw(a, title_story_cam_step(a)); }
 
-/* Loads one of two sets of menu data and initialises two buffers. */
-void func_80071F44(int a) {
+/* Selects the sequence's text: message pointers (title_story_msgs), seconds per
+   message and total length; prologue (0) or ending (1); France and Germany
+   also copy that sequence's captions to title_story_captions. Sets up two
+   draw modes. */
+void title_story_text_init(int a) {
     int i = 0;
-    D_800B7AB8 = 0;
-    D_800B7AB4 = 0;
-    D_800B7AB0 = 0;
-    D_800B7AAC = 0;
+    title_story_frames = 0;
+    title_story_tick = 0;
+    title_story_chars = 0;
+    title_story_line = 0;
     if (a == 0) {
-        D_800B7ABC = 0x1B;
-        D_800B7AA8 = D_800AD660;
+        title_story_len = USA_FRA_GER(0x1B, 0xE, 0xF);
+        title_story_secs = D_800AD660;
         do {
-            D_800B9768[i] = D_800AD644[i];
+            title_story_msgs[i] = D_800AD644[i];
             i++;
         } while (i < 5);
-    } else {
-        D_800B7ABC = 0xB;
-        D_800B7AA8 = D_800AD668;
+#ifdef REGION_FRA_GER
+        i = 0;
         do {
-            D_800B9768[i] = D_800AD658[i];
+            title_story_captions[i] = D_800AF8B0[i];
+            i++;
+        } while (i < USA_FRA_GER(0, 0xE, 0xF));
+#endif
+    } else {
+        title_story_len = USA_FRA_GER(0xB, 6, 7);
+        title_story_secs = D_800AD668;
+        do {
+            title_story_msgs[i] = D_800AD658[i];
             i++;
         } while (i < 2);
+#ifdef REGION_FRA_GER
+        i = 0;
+        do {
+            title_story_captions[i] = D_800AF8F0[i];
+            i++;
+        } while (i < USA_FRA_GER(0, 6, 7));
+#endif
     }
     SetDrawMode((DR_MODE *)((int)D_800BD220), 0, 1, 0x40, 0);
     SetDrawMode((DR_MODE *)((int)(D_800BD220 + 0xC)), 0, 1, 0x40, 0);
@@ -669,7 +741,7 @@ void func_80071F44(int a) {
 /* Fade tile and text step: links a full-screen or panel TILE and the draw
  * mode into the ordering table, then steps the scrolling message string;
  * returns 0 once the message has finished and the state was advanced. */
-int func_8007203C(int a0, int a1)
+int title_story_text_draw(int a0, int a1)
 {
     int t1;
     int s1;
@@ -683,15 +755,15 @@ int func_8007203C(int a0, int a1)
     t1 = a1;
 
     if (a0 == 0)
-        s1 = 4500 / D_800B7ABC;
+        s1 = NTSC_PAL(4500, 3750) / title_story_len;
     else
-        s1 = 1000 / D_800B7ABC;
+        s1 = 1000 / title_story_len;
 
-    addr = *(int *)(D_800B7E14 * 4 + D_800B8008 + 0x178);
+    addr = *(int *)(disp_buf * 4 + D_800B8008 + 0x178);
     tp = (u32 *)(addr + 0xC);
 
     if (a0 == 1 || t1 >= 4) {
-        t = (TILE *)(D_800B8680[D_800B7E14] + D_800B83EC);
+        t = (TILE *)(menu_tile_prims[disp_buf] + menu_tile_count);
         t->tag.code |= 2;
 
         if (a0 == 0) {
@@ -720,138 +792,148 @@ int func_8007203C(int a0, int a1)
         setaddr(t, getaddr(tp));
         /* FAKE(expr): the second half of addPrim through a plain word, not P_TAG */
         *tp = (*tp & 0xFF000000) | ((u32)t & 0xFFFFFF);
-        D_800B83EC = D_800B83EC + 1;
+        menu_tile_count = menu_tile_count + 1;
         v = (int)D_800BD220;
-        ot2 = (u32 *)(D_800B7E14 * 12 + v);
+        ot2 = (u32 *)(disp_buf * 12 + v);
         addPrim(tp, ot2);
 
         if (t1 >= 4) {
-            D_800B83A8 = 1;
-            D_800B80CC = 1;
-            D_800B83AC = 0;
+            menu_font = 1;
+            menu_font_prop = 1;
+            menu_font_clut = 0;
 
-            if (D_800B7AAC == 5) {
-                func_80080428(D_800B9778[0], 0x14, 0x30);
+            if (title_story_line == 5) {
+                menu_print(D_800B9778[0], 0x14, 0x30);
             } else {
-                if (func_8008085C(D_800B9768[D_800B7AAC], 0x14, 0x30,
-                                  D_800B7AB0) == 0) {
+                if (menu_print_typed(title_story_msgs[title_story_line], 0x14, 0x30,
+                                  title_story_chars) == 0) {
                     if ((D_800B7FA8 & 1) == 0) {
-                        D_800B7AB0 = D_800B7AB0 + 1;
-                        if (*(u8 *)(D_800B9768[D_800B7AAC] + D_800B7AB0)
+                        title_story_chars = title_story_chars + 1;
+                        if (*(u8 *)(title_story_msgs[title_story_line] + title_story_chars)
                             != 0x20)
-                            func_80062984(6, 0x54, 0x54);
+                            snd_play(6, 0x54, 0x54);
                     }
                 }
             }
 
-            c = *((u8 *)D_800B7AA8 + D_800B7AAC);
+            c = *((u8 *)title_story_secs + title_story_line);
 
-            if (D_800B7AB4 == c) {
-                if (D_800B7AB8 == 0) {
-                    D_800B7AAC = D_800B7AAC + 1;
-                    D_800B7AB0 = 0;
+            if (title_story_tick == c) {
+                if (title_story_frames == 0) {
+                    title_story_line = title_story_line + 1;
+                    title_story_chars = 0;
                 }
             }
 
-            D_800B7AB8 = D_800B7AB8 + 1;
+            FRG_CAPTION(title_story_captions[title_story_tick]);
 
-            if (D_800B7AB8 == s1) {
-                D_800B7AB8 = 0;
-                D_800B7AB4 = D_800B7AB4 + 1;
+            title_story_frames = title_story_frames + 1;
+
+            if (title_story_frames == s1) {
+                title_story_frames = 0;
+                title_story_tick = title_story_tick + 1;
             }
 
-            if (D_800B7AB4 >= D_800B7ABC) {
-                if (func_8006903C() != -1)
-                    func_80068DD4(2, 0, 0);
+            if (title_story_tick >= title_story_len) {
+                if (cdq_get_stream_index() != -1)
+                    cdq_stream_ctl(2, 0, 0);
                 return 0;
             }
         }
     }
 
-    if (D_800B7FB0 & 0x08000000) {
-        if (!(D_800B7D78 & 0x06000000))
+    if (pad_held & 0x08000000) {
+        if (!(pad_pressed & 0x06000000))
             return 1;
-        if (func_8006903C() != -1)
-            func_80068DD4(2, 0, 0);
+        if (cdq_get_stream_index() != -1)
+            cdq_stream_ctl(2, 0, 0);
         return 0;
     }
     return 1;
 }
 
-void func_80072380(int a)
+/* Points the camera at the sequence's eye, look-at and roll paths and loads
+   the first segment. */
+void title_story_cam_init(int a)
 {
-    D_800B7AC0 = 0;
-    D_800B7AC4 = 0;
+    title_cam_t = 0;
+    title_cam_seg = 0;
 
     if (a == 0) {
-        D_800B7AD0 = D_800AD690;
-        D_800B7AD4 = D_800AD66C;
-        D_800B7AC8 = D_800AD6B4;
-        D_800B7ACC = D_800AD744;
+        title_cam_seg_len = D_800AD690;
+        title_cam_roll_path = D_800AD66C;
+        title_cam_eye_path = D_800AD6B4;
+        title_cam_at_path = D_800AD744;
     } else {
-        D_800B7AD0 = D_800AD690;
-        D_800B7AD4 = D_800AD66C;
-        D_800B7AC8 = D_800AD81C;
-        D_800B7ACC = D_800AD8AC;
+        title_cam_seg_len = D_800AD690;
+        title_cam_roll_path = D_800AD66C;
+        title_cam_eye_path = D_800AD81C;
+        title_cam_at_path = D_800AD8AC;
     }
 
-    D_800BC5A8 = *(V16 *)D_800B7AC8;
-    D_800BC5CC = *(V16 *)D_800B7ACC;
+    D_800BC5A8 = *(V16 *)title_cam_eye_path;
+    D_800BC5CC = *(V16 *)title_cam_at_path;
 
-    D_800B7AD8 = D_800B7AD4[0];
+    title_cam_roll0 = title_cam_roll_path[0];
 
-    *(V16 *)D_800BC5B8 = *(V16 *)(D_800B7AC8 + 4);
-    *(V16 *)D_800BC5DC = *(V16 *)(D_800B7ACC + 4);
+    *(V16 *)D_800BC5B8 = *(V16 *)(title_cam_eye_path + 4);
+    *(V16 *)D_800BC5DC = *(V16 *)(title_cam_at_path + 4);
 
-    D_800B7ADC = D_800B7AD4[1];
+    title_cam_roll1 = title_cam_roll_path[1];
 }
 
-int func_800724D8(int unused)
+/* Moves the camera one frame along the current path segment (looping
+   segments 4-7), sets the view and draws the eleven models; returns the
+   segment number. */
+int title_story_cam_step(int unused)
 {
-    VecI tmp0;
-    VecI tmp1;
+    VECTOR tmp0;
+    VECTOR tmp1;
     int n;
     int i;
 
-    n = D_800B7AD0[D_800B7AC4];
-    tmp0 = func_800943D0((VecI *)&D_800BC5A8, (VecI *)((char *)&D_800BC5A8 + 0x10), D_800B7AC0, n);
-    *(VecI *)D_800BD1F8 = tmp0;
-    tmp1 = func_800943D0((VecI *)((char *)&D_800BC5A8 + 0x24), (VecI *)((char *)&D_800BC5A8 + 0x34), D_800B7AC0, n);
-    *(VecI *)D_800BD208 = tmp1;
+    n = title_cam_seg_len[title_cam_seg];
+    tmp0 = vec_lerp((VECTOR *)&D_800BC5A8, (VECTOR *)((char *)&D_800BC5A8 + 0x10), title_cam_t, n);
+    cam_view.eye = tmp0;
+    tmp1 = vec_lerp((VECTOR *)((char *)&D_800BC5A8 + 0x24), (VECTOR *)((char *)&D_800BC5A8 + 0x34), title_cam_t, n);
+    cam_view.at = tmp1;
 
-    D_800BD218[0] = (D_800B7ADC - D_800B7AD8) * D_800B7AC0 / n + D_800B7AD8;
-    if (++D_800B7AC0 == n) {
-        D_800B7AC0 = 0;
-        if (++D_800B7AC4 == 8)
-            D_800B7AC4 = 4;
-        *(V16 *)((char *)&D_800BC5A8 + 0x00) = ((V16 *)D_800B7AC8)[D_800B7AC4];
-        *(V16 *)((char *)&D_800BC5A8 + 0x24) = ((V16 *)D_800B7ACC)[D_800B7AC4];
-        *(V16 *)((char *)&D_800BC5A8 + 0x10) = ((V16 *)D_800B7AC8)[D_800B7AC4 + 1];
-        *(V16 *)((char *)&D_800BC5A8 + 0x34) = ((V16 *)D_800B7ACC)[D_800B7AC4 + 1];
-        D_800B7AD8 = D_800B7AD4[D_800B7AC4];
-        D_800B7ADC = D_800B7AD4[D_800B7AC4 + 1];
+    cam_view.roll = (title_cam_roll1 - title_cam_roll0) * title_cam_t / n + title_cam_roll0;
+    if (++title_cam_t == n) {
+        title_cam_t = 0;
+        if (++title_cam_seg == 8)
+            title_cam_seg = 4;
+        *(V16 *)((char *)&D_800BC5A8 + 0x00) = ((V16 *)title_cam_eye_path)[title_cam_seg];
+        *(V16 *)((char *)&D_800BC5A8 + 0x24) = ((V16 *)title_cam_at_path)[title_cam_seg];
+        *(V16 *)((char *)&D_800BC5A8 + 0x10) = ((V16 *)title_cam_eye_path)[title_cam_seg + 1];
+        *(V16 *)((char *)&D_800BC5A8 + 0x34) = ((V16 *)title_cam_at_path)[title_cam_seg + 1];
+        title_cam_roll0 = title_cam_roll_path[title_cam_seg];
+        title_cam_roll1 = title_cam_roll_path[title_cam_seg + 1];
     }
 
     SetGeomOffset(0xA0, 0xF0);
     func_800A3DD4(0xA0);
-    func_80093F08((S32 *)&D_800BD1D8, (int)((char *)&D_800BD1D8 + 0x20));
+    cam_apply(&cam_view, (int)&cam_view.eye);
     for (i = 0; i < 11; i++)
-        func_800915A0(D_800B81A4[i]);
+        mmdl_render_ft(D_800B81A4[i]);
     func_800A3DD4(0x180);
-    return D_800B7AC4;
+    return title_cam_seg;
 }
 
-void func_8007273C(void) {
-    if (D_800B8364 == 0) {
-        D_800B8364 = 1;
+/* Top menu set-up: cursor on the first entry unless one is chosen. */
+void title_top_init(void) {
+    if (title_cursor == 0) {
+        title_cursor = 1;
     }
     D_800B8178 = 0x50;
     D_800B8180 = 0x160;
 }
 
-/* Menu frame: idle timer (0x4B0 frames), three option panels with the
-   selected one bright, and a pulsing highlight box over the selection. */
-int func_8007276C(void)
+/* Top menu frame: idle timer (0x4B0 frames, then state 5 or a restart),
+   three option panels with the selected one bright, and a pulsing highlight
+   box over the selection; confirm closes the wipe and opens title_cursor's
+   screen. */
+int title_top_update(void)
 {
     int i;
     unsigned char *p;
@@ -860,36 +942,36 @@ int func_8007276C(void)
     int x1;
     int y1;
 
-    if (D_800B8280 == 1) {
-        func_8007273C();
-        D_800B8280 = 0;
+    if (title_screen_new == 1) {
+        title_top_init();
+        title_screen_new = 0;
         return;
     }
-    if (D_800B7D78 != 0)
-        D_800B85E4 = 0;
-    if (++D_800B85E4 == 0x4B0) {
-        char *base = D_800B71A8;
-        int v = *(int *)(base + 0x8A8);
-        if (!(*(int *)(base + 0x8A8) & 1)) {
-            *(int *)(base + 0x8A8) = v + 1;
-            D_800B85E4 = 0;
-            D_800B84BC = 1;
-            D_800B7F8C = 5;
+    if (pad_pressed != 0)
+        title_idle_timer = 0;
+    if (++title_idle_timer == 0x4B0) {
+        GameState *base = game_state;
+        int v = base->demo_count;
+        if (!(base->demo_count & 1)) {
+            base->demo_count = v + 1;
+            title_idle_timer = 0;
+            sys_mode_done = 1;
+            sys_next_mode = 5;
         } else {
             v++;
-            *(int *)(base + 0x8A8) = v;
+            base->demo_count = v;
             if (v == 0x10)
-                *(int *)(base + 0x8A8) = 0;
-            if (func_8006903C() != -1)
-                func_80068DD4(2, 0, 0);
-            *(int *)(D_800B71A8 + 0x8A4) = 0;
+                base->demo_count = 0;
+            if (cdq_get_stream_index() != -1)
+                cdq_stream_ctl(2, 0, 0);
+            game_state->ending = 0;
             func_80063A70();
         }
     }
-    if (func_8006F990() > 0) {
+    if (title_draw() > 0) {
         for (i = 0; i < 3; i++) {
-            p = (unsigned char *)D_800B85C0[D_800B7E14] + i * 0x28;
-            if (D_800B8364 == i + 1) {
+            p = (unsigned char *)title_label_prims[disp_buf] + i * 0x28;
+            if (title_cursor == i + 1) {
                 p[4] = 0x80;
                 p[5] = 0x80;
                 p[6] = 0x80;
@@ -898,9 +980,9 @@ int func_8007276C(void)
                 p[5] = 0x40;
                 p[6] = 0x40;
             }
-            addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 1, p);
+            addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, p);
         }
-        p = (unsigned char *)D_800B85C0[D_800B7E14] + 0x78;
+        p = (unsigned char *)title_label_prims[disp_buf] + 0x78;
         {
             int t = (D_800B7FA8 * 2) & 0xFF;
             c = t + 0x10;
@@ -912,45 +994,45 @@ int func_8007276C(void)
         p[4] = c;
         p[5] = c;
         p[6] = c;
-        if (D_800B8364 == 1) {
+        if (title_cursor == 1) {
             y1 = 0x18;
-            x1 = 0x4F;
+            x1 = USA_FRG(0x4F, 0x6F);
             p[0xD] = y1;
             p[0x15] = y1;
             y1 = 0x2F;
-            x0 = 0x78;
+            x0 = USA_FRG(0x78, 0x68);
             p[0x1D] = y1;
             p[0x25] = y1;
             y1 = 0x140;
             p[0x14] = x1;
             p[0x24] = x1;
-            x1 = 0xC8;
+            x1 = USA_FRG(0xC8, 0xD8);
             *(short *)(p + 0xA) = y1;
             *(short *)(p + 0x12) = y1;
             y1 = 0x158;
             p[0xC] = 0;
             p[0x1C] = 0;
-        } else if (D_800B8364 == 2) {
-            x0 = 0x50;
+        } else if (title_cursor == 2) {
+            x0 = USA_FRG(0x50, 0x70);
             y1 = 0x18;
-            x1 = 0x9F;
+            x1 = USA_FRG(0x9F, 0xAF);
             p[0xD] = y1;
             p[0x15] = y1;
             y1 = 0x2F;
             p[0xC] = x0;
             p[0x1C] = x0;
-            x0 = 0x78;
+            x0 = USA_FRG(0x78, 0x80);
             p[0x1D] = y1;
             p[0x25] = y1;
             y1 = 0x158;
             p[0x14] = x1;
             p[0x24] = x1;
-            x1 = 0xC8;
+            x1 = USA_FRG(0xC8, 0xC0);
             *(short *)(p + 0xA) = y1;
             *(short *)(p + 0x12) = y1;
             y1 = 0x170;
-        } else if (D_800B8364 == 3) {
-            x0 = 0xA0;
+        } else if (title_cursor == 3) {
+            x0 = USA_FRG(0xA0, 0xB0);
             y1 = 0x18;
             x1 = 0xEF;
             p[0xD] = y1;
@@ -958,13 +1040,13 @@ int func_8007276C(void)
             y1 = 0x2F;
             p[0xC] = x0;
             p[0x1C] = x0;
-            x0 = 0x78;
+            x0 = USA_FRG(0x78, 0x80);
             p[0x1D] = y1;
             p[0x25] = y1;
             y1 = 0x16F;
             p[0x14] = x1;
             p[0x24] = x1;
-            x1 = 0xC8;
+            x1 = USA_FRG(0xC8, 0xC0);
             *(short *)(p + 0xA) = y1;
             *(short *)(p + 0x12) = y1;
             y1 = 0x187;
@@ -993,118 +1075,124 @@ int func_8007276C(void)
         do { /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
         } while (0);
         *(short *)(p + 0x22) = y1;
-        addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 1, p);
+        addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, p);
     }
-    D_800B83A8 = 1;
-    D_800B83AC = 6;
-    D_800B80CC = 1;
-    if (D_800B8304 == 0) {
-        if (D_800B7D78 & 0x400000) {
-            func_80062984(0, 0x54, 0x54);
-            if (++D_800B8364 >= 4)
-                D_800B8364 = 1;
-        } else if (D_800B7D78 & 0x200000) {
-            D_800B8364--;
-            func_80062984(0, 0x54, 0x54);
-            if (D_800B8364 == 0)
-                D_800B8364 = 3;
+    menu_font = 1;
+    menu_font_clut = 6;
+    menu_font_prop = 1;
+    if (title_wipe == 0) {
+        if (pad_pressed & 0x400000) {
+            snd_play(0, 0x54, 0x54);
+            if (++title_cursor >= 4)
+                title_cursor = 1;
+        } else if (pad_pressed & 0x200000) {
+            title_cursor--;
+            snd_play(0, 0x54, 0x54);
+            if (title_cursor == 0)
+                title_cursor = 3;
         }
     }
-    if (D_800B7D78 & 0x6000000) {
-        D_800B8304 = 2;
-        func_80062984(1, 0x54, 0x54);
+    if (pad_pressed & 0x6000000) {
+        title_wipe = 2;
+        snd_play(1, 0x54, 0x54);
     }
-    if (D_800B8304 == 3) {
-        D_800B8280 = 1;
-        D_800B8518 = D_800B8364;
+    if (title_wipe == 3) {
+        title_screen_new = 1;
+        title_screen = title_cursor;
     }
 }
 
-int func_80072BF4(void)
+/* Shrinks the draw area to the screen centre over ten frames; sets
+   title_wipe to 3 when it is closed. */
+int title_wipe_close(void)
 {
     u32 *ot;
     u8 c;
 
-    if (D_800B8390.x < 0xA0)
-        D_800B8390.x += 0x10;
-    if (D_800B8390.y < 0xF0)
-        D_800B8390.y += 0x18;
-    if (D_800B8390.w > 0)
-        D_800B8390.w -= 0x20;
-    if (D_800B8390.h > 0)
-        D_800B8390.h -= 0x30;
+    if (title_wipe_rect.x < 0xA0)
+        title_wipe_rect.x += 0x10;
+    if (title_wipe_rect.y < 0xF0)
+        title_wipe_rect.y += 0x18;
+    if (title_wipe_rect.w > 0)
+        title_wipe_rect.w -= 0x20;
+    if (title_wipe_rect.h > 0)
+        title_wipe_rect.h -= 0x30;
 
-    ot = (u32 *)D_800BCE98;
-    SetDrawArea((DR_AREA *)ot, &D_800B8390);
+    ot = (u32 *)title_wipe_area;
+    SetDrawArea((DR_AREA *)ot, &title_wipe_rect);
 
-    addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 2, (DR_AREA *)ot);
+    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, (DR_AREA *)ot);
 
-    c = *(u8 *)&D_800B8610 - 1;
-    *(u8 *)&D_800B8610 = c;
+    c = *(u8 *)&title_wipe_count - 1;
+    *(u8 *)&title_wipe_count = c;
     if (c == 0) {
-        D_800B8304 = 3;
-        *(u8 *)&D_800B8610 = 10;
+        title_wipe = 3;
+        *(u8 *)&title_wipe_count = 10;
         return 0;
     }
     return c;
 }
 
-int func_80072D20(void)
+/* Grows the draw area back to the full screen over ten frames; sets
+   title_wipe to 0 when it is open. */
+int title_wipe_open(void)
 {
     u32 *p;
     unsigned char c;
 
-    if (D_800B8390.x > 0)
-        D_800B8390.x -= 0x10;
-    if (D_800B8390.y > 0)
-        D_800B8390.y -= 0x18;
-    if (D_800B8390.w < 0x140)
-        D_800B8390.w += 0x20;
-    if (D_800B8390.h < 0x1E0)
-        D_800B8390.h += 0x30;
+    if (title_wipe_rect.x > 0)
+        title_wipe_rect.x -= 0x10;
+    if (title_wipe_rect.y > 0)
+        title_wipe_rect.y -= 0x18;
+    if (title_wipe_rect.w < 0x140)
+        title_wipe_rect.w += 0x20;
+    if (title_wipe_rect.h < 0x1E0)
+        title_wipe_rect.h += 0x30;
 
-    p = (u32 *)D_800BCE98;
-    SetDrawArea((DR_AREA *)p, &D_800B8390);
+    p = (u32 *)title_wipe_area;
+    SetDrawArea((DR_AREA *)p, &title_wipe_rect);
 
-    addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 2, (DR_AREA *)p);
+    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, (DR_AREA *)p);
 
-    c = D_800B8610 - 1;
-    D_800B8610 = c;
+    c = title_wipe_count - 1;
+    title_wipe_count = c;
     if (c == 0) {
-        D_800B8304 = 0;
-        D_800B8610 = 10;
+        title_wipe = 0;
+        title_wipe_count = 10;
         return 0;
     }
     return c;
 }
 
+// name?: title_screen5_init (empty set-up of title_screen 5; that screen's role is unknown)
 void func_80072E48(void) {
 }
 
+// name?: title_screen5_update (title_screen 5: "PRESS ANY BUTTON", then state 5 or the top menu; nothing found that selects screen 5)
 void func_80072E50(void)
 {
     unsigned char state;
 
-    if (D_800B8280 == 1) {
-        D_800B8280 = 0;
+    if (title_screen_new == 1) {
+        title_screen_new = 0;
         func_80072E48();
     }
 
-    state = D_800B8304;
-    D_800B8084 = -1;
+    state = title_wipe;
+    menu_title = -1;
     if (state == 0) {
-        if (D_800B7D78 != 0) {
-            D_800B8364 = 1;
-            func_80062984(2, 0x54, 0x54);
-            D_800B8304 = 2;
+        if (pad_pressed != 0) {
+            title_cursor = 1;
+            snd_play(2, 0x54, 0x54);
+            title_wipe = 2;
         }
     }
 
-    if (D_800B8304 == 3) {
-        func_80072F00();
+    if (title_wipe == 3) {
+        title_goto_top();
     } else {
-        func_80080428((int)D_80019214, 0xB4, 0x140);
-        D_800B84BC = 1;
-        D_800B7F8C = 5;
+        menu_print((int)D_80019214, 0xB4, 0x140);
+        sys_mode_done = 1;
+        sys_next_mode = 5;
     }
 }

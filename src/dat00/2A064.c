@@ -8,37 +8,34 @@
 
 #define IN_RANGE(x, lo, hi) ((x) >= (lo) && (x) <= (hi))
 
-/* The line primitives of a display block, at 0x458 from its start. */
-#define L ((LINE_F3 *)((char *)sp + 0x458))
-
-/* Allocates the two 0x5F0-byte display blocks (D_800B79E0, D_800B79E4) and
+/* Allocates the two 0x5F0-byte display blocks (hud_marker_prims, hud_marker_prims_1) and
    initialises their primitives: 52 sprites in six groups, three triangles
    and seventeen lines, the lines linked in two chains of fading colour. */
-void func_80042064(void)
+void hud_init_markers(void)
 {
     int i;
     int j;
-    SPRT *sp;
+    HudMarkerPrims *sp;
     SPRT *s;
     LINE_F3 *line;
     POLY_F3 *f;
 
-    D_800B79D0 = 0;
-    D_800B79D2 = 0;
+    hud_seeker_x = 0;
+    hud_seeker_y = 0;
     D_800B79D4 = 0;
-    D_800B79DC = -1;
-    D_800B79D8 = -1;
+    hud_lock_target = -1;
+    hud_target = -1;
     D_800B79EC = 0;
     D_800B79F0 = 0;
     D_800B79F4 = 0;
 
-    D_800B79E0[0] = func_8006452C(0xBE0);
-    D_800B79E4 = (char *)D_800B79E0[0] + 0x5F0;
+    hud_marker_prims[0] = (HudMarkerPrims *)sys_heap_alloc(0xBE0);
+    hud_marker_prims_1 = hud_marker_prims[0] + 1;
 
     for (i = 0; i < 2; i++) {
-        sp = D_800B79E0[i];
+        sp = hud_marker_prims[i];
 
-        s = &sp[0];
+        s = &sp->seeker[0];
         SetSprt(s);
         SetSemiTrans(s, 1);
         s->tag.r0 = 0x40;
@@ -49,7 +46,7 @@ void func_80042064(void)
         s->w = 0xF;
         s->h = 0xF;
 
-        s = &sp[1];
+        s = &sp->seeker[1];
         SetSprt(s);
         SetSemiTrans(s, 1);
         s->tag.r0 = 0x40;
@@ -61,7 +58,7 @@ void func_80042064(void)
         s->h = 0xF;
 
         for (j = 0; j < 14; j++) {
-            s = &sp[j + 2];
+            s = &sp->marker[j];
             SetSprt(s);
             SetSemiTrans(s, 1);
             s->tag.r0 = 0x40;
@@ -72,7 +69,7 @@ void func_80042064(void)
             s->w = 0xF;
             s->h = 0xF;
 
-            s = &sp[j + 16];
+            s = &sp->icon[j];
             SetSprt(s);
             SetSemiTrans(s, 1);
             s->tag.r0 = 0x40;
@@ -83,7 +80,7 @@ void func_80042064(void)
             s->w = 0;
             s->h = 6;
 
-            s = &sp[j + 30];
+            s = &sp->label[j];
             SetSprt(s);
             SetSemiTrans(s, 1);
             s->tag.r0 = 0x40;
@@ -96,7 +93,7 @@ void func_80042064(void)
         }
 
         for (j = 0; j < 4; j++) {
-            s = &sp[j + 44];
+            s = &sp->range[j];
             SetSprt(s);
             SetSemiTrans(s, 1);
             s->tag.r0 = 0x40;
@@ -111,15 +108,15 @@ void func_80042064(void)
             }
         }
 
-        for (j = 0, f = (POLY_F3 *)((char *)sp + 0x410); j < 3; j++, f++) {
+        for (j = 0, f = sp->arrow; j < 3; j++, f++) {
             SetPolyF3(f);
         }
 
-        line = &L[0];
+        line = &sp->ring_ptr;
         SetLineF3(line);
         SetSemiTrans(line, 1);
 
-        s = &sp[48];
+        s = &sp->msg[0];
         SetSprt(s);
         SetSemiTrans(s, 1);
         s->tag.r0 = 0x40;
@@ -130,7 +127,7 @@ void func_80042064(void)
         s->w = 0x23;
         s->h = 6;
 
-        s = &sp[49];
+        s = &sp->msg[1];
         SetSprt(s);
         SetSemiTrans(s, 1);
         s->tag.r0 = 0x40;
@@ -141,7 +138,7 @@ void func_80042064(void)
         s->w = 0x1A;
         s->h = 6;
 
-        s = &sp[50];
+        s = &sp->msg[2];
         SetSprt(s);
         SetSemiTrans(s, 1);
         s->tag.r0 = 0x40;
@@ -152,7 +149,7 @@ void func_80042064(void)
         s->w = 0x23;
         s->h = 6;
 
-        s = &sp[51];
+        s = &sp->msg[3];
         SetSprt(s);
         SetSemiTrans(s, 1);
         s->tag.r0 = 0x40;
@@ -163,7 +160,7 @@ void func_80042064(void)
         s->w = 0x2F;
         s->h = 6;
 
-        line = &L[1];
+        line = sp->lock[0];
         for (j = 0; j < 8; j++, line++) {
             int c1 = 5 >> (j / 2);
             int c2 = 0xC0 >> (j / 2);
@@ -175,7 +172,7 @@ void func_80042064(void)
             CatPrim((int *)(line - 1), (int)line);
         }
 
-        line = &L[9];
+        line = sp->lock[1];
         for (j = 0; j < 8; j++, line++) {
             int c2 = 0xC0 >> (j / 2);
             SetLineF3(line);
@@ -187,19 +184,19 @@ void func_80042064(void)
         }
     }
 
-    D_800B79E8 = 0x14;
+    hud_lock_timer = 0x14;
 }
 
 /* Link two packets that are already chained p0 -> p1 at the head of an
    ordering-table entry (the SDK's addPrims). */
 #define addPrims(ot, p0, p1) setaddr(p1, getaddr(ot)), setaddr(ot, p0)
 
-/* Steps the counter D_800B79E8 down (unless D_800B84D4 holds it) and, while
+/* Steps the counter hud_lock_timer down (unless D_800B84D4 holds it) and, while
    the display flag is set, links up to four pairs of LINE_F3 corner marks
    around (x, y): on a circle of growing radius for kind 0, on a diagonal
    otherwise. Returns 1 when the counter has run out or is within its last
    four steps. */
-int func_800424F0(short x, short y, int kind)
+int hud_draw_lock_marks(short x, short y, int kind)
 {
     int n;
     int lim;
@@ -214,22 +211,24 @@ int func_800424F0(short x, short y, int kind)
     short t[16];
     LINE_F3 *q;
 
-    n = D_800B79E8 - 1;
+    n = hud_lock_timer - 1;
     if (n < 0)
         return 1;
 
     if (D_800B84D4 == 0)
-        D_800B79E8 = n;
+        hud_lock_timer = n;
 
-    q = (LINE_F3 *)((unsigned char *)D_800B79E0[D_800B7E14] +
-        ((D_800B8218 & 0x10000000) ? 0x530 : 0x470));
+    /* FAKE(expr): lock[1] or lock[0] as byte offsets; indexing lock, or a
+       conditional between the two fields, compiles longer */
+    q = (LINE_F3 *)((unsigned char *)hud_marker_prims[disp_buf] +
+        ((hud_flags & 0x10000000) ? 0x530 : 0x470));
 
-    n = D_800B79E8;
+    n = hud_lock_timer;
     lim = n - 4;
     if (lim < 0)
         lim = 0;
 
-    if ((*(int *)D_800B8074 & 2) == 0)
+    if ((hud_data->flags & 2) == 0)
         return lim == 0;
 
     if (n < 4)
@@ -276,7 +275,7 @@ int func_800424F0(short x, short y, int kind)
         *(int *)&q->x1 = *(int *)&t[4];
         *(int *)&q->x2 = *(int *)&t[12];
 
-        addPrims(D_800B7F20, q - 1, q);
+        addPrims(hud_ot, q - 1, q);
         q++;
     }
 
@@ -288,12 +287,12 @@ int func_800424F0(short x, short y, int kind)
    scaled position in a1 is within a box around the centre. Triangle k is
    left out while bit k of 1 << ((D_800B84E0 >> 2) & 3) is set (the phase
    counted backwards when a1[4] > 0). */
-void func_80042768(int *a1)
+void hud_draw_target_arrow(int *a1)
 {
     short v[4];
     short out[18];
     int p0, p1;
-    char *obj;
+    HudMarkerPrims *obj;
     int cos;
     int sin;
     int x;
@@ -309,10 +308,10 @@ void func_80042768(int *a1)
     if (abs(v[0]) < 0x8D && abs(v[1]) < 0x5B)
         return;
 
-    obj = (char *)D_800B79E0[D_800B7E14];
+    obj = hud_marker_prims[disp_buf];
     cos = rcos(a1[2]);
     sin = rsin(a1[2]);
-    x = -(*(short *)((char *)D_800B8074 + 0x50) + 10);
+    x = -(hud_data->circle_r + 10);
     t3 = D_800B8720 - ((x * sin) >> 12);
     t2 = D_800B8728 + ((x * cos) >> 12);
 
@@ -331,35 +330,39 @@ void func_80042768(int *a1)
     else
         x = 1 << ((D_800B84E0 >> 2) & 3);
 
-    *(unsigned int *)(obj + 0x414) = D_800B807C | 0x22000000;
-    *(unsigned int *)(obj + 0x418) = *(unsigned int *)(out + 0);
-    *(unsigned int *)(obj + 0x41C) = *(unsigned int *)(out + 2);
-    *(unsigned int *)(obj + 0x420) = *(unsigned int *)(out + 4);
-    p = (P_TAG *)(obj + 0x410);
+    *(unsigned int *)&obj->arrow[0].tag.r0 = D_800B807C | 0x22000000;
+    *(unsigned int *)&obj->arrow[0].x0 = *(unsigned int *)&out[0];
+    *(unsigned int *)&obj->arrow[0].x1 = *(unsigned int *)&out[2];
+    *(unsigned int *)&obj->arrow[0].x2 = *(unsigned int *)&out[4];
+    p = &obj->arrow[0].tag;
     if (!(x & 1))
-        addPrim(D_800B7F20, p);
+        addPrim(hud_ot, p);
 
-    *(unsigned int *)(obj + 0x428) = D_800B807C | 0x22000000;
-    *(unsigned int *)(obj + 0x42C) = *(unsigned int *)(out + 6);
-    *(unsigned int *)(obj + 0x430) = *(unsigned int *)(out + 8);
-    *(unsigned int *)(obj + 0x434) = *(unsigned int *)(out + 10);
-    p = (P_TAG *)(obj + 0x424);
+    *(unsigned int *)&obj->arrow[1].tag.r0 = D_800B807C | 0x22000000;
+    *(unsigned int *)&obj->arrow[1].x0 = *(unsigned int *)&out[6];
+    *(unsigned int *)&obj->arrow[1].x1 = *(unsigned int *)&out[8];
+    *(unsigned int *)&obj->arrow[1].x2 = *(unsigned int *)&out[10];
+    p = &obj->arrow[1].tag;
     if (!(x & 2))
-        addPrim(D_800B7F20, p);
+        addPrim(hud_ot, p);
 
-    *(unsigned int *)(obj + 0x43C) = D_800B807C | 0x22000000;
-    *(unsigned int *)(obj + 0x440) = *(unsigned int *)(out + 12);
-    *(unsigned int *)(obj + 0x444) = *(unsigned int *)(out + 14);
-    *(unsigned int *)(obj + 0x448) = *(unsigned int *)(out + 16);
-    p = (P_TAG *)(obj + 0x438);
+    *(unsigned int *)&obj->arrow[2].tag.r0 = D_800B807C | 0x22000000;
+    *(unsigned int *)&obj->arrow[2].x0 = *(unsigned int *)&out[12];
+    *(unsigned int *)&obj->arrow[2].x1 = *(unsigned int *)&out[14];
+    *(unsigned int *)&obj->arrow[2].x2 = *(unsigned int *)&out[16];
+    p = &obj->arrow[2].tag;
     if (!(x & 4))
-        addPrim(D_800B7F20, p);
+        addPrim(hud_ot, p);
 }
 
-void func_80042B18(int a0)
+/* Draws one flat triangle from the three points of D_800AB3E8, turned to
+   angle a0 + 0x800 on the ring of radius f50 + 1 around the HUD centre
+   (D_800B8720, D_800B8728). hud_update_targets passes hdg_diff of the player's
+   tgt_records record. */
+void hud_draw_ring_pointer(int a0)
 {
     int x;
-    char *obj;
+    HudMarkerPrims *obj;
     int cos;
     int sin;
     int t2;
@@ -369,10 +372,10 @@ void func_80042B18(int a0)
     short *src;
 
     x = (a0 + 0x800) & 0xFFF;
-    obj = (char *)D_800B79E0[D_800B7E14];
+    obj = hud_marker_prims[disp_buf];
     cos = rcos(x);
     sin = rsin(x);
-    x = ~*(short *)((char *)D_800B8074 + 0x50);
+    x = ~hud_data->circle_r;
     t2 = D_800B8720 - ((x * sin) >> 12);
     t1 = D_800B8728 + ((x * cos) >> 12);
 
@@ -386,17 +389,17 @@ void func_80042B18(int a0)
         dst[1] = t1 + (((ax * sin) + (ay * cos)) >> 12);
     }
 
-    *(unsigned int *)(obj + 0x45C) = D_800B807C | 0x4A000000;
-    *(unsigned int *)(obj + 0x460) = *(unsigned int *)(out + 0);
-    *(unsigned int *)(obj + 0x464) = *(unsigned int *)(out + 2);
-    *(unsigned int *)(obj + 0x468) = *(unsigned int *)(out + 4);
+    *(unsigned int *)&obj->ring_ptr.tag.r0 = D_800B807C | 0x4A000000;
+    *(unsigned int *)&obj->ring_ptr.x0 = *(unsigned int *)&out[0];
+    *(unsigned int *)&obj->ring_ptr.x1 = *(unsigned int *)&out[2];
+    *(unsigned int *)&obj->ring_ptr.x2 = *(unsigned int *)&out[4];
 
-    addPrim(D_800B7F20, (P_TAG *)(obj + 0x458));
+    addPrim(hud_ot, &obj->ring_ptr.tag);
 }
 
 /* Scales the vector (a[0], a[1]) into b so that its larger component becomes
    +-c and the other keeps its proportion; zero components stay zero. */
-void func_80042CA8(short *a, short *b, short c) {
+void vec_scale_major(short *a, short *b, short c) {
     int x, y, ax, ay;
     if (a[0] == 0) {
         if (a[1] == 0) {
@@ -427,16 +430,16 @@ void func_80042CA8(short *a, short *b, short c) {
 }
 
 /* Scales a1 by 618/1000 into a screen offset, steps and clamps the
-   D_800B79D0/D2 pair, returns 1 when the offset is within a3 / 16 + 1 on
+   hud_seeker_x/D2 pair, returns 1 when the offset is within a3 / 16 + 1 on
    both axes, and links a sprite at the clamped position. */
-int func_80042D9C(int a0, int *a1, int a2, int a3, int arg5)
+int hud_draw_seeker(int a0, int *a1, int a2, int a3, int arg5)
 {
     short v[8];
     short *q;
     int p0, p1;
     int s1;
-    char *base;
-    P_TAG *p;
+    HudMarkerPrims *base;
+    SPRT *p;
 
     s1 = 0;
     p0 = a1[1] * 618 / 1000;
@@ -444,59 +447,66 @@ int func_80042D9C(int a0, int *a1, int a2, int a3, int arg5)
     p1 = -a1[0] * 618 / 1000;
     v[1] = p1;
     q = v;
-    v[0] = p0 - D_800B79D0 / 16;
-    v[1] = p1 - D_800B79D2 / 16;
-    func_80042CA8(q, q + 4, a3);
+    v[0] = p0 - hud_seeker_x / 16;
+    v[1] = p1 - hud_seeker_y / 16;
+    vec_scale_major(q, q + 4, a3);
     if (D_800B84D4 != 1) {
-        D_800B79D0 = (unsigned short)D_800B79D0 + (unsigned short)v[4];
-        D_800B79D2 = (unsigned short)D_800B79D2 + (unsigned short)v[5];
+        hud_seeker_x = (unsigned short)hud_seeker_x + (unsigned short)v[4];
+        hud_seeker_y = (unsigned short)hud_seeker_y + (unsigned short)v[5];
     }
-    if (D_800B79D0 < -0x6E0)
-        D_800B79D0 = -0x6E0;
-    if (D_800B79D0 >= 0x6E1)
-        D_800B79D0 = 0x6E0;
-    if (D_800B79D2 < -0x5A0)
-        D_800B79D2 = -0x5A0;
-    if (D_800B79D2 >= 0x5A1)
-        D_800B79D2 = 0x5A0;
-    v[4] = (unsigned short)D_800B8720 + D_800B79D0 / 16 - 7;
-    v[5] = (unsigned short)D_800B8728 + D_800B79D2 / 16 - 7;
+    if (hud_seeker_x < -0x6E0)
+        hud_seeker_x = -0x6E0;
+    if (hud_seeker_x >= 0x6E1)
+        hud_seeker_x = 0x6E0;
+    if (hud_seeker_y < -0x5A0)
+        hud_seeker_y = -0x5A0;
+    if (hud_seeker_y >= 0x5A1)
+        hud_seeker_y = 0x5A0;
+    v[4] = (unsigned short)D_800B8720 + hud_seeker_x / 16 - 7;
+    v[5] = (unsigned short)D_800B8728 + hud_seeker_y / 16 - 7;
     if (abs(v[0]) < a3 / 16 + 1 && abs(v[1]) < a3 / 16 + 1)
         s1 = 1;
-    if ((*(int *)D_800B8074 & 2) && (D_800B868C == 1 || D_800B868C == 5)) {
-        base = (char *)D_800B79E0[D_800B7E14];
+    if ((hud_data->flags & 2) && (cam_mode == 1 || cam_mode == 5)) {
+        base = hud_marker_prims[disp_buf];
         if (arg5 != 0)
-            p = (P_TAG *)base;
+            p = &base->seeker[0];
         else
-            p = (P_TAG *)(base + 0x14);
-        *(u32 *)&((SPRT *)p)->x0 = *(u32 *)(v + 4);
-        ((SPRT *)p)->clut = D_800B81F0;
-        addPrim(D_800B7F20, p);
+            p = &base->seeker[1];
+        *(u32 *)&p->x0 = *(u32 *)&v[4];
+        p->clut = D_800B81F0;
+        addPrim(hud_ot, p);
     }
     D_800B79EC = 3;
     return s1;
 }
 
-void func_80043088(Rec43088 *r, int count) {
-    char *base;
+/* Links one marker sprite per record of r (hud_markers), its texture chosen
+   by the selected (1), locked (2) and other flag bits, with the lock-on
+   corner marks (hud_draw_lock_marks), a four-digit range readout for the
+   selected target, an icon and a type label coloured by type. */
+void hud_draw_markers(HudMarker *r, int count) {
+    HudMarkerPrims *base;
     int i;
     int code;
     SPRT *s;
     int st;
 
-    base = (char *)D_800B79E0[D_800B7E14];
+    base = hud_marker_prims[disp_buf];
     for (i = 0; i < count; i++, r++) {
-        s = (SPRT *)(base + (i * 0x14 + 0x28));
+        s = &base->marker[i];
         if (r->flags & 0x10) {
             if (r->flags & 1) {
                 D_800B79EC = 1;
-                st = D_800B868C;
+                st = cam_mode;
                 code = 0x32B6;
-                if (st != 2)
-                    goto idle; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-                if (func_800424F0(r->x + 7, r->y + 7, 1) == 0) {
-                    D_800B79EC = st;
-                    code = 0x3296;
+                if (st == 2) {
+                    if (hud_draw_lock_marks(r->x + 7, r->y + 7, 1) == 0) {
+                        D_800B79EC = st;
+                        code = 0x3296;
+                    }
+                } else {
+                    if (D_800B84D4 == 0 && hud_lock_timer != 0)
+                        hud_lock_timer--;
                 }
             } else {
                 code = 0x12DC;
@@ -506,17 +516,16 @@ void func_80043088(Rec43088 *r, int count) {
         } else {
             if (r->flags & 1) {
                 D_800B79EC = 1;
-                st = D_800B868C;
+                st = cam_mode;
                 code = 0xDA;
                 if (st == 2) {
-                    if (func_800424F0(r->x + 7, r->y + 7, 0) == 0) {
+                    if (hud_draw_lock_marks(r->x + 7, r->y + 7, 0) == 0) {
                         D_800B79EC = st;
                         code = 0xBA;
                     }
                 } else {
-idle:
-                    if (D_800B84D4 == 0 && D_800B79E8 != 0)
-                        D_800B79E8--;
+                    if (D_800B84D4 == 0 && hud_lock_timer != 0)
+                        hud_lock_timer--;
                 }
             } else {
                 code = 0x12CC;
@@ -530,14 +539,14 @@ set:
             if (r->flags & 8)
                 code = 0xD0F0;
         }
-        if (!(*(int *)D_800B8074 & 2))
+        if (!(hud_data->flags & 2))
             continue;
 
         code |= D_800B81F0 << 16;
         *(u32 *)&s->x0 = *(u32 *)&r->x;
         *(u32 *)&s->u0 = code;
         if ((r->flags & 3) != 2 || (D_800B84E0 & 1))
-            addPrim(D_800B7F20, s);
+            addPrim(hud_ot, s);
 
         if (r->flags & 2) {
             SPRT *q;
@@ -547,12 +556,12 @@ set:
 
             x = r->x - 4;
             y = (r->y + 0x10) << 16;
-            s = (SPRT *)(base + 0x370);
-            setaddr(base + 0x3AC, getaddr(D_800B7F20));
-            setaddr(D_800B7F20, s);
+            s = base->range;
+            setaddr(&base->range[3], getaddr(hud_ot));
+            setaddr(hud_ot, s);
             n = (u16)(r->num / 10);
             div = 1000;
-            q = (SPRT *)(base + 0x370);
+            q = base->range;
             for (k = 0; k < 4;) {
                 d = n / div % 10;
                 hi = D_800B81F0 << 16;
@@ -571,7 +580,7 @@ set:
         if (r->flags & 0x42) {
             u16 *tp;
 
-            s = (SPRT *)(base + (i * 0x14 + 0x140));
+            s = &base->icon[i];
             tp = &D_800AB200[r->icon * 2];
             code = tp[0];
             code |= D_800B81F0 << 16;
@@ -579,7 +588,7 @@ set:
             *(u32 *)&s->u0 = code;
             s->x0 = r->x - (tp[1] + 3);
             s->y0 = r->y;
-            addPrim(D_800B7F20, s);
+            addPrim(hud_ot, s);
         }
 
         if ((r->type != 0 && r->type < 5) || (r->flags & 2)) {
@@ -588,9 +597,9 @@ set:
             int m;
 
             tp = &D_800AB350[r->type * 2];
-            s = (SPRT *)(base + (i * 0x14 + 0x258));
+            s = &base->label[i];
             *(u16 *)&s->u0 = tp[0];
-            m = D_800B8218;
+            m = hud_flags;
             s->w = tp[1];
             s->x0 = r->x - (tp[1] + 3);
             s->y0 = r->y + 8;
@@ -628,7 +637,7 @@ set:
                         c = c % 64 + 0x40;
                     else
                         c = -0x80 - c % 64;
-                    if (!(D_800B8218 & 0x20000000))
+                    if (!(hud_flags & 0x20000000))
                         s->clut = 0x78C0;
                     else
                         s->clut = 0x7907;
@@ -641,30 +650,29 @@ set:
             s->tag.r0 = c;
             s->tag.g0 = c;
             s->tag.b0 = c;
-            addPrim(D_800B7F20, s);
+            addPrim(hud_ot, s);
         }
     }
 }
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
-#define W8074(o) (*(int *)((char *)D_800B8074 + (o)))
 
 /* Builds the list of on-screen targets sorted by distance, picks or cycles
    the selected target (mode 1 next, 2 previous), fills the HUD marker
    records, runs the lock-on test and the related voice and tone cues.
    Returns the selected object index. */
-int func_800436D8(int mode, int *outIdx, int *outFlag)
+int hud_update_targets(int mode, int *outIdx, int *outFlag)
 {
     short ang[3];
     int pad20[4];  /* FAKE(pad): frame size; retail leaves sp+0x20..0x2F unused */
     int mat[8];
-    Vec436D8 a;
-    Vec436D8 b;
+    HudTargetProj a;
+    HudTargetProj b;
     short sv[3];
     short sxy[2];
     int pf[2];
     short r[2];
-    Tab436D8 tbl;
+    HudWarnMsgs tbl;
     int nOther;
     int lock;
     int minD;
@@ -683,11 +691,11 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
     int n;
     int i;
     int *o;
-    Node436D8 *sel;
-    Node436D8 *nd;
-    Node436D8 *pv;
-    Node436D8 *nx;
-    Rec43088 *out;
+    HudTargetNode *sel;
+    HudTargetNode *nd;
+    HudTargetNode *pv;
+    HudTargetNode *nx;
+    HudMarker *out;
     SPRT *p;
     int x, y, z;
 
@@ -697,7 +705,7 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
     alt = -1;
     side = 1;
     side2 = 1;
-    sel = D_800B70F8;
+    sel = hud_target_nodes;
     nOther = 0;
     lock = 0;
     found = 0;
@@ -714,15 +722,15 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
     ((int *)sel)[1] = (int)sel;
     ((int *)sel)[2] = 0;
     ((int *)sel)[3] = -1;
-    ang[2] = -D_800BC148[0];
-    ang[0] = -D_800BC140[0];
-    ang[1] = -D_800BC144[0];
-    func_8004BB4C(ang, (Blk32 *)mat);
+    ang[2] = -cam_obj.m.rot.roll;
+    ang[0] = -cam_obj.m.rot.pitch;
+    ang[1] = -cam_obj.m.rot.yaw;
+    gte_matrix_yxz(ang, (Blk32 *)mat);
     SetRotMatrix(mat);
     nd = sel + 1;
     SetTransMatrix(D_800AB3A4);
 
-    for (i = 2; i < D_800B80AC + 1; i++) {
+    for (i = 2; i < flt_placement_count + 1; i++) {
         int f;
         int d;
         int rr;
@@ -752,10 +760,10 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
         d = o[3];
         if (d > 0x88B8)
             continue;
-        x = (o[9] - D_800BC130[0]) >> 11;
-        y = (o[10] - D_800BC134[0]) >> 11;
+        x = (o[9] - cam_obj.m.pos.vx) >> 11;
+        y = (o[10] - cam_obj.m.pos.vy) >> 11;
         z = (o[11] - D_800BC138[0]) >> 11;
-        if (D_800B868C == 1 || D_800B868C == 5)
+        if (cam_mode == 1 || cam_mode == 5)
             rr = d;
         else if (abs(x) + abs(y) + abs(z) <= 0xAFFF)
             rr = SquareRoot0(x * x + y * y + z * z);
@@ -781,12 +789,12 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
             int k;
             if ((f & 0x20040) == 0x20040)
                 lock = 1;
-            if (i == D_800B79D8) {
+            if (i == hud_target) {
                 found = 1;
                 sel = nd;
                 D_800B79D4 = 0;
             }
-            pv = D_800B70F8;
+            pv = hud_target_nodes;
             nx = pv->next;
             for (k = 0; k < n; k++) {
                 if (nx->key >= o[3])
@@ -828,73 +836,73 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
         }
     }
 
-    if (mode == 0 && D_800B79D8 >= 0 && found == 0) {
-        int *t = D_800BC790[D_800B79D8];
+    if (mode == 0 && hud_target >= 0 && found == 0) {
+        int *t = D_800BC790[hud_target];
         int f = t[0];
         if ((f & 0x1D0) == 0x1D0 && (f & 0x60000) && t[6] > 0) {
-            sel = D_800B70F8;
+            sel = hud_target_nodes;
             sel->key = t[3];
-            sel->idx = D_800B79D8;
+            sel->idx = hud_target;
             if (lock != 0 && D_800B84D4 == 0)
                 D_800B79D4++;
             if (D_800B79D4 >= 0x1F) {
-                D_800B79D8 = -1;
-                D_800B79DC = -1;
-                D_800B79D0 = 0;
-                D_800B79D2 = 0;
+                hud_target = -1;
+                hud_lock_target = -1;
+                hud_seeker_x = 0;
+                hud_seeker_y = 0;
                 D_800B79D4 = 0;
             }
         } else {
-            D_800B79D8 = -1;
-            D_800B79DC = -1;
-            D_800B79D0 = 0;
-            D_800B79D2 = 0;
+            hud_target = -1;
+            hud_lock_target = -1;
+            hud_seeker_x = 0;
+            hud_seeker_y = 0;
         }
     }
 
     if (n != 0) {
-        Node436D8 *h = D_800B70F8;
+        HudTargetNode *h = hud_target_nodes;
         if (h->idx < 0) {
             nx = h->next;
             pv = h->prev;
             nx->prev = pv;
             pv->next = nx;
         }
-        if (mode == 0 && D_800B79D8 < 0 && lock != 0)
+        if (mode == 0 && hud_target < 0 && lock != 0)
             mode = 1;
         switch (mode) {
         case 1:
             nx = sel->next;
-            D_800B79D8 = nx->idx;
+            hud_target = nx->idx;
             found = 1;
-            ((S58 *)D_800B7F24)->f[0] &= ~1;
-            if (D_800B79D8 != D_800B79DC)
-                D_800B79DC = -1;
+            tgt_records->flags &= ~1;
+            if (hud_target != hud_lock_target)
+                hud_lock_target = -1;
             break;
         case 2:
             pv = sel->prev;
-            D_800B79D8 = pv->idx;
+            hud_target = pv->idx;
             found = 1;
-            ((S58 *)D_800B7F24)->f[0] &= ~1;
-            if (D_800B79D8 != D_800B79DC)
-                D_800B79DC = -1;
+            tgt_records->flags &= ~1;
+            if (hud_target != hud_lock_target)
+                hud_lock_target = -1;
             break;
         }
         if (n >= 2 && mode != 0) {
-            D_800B79D0 = 0;
-            D_800B79D2 = 0;
+            hud_seeker_x = 0;
+            hud_seeker_y = 0;
         }
-    } else if (D_800B79D8 >= 0 && D_800B79D8 != best && mode == 1) {
-        D_800B79D8 = best;
-        D_800B79D0 = 0;
-        D_800B79D2 = 0;
+    } else if (hud_target >= 0 && hud_target != best && mode == 1) {
+        hud_target = best;
+        hud_seeker_x = 0;
+        hud_seeker_y = 0;
     }
-    if (D_800B79D8 >= 0)
-        side = D_800BC790[D_800B79D8][0] & 1;
+    if (hud_target >= 0)
+        side = D_800BC790[hud_target][0] & 1;
 
-    out = D_800B70FC;
+    out = hud_markers;
     /* FAKE(var): nx reused as the node cursor; its use here keeps nx, not pv, the register read by nx->next in the insertion loop */
-    nx = D_800B70F8 + 1;
+    nx = hud_target_nodes + 1;
     for (i = 0; i < n + nOther; i++, out++, nx++) {
         int k = nx->idx;
         int *t = D_800BC790[k];
@@ -908,84 +916,84 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
         if (t[0] & 4) {
             int g = out->flags;
             out->flags = g | 0x20;
-            if (W8074(0xA4) * 0x6E / 100 >= t[3])
+            if (hud_data->gun_range * 0x6E / 100 >= t[3])
                 out->flags = g | 0x28;
         } else {
             int v;
             if (t[0] & 2) {
                 out->flags |= 0x10;
-                v = W8074(0xAC);
+                v = hud_data->fAC;
             } else {
-                v = W8074(0xA8);
+                v = hud_data->fA8;
             }
             if (v * 0x78 / 100 >= t[3])
                 out->flags |= 8;
         }
-        if (k == D_800B79DC)
+        if (k == hud_lock_target)
             out->flags |= 1;
         if (t[0] & 0x800)
             out->flags |= 4;
-        if (k == D_800B79D8) {
+        if (k == hud_target) {
             out->flags |= 2;
             out->num = t[3];
         }
     }
-    func_80043088(D_800B70FC, n + nOther);
+    hud_draw_markers(hud_markers, n + nOther);
 
-    if (D_800B79D8 >= 0) {
+    if (hud_target >= 0) {
         int *pl = D_800BC790[0];
-        int *t = D_800BC790[D_800B79D8];
+        int *t = D_800BC790[hud_target];
         int lim;
         int *q;
         if (side != 0)
-            lim = W8074(0xA8);
+            lim = hud_data->fA8;
         else
-            lim = W8074(0xAC);
-        /* FAKE(expr): D_800BC790[D_800B79D8] as a shifted integer sum, so no table-address register is shared with the [0] read below (frame size) */
-        q = *(int **)((int)D_800BC790 + (D_800B79D8 << 2)) + 9;
-        func_8004BBE8(D_800BC790[0] + 9, q, &a);
-        if (D_800B868C == 1 || D_800B868C == 5)
+            lim = hud_data->fAC;
+        /* FAKE(expr): D_800BC790[hud_target] as a shifted integer sum, so no table-address register is shared with the [0] read below (frame size) */
+        q = *(int **)((int)D_800BC790 + (hud_target << 2)) + 9;
+        vec_bearing(D_800BC790[0] + 9, q, &a);
+        if (cam_mode == 1 || cam_mode == 5)
             b = a;
         else
-            func_8004BBE8(D_800BC130, q, &b);
-        if (side != 0 && (D_800B868C == 1 || D_800B868C == 5)) {
+            vec_bearing(&cam_obj.m.pos.vx, q, &b);
+        if (side != 0 && (cam_mode == 1 || cam_mode == 5)) {
             int dd = t[3];
-            if (dd <= 0xFFFF && (W8074(0) & 2) && (((S58 *)D_800B7F24)->f[0] & 1) && (!(t[0] & 0x20) || dd < D_800B8590))
-                func_80042B18(((S58 *)D_800B7F24)->f[5]);
+            if (dd <= 0xFFFF && (hud_data->flags & 2) && (tgt_records->flags & 1) && (!(t[0] & 0x20) || dd < D_800B8590))
+                hud_draw_ring_pointer(tgt_records->hdg_diff);
         }
         if (found == 0 && side != 0) {
             int dd = t[3];
-            if (dd <= 0xFFFE && (W8074(0) & 2) && (!(t[0] & 0x20) || dd < D_800B8590))
-                func_80042768(b.w);
+            if (dd <= 0xFFFE && (hud_data->flags & 2) && (!(t[0] & 0x20) || dd < D_800B8590))
+                hud_draw_target_arrow(b.w);
         }
-        if (D_800B79DC < 0) {
-            int lm = W8074(0x74);
+        if (hud_lock_target < 0) {
+            int lm = hud_data->f74;
             int ok = a.w[4] >= 0xB && a.w[4] < lim && abs(a.w[0]) < lm && abs(a.w[1]) < lm;
             if (ok != 0 && pl[0x138 / 4] != 0 && !(t[0] & 4)) {
-                int rng = W8074(0x78); /* FAKE(var): loaded before the fifth argument is stored, which leaves that store for the delay slot */
-                if (func_80042D9C(D_800B79D8, a.w, (int)(b.w), rng, side) != 0) {
-                    D_800B79E8 = 0x14;
-                    D_800B79DC = D_800B79D8;
+                int rng = hud_data->f78; /* FAKE(var): loaded before the fifth argument is stored, which leaves that store for the delay slot */
+                if (hud_draw_seeker(hud_target, a.w, (int)(b.w), rng, side) != 0) {
+                    hud_lock_timer = 0x14;
+                    hud_lock_target = hud_target;
                 }
             } else {
-                D_800B79D0 = 0;
-                D_800B79D2 = 0;
+                hud_seeker_x = 0;
+                hud_seeker_y = 0;
             }
         } else {
-            D_800B79D0 = 0;
-            D_800B79D2 = 0;
+            hud_seeker_x = 0;
+            hud_seeker_y = 0;
         }
-        if (D_800B79DC >= 0) {
+        if (hud_lock_target >= 0) {
             int ok = a.w[4] >= 0xB && a.w[4] < lim && abs(a.w[0]) < 0xF0 && abs(a.w[1]) < 0xF0;
             if (ok == 0) {
-                D_800B79DC = -1;
-                D_800B79D0 = 0;
-                D_800B79D2 = 0;
+                hud_lock_target = -1;
+                hud_seeker_x = 0;
+                hud_seeker_y = 0;
             } else {
                 r[0] = a.w[1] * 0x26A / 1000;
                 r[1] = -a.w[0] * 0x26A / 1000;
-                D_800B79D0 = r[0] * 16;
-                D_800B79D2 = r[1] * 16;
+                hud_seeker_x = r[0] * 16;
+                hud_seeker_y = r[1] * 16;
             }
         }
     } else if (best >= 0 && n == 0 && side2 != 0) {
@@ -994,17 +1002,17 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
         int *q;
         if (t[3] <= 0xFFFE) {
             q = t + 9;
-            func_8004BBE8(D_800BC790[0] + 9, q, &a);
-            if (D_800B868C == 1 || D_800B868C == 5)
+            vec_bearing(D_800BC790[0] + 9, q, &a);
+            if (cam_mode == 1 || cam_mode == 5)
                 b = a;
             else
-                func_8004BBE8(D_800BC130, q, &b);
-            if (W8074(0) & 2)
-                func_80042768(b.w);
+                vec_bearing(&cam_obj.m.pos.vx, q, &b);
+            if (hud_data->flags & 2)
+                hud_draw_target_arrow(b.w);
         }
     }
 
-    D_800B803C[8] = D_800B79DC;
+    plr_actor->target = hud_lock_target;
     if (best >= 0) {
         *outIdx = best;
         *outFlag = side;
@@ -1013,38 +1021,38 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
         *outFlag = D_800BC790[i][0] & 1;
     }
 
-    if (D_800B868C != 2 && (W8074(0) & 2)) {
-        char *s = D_800B79E0[D_800B7E14];
-        if (D_800B8704 & 0x400) {
-            p = (SPRT *)(s + 0x3D4);
+    if (cam_mode != 2 && (hud_data->flags & 2)) {
+        HudMarkerPrims *s = hud_marker_prims[disp_buf];
+        if (hud_alert_mask & 0x400) {
+            p = &s->msg[1];
             p->clut = 0x7900;
-            *(int *)(s + 0x3DC) = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x49) << 16);
-            addPrim(D_800B7F20, p);
-        } else if (D_800B8704 & 0x800) {
-            p = (SPRT *)(s + 0x3E8);
+            *(int *)&s->msg[1].x0 = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x49) << 16);
+            addPrim(hud_ot, p);
+        } else if (hud_alert_mask & 0x800) {
+            p = &s->msg[2];
             p->clut = 0x7900;
-            *(int *)(s + 0x3F0) = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x49) << 16);
-            addPrim(D_800B7F20, p);
-        } else if (D_800B79DC >= 0 && (D_800BC790[D_800B79DC][0] & 0x20000) && (D_800B84E0 & 2)) {
+            *(int *)&s->msg[2].x0 = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x49) << 16);
+            addPrim(hud_ot, p);
+        } else if (hud_lock_target >= 0 && (D_800BC790[hud_lock_target][0] & 0x20000) && (D_800B84E0 & 2)) {
             int c = 0x78C0;
-            *(int *)(s + 0x3C8) = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x49) << 16);
-            p = (SPRT *)(s + 0x3C0);
-            if (D_800B8218 & 0x20000000)
+            *(int *)&s->msg[0].x0 = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x49) << 16);
+            p = &s->msg[0];
+            if (hud_flags & 0x20000000)
                 c = 0x7907;
-            *(short *)(s + 0x3CE) = c;
-            addPrim(D_800B7F20, p);
+            s->msg[0].clut = c;
+            addPrim(hud_ot, p);
         }
-        if (found != 0 && D_800B79D8 >= 0) {
-            int *t = D_800BC790[D_800B79D8];
-            if (func_8005B5C4(t[3]) < 2 && !(t[0] & 4)) {
+        if (found != 0 && hud_target >= 0) {
+            int *t = D_800BC790[hud_target];
+            if (tgt_range_band(t[3]) < 2 && !(t[0] & 4)) {
                 int c;
-                p = (SPRT *)(s + 0x3FC);
-                *(int *)(s + 0x404) = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x41) << 16);
+                p = &s->msg[3];
+                *(int *)&s->msg[3].x0 = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x41) << 16);
                 c = 0x7900;
-                if (D_800B8218 & 0x20000000)
+                if (hud_flags & 0x20000000)
                     c = 0x7908;
-                *(short *)(s + 0x40A) = c;
-                addPrim(D_800B7F20, p);
+                s->msg[3].clut = c;
+                addPrim(hud_ot, p);
             }
         }
     }
@@ -1052,30 +1060,30 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
     if (D_800B84D4 == 0) {
         if (D_800B79EC == 1) {
             if (D_800BC790[0][5] == 0) {
-                if (*(short *)((char *)D_800BC790[D_800B79D8] + 0x90) == 3) {
+                if (*(short *)((char *)D_800BC790[hud_target] + 0x90) == 3) {
                     if (D_800BC89C[0] == 5)
-                        func_80036170(0xB);
+                        hud_banner_post(0xB);
                 } else {
-                    if (D_800BC89C[0] == 0x14 && D_800BC8A0[0] != D_800B79D8) {
-                        func_80036190(0xB);
-                        D_800BC89C[1] = D_800B79D8;
+                    if (D_800BC89C[0] == 0x14 && D_800BC8A0[0] != hud_target) {
+                        hud_msg_post(0xB);
+                        D_800BC89C[1] = hud_target;
                     }
-                    if (D_800BC89C[0] == 0x6E && (D_800BC790[D_800B79D8][0] & 1))
-                        func_80036190(0xC);
+                    if (D_800BC89C[0] == 0x6E && (D_800BC790[hud_target][0] & 1))
+                        hud_msg_post(0xC);
                 }
             }
             D_800BC89C[0]++;
         } else {
             D_800BC89C[0] = 0;
             if (D_800BC8A8[0] == 0) {
-                if (side != 0 && found == 0 && D_800B79D8 >= 0) {
-                    int *t = D_800BC790[D_800B79D8];
+                if (side != 0 && found == 0 && hud_target >= 0) {
+                    int *t = D_800BC790[hud_target];
                     int dd = t[3];
                     int bits = 0;
                     if (!(t[0] & 0x20) && dd <= 0xD2EF) {
                         int ra = abs(D_800BC790[0][15]);
-                        int p1 = ((S58 *)D_800B7F24)->f[7];
-                        int p2 = ((S58 *)D_800B7F24)->f[8];
+                        int p1 = tgt_records->to_tgt.pitch;
+                        int p2 = tgt_records->to_tgt.yaw;
                         int rb;
                         if (ra < 0xE3 && ra < 0xAA) {
                             if (p1 >= 0x2AA)
@@ -1108,20 +1116,20 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
                                     break;
                                 }
                             }
-                            func_80036190(snd);
+                            hud_msg_post(snd);
                             D_800BC8A4[0] = bits;
                             D_800BC8A8[0] = 0x32;
                         }
                     }
                 }
                 if (D_800BC8A8[0] == 0)
-                    goto done8;  /* FAKE(goto): leaves the nested loops for the common exit done8 */
+                    goto done8;  /* FAKE(goto): leaves the nested loops for the common exit done8 (pass 2: kept; not tried: skips the following if from inside an earlier if body) */
             }
             if (--D_800BC8A8[0] == 0 && (D_800BC8A4[0] & 0x1F)) {
                 if (D_800BC8A4[0] & 0x20)
-                    func_80036190(0x1C);
+                    hud_msg_post(0x1C);
                 if (D_800BC8A0[1] & 0x40)
-                    func_80036190(0x1D);
+                    hud_msg_post(0x1D);
             }
         done8:;
         }
@@ -1129,7 +1137,7 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
             D_800BC8AC[0]++;
         } else {
             if (D_800BC8AC[0] >= 0x1C3)
-                func_80036190(7);
+                hud_msg_post(7);
             D_800BC8AC[0] = 0;
         }
         if (n120 == 0) {
@@ -1137,39 +1145,39 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
             D_800BC8B0[0]++;
         } else {
             if (D_800BC8B0[0] >= 0x97)
-                func_80036190(8);
+                hud_msg_post(8);
             D_800BC8B0[0] = 0;
-            if ((W8074(4) & 2) && D_800B8230 >= 0x3D) {
-                func_80036170(4);
-                W8074(4) &= ~2;
+            if ((hud_data->f4 & 2) && flt_phase_time >= 0x3D) {
+                hud_banner_post(4);
+                hud_data->f4 &= ~2;
             }
-            if (n128 != 0 && abs(((S58 *)D_800B7F24)->f[5]) < 0x31C) {
+            if (n128 != 0 && abs(tgt_records->hdg_diff) < 0x31C) {
                 if (++D_800BC8B4[0] == 0x5A)
-                    func_80036190(9);
+                    hud_msg_post(9);
                 if (D_800BC8B4[0] == 0xD2)
-                    func_80036190(0xA);
+                    hud_msg_post(0xA);
             }
         }
     }
 
-    if (D_800B820C != 1)
+    if (flt_phase != 1)
         D_800B79EC = 0;
     switch ((unsigned int)D_800B79EC) {
     case 0:
         if (D_800B79F0 != 0)
-            func_80062DD0(0x23);
+            snd_stop(0x23);
         break;
     case 1:
         if (D_800B79F0 != 1)
-            func_80062984(0x23, 0x5C, 0x5C);
+            snd_play(0x23, 0x5C, 0x5C);
         break;
     case 2:
         if (D_800B79F0 != 2)
             D_800B79F4 = 1;
         if (D_800B79F4 == 1)
-            func_80062984(0x23, 0x48, 0x48);
+            snd_play(0x23, 0x48, 0x48);
         if (D_800B79F4 == 0)
-            func_80062DD0(0x23);
+            snd_stop(0x23);
         if (D_800B84D4 == 0) {
             if (--D_800B79F4 < 0)
                 D_800B79F4 = 1;
@@ -1179,9 +1187,9 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
         if (D_800B79F0 != 3)
             D_800B79F4 = 4;
         if (D_800B79F4 == 4)
-            func_80062984(0x23, 0x30, 0x30);
+            snd_play(0x23, 0x30, 0x30);
         if (D_800B79F4 == 2)
-            func_80062DD0(0x23);
+            snd_stop(0x23);
         if (D_800B84D4 == 0) {
             if (--D_800B79F4 < 0)
                 D_800B79F4 = 4;
@@ -1193,15 +1201,15 @@ int func_800436D8(int mode, int *outIdx, int *outFlag)
         D_800B82B8 = SquareRoot0(dx * dx + dy * dy);
     else
         D_800B82B8 = 0x400;
-    return D_800B79D8;
+    return hud_target;
 }
 
-/* Allocates the two 0x3C0-byte HUD panel prim blocks (D_800B79F8 and
-   D_800B79FC) and initialises the primitives of both: two F3 lines, an F4
+/* Allocates the two 0x3C0-byte HUD panel prim blocks (hud_gauge_prims and
+   hud_gauge_prims_1) and initialises the primitives of both: two F3 lines, an F4
    and an F2 line in the D_800B807C colour, the sprite groups of the
    readouts (each a pair of fixed sprites and a chain of digit sprites), four
    marker sprites placed from D_80018330, a G4 quad and three tpage words. */
-void func_80044F84(void) {
+void hud_init_gauges(void) {
     int i;
     u8 c0;
     u8 c1;
@@ -1209,15 +1217,15 @@ void func_80044F84(void) {
     int c, c2, c3, c4;
     int x, y;
     int pad[2]; /* FAKE(pad): unused; the frame is 8 bytes larger than the locals need */
-    Panel44F84 *h;
+    HudGaugePrims *h;
     SprtW *s;
 
-    D_800B79F8[0] = func_8006452C(0x780);
-    D_800B79FC = D_800B79F8[0] + 0x3C0;
+    hud_gauge_prims[0] = (HudGaugePrims *)sys_heap_alloc(0x780);
+    hud_gauge_prims_1 = hud_gauge_prims[0] + 1;
     c0 = *((u8 *)D_800BC790[0] + 0x2A4);
     c1 = *((u8 *)D_800BC790[0] + 0x2A6);
     for (i = 0; i < 2; i++) {
-        h = (Panel44F84 *)D_800B79F8[i];
+        h = hud_gauge_prims[i];
         SetLineF3((LINE_F3 *)&h->l0);
         h->l0.rgbc = 0x4A10FF10;
         SetLineF3((LINE_F3 *)&h->l1);
@@ -1452,7 +1460,7 @@ void func_80044F84(void) {
     }
 }
 
-#define LINK2(first, last) setaddr(last, getaddr(D_800B7F20)), setaddr(D_800B7F20, first)
+#define LINK2(first, last) setaddr(last, getaddr(hud_ot)), setaddr(hud_ot, first)
 
 /* Two-sided ramp: a rises to m at half, b falls from m above half. */
 static inline int Fade(int v, int m, int half)
@@ -1475,148 +1483,153 @@ static inline int Fade(int v, int m, int half)
 }
 
 /* Links the HUD gauge primitives of the current display block into the
-   ordering table: number readouts through func_8003DFE4, sprite cluts
-   chosen by the D_800B8218 flags, and a gauge whose width and colour fade
-   from D_800B8074->f24 and f3C. */
-void func_80045710(void)
+   ordering table: number readouts through hud_fill_readout, sprite cluts
+   chosen by the hud_flags flags, and a gauge whose width and colour fade
+   from hud_data->f24 and f3C. */
+void hud_draw_gauges(void)
 {
     int *e = D_800BC790[0];
-    char *base = D_800B79F8[D_800B7E14];
-    char *p;
-    char *q;
-    Ent8 *d;
+    HudGaugePrims *base = hud_gauge_prims[disp_buf];
+    SprtW *p;
+    PolyG4W *q;
+    TpageW *d;
     int i;
     int v;
     short h;
     unsigned short clut;
 
-    if (!(D_800B8218 & 0x80000)) {
-        p = base + 0x1B0;
-        if (D_800B8218 & 0x20000000)
-            p = base + 0x1C4;
+    if (!(hud_flags & 0x80000)) {
+        p = &base->s[17];
+        if (hud_flags & 0x20000000)
+            p = &base->s[18];
         ((SPRT *)p)->clut = D_800B81F0;
-        addPrim(D_800B7F20, p);
+        addPrim(hud_ot, p);
     }
-    p = base + 0x5C;
-    if (D_800B8218 & 0x20000000)
-        p = base + 0x70;
+    p = &base->s[0];
+    if (hud_flags & 0x20000000)
+        p = &base->s[1];
     ((SPRT *)p)->clut = D_800B81F0;
-    addPrim(D_800B7F20, p);
-    p = base + 0x84;
-    func_8003DFE4((NumSprt *)p, D_800B81F0 << 16 | 7, 0xE0041, D_800B8074->f24 * 100 / 4096);
-    LINK2(p, base + 0xC0);
+    addPrim(hud_ot, p);
+    p = &base->s[2];
+    hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 7, 0xE0041, hud_data->f24 * 100 / 4096);
+    LINK2(p, &base->s[5]);
 
-    if (D_800B868C == 2) {
-        p = base + 0x288;
-        if (D_800B8218 & 0x20000000)
-            p = base + 0x29C;
+    if (cam_mode == 2) {
+        p = &base->t[0];
+        if (hud_flags & 0x20000000)
+            p = &base->t[1];
         ((SPRT *)p)->clut = D_800B81F0;
-        addPrim(D_800B7F20, p);
-        p = base + 0x2B0;
-        func_8003DFE4((NumSprt *)p, D_800B81F0 << 16 | 1, 0x780100, D_800B8074->f10 / 1000);
-        LINK2(p, base + 0x300);
-        p = base + 0x314;
-        if (D_800B8218 & 0x20000000)
-            p = base + 0x328;
+        addPrim(hud_ot, p);
+        p = &base->t[2];
+        hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 1, 0x780100, hud_data->f10 / 1000);
+        LINK2(p, &base->t[6]);
+        p = &base->t[7];
+        if (hud_flags & 0x20000000)
+            p = &base->t[8];
         ((SPRT *)p)->clut = D_800B81F0;
-        addPrim(D_800B7F20, p);
-        p = base + 0x33C;
-        func_8003DFE4((NumSprt *)p, D_800B81F0 << 16 | 1, 0x780030, D_800B8074->f14 / 1000);
-        LINK2(p, base + 0x38C);
+        addPrim(hud_ot, p);
+        p = &base->t[9];
+        hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 1, 0x780030, hud_data->f14 / 1000);
+        LINK2(p, &base->t[13]);
     }
 
-    p = base + 0xD4;
-    if (D_800B8218 & 0x20000000)
-        p = base + 0xE8;
+    p = &base->s[6];
+    if (hud_flags & 0x20000000)
+        p = &base->s[7];
     ((SPRT *)p)->clut = D_800B81F0;
-    addPrim(D_800B7F20, p);
-    p = base + 0xFC;
-    func_8003DFE4((NumSprt *)p, D_800B81F0 << 16 | 7, 0xB1010C, (0x64000 - D_800B8074->f3C * 100) / 4096);
-    LINK2(p, base + 0x138);
+    addPrim(hud_ot, p);
+    p = &base->s[8];
+    hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 7, 0xB1010C, (0x64000 - hud_data->hp * 100) / 4096);
+    LINK2(p, &base->s[11]);
 
-    if (!(D_800B8218 & 0x80000)) {
-        p = base + 0x1D8;
-        func_8003DFE4((NumSprt *)p, D_800B81F0 << 16 | 8, 0xD400D1, e[0x138 / 4]);
-        LINK2(p, base + 0x1EC);
+    if (!(hud_flags & 0x80000)) {
+        p = &base->s[19];
+        hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 8, 0xD400D1, e[0x138 / 4]);
+        LINK2(p, &base->s[20]);
     }
 
-    if (!(D_800B8218 & 0x40000)) {
+    if (!(hud_flags & 0x40000)) {
         clut = D_800B81F0;
-        p = base + 0x14C;
-        if (D_800B8218 & 0x20000) {
+        p = &base->s[12];
+        if (hud_flags & 0x20000) {
             if (D_800B84E0 % 30 < 15) {
-                ((SPRT *)(base + 0x14C))->clut = clut;
-                addPrim(D_800B7F20, p);
+                ((SPRT *)&base->s[12])->clut = clut;
+                addPrim(hud_ot, p);
             }
-            p = base + 0x160;
-            func_8003DFE4((NumSprt *)p, clut << 16 | 6, 0x1100E5, D_800B8074->f28);
-            LINK2(p, base + 0x19C);
+            p = &base->s[13];
+            hud_fill_readout((NumSprt *)p, clut << 16 | 6, 0x1100E5, hud_data->f28);
+            LINK2(p, &base->s[16]);
         } else {
-            v = D_800B8074->f2C;
+            v = hud_data->f2C;
             if (v < 11) {
-                if (D_800B8218 & 0x20000000)
+                if (hud_flags & 0x20000000)
                     clut = 0x7907;
                 else
                     clut = 0x78C0;
-            } else if (v < 31 && (D_800B8218 & 0x200000)) {
-                if (D_800B8218 & 0x20000000)
+            } else if (v < 31 && (hud_flags & 0x200000)) {
+                if (hud_flags & 0x20000000)
                     clut = 0x7908;
                 else
                     clut = 0x7900;
             }
             ((SPRT *)p)->clut = clut;
-            p += 0x14;
-            func_8003DFE4((NumSprt *)p, clut << 16 | 6, 0x1100E5, abs(D_800B8074->f2C));
-            if (!((((u32)(D_800B8074->f2C - 1) < 20 && !(D_800B84E0 & 4)) || (D_800B8218 & 0x40000))
-                  && (D_800B8218 & 0x200000))) {
-                addPrim(D_800B7F20, p - 0x14);
-                LINK2(p, p + 0x3C);
+            p++;
+            hud_fill_readout((NumSprt *)p, clut << 16 | 6, 0x1100E5, abs(hud_data->f2C));
+            if (!((((u32)(hud_data->f2C - 1) < 20 && !(D_800B84E0 & 4)) || (hud_flags & 0x40000))
+                  && (hud_flags & 0x200000))) {
+                addPrim(hud_ot, p - 1);
+                LINK2(p, p + 3);
             }
         }
     }
 
-    *(int *)(base + 0x34) = D_800B807C | 0x4E000000;
-    addPrim(D_800B7F20, base + 0x30);
-    *(int *)(base + 0x50) = D_800B807C | 0x42000000;
-    addPrim(D_800B7F20, base + 0x4C);
-    d = (Ent8 *)(base + 0x3A0);
+    *(int *)&base->l2.rgbc = D_800B807C | 0x4E000000; /* FAKE(expr): through an int pointer; a member store is scheduled differently */
+    addPrim(hud_ot, &base->l2);
+    *(int *)&base->l3.rgbc = D_800B807C | 0x42000000; /* FAKE(expr): as above */
+    addPrim(hud_ot, &base->l3);
+    d = base->tp;
     setlen(d, 1);
-    d->w = D_800B7F5C << 5 | 0xE1000419;
-    addPrim(D_800B7F20, d);
+    d->code = D_800B7F5C << 5 | 0xE1000419;
+    addPrim(hud_ot, d);
     d++;
-    p = base + 0x200;
-    for (i = 0; i < D_800B8074->fB0; i++) {
-        addPrim(D_800B7F20, p);
-        p += 0x14;
+    p = &base->s[21];
+    for (i = 0; i < hud_data->fB0; i++) {
+        addPrim(hud_ot, p);
+        p++;
     }
 
-    i = D_800B8074->f24;
+    i = hud_data->f24;
     if (i > 0x1000)
         i = 0x1000;
     if (i < 0)
         i = 0;
     h = i * 57 / 4096 + 0x19;
-    *(short *)(base + 0x274) = h;
-    *(short *)(base + 0x284) = h;
+    *(short *)&base->g.xy1 = h;
+    *(short *)&base->g.xy3 = h;
 
-    q = base + 0x264;
-    i = Fade(D_800B8074->f24, 0xFF, 0x800);
-    *(int *)(q + 0xC) = i;
-    *(int *)(q + 0x1C) = i;
-    if (D_800B8074->f24 >= 0x334 || (D_800B84E0 & 1))
-        addPrim(D_800B7F20, q);
-    addPrim(D_800B7F20, d);
+    q = &base->g;
+    i = Fade(hud_data->f24, 0xFF, 0x800);
+    *(int *)&q->rgbc1 = i; /* FAKE(expr): through an int pointer; a member store compiles shorter */
+    *(int *)&q->rgbc3 = i; /* FAKE(expr): as above */
+    if (hud_data->f24 >= 0x334 || (D_800B84E0 & 1))
+        addPrim(hud_ot, q);
+    addPrim(hud_ot, d);
     d++;
 
-    p = base + 0x250;
-    i = Fade(D_800B8074->f3C, 0xFF, 0x800);
-    *(int *)(p + 4) = i | 0x66000000;
-    if (D_800B8074->f3C >= 0x19A || (D_800B84E0 & 1))
-        addPrim(D_800B7F20, p);
-    addPrim(D_800B7F20, d);
+    p = &base->s[25];
+    i = Fade(hud_data->hp, 0xFF, 0x800);
+    *(int *)&p->r0 = i | 0x66000000;
+    if (hud_data->hp >= 0x19A || (D_800B84E0 & 1))
+        addPrim(hud_ot, p);
+    addPrim(hud_ot, d);
 }
 
-int func_800461F0(Reloc *arg)
+/* Turns the twelve section offsets of the loaded mission block into pointers
+   (once, while its flag is set) and stores each section's count and data
+   in globals: the placement records, the points, three type tables, the
+   manoeuvre and AI nodes, the event table, the byte table D_800B7F64 and
+   the map object types and records. Returns the map object count. */
+int flt_link_mission(Reloc *arg)
 {
     Reloc *t = arg;
     int v;
@@ -1641,13 +1654,13 @@ int func_800461F0(Reloc *arg)
     p = t->p[0];
     v = *(int *)p;
     p += 4;
-    D_800B7F0C = p;
+    flt_placements = (Placement *)p;
     p = t->p[1];
-    D_800B80AC = v;
+    flt_placement_count = v;
 
     v = *(int *)p;
     p += 4;
-    D_800B7F34 = p;
+    flt_points = p;
     p = t->p[2];
     D_800B80EC = v;
 
@@ -1671,26 +1684,26 @@ int func_800461F0(Reloc *arg)
 
     v = *(int *)p;
     p += 4;
-    D_800B8138 = p;
+    D_800B8138 = (AiAcSpec *)p;
     p = t->p[6];
     D_800B82B4 = v;
 
     v = *(int *)p;
     p += 4;
-    D_800B7EAC = (int)p;
+    mnv_nodes = (int)p;
     p = t->p[7];
     D_800B8024 = v;
 
     v = *(int *)p;
     p += 4;
-    D_800B7F08 = (int)p;
+    ai_script_nodes = (int)p;
     p = t->p[8];
     D_800B80A8 = v;
 
     v = *(int *)p;
     p += 4;
     D_800B8004 = v;
-    D_800B7E88 = p;
+    evt_table = p;
 
     p = t->p[9];
     D_800B7F64 = (unsigned char *)p;
@@ -1710,11 +1723,11 @@ int func_800461F0(Reloc *arg)
     return v;
 }
 
-/* Builds the D_800B8050 0x48-byte records at D_800B7DF4 from the 12-byte
+/* Builds the D_800B8050 0x48-byte records at map_objs from the 12-byte
    entries at D_800B7EC8 and their rows of the D_800B7ED0 table, through
-   func_8002604C. An entry whose halfword at +10 is nonzero is tied to object
+   map_obj_init. An entry whose halfword at +10 is nonzero is tied to object
    D_800BC790[n]: its offset is taken relative to that object. */
-void func_8004638C(void)
+void flt_init_map_objs(void)
 {
     Rec4 tmp;
     int arg[4];
@@ -1725,18 +1738,19 @@ void func_8004638C(void)
     int t1;
     short v;
     unsigned char flags;
-    char *in, *out;
-    Tbl12 *t;
-    Obj170 *s0;
+    MapObjPlace *in;
+    MapObj *out;
+    MapObjKind *t;
+    Actor *s0;
 
     tmp = D_80018340;
 
-    out = D_800B7DF4;
-    in = D_800B7EC8;
+    out = (MapObj *)map_objs;
+    in = (MapObjPlace *)D_800B7EC8;
 
-    for (i = 0; i < (unsigned int)D_800B8050; i++, in += 0xC, out += 0x48) {
-        t = (Tbl12 *)(D_800B7ED0 + *(unsigned char *)(in + 1) * 12);
-        flags = *(unsigned char *)in;
+    for (i = 0; i < (unsigned int)D_800B8050; i++, in++, out++) {
+        t = (MapObjKind *)(D_800B7ED0 + in->kind * 12);
+        flags = in->flags;
         ctrl = 0x400;
         if (flags & 1) ctrl = 0x50000400;
         if (flags & 2) ctrl |= 0x30000000;
@@ -1747,49 +1761,49 @@ void func_8004638C(void)
             ctrl &= ~0x400;
         }
 
-        v = *(short *)(in + 10);
+        v = in->parent;
         if (v == 0) {
             if (flags & 8) ctrl |= 0x04000000;
-            *(Rec4 *)(out + 0x38) = tmp;
-            func_8002604C(out, ctrl,
-                *(unsigned char *)(in + 2), *(unsigned char *)(in + 3),
-                *(short *)(in + 4), *(short *)(in + 8), *(short *)(in + 6),
-                t1, t->f2, t->f6, t->f4);
+            out->ofs = tmp;
+            map_obj_init((char *)out, ctrl,
+                in->f2, in->f3,
+                in->x, in->z, in->y,
+                t1, t->size_x, t->size_z, t->height);
             {
-                int a = t->f8, b = t->fA;
-                *(short *)(out + 0x30) = a;
-                *(short *)(out + 0x32) = b;
+                int a = t->h30, b = t->h32;
+                out->h30 = a;
+                out->h32 = b;
             }
-            *(short *)(out + 0x34) = 0;
+            out->h34 = 0;
         } else {
-            func_8002604C(out, ctrl | (v & 0xFF),
-                0, 0, 0, 0, 0, t1, t->f2, t->f6, t->f4);
-            *(short *)(out + 0x30) = 0;
-            *(short *)(out + 0x32) = 0;
-            *(short *)(out + 0x34) = 0;
-            s0 = (Obj170 *)D_800BC790[*(short *)(in + 10)];
-            s0->f15C = i;
-            s0->f160 = *(unsigned char *)(in + 1);
-            s0->f164 = *(short *)(in + 4) << 11;
-            s0->f168 = *(short *)(in + 6) << 11;
-            s0->f16C = *(short *)(in + 8) << 11;
-            arg[0] = t->f8;
-            arg[1] = t->fA;
+            map_obj_init((char *)out, ctrl | (v & 0xFF),
+                0, 0, 0, 0, 0, t1, t->size_x, t->size_z, t->height);
+            out->h30 = 0;
+            out->h32 = 0;
+            out->h34 = 0;
+            s0 = (Actor *)D_800BC790[in->parent];
+            s0->map_obj = i;
+            s0->f160 = in->kind;
+            s0->f164 = in->x << 11;
+            s0->f168 = in->y << 11;
+            s0->f16C = in->z << 11;
+            arg[0] = t->h30;
+            arg[1] = t->h32;
             arg[2] = 0;
-            func_8004BEB4(&s0->x, &s0->f164, arg, res);
-            *(int *)(out + 0x38) = res[0] - s0->x;
-            *(int *)(out + 0x3C) = res[1] - s0->y;
-            *(int *)(out + 0x40) = res[2] - s0->z;
+            obj_place_relative(&s0->m.pos.vx, &s0->f164, arg, res);
+            out->ofs.w[0] = res[0] - s0->m.pos.vx;
+            out->ofs.w[1] = res[1] - s0->m.pos.vy;
+            out->ofs.w[2] = res[2] - s0->m.pos.vz;
         }
     }
 }
 
-/* Copies entry idx of D_800B7F34 (position << 11 into s1, angles into s2),
-   first filling its wC from func_80026EA8 for kind 0. Kinds above 2 copy
+/* Copies entry idx of flt_points (position << 11 into s1, angles into s2),
+   first filling its wC from map_ground_height for kind 0. Kinds above 2 copy
    nothing. */
-void func_8004665C(int idx, int *s1, int *s2)
+void flt_get_point(int idx, int *s1, int *s2)
 {
-    St_8004665C *p = &((St_8004665C *)D_800B7F34)[idx];
+    FltPoint *p = &((FltPoint *)flt_points)[idx];
     int buf[4];
 
     switch (p->b0) {
@@ -1797,7 +1811,7 @@ void func_8004665C(int idx, int *s1, int *s2)
         if (p->wC == 0) {
             buf[0] = p->w8 << 11;
             buf[2] = p->w10 << 11;
-            p->wC = (func_80026EA8(buf) >> 11) + 0x1E;
+            p->wC = (map_ground_height(buf) >> 11) + 0x1E;
         }
         break;
     case 1: {
@@ -1829,336 +1843,347 @@ void func_8004665C(int idx, int *s1, int *s2)
     s2[2] = p->h6;
 }
 
-void func_80046804(int i) { S58 *p = (S58*)D_800B7F24 + i; p->f[1] = -1; p->f[3] = -1; p->f[0] = 0; p->f[2] = 0; p->f[4] = 0; p->f[6] = 4; }
+/* Resets tgt_records record i: no target, no pursuer, grade 4. */
+void tgt_clear_record(int i) { TgtRecord *p = tgt_records + i; p->target = -1; p->pursuer = -1; p->flags = 0; p->lock_time = 0; p->pursuers = 0; p->grade = 4; }
 
-void func_80046844(int *arg0)
+/* Resets the state fields of actor arg0 to their defaults, with its
+   distance (+0xC) taken from plr_actor. */
+void obj_reset(int *arg0)
 {
     struct Unk_80046844 { int w[4]; } a, b;
-    unsigned char *p = (unsigned char *)arg0;
+    Actor *p = (Actor *)arg0;
     int *pa = (int *)&D_80018340;
     int *pb = (int *)D_80018350;
-    unsigned char *r;
+    PS *r;
     int *q;
     int i;
 
     a = *(struct Unk_80046844 *)pa;
     b = *(struct Unk_80046844 *)pb;
 
-    r = (unsigned char *)D_800B803C;
-    q = (int *)(p + 0x24);
-    *(int *)(p + 0x14) = 0;
-    *(int *)(p + 0xC) = func_800265A4((int *)(r + 0x24), q);
-    *(int *)(p + 0x1C) = 0;
-    *(int *)(p + 0x20) = -1;
+    r = plr_actor;
+    q = &p->m.pos.vx;
+    p->f14 = 0;
+    p->plr_dist = vec_distance(&r->m.pos.vx, q);
+    p->ground_y = 0;
+    p->target = -1;
 
-    *(struct Unk_80046844 *)(p + 0x44) = a;
-    *(struct Unk_80046844 *)(p + 0x78) = a;
+    *(struct Unk_80046844 *)&p->m.rot_rate.pitch = a;
+    *(struct Unk_80046844 *)&p->m.path_rate.pitch = a;
 
-    *(int *)(p + 0x54) = 0;
-    p[0x8A] = 1;
-    *(int *)(p + 0x10C) = 0;
-    *(int *)(p + 0xA4) = 0;
-    p[0x89] = 0;
+    p->m.speed = 0;
+    p->c8A = 1;
+    p->f10C = 0;
+    p->fA4 = 0;
+    p->mode = 0;
 
     for (i = 5; i >= 0; i--)
-        ((short *)(p + 0xA8))[i] = 0;
+        (&p->a[0])[i] = 0;
     for (i = 3; i >= 0; i--)
-        ((short *)(p + 0xE4))[i] = 0;
+        (&p->st[0])[i] = 0;
 
-    *(int *)(p + 0xB4) = 0;
-    *(int *)(p + 0xA0) = 0;
-    *(int *)(p + 0xC8) = 0;
-    *(int *)(p + 0xCC) = 0;
-    *(int *)(p + 0xD0) = 0;
+    p->fB4 = 0;
+    p->flags2 = 0;
+    p->fC8 = 0;
+    p->gun_timer = 0;
+    p->reload = 0;
 
-    *(struct Unk_80046844 *)(p + 0xF8) = b;
+    *(struct Unk_80046844 *)&p->fF8[0] = b;
 
-    *(int *)(p + 0x108) = 0x1000;
-    *(int *)(p + 0x110) = 0x800;
-    *(int *)(p + 0xEC) = 0;
-    *(int *)(p + 0xF0) = 0;
-    *(int *)(p + 0xF4) = 0;
-    *(int *)(p + 0xD8) = 0;
-    *(int *)(p + 0xB8) = 0;
+    p->f108 = 0x1000;
+    p->f110 = 0x800;
+    p->fEC = 0;
+    p->fF0 = 0;
+    p->fF4 = 0;
+    p->fD8 = 0;
+    p->script = 0;
 
-    *(struct Unk_80046844 *)(p + 0x114) = a;
-    *(struct Unk_80046844 *)(p + 0x124) = a;
-    *(struct Unk_80046844 *)(p + 0x134) = a;
-    *(struct Unk_80046844 *)(p + 0x144) = a;
+    *(struct Unk_80046844 *)&p->f114 = a;
+    *(struct Unk_80046844 *)&p->f124 = a;
+    *(struct Unk_80046844 *)&p->f134 = a;
+    *(struct Unk_80046844 *)&p->f144 = a;
 
-    *(int *)(p + 0x158) = 0x18000;
-    *(int *)(p + 0x154) = 0;
-    *(int *)(p + 0x15C) = -1;
-    *(int *)(p + 0x160) = 0;
+    p->f158 = 0x18000;
+    p->f154 = 0;
+    p->map_obj = -1;
+    p->f160 = 0;
 
-    *(struct Unk_80046844 *)(p + 0x164) = a;
+    *(struct Unk_80046844 *)&p->f164 = a;
 }
 
-void func_80046A80(char *p, unsigned char *q) {
-    unsigned int *e;
+/* The aircraft part of obj_init_placed (flag bit 0): the class byte (+0x8B)
+   from the type record D_800B8138[q[0x10]], its speed and the point q[0xA]
+   through flt_get_point. */
+void obj_init_aircraft(Actor *p, Placement *q) {
+    AiAcSpec *e;
     char *f;
 
-    *(short *)(p + 0x92) = q[0xE];
-    *(short *)(p + 0x94) = q[0x10];
-    e = (unsigned int *)(D_800B8138 + q[0x10] * 0x34);
-    f = (char *)D_800B8208 + q[0xE] * 0x1C;
-    if (e[0] == 2 || e[0] == 4) {
-        *(int *)p |= 0x20;
+    p->weapon = q->weapon;
+    p->spec = q->spec;
+    e = D_800B8138 + q->spec;
+    f = (char *)D_800B8208 + q->weapon * 0x1C;
+    if (e->kind == 2 || e->kind == 4) {
+        p->flags |= 0x20;
     }
-    switch (e[0]) {
+    switch (e->kind) {
     case 0:
-        p[0x8B] = 0;
+        p->ai_kind = 0;
         break;
     case 1:
     case 2:
-        p[0x8B] = 1;
+        p->ai_kind = 1;
         break;
     case 3:
     case 4:
-        p[0x8B] = 2;
+        p->ai_kind = 2;
         break;
     case 5:
-        p[0x8B] = 3;
+        p->ai_kind = 3;
         break;
     case 6:
-        p[0x8B] = 4;
+        p->ai_kind = 4;
         break;
     case 7:
-        p[0x8B] = 5;
+        p->ai_kind = 5;
         break;
     case 8:
-        p[0x8B] = 6;
+        p->ai_kind = 6;
         break;
     case 9:
-        p[0x8B] = 7;
+        p->ai_kind = 7;
         break;
     }
-    if ((unsigned char)p[0x8B] == 5 || (unsigned char)p[0x8B] == 8) {
-        p[0x8A] = 9;
-        *(int *)(p + 0x54) = 0;
-        *(int *)(p + 0x10C) = 0;
-        *(int *)(p + 0x110) = 0x200;
-        *(int *)(p + 0x158) = 0;
+    if ((unsigned char)p->ai_kind == 5 || (unsigned char)p->ai_kind == 8) {
+        p->c8A = 9;
+        p->m.speed = 0;
+        p->f10C = 0;
+        p->f110 = 0x200;
+        p->f158 = 0;
     } else {
-        *(int *)(p + 0x54) = e[2];
-        *(int *)(p + 0x10C) = e[2];
+        p->m.speed = e->spd_cruise;
+        p->f10C = e->spd_cruise;
     }
-    *(int *)(p + 0xD0) = *(unsigned short *)(f + 0x12);
-    func_8004665C(q[0xA], (int *)(p + 0xF8), (int *)(p + 0x34));
+    p->reload = *(unsigned short *)(f + 0x12);
+    flt_get_point(q->fA, &p->fF8[0], &p->m.rot.pitch);
 }
 
-void func_80046BE8(char *p, unsigned char *q) {
-    unsigned char b = q[0xE];
+/* The surface part of obj_init_placed (flag bit 1): the type q->weapon (0xFF
+   none) and its word from D_800B8214, speeds and the velocity cleared. */
+void obj_init_surface(Actor *p, Placement *q) {
+    unsigned char b = q->weapon;
     if (b != 0xFF) {
-        *(short *)(p + 0x92) = b;
+        p->weapon = b;
     } else {
-        *(short *)(p + 0x92) = -1;
+        p->weapon = -1;
     }
-    *(short *)(p + 0x94) = 0;
-    b = q[0xE];
+    p->spec = 0;
+    b = q->weapon;
     if (b != 0xFF) {
         {
         S36 *e = (S36 *)D_800B8214 + b;
-        *(int *)(p + 0xD0) = e->f[7];
+        p->reload = e->f[7];
     }
     } else {
-        *(int *)(p + 0xCC) = 0;
-        *(int *)(p + 0xD0) = 0;
+        p->gun_timer = 0;
+        p->reload = 0;
     }
-    *(int *)(p + 0x54) = 0;
-    *(int *)(p + 0x10C) = 0;
-    *(int *)(p + 0xF8) = 0;
-    *(int *)(p + 0xFC) = 0;
-    *(int *)(p + 0x100) = 0;
+    p->m.speed = 0;
+    p->f10C = 0;
+    p->fF8[0] = 0;
+    p->fF8[1] = 0;
+    p->fF8[2] = 0;
 }
 
 /* Fills in an actor from its 20-byte placement record q: the flag word from
    the kind (q[8]) and behaviour (q[0xF]) bytes, the kind-specific fields
-   (func_80046A80 or func_80046BE8), position and heading from point q[9],
+   (obj_init_aircraft or obj_init_surface), position and heading from point q[9],
    then the remaining bytes and words of the record. i is the actor's index. */
-void func_80046C58(char *p, unsigned char *q, int i)
+void obj_init_placed(Actor *p, Placement *q, int i)
 {
     int t;
     unsigned char b;
 
-    *(int *)p = 0x7D0;
-    if (IN_RANGE(q[8], 0, 1) || q[8] == 4 || q[8] == 7) {
-        *(int *)p |= 1;
+    p->flags = 0x7D0;
+    if (IN_RANGE(q->kind, 0, 1) || ((Placement *)q)->kind == 4 || ((Placement *)q)->kind == 7) {
+        p->flags |= 1;
     }
-    if (q[8] == 2 || q[8] == 5 || q[8] == 8 || q[8] == 3 || q[8] == 6 || q[8] == 9) {
-        *(int *)p |= 2;
+    if (((Placement *)q)->kind == 2 || ((Placement *)q)->kind == 5 || ((Placement *)q)->kind == 8 || ((Placement *)q)->kind == 3 || ((Placement *)q)->kind == 6 || ((Placement *)q)->kind == 9) {
+        p->flags |= 2;
     }
-    if (IN_RANGE(q[8], 0, 1) || IN_RANGE(q[8], 2, 3)) {
-        *(int *)p &= ~0x10;
+    if (IN_RANGE(q->kind, 0, 1) || IN_RANGE(q->kind, 2, 3)) {
+        p->flags &= ~0x10;
         t = 0x10000;
-    } else if (IN_RANGE(q[8], 7, 8) || IN_RANGE(q[8], 9, 10) || IN_RANGE(q[8], 11, 12)) {
+    } else if (IN_RANGE(q->kind, 7, 8) || IN_RANGE(q->kind, 9, 10) || IN_RANGE(q->kind, 11, 12)) {
         t = 0x20000;
     } else {
         t = 0x40000;
     }
-    *(int *)p |= t;
-    if (q[0xF] == 4 || q[0xF] == 9 || q[0xF] == 0xE || q[0xF] == 0x13) {
-        *(int *)p |= 0x800;
+    p->flags |= t;
+    if (((Placement *)q)->fF == 4 || ((Placement *)q)->fF == 9 || ((Placement *)q)->fF == 0xE || ((Placement *)q)->fF == 0x13) {
+        p->flags |= 0x800;
     }
-    if (IN_RANGE(q[0xF], 5, 6) || IN_RANGE(q[0xF], 7, 8) || q[0xF] == 9) {
-        *(int *)p &= ~0xC0;
+    if (IN_RANGE(q->fF, 5, 6) || IN_RANGE(q->fF, 7, 8) || ((Placement *)q)->fF == 9) {
+        p->flags &= ~0xC0;
     }
-    if (IN_RANGE(q[0xF], 10, 11) || IN_RANGE(q[0xF], 12, 13) || q[0xF] == 14) {
-        *(int *)p &= ~0x10;
+    if (IN_RANGE(q->fF, 10, 11) || IN_RANGE(q->fF, 12, 13) || ((Placement *)q)->fF == 14) {
+        p->flags &= ~0x10;
     }
-    if (IN_RANGE(q[0xF], 15, 16) || IN_RANGE(q[0xF], 17, 18) || q[0xF] == 19) {
-        *(int *)p |= 4;
+    if (IN_RANGE(q->fF, 15, 16) || IN_RANGE(q->fF, 17, 18) || ((Placement *)q)->fF == 19) {
+        p->flags |= 4;
     }
-    if (*(int *)p & 1) {
-        func_80046A80(p, q);
+    if (p->flags & 1) {
+        obj_init_aircraft(p, q);
     }
-    if (*(int *)p & 2) {
-        *(int *)p |= 0x1000000;
-        func_80046BE8(p, q);
+    if (p->flags & 2) {
+        p->flags |= 0x1000000;
+        obj_init_surface(p, q);
     }
-    *(short *)(p + 0x9C) = q[0xD];
-    *(short *)(p + 0x9E) = *(unsigned short *)q;
-    if ((*(int *)p & 2) && *(unsigned short *)q != 0) {
+    p->s9C = ((Placement *)q)->fD;
+    p->parent = ((Placement *)q)->parent;
+    if ((p->flags & 2) && ((Placement *)q)->parent != 0) {
         V16 v = D_80018340; /* FAKE(pad): unused local; purpose unknown */
-        func_8004665C(q[9], (int *)(p + 0x24), (int *)(p + 0x34));
-        *(V16 *)(p + 0x68) = *(V16 *)(p + 0x34);
-        *(V16 *)(p + 0x58) = *(V16 *)(p + 0x24);
-        func_8004BEB4(D_800BC790[*(short *)(p + 0x9E)] + 0x24 / 4, (int *)(p + 0x58), (int *)(p + 0x68), (int *)(p + 0x24));
+        flt_get_point(((Placement *)q)->point, &p->m.pos.vx, &p->m.rot.pitch);
+        p->m.path = p->m.rot;
+        p->m.vel = p->m.pos;
+        obj_place_relative(D_800BC790[p->parent] + 0x24 / 4, &p->m.vel.vx, &p->m.path.pitch, &p->m.pos.vx);
     } else {
-        func_8004665C(q[9], (int *)(p + 0x24), (int *)(p + 0x34));
-        *(V16 *)(p + 0x68) = *(V16 *)(p + 0x34);
-        func_8006059C(p + 0x24);
+        flt_get_point(((Placement *)q)->point, &p->m.pos.vx, &p->m.rot.pitch);
+        p->m.path = p->m.rot;
+        obj_velocity_from_angles(&p->m.pos.vx);
     }
-    *(int *)(p + 8) = q[0xC];
-    if (q[0xB] != 0xFF) {
-        *(int *)(p + 4) = q[0xB];
+    p->model = ((Placement *)q)->model;
+    if (((Placement *)q)->fB != 0xFF) {
+        p->f4 = ((Placement *)q)->fB;
     } else {
-        *(int *)(p + 4) = 0;
-        *(int *)p &= ~0x400;
+        p->f4 = 0;
+        p->flags &= ~0x400;
     }
     {
-        unsigned char c = q[0xF];
+        unsigned char c = ((Placement *)q)->fF;
         if (c < 20) {
-            *(short *)(p + 0x90) = c % 5;
+            p->s90 = c % 5;
         } else {
-            *(short *)(p + 0x90) = c - 15;
+            p->s90 = c - 15;
         }
     }
-    *(short *)(p + 0x8E) = *(unsigned short *)(q + 4);
-    *(int *)(p + 0x18) = *(unsigned short *)(q + 6);
-    b = q[0x11];
+    p->s8E = ((Placement *)q)->s8E;
+    p->hp = ((Placement *)q)->hp;
+    b = ((Placement *)q)->evt;
     if (b != 0xFF) {
-        *(short *)(p + 0x96) = b;
+        p->evt = b;
     } else {
-        *(short *)(p + 0x96) = -1;
+        p->evt = -1;
     }
-    b = q[0x12];
+    b = ((Placement *)q)->f12;
     if (b != 0xFF) {
-        *(short *)(p + 0x98) = b;
+        p->s98 = b;
     } else {
-        *(short *)(p + 0x98) = -1;
+        p->s98 = -1;
     }
-    switch (q[0x13]) {
+    switch (((Placement *)q)->f13) {
     case 0:
-        p[0x88] = 0;
-        *(int *)p &= ~0x300;
+        p->c88 = 0;
+        p->flags &= ~0x300;
         break;
     case 1:
-        p[0x88] = 0;
-        *(int *)p &= ~0x200;
+        p->c88 = 0;
+        p->flags &= ~0x200;
         break;
     case 2:
-        p[0x88] = 1;
-        *(int *)p &= ~0x200;
+        p->c88 = 1;
+        p->flags &= ~0x200;
         break;
     case 3:
-        p[0x88] = 2;
-        *(int *)p &= ~0x200;
+        p->c88 = 2;
+        p->flags &= ~0x200;
         break;
     case 5:
-        p[0x88] = 3;
-        *(int *)p &= ~0x200;
+        p->c88 = 3;
+        p->flags &= ~0x200;
         break;
     default:
-        p[0x88] = 2;
+        p->c88 = 2;
         break;
     }
-    switch (*(unsigned short *)(q + 2)) {
+    switch (((Placement *)q)->f2) {
     case 0:
         break;
     case 1:
-        *(int *)p |= 0x4000;
+        p->flags |= 0x4000;
         break;
     case 2:
-        *(int *)p |= 0x8000;
+        p->flags |= 0x8000;
         break;
     case 3:
-        *(int *)p |= 0xC000;
+        p->flags |= 0xC000;
         break;
     case 4:
-        *(int *)p |= 0x8000000;
+        p->flags |= 0x8000000;
         break;
     case 5:
-        *(int *)p |= 0x8004000;
+        p->flags |= 0x8004000;
         break;
     case 6:
-        *(int *)p |= 0x8008000;
+        p->flags |= 0x8008000;
         break;
     case 7:
-        *(int *)p |= 0x800C000;
+        p->flags |= 0x800C000;
         break;
     }
-    *(short *)(p + 0x8C) = i;
-    func_80046804(i);
+    p->tgt = i;
+    tgt_clear_record(i);
 }
 
-void func_800471DC(char *p, char *src, int arg) {
-    int i = *(short *)(p + 0x8C);
-    char *e = D_800B7F0C + i * 20;
-    func_80046844((int *)p);
-    func_80046C58(p, (unsigned char *)e, i);
-    *(V16 *)(p + 0x24) = *(V16 *)src;
-    *(int *)(p + 0x34) = 0;
-    *(int *)(p + 0x38) = arg;
-    *(int *)(p + 0x3C) = 0;
-    *(V16 *)(p + 0x68) = *(V16 *)(p + 0x34);
-    func_8006059C(p + 0x24);
-    *((char *)D_800B71A8 + i + 0x863) = 0x80;
-    *(int *)p |= 0x200000;
+/* Re-creates actor p from its own placement record at position src with
+   heading arg, and sets its byte at 0x863 of game_state to 0x80 again. */
+void obj_respawn(Actor *p, char *src, int arg) {
+    int i = p->tgt;
+    Placement *e = flt_placements + i;
+    obj_reset((int *)p);
+    obj_init_placed(p, e, i);
+    p->m.pos = *(VECTOR *)src;
+    p->m.rot.pitch = 0;
+    p->m.rot.yaw = arg;
+    p->m.rot.roll = 0;
+    p->m.path = p->m.rot;
+    obj_velocity_from_angles(&p->m.pos.vx);
+    game_state->killers[i - 1] = 0x80;
+    p->flags |= 0x200000;
 }
 
-/* Start-of-mission setup: fills two tables in D_800B71A8 with 0xFF, clamps
+/* Start-of-mission setup: fills two tables in game_state with 0xFF, clamps
    its word 0x20 to 0..2 into D_800B8398 and sets D_800B8590 from it,
    initialises the entries of D_800BC790, flags the ones the selection in
-   D_800B71A8 names, sets the per-mission words D_800BC890..D_800BC8D0 by
+   game_state names, sets the per-mission words D_800BC890..D_800BC8D0 by
    D_800B8690, then passes a nine-word block (two words from tables indexed
-   by D_800B8690) to func_80068F54 and calls func_80068DD4. */
-void func_800472CC(void)
+   by D_800B8690) to cdq_set_stream_list and calls cdq_stream_ctl. France
+   and Germany number the radio messages differently (see hud_msg_post). */
+void flt_init_mission(void)
 {
-    Tab472CC a;
-    Tab472CC b;
-    Arg472CC c;
+    FltMissionTracks a;
+    FltMissionTracks b;
+    FltStreamList c;
     int i;
     int s6;
-    char *s3;
-    int *s4;
+    Placement *s3;
+    PS *s4;
     int *p;
     int v;
 
     s6 = D_800B8690;
-    *(int *)(D_800B71A8 + 0x5C) = 1;
+    game_state->ok = 1;
     for (i = 0; i < 0x40; i++) {
-        *(D_800B71A8 + i + 0x864) = 0xFF;
+        game_state->killers[i] = 0xFF;
     }
     for (i = 0; (unsigned)i < 0x800; i++) {
-        *(D_800B71A8 + i + 0x64) = 0xFF;
+        game_state->log[i] = 0xFF;
     }
     D_800B82B8 = 0x400;
-    D_800B84AC = 0;
-    ((Work71A8 *)D_800B71A8)->w[0x54 / 4] = 0;
-    ((Work71A8 *)D_800B71A8)->w[0x50 / 4] = 0;
-    ((Work71A8 *)D_800B71A8)->w[0x58 / 4] = 0;
-    D_800B8398 = ((Work71A8 *)D_800B71A8)->w[0x20 / 4];
+    tgt_flyby_obj = 0;
+    game_state->end_hp = 0;
+    game_state->end_time = 0;
+    game_state->events = 0;
+    D_800B8398 = game_state->level;
     if (D_800B8398 < 0) {
         D_800B8398 = 0;
     }
@@ -2178,23 +2203,23 @@ void func_800472CC(void)
         break;
     }
     D_800B7F30 = (int)D_800BC100[0];
-    func_800461F0(D_800BC100[0]);
-    s3 = D_800B7F0C;
-    D_800B7F24 = func_8006452C((D_800B80AC + 2) * 0x58);
-    s4 = D_800B803C;
-    func_80060110(s4 + 0x22, (short *)(s4 + 0x34));
-    s4[0] = 0x10741;
-    s4[3] = 0;
-    s4[5] = 0;
-    s4[8] = -1;
-    func_8004665C(s3[9], s4 + 9, s4 + 13);
-    func_80046804(0);
-    D_800B71A8[0x864] = 0x80;
-    for (i = 2, s3 += 0x14; i < D_800B80AC + 1; i++, s3 += 0x14) {
+    flt_link_mission(D_800BC100[0]);
+    s3 = flt_placements;
+    tgt_records = (TgtRecord *)sys_heap_alloc((flt_placement_count + 2) * sizeof(TgtRecord));
+    s4 = plr_actor;
+    mat_identity(s4->imat.f, (short *)&s4->mat);
+    s4->flags = 0x10741;
+    s4->plr_dist = 0;
+    s4->f14 = 0;
+    s4->target = -1;
+    flt_get_point(s3->point, &s4->m.pos.vx, &s4->m.rot.pitch);
+    tgt_clear_record(0);
+    game_state->killers[0] = 0x80;
+    for (i = 2, s3++; i < flt_placement_count + 1; i++, s3++) {
         int *p = D_800BC790[i];
-        func_80046844(p);
-        func_80046C58((char *)p, (unsigned char *)s3, i);
-        *(D_800B71A8 + i + 0x863) = 0x80;
+        obj_reset(p);
+        obj_init_placed((Actor *)p, s3, i);
+        game_state->killers[i - 1] = 0x80;
     }
     {
         int *q = D_800BC790[1];
@@ -2204,36 +2229,36 @@ void func_800472CC(void)
         q[7] = 0;
         q[8] = -1;
     }
-    func_80046804(1);
-    func_8004638C();
-    D_800B8284 = D_800B7F64[0x49];
+    tgt_clear_record(1);
+    flt_init_map_objs();
+    tgt_attacker_max = D_800B7F64[0x49];
     D_800B7D70 = D_800B7F64[0x4A];
     D_800B8010 = D_800B7F64[0x4B];
     D_800B8088 = D_800B7F64[0x4C];
     D_800B809C = 1;
     {
-    int *t = s4 + 2;
+    int *t = &s4->model;
     v = *t;
     }
     if (v == 9 || v == 14 || v == 15 || v == 23) {
-        s4[0] |= 0x20;
+        s4->flags |= 0x20;
     }
     D_800B86DC = -1;
     if (D_800B7F64[0x42] != 0) {
         for (i = 0; i < D_800B7F64[0x42]; i++) {
             int *p = D_800BC790[D_800B7F64[0x43] + i];
-            if (i != *(int *)(D_800B71A8 + 0x40)) {
-                ((Obj472CC *)p)->w[0] &= ~0x100;
+            if (i != game_state->wingman_order) {
+                ((Actor *)p)->flags &= ~0x100;
             } else {
-                char *q;
+                GameState *q;
                 int t = D_800B8264;
                 ((char *)p)[0x88] = 2;
-                ((Obj472CC *)p)->w[0] |= 0x300;
-                ((Obj472CC *)p)->w[1] = t;
-                q = D_800B71A8;
-                if (*(int *)(q + 0x3C) >= 0) {
-                    p[2] = *(int *)(q + 0x3C);
-                    v = *(int *)(q + 0x3C);
+                ((Actor *)p)->flags |= 0x300;
+                ((Actor *)p)->f4 = t;
+                q = game_state;
+                if (q->wingman_ac >= 0) {
+                    p[2] = q->wingman_ac;
+                    v = q->wingman_ac;
                     if (v == 9 || v == 14 || v == 15 || v == 23) {
                         p[0] |= 0x20;
                     } else {
@@ -2248,11 +2273,11 @@ void func_800472CC(void)
     if (D_800B7F64[0x44] != 0) {
         for (i = 0; i < D_800B7F64[0x44]; i++) {
             int *p = D_800BC790[D_800B7F64[0x45] + i];
-            if (i != *(int *)(D_800B71A8 + 0x44)) {
-                ((Obj472CC *)p)->w[0] &= ~0x100;
+            if (i != game_state->aces_down) {
+                ((Actor *)p)->flags &= ~0x100;
             } else {
                 ((char *)p)[0x88] = 2;
-                ((Obj472CC *)p)->w[0] |= 0x300;
+                ((Actor *)p)->flags |= 0x300;
                 D_800B86FC = D_800B7F64[0x45] + i;
             }
         }
@@ -2262,19 +2287,19 @@ void func_800472CC(void)
     }
     switch (s6) {
     case 9:
-        D_800BC8C4[0] = 0x48;
+        D_800BC8C4[0] = USA_FRG(0x48, 0x44);
         D_800BC8C8[0] = 3;
-        D_800BC8C0[0] = 0x4B;
-        D_800BC8BC[0] = 0x4D;
+        D_800BC8C0[0] = USA_FRG(0x4B, 0x46);
+        D_800BC8BC[0] = USA_FRG(0x4D, 0x48);
         D_800BC8CC[0] = 0xC;
         D_800BC8D0[0] = 0xD;
         break;
     case 12:
-        D_800BC8C4[0] = 0x3D;
+        D_800BC8C4[0] = USA_FRA_GER(0x3D, 0x3C, 0x3B);
         D_800BC8C8[0] = 4;
         break;
     case 13:
-        D_800BC8C4[0] = 0x3E;
+        D_800BC8C4[0] = USA_FRA_GER(0x3E, 0x3D, 0x3C);
         D_800BC8C8[0] = 1;
         {
         int k = rand() / 1024 % 32 & 7;
@@ -2282,14 +2307,14 @@ void func_800472CC(void)
         }
         break;
     case 17:
-        D_800BC8C4[0] = 0x40;
+        D_800BC8C4[0] = USA_FRG(0x40, 0x3E);
         D_800BC8C8[0] = 4;
         break;
     case 22:
-        D_800BC8C4[0] = 0x51;
+        D_800BC8C4[0] = USA_FRG(0x51, 0x4B);
         D_800BC8C8[0] = 2;
-        D_800BC8C0[0] = 0x54;
-        D_800BC8BC[0] = 0x57;
+        D_800BC8C0[0] = USA_FRG(0x54, 0x4E);
+        D_800BC8BC[0] = USA_FRG(0x57, 0x51);
         D_800BC8CC[0] = 0xC;
         D_800BC8D0[0] = 0xD;
         break;
@@ -2297,20 +2322,20 @@ void func_800472CC(void)
         D_800BC790[2][0] |= 4;
         break;
     case 27:
-        D_800BC8C4[0] = 0x5F;
+        D_800BC8C4[0] = USA_FRG(0x5F, 0x59);
         D_800BC8C8[0] = 4;
-        D_800BC8C0[0] = 0x62;
-        D_800BC8BC[0] = 0x65;
+        D_800BC8C0[0] = USA_FRG(0x62, 0x5C);
+        D_800BC8BC[0] = USA_FRG(0x65, 0x5F);
         D_800BC8CC[0] = 0xC;
         D_800BC8D0[0] = 0xD;
         break;
     case 31:
-        D_800BC8BC[0] = 0x6F;
+        D_800BC8BC[0] = USA_FRA_GER(0x6F, 0x66, 0x69);
         break;
     case 32:
         {
         int *q = D_800BC790[2];
-        D_800BC8C4[0] = 0x68;
+        D_800BC8C4[0] = USA_FRG(0x68, 0x62);
         D_800BC8C8[0] = 1;
         D_800BC8D0[0] = 0xE;
         q[13] = 0x3FF;
@@ -2327,7 +2352,7 @@ void func_800472CC(void)
     case 33:
         D_800BC8C8[0] = 1;
         D_800BC8D0[0] = 0xF;
-        D_800BC8BC[0] = 0x78;
+        D_800BC8BC[0] = USA_FRA_GER(0x78, 0x6F, 0x74);
         for (i = 3; i < 8; i++) {
             *D_800BC790[i] |= 0x200000;
         }
@@ -2340,17 +2365,17 @@ void func_800472CC(void)
         c.v[0] = a.v[s6];
         c.v[1] = b.v[s6];
     }
-    if (func_80068F54(&c, 9) == 0) {
+    if (cdq_set_stream_list(&c, 9) == 0) {
         printf(D_8001840C);
     }
     if (D_800B8690 != 0x21) {
-        func_80068DD4(0, 0xBB8, 0x40);
+        cdq_stream_ctl(0, 0xBB8, 0x40);
     } else {
-        func_80068DD4(0, 0x800, 0x40);
+        cdq_stream_ctl(0, 0x800, 0x40);
     }
-    if (D_800B7D14 == 4) {
-        func_80068DD4(1, 1, 0);
-    } else if (*(int *)(D_800B71A8 + 0x4C) & 0x1000) {
-        func_80068DD4(1, 0, 4);
+    if (sys_mode == 4) {
+        cdq_stream_ctl(1, 1, 0);
+    } else if (game_state->flags & 0x1000) {
+        cdq_stream_ctl(1, 0, 4);
     }
 }

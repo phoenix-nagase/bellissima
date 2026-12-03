@@ -14,12 +14,7 @@
    before it */
 extern unsigned char D_800B83E8[] __asm__("D_800B83E8+0");
 
-/* Declared per unit: 5BD60.c reaches D_800BD1FC and D_800BD200 as scalars
-   with lui at each access (extern there, not a common), this unit as arrays. */
-extern int D_800BD1FC[];
-extern int D_800BD200[];
-
-/* Corner fields of a quad from its top-left and size (func_8009BE7C).
+/* Corner fields of a quad from its top-left and size (rank_grid_init_prims).
    SETBOX assigns the caller's x0 and y0. */
 #define SETBOX(p, X0, Y0, W, H) \
     x0 = (X0); \
@@ -41,13 +36,13 @@ extern int D_800BD200[];
     p->v2 = (V) + (H); \
     p->u3 = (U) + (W); \
     p->v3 = (V) + (H)
-#define OTP (*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178))
+#define OTP (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
 #define SH(p, o) (*(short *)((char *)(p) + (o)))
 #define SX(p, o) ((short)*(u16 *)((char *)(p) + (o)) >> 7)
 #define STEP_UP()                                                         \
     if (++D_800B8330 == ((N12F8 *)D_800B7EFC)->n) {                  \
-        if (D_800B7D78 & 0x4000000) {                                     \
-            func_8008CAC4();                                              \
+        if (pad_pressed & 0x4000000) {                                     \
+            brief_info_exit();                                              \
             return;                                                       \
         }                                                                 \
         D_800B8330 = 0;                                                   \
@@ -58,107 +53,107 @@ extern int D_800BD200[];
         D_800B8330 = ((N12F8 *)D_800B7EFC)->n - 1;                   \
     }                                                                     \
     q = (unsigned char *)D_800B7EFC + D_800B8330 * 64;
-#define PUT_NUM2(base, k) do { int *b = (base); int *q = b + (k); D_800B7BFA = *q / 10 + 0x30; D_800B7BFB = *q % 10 + 0x30; func_80080428((int)out, x + 0x70, y); } while (0)
-/* The 0x24-byte records at D_800B7CA0. */
-#define REC ((R7CA0 *)D_800B7CA0)
+#define PUT_NUM2(base, k) do { int *b = (base); int *q = b + (k); D_800B7BFA = *q / 10 + 0x30; D_800B7BFB = *q % 10 + 0x30; menu_print((int)out, x + 0x70, y); } while (0)
 #define SCR(a) (*(int *)(0x1F800000 + (a)))
 #define BASE ((int *)0x1F800000)
 #define TBL ((short *)0x1F80027C)
 /* The two camera records starting at D_800BC5A8. */
-#define CAM ((Cam5A8 *)&D_800BC5A8)
-#define MB ((Big_8B7B4 *)D_800B8594)
-#define BP ((char *)D_800B863C)
-#define B(o) (*(unsigned char *)(BP + o))
-#define W(o) (*(int *)(BP + o))
+#define CAM ((CamMove *)&D_800BC5A8)
+#define MB win_recs
 
-/* Records id in D_800B8670, clears bits 0x3400 of a flag word, copies two
-   blocks of D_800B71A8 into the slots for id, and returns func_8007B1EC(). */
-int func_80088DCC(int id)
+/* Saves the game to card slot id. Records id in save_sys_rec, clears bits 0x3400 of a flag word, copies two
+   blocks of game_state into the slots for id, and returns save_write_card(). */
+int save_write_slot(int id)
 {
     int ret;
     int x;
     char *p;
 
-    func_80076FE0();
-    ((char *)D_800B8670)[0x200] = id;
-    ((char *)D_800B8670)[0x216] = id;
-    *(int *)((char *)D_800B8670 + 0x20C) = *(int *)(D_800B71A8 + 0x4C) & ~0x3400;
-    func_8007F548(D_800B71A8 + 0x1030);
-    func_8007F0F4(D_800B71A8 + 0xC14);
-    func_8007F860((u8 *)(D_800B71A8 + 0x8B4));
+    keycfg_save_record();
+    save_sys_rec->last_slot = id;
+    save_sys_rec->menu_slot = id;
+    save_sys_rec->flags = game_state->flags & ~0x3400;
+    save_sys_merge(&game_state->file.sys);
+    save_slot_set_sum(&game_state->slot);
+    save_sys_set_sum(&game_state->sys);
 
-    *(S540 *)(D_800B71A8 + id * 540 + 0x1390) = *(S540 *)(D_800B71A8 + 0xC14);
-    *(S540 *)(D_800B71A8 + 0x27D0) = *(S540 *)(D_800B71A8 + 0xC14);
-    *(S864 *)(D_800B71A8 + 0x1030) = *(S864 *)(D_800B71A8 + 0x8B4);
-    *(S864 *)(D_800B71A8 + 0x2470) = *(S864 *)(D_800B71A8 + 0x8B4);
+    game_state->file.slot[id] = game_state->slot;
+    game_state->file.slot_bak = game_state->slot;
+    game_state->file.sys = game_state->sys;
+    game_state->file.sys_bak = game_state->sys;
 
-    ret = func_8007B1EC();
-    x = *(int *)(D_800B71A8 + 0xDD0);
+    ret = save_write_card();
+    x = game_state->slot.play_time;
     if (x == 0) {
-        *(void **)((char *)D_800B8594 + id * 44 + 0x28) = (void *)D_800B7618;
+        win_recs[id].text = (int)D_800B7618;
     } else {
         p = (char *)D_800B98D0 + id * 12;
-        func_80082C20(x, p);
-        *(void **)((char *)D_800B8594 + id * 44 + 0x28) = p;
+        fmt_play_time(x, p);
+        win_recs[id].text = (int)p;
     }
     return ret;
 }
 
-int func_80089044(int a0)
+/* Rewrites the save file: reads it back from the card (save_read_card; on
+   status 7 restores a slot from the backup record), merges the 0x360-byte
+   record of the card into the current one, refreshes both copies and writes
+   the file with save_write_card. Returns the card status. */
+int save_merge_write(int a0)
 {
-    CpA buf;
+    SaveSlot buf;
     int r;
-    r = func_8007AFAC();
+    r = save_read_card();
     if (r != 0) {
         if (r != 7)
             return r;
-        buf = *(CpA *)(D_800B71A8 + 0x27D0);
-        func_8007F16C();
+        buf = game_state->file.slot_bak;
+        save_slot_init_all();
         if (a0 == 0) {
-            *(CpA *)(D_800B71A8 + 0x1390) = buf;
+            game_state->file.slot[0] = buf;
         } else if (a0 == 1) {
-            *(int *)(D_800B71A8 + 0x154C) = a0;
+            game_state->file.slot[0].play_time = a0;
         }
-        func_8007F0F4(D_800B71A8 + 0x1390);
-        *(CpA *)(D_800B71A8 + 0x27D0) = *(CpA *)(D_800B71A8 + 0x1390);
-        *((char *)D_800B8670 + 0x200) = 0;
-        *((char *)D_800B8670 + 0x216) = 0;
+        save_slot_set_sum(game_state->file.slot);
+        game_state->file.slot_bak = game_state->file.slot[0];
+        save_sys_rec->last_slot = 0;
+        save_sys_rec->menu_slot = 0;
     }
-    *(int *)((char *)D_800B8670 + 0x20C) = *(int *)(D_800B71A8 + 0x4C) & ~0x3400;
-    if (func_8007F898(D_800B71A8 + 0x1030) == 1) {
-        func_8007F548(D_800B71A8 + 0x1030);
-    } else if (func_8007F898(D_800B71A8 + 0x2470) == 1) {
-        func_8007F548(D_800B71A8 + 0x2470);
+    save_sys_rec->flags = game_state->flags & ~0x3400;
+    if (save_sys_check_sum(&game_state->file.sys) == 1) {
+        save_sys_merge(&game_state->file.sys);
+    } else if (save_sys_check_sum(&game_state->file.sys_bak) == 1) {
+        save_sys_merge(&game_state->file.sys_bak);
     }
-    func_8007F860(D_800B71A8 + 0x8B4);
-    *(CpB *)(D_800B71A8 + 0x1030) = *(CpB *)(D_800B71A8 + 0x8B4);
-    *(CpB *)(D_800B71A8 + 0x2470) = *(CpB *)(D_800B71A8 + 0x8B4);
-    return func_8007B1EC();
+    save_sys_set_sum(&game_state->sys);
+    game_state->file.sys = game_state->sys;
+    game_state->file.sys_bak = game_state->sys;
+    return save_write_card();
 }
 
-/* Loads the 0x360-byte block from the first of two slots that validates,
+/* Takes save slot id from the save file read from the card.
+ * Loads the 0x360-byte block from the first of two slots that validates,
  * then the 0x21C-byte entry `id` (or the backup entry when it is the one
  * recorded at +0xAB4). Returns 0, 8 or 0xA, or the error of the opening call. */
-int func_800892EC(int id) {
-    int r = func_8007AF88();
+int save_load_slot(int id) {
+    int r = save_check_card();
     if (r) return r;
 
-    if (func_8007F898(D_800B71A8 + 0x1030) == 1) {
-        func_8007F548(D_800B71A8 + 0x1030);
-        *(Tbl360 *)(D_800B71A8 + 0x8B4) = *(Tbl360 *)(D_800B71A8 + 0x1030);
-    } else if (func_8007F898(D_800B71A8 + 0x2470) == 1) {
-        func_8007F548(D_800B71A8 + 0x2470);
-        *(Tbl360 *)(D_800B71A8 + 0x8B4) = *(Tbl360 *)(D_800B71A8 + 0x2470);
+    if (save_sys_check_sum(&game_state->file.sys) == 1) {
+        save_sys_merge(&game_state->file.sys);
+        game_state->sys = game_state->file.sys;
+    } else if (save_sys_check_sum(&game_state->file.sys_bak) == 1) {
+        save_sys_merge(&game_state->file.sys_bak);
+        game_state->sys = game_state->file.sys_bak;
     } else {
         return 0xA;
     }
 
-    if (func_8007F12C(D_800B71A8 + (id * 0x21C + 0x1390)) == 1) {
-        *(Tbl21C *)(D_800B71A8 + 0xC14) = *(Tbl21C *)(D_800B71A8 + id * 0x21C + 0x1390);
-    } else if (id == *(u8 *)(D_800B71A8 + 0xAB4)) {
-        if (func_8007F12C(D_800B71A8 + 0x27D0) == 1) {
-            *(Tbl21C *)(D_800B71A8 + 0xC14) = *(Tbl21C *)(D_800B71A8 + 0x27D0);
-            *(Tbl360 *)(D_800B71A8 + 0x1030) = *(Tbl360 *)(D_800B71A8 + 0x2470);
+    if (save_slot_check_sum(&game_state->file.slot[id]) == 1) {
+        game_state->slot = game_state->file.slot[id];
+    } else if (id == game_state->sys.last_slot) {
+        if (save_slot_check_sum(&game_state->file.slot_bak) == 1) {
+            game_state->slot = game_state->file.slot_bak;
+            game_state->file.sys = game_state->file.sys_bak;
         } else {
             return 8;
         }
@@ -168,363 +163,439 @@ int func_800892EC(int id) {
     return r;
 }
 
-void func_8008958C(void) {
+/* Back to the mission select map from one of its pages: flags the page for
+   setup (D_800B865C), resets the page entries and the map camera vectors, and
+   starts the camera towards the selected mission's point. */
+void msel_reenter(void) {
     D_800B865C = 1;
-    D_800B8084 = 0;
-    func_8008319C();
-    func_8008375C();
-    D_800BD1F8[0] = 0x320;
-    D_800BD1F8[1] = -0x320;
-    D_800BD1F8[2] = -0x640;
-    D_800BD1F8[4] = 0;
-    D_800BD1F8[5] = 0;
-    D_800BD210[0] = 0;
-    func_80089E04(D_800B83E8[D_800B7CD8]);
-    D_800B7D68 |= 4;
-    func_800832E0(1);
+    menu_title = 0;
+    msel_tabs_init();
+    menu_lines_init();
+    cam_view.eye.vx = 0x320;
+    cam_view.eye.vy = -0x320;
+    cam_view.eye.vz = -0x640;
+    cam_view.at.vx = 0;
+    cam_view.at.vy = 0;
+    cam_view.at.vz = 0;
+    msel_cam_to_point(D_800B83E8[D_800B7CD8]);
+    menu_snd_queue |= 4;
+    msel_panel_init(1);
 }
 
-void func_8008962C(void) { D_800B7E48 = 1; D_800B7DE0 = 0; D_800B7D20 = 0; func_8008A1F4(); func_8008B184(); }
+/* Mission select map setup: camera intro mode 1, grid reveal at 0, then the
+   ground grid and its line records. */
+void msel_map_init(void) { D_800B7E48 = 1; brief_mode = 0; msel_grid_reveal = 0; msel_grid_init(); msel_lines_init(); }
 
 /* ALIAS: the common D_800B83E8, reached through $gp as a scalar in two
    functions of this unit and indexed elsewhere in it. */
 unsigned char b83e8 __asm__("D_800B83E8");
 extern unsigned char D_800B83E9[];
 
-/* Initialises the two entries E 4 and 5 (box geometry, flags), then points
- * two fields of D_800B8594 at D_800B8404 entries chosen by D_800B83E8/E9. */
-void func_80089664(void)
+/* Mission select: the boxes of the two offered missions.
+ * Initialises the two window records 4 and 5 (box geometry, flags), then points
+ * two fields of win_recs at D_800B8404 entries chosen by D_800B83E8/E9. */
+void msel_choice_boxes_init(void)
 {
     int i;
-    E *p, *q, *r;
+    Win *p, *q, *r;
 
     for (i = 4; i < 6; i++) {
-        EN(i)->c2 = 3;
+        win_recs[i].state = 3;
         p = EN(i);
-        p->s20 = 0x14;
-        p->s4 = 0x14;
-        p->s22 = 0x28;
-        p->s6 = 0x28;
-        p->s8 = 0x3C;
-        p->s24 = 0x3C;
-        p->sA = 0x28;
-        p->s26 = 0x28;
-        p->s1C = 0x118;
-        p->c10 = 8;
+        p->from_x = 0x14;
+        p->x = 0x14;
+        p->from_y = 0x28;
+        p->y = 0x28;
+        p->w = 0x3C;
+        p->from_w = 0x3C;
+        p->h = 0x28;
+        p->from_h = 0x28;
+        p->to_w = 0x118;
+        p->text_dx = 8;
         q = EN(i);
-        p->s18 = 0x14;
-        p->s1E = 0x28;
-        p->sC = 0;
-        p->sE = 7;
-        q->c11 = 0xC;
-        EN(i)->c13 = 0;
+        p->to_x = 0x14;
+        p->to_h = 0x28;
+        p->step = 0;
+        p->clut = 7;
+        q->text_dy = 0xC;
+        win_recs[i].font_on = 0;
         r = EN(i);
-        r->c3 = 0xA;
-        r->s14 = 0;
-        r->s16 = 0;
-        EN(i)->c1 = 0;
+        r->bright = 0xA;
+        r->text_mode = 0;
+        r->text_pos = 0;
+        win_recs[i].mode = 0;
     }
-    *(short *)(D_800B8594 + 0xCA) = 0x64;
-    *(short *)(D_800B8594 + 0xF6) = 0xA0;
-    *(int *)(D_800B8594 + 0xD8) = ((int *)D_800B8404)[b83e8];
-    *(int *)(D_800B8594 + 0x104) = ((int *)D_800B8404)[D_800B83E9[0]];
+    win_recs[4].to_y = 0x64;
+    win_recs[5].to_y = 0xA0;
+    win_recs[4].text = ((int *)D_800B8404)[b83e8];
+    win_recs[5].text = ((int *)D_800B8404)[D_800B83E9[0]];
 }
 
-/* Per-frame camera update: advances the D_800B7E48 mode (2 raises
-   D_800B7D20 to 0x100 by 4 and moves to 3; 3, or a button in D_800B8078 in
+/* Mission select map, per frame: draws the grid (msel_grid_draw), runs the
+   line records and the camera. Camera update: advances the D_800B7E48 mode (2 raises
+   msel_grid_reveal to 0x100 by 4 and moves to 3; 3, or a button in pad_raw_pressed in
    any non-zero mode, resets both camera records to the current points with
    the target at the selected point and returns to mode 0), runs
-   func_80089B20 in mode 0, and calls func_80098258 with 8 in modes 1 and 2. */
-void func_8008977C(void)
+   msel_draw_gauge in mode 0, and calls menu_draw_bg with 8 in modes 1 and 2. */
+void msel_map_frame(void)
 {
     V16 pos;
     int idx;
     int sel;
     Vec2s *v;
 
-    func_8008A404();
-    if (func_8008B358() == 1)
+    msel_grid_draw();
+    if (msel_lines_step() == 1)
         D_800B7E48 = 2;
 
-    if ((unsigned)(D_800B7D20 - 1) < 0xFF) {
-        idx = ((D_800B7D20 >> 4) + 0x11) * 36;
-        *(unsigned char *)(idx + D_800B81CC + 0x2A) = 10;
-        *(unsigned char *)(idx + D_800B81CC + 0x28) = 1;
-        *(unsigned char *)(idx + D_800B81CC + 0x4) = 0;
+    if ((unsigned)(msel_grid_reveal - 1) < 0xFF) {
+        idx = ((msel_grid_reveal >> 4) + 0x11) * 36;
+        *(unsigned char *)(idx + menu_line_recs + 0x2A) = 10;
+        *(unsigned char *)(idx + menu_line_recs + 0x28) = 1;
+        *(unsigned char *)(idx + menu_line_recs + 0x4) = 0;
     }
 
     if (D_800B7E48 == 2) {
-        if (D_800B7D20 < 0x100)
-            D_800B7D20 += 4;
-        if (D_800B7D20 == 0x100)
+        if (msel_grid_reveal < 0x100)
+            msel_grid_reveal += 4;
+        if (msel_grid_reveal == 0x100)
             D_800B7E48 = 3;
     }
 
-    v = (Vec2s *)(D_800B83E8[D_800B7CD8] * 4 + (int)D_800B7D1C);
+    v = (Vec2s *)(D_800B83E8[D_800B7CD8] * 4 + (int)msel_points);
     pos.w[0] = v->x;
     pos.w[1] = 0;
     pos.w[2] = v->z;
 
     if (D_800B7E48 == 3) {
-        sel = *(unsigned char *)(D_800B7CCC * 0x2C + D_800B8594 + 0x86);
+        sel = win_recs[D_800B7CCC + 3].state;
         if (sel == 1) {
-            CAM[1].pos = *(V16 *)D_800BD208;
-            CAM[1].tgt = pos;
-            CAM[1].n = sel;
-            CAM[0].pos = *(V16 *)D_800BD1F8;
-            CAM[0].tgt = pos;
-            CAM[0].n = sel;
+            CAM[1].from = *(V16 *)&cam_view.at;
+            CAM[1].to = pos;
+            CAM[1].count = sel;
+            CAM[0].from = *(V16 *)&cam_view.eye;
+            CAM[0].to = pos;
+            CAM[0].count = sel;
             D_800BC5BC -= 0x640;
             D_800BC5C0 -= 0x708;
-            func_8008B4A0();
+            msel_lines_reset();
             D_800B7E48 = 0;
         }
     }
 
     if (D_800B7E48 == 0)
-        func_80089B20();
+        msel_draw_gauge();
 
-    if ((D_800B8078 & 0x8F0) && D_800B7E48 != 0) {
-        CAM[1].pos = *(V16 *)D_800BD208;
-        CAM[1].tgt = pos;
-        CAM[1].n = 1;
-        CAM[0].pos = *(V16 *)D_800BD1F8;
-        CAM[0].tgt = pos;
-        CAM[0].n = 1;
-        D_800B7D20 = 0x100;
+#ifdef REGION_EUROPE
+    if ((pad_pressed & 0x0E000000) && D_800B7E48 != 0) {
+#else
+    if ((pad_raw_pressed & 0x8F0) && D_800B7E48 != 0) {
+#endif
+        CAM[1].from = *(V16 *)&cam_view.at;
+        CAM[1].to = pos;
+        CAM[1].count = 1;
+        CAM[0].from = *(V16 *)&cam_view.eye;
+        CAM[0].to = pos;
+        CAM[0].count = 1;
+        msel_grid_reveal = 0x100;
         D_800BC5BC -= 0x640;
         D_800BC5C0 -= 0x708;
-        func_8008B4A0();
+        msel_lines_reset();
         D_800B7E48 = 0;
     }
 
     if ((unsigned)(D_800B7E48 - 1) < 2)
-        func_80098258(8);
+        menu_draw_bg(8);
     else
-        func_80098258(0);
+        menu_draw_bg(0);
 }
 
-/* Calls func_8009882C at a height taken from a 33-byte table indexed by
-   D_800B7FAC, then links this frame's D_800B8148 packet into the ordering
+/* Draws the gauge beside the map for the selected mission: calls
+   menu_draw_arrow at a height taken from a 33-byte table indexed by
+   D_800B7FAC, then links this frame's msel_gauge_prims packet into the ordering
    table. */
-void func_80089B20(void)
+void msel_draw_gauge(void)
 {
     unsigned char buf[0x28];
 
     memcpy(buf, D_8001A4C4, 0x21);
 
-    func_8009882C(1, 0x20, 0x190 - buf[D_800B7FAC] * 9);
+    menu_draw_arrow(1, 0x20, 0x190 - buf[D_800B7FAC] * 9);
 
-    addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178), D_800B8148 + D_800B7E14 * 40);
+    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178), msel_gauge_prims + disp_buf);
 }
 
-void func_80089C6C(void)
+/* Mission select input: left/right moves between the offered missions
+   (D_800B7CD8 into D_800B83E8) and starts the camera towards the new one,
+   bit 0x20000 cycles the three camera views (msel_view); the selected
+   mission goes to D_800B7FAC. */
+void msel_choice_input(void)
 {
     int idx;
     int newv;
 
     idx = D_800B7CD8;
-    if (idx != 0 && (D_800B7D78 & 0x200000)) {
+    if (idx != 0 && (pad_pressed & 0x200000)) {
         newv = idx - 1;
+        D_800B7CD8 = newv;
+        msel_panel_init(1);
+        menu_snd_queue |= 1;
     } else {
         idx = D_800B7CD8;
-        if (D_800B7CCC - 1 > idx && (D_800B7D78 & 0x400000)) {
+        if (D_800B7CCC - 1 > idx && (pad_pressed & 0x400000)) {
             newv = idx + 1;
+            D_800B7CD8 = newv;
+            msel_panel_init(1);
+            menu_snd_queue |= 1;
+        } else if (pad_pressed & 0x20000) {
+            newv = msel_view + 1;
+            msel_view = newv;
+            if (newv >= 3)
+                msel_view = 0;
         } else {
-            goto notset; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            SaveSlot *p;
+            unsigned char val;
+
+            p = save_slot_rec;
+            val = D_800B83E8[D_800B7CD8];
+            D_800B7FAC = val;
+            if (p->stage == 0xD) {
+                if (val == 0x16) {
+                    game_state->alt_route = 1;
+                    p->alt_route = 1;
+                } else {
+                    game_state->alt_route = 0;
+                    p->alt_route = 0;
+                }
+            }
+            return;
         }
     }
 
-    D_800B7CD8 = newv;
-    func_800832E0(1);
-    D_800B7D68 |= 1;
-    goto tail;
-
-notset:
     {
-        int *p;
+        SaveSlot *p;
         unsigned char val;
 
-        if (D_800B7D78 & 0x20000) {
-            newv = D_800B8038 + 1;
-            D_800B8038 = newv;
-            if (newv < 3)
-                goto tail;
-            D_800B8038 = 0;
-            goto tail;
-        }
-
-        p = D_800B863C;
+        p = save_slot_rec;
         val = D_800B83E8[D_800B7CD8];
         D_800B7FAC = val;
-        if (*((unsigned char *)p + 2) == 0xD) {
+        if (p->stage == 0xD) {
             if (val == 0x16) {
-                *(int *)(D_800B71A8 + 0x2C) = 1;
-                ((int *)p)[1] = 1;
+                game_state->alt_route = 1;
+                p->alt_route = 1;
             } else {
-                *(int *)(D_800B71A8 + 0x2C) = 0;
-                ((int *)p)[1] = 0;
+                game_state->alt_route = 0;
+                p->alt_route = 0;
             }
         }
-        return;
-    }
-
-tail:
-    {
-        int *p;
-        unsigned char val;
-
-        p = D_800B863C;
-        val = D_800B83E8[D_800B7CD8];
-        D_800B7FAC = val;
-        if (*((unsigned char *)p + 2) == 0xD) {
-            if (val == 0x16) {
-                *(int *)(D_800B71A8 + 0x2C) = 1;
-                ((int *)p)[1] = 1;
-            } else {
-                *(int *)(D_800B71A8 + 0x2C) = 0;
-                ((int *)p)[1] = 0;
-            }
-        }
-        func_80089E04(D_800B7FAC);
+        msel_cam_to_point(D_800B7FAC);
     }
 }
 
-/* Starts both camera moves: record 1 from the vector at D_800BD208 towards
-   the point D_800B7D1C[arg] at count 1, record 0 from D_800BD1F8 (its target
+/* Starts both camera moves: record 1 from the vector at cam_view_at towards
+   the point msel_points[arg] at count 1, record 0 from cam_view_eye (its target
    too when idle) with the target x of record 1, the offsets at D_800BC5BC and
-   D_800BC5C0 chosen by D_800B8038. */
-void func_80089E04(int arg)
+   D_800BC5C0 chosen by msel_view. */
+void msel_cam_to_point(int arg)
 {
     V16 pos;
     Vec2s *v;
 
-    v = (Vec2s *)(arg * 4 + (int)D_800B7D1C);
+    v = (Vec2s *)(arg * 4 + (int)msel_points);
     pos.w[0] = v->x;
     pos.w[1] = 0;
     pos.w[2] = v->z;
-    CAM[1].pos = *(V16 *)D_800BD208;
-    CAM[1].tgt = pos;
-    CAM[1].n = 1;
-    CAM[0].pos = *(V16 *)D_800BD1F8;
-    if (CAM[0].n == 0)
-        /* ALIAS: D_800BD1F8, named from D_800BD208 so its address is not shared */
-        CAM[0].tgt = ((V16 *)D_800BD208)[-1];
-    CAM[0].tgt.w[0] = CAM[1].tgt.w[0];
-    if (D_800B8038 == 0) {
+    CAM[1].from = *(V16 *)&cam_view.at;
+    CAM[1].to = pos;
+    CAM[1].count = 1;
+    CAM[0].from = *(V16 *)&cam_view.eye;
+    if (CAM[0].count == 0)
+        /* ALIAS: cam_view_eye, named from cam_view_at so its address is not shared */
+        CAM[0].to = ((V16 *)&cam_view.at)[-1];
+    CAM[0].to.w[0] = CAM[1].to.w[0];
+    if (msel_view == 0) {
         D_800BC5BC = -0x640;
         D_800BC5C0 = D_800BC5E4[0] - 0x708;
-    } else if (D_800B8038 == 1) {
+    } else if (msel_view == 1) {
         D_800BC5BC = -0x352;
         D_800BC5C0 = D_800BC5E4[0] - 0x3E8;
-    } else if (D_800B8038 == 2) {
+    } else if (msel_view == 2) {
         D_800BC5BC = -0xC80;
         D_800BC5C0 = D_800BC5E4[0] - 0x190;
     }
-    CAM[0].n = 1;
+    CAM[0].count = 1;
 }
 
-void func_80089FA4(void)
+#ifdef REGION_EUR
+/* Europe: prints a string in font 1 at (0x10, 0x1B8) and draws two black
+   tiles behind it, an inner 0x12E x 0x2C and an outer 0x130 x 0x30. */
+void func_8008A1C4(int s)
 {
-    u8 *p;
+    int font = menu_font;
+    int clut = menu_font_clut;
+    TILE *t;
+
+    menu_font = 1;
+    menu_font_clut = 0;
+    menu_print(s, 0x10, 0x1B8);
+    menu_font = font;
+    menu_font_clut = clut;
+
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
+    t->x0 = 9;
+    t->y0 = 0x1AA;
+    t->w = 0x12E;
+    t->h = 0x2C;
+    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
+    t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
+    t->tag.code &= ~2;
+    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, t);
+    menu_tile_count++;
+
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
+    t->x0 = 8;
+    t->y0 = 0x1A8;
+    t->tag.code &= ~2;
+    t->w = 0x130;
+    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
+    t->h = 0x30;
+    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, t);
+    menu_tile_count++;
+}
+#endif
+#ifdef REGION_FRA_GER
+/* France and Germany: prints caption s at the foot of the screen
+   (func_800825B0) over a black box on a slightly larger light-green one. */
+void func_8008BFE8(char *s)
+{
+    TILE *t;
+
+    func_800825B0((int)s, 0x28, 0x1A0);
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
+    t->x0 = 0x21;
+    t->y0 = 0x19A;
+    t->w = 0xFE;
+    t->h = 0x42;
+    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0; /* then black */
+    t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
+    t->tag.code &= ~2;
+    addPrim(OTP + 2, t);
+    menu_tile_count++;
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
+    t->x0 = 0x20;
+    t->y0 = 0x198;
+    t->w = 0x100;
+    t->h = 0x46;
+    t->tag.code &= ~2;
+    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
+    addPrim(OTP + 2, t);
+    menu_tile_count++;
+}
+#endif
+
+/* Allocates and fills the mission select map's primitives: the two gauge
+   quads at msel_gauge_prims, the 256 grid quads per buffer at msel_grid_quads and the
+   22 marker quads per buffer at D_800B8640. */
+void msel_init_prims(void)
+{
+    POLY_FT4 *p;
     int i, j;
 
-    D_800B8148 = (void *)func_8006452C(0x50);
+    msel_gauge_prims = (void *)sys_heap_alloc(0x50);
     for (i = 0; i < 2; i++) {
-        p = D_800B8148 + i * 0x28;
-        *(u32 *)(p + 0x0) = 0x09000000;
-        *(u32 *)(p + 0x4) = 0x2C606060;
-        *(u16 *)(p + 0xE) = 0x7951;
-        *(u16 *)(p + 0x16) = 0x1C;
-        *(u16 *)(p + 0x8) = 0x10;
-        *(u16 *)(p + 0xA) = 0x104;
-        *(u16 *)(p + 0x10) = 0x18;
-        *(u16 *)(p + 0x12) = 0x104;
-        *(u16 *)(p + 0x18) = 0x10;
-        *(u16 *)(p + 0x1A) = 0x198;
-        *(u16 *)(p + 0x20) = 0x18;
-        *(u16 *)(p + 0x22) = 0x198;
-        *(u8 *)(p + 0xC) = 0x0;
-        *(u8 *)(p + 0xD) = 0xC8;
-        *(u8 *)(p + 0x14) = 0x0;
-        *(u8 *)(p + 0x15) = 0xC0;
-        *(u8 *)(p + 0x1C) = 0x4A;
-        *(u8 *)(p + 0x1D) = 0xC8;
-        *(u8 *)(p + 0x24) = 0x4A;
-        *(u8 *)(p + 0x25) = 0xC0;
+        p = msel_gauge_prims + i;
+        *(u32 *)&p->tag = 0x09000000;
+        *(u32 *)&p->tag.r0 = 0x2C606060;
+        p->clut = 0x7951;
+        p->tpage = 0x1C;
+        p->x0 = 0x10;
+        p->y0 = 0x104;
+        p->x1 = 0x18;
+        p->y1 = 0x104;
+        p->x2 = 0x10;
+        p->y2 = 0x198;
+        p->x3 = 0x18;
+        p->y3 = 0x198;
+        p->u0 = 0x0;
+        p->v0 = 0xC8;
+        p->u1 = 0x0;
+        p->v1 = 0xC0;
+        p->u2 = 0x4A;
+        p->v2 = 0xC8;
+        p->u3 = 0x4A;
+        p->v3 = 0xC0;
     }
 
     for (i = 0; i < 2; i++) {
-        D_800B7DA8[i] = (void *)func_8006452C(0x2800);
+        msel_grid_quads[i] = (void *)sys_heap_alloc(0x2800);
         for (j = 0; j < 0x100; j++) {
             int t, v, w;
 
-            p = D_800B7DA8[i] + j * 0x28;
-            *(u32 *)(p + 0x0) = 0x09000000;
-            *(u32 *)(p + 0x4) = 0x2C606060;
-            *(u16 *)(p + 0xE) = 0x7810;
-            *(u16 *)(p + 0x16) = 0x85;
+            p = msel_grid_quads[i] + j;
+            *(u32 *)&p->tag = 0x09000000;
+            *(u32 *)&p->tag.r0 = 0x2C606060;
+            p->clut = 0x7810;
+            p->tpage = 0x85;
 
             t = j & 0xF;
             v = j & -0x10;
             w = (t << 4) + 0xF;
 
-            *(u8 *)(p + 0xC) = t << 4;
-            *(u8 *)(p + 0xD) = v;
-            *(u8 *)(p + 0x14) = w;
-            *(u8 *)(p + 0x15) = v;
-            *(u8 *)(p + 0x1C) = t << 4;
-            *(u8 *)(p + 0x1D) = v + 0xF;
-            *(u8 *)(p + 0x24) = w;
-            *(u8 *)(p + 0x25) = v + 0xF;
+            p->u0 = t << 4;
+            p->v0 = v;
+            p->u1 = w;
+            p->v1 = v;
+            p->u2 = t << 4;
+            p->v2 = v + 0xF;
+            p->u3 = w;
+            p->v3 = v + 0xF;
         }
     }
 
     for (i = 0; i < 2; i++) {
-        D_800B8640[i] = (void *)func_8006452C(0x370);
+        D_800B8640[i] = (void *)sys_heap_alloc(0x370);
         for (j = 0; j < 0x16; j++) {
-            p = D_800B8640[i] + j * 0x28;
-            *(u32 *)(p + 0x0) = 0x09000000;
-            *(u16 *)(p + 0xE) = 0x7950;
-            *(u32 *)(p + 0x4) = 0x2C808080;
-            *(u16 *)(p + 0x16) = 0x8;
+            p = D_800B8640[i] + j;
+            *(u32 *)&p->tag = 0x09000000;
+            p->clut = 0x7950;
+            *(u32 *)&p->tag.r0 = 0x2C808080;
+            p->tpage = 0x8;
             SetSemiTrans(p, 0);
-            *(u8 *)(p + 0xC) = 0x10;
-            *(u8 *)(p + 0xD) = 0x0;
-            *(u8 *)(p + 0x14) = 0x1F;
-            *(u8 *)(p + 0x15) = 0x0;
-            *(u8 *)(p + 0x1C) = 0x10;
-            *(u8 *)(p + 0x1D) = 0xF;
-            *(u8 *)(p + 0x24) = 0x1F;
-            *(u8 *)(p + 0x25) = 0xF;
+            p->u0 = 0x10;
+            p->v0 = 0x0;
+            p->u1 = 0x1F;
+            p->v1 = 0x0;
+            p->u2 = 0x10;
+            p->v2 = 0xF;
+            p->u3 = 0x1F;
+            p->v3 = 0xF;
         }
     }
 }
 
-/* ALIAS: D_800BD208 is cleared through its own symbol and copied
+/* ALIAS: cam_view_at is cleared through its own symbol and copied
    through a cached address. */
-extern int bd208[] __asm__("D_800BD208");
+extern int bd208[] __asm__("cam_view_at");
 
 /* The two camera moves at D_800BC5A8 and D_800BC5CC, as one array. */
-#define CAM_MOVE ((CamMove *)&D_800BC5A8)
 
 /* Sets up the ground grid: allocates the 17 rows of 17 vertices at
-   D_800BCDE0 (x from -0x800 in steps of 0x100, z = (8 - row) << 8), clears
-   the vectors at D_800BD1F8 and D_800BD208, and starts both camera moves
-   towards the point D_800B7D1C[D_800B83E8], the first one at count 1. */
-void func_8008A1F4(void)
+   msel_grid_rows (x from -0x800 in steps of 0x100, z = (8 - row) << 8), clears
+   the vectors at cam_view_eye and cam_view_at, and starts both camera moves
+   towards the point msel_points[D_800B83E8], the first one at count 1. */
+void msel_grid_init(void)
 {
-    VecI v;
+    VECTOR v;
     Vec2s *q;
     int i, j, a, y;
     char *w;
     int *p;
 
-    D_800B7D1C = (Vec2s *)D_800B8478;
-    D_800B86A0 = (int)D_800B8478 + 0x88;
+    msel_points = (Vec2s *)D_800B8478;
+    msel_place_names = (int)D_800B8478 + 0x88;
 
     for (i = 0; i < 17; i++) {
-        D_800BCDE0[i] = func_8006452C(0x88);
+        msel_grid_rows[i] = sys_heap_alloc(0x88);
     }
 
     i = 0;
@@ -533,7 +604,7 @@ void func_8008A1F4(void)
         a = (8 - i) << 8;
         y = -0x800;
         do {
-            w = D_800BCDE0[i] + j * 8;
+            w = msel_grid_rows[i] + j * 8;
             j++;
             *(short *)(w + 0) = y;
             y += 0x100;
@@ -543,58 +614,58 @@ void func_8008A1F4(void)
         i++;
     } while (i < 17);
 
-    p = D_800BD1F8;
+    p = &cam_view.eye.vx;
     p[0] = 0;
-    D_800BD1FC[0] = -0x1F40;
-    D_800BD200[0] = 0;
+    cam_view.eye.vy = -0x1F40;
+    cam_view.eye.vz = 0;
     bd208[0] = 0;
-    D_800BD20C[0] = 0;
-    D_800BD210[0] = 0;
-    D_800BD218[0] = 0;
+    cam_view.at.vy = 0;
+    cam_view.at.vz = 0;
+    cam_view.roll = 0;
 
-    q = (Vec2s *)(b83e8 * 4 + (int)D_800B7D1C);
-    D_800B8038 = 0;
+    q = (Vec2s *)(b83e8 * 4 + (int)msel_points);
+    msel_view = 0;
     v.vx = q->x;
     v.vy = 0;
     v.vz = q->z;
 
-    CAM_MOVE[1].from = *(V16 *)D_800BD208;
-    CAM_MOVE[1].to = *(V16 *)&v;
-    CAM_MOVE[1].count = 1;
-    CAM_MOVE[0].from = *(V16 *)p;
-    CAM_MOVE[0].to = *(V16 *)&v;
-    CAM_MOVE[0].count = 1;
-    CAM_MOVE[0].to.w[1] -= 0x640;
-    CAM_MOVE[0].to.w[2] -= 0x708;
+    CAM[1].from = *(V16 *)&cam_view.at;
+    CAM[1].to = *(V16 *)&v;
+    CAM[1].count = 1;
+    CAM[0].from = *(V16 *)p;
+    CAM[0].to = *(V16 *)&v;
+    CAM[0].count = 1;
+    CAM[0].to.w[1] -= 0x640;
+    CAM[0].to.w[2] -= 0x708;
 }
 
-/* Draws the 16x16 ground grid: while D_800B7D20 is 0x100 it steps the two
+/* Draws the 16x16 ground grid: while msel_grid_reveal is 0x100 it steps the two
    camera moves (D_800BC5CC towards D_800BC5DC, D_800BC5A8 towards D_800BC5B8,
-   over 20 frames) into D_800BD1D8, eases the geometry offset, projects the
-   17x17 vertices at D_800BCDE0 and links each on-screen quad of D_800B7DA8
+   over 20 frames) into cam_view, eases the geometry offset, projects the
+   17x17 vertices at msel_grid_rows and links each on-screen quad of msel_grid_quads
    into the ordering table by its mean depth. Below 0x100 each quad's width
-   is scaled by (2 * D_800B7D20 - index) / 16, clamped to 0..1. */
-void func_8008A404(void)
+   is scaled by (2 * msel_grid_reveal - index) / 16, clamped to 0..1. */
+void msel_grid_draw(void)
 {
     int unused[8]; /* FAKE(pad): frame size */
     Pair2 sxy[17][17];
     int z[17][17];
-    VecI tmp;
+    VECTOR tmp;
     int p, flag;
     int i, j;
     u32 *ot;
 
-    if (D_800B7D20 == 0x100) {
+    if (msel_grid_reveal == 0x100) {
         {
         int *c = D_800BC5EC;
         if (D_800BC5EC[0] > 0) {
             if (D_800BC5EC[0] >= 20) {
-                *(V16 *)((char *)&D_800BD1D8 + 0x30) = *(V16 *)D_800BC5DC;
+                *(V16 *)&cam_view.at = *(V16 *)D_800BC5DC;
                 *c = 0;
-                D_800BC5A4[0] = func_80094294((int *)&D_800BD1D8);
+                D_800BC5A4[0] = cam_distance_xz(&cam_view);
             } else {
-                tmp = func_800943D0((VecI *)(c - 8), (VecI *)(c - 4), *c, 20);
-                *(VecI *)D_800BD208 = tmp;
+                tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
+                cam_view.at = tmp;
                 *c = *c + 1;
             }
         }
@@ -603,57 +674,57 @@ void func_8008A404(void)
         int *c = D_800BC5C8;
         if (D_800BC5C8[0] > 0) {
             if (D_800BC5C8[0] >= 20) {
-                *(V16 *)((char *)&D_800BD1D8 + 0x20) = *(V16 *)D_800BC5B8;
+                *(V16 *)&cam_view.eye = *(V16 *)D_800BC5B8;
                 *c = 0;
-                D_800BC5A4[0] = func_80094294((int *)&D_800BD1D8);
+                D_800BC5A4[0] = cam_distance_xz(&cam_view);
             } else {
-                tmp = func_800943D0((VecI *)(c - 8), (VecI *)(c - 4), *c, 20);
-                *(VecI *)D_800BD1F8 = tmp;
+                tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
+                cam_view.eye = tmp;
                 *c = *c + 1;
             }
         }
         }
     }
-    func_80093F08((S32 *)&D_800BD1D8, (int)((char *)&D_800BD1D8 + 0x20));
+    cam_apply(&cam_view, (int)&cam_view.eye);
     func_800A3DD4(0xC0);
-    if (D_800B7DEC == 6) {
-        if (D_800B7BE0 > 0x78)
-            D_800B7BE0 -= 2;
-        if (D_800B7BE4 < 0x140)
-            D_800B7BE4 += 2;
-    } else if (D_800B7D20 == 0x100) {
-        if (D_800B7BE0 < 0xB4)
-            D_800B7BE0 += 2;
-        if (D_800B7BE0 > 0xB4)
-            D_800B7BE0 -= 2;
-        if (D_800B7BE4 > 0x10E)
-            D_800B7BE4 -= 2;
+    if (msel_state == 6) {
+        if (msel_ofs_x > 0x78)
+            msel_ofs_x -= 2;
+        if (msel_ofs_y < 0x140)
+            msel_ofs_y += 2;
+    } else if (msel_grid_reveal == 0x100) {
+        if (msel_ofs_x < 0xB4)
+            msel_ofs_x += 2;
+        if (msel_ofs_x > 0xB4)
+            msel_ofs_x -= 2;
+        if (msel_ofs_y > 0x10E)
+            msel_ofs_y -= 2;
     } else {
-        D_800B7BE0 = 0xA0;
-        D_800B7BE4 = 0x140;
+        msel_ofs_x = 0xA0;
+        msel_ofs_y = 0x140;
     }
-    SetGeomOffset(D_800B7BE0, D_800B7BE4);
+    SetGeomOffset(msel_ofs_x, msel_ofs_y);
     for (j = 0; j < 17; j++)
         for (i = 0; i < 17; i++)
-            z[j][i] = RotTransPers((short *)(D_800BCDE0[j] + i * 8), (short *)&sxy[j][i], &p, &flag);
+            z[j][i] = RotTransPers((short *)(msel_grid_rows[j] + i * 8), (short *)&sxy[j][i], &p, &flag);
 
-    ot = *(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 3;
+    ot = *(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 3;
     for (j = 0; j < 256; j++) {
         int d;
         POLY_FT4 *q;
         int x = j & 15;
         int y = j >> 4;
-        if (D_800B7D20 == 0)
+        if (msel_grid_reveal == 0)
             break;
-        q = (POLY_FT4 *)D_800B7DA8[D_800B7E14] + j;
+        q = msel_grid_quads[disp_buf] + j;
         if (!(((u16)sxy[y][x].x < 0x141 && sxy[y][x].y < 0x1E1)
               || ((u16)sxy[y][x + 1].x < 0x141 && sxy[y][x + 1].y < 0x1E1)
               || ((u16)sxy[y + 1][x].x < 0x141 && sxy[y + 1][x].y < 0x1E1)
               || ((u16)sxy[y + 1][x + 1].x < 0x141 && sxy[y + 1][x + 1].y < 0x1E1)))
             continue;
-        if (D_800B7D20 < 0x100) {
+        if (msel_grid_reveal < 0x100) {
             int dx, dy;
-            int t = D_800B7D20 * 2 - j;
+            int t = msel_grid_reveal * 2 - j;
             if (t > 16)
                 t = 16;
             if (t < 0)
@@ -661,7 +732,7 @@ void func_8008A404(void)
             dx = sxy[y + 1][x + 1].x - sxy[y][x].x;
             dx = dx * t >> 4;
             dy = sxy[y + 1][x + 1].y - sxy[y][x].y;
-            if (D_800B7D20 - 0x60 < j / 2)
+            if (msel_grid_reveal - 0x60 < j / 2)
                 dy = dy / 2;
             q->x0 = sxy[y][x].x;
             q->y0 = sxy[y][x].y;
@@ -685,44 +756,50 @@ void func_8008A404(void)
         if ((u32)(d - 2) < 0x7FC)
             addPrim(ot + d, q);
     }
-    if (D_800B7D20 == 0x100) {
-        func_8008AC28();
-        if (D_800B7DEC != 6)
-            func_8008B074();
+    if (msel_grid_reveal == 0x100) {
+        msel_draw_route();
+        if (msel_state != 6)
+            msel_draw_place_names();
     }
     SetGeomOffset(0xA0, 0xF0);
     func_800A3DD4(0x180);
 }
 
-Pair2 *func_8008AB04(Pair2 *out, int idx, int n)
+/* Screen position of map point idx (msel_points[idx], 100 above the
+   ground) under the map camera; with n >= 0 also draws marker model
+   D_800B8164[n + 9] there. */
+/* Screen position of map point idx (msel_points[idx], 100 above the
+   ground) under the map camera; with n >= 0 also draws marker model
+   D_800B8164[n + 9] there. */
+Pair2 *msel_project_point(Pair2 *out, int idx, int n)
 {
     int a;
     int b;
     short proj[8];
-    Vec8 sv;
-    Vec16 vec;
+    SVECTOR sv;
+    VECTOR vec;
     int *m;
     int *t;
 
-    m = D_800BD1F8;
+    m = &cam_view.eye.vx;
     t = m - 8;
 
-    sv.vx = D_800B7D1C[idx].x;
+    sv.vx = msel_points[idx].x;
     sv.vy = -100;
-    sv.vz = D_800B7D1C[idx].z;
+    sv.vz = msel_points[idx].z;
 
-    vec.vx = m[0] - D_800B7D1C[idx].x;
-    vec.vy = D_800BD1FC[0];
-    vec.vz = D_800BD200[0] - D_800B7D1C[idx].z;
+    vec.vx = m[0] - msel_points[idx].x;
+    vec.vy = cam_view.eye.vy;
+    vec.vz = cam_view.eye.vz - msel_points[idx].z;
 
-    func_80093E8C(t, (int *)&vec);
+    cam_set_eye(t, (int *)&vec);
     SetTransMatrix(t);
     SetRotMatrix(t);
 
     if (n >= 0)
-        func_80091274(D_800B8164[n + 9]);
+        mmdl_render_f(D_800B8164[n + 9]);
 
-    func_80093E8C(t, m);
+    cam_set_eye(t, m);
     SetTransMatrix(t);
     SetRotMatrix(t);
 
@@ -732,9 +809,9 @@ Pair2 *func_8008AB04(Pair2 *out, int idx, int n)
     return out;
 }
 
-#define OT_8008AC28 ((u32 *)*(int *)((char *)(D_800B7E14 * 4 + D_800B8008) + 0x178))
+#define OT_8008AC28 ((u32 *)*(int *)((char *)(disp_buf * 4 + D_800B8008) + 0x178))
 #define EMIT_8008AC28() \
-    poly = D_800B8370[D_800B7E14] + D_800B81FC; \
+    poly = menu_line_prims[disp_buf] + menu_line_count; \
     poly->x0 = prev.x; \
     poly->y0 = prev.y; \
     poly->x1 = cur.x; \
@@ -743,12 +820,13 @@ Pair2 *func_8008AB04(Pair2 *out, int idx, int n)
     poly->tag.g0 = 0; \
     poly->tag.b0 = 0; \
     addPrim(OT_8008AC28 + 3, poly); \
-    D_800B81FC = D_800B81FC + 1
+    menu_line_count = menu_line_count + 1
 
-/* Links a red LINE_F2 between each two consecutive points of the list at
- * D_800B863C + 0x5C (positions from func_8008AB04), then, unless D_800B7DEC
- * is 6, one more to the point of a D_800B83E8 entry, and calls func_8008AF00. */
-int func_8008AC28(void)
+/* Draws the route of the missions flown on the map. Links a red LINE_F2
+ * between each two consecutive points of the list at
+ * save_slot_rec + 0x5C (positions from msel_project_point), then, unless msel_state
+ * is 6, one more to the point of a D_800B83E8 entry, and calls msel_draw_mission_info. */
+int msel_draw_route(void)
 {
     Pair2 cur;
     Pair2 prev;
@@ -759,22 +837,22 @@ int func_8008AC28(void)
     int k;
     int idx;
 
-    D_800B80A0 = *(int *)(D_800B71A8 + 0x28);
+    msel_route_len = game_state->stage;
     n = 0;
-    for (i = 0; i < D_800B80A0; i++) {
-        if (((unsigned char *)D_800B863C + i)[0x5C] == 0xFF)
+    for (i = 0; i < msel_route_len; i++) {
+        if (save_slot_rec->stage_mission[i] == 0xFF)
             continue;
         flag = 1;
-        if (D_800B7DEC == 6)
+        if (msel_state == 6)
             flag = (i != D_800B7DA0);
-        func_8008AB04(&cur, ((unsigned char *)D_800B863C + i)[0x5C], flag);
+        msel_project_point(&cur, save_slot_rec->stage_mission[i], flag);
         if (n != 0) {
             EMIT_8008AC28();
         }
         prev = cur;
         n++;
     }
-    if (D_800B7DEC != 6) {
+    if (msel_state != 6) {
         if (D_800B7CCC == 2) {
             if (D_800B7CD8 == 1) {
                 k = 1;
@@ -783,23 +861,24 @@ int func_8008AC28(void)
                 k = 0;
                 idx = 1;
             }
-            func_8008AB04(&cur, D_800B83E8[idx], 1);
+            msel_project_point(&cur, D_800B83E8[idx], 1);
         } else {
             k = 0;
         }
-        func_8008AB04(&cur, D_800B83E8[k], -((D_800B7FA8 & 0x10) != 0));
+        msel_project_point(&cur, D_800B83E8[k], -((D_800B7FA8 & 0x10) != 0));
         if (n != 0) {
             EMIT_8008AC28();
         }
-        if (D_800B7DEC != 6)
-            func_8008AF00();
+        if (msel_state != 6)
+            msel_draw_mission_info();
     }
 }
 
-/* Draws a text line from the table D_800B8288 and a number scaled from
+/* Draws the selected mission's name and number: a text line from the
+   mission name table D_800B8288 and a number scaled from
    D_800B82CC, both for the entry D_800B7FAC, and queues a black
    semi-transparent tile behind them as wide as the longer of the two. */
-void func_8008AF00(void)
+void msel_draw_mission_info(void)
 {
     int a, b;
     int str;
@@ -807,20 +886,20 @@ void func_8008AF00(void)
     char buf[16];
     TILE *sp;
 
-    D_800B83A8 = 4;
-    D_800B83AC = 6;
+    menu_font = 4;
+    menu_font_clut = 6;
     str = *(int *)(D_800B8288 + D_800B7FAC * 4);
-    D_800B80CC = 1;
-    a = ((int (*)(int, int, int))func_80080428)(str, 0x9C, 0x124);
-    D_800B80CC = 0;
+    menu_font_prop = 1;
+    a = ((int (*)(int, int, int))menu_print)(str, 0x9C, 0x124);
+    menu_font_prop = 0;
 
-    func_80082FF4(*(unsigned char *)(D_800B82CC + D_800B7FAC) * 1000, buf, 9);
+    fmt_int_right(*(unsigned char *)(D_800B82CC + D_800B7FAC) * 1000, buf, 9);
 
-    b = ((int (*)(int, int, int))func_80080428)((int)buf, 0x9C, 0x148);
+    b = ((int (*)(int, int, int))menu_print)((int)buf, 0x9C, 0x148);
     if (a < b)
         a = b;
 
-    sp = D_800B8680[D_800B7E14] + D_800B83EC;
+    sp = menu_tile_prims[disp_buf] + menu_tile_count;
     sp->x0 = 0x98;
     sp->y0 = 0x11C;
     sp->w = a + 8;
@@ -830,43 +909,47 @@ void func_8008AF00(void)
     sp->tag.code = sp->tag.code | 2;
     sp->h = 0x40;
 
-    t = getaddr(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 1);
-    D_800B83AC = 0;
-    D_800B83A8 = 1;
+    t = getaddr(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1);
+    menu_font_clut = 0;
+    menu_font = 1;
     setaddr(sp, t);
-    setaddr(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 1, sp);
-    D_800B83EC = D_800B83EC + 1;
+    setaddr(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, sp);
+    menu_tile_count = menu_tile_count + 1;
 }
 
-void func_8008B074(void)
+/* Projects the place-name records at msel_place_names (x, z, text) with the map
+   camera and queues the names that land inside the map area. */
+void msel_draw_place_names(void)
 {
-    L8008B074 local;
+    PlaceNameProj local;
     int count;
     int i;
     unsigned short *p;
 
-    D_800B83A8 = 0;
-    D_800B83AC = 6;
+    menu_font = 0;
+    menu_font_clut = 6;
     count = *(int *)((char *)D_800B8478 + 0x84);
-    D_800B80CC = 1;
+    menu_font_prop = 1;
     for (i = 0; i < count; i++) {
-        p = (unsigned short *)(i * 0x18 + D_800B86A0);
+        p = (unsigned short *)(i * 0x18 + msel_place_names);
         local.in0 = p[0];
         local.in1 = 0;
         local.in2 = p[1];
-        func_80093F08((S32 *)(&D_800BD1D8), (int)((char *)&D_800BD1D8 + 0x20));
+        cam_apply(&cam_view, (int)&cam_view.eye);
         RotTransPers(&local.in0, &local.outx, &local.r30, &local.r34);
         if ((unsigned)(local.outy - 200) < 201
             && (unsigned)(local.outx - 24) < 137) {
-            func_80080428(D_800B86A0 + i * 0x18 + 4,
+            menu_print(msel_place_names + i * 0x18 + 4,
                           (short)local.outx, (short)local.outy);
         }
     }
-    D_800B83AC = 0;
-    D_800B83A8 = 1;
+    menu_font_clut = 0;
+    menu_font = 1;
 }
 
-void func_8008B184(void)
+/* Starts the 34 grid line records at menu_line_recs moving to the projected
+   ends of the ground grid's rows and columns. */
+void msel_lines_init(void)
 {
     unsigned short xy[4];
     int w;
@@ -874,20 +957,20 @@ void func_8008B184(void)
     int i;
     int off;
 
-    func_80093F08((void *)&D_800BD1D8,
-                  (int)((void *)((char *)&D_800BD1D8 + 0x20)));
+    cam_apply(&cam_view,
+                  (int)&cam_view.eye);
     func_800A3DD4(0xC0);
 
     for (i = 0, off = 0; i < 0x11; i++, off += 0x24) {
-        RotTransPers((short *)(D_800BCDE0[0] + i * 8), xy, &w, &h);
+        RotTransPers((short *)(msel_grid_rows[0] + i * 8), xy, &w, &h);
 
-        *(unsigned char *)(off + D_800B81CC + 4) = 0;
-        *(unsigned char *)(off + D_800B81CC + 5) = 0;
-        *(unsigned char *)(off + D_800B81CC + 6) = 3;
-        *(unsigned char *)(off + D_800B81CC + 7) = 0;
+        *(unsigned char *)(off + menu_line_recs + 4) = 0;
+        *(unsigned char *)(off + menu_line_recs + 5) = 0;
+        *(unsigned char *)(off + menu_line_recs + 6) = 3;
+        *(unsigned char *)(off + menu_line_recs + 7) = 0;
 
         {
-            unsigned short *p = (unsigned short *)(off + D_800B81CC);
+            unsigned short *p = (unsigned short *)(off + menu_line_recs);
 
             p[14] = p[4];
             p[16] = p[6];
@@ -900,15 +983,15 @@ void func_8008B184(void)
     }
 
     for (i = 0, off = 0x264; i < 0x11; i++, off += 0x24) {
-        RotTransPers((short *)(D_800BCDE0[i]), xy, &w, &h);
+        RotTransPers((short *)(msel_grid_rows[i]), xy, &w, &h);
 
-        *(unsigned char *)(off + D_800B81CC + 4) = 0;
-        *(unsigned char *)(off + D_800B81CC + 5) = 0;
-        *(unsigned char *)(off + D_800B81CC + 6) = 3;
-        *(unsigned char *)(off + D_800B81CC + 7) = 0;
+        *(unsigned char *)(off + menu_line_recs + 4) = 0;
+        *(unsigned char *)(off + menu_line_recs + 5) = 0;
+        *(unsigned char *)(off + menu_line_recs + 6) = 3;
+        *(unsigned char *)(off + menu_line_recs + 7) = 0;
 
         {
-            unsigned short *p = (unsigned short *)(off + D_800B81CC);
+            unsigned short *p = (unsigned short *)(off + menu_line_recs);
 
             p[14] = p[4];
             p[16] = p[6];
@@ -920,12 +1003,15 @@ void func_8008B184(void)
         }
     }
 
-    *(unsigned short *)(D_800B81CC + 0x130) = 1;
-    *(unsigned short *)(D_800B81CC + 0x400) = 1;
+    *(unsigned short *)(menu_line_recs + 0x130) = 1;
+    *(unsigned short *)(menu_line_recs + 0x400) = 1;
     func_800A3DD4(0x180);
 }
 
-int func_8008B358(void)
+/* Steps the 34 grid line records (menu_line_update), starting each next one
+   as the one before arrives; returns 1 once all have stopped while the camera
+   mode D_800B7E48 is 1. */
+int msel_lines_step(void)
 {
     int i;
     int ofs;
@@ -938,225 +1024,235 @@ int func_8008B358(void)
     ofs = 0;
 
 top:
-    if (*(short *)((u8 *)(ofs + D_800B81CC) + 0x10) == 4) {
-        if (i != 0x10 && *(short *)((u8 *)(ofs + D_800B81CC) + 0x58) == 0)
-            *(short *)((u8 *)(ofs + D_800B81CC) + 0x34) = one;
+    if (*(short *)((u8 *)(ofs + menu_line_recs) + 0x10) == 4) {
+        if (i != 0x10 && *(short *)((u8 *)(ofs + menu_line_recs) + 0x58) == 0)
+            *(short *)((u8 *)(ofs + menu_line_recs) + 0x34) = one;
 
         if (i != 0 && i != 0x11 &&
-            *(short *)((u8 *)(ofs + D_800B81CC) - 0x38) == 0)
-            *(short *)((u8 *)(ofs + D_800B81CC) - 0x14) = 1;
+            *(short *)((u8 *)(ofs + menu_line_recs) - 0x38) == 0)
+            *(short *)((u8 *)(ofs + menu_line_recs) - 0x14) = 1;
 
         if (i == one)
-            *(short *)((u8 *)D_800B81CC + 0x10) = 1;
+            *(short *)((u8 *)menu_line_recs + 0x10) = 1;
 
         if (i == 0x12)
-            *(short *)((u8 *)D_800B81CC + 0x274) = 1;
+            *(short *)((u8 *)menu_line_recs + 0x274) = 1;
     }
 
     {
         u8 c;
 
-        c = *(u8 *)((u8 *)(ofs + D_800B81CC) + 6);
+        c = *(u8 *)((u8 *)(ofs + menu_line_recs) + 6);
         if (c >= 4)
-            *(u8 *)((u8 *)(ofs + D_800B81CC) + 6) = c - 1;
+            *(u8 *)((u8 *)(ofs + menu_line_recs) + 6) = c - 1;
     }
 
-    func_80082564(D_800B81CC + ofs);
+    menu_line_update(menu_line_recs + ofs);
 
     i++;
-    sum += *(short *)((u8 *)(ofs + D_800B81CC) + 0x10);
+    sum += *(short *)((u8 *)(ofs + menu_line_recs) + 0x10);
     ofs += 0x24;
 
     if (i < 0x22)
-        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; do-while hoists (12 bytes more)) */
 
     if (sum == 0)
         return D_800B7E48 == 1;
     return 0;
 }
 
-/* Resets the 34 records at D_800B81CC: two rows of 17, positioned 30 and 60
+/* Resets the 34 records at menu_line_recs: two rows of 17, positioned 30 and 60
    apart around the middle one, with the middle record of each row flagged. */
-void func_8008B4A0(void)
+void msel_lines_reset(void)
 {
     int i;
     int j;
-    S8008B4A0 *base;
+    MenuLine *base;
 
     for (i = 0; i < 17; i++) {
-        ((S8008B4A0 *)D_800B81CC)[i].f4 = 0;
-        ((S8008B4A0 *)D_800B81CC)[i].f5 = 0;
-        ((S8008B4A0 *)D_800B81CC)[i].f6 = 3;
-        ((S8008B4A0 *)D_800B81CC)[i].f7 = 0;
-        ((S8008B4A0 *)D_800B81CC)[i].f14 = 0xA0 - (8 - i) * 30;
-        ((S8008B4A0 *)D_800B81CC)[i].f18 = 0xA0 - (8 - i) * 30;
-        ((S8008B4A0 *)D_800B81CC)[i].f10 = 0;
-        ((S8008B4A0 *)D_800B81CC)[i].f1C = ((S8008B4A0 *)D_800B81CC)[i].f8;
-        ((S8008B4A0 *)D_800B81CC)[i].f20 = ((S8008B4A0 *)D_800B81CC)[i].fC;
-        ((S8008B4A0 *)D_800B81CC)[i].f1E = ((S8008B4A0 *)D_800B81CC)[i].fA;
-        ((S8008B4A0 *)D_800B81CC)[i].f22 = ((S8008B4A0 *)D_800B81CC)[i].fE;
+        ((MenuLine *)menu_line_recs)[i].layer = 0;
+        ((MenuLine *)menu_line_recs)[i].r = 0;
+        ((MenuLine *)menu_line_recs)[i].g = 3;
+        ((MenuLine *)menu_line_recs)[i].b = 0;
+        ((MenuLine *)menu_line_recs)[i].to_x0 = 0xA0 - (8 - i) * 30;
+        ((MenuLine *)menu_line_recs)[i].to_x1 = 0xA0 - (8 - i) * 30;
+        ((MenuLine *)menu_line_recs)[i].step = 0;
+        ((MenuLine *)menu_line_recs)[i].from_x0 = ((MenuLine *)menu_line_recs)[i].x0;
+        ((MenuLine *)menu_line_recs)[i].from_x1 = ((MenuLine *)menu_line_recs)[i].x1;
+        ((MenuLine *)menu_line_recs)[i].from_y0 = ((MenuLine *)menu_line_recs)[i].y0;
+        ((MenuLine *)menu_line_recs)[i].from_y1 = ((MenuLine *)menu_line_recs)[i].y1;
     }
 
     for (i = 0, j = 17; i < 17; i++, j++) {
-        ((S8008B4A0 *)D_800B81CC)[j].f4 = 0;
-        ((S8008B4A0 *)D_800B81CC)[j].f5 = 0;
-        ((S8008B4A0 *)D_800B81CC)[j].f6 = 3;
-        ((S8008B4A0 *)D_800B81CC)[j].f7 = 0;
-        base = (S8008B4A0 *)D_800B81CC;
-        base[j].f16 = 0xF0 - (8 - i) * 60;
-        base[j].f1A = 0xF0 - (8 - i) * 60;
-        base[j].f1C = base[j].f8;
-        base[j].f20 = base[j].fC;
-        base[j].f1E = base[j].fA;
-        base[j].f22 = base[j].fE;
-        base[i].f10 = 0;
+        ((MenuLine *)menu_line_recs)[j].layer = 0;
+        ((MenuLine *)menu_line_recs)[j].r = 0;
+        ((MenuLine *)menu_line_recs)[j].g = 3;
+        ((MenuLine *)menu_line_recs)[j].b = 0;
+        base = (MenuLine *)menu_line_recs;
+        base[j].to_y0 = 0xF0 - (8 - i) * 60;
+        base[j].to_y1 = 0xF0 - (8 - i) * 60;
+        base[j].from_x0 = base[j].x0;
+        base[j].from_x1 = base[j].x1;
+        base[j].from_y0 = base[j].y0;
+        base[j].from_y1 = base[j].y1;
+        base[i].step = 0;
     }
 
-    base[8].f10 = 1;
-    base[25].f10 = 1;
+    base[8].step = 1;
+    base[25].step = 1;
 }
 
-/* Resets the per-run state: clears and sets a run of globals, takes the
+/* Briefing screen setup. Resets the per-run state: clears and sets a run of globals, takes the
    entry D_800B8040[D_800B7CD8] and the record for D_800B7FAC, and picks
-   D_800B8520 from bit 0x400 of the settings word. */
-void func_8008B604(void)
+   brief_menu_count from bit 0x400 of the settings word. */
+void brief_init(void)
 {
     int t;
 
     D_800B8620 = 0;
-    D_800B7F28 = D_800B84CC;
+    sys_heap_used = D_800B84CC;
     t = D_800B8040[D_800B7CD8];
-    ((Rec8008B604 *)D_800B71A8)->f30 = D_800B7FAC;
-    ((Rec8008B604 *)D_800B71A8)->f38 = -1;
-    ((Rec8008B604 *)D_800B71A8)->f3C = -1;
-    ((Rec8008B604 *)D_800B71A8)->f40 = -1;
+    game_state->mission = D_800B7FAC;
+    game_state->wingman = -1;
+    game_state->wingman_ac = -1;
+    game_state->wingman_order = -1;
     D_800B8710 = D_800B7CD8;
     D_800B7EFC = t;
-    D_800B8020 = (unsigned char *)func_80098B68(D_800B7FAC);
-    D_800B8084 = 1;
-    if (D_800B7DE0 != 0)
-        D_800B7DE0 = 1;
-    D_800B8098 = 0;
-    D_800B7FE8 = 0;
-    D_800B7FFC = 0;
+    menu_targets = (unsigned char *)menu_mission_targets(D_800B7FAC);
+    menu_title = 1;
+    if (brief_mode != 0)
+        brief_mode = 1;
+    brief_frames = 0;
+    brief_text_state = 0;
+    brief_page = 0;
     D_800B8014 = 0;
-    D_800B7FC0 = 0;
+    brief_page_timer = 0;
     D_800B7FD8 = 0;
-    D_800B7FC8 = ((Pair8008B604 *)D_800B7EFC)->f0;
-    D_800B7FE0 = ((Pair8008B604 *)D_800B7EFC)->f4;
-    if (((Rec8008B604 *)D_800B71A8)->f4C & 0x400)
-        D_800B8520 = 3;
+    brief_pages = ((BriefHead *)D_800B7EFC)->f0;
+    D_800B7FE0 = ((BriefHead *)D_800B7EFC)->f4;
+    if (game_state->flags & 0x400)
+        brief_menu_count = 3;
     else
-        D_800B8520 = 2;
+        brief_menu_count = 2;
     D_800B864C = 1;
     D_800B7FDC = 1;
     D_800B86D4 = 8;
-    D_800B80E4 = -1;
+    menu_wipe_tick = -1;
 }
 
-void func_8008B6F0(void) {
+/* Briefing screen (menu screen 4): sets up on entry, then runs the text
+   pages, the Take Off / Information / Exit menu or the target information
+   view by brief_mode. */
+void brief_frame(void) {
     if (D_800B8620 == 1) {
-        func_8008B604();
+        brief_init();
     }
     func_800A3DD4(0x180);
-    switch (D_800B7DE0) {
+    switch (brief_mode) {
     case 0:
-        func_8008B8D8();
+        brief_text_frame();
         break;
     case 2:
-        func_8008C2F0();
+        brief_info_frame();
         break;
     case 1:
     default:
-        func_8008BD88();
+        brief_menu_frame();
         break;
     }
-    func_80098258(D_800B86D4);
-    D_800B8098 = D_800B8098 + 1;
+    menu_draw_bg(D_800B86D4);
+    brief_frames = brief_frames + 1;
     func_800A3DD4(0x180);
 }
 
-void func_8008B7B4(void)
+/* Starts the briefing text: the narration stream for the chosen mission
+   (cdq_stream_ctl), and text box entry 0 on the first page at
+   D_800B7EFC + 8. */
+void brief_text_init(void)
 {
-    Big_8B7B4 *p;
-    Entry_8B7B4 *e;
+    Win *p;
+    Win *e;
     unsigned short va;
 
-    func_80068DD4(1, 0, D_800B8710 + 3);
+    cdq_stream_ctl(1, 0, D_800B8710 + 3);
 
     D_800B864C = 0;
-    D_800B80F0 = 0;
+    win_active = 0;
 
-    ((Big_8B7B4 *)D_800B8594)->b1 = 0;
-    ((Big_8B7B4 *)D_800B8594)->b2 = 3;
+    win_recs->mode = 0;
+    win_recs->state = 3;
 
-    e = (Entry_8B7B4 *)(*(unsigned char *)&D_800B8521 * 44 + D_800B8594);
-    p = (Big_8B7B4 *)D_800B8594;
+    e = (Win *)(*(unsigned char *)&D_800B8521 * 44 + (int)win_recs);
+    p = win_recs;
 
-    p->h4 = p->h20 = e->f4;
-    p->h6 = p->h22 = e->f6;
-    p->h8 = p->h24 = e->f8;
-    va = e->fa;
+    p->x = p->from_x = e->x;
+    p->y = p->from_y = e->y;
+    p->w = p->from_w = e->w;
+    va = e->h;
 
-    p->h18 = 0x14;
-    p->h1a = 0x28;
-    p->h1c = 0x118;
-    p->b10 = p->b11 = 0xC;
-    p->h1e = 0x58;
-    p->hc = 0;
-    p->he = 0;
-    p->ha = p->h26 = va;
+    p->to_x = 0x14;
+    p->to_y = 0x28;
+    p->to_w = 0x118;
+    p->text_dx = p->text_dy = 0xC;
+    p->to_h = 0x58;
+    p->step = 0;
+    p->clut = 0;
+    p->h = p->from_h = va;
 
-    ((Big_8B7B4 *)D_800B8594)->b13 = 0;
+    win_recs->font_on = 0;
 
-    p = (Big_8B7B4 *)D_800B8594;
-    p->h14 = -1;
-    p->h16 = 0;
-    p->w28 = D_800B7EFC + 8;
-    p->b3 = 0xA;
+    p = win_recs;
+    p->text_mode = -1;
+    p->text_pos = 0;
+    p->text = D_800B7EFC + 8;
+    p->bright = 0xA;
 
-    D_800B81D4 = 1;
-    D_800B7EB8 = D_800B7EFC + 0x3500;
+    brief_trail_on = 1;
+    brief_path = D_800B7EFC + USA_FRG(0x3500, 0x3A40);
 
-    func_80095C00();
+    brief_path_start();
 }
 
-/* Steps the D_800B8594 page: advances the D_800B7FC0/D_800B7FFC and
-   D_800B7FD8/D_800B8014 counters, runs func_80094974 or func_80094FB8 by
-   D_800B7FE8 and acts on the D_800B7D78 and D_800B81E4 bits. */
-void func_8008B8D8(void)
+/* Briefing text pages, per frame (text at D_800B7EFC + 8, 0x90 bytes a
+   page). Steps the win_recs page: advances the brief_page_timer/brief_page and
+   D_800B7FD8/D_800B8014 counters, runs brief_open_frame or brief_view_frame by
+   brief_text_state and acts on the pad_pressed and pad_repeat bits.
+   France and Germany also print caption D_800B8014 (0x90 bytes each, from
+   D_800B7EFC + 0x908), and the pad steps through those instead. */
+void brief_text_frame(void)
 {
     int t;
     int v;
 
 
     if (D_800B864C == 1) {
-        func_8008B7B4();
+        brief_text_init();
     }
 
-    if (func_8006903C() == -1) {
-        func_80068DD4(1, 1, 1);
+    if (cdq_get_stream_index() == -1) {
+        cdq_stream_ctl(1, 1, 1);
     }
 
-    D_800B8100 = 1;
-    if (MB->h14 == 1) {
-        if (D_800B7FFC < D_800B7FC8 - 1) {
-            D_800B7FC0++;
+    win_count = 1;
+    FRG_CAPTION((char *)(D_800B7EFC + 0x908 + D_800B8014 * 0x90));
+    if (MB->text_mode == 1) {
+        if (brief_page < brief_pages - 1) {
+            brief_page_timer++;
         }
     }
 
     if (D_800B8014 < D_800B7FE0 - 1) {
-        func_8009882C(2, 0x12C, 0x1C0);
+        menu_draw_arrow(2, 0x12C, 0x1C0);
         D_800B7FD8++;
     }
 
-    if (D_800B7FC0 == (D_800AF0A8[D_800B7FAC] / 2 + 0x78) / D_800B7FC8) {
-        D_800B7FC0 = 0;
-        D_800B7FFC++;
-        t = D_800B7FFC * 0x90 + 8;
-        MB->h14 = 0;
-        MB->h16 = 0;
-        MB->w28 = D_800B7EFC + t;
+    if (brief_page_timer == (D_800AF0A8[D_800B7FAC] / 2 + 0x78) / brief_pages) {
+        brief_page_timer = 0;
+        brief_page++;
+        t = brief_page * 0x90 + 8;
+        MB->text_mode = 0;
+        MB->text_pos = 0;
+        MB->text = D_800B7EFC + t;
     }
 
     if (D_800B7FD8 == D_800AF0A8[D_800B7FAC] / D_800B7FE0) {
@@ -1164,315 +1260,340 @@ void func_8008B8D8(void)
         D_800B8014++;
     }
 
-    if (D_800B7FE8 == 0) {
-        D_800B7FE8 = func_80094974();
-    } else if (D_800B7FE8 == 1) {
-        func_80094FB8();
+    if (brief_text_state == 0) {
+        brief_text_state = brief_open_frame();
+    } else if (brief_text_state == 1) {
+        brief_view_frame();
     }
 
-    if (D_800B7FE8 == 1) {
-        if (MB->h14 < 0) {
-            MB->h14 = 0;
+    if (brief_text_state == 1) {
+        if (MB->text_mode < 0) {
+            MB->text_mode = 0;
         }
 
-        v = D_800B7FE8;
+        v = brief_text_state;
         if (v == 1) {
-            if ((D_800B7D78 & 0x4000000) ? D_800B7FFC == D_800B7FC8 - 1
-                                         : (D_800B7D78 & 0x2000000) != 0) {
+#ifdef REGION_FRA_GER
+            if ((pad_pressed & 0x4000000) ? D_800B8014 == D_800B7FE0 - 1
+                                         : (pad_pressed & 0x2000000) != 0) {
+#else
+            if ((pad_pressed & 0x4000000) ? brief_page == brief_pages - 1
+                                         : (pad_pressed & 0x2000000) != 0) {
+#endif
                 do { /* FAKE(block): kept from the matched draft; purpose unknown */
                 D_800B8521 = 0;
                 D_800B864C = v;
-                D_800B7DE0++;
-                D_800B7D68 |= 2;
+                brief_mode++;
+                menu_snd_queue |= 2;
                 } while (0);
             }
-                if (D_800B81E4 & 0x4000000) {
-                    Big_8B7B4 *p = (Big_8B7B4 *)D_800B8594;
+                if (pad_repeat & 0x4000000) {
+#ifdef REGION_FRA_GER
+                    if (D_800B8014 < D_800B7FE0 - 1) {
+                        D_800B8014++;
+                        D_800B7FD8 = 0;
+                        menu_snd_queue |= 0x80;
+                    }
+#else
+                    Win *p = win_recs;
 
-                    if (p->h14 == 1) {
-                        if (D_800B7FFC < D_800B7FC8 - 1) {
+                    if (p->text_mode == 1) {
+                        if (brief_page < brief_pages - 1) {
                             int u;
-                            D_800B7FFC++;
-                            u = D_800B7FFC * 0x90 + 8;
-                            p->h14 = 0;
-                            p->h16 = 0;
-                            D_800B7FC0 = 0;
-                            p->w28 = D_800B7EFC + u;
-                            D_800B7D68 |= 0x80;
+                            brief_page++;
+                            u = brief_page * 0x90 + 8;
+                            p->text_mode = 0;
+                            p->text_pos = 0;
+                            brief_page_timer = 0;
+                            p->text = D_800B7EFC + u;
+                            menu_snd_queue |= 0x80;
                         }
                     } else {
-                        p->h14 = 1;
-                        D_800B7FC0 = 0;
-                        D_800B7D68 |= 0x80;
+                        p->text_mode = 1;
+                        brief_page_timer = 0;
+                        menu_snd_queue |= 0x80;
                     }
+#endif
                 }
         }
     }
 
-    if (D_800B7D78 & 0x8000000) {
-        if (!(*(int *)(D_800B71A8 + 0x4C) & 0x400)) {
-            D_800B7EBC = -1;
+    if (pad_pressed & 0x8000000) {
+        if (!(game_state->flags & 0x400)) {
+            menu_page_step = -1;
         }
         D_800B8620 = 1;
-        D_800B7D68 |= 4;
+        menu_snd_queue |= 4;
     }
 }
 
-/* Sets up entries 0-2 of the D_800B8594 records: state bytes in a loop,
+/* Sets up the briefing menu: "Take Off", "Information" and "Exit"
+   (D_800AF12C, D_800AF138, D_800B7620). Entries 0-2 of the win_recs
+   records: state bytes in a loop,
    then fixed positions and sizes, entries 1 and 2 copying entry 0's
    position. */
-void func_8008BC18(void)
+void brief_menu_init(void)
 {
-    E *p, *q, *r, *s;
+    Win *p, *q, *r, *s;
     int i;
 
     D_800B864C = 0;
-    D_800B80F0 = 0;
+    win_active = 0;
 
     for (i = 0; i < 3; i++) {
-        EN(i)->c2 = 4;
-        EN(i)->c3 = 0xB;
+        win_recs[i].state = 4;
+        win_recs[i].bright = 0xB;
         p = EN(i);
-        p->c13 = 0;
-        p->sC = 0;
+        p->font_on = 0;
+        p->step = 0;
         q = EN(i);
-        q->sE = 7;
-        q->c11 = 0xC;
-        q->c10 = 0xC;
+        q->clut = 7;
+        q->text_dy = 0xC;
+        q->text_dx = 0xC;
         r = EN(i);
-        r->s16 = 0;
-        r->s14 = 0;
+        r->text_pos = 0;
+        r->text_mode = 0;
     }
 
-    p = EN(0);
-    p->s18 = 0x14;
-    p->s1A_ = 0x28;
-    p->s1C = 0x50;
-    p->s1E = 0x28;
-    p->w28 = (int)D_800AF12C;
-    p[1].c10 = 8;
-    p[1].s1C = p[1].s8 = p[1].s24 = 0x50;
-    p[1].s1E = p[1].sA = p[1].s26 = 0x28;
-    p[1].s18 = 0x78;
-    p[1].s1A_ = 0x28;
-    p->s20 = p->s4;
-    p->s22 = p->s6;
-    p->s24 = p->s8;
-    p->s26 = p->sA;
-    p[1].s4 = p[1].s20 = p->s18;
-    p[1].s6 = p[1].s22 = p->s1A_;
-    s = EN(0);
-    s[1].w28 = (int)D_800AF138;
-    s[2].s4 = s[2].s20 = s->s18;
-    s[2].s6 = s[2].s22 = s->s1A_;
-    s[2].s18 = 0xDC;
-    s[2].s1C = s[2].s8 = s[2].s24 = 0x50;
-    s[2].s1A_ = s[2].s1E = s[2].sA = s[2].s26 = 0x28;
-    s[2].w28 = (int)D_800B7620;
+    p = &win_recs[0];
+    p->to_x = 0x14;
+    p->to_y = 0x28;
+    p->to_w = 0x50;
+    p->to_h = 0x28;
+    p->text = (int)D_800AF12C;
+    p[1].text_dx = 8;
+    p[1].to_w = p[1].w = p[1].from_w = 0x50;
+    p[1].to_h = p[1].h = p[1].from_h = 0x28;
+    p[1].to_x = 0x78;
+    p[1].to_y = 0x28;
+    p->from_x = p->x;
+    p->from_y = p->y;
+    p->from_w = p->w;
+    p->from_h = p->h;
+    p[1].x = p[1].from_x = p->to_x;
+    p[1].y = p[1].from_y = p->to_y;
+    s = &win_recs[0];
+    s[1].text = (int)D_800AF138;
+    s[2].x = s[2].from_x = s->to_x;
+    s[2].y = s[2].from_y = s->to_y;
+    s[2].to_x = 0xDC;
+    s[2].to_w = s[2].w = s[2].from_w = 0x50;
+    s[2].to_y = s[2].to_h = s[2].h = s[2].from_h = 0x28;
+    s[2].text = (int)D_800B7620;
 }
 
-/* Flags the selected entry D_800B8521 in the entry table, moves the
-   selection on the up/down bits of D_800B7D78 and acts on a confirm. */
-void func_8008BD88(void)
+/* Briefing menu, per frame: "Take Off" asks for request 9 and, after the
+   wipe, steps to the support or the aircraft select screen; "Information"
+   opens the target information view (brief_mode = 2); the third entry is
+   shown only with bit 0x400 of the settings word.
+   Flags the selected entry D_800B8521 in the entry table, moves the
+   selection on the up/down bits of pad_pressed and acts on a confirm. */
+void brief_menu_frame(void)
 {
     int i, r;
     int d78;
     unsigned char sel;
 
     if (D_800B864C == 1)
-        func_8008BC18();
+        brief_menu_init();
 
-    if (func_8006903C() != 1)
-        func_80068DD4(1, 1, 1);
+    if (cdq_get_stream_index() != 1)
+        cdq_stream_ctl(1, 1, 1);
 
-    if (D_800B86EC == *(short *)(D_800B7EB8 + 0xC)) {
-        D_800B81D4 = 0;
-        D_800B7EB8 = D_800B7EFC + 0x3900;
-        func_80095C00();
+    if (brief_path_key == *(short *)(brief_path + 0xC)) {
+        brief_trail_on = 0;
+        brief_path = D_800B7EFC + USA_FRG(0x3900, 0x3B80);
+        brief_path_start();
     }
 
-    if (*(int *)(D_800B71A8 + 0x4C) & 0x400)
-        D_800B8100 = 3;
+    if (game_state->flags & 0x400)
+        win_count = 3;
     else
-        D_800B8100 = 2;
+        win_count = 2;
 
-    for (i = 0; i < D_800B8100; i++) {
+    for (i = 0; i < win_count; i++) {
         if (i == *(unsigned char *)&D_800B8521)
-            EN(i)->c1 = 2;
+            win_recs[i].mode = 2;
         else
-            EN(i)->c1 = 0;
+            win_recs[i].mode = 0;
     }
 
-    if (D_800B80E4 < 0) {
-        func_80094FB8();
+    if (menu_wipe_tick < 0) {
+        brief_view_frame();
     } else {
-        D_800B8100 = 1;
+        win_count = 1;
         D_800B86D4 = -1;
-        if (func_800984B8(1, 0x10) == 1) {
-            if (*(int *)(D_800B7EFC + 0xC28) == 0 || (*((unsigned char *)D_800B863C + 0x5A) != 0 && *((unsigned char *)D_800B863C + 0x5C) != 0))
+        if (menu_wipe_step(1, 0x10) == 1) {
+            if (*(int *)(D_800B7EFC + USA_FRG(0xC28, 0x1208)) == 0 || (save_slot_rec->wingman_down[0] != 0 && save_slot_rec->stage_mission[0] != 0))
                 r = 2;
             else
                 r = 1;
-            *(volatile int *)&D_800B7EBC = r; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+            *(volatile int *)&menu_page_step = r; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
             D_800B8620 = 1;
-            D_800B81D4 = 0;
-            D_800B7EB8 = *(volatile int *)&D_800B7EFC + 0x3900; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+            brief_trail_on = 0;
+            brief_path = *(volatile int *)&D_800B7EFC + USA_FRG(0x3900, 0x3B80); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
         }
     }
 
-    if (D_800B80E4 < 0) {
+    if (menu_wipe_tick < 0) {
         unsigned char c = *(unsigned char *)&D_800B8521;
-        if (c != 0 && (D_800B7D78 & 0x800000)) {
+        if (c != 0 && (pad_pressed & 0x800000)) {
             D_800B8521 = c - 1;
-            D_800B7D68 |= 1;
+            menu_snd_queue |= 1;
         } else {
             unsigned char d = *(unsigned char *)&D_800B8521;
-            if (d < D_800B8520 - 1 && (D_800B7D78 & 0x1000000)) {
+            if (d < brief_menu_count - 1 && (pad_pressed & 0x1000000)) {
                 D_800B8521 = d + 1;
-                D_800B7D68 |= 1;
+                menu_snd_queue |= 1;
             }
         }
     }
 
-    d78 = D_800B7D78;
+    d78 = pad_pressed;
     if (d78 & 0x6000000) {
         sel = *(unsigned char *)&D_800B8521;
         if (sel == 0) {
-            if (D_800B80E4 < 0) {
-                D_800B7EBC = 9;
-                D_800B7D68 |= 0x20;
+            if (menu_wipe_tick < 0) {
+                menu_page_step = 9;
+                menu_snd_queue |= 0x20;
             }
         } else if (sel == 1) {
-            D_800B7DE0 = 2;
+            brief_mode = 2;
             D_800B864C = sel;
-            D_800B7D68 |= 2;
+            menu_snd_queue |= 2;
         } else if (sel == 2) {
-            D_800B84BC = 1;
-            D_800B7F8C = sel;
-            func_80062984(2, 0x54, 0x54);
+            sys_mode_done = 1;
+            sys_next_mode = sel;
+            snd_play(2, 0x54, 0x54);
         }
     } else if (d78 & 0x8000000) {
-        if (D_800B80E4 < 0) {
-            D_800B7EBC = -1;
+        if (menu_wipe_tick < 0) {
+            menu_page_step = -1;
         }
         D_800B8620 = 1;
-        D_800B7D68 |= 4;
+        menu_snd_queue |= 4;
     }
 }
 
-/* Sets up entity 0's box and text fields, finds the first of the 0x40-byte
-   records at D_800B7EFC + 0x12FC whose flag byte has the bit of the current
+/* Target information view setup (briefing "Information").
+   Sets up entity 0's box and text fields, finds the first of the 0x40-byte
+   records at D_800B7EFC + USA_FRG(0x12FC, 0x183C) whose flag byte has the bit of the current
    slot (index left in D_800B8330), and places both camera moves from the
-   record's three shorts and the positions at D_800BD1F8 and D_800BD208. */
-void func_8008C078(void)
+   record's three shorts and the positions at cam_view_eye and cam_view_at. */
+void brief_info_init(void)
 {
     int idx;
     int mask;
     unsigned char *rec;
     int s38, s3A, s3C;
     unsigned short w30, w32, w34, w36;
-    Unk800B8594 *p;
-    Unk800B8594 *q;
+    Win *p;
+    Win *q;
 
-    idx = *(unsigned char *)D_800B863C;
+    idx = save_slot_rec->level;
     D_800B864C = 0;
-    D_800B81D4 = 0;
-    D_800B80F0 = 0;
-    ((Unk800B8594 *)D_800B8594)->b1 = 1;
-    ((Unk800B8594 *)D_800B8594)->b2 = 3;
+    brief_trail_on = 0;
+    win_active = 0;
+    win_recs->mode = 1;
+    win_recs->state = 3;
 
-    p = (Unk800B8594 *)D_800B8594;
-    w30 = p->h30;
-    w32 = p->h32;
-    w34 = p->h34;
-    w36 = p->h36;
-    p->h18 = 0xDC;
-    p->h1A = 0x28;
-    p->hE = 3;
-    p->b10 = 8;
-    p->hC = 0;
-    p->h20 = w30;
-    p->h4 = w30;
-    p->h22 = w32;
-    p->h6 = w32;
-    p->h24 = w34;
-    p->h8 = w34;
-    p->h1C = w34;
-    p->h26 = w36;
-    p->hA = w36;
-    p->h1E = w36;
+    p = win_recs;
+    w30 = p[1].x;
+    w32 = p[1].y;
+    w34 = p[1].w;
+    w36 = p[1].h;
+    p->to_x = 0xDC;
+    p->to_y = 0x28;
+    p->clut = 3;
+    p->text_dx = 8;
+    p->step = 0;
+    p->from_x = w30;
+    p->x = w30;
+    p->from_y = w32;
+    p->y = w32;
+    p->from_w = w34;
+    p->w = w34;
+    p->to_w = w34;
+    p->from_h = w36;
+    p->h = w36;
+    p->to_h = w36;
 
-    ((Unk800B8594 *)D_800B8594)->b11 = 0xC;
-    ((Unk800B8594 *)D_800B8594)->b13 = 0;
+    win_recs->text_dy = 0xC;
+    win_recs->font_on = 0;
 
-    q = (Unk800B8594 *)D_800B8594;
-    q->h16 = 0;
-    q->w28 = (int)&D_800AF144;
-    q->h14 = 0;
-    q->b3 = 0xA;
+    q = win_recs;
+    q->text_pos = 0;
+    q->text = (int)&D_800AF144;
+    q->text_mode = 0;
+    q->bright = 0xA;
 
     mask = 1 << idx;
     D_800B7E1C = 1;
     D_800B8330 = 0;
-    rec = (unsigned char *)D_800B7EFC + 0x12FC;
+    rec = (unsigned char *)D_800B7EFC + USA_FRG(0x12FC, 0x183C);
     while ((*rec & mask) == 0) {
         D_800B8330 = D_800B8330 + 1;
-        rec = (unsigned char *)D_800B7EFC + 0x12FC + (D_800B8330 << 6);
+        rec = (unsigned char *)D_800B7EFC + USA_FRG(0x12FC, 0x183C) + (D_800B8330 << 6);
     }
 
-    D_800BC5CC.w[0] = D_800BD208[0] + D_800B7FEC;
-    D_800BC5CC.w[1] = D_800BD20C[0];
-    D_800BC5CC.w[2] = D_800B7FF4 - D_800BD210[0];
+    D_800BC5CC.w[0] = cam_view.at.vx + brief_map_ox;
+    D_800BC5CC.w[1] = cam_view.at.vy;
+    D_800BC5CC.w[2] = brief_map_oz - cam_view.at.vz;
     s38 = *(short *)(rec + 0x38);
     D_800BC5DC[0] = s38;
     s3A = *(short *)(rec + 0x3A);
     D_800BC5E0[0] = s3A;
     s3C = *(short *)(rec + 0x3C);
     D_800BC5E4[0] = s3C;
-    D_800BC5A8.w[0] = D_800BD1F8[0] + D_800B7FEC;
-    D_800BC5A8.w[1] = D_800BD1FC[0];
-    D_800BC5A8.w[2] = D_800B7FF4 - D_800BD200[0];
+    D_800BC5A8.w[0] = cam_view.eye.vx + brief_map_ox;
+    D_800BC5A8.w[1] = cam_view.eye.vy;
+    D_800BC5A8.w[2] = brief_map_oz - cam_view.eye.vz;
     D_800BC5B8[0] = s38;
     D_800BC5BC = s3A - 0x258;
     D_800BC5C0 = s3C + 0x190;
     D_800BC5E4[2] = 1;
     (&D_800BC5C0)[2] = 1;
 
-    func_8008C288();
+    brief_info_panel_init();
 }
 
-void func_8008C288(void) {
-    char *p = D_800B7CA0;
-    short *q;
-    *(short *)p = 6;
-    p[7] = 1;
-    q = (short *)D_800B7CA0;
-    q[1] = 1;
-    q[10] = 0x38;
-    q[11] = 0x60;
-    q[12] = 0x44;
-    q[8] = 0;
-    q[4] = 0;
-    q[14] = 0;
-    q[5] = 0;
-    q[15] = 0;
-    q[6] = 0;
-    q[16] = 0;
-    q[7] = 0;
-    q[17] = 0;
-    q[13] = 0x74;
+/* Sets up the information panel record menu_boxes[0] (type 6, opening,
+   fixed rectangle). */
+void brief_info_panel_init(void) {
+    MenuBox *p = menu_boxes;
+    MenuBox *q;
+    p->flags = 6;
+    p->state = 1;
+    q = menu_boxes;
+    q->kind = 1;
+    q->tx = 0x38;
+    q->ty = 0x60;
+    q->tw = 0x44;
+    q->timer = 0;
+    q->x = 0;
+    q->sx = 0;
+    q->y = 0;
+    q->sy = 0;
+    q->w = 0;
+    q->sw = 0;
+    q->h = 0;
+    q->sh = 0;
+    q->th = 0x74;
 }
 
-/* On input moves D_800B8330 up or down to the next
+/* Target information view, per frame: shows the record's name, rank text
+   (ROOKIE, VETERAN, ACE, TOP GUN by save_slot_rec[0]) and type label (TARGET,
+   ENEMY, GUARD, HOLD FIRE, FRIEND by its byte 1).
+   On input moves D_800B8330 up or down to the next
    record (of the count at D_800B7EFC + 0x12F8) that is not 0x55 and has the
    current bit set, then starts and steps the 20-frame interpolations
    towards its position. */
-void func_8008C2F0(void) {
-    /* ALIAS: The vectors at D_800BD1F8 and D_800BD20C seen sized (small data) in
+void brief_info_frame(void) {
+    /* ALIAS: The vectors at cam_view_eye and cam_view_at_y seen sized (small data) in
        this function only; the rest of the unit reaches them unsized. */
-    extern int bd1f8[2] __asm__("D_800BD1F8");
-    extern int bd20c[1] __asm__("D_800BD20C");
-    VecI tmp;
+    extern int bd1f8[2] __asm__("cam_view_eye");
+    extern int bd20c[1] __asm__("cam_view_at_y");
+    VECTOR tmp;
     unsigned char found = 0;
     unsigned char moving = 0;
     int m;
@@ -1480,57 +1601,57 @@ void func_8008C2F0(void) {
     unsigned char *q;
     unsigned char *b;
 
-    m = 1 << *(unsigned char *)D_800B863C;
+    m = 1 << save_slot_rec->level;
     if (D_800B864C == 1) {
-        func_8008C078();
+        brief_info_init();
     }
-    D_800B8100 = 1;
-    if (D_800B7D78 & 0x5000000) {
-        D_800B7D68 |= 0x80;
+    win_count = 1;
+    if (pad_pressed & 0x5000000) {
+        menu_snd_queue |= 0x80;
         if (++D_800B8330 == ((N12F8 *)D_800B7EFC)->n) {
-            if (D_800B7D78 & 0x4000000) {
+            if (pad_pressed & 0x4000000) {
             quit:
-                func_8008CAC4();
+                brief_info_exit();
                 return;
             }
             D_800B8330 = 0;
         }
         q = (unsigned char *)D_800B7EFC + D_800B8330 * 64;
-        goto up_test; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        goto up_test; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: up/down scans closed by backward gotos) */
     up_next:
         b = (unsigned char *)D_800B7EFC;
         if (++D_800B8330 == ((N12F8 *)b)->n) {
-            if (D_800B7D78 & 0x4000000) goto quit;
+            if (pad_pressed & 0x4000000) goto quit;
             D_800B8330 = 0;
         }
         q = b + D_800B8330 * 64;
     up_test:
-        if (q[0x12FD] == 0x55) goto up_next;
-        if (!(q[0x12FC] & m)) goto up_next;
+        if (q[USA_FRG(0x12FD, 0x183D)] == 0x55) goto up_next;
+        if (!(q[USA_FRG(0x12FC, 0x183C)] & m)) goto up_next;
         found = 1;
-    } else if (D_800B7D78 & 0x800000) {
-        D_800B7D68 |= 0x80;
+    } else if (pad_pressed & 0x800000) {
+        menu_snd_queue |= 0x80;
         STEP_DOWN();
         goto down_test;
     down_next:
         STEP_DOWN();
     down_test:
-        if (q[0x12FD] == 0x55) goto down_next;
-        if (!(q[0x12FC] & m)) goto down_next;
+        if (q[USA_FRG(0x12FD, 0x183D)] == 0x55) goto down_next;
+        if (!(q[USA_FRG(0x12FC, 0x183C)] & m)) goto down_next;
         found = 1;
     }
-    r = (unsigned char *)D_800B7EFC + (D_800B8330 * 64 + 0x12FC);
+    r = (unsigned char *)D_800B7EFC + (D_800B8330 * 64 + USA_FRG(0x12FC, 0x183C));
     if (found == 1) {
         int x, y, z;
-        D_800BC5CC.w[0] = D_800BD208[0] + D_800B7FEC;
+        D_800BC5CC.w[0] = cam_view.at.vx + brief_map_ox;
         D_800BC5CC.w[1] = bd20c[0];
-        D_800BC5CC.w[2] = D_800B7FF4 - D_800BD210[0];
+        D_800BC5CC.w[2] = brief_map_oz - cam_view.at.vz;
         D_800BC5DC[0] = x = *(short *)(r + 0x38);
         D_800BC5E0[0] = y = *(short *)(r + 0x3A);
         D_800BC5E4[0] = z = *(short *)(r + 0x3C);
-        D_800BC5A8.w[0] = bd1f8[0] + D_800B7FEC;
+        D_800BC5A8.w[0] = bd1f8[0] + brief_map_ox;
         D_800BC5A8.w[1] = bd1f8[1];
-        D_800BC5A8.w[2] = D_800B7FF4 - bd1f8[2];
+        D_800BC5A8.w[2] = brief_map_oz - bd1f8[2];
         D_800BC5B8[0] = x;
         D_800BC5BC = y - 600;
         D_800BC5C0 = z + 400;
@@ -1542,12 +1663,12 @@ void func_8008C2F0(void) {
         if (D_800BC5EC[0] > 0) {
             moving = 1;
             if (D_800BC5EC[0] >= 20) {
-                *(V16 *)((char *)&D_800BD1D8 + 0x30) = *(V16 *)D_800BC5DC;
+                *(V16 *)&cam_view.at = *(V16 *)D_800BC5DC;
                 *c = 0;
-                D_800BC5A4[0] = func_80094294((int *)&D_800BD1D8);
+                D_800BC5A4[0] = cam_distance_xz(&cam_view);
             } else {
-                tmp = func_800943D0((VecI *)(c - 8), (VecI *)(c - 4), *c, 20);
-                *(VecI *)D_800BD208 = tmp;
+                tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
+                cam_view.at = tmp;
                 *c = *c + 1;
             }
         }
@@ -1557,112 +1678,113 @@ void func_8008C2F0(void) {
         if (D_800BC5C8[0] > 0) {
             moving = 1;
             if (D_800BC5C8[0] >= 20) {
-                *(V16 *)((char *)&D_800BD1D8 + 0x20) = *(V16 *)D_800BC5B8;
+                *(V16 *)&cam_view.eye = *(V16 *)D_800BC5B8;
                 *c = 0;
-                D_800BC5A4[0] = func_80094294((int *)&D_800BD1D8);
+                D_800BC5A4[0] = cam_distance_xz(&cam_view);
             } else {
-                tmp = func_800943D0((VecI *)(c - 8), (VecI *)(c - 4), *c, 20);
-                *(VecI *)bd1f8 = tmp;
+                tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
+                *(VECTOR *)bd1f8 = tmp;
                 *c = *c + 1;
             }
         }
     }
-    if (D_800B7CA0[7] == 0) {
-        D_800B83AC = 0;
-        D_800B83A8 = 0;
-        func_80080428((int)(r + 4), 0x1B, 0x32);
-        D_800B83A8 = 0;
-        if ((r + *(unsigned char *)D_800B863C)[0x34] == 0) {
-            func_80080428((int)D_800B7628, 0x1B, 0x80);
-        } else if ((r + *(unsigned char *)D_800B863C)[0x34] == 1) {
-            func_80080428((int)D_800B7630, 0x1B, 0x80);
-        } else if ((r + *(unsigned char *)D_800B863C)[0x34] == 2) {
-            func_80080428((int)D_800B7638, 0x1B, 0x80);
-        } else if ((r + *(unsigned char *)D_800B863C)[0x34] == 3) {
-            func_80080428((int)D_800B763C, 0x1B, 0x80);
+    if (menu_boxes->state == 0) {
+        menu_font_clut = 0;
+        menu_font = 0;
+        menu_print((int)(r + 4), 0x1B, 0x32);
+        menu_font = 0;
+        if ((r + save_slot_rec->level)[0x34] == 0) {
+            menu_print((int)D_800B7628, 0x1B, 0x80);
+        } else if ((r + save_slot_rec->level)[0x34] == 1) {
+            menu_print((int)D_800B7630, 0x1B, 0x80);
+        } else if ((r + save_slot_rec->level)[0x34] == 2) {
+            menu_print((int)D_800B7638, 0x1B, 0x80);
+        } else if ((r + save_slot_rec->level)[0x34] == 3) {
+            menu_print((int)D_800B763C, 0x1B, 0x80);
         }
-        D_800B83A8 = 4;
-        func_80080428((int)(r + 0x2C), 0x1B, 0x6C);
-        D_800B83A8 = 0;
+        menu_font = 4;
+        menu_print((int)(r + 0x2C), 0x1B, 0x6C);
+        menu_font = 0;
         if (r[1] == 'T') {
-            func_800815A0((Tile16 *)D_800B7CA0, 2, 4);
-            D_800B83AC = -0x178;
-            func_80080428((int)D_800B7644, 0x1B, 0x4F);
+            menu_box_band(menu_boxes, 2, 4);
+            menu_font_clut = -0x178;
+            menu_print((int)D_800B7644, 0x1B, 0x4F);
         } else if (r[1] == 'E') {
-            func_800815A0((Tile16 *)D_800B7CA0, 2, 5);
-            D_800B83AC = -0x174;
-            func_80080428((int)D_800B764C, 0x1B, 0x4F);
+            menu_box_band(menu_boxes, 2, 5);
+            menu_font_clut = -0x174;
+            menu_print((int)D_800B764C, 0x1B, 0x4F);
         } else if (r[1] == 'G') {
-            func_800815A0((Tile16 *)D_800B7CA0, 2, 0);
-            D_800B83AC = -0x175;
-            func_80080428((int)D_800B7654, 0x1B, 0x4F);
+            menu_box_band(menu_boxes, 2, 0);
+            menu_font_clut = -0x175;
+            menu_print((int)D_800B7654, 0x1B, 0x4F);
         } else if (r[1] == 'H') {
-            func_800815A0((Tile16 *)D_800B7CA0, 2, 0);
-            D_800B83AC = -0x175;
-            func_80080428((int)D_8001A4E8, 0x1B, 0x4F);
+            menu_box_band(menu_boxes, 2, 0);
+            menu_font_clut = -0x175;
+            menu_print((int)D_8001A4E8, 0x1B, 0x4F);
         } else if (r[1] == 'F') {
-            func_800815A0((Tile16 *)D_800B7CA0, 2, -0x16E);
-            D_800B83AC = -0x16C;
-            func_80080428((int)D_800B765C, 0x1B, 0x4F);
+            menu_box_band(menu_boxes, 2, -0x16E);
+            menu_font_clut = -0x16C;
+            menu_print((int)D_800B765C, 0x1B, 0x4F);
         }
         if (found == 1) {
-            D_800B7CA0[7] = 3;
-            *(short *)(D_800B7CA0 + 0x1C) = *(short *)(D_800B7CA0 + 0x8);
-            *(short *)(D_800B7CA0 + 0x1E) = *(short *)(D_800B7CA0 + 0xA);
-            *(short *)(D_800B7CA0 + 0x20) = *(short *)(D_800B7CA0 + 0xC);
-            *(short *)(D_800B7CA0 + 0x22) = *(short *)(D_800B7CA0 + 0xE);
+            menu_boxes->state = 3;
+            menu_boxes->sx = menu_boxes->x;
+            menu_boxes->sy = menu_boxes->y;
+            menu_boxes->sw = menu_boxes->w;
+            menu_boxes->sh = menu_boxes->h;
         }
     }
-    D_800B83A8 = 1;
+    menu_font = 1;
     if (!moving) {
-        if (D_800B806C == 0) {
-            func_800941F4(&D_800BD1D8, -4, D_800BC5A4[0]);
+        if (menu_page_switching == 0) {
+            cam_orbit(&cam_view, -4, D_800BC5A4[0]);
         }
     } else {
-        int x = D_800BD208[0];
-        int z = D_800BD208[2];
+        int x = cam_view.at.vx;
+        int z = cam_view.at.vz;
         int ox, oz;
-        D_800B7FE4 = (x >> 7) - 8;
-        D_800B7FF0 = (z >> 7) - 8;
-        if (D_800B7FE4 < 0) D_800B7FE4 = 0;
-        if (D_800B7FF0 < 0) D_800B7FF0 = 0;
-        if (D_800B7FE4 >= 0x70) D_800B7FE4 = 0x6F;
-        if (D_800B7FF0 >= 0x70) D_800B7FF0 = 0x6F;
-        ox = (D_800B7FE4 + 8) << 7;
-        oz = (D_800B7FF0 + 8) << 7;
-        D_800B7FEC = ox;
-        D_800B7FF4 = oz;
-        D_800BD208[0] = x - ox;
-        D_800BD208[2] = oz - z;
+        brief_map_cx = (x >> 7) - 8;
+        brief_map_cz = (z >> 7) - 8;
+        if (brief_map_cx < 0) brief_map_cx = 0;
+        if (brief_map_cz < 0) brief_map_cz = 0;
+        if (brief_map_cx >= 0x70) brief_map_cx = 0x6F;
+        if (brief_map_cz >= 0x70) brief_map_cz = 0x6F;
+        ox = (brief_map_cx + 8) << 7;
+        oz = (brief_map_cz + 8) << 7;
+        brief_map_ox = ox;
+        brief_map_oz = oz;
+        cam_view.at.vx = x - ox;
+        cam_view.at.vz = oz - z;
         bd20c[0] = bd20c[0];
         bd1f8[0] = bd1f8[0] - ox;
         bd1f8[2] = oz - bd1f8[2];
         bd1f8[1] = bd1f8[1];
     }
-    func_80094FB8();
-    if (D_800B7D78 & 0xA000000) {
-        D_800B7D68 |= 4;
-        func_8008CAC4();
+    brief_view_frame();
+    if (pad_pressed & 0xA000000) {
+        menu_snd_queue |= 4;
+        brief_info_exit();
     }
-    func_80080C38(D_800B7CA0);
+    menu_box_step(menu_boxes);
 }
 
-void func_8008CAC4(void) { D_800B864C = 1; D_800B7DE0 = 1; D_800B8521 = 0; D_800B7EB8 = D_800B7EFC + 0x3900; func_80095C00(); D_800B7D68 |= 4; }
+/* Leaves the target information view for the briefing menu. */
+void brief_info_exit(void) { D_800B864C = 1; brief_mode = 1; D_800B8521 = 0; brief_path = D_800B7EFC + USA_FRG(0x3900, 0x3B80); brief_path_start(); menu_snd_queue |= 4; }
 
-/* Allocates the textured quads of the four HUD sprite sets, two buffers
+/* Allocates the textured quads of the support screen's four sprite sets, two buffers
    each, and fills in their fixed texture and screen coordinates. */
-void func_8008CB10(void)
+void sup_init_prims(void)
 {
     POLY_FT4 *p;
     int i;
     int j;
 
-    D_800B7FD4 = (POLY_FT4 *)func_8006452C(0x50);
+    D_800B7FD4 = (POLY_FT4 *)sys_heap_alloc(0x50);
 
     for (i = 0; i < 2; i++) {
-        D_800B7D08[i] = (POLY_FT4 *)func_8006452C(0x78);
-        D_800B8118[i] = (POLY_FT4 *)func_8006452C(0x78);
-        D_800B83F8[i] = (POLY_FT4 *)func_8006452C(0x50);
+        D_800B7D08[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
+        D_800B8118[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
+        D_800B83F8[i] = (POLY_FT4 *)sys_heap_alloc(0x50);
 
         p = D_800B7FD4 + i;
         *(u32 *)p = 0x09000000;
@@ -1813,264 +1935,278 @@ void func_8008CB10(void)
     }
 }
 
-/* Resets the state of a screen: counters and flags, copies of D_800B84CC,
-   of the halfword at 0x58 of the D_800B863C record and of the word at 0xC28
-   of the D_800B7EFC block, the two vectors at D_800BD1F8 and D_800BD208, and
-   D_800BC5A4 from func_80094294; calls func_80068DD4(1, 1, 2) unless
-   func_8006903C returns 2. */
-void func_8008CF44(void)
+/* Support screen setup. Resets the state of a screen: counters and flags, copies of D_800B84CC,
+   of the halfword at 0x58 of the save_slot_rec record and of the word at 0xC28
+   of the D_800B7EFC block, the two vectors at cam_view_eye and cam_view_at, and
+   D_800BC5A4 from cam_distance_xz; calls cdq_stream_ctl(1, 1, 2) unless
+   cdq_get_stream_index returns 2. */
+void sup_init(void)
 {
     D_800B8620 = 0;
-    D_800B86C8 = 1;
-    D_800B7E78 = 0;
-    D_800B7C68 = 0;
+    sup_setup = 1;
+    sup_state = 0;
+    sup_with = 0;
     D_800B8618 = 2;
-    D_800B80DC = 0;
-    D_800B7F28 = D_800B84CC;
-    D_800B83E0 = ((Rec863C_58 *)D_800B863C)->s58;
-    D_800B831C = ((Blk7EFC_C28 *)D_800B7EFC)->wC28;
+    sup_order_cursor = 0;
+    sys_heap_used = D_800B84CC;
+    sup_wingman = save_slot_rec->wingman;
+    sup_order_count = ((Blk7EFC_C28 *)D_800B7EFC)->wC28;
     D_800B86E8 = -1;
     D_800B8268 = -1;
     D_800B82A0 = 1;
-    D_800BD1F8[0] = 0;
-    D_800BD1FC[0] = -100;
-    D_800BD200[0] = 0x4B0;
-    D_800BD208[0] = 0;
-    D_800BD20C[0] = -100;
-    D_800BD210[0] = 800;
-    D_800BC5A4[0] = func_80094294(D_800BD1F8 - 8);
-    if (func_8006903C() != 2)
-        func_80068DD4(1, 1, 2);
+    cam_view_eye[0] = 0;
+    cam_view.eye.vy = -100;
+    cam_view.eye.vz = 0x4B0;
+    cam_view.at.vx = 0;
+    cam_view.at.vy = -100;
+    cam_view.at.vz = 800;
+    D_800BC5A4[0] = cam_distance_xz((CamView *)(cam_view_eye - 8));
+    if (cdq_get_stream_index() != 2)
+        cdq_stream_ctl(1, 1, 2);
 }
 
-/* Sets up entries 0-3 of the D_800B8594 records: 0 and 1 from entry 0,
-   2 and 3 from entry 1, with fixed sizes and the words of D_800AF150 and
-   D_800AF158. */
-void func_8008D020(void)
+/* Lays out the support choice: entries 0 and 1 "No Support" and "With
+   Support" (sup_choice_labels), 2 and 3 the wingmen "SLASH" and "EDGE"
+   (sup_wingman_names). Entries 0 and 1 from entry 0,
+   2 and 3 from entry 1, with fixed sizes and the words of sup_choice_labels and
+   sup_wingman_names. */
+void sup_choice_layout(void)
 {
     int i;
-    E *p1, *p2;
-    E *q1, *q2, *q3;
+    Win *p1, *p2;
+    Win *q1, *q2, *q3;
     unsigned short u;
     unsigned short t;
 
-    D_800B86C8 = 0;
-    D_800B80F0 = 0;
+    sup_setup = 0;
+    win_active = 0;
     for (i = 0; i < 2; i++) {
-        EN(i)->c2 = 2;
+        win_recs[i].state = 2;
         p1 = EN(i);
-        p1->s20 = p1->s4 = EN(0)->s18;
-        p1->s22 = p1->s6 = EN(0)->s1A_;
-        p1->s24 = p1->s8 = EN(0)->s1C;
-        t = EN(0)->s1E;
-        p1->s1A_ = i * 60 + 0x28;
-        p1->c13 = 0;
-        p1->s18 = 0x78;
-        p1->s1C = 0x50;
-        p1->s1E = 0x28;
-        p1->sC = 0;
-        p1->sA = t;
-        p1->s26 = t;
+        p1->from_x = p1->x = win_recs[0].to_x;
+        p1->from_y = p1->y = win_recs[0].to_y;
+        p1->from_w = p1->w = win_recs[0].to_w;
+        t = win_recs[0].to_h;
+        p1->to_y = i * 60 + 0x28;
+        p1->font_on = 0;
+        p1->to_x = 0x78;
+        p1->to_w = 0x50;
+        p1->to_h = 0x28;
+        p1->step = 0;
+        p1->h = t;
+        p1->from_h = t;
         p2 = EN(i);
-        p2->sE = 7;
-        p2->s14 = 0;
-        p2->s16 = 0;
-        p2->w28 = D_800AF150[i];
+        p2->clut = 7;
+        p2->text_mode = 0;
+        p2->text_pos = 0;
+        p2->text = sup_choice_labels[i];
     }
-    EN(0)->c10 = 8;
-    EN(1)->c10 = 3;
+    win_recs[0].text_dx = 8;
+    win_recs[1].text_dx = 3;
     for (i = 2; i < 4; i++) {
-        EN(i)->c2 = 0;
+        win_recs[i].state = 0;
         q1 = EN(i);
-        q1->s20 = q1->s4 = EN(1)->s18;
-        q1->s22 = q1->s6 = EN(1)->s1A_;
-        q1->s24 = q1->s8 = EN(1)->s1C;
-        u = EN(1)->s1E;
-        q1->c13 = 0;
-        q1->s1A_ = 0x64;
-        q1->s1C = 0x3C;
-        q1->s1E = 0x28;
-        q1->sC = 0;
-        q1->sA = u;
-        q1->s26 = u;
+        q1->from_x = q1->x = win_recs[1].to_x;
+        q1->from_y = q1->y = win_recs[1].to_y;
+        q1->from_w = q1->w = win_recs[1].to_w;
+        u = win_recs[1].to_h;
+        q1->font_on = 0;
+        q1->to_y = 0x64;
+        q1->to_w = 0x3C;
+        q1->to_h = 0x28;
+        q1->step = 0;
+        q1->h = u;
+        q1->from_h = u;
         q2 = EN(i);
-        q2->sE = 7;
-        q2->c11 = 0xC;
+        q2->clut = 7;
+        q2->text_dy = 0xC;
         q3 = EN(i);
-        q3->s16 = 0;
-        q3->s14 = 0;
-        q3->w28 = D_800AF158[i - 2];
+        q3->text_pos = 0;
+        q3->text_mode = 0;
+        q3->text = sup_wingman_names[i - 2];
     }
-    EN(2)->s18 = 0x28;
-    EN(2)->c10 = 6;
-    EN(3)->s18 = 0xDC;
-    EN(3)->c10 = 0xA;
+    win_recs[2].to_x = 0x28;
+    win_recs[2].text_dx = 6;
+    win_recs[3].to_x = 0xDC;
+    win_recs[3].text_dx = 0xA;
 }
 
-/* Fills in the three 0x24-byte records at D_800B7CA0. */
-void func_8008D1F4(void) {
+/* Fills in the three 0x24-byte records at menu_boxes. */
+void sup_panels_init(void) {
     int i;
 
-    ((Rec7CA0 *)D_800B7CA0)[0].f0 = 3;
-    ((Rec7CA0 *)D_800B7CA0)[1].f0 = 7;
-    ((Rec7CA0 *)D_800B7CA0)[2].f0 = 7;
-    ((Rec7CA0 *)D_800B7CA0)[0].f7 = 1;
-    ((Rec7CA0 *)D_800B7CA0)[1].f7 = ((Rec7CA0 *)D_800B7CA0)[2].f7 = 5;
+    menu_boxes->flags = 3;
+    menu_boxes[1].flags = 7;
+    menu_boxes[2].flags = 7;
+    menu_boxes->state = 1;
+    menu_boxes[1].state = menu_boxes[2].state = 5;
     for (i = 0; i < 3; i++) {
-        ((Rec7CA0 *)D_800B7CA0)[i].f2 = 1;
-        ((Rec7CA0 *)D_800B7CA0)[i].f10 = 0;
-        ((Rec7CA0 *)D_800B7CA0)[i].f8 = 0x140;
-        ((Rec7CA0 *)D_800B7CA0)[i].f1C = 0x140;
-        ((Rec7CA0 *)D_800B7CA0)[i].fA = 0x1E0;
-        ((Rec7CA0 *)D_800B7CA0)[i].f1E = 0x1E0;
-        ((Rec7CA0 *)D_800B7CA0)[i].fC = 0;
-        ((Rec7CA0 *)D_800B7CA0)[i].f20 = 0;
-        ((Rec7CA0 *)D_800B7CA0)[i].fE = 0;
-        ((Rec7CA0 *)D_800B7CA0)[i].f22 = 0;
+        menu_boxes[i].kind = 1;
+        menu_boxes[i].timer = 0;
+        menu_boxes[i].x = 0x140;
+        menu_boxes[i].sx = 0x140;
+        menu_boxes[i].y = 0x1E0;
+        menu_boxes[i].sy = 0x1E0;
+        menu_boxes[i].w = 0;
+        menu_boxes[i].sw = 0;
+        menu_boxes[i].h = 0;
+        menu_boxes[i].sh = 0;
     }
-    ((Rec7CA0 *)D_800B7CA0)[0].f14 = 0xA0;
-    ((Rec7CA0 *)D_800B7CA0)[0].f16 = 0x12C;
-    ((Rec7CA0 *)D_800B7CA0)[0].f18 = 0x44;
-    ((Rec7CA0 *)D_800B7CA0)[0].f1A = 0x88;
-    ((Rec7CA0 *)D_800B7CA0)[1].f14 = 0x46;
-    ((Rec7CA0 *)D_800B7CA0)[1].f16 = 0x12C;
-    ((Rec7CA0 *)D_800B7CA0)[1].f18 = 0x48;
-    ((Rec7CA0 *)D_800B7CA0)[1].f1A = 0x120;
-    ((Rec7CA0 *)D_800B7CA0)[2].f14 = 0xFA;
-    ((Rec7CA0 *)D_800B7CA0)[2].f16 = 0x12C;
-    ((Rec7CA0 *)D_800B7CA0)[2].f18 = 0x48;
-    ((Rec7CA0 *)D_800B7CA0)[2].f1A = 0x120;
+    menu_boxes->tx = 0xA0;
+    menu_boxes->ty = 0x12C;
+    menu_boxes->tw = 0x44;
+    menu_boxes->th = 0x88;
+    menu_boxes[1].tx = 0x46;
+    menu_boxes[1].ty = 0x12C;
+    menu_boxes[1].tw = 0x48;
+    menu_boxes[1].th = 0x120;
+    menu_boxes[2].tx = 0xFA;
+    menu_boxes[2].ty = 0x12C;
+    menu_boxes[2].tw = 0x48;
+    menu_boxes[2].th = 0x120;
 }
 
-/* Lays out the list screen's entry records (EN): the entry after the
-   D_800B831C rows takes the rectangle of entry D_800B83E0 + 2 and the label
-   D_800AF158[D_800B83E0], the one after it a fixed rectangle and the label of
-   the selected row's byte 0x24 (through D_800B837C and D_800B8388); then each
+/* Lays out the wingman order list (orders such as "Cover my tail." from
+   sup_order_texts), one row per 0x28-byte record. The list screen's entry
+   records (EN): the entry after the
+   sup_order_count rows takes the rectangle of entry sup_wingman + 2 and the label
+   sup_wingman_names[sup_wingman], the one after it a fixed rectangle and the label of
+   the selected row's byte 0x24 (through menu_ac_types and menu_obj_names); then each
    row entry gets the first one's rectangle, its own line 0x36 apart and the
-   label D_800AF160[] of its 0x28-byte record at D_800B7EFC + 0xC2C. */
-void func_8008D2CC(void)
+   label sup_order_texts[] of its 0x28-byte record at D_800B7EFC + 0xC2C. */
+#ifdef REGION_FRA_GER
+INCLUDE_REGION_ASM("asm/fra/dat00/nonmatchings/70DCC", sup_order_layout);
+#else
+void sup_order_layout(void)
 {
     char *rec;
     char *base;
-    E *p1, *p2, *p3, *p4;
-    E *q1, *q2, *q3, *q4, *q5, *q6;
+    Win *p1, *p2, *p3, *p4;
+    Win *q1, *q2, *q3, *q4, *q5, *q6;
     int i;
     int n;
     unsigned short t;
     unsigned short u;
 
     base = (char *)D_800B7EFC;
-    D_800B86C8 = 0;
-    D_800B80F0 = D_800B831C;
-    EN(D_800B831C)->c2 = 3;
-    p1 = EN(D_800B831C);
-    p1->s20 = p1->s4 = EN(D_800B83E0 + 2)->s4;
-    p1->s22 = p1->s6 = EN(D_800B83E0 + 2)->s6;
-    p1->s24 = p1->s8 = EN(D_800B83E0 + 2)->s8;
-    t = EN(D_800B83E0 + 2)->sA;
-    p1->s18 = 0x28;
-    p1->s1A_ = 0x28;
-    p1->s1C = 0x50;
-    p1->s1E = 0x28;
-    p1->c3 = 0xB;
-    p1->sA = t;
-    p1->s26 = t;
-    p2 = EN(D_800B831C);
-    p2->c13 = 0;
-    p2->sC = 0;
-    p3 = EN(D_800B831C);
-    p3->c11 = 0xC;
-    p3->c10 = 0xC;
-    p4 = EN(D_800B831C);
-    p4->s14 = 0;
-    p4->s16 = 0;
-    p4->w28 = D_800AF158[D_800B83E0];
+    sup_setup = 0;
+    win_active = sup_order_count;
+    win_recs[sup_order_count].state = 3;
+    p1 = EN(sup_order_count);
+    p1->from_x = p1->x = win_recs[sup_wingman + 2].x;
+    p1->from_y = p1->y = win_recs[sup_wingman + 2].y;
+    p1->from_w = p1->w = win_recs[sup_wingman + 2].w;
+    t = win_recs[sup_wingman + 2].h;
+    p1->to_x = 0x28;
+    p1->to_y = 0x28;
+    p1->to_w = 0x50;
+    p1->to_h = 0x28;
+    p1->bright = 0xB;
+    p1->h = t;
+    p1->from_h = t;
+    p2 = EN(sup_order_count);
+    p2->font_on = 0;
+    p2->step = 0;
+    p3 = EN(sup_order_count);
+    p3->text_dy = 0xC;
+    p3->text_dx = 0xC;
+    p4 = EN(sup_order_count);
+    p4->text_mode = 0;
+    p4->text_pos = 0;
+    p4->text = sup_wingman_names[sup_wingman];
 
-    n = D_800B831C + 1;
-    EN(n)->c2 = 3;
+    n = sup_order_count + 1;
+    win_recs[n].state = 3;
     q1 = EN(n);
-    q1->c3 = 0xB;
-    q1->s4 = 0x28;
-    q1->s20 = 0x28;
-    q1->s6 = 0x28;
-    q1->s22 = 0x28;
-    q1->s8 = 0x50;
-    q1->s24 = 0x50;
-    q1->sA = 0x28;
-    q1->s26 = 0x28;
-    q1->s18 = 0x82;
-    q1->s1A_ = 0x28;
-    q1->s1C = 0x50;
-    q1->s1E = 0x28;
+    q1->bright = 0xB;
+    q1->x = 0x28;
+    q1->from_x = 0x28;
+    q1->y = 0x28;
+    q1->from_y = 0x28;
+    q1->w = 0x50;
+    q1->from_w = 0x50;
+    q1->h = 0x28;
+    q1->from_h = 0x28;
+    q1->to_x = 0x82;
+    q1->to_y = 0x28;
+    q1->to_w = 0x50;
+    q1->to_h = 0x28;
     q2 = EN(n);
-    q2->c13 = 0;
-    q2->sC = 0;
+    q2->font_on = 0;
+    q2->step = 0;
     q3 = EN(n);
-    q3->c11 = 0xC;
-    q3->c10 = 0xC;
+    q3->text_dy = 0xC;
+    q3->text_dx = 0xC;
     rec = base + 0xC2C;
     q4 = EN(n);
-    q4->s14 = 0;
-    q4->s16 = 0;
-    q4->w28 = ((int *)D_800B8388)[(unsigned char)D_800B837C[*(unsigned char *)(rec + D_800B80DC * 0x28 + 0x24)]];
+    q4->text_mode = 0;
+    q4->text_pos = 0;
+    q4->text = ((int *)menu_obj_names)[(unsigned char)menu_ac_types[*(unsigned char *)(rec + sup_order_cursor * 0x28 + 0x24)]];
 
-    for (i = 0; i < D_800B831C; i++) {
-        EN(i)->c2 = 5;
+    for (i = 0; i < sup_order_count; i++) {
+        win_recs[i].state = 5;
         q5 = EN(i);
-        q5->s20 = q5->s4 = EN(D_800B831C)->s18;
-        q5->s22 = q5->s6 = EN(D_800B831C)->s1A_;
-        q5->s24 = q5->s8 = EN(D_800B831C)->s1C;
-        u = EN(D_800B831C)->s1E;
-        q5->c11 = 0xC;
-        q5->c10 = 0xC;
-        q5->s18 = 0x3C;
-        q5->s1C = 0xC8;
-        q5->s1E = 0x28;
-        q5->s1A_ = i * 0x36 + 0x64;
-        q5->sC = 0;
-        q5->sE = 7;
-        q5->sA = u;
-        q5->s26 = u;
-        EN(i)->c13 = 0;
+        q5->from_x = q5->x = win_recs[sup_order_count].to_x;
+        q5->from_y = q5->y = win_recs[sup_order_count].to_y;
+        q5->from_w = q5->w = win_recs[sup_order_count].to_w;
+        u = win_recs[sup_order_count].to_h;
+        q5->text_dy = 0xC;
+        q5->text_dx = 0xC;
+        q5->to_x = 0x3C;
+        q5->to_w = 0xC8;
+        q5->to_h = 0x28;
+        q5->to_y = i * 0x36 + 0x64;
+        q5->step = 0;
+        q5->clut = 7;
+        q5->h = u;
+        q5->from_h = u;
+        win_recs[i].font_on = 0;
         q6 = EN(i);
-        q6->s14 = 0;
-        q6->s16 = 0;
-        q6->w28 = D_800AF160[*(short *)(rec + 2)];
+        q6->text_mode = 0;
+        q6->text_pos = 0;
+        q6->text = sup_order_texts[*(short *)(rec + 2)];
         rec += 0x28;
     }
 }
+#endif
 
-void func_8008D618(void) {
+/* Support screen (menu screen 5): sets up on entry, then runs the support
+   choice ("No Support" / "With Support", wingman "SLASH" or "EDGE") or the
+   wingman's order list by sup_state. */
+void sup_frame(void) {
     if (D_800B8620 == 1) {
-        func_8008CF44();
+        sup_init();
     }
-    if (D_800B7E78 == 1) {
-        func_8008E154();
+    if (sup_state == 1) {
+        sup_order_frame();
     } else {
-        func_8008D730();
+        sup_choice_frame();
     }
-    func_80098258(0);
+    menu_draw_bg(0);
 }
 
-void func_8008D67C(void) { func_8008D020(); D_800B8084 = 2; D_800B82A0 = 0; D_800B83E4 = 0; func_8008D1F4(); func_8008375C(); }
+/* Sets up the support choice page: entries, panels and page state. */
+void sup_choice_init(void) { sup_choice_layout(); menu_title = 2; D_800B82A0 = 0; D_800B83E4 = 0; sup_panels_init(); menu_lines_init(); }
 
-void func_8008D6BC(void) {
+/* Starts the two wingman name entries (2 and 3) opening from entry 1
+   ("With Support"). */
+void sup_show_wingmen(void) {
     int i;
     for (i = 2; i < 4; i++) {
-        E *p;
+        Win *p;
         unsigned short x, y;
-        EN(i)->c2 = 5;
-        x = EN(1)->s18;
+        win_recs[i].state = 5;
+        x = win_recs[1].to_x;
         p = EN(i);
-        p->s4 = x;
-        p->s20 = x;
-        y = EN(1)->s1A_;
-        p->c13 = 0;
-        p->sC = 0;
-        p->s16 = 0;
-        p->s6 = y;
-        p->s22 = y;
-        EN(i)->s14 = 0;
+        p->x = x;
+        p->from_x = x;
+        y = win_recs[1].to_y;
+        p->font_on = 0;
+        p->step = 0;
+        p->text_pos = 0;
+        p->y = y;
+        p->from_y = y;
+        win_recs[i].text_mode = 0;
     }
     D_800B83E4 = 0;
 }
@@ -2081,13 +2217,16 @@ void func_8008D6BC(void) {
 #define setXY4(p, _x0, _y0, _x1, _y1, _x2, _y2, _x3, _y3) \
     (p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x1), (p)->y1 = (_y1), \
     (p)->x2 = (_x2), (p)->y2 = (_y2), (p)->x3 = (_x3), (p)->y3 = (_y3)
-#define OTD (((Disp8008 *)D_800B8008)->ot[D_800B7E14])
+#define OTD (((Disp8008 *)D_800B8008)->ot[disp_buf])
 
-/* Two-entry selection screen: D_800B7D78 input bits move the page
-   (D_800B7C68) and the cursor (D_800B83E0), the cursor prims get their clut
-   and animation frame from D_800B7D18, the prims are linked, and 0x6000000 /
+/* Support choice page, per frame: "No Support" / "With Support" (page
+   sup_with), then wingman SLASH or EDGE (sup_wingman); a wingman whose
+   byte 0x5A/0x5B of save_slot_rec is set is shown "DOWN" and cannot be taken.
+   pad_pressed input bits move the page
+   (sup_with) and the cursor (sup_wingman), the cursor prims get their clut
+   and animation frame from sup_anim, the prims are linked, and 0x6000000 /
    0x8000000 end the screen. Declared int with no value returned. */
-int func_8008D730(void)
+int sup_choice_frame(void)
 {
     int sel;
     int i;
@@ -2095,70 +2234,70 @@ int func_8008D730(void)
     POLY_FT4 *p;
 
     sel = -1;
-    if (D_800B86C8 == 1)
-        func_8008D67C();
-    n = D_800B7C68;
+    if (sup_setup == 1)
+        sup_choice_init();
+    n = sup_with;
     if (n <= 0) {
-        if (D_800B7D78 & 0x400000) {
-            D_800B7C68 = n + 1;
-            D_800B7D18 = 0;
-            D_800B7D68 |= 1;
-            func_8008D6BC();
+        if (pad_pressed & 0x400000) {
+            sup_with = n + 1;
+            sup_anim = 0;
+            menu_snd_queue |= 1;
+            sup_show_wingmen();
         }
-    } else if (D_800B7D78 & 0x200000) {
-        D_800B7C68 = n - 1;
+    } else if (pad_pressed & 0x200000) {
+        sup_with = n - 1;
         D_800B83E4 = 0;
-        D_800B7D68 |= 1;
+        menu_snd_queue |= 1;
     }
-    if (D_800B7C68 == 1) {
-        D_800B8100 = 4;
-        if (((u8 *)D_800B863C)[0x5A] != 0) {
-            D_800B83E0 = 1;
+    if (sup_with == 1) {
+        win_count = 4;
+        if (save_slot_rec->wingman_down[0] != 0) {
+            sup_wingman = 1;
             sel = 0;
-        } else if (((u8 *)D_800B863C)[0x5B] != 0) {
-            D_800B83E0 = 0;
+        } else if (save_slot_rec->wingman_down[1] != 0) {
+            sup_wingman = 0;
             sel = 1;
-        } else if (D_800B83E0 == 1 && (D_800B7D78 & 0x800000)) {
-            D_800B83E0 = 0;
+        } else if (sup_wingman == 1 && (pad_pressed & 0x800000)) {
+            sup_wingman = 0;
             D_800B83E4 = 0;
-            D_800B7D18 = 0;
-            D_800B7D68 |= 1;
-        } else if (D_800B83E0 == 0 && (D_800B7D78 & 0x1000000)) {
-            D_800B83E0 = 1;
+            sup_anim = 0;
+            menu_snd_queue |= 1;
+        } else if (sup_wingman == 0 && (pad_pressed & 0x1000000)) {
+            sup_wingman = 1;
             D_800B83E4 = 0;
-            D_800B7D18 = 0;
-            D_800B7D68 |= 1;
+            sup_anim = 0;
+            menu_snd_queue |= 1;
         }
-        if (D_800B83E0 == 0) {
-            if (*(short *)(D_800B7CA0 + 0x30) == 0 &&
-                *(short *)(D_800B7CA0 + 0x2C) == *(short *)(D_800B7CA0 + 0x38))
-                D_800B7CA0[0x2B] = 2;
-            if (*(short *)(D_800B7CA0 + 0x54) == *(short *)(D_800B7CA0 + 0x60))
-                D_800B7CA0[0x4F] = 4;
+        if (sup_wingman == 0) {
+            if (menu_boxes[1].w == 0 &&
+                menu_boxes[1].x == menu_boxes[1].tx)
+                menu_boxes[1].state = 2;
+            if (menu_boxes[2].w == menu_boxes[2].tw)
+                menu_boxes[2].state = 4;
         } else {
-            if (*(short *)(D_800B7CA0 + 0x30) == *(short *)(D_800B7CA0 + 0x3C))
-                D_800B7CA0[0x2B] = 4;
-            if (*(short *)(D_800B7CA0 + 0x54) == 0 &&
-                *(short *)(D_800B7CA0 + 0x50) == *(short *)(D_800B7CA0 + 0x5C))
-                D_800B7CA0[0x4F] = 2;
+            if (menu_boxes[1].w == menu_boxes[1].tw)
+                menu_boxes[1].state = 4;
+            if (menu_boxes[2].w == 0 &&
+                menu_boxes[2].x == menu_boxes[2].tx)
+                menu_boxes[2].state = 2;
         }
-        func_8009882C(1, 0x74, 0x78);
-        func_8009882C(0, 0xCC, 0x78);
+        menu_draw_arrow(1, 0x74, 0x78);
+        menu_draw_arrow(0, 0xCC, 0x78);
     } else {
-        D_800B8100 = 2;
-        if (D_800B7CA0[0x2B] == 0)
-            D_800B7CA0[0x2B] = 4;
-        if (D_800B7CA0[0x4F] == 0)
-            D_800B7CA0[0x4F] = 4;
+        win_count = 2;
+        if (menu_boxes[1].state == 0)
+            menu_boxes[1].state = 4;
+        if (menu_boxes[2].state == 0)
+            menu_boxes[2].state = 4;
     }
-    if (D_800B7CA0[7] == 0) {
+    if (menu_boxes->state == 0) {
         for (i = 0; i < 3; i++) {
-            p = D_800B8118[D_800B7E14] + i;
+            p = D_800B8118[disp_buf] + i;
             if (i > 0) {
-                if (D_800B7C68 == 1 && i == D_800B83E0 + 1) {
-                    if (D_800B7D18 < 4)
+                if (sup_with == 1 && i == sup_wingman + 1) {
+                    if (sup_anim < 4)
                         p->clut = 0x7A8A;
-                    else if (D_800B7D18 < 8)
+                    else if (sup_anim < 8)
                         p->clut = 0x7A89;
                     else
                         p->clut = 0x7A88;
@@ -2167,104 +2306,105 @@ int func_8008D730(void)
             }
             addPrim(OTD + 1, p);
         }
-        p = D_800B7D08[D_800B7E14];
+        p = D_800B7D08[disp_buf];
         addPrim(OTD, p);
-        p = D_800B83F8[D_800B7E14];
+        p = D_800B83F8[disp_buf];
         addPrim(OTD, p);
-        if (D_800B7C68 == 1) {
-            if (D_800B7D18 > 0x10) {
-                p = D_800B7D08[D_800B7E14] + 1;
-                if (D_800B7D18 < 0x20)
+        if (sup_with == 1) {
+            if (sup_anim > 0x10) {
+                p = D_800B7D08[disp_buf] + 1;
+                if (sup_anim < 0x20)
                     setUV4(p, 0x44, 0xC8, 0x5D, 0xC8, 0x44, 0xF7, 0x5D, 0xF7);
                 else
                     setUV4(p, 0x2A, 0xC8, 0x43, 0xC8, 0x2A, 0xF7, 0x43, 0xF7);
-                if (D_800B83E0 == 0)
+                if (sup_wingman == 0)
                     setXY4(p, 0x83, 0x135, 0x9D, 0x135, 0x83, 0x165, 0x9D, 0x165);
                 else
                     setXY4(p, 0xA3, 0x135, 0xBD, 0x135, 0xA3, 0x165, 0xBD, 0x165);
                 addPrim(OTD, p);
                 if (sel >= 0) {
-                    p = D_800B7D08[D_800B7E14] + 2;
-                    if (D_800B7D18 < 0x20)
+                    p = D_800B7D08[disp_buf] + 2;
+                    if (sup_anim < 0x20)
                         setUV4(p, 0x44, 0xC8, 0x5D, 0xC8, 0x44, 0xF7, 0x5D, 0xF7);
                     else
                         setUV4(p, 0x10, 0xC8, 0x29, 0xC8, 0x10, 0xF7, 0x29, 0xF7);
-                    if (D_800B83E0 == 1)
+                    if (sup_wingman == 1)
                         setXY4(p, 0x83, 0x135, 0x9D, 0x135, 0x83, 0x165, 0x9D, 0x165);
                     else
                         setXY4(p, 0xA3, 0x135, 0xBD, 0x135, 0xA3, 0x165, 0xBD, 0x165);
                     addPrim(OTD, p);
                 }
             }
-            if (D_800B7D18 > 0x30) {
-                p = D_800B83F8[D_800B7E14] + 1;
-                if (D_800B83E0 == 0)
+            if (sup_anim > 0x30) {
+                p = D_800B83F8[disp_buf] + 1;
+                if (sup_wingman == 0)
                     setXY4(p, 0x9C, 0x13C, 0xB0, 0x13C, 0x9C, 0x144, 0xB0, 0x144);
                 else
                     setXY4(p, 0x90, 0x13C, 0xA4, 0x13C, 0x90, 0x144, 0xA4, 0x144);
                 addPrim(OTD, p);
             }
-            D_800B7D18++;
+            sup_anim++;
         }
     }
     for (i = 0; i < 4; i++) {
-        *(char *)(i * 0x2C + D_800B8594 + 1) = 0;
-        if (i == D_800B7C68) {
+        win_recs[i].mode = 0;
+        if (i == sup_with) {
             if (i == 0)
-                *(char *)(D_800B8594 + 1) = 2;
+                win_recs[0].mode = 2;
             else if (i == 1)
-                *(char *)(D_800B8594 + 0x2D) = i;
+                win_recs[1].mode = i;
         }
-        if (i == D_800B83E0 + 2)
-            *(char *)(i * 0x2C + D_800B8594 + 1) = 2;
+        if (i == sup_wingman + 2)
+            win_recs[i].mode = 2;
     }
-    if (D_800B7E78 == 2) {
-        func_8008EBB0();
+    if (sup_state == 2) {
+        sup_leave();
         return;
     }
-    if (D_800B7C68 == 1 && *(u8 *)(D_800B83E0 * 0x24 + D_800B7CA0 + 0x2B) == 0)
-        func_8008E7A4();
-    D_800B83AC = 4;
-    if (((u8 *)D_800B863C)[0x5A] != 0)
-        func_80080428((int)D_800B7674, 0x32, 0xF0);
-    if (((u8 *)D_800B863C)[0x5B] != 0)
-        func_80080428((int)D_800B7674, 0xE6, 0xF0);
-    D_800B83AC = 0;
-    func_80080C38(D_800B7CA0 + 0x24);
-    func_80080C38(D_800B7CA0 + 0x48);
-    func_80080C38(D_800B7CA0);
-    func_800838AC();
-    if (D_800B7D78 & 0x6000000) {
-        if (D_800B7C68 == 0) {
-            D_800B7E78 = 2;
-            ((int *)D_800B71A8)[0x38 / 4] = -1;
-            ((int *)D_800B71A8)[0x3C / 4] = -1;
-            ((int *)D_800B71A8)[0x40 / 4] = -1;
-            D_800B7D68 |= 2;
+    if (sup_with == 1 && menu_boxes[sup_wingman + 1].state == 0)
+        sup_draw_wingmen();
+    menu_font_clut = 4;
+    if (save_slot_rec->wingman_down[0] != 0)
+        menu_print((int)D_800B7674, 0x32, 0xF0);
+    if (save_slot_rec->wingman_down[1] != 0)
+        menu_print((int)D_800B7674, 0xE6, 0xF0);
+    menu_font_clut = 0;
+    menu_box_step(menu_boxes + 1);
+    menu_box_step(menu_boxes + 2);
+    menu_box_step(menu_boxes);
+    menu_lines_step();
+    if (pad_pressed & 0x6000000) {
+        if (sup_with == 0) {
+            sup_state = 2;
+            game_state->wingman = -1;
+            game_state->wingman_ac = -1;
+            game_state->wingman_order = -1;
+            menu_snd_queue |= 2;
         } else {
-            D_800B7E78 = 1;
-            D_800B86C8 = 1;
-            D_800B7D68 |= 2;
-            ((int *)D_800B71A8)[0x38 / 4] = D_800B83E0;
-            *(short *)((char *)D_800B863C + 0x58) = D_800B83E0;
+            sup_state = 1;
+            sup_setup = 1;
+            menu_snd_queue |= 2;
+            game_state->wingman = sup_wingman;
+            save_slot_rec->wingman = sup_wingman;
         }
-    } else if (D_800B7D78 & 0x8000000) {
-        D_800B7EBC = -1;
+    } else if (pad_pressed & 0x8000000) {
+        menu_page_step = -1;
         D_800B8620 = 1;
-        D_800B7D68 |= 4;
+        menu_snd_queue |= 4;
     }
 }
 
-/* Copies two vector blocks and sets the camera limits for the current side. */
-void func_8008E05C(void) {
-    func_8008D2CC();
-    D_800BC5A8 = *(V16 *)D_800BD1F8;
-    D_800BC5CC = *(V16 *)&D_800BD1F8[4];
+/* Wingman order list setup: lays out the list, copies two vector blocks
+   and sets the camera limits for the current side. */
+void sup_order_init(void) {
+    sup_order_layout();
+    D_800BC5A8 = *(V16 *)&cam_view.eye;
+    D_800BC5CC = *(V16 *)&cam_view.at;
     D_800B82A0 = 0;
-    D_800B80DC = 0;
-    D_800B8084 = 3;
+    sup_order_cursor = 0;
+    menu_title = 3;
     D_800B83E4 = 0;
-    if (D_800B83E0 == 0) {
+    if (sup_wingman == 0) {
         D_800BC5DC[0] = 0x3C0;
         D_800BC5B8[0] = -0x7F8;
     } else {
@@ -2277,10 +2417,14 @@ void func_8008E05C(void) {
     D_800BC5C0 = 0x2F8;
 }
 
-/* Update of a list with a cursor: steps D_800B80DC up or down on bits of
-   D_800B7D78, refreshes the row entries in D_800B8594, passes the selected
-   row's item to func_8008E4C0 and stores the choice on two further bits. */
-void func_8008E154(void)
+/* Wingman order list, per frame: shows the chosen wingman's aircraft for the
+   order under the cursor and stores wingman, aircraft and order in the work
+   area on confirm. Update of a list with a cursor: steps sup_order_cursor up or down on bits of
+   pad_pressed, refreshes the row entries in win_recs, passes the selected
+   row's item to sup_draw_aircraft and stores the choice on two further bits.
+   France and Germany: 8-byte order records (see sup_order_layout), and the
+   order's caption printed from D_800B15AC. */
+void sup_order_frame(void)
 {
     int n;
     char *p;
@@ -2289,104 +2433,113 @@ void func_8008E154(void)
     int i;
 
     n = 0;
-    if (D_800B86C8 == 1) {
-        func_8008E05C();
+    if (sup_setup == 1) {
+        sup_order_init();
         n = 1;
     }
 
-    p = (char *)D_800B7EFC + 0xC2C;
+    p = (char *)D_800B7EFC + USA_FRG(0xC2C, 0x120C);
 
-    if (D_800B80DC < D_800B831C - 1 && (D_800B7D78 & 0x400000)) {
-        D_800B80DC = D_800B80DC + 1;
-        D_800B7D68 = D_800B7D68 | 1;
+    if (sup_order_cursor < sup_order_count - 1 && (pad_pressed & 0x400000)) {
+        sup_order_cursor = sup_order_cursor + 1;
+        menu_snd_queue = menu_snd_queue | 1;
         n++;
     }
-    else if (D_800B80DC > 0 && (D_800B7D78 & 0x200000)) {
-        D_800B80DC = D_800B80DC - 1;
-        D_800B7D68 = D_800B7D68 | 1;
+    else if (sup_order_cursor > 0 && (pad_pressed & 0x200000)) {
+        sup_order_cursor = sup_order_cursor - 1;
+        menu_snd_queue = menu_snd_queue | 1;
         n++;
     }
 
-    if (((unsigned char *)D_800B863C)[1] == 0) {
-        if (D_800B83E0 == 0) {
-            idx = *(unsigned char *)(p + D_800B80DC * 0x28 + 0x24);
+    if (save_slot_rec->ac_set == 0) {
+        if (sup_wingman == 0) {
+            idx = *(unsigned char *)(p + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x24, 4));
         }
-        else if (D_800B83E0 == 1) {
-            idx = *(unsigned char *)(p + D_800B80DC * 0x28 + 0x25);
+        else if (sup_wingman == 1) {
+            idx = *(unsigned char *)(p + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x25, 5));
         }
     }
     else {
-        if (D_800B83E0 == 0) {
-            idx = *(unsigned char *)(p + D_800B80DC * 0x28 + 0x26);
+        if (sup_wingman == 0) {
+            idx = *(unsigned char *)(p + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x26, 6));
         }
-        else if (D_800B83E0 == 1) {
-            idx = *(unsigned char *)(p + D_800B80DC * 0x28 + 0x27);
+        else if (sup_wingman == 1) {
+            idx = *(unsigned char *)(p + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x27, 7));
         }
     }
 
-    val = D_800B837C[idx];
+    val = menu_ac_types[idx];
 
     if (n > 0) {
-        E *q;
+        Win *q;
 
-        i = D_800B831C + 1;
+        i = sup_order_count + 1;
 
-        EN(i)->c2 = 3;
+        win_recs[i].state = 3;
         q = EN(i);
-        q->c13 = 0;
-        q->s4 = 0x28;
-        q->s20 = 0x28;
-        q->sC = 0;
-        EN(i)->s14 = 0;
-        EN(i)->s16 = 0;
-        EN(i)->w28 = ((int *)D_800B8388)[val];
+        q->font_on = 0;
+        q->x = 0x28;
+        q->from_x = 0x28;
+        q->step = 0;
+        win_recs[i].text_mode = 0;
+        win_recs[i].text_pos = 0;
+        win_recs[i].text = ((int *)menu_obj_names)[val];
     }
 
-    for (i = 0; i < D_800B831C; i++) {
-        if (i == D_800B80DC)
-            *(unsigned char *)(D_800B8594 + i * 0x2C + 1) = 2;
+    for (i = 0; i < sup_order_count; i++) {
+        if (i == sup_order_cursor)
+            win_recs[i].mode = 2;
         else
-            *(unsigned char *)(D_800B8594 + i * 0x2C + 1) = 0;
+            win_recs[i].mode = 0;
     }
 
-    *(unsigned char *)(D_800B8594 + D_800B831C * 0x2C + 1) = 1;
-    *(unsigned char *)(D_800B8594 + D_800B831C * 0x2C + 0x2D) = 1;
-    D_800B8100 = D_800B831C + 2;
+    win_recs[sup_order_count].mode = 1;
+    win_recs[sup_order_count + 1].mode = 1;
+#ifdef REGION_FRA_GER
+    {
+        char *c = D_800B15AC[*(short *)(p + sup_order_cursor * 8 + 2)];
+        win_count = sup_order_count + 2;
+        func_8008BFE8(c);
+    }
+#else
+    win_count = sup_order_count + 2;
+#endif
 
-    func_8008E4C0(idx, 1);
+    sup_draw_aircraft(idx, 1);
 
-    if (D_800B7D78 & 0x6000000) {
-        char *obj;
+    if (pad_pressed & 0x6000000) {
+        GameState *obj;
         int prod;
 
-        obj = D_800B71A8;
-        prod = *(int *)(obj + 0x38) * D_800B831C;
+        obj = game_state;
+        prod = obj->wingman * sup_order_count;
 
         D_800B8620 = 1;
-        *(int *)(obj + 0x3C) = val;
-        D_800B7EBC = 1;
-        D_800B7D68 = D_800B7D68 | 2;
-        *(int *)(obj + 0x40) = prod + D_800B80DC;
+        obj->wingman_ac = val;
+        menu_page_step = 1;
+        menu_snd_queue = menu_snd_queue | 2;
+        obj->wingman_order = prod + sup_order_cursor;
     }
-    else if (D_800B7D78 & 0x8000000) {
-        D_800B7E78 = 0;
-        D_800B7C68 = 0;
+    else if (pad_pressed & 0x8000000) {
+        sup_state = 0;
+        sup_with = 0;
         D_800B83E4 = 0;
         D_800B8620 = 1;
-        D_800B86C8 = 1;
-        D_800B7D68 = D_800B7D68 | 4;
+        sup_setup = 1;
+        menu_snd_queue = menu_snd_queue | 4;
     }
 }
 
-/* Per-frame view step: on a new entity resets the counters, interpolates two
+/* Draws the wingman's aircraft (id entity) in the hangar view, loading it
+   when it changes. Per-frame view step: on a new entity resets the counters, interpolates two
    vectors for 16 frames, then sets the geometry and draws the entity parts. */
-void func_8008E4C0(int entity, int unused)
+void sup_draw_aircraft(int entity, int unused)
 {
     int pad[18]; /* FAKE(pad): frame size */
     int vec[4];
     short rot[4];
-    VecI out1;
-    VecI out2;
+    VECTOR out1;
+    VECTOR out2;
     int *p;
 
 
@@ -2402,36 +2555,36 @@ void func_8008E4C0(int entity, int unused)
 
     if (D_800B83E4 < 0x11) {
         p = (int *)&D_800BC5CC;
-        out1 = func_800943D0((VecI *)p, (VecI *)(p + 4), D_800B83E4, 0x10);
-        *(V16 *)D_800BD208 = *(V16 *)&out1;
-        out2 = func_800943D0((VecI *)(p - 9), (VecI *)(p - 5), D_800B83E4, 0x10);
-        *(V16 *)D_800BD1F8 = *(V16 *)&out2;
+        out1 = vec_lerp((VECTOR *)p, (VECTOR *)(p + 4), D_800B83E4, 0x10);
+        *(V16 *)&cam_view.at = *(V16 *)&out1;
+        out2 = vec_lerp((VECTOR *)(p - 9), (VECTOR *)(p - 5), D_800B83E4, 0x10);
+        *(V16 *)&cam_view.eye = *(V16 *)&out2;
         D_800B83E4 = D_800B83E4 + 1;
     }
 
     if (D_800B82A0 >= 0x41) {
-        if (D_800B83E0 != 0)
+        if (sup_wingman != 0)
             D_800B767C = 3;
         else
             D_800B767C = -3;
-        D_800BD1FC[0] =
-            func_80060B38(((D_800B82A0 - 0x40) << 3) & 0xFF8) / 24 - 0x460;
-        func_800941F4(&D_800BD1FC[-9], D_800B767C, D_800BC5A4[0]);
+        cam_view_eye_y[0] =
+            mat_sin(((D_800B82A0 - 0x40) << 3) & 0xFF8) / 24 - 0x460;
+        cam_orbit((CamView *)&cam_view_eye_y[-9], D_800B767C, D_800BC5A4[0]);
     } else {
-        D_800BC5A4[0] = func_80094294((int *)&D_800BD1D8);
+        D_800BC5A4[0] = cam_distance_xz(&cam_view);
     }
 
     D_800B82A0++;
     func_800A3DD4(D_800B7680 + 0x80);
     SetGeomOffset(0xA0, 0x140);
-    func_80093F08((S32 *)&D_800BD1D8, (int)&D_800BD1D8 + 0x20);
+    cam_apply(&cam_view, (int)&cam_view.eye);
 
     if (D_800B86E8 != entity) {
-        func_80090910(entity, entity);
+        hgr_load_aircraft(entity, entity);
         D_800B86E8 = entity;
     }
 
-    if (D_800B83E0 == 0) {
+    if (sup_wingman == 0) {
         vec[0] = -0x3C0;
         rot[1] = -0x400;
     } else {
@@ -2443,48 +2596,48 @@ void func_8008E4C0(int entity, int unused)
     rot[2] = 0;
     rot[0] = 0;
 
-    func_80093F98((int *)&D_800BD1D8, vec, rot);
+    cam_model_matrix(&cam_view, vec, rot);
 
     if (D_800B82A0 >= 0x31) {
-        func_80090660();
-        func_800908C0();
-        func_80091CA0(entity, entity, 1);
-        func_80091CA0(entity + 0x10, entity, 1);
-        func_80091CA0(entity + 0x20, entity, 1);
+        hgr_draw_floor();
+        hgr_draw_props();
+        mmdl_render_aircraft(entity, entity, 1);
+        mmdl_render_aircraft(entity + 0x10, entity, 1);
+        mmdl_render_aircraft(entity + 0x20, entity, 1);
     } else {
-        func_80091F3C(entity, entity, 1);
+        mmdl_render_dark(entity, entity, 1);
     }
 
-    SetRotMatrix(&D_800BD1D8);
+    SetRotMatrix(&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     func_800A3DD4(0x180);
 }
 
-/* Draws the two side models with the view matrix at D_800BD1D8, then a
+/* Draws the two wingman models with the view matrix at cam_view, then a
    flickering bar and a black cover that shrinks as D_800B83E4 counts up. */
-void func_8008E7A4(void)
+void sup_draw_wingmen(void)
 {
     int pad[10]; /* FAKE(pad): frame size */
-    VecI v;
-    VecS c;
+    VECTOR v;
+    SVECTOR c;
     int pad2[8]; /* FAKE(pad): frame size */
     int x, y, w, t;
     POLY_FT4 *p;
     TILE *tile;
     int *m;
 
-    D_800BD208[0] = 0;
-    D_800BD20C[0] = 0;
-    D_800BD210[0] = 0;
-    D_800BD1F8[0] = 0;
-    D_800BD1FC[0] = 0;
-    D_800BD200[0] = -0x690;
+    cam_view_at[0] = 0;
+    cam_view_at_y[0] = 0;
+    cam_view_at_z[0] = 0;
+    cam_view_eye[0] = 0;
+    cam_view_eye_y[0] = 0;
+    cam_view_eye_z[0] = -0x690;
 
-    SetGeomOffset(D_800B83E0 == 0 ? 0x46 : 0xFA, 0x1B8);
+    SetGeomOffset(sup_wingman == 0 ? 0x46 : 0xFA, 0x1B8);
     func_800A3DD4(D_800B7680 + 0x80);
 
-    m = (int *)&D_800BD1D8;
-    func_80093F08((S32 *)m, (int)(m + 8));
+    m = (int *)&cam_view;
+    cam_apply((CamView *)m, (int)(m + 8));
 
     v.vy = 0;
     v.vz = 0;
@@ -2495,22 +2648,22 @@ void func_8008E7A4(void)
     else
         c.vy = (D_800B83E4 - 0x20) << 4;
 
-    if (D_800B83E0 == 1)
+    if (sup_wingman == 1)
         c.vy = -c.vy;
 
     c.vz = 0;
     c.vx = 0;
-    func_80093F98((int *)&D_800BD1D8, (int *)&v, &c);
+    cam_model_matrix(&cam_view, (int *)&v, &c);
 
-    if (D_800B83E0 == 0) {
-        func_800918C8(D_800B8164[6]);
-        func_800918C8(D_800B8164[5]);
+    if (sup_wingman == 0) {
+        mmdl_render_gt(D_800B8164[6]);
+        mmdl_render_gt(D_800B8164[5]);
     } else {
-        func_800918C8(D_800B8164[7]);
-        func_800918C8(D_800B8164[8]);
+        mmdl_render_gt(D_800B8164[7]);
+        mmdl_render_gt(D_800B8164[8]);
     }
 
-    SetRotMatrix(&D_800BD1D8);
+    SetRotMatrix(&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     func_800A3DD4(0x180);
 
@@ -2518,13 +2671,13 @@ void func_8008E7A4(void)
     if (t < 0x118) {
         x = 0xD7;
         y = t + 0xA0;
-        if (D_800B83E0 == 0)
+        if (sup_wingman == 0)
             x = 0x23;
 
         w = D_800B7FA8 % 60 + (D_800B7FA8 & 0xF);
 
         if (D_800B7FA8 % 3 == 0) {
-            p = D_800B7FD4 + D_800B7E14;
+            p = D_800B7FD4 + disp_buf;
             p->x0 = x + w - 4;
             p->y0 = y - 8;
             p->x1 = x + w + 4;
@@ -2533,10 +2686,10 @@ void func_8008E7A4(void)
             p->y2 = y + 8;
             p->x3 = x + w + 4;
             p->y3 = y + 8;
-            addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14], p);
+            addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf], p);
         }
 
-        tile = D_800B8680[D_800B7E14] + D_800B83EC;
+        tile = menu_tile_prims[disp_buf] + menu_tile_count;
         tile->tag.code &= ~2;
         tile->x0 = x;
         tile->y0 = y;
@@ -2545,45 +2698,48 @@ void func_8008E7A4(void)
         tile->tag.r0 = 0xC0;
         tile->tag.g0 = 0xE0;
         tile->tag.b0 = 0xC0;
-        addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 2, tile);
-        D_800B83EC++;
+        addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, tile);
+        menu_tile_count++;
 
-        tile = D_800B8680[D_800B7E14] + D_800B83EC;
+        tile = menu_tile_prims[disp_buf] + menu_tile_count;
         tile->tag.code &= ~2;
         tile->x0 = x + 1;
         tile->y0 = y;
         tile->w = 0x3C;
         tile->h = 0x118 - D_800B83E4;
         tile->tag.r0 = tile->tag.g0 = tile->tag.b0 = 0;
-        addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 2, tile);
-        D_800B83EC++;
+        addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, tile);
+        menu_tile_count++;
     }
 
     D_800B83E4 += D_800B83E4 < 0x218 ? 4 : 1;
 }
 
-void func_8008EBB0(void) {
-    D_800BD210[0] -= 0x7D0;
-    if (D_800BD210[0] < -0x707) {
-        D_800B7EBC = 1;
+/* After "No Support": moves the camera away and then steps to the next
+   menu screen. */
+void sup_leave(void) {
+    cam_view_at_z[0] -= 0x7D0;
+    if (cam_view_at_z[0] < -0x707) {
+        menu_page_step = 1;
         D_800B8620 = 1;
     }
     SetGeomOffset(0xA0, 0xF0);
     func_800A3DD4(0x180);
 }
 
-/* Starts the selection screen: lists the enabled entries of the D_800B863C
-   record in D_800BC780 (D_800B8080 of them, D_800B7E44 the current one),
-   clears the screen state, places the two camera vectors at D_800BD1F8 and
-   D_800BD208 for the current entry and copies them to both camera records as
+/* Aircraft select screen setup. Lists the aircraft owned (the enabled
+   entries of the save_slot_rec
+   record in D_800BC780 (acsel_count of them, acsel_cursor the current one),
+   clears the screen state, places the two camera vectors at cam_view_eye and
+   cam_view_at for the current entry and copies them to both camera records as
    position and target, then loads the current entry and a neighbour with
-   func_80090910. The second vector's x is stored as p[4] and read back as
-   D_800BD208 (one object under two symbols). */
-void func_8008EC0C(void)
+   hgr_load_aircraft. The second vector's x is stored as p[4] and read back as
+   cam_view_at (one object under two symbols). */
+void acsel_init(void)
 {
     int i;
     int n;
-    char *base;
+    SaveSlot *base;
     int v;
     int *p;
     int neg;
@@ -2591,152 +2747,153 @@ void func_8008EC0C(void)
     i = 0;
     n = 0;
     D_800B8620 = 0;
-    D_800B8084 = 4;
-    D_800B8080 = 0;
-    D_800B7E44 = 0;
-    D_800B7F28 = D_800B84CC;
+    menu_title = 4;
+    acsel_count = 0;
+    acsel_cursor = 0;
+    sys_heap_used = D_800B84CC;
 
     for (; i < 16; i++) {
-        base = (char *)D_800B863C;
-        if (*(base + i + 0x30) != 0) {
-            if (*(short *)(base + 0x50) == i)
-                D_800B7E44 = n;
+        base = save_slot_rec;
+        if (base->ac_seen[i] != 0) {
+            if (base->last_ac == i)
+                acsel_cursor = n;
             D_800BC780[n] = i;
             n++;
-            D_800B8080++;
+            acsel_count++;
         }
     }
 
     D_800B7ED8 = 0;
-    p = D_800BD1F8;
+    p = &cam_view.eye.vx;
 
-    D_800B7BE8 = 0xC0;
-    D_800B7684 = 0;
+    acsel_takeoff_end = 0xC0;
+    acsel_takeoff = 0;
     D_800B86A4 = 0;
-    D_800B85B8 = 0;
+    acsel_slide_timer = 0;
     D_800B83E4 = 0;
     D_800B82A0 = 0;
-    D_800B8308 = 0;
-    D_800B7BEC = 0;
-    D_800B8430 = 0;
+    acsel_frames = 0;
+    acsel_skip = 0;
+    acsel_path_index = 0;
 
-    D_800BD1FC[0] = -800;
-    D_800BD200[0] = 1800;
-    D_800BD20C[0] = -100;
-    D_800BD210[0] = 100;
+    cam_view.eye.vy = -800;
+    cam_view.eye.vz = 1800;
+    cam_view.at.vy = -100;
+    cam_view.at.vz = 100;
     D_800B819C = 0x180;
     D_800B81A0 = 0x180;
 
-    v = -D_800B7E44 * 3000;
+    v = -acsel_cursor * 3000;
     *p = v + 800;
     p[4] = v;
-    CAM[0].pos = *(V16 *)p;
+    CAM[0].from = *(V16 *)p;
 
-    CAM[1].pos = *(V16 *)D_800BD208;
-    CAM[0].tgt.w[0] = -D_800B7E44 * 3000 + 800;
-    CAM[0].tgt.w[1] = -800;
-    CAM[0].tgt.w[2] = 1800;
-    CAM[1].tgt.w[0] = -D_800B7E44 * 3000;
-    CAM[1].tgt.w[1] = -100;
-    CAM[1].tgt.w[2] = 100;
+    CAM[1].from = *(V16 *)&cam_view.at;
+    CAM[0].to.w[0] = -acsel_cursor * 3000 + 800;
+    CAM[0].to.w[1] = -800;
+    CAM[0].to.w[2] = 1800;
+    CAM[1].to.w[0] = -acsel_cursor * 3000;
+    CAM[1].to.w[1] = -100;
+    CAM[1].to.w[2] = 100;
 
-    D_800BC5A4[0] = func_80094294(p - 8);
-    func_80090910(D_800BC780[D_800B7E44], D_800B7E44);
+    D_800BC5A4[0] = cam_distance_xz((CamView *)(p - 8));
+    hgr_load_aircraft(D_800BC780[acsel_cursor], acsel_cursor);
 
-    if (D_800B8080 >= 2) {
-        if (D_800B7E44 + 1 < D_800B8080)
-            func_80090910(D_800BC780[D_800B7E44 + 1], D_800B7E44 + 1);
+    if (acsel_count >= 2) {
+        if (acsel_cursor + 1 < acsel_count)
+            hgr_load_aircraft(D_800BC780[acsel_cursor + 1], acsel_cursor + 1);
         else
-            func_80090910(D_800BC780[D_800B7E44 - 1], D_800B7E44 - 1);
+            hgr_load_aircraft(D_800BC780[acsel_cursor - 1], acsel_cursor - 1);
     }
 
     neg = -1;
-    D_800B81E0 = neg;
-    func_8008EEB0();
-    D_800B80E4 = neg;
-    if (func_8006903C() != 2)
-        func_80068DD4(1, 1, 2);
-    D_800B81E4 = 0;
+    acsel_load_index = neg;
+    acsel_layout();
+    menu_wipe_tick = neg;
+    if (cdq_get_stream_index() != 2)
+        cdq_stream_ctl(1, 1, 2);
+    pad_repeat = 0;
 }
 
-/* Copies the position of menu entry D_800B80DC (entry 0 when D_800B83E0 is
-   0) to the selected entry D_800B7E44, then sets up the D_800B8080 entries
+/* Copies the position of menu entry sup_order_cursor (entry 0 when sup_wingman is
+   0) to the selected entry acsel_cursor, then sets up the acsel_count entries
    spaced 100 apart around the selected one, each other entry taking its
    position from the selected entry's x and its own fields. `idx`, `cd` and
    `b` are reused in the loop for the selected index, the entry address and
    the table base. */
-void func_8008EEB0(void)
+void acsel_layout(void)
 {
     int idx;
     int cd;
     int i;
     int b;
 
-    if (D_800B83E0 == 0)
+    if (sup_wingman == 0)
         idx = 0;
     else
-        idx = D_800B80DC;
-    cd = D_800B7E44;
-    b = D_800B8594;
+        idx = sup_order_cursor;
+    cd = acsel_cursor;
+    b = (int)win_recs;
     {
-        E *d = (E *)(cd * 0x2C + b);
-        E *s = (E *)(idx * 0x2C + b);
-        d->s20 = d->s4 = s->s4;
-        d->s22 = d->s6 = s->s6;
-        d->s24 = d->s8 = s->s8;
-        D_800B80F0 = cd;
-        d->s26 = d->sA = s->sA;
+        Win *d = (Win *)(cd * 0x2C + b);
+        Win *s = (Win *)(idx * 0x2C + b);
+        d->from_x = d->x = s->x;
+        d->from_y = d->y = s->y;
+        d->from_w = d->w = s->w;
+        win_active = cd;
+        d->from_h = d->h = s->h;
     }
-    for (i = 0; i < D_800B8080; i++) {
-        *(char *)(i * 0x2C + D_800B8594 + 2) = 4;
+    for (i = 0; i < acsel_count; i++) {
+        win_recs[i].state = 4;
         {
-            E *p;
-            b = D_800B8594;
+            Win *p;
+            b = (int)win_recs;
             cd = i * 0x2C + b;
-            p = (E *)cd;
-            idx = D_800B7E44;
-            p->s18 = (i - idx) * 100 + 0x78;
-            p->s1A_ = 0x28;
-            p->s1C = 0x50;
-            p->s1E = 0x28;
+            p = (Win *)cd;
+            idx = acsel_cursor;
+            p->to_x = (i - idx) * 100 + 0x78;
+            p->to_y = 0x28;
+            p->to_w = 0x50;
+            p->to_h = 0x28;
             if (i != idx) {
-                E *s = (E *)(idx * 0x2C + b);
-                p->s20 = p->s4 = s->s18;
-                p->s22 = p->s6 = p->s1A_;
-                p->s24 = p->s8 = p->s1C;
-                p->s26 = p->sA = p->s1E;
+                Win *s = (Win *)(idx * 0x2C + b);
+                p->from_x = p->x = s->to_x;
+                p->from_y = p->y = p->to_y;
+                p->from_w = p->w = p->to_w;
+                p->from_h = p->h = p->to_h;
             }
         }
         {
-            E *e = EN(i);
-            e->c13 = 0;
-            e->sC = 0;
-            e->sE = 7;
+            Win *e = EN(i);
+            e->font_on = 0;
+            e->step = 0;
+            e->clut = 7;
         }
         {
-            E *e = EN(i);
-            e->c11 = 0xC;
-            e->c10 = 0xC;
+            Win *e = EN(i);
+            e->text_dy = 0xC;
+            e->text_dx = 0xC;
         }
         {
-            E *e = EN(i);
-            e->s14 = 1;
-            e->s16 = 0;
-            e->w28 = ((int *)D_800B8388)[((unsigned char *)D_800B837C)[D_800BC780[i]]];
+            Win *e = EN(i);
+            e->text_mode = 1;
+            e->text_pos = 0;
+            e->text = ((int *)menu_obj_names)[((unsigned char *)menu_ac_types)[D_800BC780[i]]];
         }
     }
 }
 
-/* When func_800984B8(0, 0x20) reports 1, records entry D_800B7E44 (its byte
+/* When menu_wipe_step(0, 0x20) reports 1, records entry acsel_cursor (its byte
    at D_800BC780) in the work areas and bumps its two counters; input bits
-   0x6000000 set D_800B7684, bits 0x8000000 set D_800B8620 and the
-   D_800B7EBC request. Declared int: retail leaves v0 live at its exits. */
+   0x6000000 set acsel_takeoff, bits 0x8000000 set D_800B8620 and the
+   menu_page_step request. Declared int: retail leaves v0 live at its exits. */
+/* Aircraft select screen (menu screen 6), per frame. */
 /* PROTO: declared int although it returns no value; retail leaves v0 live at its exits */
-int func_8008F080(void)
+int acsel_frame(void)
 {
     int i;
     int c;
-    char *p;
+    GameState *p;
     unsigned char *r;
     int t;
     int v;
@@ -2746,140 +2903,137 @@ int func_8008F080(void)
     unsigned char *q;
 
     if (D_800B8620 == 1)
-        func_8008EC0C();
+        acsel_init();
 
-    if (D_800B80E4 < 0) {
-        func_8008F2D0();
-        func_8008F644(D_800B7E44, 0);
-        func_80098258(0);
-    } else if (func_800984B8(0, 0x20) == 1) {
-        i = D_800B7E44;
-        q = (unsigned char *)D_800B837C;
-        p = D_800B71A8;
+    if (menu_wipe_tick < 0) {
+        acsel_input();
+        acsel_draw(acsel_cursor, 0);
+        menu_draw_bg(0);
+    } else if (menu_wipe_step(0, 0x20) == 1) {
+        i = acsel_cursor;
+        q = (unsigned char *)menu_ac_types;
+        p = game_state;
         c = D_800BC780[i];
         D_800B801C = i;
         do { } while (0); /* FAKE(block): keeps the loads below after the store */
-        r = (unsigned char *)D_800B863C;
-        *(int *)(p + 0x34) = q[c];
+        r = (unsigned char *)save_slot_rec;
+        p->aircraft = q[c];
         r += c;
         u = r[0x40];
         if (u < 0xFA)
             r[0x40] = u + 1;
 
-        c = ((unsigned char *)D_800B837C)[c];
-        v = ((short *)((unsigned char *)D_800B8670 + 0x1D0))[c];
+        c = ((unsigned char *)menu_ac_types)[c];
+        v = save_sys_rec->ac_flown[c];
         if (v < 0x7FFF) {
             if (v < 0)
-                ((short *)((unsigned char *)D_800B8670 + 0x1D0))[c] = 0;
-            ((unsigned short *)((unsigned char *)D_800B8670 + 0x1D0))[c] =
-                ((unsigned short *)((unsigned char *)D_800B8670 + 0x1D0))[c] + 1;
+                save_sys_rec->ac_flown[c] = 0;
+            save_sys_rec->ac_flown[c] =
+                save_sys_rec->ac_flown[c] + 1;
         }
 
-        D_800B84BC = 1;
+        sys_mode_done = 1;
         do { } while (0); /* FAKE(block): as above */
         {
-            unsigned char *r2 = (unsigned char *)D_800B863C;
-            char *p2 = D_800B71A8;
-            int *m2;
-            a = *(int *)(r2 + 0x54);
-            m2 = D_800B8670;
-            b = *(int *)(p2 + 0x4C);
-            D_800B7F8C = 4;
-            *(int *)(p2 + 0x44) = a;
-            m2[0x83] = b;
+            SaveSlot *r2 = save_slot_rec;
+            GameState *p2 = game_state;
+            SaveSys *m2;
+            a = r2->aces_down;
+            m2 = save_sys_rec;
+            b = p2->flags;
+            sys_next_mode = 4;
+            p2->aces_down = a;
+            m2->flags = b;
         }
     }
 
-    if (D_800B7D78 & 0x6000000) {
-        t = ((unsigned char *)D_800B8594)[2];
+    if (pad_pressed & 0x6000000) {
+        t = win_recs[0].state;
         if (t == 1) {
-            D_800B7684 = t;
-            *(short *)((char *)D_800B863C + 0x50) = D_800BC780[D_800B7E44];
+            acsel_takeoff = t;
+            save_slot_rec->last_ac = D_800BC780[acsel_cursor];
             return;
         }
     }
 
-    if (D_800B7D78 & 0x8000000) {
-        t = ((unsigned char *)D_800B8594)[2];
+    if (pad_pressed & 0x8000000) {
+        t = win_recs[0].state;
         if (t == 1) {
             D_800B8620 = 1;
-            if (D_800B80E4 < 0 && D_800B7684 == 0) {
-                if (((unsigned char *)D_800B863C)[0x5A] != 0 && ((unsigned char *)D_800B863C)[0x5B] != 0)
-                    D_800B7EBC = -2;
-                else if (*(int *)(D_800B7EFC + 0xC28) == 0)
-                    D_800B7EBC = -2;
+            if (menu_wipe_tick < 0 && acsel_takeoff == 0) {
+                if (save_slot_rec->wingman_down[0] != 0 && save_slot_rec->wingman_down[1] != 0)
+                    menu_page_step = -2;
+                else if (*(int *)(D_800B7EFC + USA_FRG(0xC28, 0x1208)) == 0)
+                    menu_page_step = -2;
                 else
-                    D_800B7EBC = -1;
+                    menu_page_step = -1;
             }
-            func_80062DD0(0x18);
-            func_80062DD0(0x1A);
-            D_800B7D68 |= 4;
+            snd_stop(0x18);
+            snd_stop(0x1A);
+            menu_snd_queue |= 4;
         }
     }
 }
 
-/* Update of a row of D_800B8080 entries with a cursor D_800B7E44: once every
-   entry is in state 1 the bits of D_800B81E4 step the cursor, the entries
-   are given new target positions and func_80090A08 is called for the row
-   D_800B81E0 after a delay counted in D_800B86A4. */
-void func_8008F2D0(void)
+/* Aircraft select cursor. Update of a row of acsel_count entries with a
+   cursor acsel_cursor: once every
+   entry is in state 1 the bits of pad_repeat step the cursor, the entries
+   are given new target positions and hgr_unpack_aircraft is called for the row
+   acsel_load_index after a delay counted in D_800B86A4. */
+void acsel_input(void)
 {
     int moved;
     int i;
     int count;
-    E *p;
+    Win *p;
 
     moved = 0;
 
-    if (D_800B7684 == 1) goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-
-    if (EN(D_800B7E44)->c2 != 1) goto done;
-    if (D_800B7EBC != 0) goto done;
-
-    count = D_800B8080;
-    for (i = 0; i < count; i++) {
-        if (EN(i)->c2 != 1) break;
-    }
-    if (i != D_800B8080) goto done;
-
-    if (D_800B81E4 & 0x1000000) {
-        if (D_800B7E44 < i - 1) {
-            moved = 1;
-            D_800B7E44 = D_800B7E44 + 1;
-            D_800B8290 = 1;
-            D_800B85B8 = 0;
-            D_800B81E0 = D_800B7E44 + 1;
-            D_800B7D68 = D_800B7D68 | 1;
+    if (acsel_takeoff != 1 && win_recs[acsel_cursor].state == 1 && menu_page_step == 0) {
+        count = acsel_count;
+        for (i = 0; i < count; i++) {
+            if (win_recs[i].state != 1) break;
         }
-    } else if (D_800B81E4 & 0x800000) {
-        if (D_800B7E44 > 0) {
-            moved = 1;
-            D_800B7E44 = D_800B7E44 - 1;
-            D_800B8290 = -1;
-            D_800B85B8 = 0;
-            D_800B81E0 = D_800B7E44;
-            D_800B7D68 = D_800B7D68 | 1;
+        if (i == acsel_count) {
+            if (pad_repeat & 0x1000000) {
+                if (acsel_cursor < i - 1) {
+                    moved = 1;
+                    acsel_cursor = acsel_cursor + 1;
+                    acsel_slide_dir = 1;
+                    acsel_slide_timer = 0;
+                    acsel_load_index = acsel_cursor + 1;
+                    menu_snd_queue = menu_snd_queue | 1;
+                }
+            } else if (pad_repeat & 0x800000) {
+                if (acsel_cursor > 0) {
+                    moved = 1;
+                    acsel_cursor = acsel_cursor - 1;
+                    acsel_slide_dir = -1;
+                    acsel_slide_timer = 0;
+                    acsel_load_index = acsel_cursor;
+                    menu_snd_queue = menu_snd_queue | 1;
+                }
+            }
+
+            if (acsel_cursor > 0 &&
+                win_recs[acsel_cursor].state == 1) {
+                menu_draw_arrow(1, 0xC, 0x60);
+            }
+            if (acsel_cursor < acsel_count - 1 &&
+                win_recs[acsel_cursor].state == 1) {
+                menu_draw_arrow(0, 0x12C, 0x60);
+            }
         }
     }
 
-    if (D_800B7E44 > 0 &&
-        EN(D_800B7E44)->c2 == 1) {
-        func_8009882C(1, 0xC, 0x60);
-    }
-    if (D_800B7E44 < D_800B8080 - 1 &&
-        EN(D_800B7E44)->c2 == 1) {
-        func_8009882C(0, 0x12C, 0x60);
-    }
-
-done:
     if (D_800B86A4 == 1) {
         /* PROTO: the call passes a second argument the callee does not take. */
-        ((void (*)(int, int))func_80090A08)(D_800BC780[D_800B81E0], D_800B81E0);
+        ((void (*)(int, int))hgr_unpack_aircraft)(D_800BC780[acsel_load_index], acsel_load_index);
         D_800B86A4 = 0;
     } else if (D_800B86A4 == 0xF) {
         D_800B86A4 = 1;
     } else if (moved == 1) {
-        if (D_800B81E0 >= 0 && D_800B81E0 < D_800B8080) {
+        if (acsel_load_index >= 0 && acsel_load_index < acsel_count) {
             if (D_800B83E4 >= 2) D_800B83E4 = D_800B83E4 - 1;
             if (D_800B82A0 >= 2) D_800B82A0 = D_800B82A0 - 1;
             D_800B86A4 = 0xF;
@@ -2887,41 +3041,41 @@ done:
     }
 
     if (moved == 1) {
-        for (i = 0; i < D_800B8080; i++) {
-            EN(i)->c2 = 3;
+        for (i = 0; i < acsel_count; i++) {
+            win_recs[i].state = 3;
             p = EN(i);
-            p->s18 = 100 * (i - D_800B7E44) + 0x78;
-            p->sC = 0;
-            p->s20 = p->s4;
+            p->to_x = 100 * (i - acsel_cursor) + 0x78;
+            p->step = 0;
+            p->from_x = p->x;
         }
     }
 
-    for (i = 0; i < D_800B8080; i++) {
-        if (i == D_800B7E44)
-            EN(i)->c1 = 2;
+    for (i = 0; i < acsel_count; i++) {
+        if (i == acsel_cursor)
+            win_recs[i].mode = 2;
         else
-            EN(i)->c1 = 0;
+            win_recs[i].mode = 0;
     }
 
-    D_800B8100 = D_800B8080;
+    win_count = acsel_count;
 }
 
-#define BD(o) ((int *)((char *)&D_800BD1D8 + (o)))
 
-/* Camera step for entry k: while D_800B8290 is set, slides the camera 3000
+/* Draws the hangar with aircraft k and its neighbour, and the take-off run
+   once an aircraft is chosen (acsel_takeoff). Camera step for entry k: while acsel_slide_dir is set, slides the camera 3000
    units sideways over 12 frames (saving and restoring the camera records in
-   D_800BF5C8); otherwise steps along the six-point path in D_800AF1B0 and
-   D_800AF228. Then sets the view matrix, runs the D_800B7684 sequence and
+   acsel_saved_cams); otherwise steps along the six-point path in acsel_path_eye and
+   acsel_path_target. Then sets the view matrix, runs the acsel_takeoff sequence and
    draws entry k and the next one. */
-void func_8008F644(int k, int a1)
+void acsel_draw(int k, int a1)
 {
     Blk32 m;
     int gap[2]; /* FAKE(pad): frame size */
     short r[4];
     Blk32 m2;
     int v[4];
-    VecI ra;
-    VecI rb;
+    VECTOR ra;
+    VECTOR rb;
     S96 tab;
     int *cnt;
     int lim;
@@ -2931,111 +3085,108 @@ void func_8008F644(int k, int a1)
     int t;
     int u;
 
-    if (D_800B8290 != 0) {
-        if (D_800B85B8 == 0) {
-            D_800BF5C8 = D_800BC5A0;
-            CAM[0].pos = *(V16 *)BD(0x20);
-            CAM[1].pos = *(V16 *)BD(0x30);
-            CAM[0].tgt = *(V16 *)BD(0x20);
-            CAM[1].tgt = *(V16 *)BD(0x30);
+    if (acsel_slide_dir != 0) {
+        if (acsel_slide_timer == 0) {
+            acsel_saved_cams = D_800BC5A0;
+            CAM[0].from = *(V16 *)&cam_view.eye;
+            CAM[1].from = *(V16 *)&cam_view.at;
+            CAM[0].to = *(V16 *)&cam_view.eye;
+            CAM[1].to = *(V16 *)&cam_view.at;
             d = 3000;
-            if (D_800B8290 > 0)
+            if (acsel_slide_dir > 0)
                 d = -3000;
-            CAM[0].tgt.w[0] += d;
-            CAM[1].tgt.w[0] += d;
-            D_800BF5C8.c[0].pos.w[0] += d;
-            D_800BF5C8.c[1].pos.w[0] += d;
-            D_800BF5C8.c[0].tgt.w[0] += d;
-            D_800BF5C8.c[1].tgt.w[0] += d;
+            CAM[0].to.w[0] += d;
+            CAM[1].to.w[0] += d;
+            acsel_saved_cams.c[0].from.w[0] += d;
+            acsel_saved_cams.c[1].from.w[0] += d;
+            acsel_saved_cams.c[0].to.w[0] += d;
+            acsel_saved_cams.c[1].to.w[0] += d;
             D_800B7CE8 = D_800B819C;
             D_800B7CF4 = D_800B81A0;
             D_800B81A0 = D_800B8068;
             D_800B819C = D_800B8068;
         }
-        cnt = &D_800B85B8;
+        cnt = &acsel_slide_timer;
         lim = 12;
-        D_800B8308 = 0;
-        if (D_800B85B8 == lim) {
-            D_800B8290 = 0;
-            D_800BC5A0 = D_800BF5C8;
+        acsel_frames = 0;
+        if (acsel_slide_timer == lim) {
+            acsel_slide_dir = 0;
+            D_800BC5A0 = acsel_saved_cams;
             D_800B819C = D_800B7CE8;
             D_800B81A0 = D_800B7CF4;
         }
-        if (D_800B8290 != 0)
-            goto step; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
     }
-    {
-        i = D_800B8430;
-        if (D_800B82A0 == D_800AF180[i]) {
-            if (++D_800B8430 == 6)
-                D_800B8430 = 0;
+    if (acsel_slide_dir == 0) {
+        i = acsel_path_index;
+        if (D_800B82A0 == acsel_path_start[i]) {
+            if (++acsel_path_index == 6)
+                acsel_path_index = 0;
             D_800B83E4 = 0;
-            CAM[0].pos = D_800AF1B0[i];
-            CAM[1].pos = D_800AF228[i];
-            CAM[0].tgt = D_800AF1B0[D_800B8430];
-            CAM[1].tgt = D_800AF228[D_800B8430];
-            CAM[0].pos.w[0] -= k * 3000;
-            CAM[1].pos.w[0] -= k * 3000;
-            CAM[0].tgt.w[0] -= k * 3000;
-            CAM[1].tgt.w[0] -= k * 3000;
-            D_800B819C = D_800AF210[i];
-            D_800B81A0 = D_800AF210[D_800B8430];
+            CAM[0].from = acsel_path_eye[i];
+            CAM[1].from = acsel_path_target[i];
+            CAM[0].to = acsel_path_eye[acsel_path_index];
+            CAM[1].to = acsel_path_target[acsel_path_index];
+            CAM[0].from.w[0] -= k * 3000;
+            CAM[1].from.w[0] -= k * 3000;
+            CAM[0].to.w[0] -= k * 3000;
+            CAM[1].to.w[0] -= k * 3000;
+            D_800B819C = acsel_path_proj[i];
+            D_800B81A0 = acsel_path_proj[acsel_path_index];
         }
-        if (D_800B82A0 >= D_800AF180[5])
+        if (D_800B82A0 >= acsel_path_start[5])
             D_800B82A0 = 0;
         cnt = &D_800B83E4;
-        lim = D_800AF198[D_800B8430];
+        lim = acsel_path_len[acsel_path_index];
         D_800B82A0++;
     }
-step:
-    D_800B8308++;
+    acsel_frames++;
     if (*cnt <= lim) {
-        ra = func_800943D0((VecI *)&CAM[1].pos, (VecI *)&CAM[1].tgt, *cnt, lim);
-        *(VecI *)D_800BD208 = ra;
-        rb = func_800943D0((VecI *)&CAM[0].pos, (VecI *)&CAM[0].tgt, *cnt, lim);
-        *(VecI *)D_800BD1F8 = rb;
+        ra = vec_lerp((VECTOR *)&CAM[1].from, (VECTOR *)&CAM[1].to, *cnt, lim);
+        cam_view.at = ra;
+        rb = vec_lerp((VECTOR *)&CAM[0].from, (VECTOR *)&CAM[0].to, *cnt, lim);
+        cam_view.eye = rb;
         D_800B8068 = (D_800B81A0 - D_800B819C) * *cnt / lim + D_800B819C;
         *cnt += 1;
     }
 
-    k = (0x5DC - BD(0x30)[0]) / 3000;
+    k = (0x5DC - cam_view.at.vx) / 3000;
     func_800A3DD4(D_800B8068);
     SetGeomOffset(0xA0, 0x140);
-    func_80093F08((S32 *)BD(0), (int)BD(0x20));
-    m = *(Blk32 *)BD(0);
-    v[0] = BD(0x20)[0] + k * 3000;
-    v[1] = D_800BD1D8.a;
-    v[2] = D_800BD1D8.b;
-    func_80093E8C((int *)&D_800BD1D8, v);
-    SetTransMatrix(&D_800BD1D8);
+    cam_apply(&cam_view, (int)&cam_view.eye);
+    m = *(Blk32 *)&cam_view.m;
+    v[0] = cam_view.eye.vx + k * 3000;
+    v[1] = cam_view.eye.vy;
+    v[2] = cam_view.eye.vz;
+    cam_set_eye((int *)&cam_view, v);
+    SetTransMatrix(&cam_view);
     SetRotMatrix(&m);
-    if (D_800B81E0 == k) {
-        func_80090950(D_800BC780[k], k);
-        D_800B81E0 = -1;
+    if (acsel_load_index == k) {
+        hgr_upload_aircraft_tex(D_800BC780[k], k);
+        acsel_load_index = -1;
     }
-    if (D_800B8308 == 0x10)
-        D_800B7D68 |= 0x100;
-    if (D_800B8308 > 0x10) {
-        func_80090660();
-        func_800908C0();
-        if (D_800B7684 == 1) {
+    if (acsel_frames == 0x10)
+        menu_snd_queue |= 0x100;
+    if (acsel_frames > 0x10) {
+        hgr_draw_floor();
+        hgr_draw_props();
+        if (acsel_takeoff == 1) {
             tab = D_8001A5CC;
             if (D_800B7ED8 == 0) {
-                func_80062984(0x18, 0x30, 0x30);
-                func_80068DD4(2, 0, 0);
+                snd_play(0x18, 0x30, 0x30);
+                cdq_stream_ctl(2, 0, 0);
             }
             if (D_800B7ED8 < 0x40) {
                 t = D_800B7ED8 * D_800B7ED8 >> 3;
                 t = (t & 0x7F) + ((t & 0xFFF80) << 1);
-                func_80062D2C(0x18, t + 0x2100);
+                snd_set_note(0x18, t + 0x2100);
             }
             if (D_800B7ED8 == 0x40)
-                func_80062984(0x1A, 0x40, 0x40);
+                snd_play(0x1A, 0x40, 0x40);
             v[0] = k * 3000;
             v[1] = 0;
             if (D_800B7ED8 > 0x40) {
-                if (D_800B7ED8 == D_800B7BE8 - 1)
-                    u = D_800B7BE8 - 0x42;
+                if (D_800B7ED8 == acsel_takeoff_end - 1)
+                    u = acsel_takeoff_end - 0x42;
                 else
                     u = D_800B7ED8 - 0x40;
                 v[2] = -(u * u >> 3);
@@ -3047,109 +3198,113 @@ step:
                 r[0] = 0;
             r[2] = 0;
             r[1] = 0;
-            func_80093F98((int *)&D_800BD1D8, v, r);
+            cam_model_matrix(&cam_view, v, r);
             if (D_800B7ED8 >= 0x40 || (D_800B7FA8 & 1))
                 D_800B7ED8++;
-            if (D_800B7BEC < 3) {
-                if (D_800B7D78 & 0x4000000)
-                    D_800B7BEC++;
-                if (D_800B7D78 & 0x2000000)
-                    D_800B7BEC = 3;
+            if (acsel_skip < 3) {
+                if (pad_pressed & 0x4000000)
+                    acsel_skip++;
+                if (pad_pressed & 0x2000000)
+                    acsel_skip = 3;
             }
-            if (D_800B7BEC == 3) {
-                D_800B7BEC = 4;
-                D_800B7BE8 = D_800B7ED8 + 1;
+            if (acsel_skip == 3) {
+                acsel_skip = 4;
+                acsel_takeoff_end = D_800B7ED8 + 1;
             }
-            if (D_800B7ED8 == D_800B7BE8) {
-                D_800B7EBC = 9;
-                D_800B7D68 |= 0x20;
+            if (D_800B7ED8 == acsel_takeoff_end) {
+                menu_page_step = 9;
+                menu_snd_queue |= 0x20;
             }
         } else {
-            D_800B7BEC = 0;
-            D_800B7BE8 = 0xC0;
-            func_80062DD0(0x18);
-            func_80062DD0(0x1A);
+            acsel_skip = 0;
+            acsel_takeoff_end = 0xC0;
+            snd_stop(0x18);
+            snd_stop(0x1A);
         }
-        if (D_800B806C == 1 && D_800B827C == D_800B806C) {
+        if (menu_page_switching == 1 && D_800B827C == menu_page_switching) {
             D_800B7ED8 = 0;
-            D_800B8100 = 0;
-            D_800B7684 = 0;
+            win_count = 0;
+            acsel_takeoff = 0;
         }
-        func_80091CA0(D_800BC780[k], k, 0);
+        mmdl_render_aircraft(D_800BC780[k], k, 0);
         r[2] = 0;
         r[1] = 0;
         r[0] = 0;
         RotMatrix(r, &m2);
         SetRotMatrix(&m);
         SetMulRotMatrix(&m2);
-        func_80091CA0(D_800BC780[k] + 0x10, k, 0);
-        func_80091CA0(D_800BC780[k] + 0x20, k, 0);
+        mmdl_render_aircraft(D_800BC780[k] + 0x10, k, 0);
+        mmdl_render_aircraft(D_800BC780[k] + 0x20, k, 0);
     } else {
-        func_800915A0(D_800B8164[2]);
-        func_80091F3C(D_800BC780[k], k, 0);
+        mmdl_render_ft(D_800B8164[2]);
+        mmdl_render_dark(D_800BC780[k], k, 0);
     }
 
-    if (D_800B7ED8 == 0 && D_800B7EBC == 0
-        && ((short *)D_800B8594)[3] == ((short *)D_800B8594)[0xD]) {
-        func_80090D58(D_800BC780[k++]);
+    if (D_800B7ED8 == 0 && menu_page_step == 0
+        && win_recs->y == ((short *)win_recs)[0xD]) { /* FAKE(expr): to_y read signed; the field is unsigned for its other users */
+        acsel_draw_gauges(D_800BC780[k++]);
     } else {
         if (D_800B7ED8 == 1) {
-            D_800B8084 = -1;
+            menu_title = -1;
             for (j = 0; j < 16; j++) {
-                D_800B80F0 = -1;
+                win_active = -1;
                 if (j != k) {
-                    E *e = EN(j);
-                    *(short *)&e->s1A_ = -0x40;
-                    e->c2 = 3;
-                    e->s20 = e->s4;
-                    e->s22 = e->s6;
-                    e->s24 = e->s8;
-                    e->s26 = e->sA;
+                    Win *e = EN(j);
+                    *(short *)&e->to_y = -0x40;
+                    e->state = 3;
+                    e->from_x = e->x;
+                    e->from_y = e->y;
+                    e->from_w = e->w;
+                    e->from_h = e->h;
                 }
             }
         }
         k++;
     }
 
-    v[0] = BD(0x20)[0] + k * 3000;
-    if (k >= 0 && k < D_800B8080) {
-        v[1] = D_800BD1D8.a;
-        v[2] = D_800BD1D8.b;
-        func_80093E8C((int *)&D_800BD1D8, v);
-        SetTransMatrix(&D_800BD1D8);
+    v[0] = cam_view.eye.vx + k * 3000;
+    if (k >= 0 && k < acsel_count) {
+        v[1] = cam_view.eye.vy;
+        v[2] = cam_view.eye.vz;
+        cam_set_eye((int *)&cam_view, v);
+        SetTransMatrix(&cam_view);
         SetRotMatrix(&m);
-        if (D_800B81E0 == k) {
-            func_80090950(D_800BC780[k], k);
-            D_800B81E0 = -1;
+        if (acsel_load_index == k) {
+            hgr_upload_aircraft_tex(D_800BC780[k], k);
+            acsel_load_index = -1;
         }
-        func_80091F3C(D_800BC780[k], k, 0);
-        func_800915A0(D_800B8164[2]);
-        if (D_800B802C & 0x20)
+        mmdl_render_dark(D_800BC780[k], k, 0);
+        mmdl_render_ft(D_800B8164[2]);
+        if (menu_tick & 0x20)
             func_8009029C(k, -0x3E8, -0x1388);
         else
             func_8009029C(k, 0x3E8, -0x1B58);
     }
-    SetRotMatrix(&D_800BD1D8);
+    SetRotMatrix(&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     func_800A3DD4(0x180);
 }
 
+// name?: acsel_draw_marker (draws model D_800B8164[4] beside aircraft i; what it shows is not known)
 void func_8009029C(int i, int x, int y) {
     int v[3];
-    if (D_800BD1D8.n > 0) {
-        v[0] = D_800BD1F8[0] + x + i * 3000;
+    if (cam_view.m.m[0][2] > 0) {
+        v[0] = cam_view.eye.vx + x + i * 3000;
     } else {
-        v[0] = D_800BD1F8[0] + y + i * 3000;
+        v[0] = cam_view.eye.vx + y + i * 3000;
     }
-    v[1] = D_800BD1D8.a;
-    v[2] = D_800BD1D8.b;
-    func_80093E8C((int *)&D_800BD1D8, v);
-    SetTransMatrix((S32 *)&D_800BD1D8);
-    SetRotMatrix((S32 *)&D_800BD1D8);
-    func_800915A0(D_800B8164[4]);
+    v[1] = cam_view.eye.vy;
+    v[2] = cam_view.eye.vz;
+    cam_set_eye((int *)&cam_view, v);
+    SetTransMatrix((S32 *)&cam_view);
+    SetRotMatrix((S32 *)&cam_view);
+    mmdl_render_ft(D_800B8164[4]);
 }
 
-void func_80090374(void)
+/* Allocates the hangar floor: two rings of 16 points (and a centre) at
+   hgr_floor_rings and 32 shaded quads per buffer at hgr_floor_quads shading from the
+   centre outwards to black; then the gauge primitives. */
+void hgr_init_floor(void)
 {
     int i;
     int j;
@@ -3161,22 +3316,22 @@ void func_80090374(void)
     void **pp2;
     char *p;
     char *base;
-    char *q;
+    POLY_G4 *q;
 
     j = 0;
     n0 = 0x400;
-    pp = D_800B8768;
+    pp = hgr_floor_rings;
 
     while (j < 2) {
-        *pp = func_8006452C(0x88);
+        *pp = sys_heap_alloc(0x88);
         i = 0;
         pp2 = pp;
         n = n0;
         while (i < 0x10) {
-            ((Rec800B8768 *)*pp2)[i].f0 = (func_80060B38(n) << j) >> 5;
-            ((Rec800B8768 *)*pp2)[i].f1 = 0;
-            ((Rec800B8768 *)*pp2)[i].f2 =
-                (func_80060B38(i << 8) << j) >> 5;
+            ((SVECTOR *)*pp2)[i].vx = (mat_sin(n) << j) >> 5;
+            ((SVECTOR *)*pp2)[i].vy = 0;
+            ((SVECTOR *)*pp2)[i].vz =
+                (mat_sin(i << 8) << j) >> 5;
             n -= 0x100;
             i++;
         }
@@ -3184,13 +3339,13 @@ void func_80090374(void)
         pp++;
     }
 
-    p = (char *)D_800B8768[0];
-    base = (char *)D_800B7F50;
+    p = (char *)hgr_floor_rings[0];
+    base = (char *)hgr_floor_quads;
     *(short *)(p + 0x84) = 0;
     *(short *)(p + 0x82) = 0;
     *(short *)(p + 0x80) = 0;
 
-    p = (char *)D_800B8768[1];
+    p = (char *)hgr_floor_rings[1];
     k = 0;
     *(short *)(p + 0x84) = 0;
     *(short *)(p + 0x82) = 0;
@@ -3207,44 +3362,44 @@ void func_80090374(void)
     col[2][2] = 0;
 
     while (k < 8) {
-        *(void **)base = func_8006452C(0x480);
+        *(void **)base = sys_heap_alloc(0x480);
         j = 0;
         while (j < 0x20) {
-            q = (char *)(*(void **)base) + j * 0x24;
-            *(u32 *)(q + 0) = 0x08000000;
-            *(u32 *)(q + 4) = 0x38000000;
+            q = (POLY_G4 *)*(void **)base + j;
+            *(u32 *)&q->tag = 0x08000000;
+            *(u32 *)&q->tag.r0 = 0x38000000;
 
             if (j < 0x10) {
-                q[4]    = col[0][0];
-                q[5]    = col[0][1];
-                q[6]    = col[0][2];
-                q[0xC]  = col[1][0];
-                q[0xD]  = col[1][1];
-                q[0xE]  = col[1][2];
-                q[0x14] = col[0][0];
-                q[0x15] = col[0][1];
-                q[0x16] = col[0][2];
-                q[0x1C] = col[1][0];
-                q[0x1D] = col[1][1];
-                q[0x1E] = col[1][2];
+                q->tag.r0    = col[0][0];
+                q->tag.g0    = col[0][1];
+                q->tag.b0    = col[0][2];
+                q->r1  = col[1][0];
+                q->g1  = col[1][1];
+                q->b1  = col[1][2];
+                q->r2 = col[0][0];
+                q->g2 = col[0][1];
+                q->b2 = col[0][2];
+                q->r3 = col[1][0];
+                q->g3 = col[1][1];
+                q->b3 = col[1][2];
             } else {
-                q[4]    = col[1][0];
-                q[5]    = col[1][1];
-                q[6]    = col[1][2];
-                q[0xC]  = col[2][0];
-                q[0xD]  = col[2][1];
-                q[0xE]  = col[2][2];
-                q[0x14] = col[1][0];
-                q[0x15] = col[1][1];
-                q[0x16] = col[1][2];
-                q[0x1C] = col[2][0];
-                q[0x1D] = col[2][1];
-                q[0x1E] = col[2][2];
+                q->tag.r0    = col[1][0];
+                q->tag.g0    = col[1][1];
+                q->tag.b0    = col[1][2];
+                q->r1  = col[2][0];
+                q->g1  = col[2][1];
+                q->b1  = col[2][2];
+                q->r2 = col[1][0];
+                q->g2 = col[1][1];
+                q->b2 = col[1][2];
+                q->r3 = col[2][0];
+                q->g3 = col[2][1];
+                q->b3 = col[2][2];
             }
 
             if (j != 0) {
-                *(u32 *)(q - 0x24) =
-                    (*(u32 *)(q - 0x24) & 0xFF000000) |
+                *(u32 *)(q - 1) =
+                    (*(u32 *)(q - 1) & 0xFF000000) |
                     ((u32)q & 0xFFFFFF);
             }
             j++;
@@ -3253,13 +3408,14 @@ void func_80090374(void)
         base += 4;
     }
 
-    func_80090CAC();
+    acsel_init_gauges();
 }
 
-/* Projects two rings of 17 points with the GTE and fills the 32 quad texture
+/* Draws the hangar floor. Projects two rings of 17 points with the GTE and
+   fills the 32 quad texture
    coordinates of the ring primitives, then links the last one into the
    current ordering table. */
-void func_80090660(void)
+void hgr_draw_floor(void)
 {
     struct {
         u16 uv[2][17][2];
@@ -3274,14 +3430,14 @@ void func_80090660(void)
     i = 0;
     for (; i < 2; i++) {
         for (j = 0; j < 17; j++) {
-            s.out[i][j] = RotTransPers((short *)((u8 *)D_800B8768[i] + j * 8),
+            s.out[i][j] = RotTransPers((short *)((u8 *)hgr_floor_rings[i] + j * 8),
                                         s.uv[i][j], &t0, &t1);
         }
     }
 
     i = 0;
     for (; i < 32; i++) {
-        p = (u16 *)((u8 *)D_800B7F50[D_800B7E14] + i * 0x24);
+        p = (u16 *)((u8 *)hgr_floor_quads[disp_buf] + i * 0x24);
         if (i < 16) {
             m = i + 1;
             if (m == 16) {
@@ -3312,17 +3468,23 @@ void func_80090660(void)
         }
     }
 
-    idx = D_800B7E14;
+    idx = disp_buf;
     ot = (u32 *)(*(int *)(idx * 4 + D_800B8008 + 0x178) + 0x1FFC);
     setaddr(p, getaddr(ot));
-    setaddr(*(int *)(idx * 4 + D_800B8008 + 0x178) + 0x1FFC, D_800B7F50[idx]);
+    setaddr(*(int *)(idx * 4 + D_800B8008 + 0x178) + 0x1FFC, hgr_floor_quads[idx]);
 }
 
-void func_800908C0(void) { func_800915A0(D_800B8164[0]); func_800915A0(D_800B8164[1]); func_800915A0(D_800B8164[3]); }
+/* Draws the hangar models D_800B8164[0], [1] and [3]. */
+void hgr_draw_props(void) { mmdl_render_ft(D_800B8164[0]); mmdl_render_ft(D_800B8164[1]); mmdl_render_ft(D_800B8164[3]); }
 
-void func_80090910(int a, int b) { func_80090A08(a); func_80090950(a, b); }
+/* Loads aircraft a for display slot b: unpacks its data and uploads its
+   texture and palette. */
+void hgr_load_aircraft(int a, int b) { hgr_unpack_aircraft(a); hgr_upload_aircraft_tex(a, b); }
 
-void func_80090950(int a0, int a1) {
+/* Uploads the unpacked aircraft data at D_800B83D0 to VRAM: a 128-entry
+   palette row and a 64x256 texture, at one of two places by the parity of
+   slot a1. */
+void hgr_upload_aircraft_tex(int a0, int a1) {
     u8 *p = D_800B83D0;
     RECT r, r2;
     r.x = (a1 & 1) ? 0x180 : 0x100;
@@ -3338,16 +3500,19 @@ void func_80090950(int a0, int a1) {
     DrawSync(0);
 }
 
-void func_80090A08(int a) { func_8007B790((u8 *)((int)D_800BC0F0[0] + *(int *)((char *)D_800BC0F0[0] + a * 4 + 4)), D_800B83D0); }
+/* Unpacks entry a of the aircraft archive D_800BC0F0 into D_800B83D0. */
+void hgr_unpack_aircraft(int a) { lzss_decode((u8 *)((int)D_800BC0F0[0] + *(int *)((char *)D_800BC0F0[0] + a * 4 + 4)), D_800B83D0); }
 
-void func_80090A48(int x, int y, int w, int h)
+/* Queues a box: six green TILE strokes marking its corners and edges, and
+   a black semi-transparent TILE filling it. */
+void menu_draw_frame(int x, int y, int w, int h)
 {
     TILE *tile;
     int i;
     int code;
 
     for (i = 0; i < 6; i++) {
-        tile = D_800B8680[D_800B7E14] + D_800B83EC;
+        tile = menu_tile_prims[disp_buf] + menu_tile_count;
         code = *((u8 *)tile + 7);
         *((u8 *)tile + 4) = 0;
         *((u8 *)tile + 5) = 0xFF;
@@ -3388,12 +3553,12 @@ void func_80090A48(int x, int y, int w, int h)
             *((u16 *)((u8 *)tile + 14)) = 0x10;
         }
 
-        addPrim((u32 *)(*(u32 **)((D_800B7E14 << 2) + D_800B8008 + 0x178) + 2),
+        addPrim((u32 *)(*(u32 **)((disp_buf << 2) + D_800B8008 + 0x178) + 2),
                 (u32 *)tile);
-        D_800B83EC++;
+        menu_tile_count++;
     }
 
-    tile = D_800B8680[D_800B7E14] + D_800B83EC;
+    tile = menu_tile_prims[disp_buf] + menu_tile_count;
     *((u8 *)tile + 4) = 0;
     *((u8 *)tile + 5) = 0;
     *((u8 *)tile + 6) = 0;
@@ -3404,17 +3569,19 @@ void func_80090A48(int x, int y, int w, int h)
 
     *((u8 *)tile + 7) |= 2;
 
-    addPrim((u32 *)(*(u32 **)((D_800B7E14 << 2) + D_800B8008 + 0x178) + 3),
+    addPrim((u32 *)(*(u32 **)((disp_buf << 2) + D_800B8008 + 0x178) + 3),
             (u32 *)tile);
-    D_800B83EC++;
+    menu_tile_count++;
 }
 
-void func_80090CAC(void) {
+/* Allocates the 14 flat quads per buffer of the performance gauges and
+   clears the seven bar widths at acsel_gauge_w. */
+void acsel_init_gauges(void) {
     int i, j;
     for (i = 0; i < 2; i++) {
-        D_800B7E30[i] = (POLY_F4 *)func_8006452C(0x150);
+        acsel_gauge_prims[i] = (POLY_F4 *)sys_heap_alloc(0x150);
         for (j = 0; j < 14; j++) {
-            SetPolyF4(D_800B7E30[i] + j);
+            SetPolyF4(acsel_gauge_prims[i] + j);
         }
     }
     for (j = 6; j >= 0; j--) {
@@ -3422,12 +3589,17 @@ void func_80090CAC(void) {
     }
 }
 
-/* Draws seven horizontal gauge bars with their labels: each bar's width
-   in D_800BC230 moves towards value * 12 + 8 (the values come from row
-   D_800B837C[arg0] of the D_800B8650 table) by 1 or 2 per call, and is
-   drawn as two flat quads in the colour D_800AF288[i] and a darker shade.
-   Rows 9, 14, 15 and 23 get the extra label D_8001A6F8. */
-void func_80090D58(int arg0)
+/* Draws the selected aircraft's performance gauges (Power, Defense,
+   Mobility, Stability, Climbing ability, Air to air combat, Ground attack;
+   D_8001A6F8 is "STEALTH FIGHTER"). Seven horizontal gauge bars with their
+   labels: each bar's width
+   in acsel_gauge_w moves towards value * 12 + 8 (the values come from row
+   menu_ac_types[arg0] of the D_800B8650 table) by 1 or 2 per call, and is
+   drawn as two flat quads in the colour acsel_gauge_colors[i] and a darker shade.
+   Rows 9, 14, 15 and 23 get the extra label D_8001A6F8. In Europe, at
+   difficulty 0 the panel moves up 0x1C and a caption from D_800AF698 is
+   drawn below it (func_8008A1C4). */
+void acsel_draw_gauges(int arg0)
 {
     int xs[7];
     int i;
@@ -3436,30 +3608,49 @@ void func_80090D58(int arg0)
     int id;
     unsigned char b, r, g;
     POLY_F4 *p;
+#ifdef REGION_EUROPE
+    int top;
+#endif
 
-    *(Blk28 *)xs = *(Blk28 *)D_8001A6DC;
-    id = *(unsigned char *)(D_800B837C + arg0);
-    func_80090A48(0, 0x118, 0x80, 0xA0);
+    *(Blk28 *)xs = *(Blk28 *)acsel_gauge_labels;
+    id = *(unsigned char *)(menu_ac_types + arg0);
+#ifdef REGION_EUROPE
+    if (save_slot_rec->level == 0) {
+#ifdef REGION_FRA_GER
+        top = 0xEC;
+        func_8008BFE8(D_800B16D4[id]);
+#else
+        top = 0xFC;
+        func_8008A1C4(D_800AF698[id]);
+#endif
+    } else {
+        top = 0x118;
+    }
+    menu_draw_frame(0, top, 0x80, 0xA0);
+    y = top;
+#else
+    menu_draw_frame(0, 0x118, 0x80, 0xA0);
     y = 0x118;
+#endif
     for (i = 0; i < 7; i++) {
         h = *(unsigned char *)(D_800B8650 + (id * 7 + i)) * 12 + 8;
-        if (D_800BC230[i] < h) {
-            if (h - D_800BC230[i] < 0x11)
-                D_800BC230[i] = D_800BC230[i] + 1;
+        if (acsel_gauge_w[i] < h) {
+            if (h - acsel_gauge_w[i] < 0x11)
+                acsel_gauge_w[i] = acsel_gauge_w[i] + 1;
             else
-                D_800BC230[i] = D_800BC230[i] + 2;
+                acsel_gauge_w[i] = acsel_gauge_w[i] + 2;
         }
-        if (h < D_800BC230[i]) {
-            if (D_800BC230[i] - h < 0x11)
-                D_800BC230[i] = D_800BC230[i] - 1;
+        if (h < acsel_gauge_w[i]) {
+            if (acsel_gauge_w[i] - h < 0x11)
+                acsel_gauge_w[i] = acsel_gauge_w[i] - 1;
             else
-                D_800BC230[i] = D_800BC230[i] - 2;
+                acsel_gauge_w[i] = acsel_gauge_w[i] - 2;
         }
-        h = D_800BC230[i];
-        r = D_800AF288[i].r;
-        g = D_800AF288[i].g;
-        b = D_800AF288[i].b;
-        p = &D_800B7E30[D_800B7E14][i * 2];
+        h = acsel_gauge_w[i];
+        r = acsel_gauge_colors[i].r;
+        g = acsel_gauge_colors[i].g;
+        b = acsel_gauge_colors[i].b;
+        p = &acsel_gauge_prims[disp_buf][i * 2];
         p->y2 = y + 0x18;
         p->y3 = y + 0x18;
         p->tag.r0 = r - 0x50;
@@ -3471,8 +3662,8 @@ void func_80090D58(int arg0)
         p->y1 = y + 0x12;
         p->x2 = 0;
         p->x3 = h;
-        addPrim((P_TAG *)(*(unsigned int **)(D_800B8008 + D_800B7E14 * 4 + 0x178) + 2), p);
-        p = &D_800B7E30[D_800B7E14][i * 2 + 1];
+        addPrim((P_TAG *)(*(unsigned int **)(D_800B8008 + disp_buf * 4 + 0x178) + 2), p);
+        p = &acsel_gauge_prims[disp_buf][i * 2 + 1];
         if (h < 8)
             h = 8;
         p->tag.r0 = r;
@@ -3486,30 +3677,33 @@ void func_80090D58(int arg0)
         p->y2 = y + 0xE;
         p->x3 = h - 4;
         p->y3 = y + 0xE;
-        addPrim((P_TAG *)(*(unsigned int **)(D_800B8008 + D_800B7E14 * 4 + 0x178) + 2), p);
-        D_800B83A8 = 4;
-        D_800B83AC = 3;
-        func_80080428(xs[i], 0x11, y + 0x14);
-        D_800B83AC = 1;
-        func_80080428(xs[i], 0x10, y + 0x12);
+        addPrim((P_TAG *)(*(unsigned int **)(D_800B8008 + disp_buf * 4 + 0x178) + 2), p);
+        menu_font = 4;
+        menu_font_clut = 3;
+        menu_print(xs[i], 0x11, y + 0x14);
+        menu_font_clut = 1;
+        menu_print(xs[i], 0x10, y + 0x12);
         y += 0x14;
     }
     if (id == 9 || id == 0xE || id == 0xF || id == 0x17)
-        func_80080428((int)D_8001A6F8, 0x10, 0x104);
-    D_800B83A8 = 1;
-    D_800B83AC = 0;
+        menu_print((int)D_8001A6F8, 0x10, USA_EUR(0x104, top - 0x14));
+    menu_font = 1;
+    menu_font_clut = 0;
 }
 
-void func_800910F0(void)
+/* Makes the menu model tables absolute: D_800B8168 from the archive at
+   D_800BC108, D_800B8164 from D_800BC104, and the sub-tables of models 12 and
+   13 into D_800B7FA4 and D_800B7F68. */
+void mmdl_init_tables(void)
 {
     int i;
     int n;
     int *p;
 
-    D_800B8168 = (int *)func_8006452C(0x100);
-    D_800B8164 = (int *)func_8006452C(0x40);
-    D_800B7FA4 = (int *)func_8006452C(0x58);
-    D_800B7F68 = (int *)func_8006452C(0x40);
+    D_800B8168 = (int *)sys_heap_alloc(0x100);
+    D_800B8164 = (int *)sys_heap_alloc(0x40);
+    D_800B7FA4 = (int *)sys_heap_alloc(0x58);
+    D_800B7F68 = (int *)sys_heap_alloc(0x40);
 
     p = (int *)D_800BC108[0];
     n = *p;
@@ -3538,15 +3732,15 @@ void func_800910F0(void)
     }
 }
 
-/* Like func_800915A0, for func_80092970; also clears D_800B81DC before the call. */
-void func_80091274(int arg)
+/* Like mmdl_render_ft, for mmdl_draw_f; also clears mmdl_flat_at_back before the call. */
+void mmdl_render_f(int arg)
 {
     int *p;
     int *q;
     int t;
     int u;
 
-    p = (int *)D_800B8228;
+    p = (int *)scratch_save_buf;
 
     p[0] = *(int *)0x1F800000;
     p[1] = *(int *)0x1F800004;
@@ -3567,16 +3761,16 @@ void func_80091274(int arg)
     p[17] = *(int *)0x1F800044;
     p[18] = *(int *)0x1F800048;
 
-    t = *(int *)(D_800B8008 + D_800B7E14 * 4 + 0x178);
+    t = *(int *)(D_800B8008 + disp_buf * 4 + 0x178);
     u = *(int *)(D_800B7FF8 + 0x14);
     *(int *)0x1F8003E8 = 30000;
-    D_800B81DC = 0;
+    mmdl_flat_at_back = 0;
     *(int *)0x1F8003D8 = t;
     *(int *)0x1F8003DC = u;
 
-    func_80092970((unsigned char *)arg);
+    mmdl_draw_f((unsigned char *)arg);
 
-    q = (int *)D_800B8228;
+    q = (int *)scratch_save_buf;
     *(int *)0x1F800000 = q[0];
     *(int *)0x1F800004 = q[1];
     *(int *)0x1F800008 = q[2];
@@ -3598,16 +3792,16 @@ void func_80091274(int arg)
     *(int *)0x1F800048 = q[18];
 }
 
-/* Saves the scratchpad words 0..0x48 (except 0x1C) into D_800B8228, sets up
-   the camera slots at 0x1F8003D8..E8, runs func_80092274 and restores them. */
-void func_800915A0(int arg)
+/* Saves the scratchpad words 0..0x48 (except 0x1C) into scratch_save_buf, sets up
+   the camera slots at 0x1F8003D8..E8, runs mmdl_draw_ft and restores them. */
+void mmdl_render_ft(int arg)
 {
     int *p;
     int *q;
     int t;
     int u;
 
-    p = (int *)D_800B8228;
+    p = (int *)scratch_save_buf;
 
     p[0] = *(int *)0x1F800000;
     p[1] = *(int *)0x1F800004;
@@ -3628,15 +3822,15 @@ void func_800915A0(int arg)
     p[17] = *(int *)0x1F800044;
     p[18] = *(int *)0x1F800048;
 
-    t = *(int *)(D_800B8008 + D_800B7E14 * 4 + 0x178);
+    t = *(int *)(D_800B8008 + disp_buf * 4 + 0x178);
     u = *(int *)(D_800B7FF8 + 0x14);
     *(int *)0x1F8003E8 = 30000;
     *(int *)0x1F8003D8 = t;
     *(int *)0x1F8003DC = u;
 
-    func_80092274((unsigned char *)arg);
+    mmdl_draw_ft((unsigned char *)arg);
 
-    q = (int *)D_800B8228;
+    q = (int *)scratch_save_buf;
     *(int *)0x1F800000 = q[0];
     *(int *)0x1F800004 = q[1];
     *(int *)0x1F800008 = q[2];
@@ -3658,14 +3852,16 @@ void func_800915A0(int arg)
     *(int *)0x1F800048 = q[18];
 }
 
-void func_800918C8(int a)
+/* Saves the scratchpad words to scratch_save_buf, sets the OT and primitive buffer
+   pointers, draws model a with mmdl_draw_gt and restores the scratchpad. */
+void mmdl_render_gt(int a)
 {
     int *p;
     int *q;
     int t;
     int u;
 
-    p = (int *)D_800B8228;
+    p = (int *)scratch_save_buf;
 
     p[0] = *(int *)0x1F800000;
     p[1] = *(int *)0x1F800004;
@@ -3686,15 +3882,15 @@ void func_800918C8(int a)
     p[17] = *(int *)0x1F800044;
     p[18] = *(int *)0x1F800048;
 
-    t = *(int *)(D_800B8008 + D_800B7E14 * 4 + 0x178);
+    t = *(int *)(D_800B8008 + disp_buf * 4 + 0x178);
     u = *(int *)(D_800B7FF8 + 0x14);
     *(int *)0x1F8003E8 = 30000;
     *(int *)0x1F8003D8 = t;
     *(int *)0x1F8003DC = u;
 
-    func_800935F0(a, -1, 0);
+    mmdl_draw_gt(a, -1, 0);
 
-    q = (int *)D_800B8228;
+    q = (int *)scratch_save_buf;
     *(int *)0x1F800000 = q[0];
     *(int *)0x1F800004 = q[1];
     *(int *)0x1F800008 = q[2];
@@ -3716,39 +3912,39 @@ void func_800918C8(int a)
     *(int *)0x1F800048 = q[18];
 }
 
-/* Allocates the D_800B8160 (32) and D_800B8154 (16) pointer tables and
+/* Allocates the mmdl_aircraft (32) and mmdl_aircraft_flat (16) pointer tables and
    fills them with the entries of the table at D_800BC0F4[0], made absolute;
-   entries from 32 on go to D_800B8154. */
-void func_80091BF0(void)
+   entries from 32 on go to mmdl_aircraft_flat. */
+void mmdl_init_aircraft_tables(void)
 {
     int *h;
     int n;
     int i;
 
-    D_800B8160 = (int *)func_8006452C(0x80);
-    D_800B8154 = (int *)func_8006452C(0x40);
+    mmdl_aircraft = (int *)sys_heap_alloc(0x80);
+    mmdl_aircraft_flat = (int *)sys_heap_alloc(0x40);
     h = (int *)D_800BC0F4[0];
     n = h[0];
     for (i = 0; i < n; i++) {
         if (i < 32) {
-            D_800B8160[i] = (int)D_800BC0F4[0] + h[i + 1];
+            mmdl_aircraft[i] = (int)D_800BC0F4[0] + h[i + 1];
         } else {
-            D_800B8154[i - 32] = (int)D_800BC0F4[0] + h[i + 1];
+            mmdl_aircraft_flat[i - 32] = (int)D_800BC0F4[0] + h[i + 1];
         }
     }
 }
 
-/* Saves the scratchpad words to D_800B8228, sets the OT and primitive buffer
-   pointers, draws D_800B8160 entry a with func_800935F0 (or, from 0x20 on,
-   D_800B8154 entry a - 0x20 with func_80092970) and restores the scratchpad. */
-void func_80091CA0(int a, int b, int c)
+/* Saves the scratchpad words to scratch_save_buf, sets the OT and primitive buffer
+   pointers, draws mmdl_aircraft entry a with mmdl_draw_gt (or, from 0x20 on,
+   mmdl_aircraft_flat entry a - 0x20 with mmdl_draw_f) and restores the scratchpad. */
+void mmdl_render_aircraft(int a, int b, int c)
 {
     int *p;
     int *q;
     int t;
     int u;
 
-    p = (int *)D_800B8228;
+    p = (int *)scratch_save_buf;
 
     ((ScratchSave *)p)->w[0] = *(int *)0x1F800000;
     ((ScratchSave *)p)->w[1] = *(int *)0x1F800004;
@@ -3769,20 +3965,20 @@ void func_80091CA0(int a, int b, int c)
     ((ScratchSave *)p)->w[17] = *(int *)0x1F800044;
     ((ScratchSave *)p)->w[18] = *(int *)0x1F800048;
 
-    t = *(int *)(D_800B8008 + D_800B7E14 * 4 + 0x178);
+    t = *(int *)(D_800B8008 + disp_buf * 4 + 0x178);
     u = ((int *)D_800B7FF8)[5];
     *(int *)0x1F8003E8 = 30000;
     *(int *)0x1F8003D8 = t;
     *(int *)0x1F8003DC = u;
 
     if (a < 0x20) {
-        func_800935F0(D_800B8160[a], b, c);
+        mmdl_draw_gt(mmdl_aircraft[a], b, c);
     } else {
-        D_800B81DC = 1;
-        func_80092970((unsigned char *)D_800B8154[a - 0x20]);
+        mmdl_flat_at_back = 1;
+        mmdl_draw_f((unsigned char *)mmdl_aircraft_flat[a - 0x20]);
     }
 
-    q = (int *)D_800B8228;
+    q = (int *)scratch_save_buf;
     *(int *)0x1F800000 = q[0];
     *(int *)0x1F800004 = q[1];
     *(int *)0x1F800008 = q[2];
@@ -3804,15 +4000,15 @@ void func_80091CA0(int a, int b, int c)
     *(int *)0x1F800048 = q[18];
 }
 
-/* Like func_800915A0, for func_80092F8C on the D_800B8160 entry a. */
-void func_80091F3C(int a, int b, int c)
+/* Like mmdl_render_ft, for mmdl_draw_dark on the mmdl_aircraft entry a. */
+void mmdl_render_dark(int a, int b, int c)
 {
     int *p;
     int *q;
     int t;
     int u;
 
-    p = (int *)D_800B8228;
+    p = (int *)scratch_save_buf;
 
     p[0] = *(int *)0x1F800000;
     p[1] = *(int *)0x1F800004;
@@ -3833,15 +4029,15 @@ void func_80091F3C(int a, int b, int c)
     p[17] = *(int *)0x1F800044;
     p[18] = *(int *)0x1F800048;
 
-    t = *(int *)(D_800B8008 + D_800B7E14 * 4 + 0x178);
+    t = *(int *)(D_800B8008 + disp_buf * 4 + 0x178);
     u = *(int *)(D_800B7FF8 + 0x14);
     *(int *)0x1F8003E8 = 30000;
     *(int *)0x1F8003D8 = t;
     *(int *)0x1F8003DC = u;
 
-    func_80092F8C((unsigned char *)D_800B8160[a], b, c);
+    mmdl_draw_dark((unsigned char *)mmdl_aircraft[a], b, c);
 
-    q = (int *)D_800B8228;
+    q = (int *)scratch_save_buf;
     *(int *)0x1F800000 = q[0];
     *(int *)0x1F800004 = q[1];
     *(int *)0x1F800008 = q[2];
@@ -3865,15 +4061,15 @@ void func_80091F3C(int a, int b, int c)
 
 /* Transforms a model's vertices three at a time with the GTE, writing the
    screen coordinates and a quarter of each depth to scratchpad tables, then
-   hands the data at the header's halfword offset 6 to func_800923E0 and
-   func_80092674 when header bytes 0 and 1 are non-zero. A model whose tag
+   hands the data at the header's halfword offset 6 to mmdl_draw_ft3 and
+   mmdl_draw_ft4 when header bytes 0 and 1 are non-zero. A model whose tag
    is not 0x5920 is only counted in D_800B82C4. The counter's two updates are in
    do { } while (0) blocks: that loop-depth weighting (7 references over 44
    insns) is what puts it in the register before the vertex offset's. */
-void func_80092274(unsigned char *arg)
+void mmdl_draw_ft(unsigned char *arg)
 {
     int pad[2]; /* FAKE(pad): frame size */
-    unsigned char *a;
+    MdlHead *a;
     unsigned char *v;
     int i;
     int n;
@@ -3889,14 +4085,14 @@ void func_80092274(unsigned char *arg)
     int sz2;
     unsigned char *q;
 
-    a = arg;
-    if (*(unsigned short *)(a + 2) != 0x5920) {
+    a = (MdlHead *)arg;
+    if (a->tag != 0x5920) {
         D_800B82C4++;
         return;
     }
     i = 0;
-    v = a + 8;
-    n = a[4];
+    v = (unsigned char *)(a + 1);
+    n = a->nvert;
     if (n > 0) {
         sxybase = 0x1F800000;
         z0 = 0x1F80027C;
@@ -3920,13 +4116,13 @@ void func_80092274(unsigned char *arg)
         *(short *)(zoff + z0) = *(int *)sz0 >> 2;
         *(short *)(zoff + z1) = *(int *)sz1 >> 2;
         *(short *)(zoff + z2) = *(int *)sz2 >> 2;
-        do { if (i < a[4]) goto top; } while (0); /* FAKE(block): counter update; as the do-while (0) above */ /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        do { if (i < a->nvert) goto top; } while (0); /* FAKE(block): counter update; as the do-while (0) above */ /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: closes a gte loop from inside a do-while (0)) */
     }
-    q = arg + *(unsigned short *)(a + 6);
-    if (a[0])
-        q = (unsigned char *)func_800923E0((u32 *)q, a[0]);
-    if (a[1])
-        func_80092674((int *)q, a[1]);
+    q = arg + a->faces;
+    if (a->ntri)
+        q = mmdl_draw_ft3((MdlFaceFT3 *)q, a->ntri);
+    if (a->nquad)
+        mmdl_draw_ft4((MdlFaceFT4 *)q, a->nquad);
 }
 
 /* Emits a 7-word primitive for each visible face of a list of 5-word
@@ -3934,7 +4130,7 @@ void func_80092274(unsigned char *arg)
    back-face test on the projected vertices in the scratchpad, depth from the
    largest of the three table entries / 4, linked into the ordering table.
    Returns the end of the list. */
-int func_800923E0(u32 *p, int count)
+unsigned char *mmdl_draw_ft3(MdlFaceFT3 *p, int count)
 {
     int i;
     u32 *pR;
@@ -3950,16 +4146,16 @@ int func_800923E0(u32 *p, int count)
     int d1;
     int d0;
     int a2;
-    u32 *prim;
+    POLY_FT3 *prim;
     int *e;
     int t;
     u32 w;
 
-    for (i = 0; i < count; i++, p += 5) {
+    for (i = 0; i < count; i++, p++) {
         pR = (u32 *)0x1F8003B8;
         pG = (u32 *)0x1F8003BC;
         base = (u32 *)0x1F800000;
-        color = *p;
+        color = p->idx;
         r = color & 0xFF;
         g = (color >> 8) & 0xFF;
         b = (color >> 16) & 0xFF;
@@ -3991,39 +4187,39 @@ int func_800923E0(u32 *p, int count)
         if ((u32)(a2 - 1) >= 0x87F)
             continue;
 
-        prim = (u32 *)(*(u32 *)0x1F8003DC + D_800B85A8);
+        prim = (POLY_FT3 *)(*(u32 *)0x1F8003DC + D_800B85A8);
         t = D_800B85A8;
-        *(u32 *)((char *)prim + 0) = 0x07000000;
-        w = p[1];
+        *(u32 *)&prim->tag = 0x07000000;
+        w = p->col;
         D_800B85A8 = t + 0x20;
-        *(u32 *)((char *)prim + 4) = w;
-        *(u32 *)((char *)prim + 12) = p[2];
-        *(u32 *)((char *)prim + 20) = p[3];
-        *(u32 *)((char *)prim + 28) = p[4];
-        *(u32 *)((char *)prim + 8) = base[*(u32 *)0x1F8003B8];
-        *(u32 *)((char *)prim + 16) = base[*(u32 *)0x1F8003BC];
-        *(u32 *)((char *)prim + 24) = base[*pB];
+        *(u32 *)&prim->tag.r0 = w;
+        *(u32 *)&prim->u0 = p->uv[0];
+        *(u32 *)&prim->u1 = p->uv[1];
+        *(u32 *)&prim->u2 = p->uv[2];
+        *(u32 *)&prim->x0 = base[*(u32 *)0x1F8003B8];
+        *(u32 *)&prim->x1 = base[*(u32 *)0x1F8003BC];
+        *(u32 *)&prim->x2 = base[*pB];
 
         addPrim(*(u32 **)0x1F8003D8 + a2, prim);
     }
-    return (int)p;
+    return (unsigned char *)p;
 }
 
 /* Emits n textured quads from 6-word records (four vertex indices, then the
  * colour/code and uv words): back-face test on the projected vertices in the
  * scratchpad, depth from the largest of the four table entries, and a 10-word
  * primitive linked into the ordering table. Returns the list's end. */
-int *func_80092674(int *p, int n)
+unsigned char *mmdl_draw_ft4(MdlFaceFT4 *p, int n)
 {
     int i;
     unsigned v;
-    int *prim;
+    POLY_FT4 *prim;
     int d;
     int t;
     int w;
 
-    for (i = 0; i < n; i++, p += 6) {
-        v = *p;
+    for (i = 0; i < n; i++, p++) {
+        v = p->idx;
         SCR(0x3B8) = v & 0xFF;
         SCR(0x3BC) = (v >> 8) & 0xFF;
         SCR(0x3C0) = (v >> 16) & 0xFF;
@@ -4041,37 +4237,37 @@ int *func_80092674(int *p, int n)
         SCR(0x3E0) = SCR(0x3E0) >> 2;
         d = SCR(0x3E0);
         if ((unsigned)(d - 1) < 0x87F) {
-            prim = (int *)(SCR(0x3DC) + D_800B85A8);
+            prim = (POLY_FT4 *)(SCR(0x3DC) + D_800B85A8);
             t = D_800B85A8;
-            *(int *)((char *)prim + 0) = 0x09000000;
-            w = p[1];
+            *(int *)&prim->tag = 0x09000000;
+            w = p->col;
             D_800B85A8 = t + 0x28;
-            *(int *)((char *)prim + 4) = w;
-            *(int *)((char *)prim + 12) = p[2];
-            *(int *)((char *)prim + 20) = p[3];
-            *(int *)((char *)prim + 28) = p[4];
-            *(int *)((char *)prim + 36) = p[5];
-            *(int *)((char *)prim + 8) = BASE[SCR(0x3B8)];
-            *(int *)((char *)prim + 16) = BASE[SCR(0x3BC)];
-            *(int *)((char *)prim + 24) = BASE[SCR(0x3C0)];
-            *(int *)((char *)prim + 32) = BASE[SCR(0x3C4)];
+            *(int *)&prim->tag.r0 = w;
+            *(int *)&prim->u0 = p->uv[0];
+            *(int *)&prim->u1 = p->uv[1];
+            *(int *)&prim->u2 = p->uv[2];
+            *(int *)&prim->u3 = p->uv[3];
+            *(int *)&prim->x0 = BASE[SCR(0x3B8)];
+            *(int *)&prim->x1 = BASE[SCR(0x3BC)];
+            *(int *)&prim->x2 = BASE[SCR(0x3C0)];
+            *(int *)&prim->x3 = BASE[SCR(0x3C4)];
             addPrim(*(u32 **)0x1F8003D8 + d, prim);
         }
     }
-    return p;
+    return (unsigned char *)p;
 }
 
 /* Projects the vertex triples of a record through the GTE into the scratchpad
    (screen XY, depth halves) and then runs its two optional follow-up routines. */
-void func_80092970(unsigned char *a)
+void mmdl_draw_f(unsigned char *a)
 {
-    unsigned char *p;
+    MdlHead *p;
     int i;
     unsigned char *t, *q;
 
-    p = a;
-    q = p + 8;
-    for (i = 0; i < p[4]; i += 3) {
+    p = (MdlHead *)a;
+    q = (unsigned char *)(p + 1);
+    for (i = 0; i < p->nvert; i += 3) {
         gte_ldv3c(q + i * 8);
         gte_rtpt();
         gte_stsxy3c((int *)0x1F800000 + i);
@@ -4080,51 +4276,51 @@ void func_80092970(unsigned char *a)
         *((short *)0x1F80027E + i) = *(int *)0x1F8003BC >> 2;
         *((short *)0x1F800280 + i) = *(int *)0x1F8003C0 >> 2;
     }
-    t = a + *(unsigned short *)(p + 6);
-    if (p[0] != 0)
-        t = func_80092AA0((int *)t, p[0]);
-    if (p[1] != 0)
-        func_80092CFC((int *)t, p[1]);
+    t = a + p->faces;
+    if (p->ntri != 0)
+        t = mmdl_draw_f3((MdlFaceF *)t, p->ntri);
+    if (p->nquad != 0)
+        mmdl_draw_f4((MdlFaceF *)t, p->nquad);
 }
 
 /* Emits a 5-word primitive for each visible face of a list of 2-word
    records (three vertex indices, then one word copied into the packet):
    back-face test on the projected vertices in the scratchpad, depth from the
-   mean of the three table entries / 4 (or 0x7FE when D_800B81DC is set),
+   mean of the three table entries / 4 (or 0x7FE when mmdl_flat_at_back is set),
    linked into the ordering table. Returns the end of the list. The dead
    load of the depth slot keeps its address in a register for that store. */
-unsigned char *func_80092AA0(int *p, int n)
+unsigned char *mmdl_draw_f3(MdlFaceF *p, int n)
 {
     int i;
     unsigned v;
-    int *prim;
+    POLY_F3 *prim;
     int d;
     int t;
     int w;
 
-    for (i = 0; i < n; i++, p += 2) {
-        v = *p;
+    for (i = 0; i < n; i++, p++) {
+        v = p->idx;
         SCR(0x3B8) = v & 0xFF;
         SCR(0x3BC) = (v >> 8) & 0xFF;
         SCR(0x3C0) = (v >> 16) & 0xFF;
         if (NormalClip(BASE[SCR(0x3B8)], BASE[SCR(0x3BC)], BASE[SCR(0x3C0)]) < 0)
             continue;
-        if (D_800B81DC == 0) {
+        if (mmdl_flat_at_back == 0) {
             d = SCR(0x3E0); /* FAKE(dead): read before its store; keeps that address in a register */
             SCR(0x3E0) = (TBL[SCR(0x3B8)] + TBL[SCR(0x3BC)] + TBL[SCR(0x3C0)]) / 3 >> 2;
         } else
             SCR(0x3E0) = 0x7FE;
         d = SCR(0x3E0);
         if ((unsigned)(d - 1) < 0x87F) {
-            prim = (int *)(SCR(0x3DC) + D_800B85A8);
+            prim = (POLY_F3 *)(SCR(0x3DC) + D_800B85A8);
             t = D_800B85A8;
-            *(int *)((char *)prim + 0) = 0x04000000;
-            w = p[1];
+            *(int *)&prim->tag = 0x04000000;
+            w = p->col;
             D_800B85A8 = t + 0x14;
-            *(int *)((char *)prim + 4) = w;
-            *(int *)((char *)prim + 8) = BASE[SCR(0x3B8)];
-            *(int *)((char *)prim + 12) = BASE[SCR(0x3BC)];
-            *(int *)((char *)prim + 16) = BASE[SCR(0x3C0)];
+            *(int *)&prim->tag.r0 = w;
+            *(int *)&prim->x0 = BASE[SCR(0x3B8)];
+            *(int *)&prim->x1 = BASE[SCR(0x3BC)];
+            *(int *)&prim->x2 = BASE[SCR(0x3C0)];
             addPrim(*(u32 **)0x1F8003D8 + d, prim);
         }
     }
@@ -4137,59 +4333,59 @@ unsigned char *func_80092AA0(int *p, int n)
  * primitive linked into the ordering table. Returns the list's end.
  * The read of SCR(0x3E0) before its store is dead; it is what keeps that
  * address in a register of its own. */
-int *func_80092CFC(int *p, int n)
+unsigned char *mmdl_draw_f4(MdlFaceF *p, int n)
 {
     int i;
     unsigned v;
-    int *prim;
+    POLY_F4 *prim;
     int d;
     int t;
     int w;
 
-    for (i = 0; i < n; i++, p += 2) {
-        v = *p;
+    for (i = 0; i < n; i++, p++) {
+        v = p->idx;
         SCR(0x3B8) = v & 0xFF;
         SCR(0x3BC) = (v >> 8) & 0xFF;
         SCR(0x3C0) = (v >> 16) & 0xFF;
         SCR(0x3C4) = v >> 24;
         if (NormalClip(BASE[SCR(0x3B8)], BASE[SCR(0x3BC)], BASE[SCR(0x3C0)]) < 0)
             continue;
-        if (D_800B81DC == 0) {
+        if (mmdl_flat_at_back == 0) {
             d = SCR(0x3E0); /* FAKE(dead): read before its store; keeps that address in a register */
             SCR(0x3E0) = (TBL[SCR(0x3B8)] + TBL[SCR(0x3BC)] + TBL[SCR(0x3C0)] + TBL[SCR(0x3C4)]) >> 4;
         } else
             SCR(0x3E0) = 0x7FE;
         d = SCR(0x3E0);
         if ((unsigned)(d - 1) < 0x87F) {
-            prim = (int *)(SCR(0x3DC) + D_800B85A8);
+            prim = (POLY_F4 *)(SCR(0x3DC) + D_800B85A8);
             t = D_800B85A8;
-            *(int *)((char *)prim + 0) = 0x05000000;
-            w = p[1];
+            *(int *)&prim->tag = 0x05000000;
+            w = p->col;
             D_800B85A8 = t + 0x18;
-            *(int *)((char *)prim + 4) = w;
-            *(int *)((char *)prim + 8) = BASE[SCR(0x3B8)];
-            *(int *)((char *)prim + 12) = BASE[SCR(0x3BC)];
-            *(int *)((char *)prim + 16) = BASE[SCR(0x3C0)];
-            *(int *)((char *)prim + 20) = BASE[SCR(0x3C4)];
+            *(int *)&prim->tag.r0 = w;
+            *(int *)&prim->x0 = BASE[SCR(0x3B8)];
+            *(int *)&prim->x1 = BASE[SCR(0x3BC)];
+            *(int *)&prim->x2 = BASE[SCR(0x3C0)];
+            *(int *)&prim->x3 = BASE[SCR(0x3C4)];
             addPrim(*(u32 **)0x1F8003D8 + d, prim);
         }
     }
-    return p;
+    return (unsigned char *)p;
 }
 
-/* Projects the vertex triples of a record through the GTE into the scratchpad,
-   then runs its two optional follow-up routines with flags selecting 0xC or
-   0xD. */
-void func_80092F8C(unsigned char *a, int flags, int arg)
+/* Draws a model dark (colour 0x101010, tpage 0xC or 0xD by the low bit of
+   flags): projects the vertex triples of a record through the GTE into the
+   scratchpad, then runs its triangle and quad lists. */
+void mmdl_draw_dark(unsigned char *a, int flags, int arg)
 {
-    unsigned char *p;
+    MdlHead *p;
     int i, m;
     unsigned char n;
     unsigned char *t, *q;
 
-    p = a;
-    q = p + 8;
-    n = p[4];
+    p = (MdlHead *)a;
+    q = (unsigned char *)(p + 1);
+    n = p->nvert;
     m = n;
     for (i = 0; i < m; i += 3) {
         gte_ldv3c(q + i * 8);
@@ -4204,11 +4400,11 @@ void func_80092F8C(unsigned char *a, int flags, int arg)
         flags = 0xD;
     else
         flags = 0xC;
-    t = a + *(unsigned short *)(p + 6);
-    if (p[0] != 0)
-        t = func_800930E0((u32 *)t, p[0], flags, arg);
-    if (p[1] != 0)
-        func_80093348((u32 *)t, p[1], flags, arg);
+    t = a + p->faces;
+    if (p->ntri != 0)
+        t = mmdl_draw_dark_ft3((MdlFaceGT3 *)t, p->ntri, flags, arg);
+    if (p->nquad != 0)
+        mmdl_draw_dark_ft4((MdlFaceGT4 *)t, p->nquad, flags, arg);
 }
 
 /* Emits a 0x20-byte primitive for each visible face of a list of 7-word
@@ -4216,16 +4412,16 @@ void func_80092F8C(unsigned char *a, int flags, int arg)
    back-face test on the projected vertices in the scratchpad, depth from the
    largest of the three table entries / 16, tpage id in the packet, linked
    into the ordering table. Returns the end of the list. */
-unsigned char *func_800930E0(u32 *rec, int count, int id, int flag)
+unsigned char *mmdl_draw_dark_ft3(MdlFaceGT3 *rec, int count, int id, int flag)
 {
     int i;
 
-    for (i = 0; i < count; i++, rec += 7) {
-        u32 v = rec[0];
+    for (i = 0; i < count; i++, rec++) {
+        u32 v = rec->idx;
         u32 b0 = v & 0xFF;
         u32 b1 = (v >> 8) & 0xFF;
         u32 b2 = (v >> 16) & 0xFF;
-        u32 *prim;
+        POLY_FT3 *prim;
         int t;
 
         if (NormalClip(((u32 *)0x1F800000)[b0], ((u32 *)0x1F800000)[b1], ((u32 *)0x1F800000)[b2]) < 0)
@@ -4242,21 +4438,21 @@ unsigned char *func_800930E0(u32 *rec, int count, int id, int flag)
             continue;
 
         t = D_800B85A8;
-        prim = (u32 *)(*(int *)0x1F8003DC + t);
+        prim = (POLY_FT3 *)(*(int *)0x1F8003DC + t);
         D_800B85A8 = t + 0x20;
-        *(u32 *)((u8 *)prim + 0) = 0x07000000;
-        *(u32 *)((u8 *)prim + 4) = 0x24101010;
-        *(u32 *)((u8 *)prim + 12) = rec[4];
-        *(u32 *)((u8 *)prim + 20) = rec[5];
-        *(u32 *)((u8 *)prim + 28) = rec[6];
-        *(u32 *)((u8 *)prim + 8) = ((u32 *)0x1F800000)[b0];
-        *(u32 *)((u8 *)prim + 16) = ((u32 *)0x1F800000)[b1];
-        *(u32 *)((u8 *)prim + 24) = ((u32 *)0x1F800000)[b2];
-        *(u16 *)((u8 *)prim + 0x16) = id;
+        *(u32 *)&prim->tag = 0x07000000;
+        *(u32 *)&prim->tag.r0 = 0x24101010;
+        *(u32 *)&prim->u0 = rec->uv[0];
+        *(u32 *)&prim->u1 = rec->uv[1];
+        *(u32 *)&prim->u2 = rec->uv[2];
+        *(u32 *)&prim->x0 = ((u32 *)0x1F800000)[b0];
+        *(u32 *)&prim->x1 = ((u32 *)0x1F800000)[b1];
+        *(u32 *)&prim->x2 = ((u32 *)0x1F800000)[b2];
+        prim->tpage = id;
         if (id == 0xD)
-            *(u16 *)((u8 *)prim + 0xE) += 8;
+            prim->clut += 8;
         if (flag == 1)
-            *(u16 *)((u8 *)prim + 0xE) += 4;
+            prim->clut += 4;
         addPrim(*(u32 **)0x1F8003D8 + v, prim);
     }
     return (unsigned char *)rec;
@@ -4265,17 +4461,17 @@ unsigned char *func_800930E0(u32 *rec, int count, int id, int flag)
 /* Draws the 0x24-byte quad records whose scratchpad vertices face the camera
    as 0x28-byte textured quads at the largest of the four depths, setting the
    tpage and blend bits from id/flag; returns the end of the records. */
-unsigned char *func_80093348(u32 *rec, int count, int id, int flag)
+unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int flag)
 {
     int i;
 
-    for (i = 0; i < count; i++, rec += 9) {
-        u32 v = rec[0];
+    for (i = 0; i < count; i++, rec++) {
+        u32 v = rec->idx;
         u32 b0 = v & 0xFF;
         u32 b1 = (v >> 8) & 0xFF;
         u32 b2 = (v >> 16) & 0xFF;
         u32 b3 = v >> 24;
-        u32 *prim;
+        POLY_FT4 *prim;
         int t;
 
         if (NormalClip(((u32 *)0x1F800000)[b0], ((u32 *)0x1F800000)[b1], ((u32 *)0x1F800000)[b2]) < 0)
@@ -4294,23 +4490,23 @@ unsigned char *func_80093348(u32 *rec, int count, int id, int flag)
             continue;
 
         t = D_800B85A8;
-        prim = (u32 *)(*(int *)0x1F8003DC + t);
+        prim = (POLY_FT4 *)(*(int *)0x1F8003DC + t);
         D_800B85A8 = t + 0x28;
-        *(u32 *)((u8 *)prim + 0) = 0x09000000;
-        *(u32 *)((u8 *)prim + 4) = 0x2C101010;
-        *(u32 *)((u8 *)prim + 12) = rec[5];
-        *(u32 *)((u8 *)prim + 20) = rec[6];
-        *(u32 *)((u8 *)prim + 28) = rec[7];
-        *(u32 *)((u8 *)prim + 36) = rec[8];
-        *(u32 *)((u8 *)prim + 8) = ((u32 *)0x1F800000)[b0];
-        *(u32 *)((u8 *)prim + 16) = ((u32 *)0x1F800000)[b1];
-        *(u32 *)((u8 *)prim + 24) = ((u32 *)0x1F800000)[b2];
-        *(u32 *)((u8 *)prim + 32) = ((u32 *)0x1F800000)[b3];
-        *(u16 *)((u8 *)prim + 0x16) = id;
+        *(u32 *)&prim->tag = 0x09000000;
+        *(u32 *)&prim->tag.r0 = 0x2C101010;
+        *(u32 *)&prim->u0 = rec->uv[0];
+        *(u32 *)&prim->u1 = rec->uv[1];
+        *(u32 *)&prim->u2 = rec->uv[2];
+        *(u32 *)&prim->u3 = rec->uv[3];
+        *(u32 *)&prim->x0 = ((u32 *)0x1F800000)[b0];
+        *(u32 *)&prim->x1 = ((u32 *)0x1F800000)[b1];
+        *(u32 *)&prim->x2 = ((u32 *)0x1F800000)[b2];
+        *(u32 *)&prim->x3 = ((u32 *)0x1F800000)[b3];
+        prim->tpage = id;
         if (id == 0xD)
-            *(u16 *)((u8 *)prim + 0xE) += 8;
+            prim->clut += 8;
         if (flag == 1)
-            *(u16 *)((u8 *)prim + 0xE) += 4;
+            prim->clut += 4;
         addPrim(*(u32 **)0x1F8003D8 + v, prim);
     }
     return (unsigned char *)rec;
@@ -4320,18 +4516,18 @@ unsigned char *func_80093348(u32 *rec, int count, int id, int flag)
    (screen XY, depths), then runs its two optional follow-up routines with a
    mode of 0xC or 0xD from the low bit of a1 (when a1 >= 0). The unsigned
    entry test keeps a reference to i that the plain n != 0 drops. */
-void func_800935F0(int a0, int a1, int a2)
+void mmdl_draw_gt(int a0, int a1, int a2)
 {
-    u8 *p;
+    MdlHead *p;
     int n;
     u8 *src;
     int base;
     int i;
 
     i = 0;
-    p = (u8 *)a0;
-    n = p[4];
-    src = p + 8;
+    p = (MdlHead *)a0;
+    n = p->nvert;
+    src = (u8 *)(p + 1);
 
     if ((unsigned)i < n) { /* FAKE(expr): the unsigned entry test keeps a reference to i that a plain n != 0 drops */
         do {
@@ -4353,39 +4549,39 @@ void func_800935F0(int a0, int a1, int a2)
             a1 = 0xC;
     }
 
-    base = a0 + *(u16 *)((u8 *)p + 6);
+    base = a0 + p->faces;
 
-    if (p[0] != 0)
-        base = (int)func_8009374C((u32 *)base, p[0], a1, a2);
+    if (p->ntri != 0)
+        base = (int)mmdl_draw_gt3((MdlFaceGT3 *)base, p->ntri, a1, a2);
 
-    if (p[1] != 0)
-        func_800939BC((u32 *)base, p[1], a1, a2);
+    if (p->nquad != 0)
+        mmdl_draw_gt4((MdlFaceGT4 *)base, p->nquad, a1, a2);
 }
 
-/* Takes n bytes from the primitive buffer at D_800B86AC. */
+/* Takes n bytes from the primitive buffer at prim_gt3_next. */
 static inline char *GetPrim(int n)
 {
-    char *p = D_800B86AC;
-    D_800B86AC = p + n;
+    char *p = prim_gt3_next;
+    prim_gt3_next = p + n;
     return p;
 }
 
 /* Draws the 0x1C-byte triangle records whose three scratchpad vertices face
    the camera as 0x28-byte primitives at the average depth, setting the tpage
    and blend bits from arg2/arg3; returns the end of the records. */
-unsigned char *func_8009374C(u32 *rec, int count, int arg2, int arg3)
+unsigned char *mmdl_draw_gt3(MdlFaceGT3 *rec, int count, int arg2, int arg3)
 {
     int i;
 
-    for (i = 0; i < count; i++, rec += 7) {
-        u32 v = rec[0];
+    for (i = 0; i < count; i++, rec++) {
+        u32 v = rec->idx;
         u32 b0 = v & 0xFF;
         u32 b1 = (v >> 8) & 0xFF;
         u32 b2 = (v >> 16) & 0xFF;
         u32 *p0 = (u32 *)0x1F800000 + b0;
         u32 *p1 = (u32 *)0x1F800000 + b1;
         u32 *p2 = (u32 *)0x1F800000 + b2;
-        Prim374C *prim;
+        POLY_GT3 *prim;
 
         if (NormalClip(*p0, *p1, *p2) < 0)
             continue;
@@ -4395,24 +4591,24 @@ unsigned char *func_8009374C(u32 *rec, int count, int arg2, int arg3)
         if (v == 0 || v >= 0x880)
             continue;
 
-        prim = (Prim374C *)GetPrim(0x28);
+        prim = (POLY_GT3 *)GetPrim(0x28);
 
-        prim->f4 = rec[1]; do {} while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
-        prim->f10 = rec[2];
-        prim->f1C = rec[3];
-        prim->fC = rec[4];
-        prim->f18 = rec[5];
-        prim->f24 = rec[6];
-        prim->f8 = *p0;
-        prim->f14 = *p1;
-        prim->f20 = *p2;
+        *(u32 *)&prim->tag.r0 = rec->col[0]; do {} while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
+        *(u32 *)&prim->r1 = rec->col[1];
+        *(u32 *)&prim->r2 = rec->col[2];
+        *(u32 *)&prim->u0 = rec->uv[0];
+        *(u32 *)&prim->u1 = rec->uv[1];
+        *(u32 *)&prim->u2 = rec->uv[2];
+        *(u32 *)&prim->x0 = *p0;
+        *(u32 *)&prim->x1 = *p1;
+        *(u32 *)&prim->x2 = *p2;
 
         if (arg2 >= 0) {
-            *(unsigned short *)((unsigned char *)prim + 0x1A) = arg2;
+            prim->tpage = arg2;
             if (arg2 == 0xD)
-                *(unsigned short *)((unsigned char *)prim + 0xE) += 8;
+                prim->clut += 8;
             if (arg3 == 1)
-                *(unsigned short *)((unsigned char *)prim + 0xE) += 4;
+                prim->clut += 4;
         }
 
         addPrim(*(u32 **)0x1F8003D8 + v, prim);
@@ -4420,23 +4616,23 @@ unsigned char *func_8009374C(u32 *rec, int count, int arg2, int arg3)
     return (unsigned char *)rec;
 }
 
-/* Takes 0x34 bytes from the primitive buffer at D_800B86B8. */
+/* Takes 0x34 bytes from the primitive buffer at prim_gt4_next. */
 static inline char *GetPrim34(void)
 {
-    char *p = D_800B86B8;
-    D_800B86B8 = p + 0x34;
+    char *p = prim_gt4_next;
+    prim_gt4_next = p + 0x34;
     return p;
 }
 
 /* Draws the 0x24-byte quad records whose scratchpad vertices face the camera
    as 0x34-byte primitives at the average depth of the four vertices, setting
    the tpage and blend bits from arg2/arg3; returns the end of the records. */
-unsigned char *func_800939BC(u32 *rec, int count, int arg2, int arg3)
+unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3)
 {
     int i;
 
-    for (i = 0; i < count; i++, rec += 9) {
-        u32 v = rec[0];
+    for (i = 0; i < count; i++, rec++) {
+        u32 v = rec->idx;
         u32 b0 = v & 0xFF;
         u32 b1 = (v >> 8) & 0xFF;
         u32 b2 = (v >> 16) & 0xFF;
@@ -4444,7 +4640,7 @@ unsigned char *func_800939BC(u32 *rec, int count, int arg2, int arg3)
         u32 *p1 = (u32 *)0x1F800000 + b1;
         u32 *p2 = (u32 *)0x1F800000 + b2;
         u32 b3 = v >> 24;
-        Prim39BC *prim;
+        POLY_GT4 *prim;
 
         if (NormalClip(*p0, *p1, *p2) < 0)
             continue;
@@ -4454,27 +4650,27 @@ unsigned char *func_800939BC(u32 *rec, int count, int arg2, int arg3)
         if (v == 0 || v >= 0x880)
             continue;
 
-        prim = (Prim39BC *)GetPrim34();
+        prim = (POLY_GT4 *)GetPrim34();
 
-        prim->f4 = rec[1]; do {} while (0); /* FAKE(block): keeps the buffer-pointer store ahead of the copies, as in func_8009374C */
-        prim->f10 = rec[2];
-        prim->f1C = rec[3];
-        prim->f28 = rec[4];
-        prim->fC = rec[5];
-        prim->f18 = rec[6];
-        prim->f24 = rec[7];
-        prim->f30 = rec[8];
-        prim->f8 = *p0;
-        prim->f14 = *p1;
-        prim->f20 = *p2;
-        prim->f2C = ((u32 *)0x1F800000)[b3];
+        *(u32 *)&prim->tag.r0 = rec->col[0]; do {} while (0); /* FAKE(block): keeps the buffer-pointer store ahead of the copies, as in mmdl_draw_gt3 */
+        *(u32 *)&prim->r1 = rec->col[1];
+        *(u32 *)&prim->r2 = rec->col[2];
+        *(u32 *)&prim->r3 = rec->col[3];
+        *(u32 *)&prim->u0 = rec->uv[0];
+        *(u32 *)&prim->u1 = rec->uv[1];
+        *(u32 *)&prim->u2 = rec->uv[2];
+        *(u32 *)&prim->u3 = rec->uv[3];
+        *(u32 *)&prim->x0 = *p0;
+        *(u32 *)&prim->x1 = *p1;
+        *(u32 *)&prim->x2 = *p2;
+        *(u32 *)&prim->x3 = ((u32 *)0x1F800000)[b3];
 
         if (arg2 >= 0) {
-            *(unsigned short *)((unsigned char *)prim + 0x1A) = arg2;
+            prim->tpage = arg2;
             if (arg2 == 0xD)
-                *(unsigned short *)((unsigned char *)prim + 0xE) += 8;
+                prim->clut += 8;
             if (arg3 == 1)
-                *(unsigned short *)((unsigned char *)prim + 0xE) += 4;
+                prim->clut += 4;
         }
 
         addPrim(*(u32 **)0x1F8003D8 + v, prim);
@@ -4482,28 +4678,30 @@ unsigned char *func_800939BC(u32 *rec, int count, int arg2, int arg3)
     return (unsigned char *)rec;
 }
 
-void func_80093C60(S32 *arg0, int arg1)
+/* Builds the view rotation of camera view v: from the eye looking at the
+   point at, rolled by roll; rows 0 and 2 halved. */
+void cam_look_at(CamView *v, int arg1)
 {
     Locals L;
     int t, d, s0v, s3v, c, a, b;
 
-    t = ((Unit70DCC *)arg0)->c40;
+    t = v->roll;
 
-    ((Unit70DCC *)arg0)->m[0] = 0x1000;
-    ((Unit70DCC *)arg0)->m[1] = 0;
-    ((Unit70DCC *)arg0)->m[2] = 0;
-    ((Unit70DCC *)arg0)->m[3] = 0;
-    ((Unit70DCC *)arg0)->m[4] = 0x1000;
-    ((Unit70DCC *)arg0)->m[5] = 0;
-    ((Unit70DCC *)arg0)->m[6] = 0;
-    ((Unit70DCC *)arg0)->m[7] = 0;
-    ((Unit70DCC *)arg0)->m[8] = 0x1000;
+    v->m.m[0][0] = 0x1000;
+    v->m.m[0][1] = 0;
+    v->m.m[0][2] = 0;
+    v->m.m[1][0] = 0;
+    v->m.m[1][1] = 0x1000;
+    v->m.m[1][2] = 0;
+    v->m.m[2][0] = 0;
+    v->m.m[2][1] = 0;
+    v->m.m[2][2] = 0x1000;
 
-    RotMatrixZ(-t, (Blk32 *)arg0);
+    RotMatrixZ(-t, (Blk32 *)v);
 
-    L.dx = ((Unit70DCC *)arg0)->b30 - ((Unit70DCC *)arg0)->a20;
-    L.dy = ((Unit70DCC *)arg0)->b34 - ((Unit70DCC *)arg0)->a24;
-    L.dz = ((Unit70DCC *)arg0)->b38 - ((Unit70DCC *)arg0)->a28;
+    L.dx = v->at.vx - v->eye.vx;
+    L.dy = v->at.vy - v->eye.vy;
+    L.dz = v->at.vz - v->eye.vz;
 
     d = SquareRoot0(L.dx * L.dx + L.dy * L.dy + L.dz * L.dz);
     if (d == 0)
@@ -4522,7 +4720,7 @@ void func_80093C60(S32 *arg0, int arg1)
     L.m[6] = 0;
     L.m[7] = s0v;
     L.m[8] = c;
-    MulMatrix((S32 *)arg0, (Blk32 *)L.m);
+    MulMatrix((S32 *)v, (Blk32 *)L.m);
 
     if (s3v != 0) {
         a = (L.dz << 12) / s3v;
@@ -4536,18 +4734,19 @@ void func_80093C60(S32 *arg0, int arg1)
         L.m[6] = b;
         L.m[7] = 0;
         L.m[8] = a;
-        MulMatrix((S32 *)arg0, (Blk32 *)L.m);
+        MulMatrix((S32 *)v, (Blk32 *)L.m);
     }
 
-    ((Unit70DCC *)arg0)->m[0] = (short)((Unit70DCC *)arg0)->m[0] >> 1;
-    ((Unit70DCC *)arg0)->m[1] = (short)((Unit70DCC *)arg0)->m[1] >> 1;
-    ((Unit70DCC *)arg0)->m[2] = (short)((Unit70DCC *)arg0)->m[2] >> 1;
-    ((Unit70DCC *)arg0)->m[6] = (short)((Unit70DCC *)arg0)->m[6] >> 1;
-    ((Unit70DCC *)arg0)->m[7] = (short)((Unit70DCC *)arg0)->m[7] >> 1;
-    ((Unit70DCC *)arg0)->m[8] = (short)((Unit70DCC *)arg0)->m[8] >> 1;
+    v->m.m[0][0] = v->m.m[0][0] >> 1;
+    v->m.m[0][1] = v->m.m[0][1] >> 1;
+    v->m.m[0][2] = v->m.m[0][2] >> 1;
+    v->m.m[2][0] = v->m.m[2][0] >> 1;
+    v->m.m[2][1] = v->m.m[2][1] >> 1;
+    v->m.m[2][2] = v->m.m[2][2] >> 1;
 }
 
-void func_80093E8C(int *a, int *b) {
+/* Sets the translation of view a for the eye position b: a[5..7] = R * -b. */
+void cam_set_eye(int *a, int *b) {
     int out[3];
     int neg[3];
     neg[0] = -b[0];
@@ -4559,29 +4758,33 @@ void func_80093E8C(int *a, int *b) {
     a[7] = out[2];
 }
 
-void func_80093F08(S32 *p, int n) {
+/* Builds the view of camera view p (cam_look_at, cam_set_eye with the
+   eye n) and loads it into the GTE. */
+void cam_apply(CamView *p, int n) {
     S32 t;
-    func_80093C60(p, n);
-    func_80093E8C((int *)p, (int *)n);
-    t = *p;
+    cam_look_at(p, n);
+    cam_set_eye((int *)p, (int *)n);
+    t = *(S32 *)p;
     SetTransMatrix(p);
     SetRotMatrix(&t);
 }
 
-void func_80093F98(int *a0, int *a1, void *a2)
+/* Loads the GTE for a model at offset a1 from the eye of view a0, turned by
+   the angles a2. */
+void cam_model_matrix(CamView *a0, int *a1, void *a2)
 {
     T20 r;
     T20 m;
-    T44 s;
+    CamView s;
 
     r = *(T20 *)a0;
-    s = *(T44 *)a0;
+    s = *a0;
 
-    a1[0] = a0[8] + a1[0];
-    a1[1] = a0[9] + a1[1];
-    a1[2] = a0[10] + a1[2];
+    a1[0] = a0->eye.vx + a1[0];
+    a1[1] = a0->eye.vy + a1[1];
+    a1[2] = a0->eye.vz + a1[2];
 
-    func_80093E8C((int *)&s, a1);
+    cam_set_eye((int *)&s, a1);
     SetTransMatrix(&s);
     RotMatrix(a2, &m);
     SetRotMatrix(&r);
@@ -4591,69 +4794,72 @@ void func_80093F98(int *a0, int *a1, void *a2)
 /* Builds a rotation matrix from rot, transforms dst by it and adds the
    translation of the matrix at src, then loads the GTE from copies of the
    matrix at src and the new rotation. */
-void func_800940B8(int *src, int *dst, void *rot)
+void cam_model_matrix_local(CamView *src, int *dst, void *rot)
 {
     struct {
         Blk32 m0;
         Blk32 m1;
-        T44 m2;
+        CamView m2;
         int pad;
         V16 v;
     } s;
 
     s.m0 = *(Blk32 *)src;
-    s.m2 = *(T44 *)src;
+    s.m2 = *src;
 
     RotMatrix(rot, &s.m1);
     ApplyMatrixLV((int *)&s.m1, dst, (int *)&s.v);
 
-    dst[0] = src[8] + s.v.w[0];
-    dst[1] = src[9] + s.v.w[1];
-    dst[2] = src[10] + s.v.w[2];
+    dst[0] = src->eye.vx + s.v.w[0];
+    dst[1] = src->eye.vy + s.v.w[1];
+    dst[2] = src->eye.vz + s.v.w[2];
 
-    func_80093E8C((int *)&s.m2, dst);
+    cam_set_eye((int *)&s.m2, dst);
     SetTransMatrix(&s.m2);
     SetRotMatrix(&s.m0);
     SetMulRotMatrix(&s.m1);
 }
 
-void func_800941F4(void *sp, int a1, int a2)
+/* Turns the eye of camera view sp about its target in the horizontal
+   plane by angle a1, at distance a2. */
+void cam_orbit(CamView *sp, int a1, int a2)
 {
     int ret, s1, arg, prod, res, prod2;
 
-    ret = ratan2(((int *)sp)[10] - ((int *)sp)[14],
-                        ((int *)sp)[8] - ((int *)sp)[12]);
+    ret = ratan2(sp->eye.vz - sp->at.vz,
+                        sp->eye.vx - sp->at.vx);
     s1 = ret + a1;
 
-    prod = a2 * func_80060B38(s1);
+    prod = a2 * mat_sin(s1);
     arg = 0x400 - s1;
-    res = ((int *)sp)[14];
-    ((int *)sp)[10] = res + (prod >> 14);
+    res = sp->at.vz;
+    sp->eye.vz = res + (prod >> 14);
 
-    prod2 = a2 * func_80060B38(arg);
-    ((int *)sp)[8] = ((int *)sp)[12] + (prod2 >> 14);
+    prod2 = a2 * mat_sin(arg);
+    sp->eye.vx = sp->at.vx + (prod2 >> 14);
 }
 
-int func_80094294(int *a) { int dx = a[8] - a[12]; int dz = a[10] - a[14]; return SquareRoot0(dx * dx + dz * dz); }
+/* Horizontal distance between the eye and the target of a camera record. */
+int cam_distance_xz(CamView *a) { int dx = a->eye.vx - a->at.vx; int dz = a->eye.vz - a->at.vz; return SquareRoot0(dx * dx + dz * dz); }
 
-/* Moves the point at p+0x20 towards the point at p+0x30 by the fraction k/4096 of the offset. */
-void func_800942E4(int *p, int k) {
-    VecI d, r;
-    d.vx = p[0x30 / 4] - p[0x20 / 4];
-    d.vy = p[0x34 / 4] - p[0x24 / 4];
-    d.vz = p[0x38 / 4] - p[0x28 / 4];
+/* Moves the eye of camera view p towards the point it looks at by the fraction k/4096 of the offset. */
+void cam_move_toward(CamView *p, int k) {
+    VECTOR d, r;
+    d.vx = p->at.vx - p->eye.vx;
+    d.vy = p->at.vy - p->eye.vy;
+    d.vz = p->at.vz - p->eye.vz;
     VectorNormal(&d, &r);
     r.vx = r.vx * k >> 12;
     r.vy = r.vy * k >> 12;
     r.vz = r.vz * k >> 12;
-    p[0x20 / 4] += r.vx;
-    p[0x24 / 4] += r.vy;
-    p[0x28 / 4] += r.vz;
+    p->eye.vx += r.vx;
+    p->eye.vy += r.vy;
+    p->eye.vz += r.vz;
 }
 
 /* Interpolates between two integer vectors: a + (b - a) * t / d. */
-VecI func_800943D0(VecI *a, VecI *b, int t, int d) {
-    VecI r;
+VECTOR vec_lerp(VECTOR *a, VECTOR *b, int t, int d) {
+    VECTOR r;
     r.vx = a->vx + (b->vx - a->vx) * t / d;
     r.vy = a->vy + (b->vy - a->vy) * t / d;
     r.vz = a->vz + (b->vz - a->vz) * t / d;
@@ -4661,218 +4867,224 @@ VecI func_800943D0(VecI *a, VecI *b, int t, int d) {
 }
 
 /* Interpolates between two short vectors: a + (b - a) * t / d. */
-VecS func_800944A0(VecS *a, VecS *b, int t, int d) {
-    VecS r;
+SVECTOR vec_lerp_s(SVECTOR *a, SVECTOR *b, int t, int d) {
+    SVECTOR r;
     r.vx = a->vx + (b->vx - a->vx) * t / d;
     r.vy = a->vy + (b->vy - a->vy) * t / d;
     r.vz = a->vz + (b->vz - a->vz) * t / d;
     return r;
 }
 
-void func_80094570(void)
+/* Allocates the briefing's primitives: two buffers of terrain triangles and
+   terrain lines, the opening and map-panel quads, then the trail, map tile and
+   sprite sets. Called with msel_init_prims and sup_init_prims. */
+void brief_init_prims(void)
 {
     int i;
     int j;
 
     for (i = 0; i < 2; i++) {
-        D_800B7DD8[i] = func_8006452C(0x2800);
+        brief_terrain_tris[i] = (POLY_F3 *)sys_heap_alloc(0x2800);
 
         for (j = 0; j < 0x200; j++) {
-            char *p;
+            POLY_F3 *p;
 
-            p = D_800B7DD8[i] + j * 0x14;
-            *(u32 *)p = 0x04000000;
-            *(u32 *)(p + 4) = 0x20000000;
+            p = brief_terrain_tris[i] + j;
+            *(u32 *)&p->tag = 0x04000000;
+            *(u32 *)&p->tag.r0 = 0x20000000;
         }
     }
 
     for (i = 0; i < 2; i++) {
-        D_800B7F80[i] = func_8006452C(0x1C00);
+        brief_terrain_lines[i] = (LINE_F4 *)sys_heap_alloc(0x1C00);
 
         for (j = 0; j < 0x100; j++) {
-            char *p;
+            LINE_F4 *p;
 
-            p = D_800B7F80[i] + j * 0x1C;
-            SetLineF4((LINE_F4 *)p);
-            p[5] = 0x80;
-            p[4] = 0;
-            p[6] = 0;
+            p = brief_terrain_lines[i] + j;
+            SetLineF4(p);
+            p->tag.g0 = 0x80;
+            p->tag.r0 = 0;
+            p->tag.b0 = 0;
 
             if (j < 0xFF) {
                 CatPrim((int *)p,
-                              (int)(D_800B7F80[i] + (j + 1) * 0x1C));
+                              (int)(brief_terrain_lines[i] + (j + 1)));
             }
         }
     }
 
-    D_800B81A8 = func_8006452C(0x50);
+    brief_open_quads = (POLY_FT4 *)sys_heap_alloc(0x50);
 
     for (i = 0; i < 2; i++) {
-        char *p;
+        POLY_FT4 *p;
 
-        p = D_800B81A8 + i * 0x28;
+        p = brief_open_quads + i;
 
-        *(u32 *)(p + 0x00) = 0x09000000;
-        *(u32 *)(p + 0x04) = 0x2C808080;
-        *(short *)(p + 0x0E) = 0x7B50;
-        *(short *)(p + 0x16) = 0x000E;
-        *(short *)(p + 0x08) = 0x0030;
-        *(short *)(p + 0x0A) = 0x0000;
-        *(short *)(p + 0x10) = 0x00F0;
-        *(short *)(p + 0x12) = 0x0000;
-        *(short *)(p + 0x18) = 0x0030;
-        *(short *)(p + 0x1A) = 0x0180;
-        *(short *)(p + 0x20) = 0x00F0;
-        *(short *)(p + 0x22) = 0x0180;
-        p[0x0C] = 0x00;
-        p[0x0D] = 0x00;
-        p[0x14] = 0xBF;
-        p[0x15] = 0x00;
-        p[0x1C] = 0x00;
-        p[0x1D] = 0xBF;
-        p[0x24] = 0xBF;
-        p[0x25] = 0xBF;
+        *(u32 *)&p->tag = 0x09000000;
+        *(u32 *)&p->tag.r0 = 0x2C808080;
+        p->clut = 0x7B50;
+        p->tpage = 0x000E;
+        p->x0 = 0x0030;
+        p->y0 = 0x0000;
+        p->x1 = 0x00F0;
+        p->y1 = 0x0000;
+        p->x2 = 0x0030;
+        p->y2 = 0x0180;
+        p->x3 = 0x00F0;
+        p->y3 = 0x0180;
+        p->u0 = 0x00;
+        p->v0 = 0x00;
+        p->u1 = 0xBF;
+        p->v1 = 0x00;
+        p->u2 = 0x00;
+        p->v2 = 0xBF;
+        p->u3 = 0xBF;
+        p->v3 = 0xBF;
     }
 
-    D_800B81F4 = func_8006452C(0x50);
+    brief_map_quads = (POLY_FT4 *)sys_heap_alloc(0x50);
 
     for (i = 0; i < 2; i++) {
-        char *p;
+        POLY_FT4 *p;
 
-        p = D_800B81F4 + i * 0x28;
+        p = brief_map_quads + i;
 
-        *(u32 *)(p + 0x00) = 0x09000000;
-        *(u32 *)(p + 0x04) = 0x2C808080;
-        *(short *)(p + 0x0E) = 0x7B50;
-        *(short *)(p + 0x16) = 0x000E;
-        *(short *)(p + 0x08) = 0x0008;
-        *(short *)(p + 0x0A) = 0x00BF;
-        *(short *)(p + 0x10) = 0x0069;
-        *(short *)(p + 0x12) = 0x00BF;
-        *(short *)(p + 0x18) = 0x0008;
-        *(short *)(p + 0x1A) = 0x0181;
-        *(short *)(p + 0x20) = 0x0069;
-        *(short *)(p + 0x22) = 0x0181;
-        p[0x0C] = 0x30;
-        p[0x0D] = 0x2F;
-        p[0x14] = 0x91;
-        p[0x15] = 0x2F;
-        p[0x1C] = 0x30;
-        p[0x1D] = 0x90;
-        p[0x24] = 0x91;
-        p[0x25] = 0x90;
+        *(u32 *)&p->tag = 0x09000000;
+        *(u32 *)&p->tag.r0 = 0x2C808080;
+        p->clut = 0x7B50;
+        p->tpage = 0x000E;
+        p->x0 = 0x0008;
+        p->y0 = 0x00BF;
+        p->x1 = 0x0069;
+        p->y1 = 0x00BF;
+        p->x2 = 0x0008;
+        p->y2 = 0x0181;
+        p->x3 = 0x0069;
+        p->y3 = 0x0181;
+        p->u0 = 0x30;
+        p->v0 = 0x2F;
+        p->u1 = 0x91;
+        p->v1 = 0x2F;
+        p->u2 = 0x30;
+        p->v2 = 0x90;
+        p->u3 = 0x91;
+        p->v3 = 0x90;
     }
 
-    func_80095160();
-    func_80096210();
-    func_80097CFC();
+    brief_trail_init_prims();
+    brief_map_init_tiles();
+    brief_sprites_init();
 }
 
-/* Resets the D_800B7FDC..D_800B7FF4 state and the D_800BD1F8 block, and
+/* Resets the D_800B7FDC..brief_map_oz state and the cam_view_eye block, and
    expands the sixteen 15-bit colours at D_800B7EFC + 0x3D00 into 8-bit
-   R, G, B entries at D_800BCD90. */
-void func_8009480C(void)
+   R, G, B entries at brief_terrain_colors. */
+void brief_view_init(void)
 {
     int i;
     unsigned short c;
 
     D_800B7FDC = 0;
-    D_800B7E38 = 0;
+    brief_view_tick = 0;
     D_800B7E28 = 0;
-    D_800B7FE4 = 0;
-    D_800B7FF0 = 0;
-    D_800B7FEC = 0x400;
-    D_800B7FF4 = 0x400;
-    D_800B8030 = D_800B7EFC + 0x3D20;
+    brief_map_cx = 0;
+    brief_map_cz = 0;
+    brief_map_ox = 0x400;
+    brief_map_oz = 0x400;
+    D_800B8030 = D_800B7EFC + USA_FRG(0x3D20, 0x3CE0);
     for (i = 0; i < 16; i++) {
-        c = *(unsigned short *)(D_800B7EFC + i * 2 + 0x3D00);
-        D_800BCD90[i].r = (c & 0x1F) << 3;
-        D_800BCD90[i].g = (c & 0x3E0) >> 2;
-        D_800BCD90[i].b = (c & 0x7C00) >> 7;
+        c = *(unsigned short *)(D_800B7EFC + i * 2 + USA_FRG(0x3D00, 0x3CC0));
+        brief_terrain_colors[i].r = (c & 0x1F) << 3;
+        brief_terrain_colors[i].g = (c & 0x3E0) >> 2;
+        brief_terrain_colors[i].b = (c & 0x7C00) >> 7;
     }
-    D_800BD1FC[0] = -0x4B0;
-    D_800BD200[0] = -0x640;
-    D_800BD1F8[0] = 0;
-    D_800BD208[0] = 0;
-    D_800BD20C[0] = 0;
-    D_800BD210[0] = 0;
-    D_800BD218[0] = 0;
-    D_800B82FC = 1;
+    cam_view.eye.vy = -0x4B0;
+    cam_view.eye.vz = -0x640;
+    cam_view.eye.vx = 0;
+    cam_view.at.vx = 0;
+    cam_view.at.vy = 0;
+    cam_view.at.vz = 0;
+    cam_view.roll = 0;
+    brief_trail_reset_req = 1;
 }
 
 /* Resets two counters and sets the CLUT and texture page of the two pairs
    of textured quads according to D_800B8710. */
-void func_800948EC(void) {
+void brief_open_init(void) {
     int i;
-    char *bp;
-    char *bq;
+    POLY_FT4 *bp;
+    POLY_FT4 *bq;
     u8 flag;
 
     D_800B7FDC = 0;
-    D_800B7D64 = 0;
-    func_80094DBC();
+    brief_open_tick = 0;
+    brief_open_lines_init();
     flag = D_800B8710;
-    bp = D_800B81A8;
-    bq = D_800B81F4;
+    bp = brief_open_quads;
+    bq = brief_map_quads;
     for (i = 0; i < 2; i++) {
-        char *q = bq + i * 0x28;
-        char *p = bp + i * 0x28;
+        POLY_FT4 *q = bq + i;
+        POLY_FT4 *p = bp + i;
 
         if (flag == 0) {
-            *(u16 *)(p + 0x0E) = 0x7B50;
-            *(u16 *)(q + 0x0E) = 0x7B50;
-            *(u16 *)(p + 0x16) = 0x000E;
-            *(u16 *)(q + 0x16) = 0x000E;
+            p->clut = 0x7B50;
+            q->clut = 0x7B50;
+            p->tpage = 0x000E;
+            q->tpage = 0x000E;
         } else {
-            *(u16 *)(p + 0x0E) = 0x7B51;
-            *(u16 *)(q + 0x0E) = 0x7B51;
-            *(u16 *)(p + 0x16) = 0x000F;
-            *(u16 *)(q + 0x16) = 0x000F;
+            p->clut = 0x7B51;
+            q->clut = 0x7B51;
+            p->tpage = 0x000F;
+            q->tpage = 0x000F;
         }
     }
 }
 
-int func_80094974(void)
+/* Briefing opening animation, per frame: counts brief_open_tick to 0x50,
+   starting the four opening lines between 0x20 and 0x36 and drawing the
+   window that grows from the centre. Returns 1 when it has finished. */
+int brief_open_frame(void)
 {
     if (D_800B7FDC == 1) {
-        func_800948EC();
+        brief_open_init();
     }
 
-    if (D_800B7D64 >= 0x20) {
-        if (D_800B7D64 == 0x20) {
-            *(short *)((char *)D_800B81CC + 0x4D8) = 1;
+    if (brief_open_tick >= 0x20) {
+        if (brief_open_tick == 0x20) {
+            *(short *)((char *)menu_line_recs + 0x4D8) = 1;
         }
-        if (D_800B7D64 == 0x22) {
-            D_800B7D68 |= 0x400;
+        if (brief_open_tick == 0x22) {
+            menu_snd_queue |= 0x400;
         }
-        if (D_800B7D64 == 0x24) {
-            *(short *)((char *)D_800B81CC + 0x4FC) = 1;
+        if (brief_open_tick == 0x24) {
+            *(short *)((char *)menu_line_recs + 0x4FC) = 1;
         }
-        if (D_800B7D64 == 0x26) {
-            D_800B7D68 |= 0x400;
+        if (brief_open_tick == 0x26) {
+            menu_snd_queue |= 0x400;
         }
-        if (D_800B7D64 == 0x30) {
-            *(short *)((char *)D_800B81CC + 0x520) = 1;
+        if (brief_open_tick == 0x30) {
+            *(short *)((char *)menu_line_recs + 0x520) = 1;
         }
-        if (D_800B7D64 == 0x32) {
-            D_800B7D68 |= 0x400;
+        if (brief_open_tick == 0x32) {
+            menu_snd_queue |= 0x400;
         }
-        if (D_800B7D64 == 0x34) {
-            *(short *)((char *)D_800B81CC + 0x544) = 1;
+        if (brief_open_tick == 0x34) {
+            *(short *)((char *)menu_line_recs + 0x544) = 1;
         }
-        if (D_800B7D64 == 0x36) {
-            D_800B7D68 |= 0x400;
+        if (brief_open_tick == 0x36) {
+            menu_snd_queue |= 0x400;
         }
-        func_80094F0C();
+        brief_open_lines_draw();
     }
 
-    func_80094AE4();
+    brief_open_draw();
 
-    if (D_800B806C == 0) {
-        D_800B7D64 = D_800B7D64 + 1;
+    if (menu_page_switching == 0) {
+        brief_open_tick = brief_open_tick + 1;
     }
 
-    if (D_800B7D64 == 0x50) {
+    if (brief_open_tick == 0x50) {
         D_800B86D4 = 8;
         D_800B7FDC = 1;
         return 1;
@@ -4881,10 +5093,10 @@ int func_80094974(void)
 }
 
 /* Draws a textured quad centred on x = 160 whose height follows
-   func_80060B38 of the D_800B7D64 counter (clamped to 0x20), framed by four
-   lines two pixels outside it; sets 0x800 in D_800B7D68 when the counter is
+   mat_sin of the brief_open_tick counter (clamped to 0x20), framed by four
+   lines two pixels outside it; sets 0x800 in menu_snd_queue when the counter is
    exactly 0x20. */
-void func_80094AE4(void) {
+void brief_open_draw(void) {
     int a;
     u32 *ot;
     POLY_FT4 *p;
@@ -4893,19 +5105,19 @@ void func_80094AE4(void) {
     int x0, x1, y0, y1;
     int l, r, t, b;
 
-    a = D_800B7D64;
-    ot = ((Disp8008 *)D_800B8008)->ot[D_800B7E14];
+    a = brief_open_tick;
+    ot = ((Disp8008 *)D_800B8008)->ot[disp_buf];
     if (a == 0x20) {
-        D_800B7D68 |= 0x800;
+        menu_snd_queue |= 0x800;
     }
     if (a > 0x20) {
         a = 0x20;
     }
-    p = (POLY_FT4 *)D_800B81A8 + D_800B7E14;
+    p = brief_open_quads + disp_buf;
     cy = (-(a * 80) >> 5) + 320;
     w = a * 3;
     h = (w << 6) >> 5;
-    res = func_80060B38(0x400 - ((a + 0x20) << 6));
+    res = mat_sin(0x400 - ((a + 0x20) << 6));
     x0 = 160 - w;
     x1 = 160 + w;
     p->x0 = x0;
@@ -4925,7 +5137,7 @@ void func_80094AE4(void) {
     t = y0 - 2;
     b = y1 + 2;
 
-    lp = D_800B8370[D_800B7E14] + D_800B81FC;
+    lp = menu_line_prims[disp_buf] + menu_line_count;
     lp->x0 = l;
     lp->y0 = t;
     lp->x1 = r;
@@ -4934,7 +5146,7 @@ void func_80094AE4(void) {
     lp->tag.g0 = 0x80;
     lp->tag.b0 = 0x40;
     addPrim(ot + 2, lp);
-    D_800B81FC++;
+    menu_line_count++;
     lp++;
     lp->x0 = r;
     lp->y0 = b;
@@ -4944,7 +5156,7 @@ void func_80094AE4(void) {
     lp->tag.g0 = 0x80;
     lp->tag.b0 = 0x40;
     addPrim(ot + 2, lp);
-    D_800B81FC++;
+    menu_line_count++;
     lp++;
     lp->x0 = r;
     lp->y0 = b;
@@ -4954,7 +5166,7 @@ void func_80094AE4(void) {
     lp->tag.g0 = 0x80;
     lp->tag.b0 = 0x40;
     addPrim(ot + 2, lp);
-    D_800B81FC++;
+    menu_line_count++;
     lp++;
     lp->x0 = l;
     lp->y0 = t;
@@ -4964,10 +5176,12 @@ void func_80094AE4(void) {
     lp->tag.g0 = 0x80;
     lp->tag.b0 = 0x40;
     addPrim(ot + 2, lp);
-    D_800B81FC++;
+    menu_line_count++;
 }
 
-void func_80094DBC(void)
+/* Sets up the four line records at menu_line_recs entries 0x22-0x25 of the
+   opening: two horizontal lines across the screen, two vertical ones. */
+void brief_open_lines_init(void)
 {
     int i;
     int one;
@@ -4989,25 +5203,25 @@ void func_80094DBC(void)
     v = 0x8E;
     off = 0x4C8;
     for (; i < 2; i++) {
-        *(unsigned char *)(off + D_800B81CC + 4) = one;
-        *(unsigned char *)(off + D_800B81CC + 5) = 0;
+        *(unsigned char *)(off + menu_line_recs + 4) = one;
+        *(unsigned char *)(off + menu_line_recs + 5) = 0;
         h = v;
-        *(unsigned char *)(off + D_800B81CC + 6) = fifteen;
+        *(unsigned char *)(off + menu_line_recs + 6) = fifteen;
         v = v + 0xC1;
-        *(unsigned char *)(off + D_800B81CC + 7) = 0;
-        *(unsigned short *)(off + D_800B81CC + 8) = 0;
-        *(unsigned short *)(off + D_800B81CC + 0x1C) = 0;
-        *(unsigned short *)(off + D_800B81CC + 0xC) = 0;
-        *(unsigned short *)(off + D_800B81CC + 0x20) = 0;
-        *(unsigned short *)(off + D_800B81CC + 0x16) = h;
-        *(unsigned short *)(off + D_800B81CC + 0xA) = h;
-        *(unsigned short *)(off + D_800B81CC + 0x1E) = h;
-        *(unsigned short *)(off + D_800B81CC + 0x1A) = h;
-        *(unsigned short *)(off + D_800B81CC + 0xE) = h;
-        *(unsigned short *)(off + D_800B81CC + 0x22) = h;
-        *(unsigned short *)(off + D_800B81CC + 0x14) = 0;
-        *(unsigned short *)(off + D_800B81CC + 0x18) = height;
-        *(unsigned short *)(off + D_800B81CC + 0x10) = 0;
+        *(unsigned char *)(off + menu_line_recs + 7) = 0;
+        *(unsigned short *)(off + menu_line_recs + 8) = 0;
+        *(unsigned short *)(off + menu_line_recs + 0x1C) = 0;
+        *(unsigned short *)(off + menu_line_recs + 0xC) = 0;
+        *(unsigned short *)(off + menu_line_recs + 0x20) = 0;
+        *(unsigned short *)(off + menu_line_recs + 0x16) = h;
+        *(unsigned short *)(off + menu_line_recs + 0xA) = h;
+        *(unsigned short *)(off + menu_line_recs + 0x1E) = h;
+        *(unsigned short *)(off + menu_line_recs + 0x1A) = h;
+        *(unsigned short *)(off + menu_line_recs + 0xE) = h;
+        *(unsigned short *)(off + menu_line_recs + 0x22) = h;
+        *(unsigned short *)(off + menu_line_recs + 0x14) = 0;
+        *(unsigned short *)(off + menu_line_recs + 0x18) = height;
+        *(unsigned short *)(off + menu_line_recs + 0x10) = 0;
         off += 0x24;
     }
 
@@ -5018,175 +5232,184 @@ void func_80094DBC(void)
     v2 = 0x70;
     off2 = 0x510;
     for (; i < 2; i++) {
-        *(unsigned char *)(off2 + D_800B81CC + 4) = one2;
-        *(unsigned char *)(off2 + D_800B81CC + 5) = 0;
+        *(unsigned char *)(off2 + menu_line_recs + 4) = one2;
+        *(unsigned char *)(off2 + menu_line_recs + 5) = 0;
         h = v2;
-        *(unsigned char *)(off2 + D_800B81CC + 6) = fifteen2;
+        *(unsigned char *)(off2 + menu_line_recs + 6) = fifteen2;
         v2 = v2 + 0x60;
-        *(unsigned char *)(off2 + D_800B81CC + 7) = 0;
-        *(unsigned short *)(off2 + D_800B81CC + 0x14) = h;
-        *(unsigned short *)(off2 + D_800B81CC + 8) = h;
-        *(unsigned short *)(off2 + D_800B81CC + 0x1C) = h;
-        *(unsigned short *)(off2 + D_800B81CC + 0x18) = h;
-        *(unsigned short *)(off2 + D_800B81CC + 0xC) = h;
-        *(unsigned short *)(off2 + D_800B81CC + 0x20) = h;
-        *(unsigned short *)(off2 + D_800B81CC + 0xA) = 0;
-        *(unsigned short *)(off2 + D_800B81CC + 0x1E) = 0;
-        *(unsigned short *)(off2 + D_800B81CC + 0xE) = 0;
-        *(unsigned short *)(off2 + D_800B81CC + 0x22) = 0;
-        *(unsigned short *)(off2 + D_800B81CC + 0x16) = 0;
-        *(unsigned short *)(off2 + D_800B81CC + 0x1A) = height2;
-        *(unsigned short *)(off2 + D_800B81CC + 0x10) = 0;
+        *(unsigned char *)(off2 + menu_line_recs + 7) = 0;
+        *(unsigned short *)(off2 + menu_line_recs + 0x14) = h;
+        *(unsigned short *)(off2 + menu_line_recs + 8) = h;
+        *(unsigned short *)(off2 + menu_line_recs + 0x1C) = h;
+        *(unsigned short *)(off2 + menu_line_recs + 0x18) = h;
+        *(unsigned short *)(off2 + menu_line_recs + 0xC) = h;
+        *(unsigned short *)(off2 + menu_line_recs + 0x20) = h;
+        *(unsigned short *)(off2 + menu_line_recs + 0xA) = 0;
+        *(unsigned short *)(off2 + menu_line_recs + 0x1E) = 0;
+        *(unsigned short *)(off2 + menu_line_recs + 0xE) = 0;
+        *(unsigned short *)(off2 + menu_line_recs + 0x22) = 0;
+        *(unsigned short *)(off2 + menu_line_recs + 0x16) = 0;
+        *(unsigned short *)(off2 + menu_line_recs + 0x1A) = height2;
+        *(unsigned short *)(off2 + menu_line_recs + 0x10) = 0;
         off2 += 0x24;
     }
 }
 
-void func_80094F0C(void) { int i; for (i = 0x22; i < 0x26; i++) func_80082564(D_800B81CC + i * 0x24); }
+/* Draws the four opening lines (menu_line_recs entries 0x22-0x25). */
+void brief_open_lines_draw(void) { int i; for (i = 0x22; i < 0x26; i++) menu_line_update(menu_line_recs + i * 0x24); }
 
-void func_80094F58(void) {
+/* Builds the two-key path brief_intro_path from the first key of brief_path
+   (the camera starts high above it), used before the route itself. */
+void brief_path_intro(void) {
     int i = 0;
-    unsigned short *src = (unsigned short *)D_800B7EB8;
-    short *dst = D_800BC280;
+    unsigned short *src = (unsigned short *)brief_path;
+    short *dst = brief_intro_path;
     for (; i < 16; i++) {
         *dst++ = src[i & 7];
     }
-    D_800BC280[2] = -10000;
-    D_800BC280[6] = 2;
-    D_800BC280[14] = 0x20;
+    brief_intro_path[2] = -10000;
+    brief_intro_path[6] = 2;
+    brief_intro_path[14] = 0x20;
 }
 
-int func_80094FB8(void)
+/* Briefing map view, per frame: after 0x40 frames follows brief_intro_path,
+   then brief_path, sets the camera cam_view and draws the terrain, the route
+   trail, the object models, the labels and the sprites. */
+int brief_view_frame(void)
 {
-    S1 *p;
+    CamView *p;
     int flag;
 
     if (D_800B7FDC == 1) {
-        func_8009480C();
+        brief_view_init();
     }
-    func_800962B4();
-    if (D_800B806C == 0) {
-        D_800B7E38++;
+    brief_map_draw();
+    if (menu_page_switching == 0) {
+        brief_view_tick++;
     }
-    if (D_800B7DE0 < 2) {
-        if (D_800B7E38 < 0x40) {
+    if (brief_mode < 2) {
+        if (brief_view_tick < 0x40) {
             return;
         }
-        if (D_800B7E38 < 0x60) {
+        if (brief_view_tick < 0x60) {
             D_800B86D4 = 0;
-            if (D_800B7E38 == 0x40) {
-                func_80094F58();
-                func_80095C00();
+            if (brief_view_tick == 0x40) {
+                brief_path_intro();
+                brief_path_start();
             }
-            func_80095F6C(D_800BC280);
+            brief_path_frame(brief_intro_path);
         } else {
             D_800B86D4 = 0;
-            if (D_800B7E38 == 0x60) {
-                func_80095C00();
+            if (brief_view_tick == 0x60) {
+                brief_path_start();
             }
-            if (D_800B7DE0 != 4) {
-                func_80095F6C((void *)D_800B7EB8);
+            if (brief_mode != 4) {
+                brief_path_frame((void *)brief_path);
             }
         }
     } else {
         D_800B86D4 = 0;
     }
 
-    p = &D_800BD1D8;
-    ((void (*)(void *))func_80093C60)(p);
-    func_80093E8C((int *)p, (int *)((char *)p + 0x20));
+    p = &cam_view;
+    ((void (*)(void *))cam_look_at)(p);
+    cam_set_eye((int *)p, &p->eye.vx);
     SetTransMatrix(p);
     SetRotMatrix(p);
     SetGeomOffset(0xB4, 0x104);
-    func_80096BD8();
+    brief_terrain_draw();
     flag = 1;
-    if (D_800B81D4 == flag) {
-        func_800953D4();
+    if (brief_trail_on == flag) {
+        brief_trail_draw();
     }
-    func_80097428();
+    brief_draw_models();
     if (D_800B7E1C == flag) {
-        func_80097650();
+        brief_draw_labels();
     }
-    func_80097E38();
-    SetGeomOffset(D_800B80D4 / 2, D_800B8058 / 2);
+    brief_draw_sprites();
+    SetGeomOffset(disp_w / 2, disp_h / 2);
 }
 
-void func_80095160(void)
+/* Allocates the trail's two 64-point position buffers and its 64 flat quads
+   per buffer, and the two marker triangles, all yellow. */
+void brief_trail_init_prims(void)
 {
     int i;
     int j;
-    u8 *p;
+    POLY_F4 *p;
+    POLY_F3 *t;
 
     for (i = 0; i < 2; i++) {
-        D_800B7CA8[i] = (u8 *)func_8006452C(0x200);
-        D_800B7F98[i] = (u8 *)func_8006452C(0x600);
+        brief_trails[i] = (SVECTOR *)sys_heap_alloc(0x200);
+        brief_trail_polys[i] = (POLY_F4 *)sys_heap_alloc(0x600);
 
         for (j = 0; j < 0x40; j++) {
-            p = D_800B7F98[i] + j * 0x18;
-            *(u32 *)p = 0x05000000;
-            *(u32 *)(p + 4) = 0x28808080;
-            p[4] = 0xFF;
-            p[5] = 0xFF;
-            p[6] = 0;
+            p = brief_trail_polys[i] + j;
+            *(u32 *)&p->tag = 0x05000000;
+            *(u32 *)&p->tag.r0 = 0x28808080;
+            p->tag.r0 = 0xFF;
+            p->tag.g0 = 0xFF;
+            p->tag.b0 = 0;
         }
     }
 
     for (i = 0; i < 2; i++) {
-        D_800B7F90[i] = (u8 *)func_8006452C(0x28);
+        brief_marker_polys[i] = (POLY_F3 *)sys_heap_alloc(0x28);
 
         for (j = 0; j < 2; j++) {
-            p = D_800B7F90[i] + j * 0x14;
-            *(u32 *)p = 0x04000000;
-            *(u32 *)(p + 4) = 0x20808080;
-            p[4] = 0xFF;
-            p[5] = 0xFF;
-            p[6] = 0;
+            t = brief_marker_polys[i] + j;
+            *(u32 *)&t->tag = 0x04000000;
+            *(u32 *)&t->tag.r0 = 0x20808080;
+            t->tag.r0 = 0xFF;
+            t->tag.g0 = 0xFF;
+            t->tag.b0 = 0;
         }
     }
 }
 
-/* Writes the head record of each of the two 64-entry trails in D_800B7CA8
-   from D_800BD208 (x offset by D_800B7FEC, y clamped to at most 0, z taken
-   from D_800B7FF4) and copies each record over the one after it. */
-void func_8009529C(void)
+/* Writes the head record of each of the two 64-entry trails in brief_trails
+   from cam_view_at (x offset by brief_map_ox, y clamped to at most 0, z taken
+   from brief_map_oz) and copies each record over the one after it. */
+void brief_trail_reset(void)
 {
     int i;
-    VecS *p;
+    SVECTOR *p;
 
-    ((VecS *)D_800B7CA8[0])->vx = D_800BD208[0] + D_800B7FEC;
-    ((VecS *)D_800B7CA8[0])->vy = D_800BD208[1];
-    D_800B82FC = 0;
-    p = (VecS *)D_800B7CA8[0];
+    brief_trails[0]->vx = cam_view.at.vx + brief_map_ox;
+    brief_trails[0]->vy = cam_view.at.vy;
+    brief_trail_reset_req = 0;
+    p = brief_trails[0];
     if (p->vy > 0)
         p->vy = 0;
-    ((VecS *)D_800B7CA8[0])->vz = D_800B7FF4 - D_800BD208[2];
+    brief_trails[0]->vz = brief_map_oz - cam_view.at.vz;
 
-    ((VecS *)D_800B7CA8[1])->vx = D_800BD208[0] + D_800B7FEC;
-    ((VecS *)D_800B7CA8[1])->vy = D_800BD208[1];
-    p = (VecS *)D_800B7CA8[1];
+    brief_trails[1]->vx = cam_view.at.vx + brief_map_ox;
+    brief_trails[1]->vy = cam_view.at.vy;
+    p = brief_trails[1];
     if (p->vy > 0)
         p->vy = 0;
-    ((VecS *)D_800B7CA8[1])->vz = D_800B7FF4 - D_800BD208[2];
+    brief_trails[1]->vz = brief_map_oz - cam_view.at.vz;
 
     for (i = 1; i < 0x40; i++) {
-        ((VecS *)D_800B7CA8[0])[i] = ((VecS *)D_800B7CA8[0])[i - 1];
-        ((VecS *)D_800B7CA8[1])[i] = ((VecS *)D_800B7CA8[1])[i - 1];
+        brief_trails[0][i] = brief_trails[0][i - 1];
+        brief_trails[1][i] = brief_trails[1][i - 1];
     }
 }
 
-/* ALIAS: the common D_800B86C0, reached through $gp by func_800953D4; the
+/* ALIAS: the common D_800B86C0, reached through $gp by brief_trail_draw; the
    header's view is unsized. */
 short b86c0[4] __asm__("D_800B86C0");
 
-/* Draws the two 64-point trails of D_800B7CA8 as a strip of 63 quads and a
-   two-triangle marker at D_800BD208. Unless D_800B82FC asks for a reset, it
+/* Draws the two 64-point trails of brief_trails as a strip of 63 quads and a
+   two-triangle marker at cam_view_at. Unless brief_trail_reset_req asks for a reset, it
    first shifts the trails when the position has moved more than 0x40 and
-   writes their head points either side of it along the heading D_800B8380.
-   The scratchpad words 0..0x48 are saved to the D_800B8228 buffer around the
+   writes their head points either side of it along the heading brief_heading.
+   The scratchpad words 0..0x48 are saved to the scratch_save_buf buffer around the
    projection (0x1C is restored but not saved). */
-void func_800953D4(void)
+void brief_trail_draw(void)
 {
-    VecS v;
-    VecS q[4];
+    SVECTOR v;
+    SVECTOR q[4];
     int p, f;
     int *ot;
     short sn;
@@ -5194,18 +5417,18 @@ void func_800953D4(void)
     int h;
     int i, j;
     int dx, dz;
-    Scr953D4 *sc;
+    BriefTrailScratch *sc;
     struct { int w[19]; } *sv;
     struct { int w[19]; } *rs;
     POLY_F3 *t2;
     POLY_F4 *pr;
     POLY_F3 *tr;
 
-    h = D_800BD208[1];
+    h = cam_view.at.vy;
     if (h > 0) {
         h = 0;
     }
-    sv = (void *)D_800B8228;
+    sv = (void *)scratch_save_buf;
     sv->w[0] = *(int *)0x1F800000;
     sv->w[1] = *(int *)0x1F800004;
     sv->w[2] = *(int *)0x1F800008;
@@ -5224,44 +5447,44 @@ void func_800953D4(void)
     sv->w[16] = *(int *)0x1F800040;
     sv->w[17] = *(int *)0x1F800044;
     sv->w[18] = *(int *)0x1F800048;
-    ot = *(int **)(D_800B8008 + D_800B7E14 * 4 + 0x178) + 3;
-    sc = (Scr953D4 *)0x1F800000;
-    if (D_800B82FC == 1) {
-        func_8009529C();
+    ot = *(int **)(D_800B8008 + disp_buf * 4 + 0x178) + 3;
+    sc = (BriefTrailScratch *)0x1F800000;
+    if (brief_trail_reset_req == 1) {
+        brief_trail_reset();
     } else {
-        dx = D_800BD208[0] + D_800B7FEC - D_800BCED8[0];
-        dz = D_800BCEE0[0] - D_800B7FF4 + D_800BD208[2];
-        if ((u32)(dx + 0x40) >= 0x81 || (u32)(dz + 0x40) >= 0x81 || D_800B7DF0 == 1) {
+        dx = cam_view.at.vx + brief_map_ox - D_800BCED8[0];
+        dz = D_800BCEE0[0] - brief_map_oz + cam_view.at.vz;
+        if ((u32)(dx + 0x40) >= 0x81 || (u32)(dz + 0x40) >= 0x81 || brief_path_tick == 1) {
             for (i = 0x3F; i > 0; i--) {
-                ((VecS *)D_800B7CA8[0])[i] = ((VecS *)D_800B7CA8[0])[i - 1];
-                ((VecS *)D_800B7CA8[1])[i] = ((VecS *)D_800B7CA8[1])[i - 1];
+                brief_trails[0][i] = brief_trails[0][i - 1];
+                brief_trails[1][i] = brief_trails[1][i - 1];
             }
-            D_800BCED8[0] = D_800BD208[0] + D_800B7FEC;
+            D_800BCED8[0] = cam_view.at.vx + brief_map_ox;
             D_800BCEDC[0] = h;
-            D_800BCEE0[0] = D_800B7FF4 - D_800BD208[2];
-            if (D_800B86EC < *(short *)(D_800B7EB8 + 0xC)) {
-                D_800B8380 = ratan2(b86c0[0], -D_800B86C4[0]);
+            D_800BCEE0[0] = brief_map_oz - cam_view.at.vz;
+            if (brief_path_key < *(short *)(brief_path + 0xC)) {
+                brief_heading = ratan2(b86c0[0], -D_800B86C4[0]);
             }
         }
-        sn = func_80060B38(D_800B8380);
-        cs = func_80060B38(0x400 - D_800B8380);
-        ((VecS *)D_800B7CA8[0])->vx = D_800BD208[0] + D_800B7FEC - (cs >> 8);
-        ((VecS *)D_800B7CA8[0])->vy = h;
-        ((VecS *)D_800B7CA8[0])->vz = D_800B7FF4 - D_800BD208[2] - (sn >> 8);
-        ((VecS *)D_800B7CA8[1])->vx = D_800BD208[0] + D_800B7FEC + (cs >> 8);
-        ((VecS *)D_800B7CA8[1])->vy = h;
-        ((VecS *)D_800B7CA8[1])->vz = D_800B7FF4 - D_800BD208[2] + (sn >> 8);
+        sn = mat_sin(brief_heading);
+        cs = mat_sin(0x400 - brief_heading);
+        brief_trails[0]->vx = cam_view.at.vx + brief_map_ox - (cs >> 8);
+        brief_trails[0]->vy = h;
+        brief_trails[0]->vz = brief_map_oz - cam_view.at.vz - (sn >> 8);
+        brief_trails[1]->vx = cam_view.at.vx + brief_map_ox + (cs >> 8);
+        brief_trails[1]->vy = h;
+        brief_trails[1]->vz = brief_map_oz - cam_view.at.vz + (sn >> 8);
     }
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 0x40; j++) {
-            v.vx = ((VecS *)D_800B7CA8[i])[j].vx - D_800B7FEC;
-            v.vy = ((VecS *)D_800B7CA8[i])[j].vy;
-            v.vz = D_800B7FF4 - ((VecS *)D_800B7CA8[i])[j].vz;
+            v.vx = brief_trails[i][j].vx - brief_map_ox;
+            v.vy = brief_trails[i][j].vy;
+            v.vz = brief_map_oz - brief_trails[i][j].vz;
             sc->z[i][j] = RotTransPers((short *)&v, (short *)&sc->xy[i][j], &p, &f);
         }
     }
     for (i = 0; i < 0x3F; i++) {
-        pr = &((POLY_F4 *)D_800B7F98[D_800B7E14])[i];
+        pr = &brief_trail_polys[disp_buf][i];
         *(int *)&pr->x0 = sc->xy[0][i];
         *(int *)&pr->x1 = sc->xy[1][i];
         *(int *)&pr->x2 = sc->xy[0][i + 1];
@@ -5269,21 +5492,21 @@ void func_800953D4(void)
         addPrim(ot + ((sc->z[0][i] + sc->z[1][i + 1]) >> 1), pr);
     }
     q[0].vy = h;
-    q[0].vx = D_800BD208[0] - (sn >> 12);
-    q[0].vz = D_800BD208[2] - (cs >> 12);
-    q[1].vx = D_800BD208[0] + (sn >> 7);
+    q[0].vx = cam_view.at.vx - (sn >> 12);
+    q[0].vz = cam_view.at.vz - (cs >> 12);
+    q[1].vx = cam_view.at.vx + (sn >> 7);
     q[1].vy = h + (D_800B86C2[0] >> 5);
-    q[1].vz = D_800BD208[2] + (cs >> 7);
-    q[2].vx = D_800BD208[0] - (cs >> 7) - (sn >> 7);
+    q[1].vz = cam_view.at.vz + (cs >> 7);
+    q[2].vx = cam_view.at.vx - (cs >> 7) - (sn >> 7);
     q[2].vy = h - (D_800B86C2[0] >> 5);
-    q[2].vz = D_800BD208[2] + (sn >> 7) - (cs >> 7);
-    q[3].vx = D_800BD208[0] + (cs >> 7) - (sn >> 7);
+    q[2].vz = cam_view.at.vz + (sn >> 7) - (cs >> 7);
+    q[3].vx = cam_view.at.vx + (cs >> 7) - (sn >> 7);
     q[3].vy = h - (D_800B86C2[0] >> 5);
-    q[3].vz = D_800BD208[2] - (sn >> 7) - (cs >> 7);
+    q[3].vz = cam_view.at.vz - (sn >> 7) - (cs >> 7);
     for (i = 0; i < 4; i++) {
         sc->z[0][i] = RotTransPers((short *)&q[i], (short *)&sc->xy[0][i], &p, &f);
     }
-    tr = (POLY_F3 *)D_800B7F90[D_800B7E14];
+    tr = brief_marker_polys[disp_buf];
     tr->x0 = ((short *)sc)[0];
     tr->y0 = ((short *)sc)[1];
     tr->x1 = ((short *)sc)[2];
@@ -5291,7 +5514,7 @@ void func_800953D4(void)
     tr->x2 = ((short *)sc)[4];
     tr->y2 = ((short *)sc)[5];
     addPrim(ot + sc->z[0][i], tr);
-    t2 = (POLY_F3 *)D_800B7F90[D_800B7E14];
+    t2 = brief_marker_polys[disp_buf];
     t2[1].x0 = ((short *)sc)[2];
     t2[1].y0 = ((short *)sc)[3];
     t2[1].x1 = ((short *)sc)[0];
@@ -5300,7 +5523,7 @@ void func_800953D4(void)
     t2[1].y2 = ((short *)sc)[7];
     tr = &t2[1];
     addPrim(ot + sc->z[0][i], tr);
-    rs = (void *)D_800B8228;
+    rs = (void *)scratch_save_buf;
     *(int *)0x1F800000 = rs->w[0];
     *(int *)0x1F800004 = rs->w[1];
     *(int *)0x1F800008 = rs->w[2];
@@ -5322,135 +5545,135 @@ void func_800953D4(void)
     *(int *)0x1F800048 = rs->w[18];
 }
 
-void func_80095C00(void) { D_800B86EC = 1; D_800B7DF0 = 0; }
+/* Restarts path playback at key 1, frame 0. */
+void brief_path_start(void) { brief_path_key = 1; brief_path_tick = 0; }
 
-int func_80095C14(Frame80095C14 *base)
+/* Steps the briefing path: interpolates the target cam_view_at and the eye
+   cam_view_eye between keys brief_path_key - 1 and brief_path_key over the
+   key's duration (orbiting when the key asks for it), then moves on to the
+   next key. Returns 1 at the end of the path. */
+int brief_path_step(BriefPathKey *base)
 {
-    VecS delta;
-    VecS prev;
-    VecS cur;
-    Frame80095C14 *s0;
-    Frame80095C14 *s1;
+    SVECTOR delta;
+    SVECTOR prev;
+    SVECTOR cur;
+    BriefPathKey *s0;
+    BriefPathKey *s1;
     int ret;
     int temp;
 
     ret = 0;
-    if (base->duration <= D_800B86EC)
-        goto fail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+    if (base->duration > brief_path_key) {
+        s0 = (BriefPathKey *)((char *)base + (brief_path_key - 1) * 16);
+        prev.vx = (unsigned short)s0->dx;
+        prev.vz = (unsigned short)s0->dy;
+        s1 = base + brief_path_key;
+        prev.vy = (unsigned short)s0->dz;
 
-    s0 = (Frame80095C14 *)((char *)base + (D_800B86EC - 1) * 16);
-    prev.vx = (unsigned short)s0->dx;
-    prev.vz = (unsigned short)s0->dy;
-    s1 = base + D_800B86EC;
-    prev.vy = (unsigned short)s0->dz;
+        cur.vx = (unsigned short)s1->dx;
+        cur.vz = (unsigned short)s1->dy;
+        cur.vy = (unsigned short)s1->dz;
 
-    cur.vx = (unsigned short)s1->dx;
-    cur.vz = (unsigned short)s1->dy;
-    cur.vy = (unsigned short)s1->dz;
+        delta.vx = cur.vx - prev.vx;
+        delta.vz = cur.vz - prev.vz;
+        delta.vy = cur.vy - prev.vy;
 
-    delta.vx = cur.vx - prev.vx;
-    delta.vz = cur.vz - prev.vz;
-    delta.vy = cur.vy - prev.vy;
+        if (delta.vx || delta.vy || delta.vz)
+            VectorNormalSS((short *)&delta, D_800B86C0);
 
-    if (delta.vx || delta.vy || delta.vz)
-        VectorNormalSS((short *)&delta, D_800B86C0);
+        D_800B7E1C = 1;
 
-    D_800B7E1C = 1;
+        if (*(short *)((char *)s1 + 12) == 0)
+            s1->duration = 100;
 
-    if (*(short *)((char *)s1 + 12) == 0)
-        s1->duration = 100;
+        delta = vec_lerp_s(&prev, &cur, brief_path_tick, s1->duration);
 
-    delta = func_800944A0(&prev, &cur, D_800B7DF0, s1->duration);
-
-    if (cur.vx || cur.vz) {
-        D_800BD208[0] = delta.vx;
-        D_800BD20C[0] = delta.vy;
-        D_800BD210[0] = delta.vz;
-    } else {
-        ret = 1;
-    }
-
-    if (D_800B86EC == 1 && D_800B7DF0 == 0) {
-        unsigned short ta = s0->x;
-        unsigned short tb = s0->y;
-        unsigned short tc = s0->z;
-
-        D_800B81BC = ta;
-        D_800B81C4 = tb;
-        D_800B81BE = tc;
-    }
-
-    prev.vx = D_800B81BC;
-    prev.vz = D_800B81C4;
-    prev.vy = D_800B81BE;
-
-    cur.vx = (unsigned short)s1->x;
-    cur.vz = (unsigned short)s1->y;
-    cur.vy = (unsigned short)s1->z;
-
-    if (s1->x == 0 && s1->y == 0 && s1->z == 0)
-        s1->z = -1000;
-
-    delta = func_800944A0(&prev, &cur, D_800B7DF0, s1->duration);
-
-    if (cur.vx || cur.vz) {
-        D_800BD1F8[0] = delta.vx;
-        D_800BD1FC[0] = delta.vy;
-        D_800BD200[0] = delta.vz;
-
-        if (s1->unkE != 0) {
-            temp = func_80094294(&D_800BD1F8[-8]);
-            D_800BC5A4[0] = temp;
-            func_800941F4(&D_800BD1F8[-8],
-                          (s1->unkE * D_800B7DF0) / s1->duration, temp);
+        if (cur.vx || cur.vz) {
+            cam_view.at.vx = delta.vx;
+            cam_view.at.vy = delta.vy;
+            cam_view.at.vz = delta.vz;
+        } else {
+            ret = 1;
         }
+
+        if (brief_path_key == 1 && brief_path_tick == 0) {
+            unsigned short ta = s0->x;
+            unsigned short tb = s0->y;
+            unsigned short tc = s0->z;
+
+            D_800B81BC = ta;
+            D_800B81C4 = tb;
+            D_800B81BE = tc;
+        }
+
+        prev.vx = D_800B81BC;
+        prev.vz = D_800B81C4;
+        prev.vy = D_800B81BE;
+
+        cur.vx = (unsigned short)s1->x;
+        cur.vz = (unsigned short)s1->y;
+        cur.vy = (unsigned short)s1->z;
+
+        if (s1->x == 0 && s1->y == 0 && s1->z == 0)
+            s1->z = -1000;
+
+        delta = vec_lerp_s(&prev, &cur, brief_path_tick, s1->duration);
+
+        if (cur.vx || cur.vz) {
+            cam_view_eye[0] = delta.vx;
+            cam_view.eye.vy = delta.vy;
+            cam_view.eye.vz = delta.vz;
+
+            if (s1->unkE != 0) {
+                temp = cam_distance_xz((CamView *)&cam_view_eye[-8]);
+                D_800BC5A4[0] = temp;
+                cam_orbit((CamView *)&cam_view_eye[-8],
+                              (s1->unkE * brief_path_tick) / s1->duration, temp);
+            }
+        } else {
+            ret = 1;
+        }
+
+        if (menu_page_switching == 0)
+            brief_path_tick = brief_path_tick + 1;
+
+        if (brief_path_tick < s1->duration) {
+            if (D_800B80A4 != 1)
+                return ret;
+        }
+
+        brief_path_tick = 0;
+        brief_path_key = brief_path_key + 1;
+        D_800B81BC = cam_view.eye.vx;
+        D_800B81C4 = cam_view.eye.vz;
+        D_800B81BE = cam_view.eye.vy;
     } else {
         ret = 1;
     }
-
-    if (D_800B806C == 0)
-        D_800B7DF0 = D_800B7DF0 + 1;
-
-    if (D_800B7DF0 < s1->duration) {
-        if (D_800B80A4 != 1)
-            return ret;
-    }
-
-    D_800B7DF0 = 0;
-    D_800B86EC = D_800B86EC + 1;
-    D_800B81BC = D_800BD1F8[0];
-    D_800B81C4 = D_800BD200[0];
-    D_800B81BE = D_800BD1FC[0];
-
-    goto out;
-
-fail:
-    ret = 1;
-out:
     return ret;
 }
 
-/* Prints the three coordinates of D_800BD208 as X/Y/Z lines, then moves the
-   map window (D_800B7FE4, D_800B7FF0) to them and makes D_800BD208 and
-   D_800BD1F8 relative to it. */
-void func_80095F6C(void *base)
+/* Prints the three coordinates of cam_view_at as X/Y/Z lines, then moves the
+   map window (brief_map_cx, brief_map_cz) to them and makes cam_view_at and
+   cam_view_eye relative to it. */
+void brief_path_frame(void *base)
 {
-    /* ALIAS: Words of the vectors at D_800BD1F8 and D_800BD208 that this function
+    /* ALIAS: Words of the vectors at cam_view_eye and cam_view_at that this function
        reaches as scalars (lui each time); the unit sees them as arrays. */
-    extern int w1f8 __asm__("D_800BD1F8");
-    extern int w20c __asm__("D_800BD20C");
-    extern int w1fc __asm__("D_800BD1FC");
-    extern int w200 __asm__("D_800BD200");
+    extern int w1f8 __asm__("cam_view_eye");
+    extern int w20c __asm__("cam_view_at_y");
+    extern int w1fc __asm__("cam_view_eye_y");
+    extern int w200 __asm__("cam_view_eye_z");
     int i, n;
     int ox, oz, vx, vz;
     int t20, t1f8, t1f2, t1fc;
 
-    if (func_80095C14((Frame80095C14 *)base) == 1) return;
+    if (brief_path_step((BriefPathKey *)base) == 1) return;
 
-    n = D_800BD208[0];
-    D_800B83A8 = 4;
-    D_800B83AC = 0;
-    D_800B80CC = 0;
+    n = cam_view.at.vx;
+    menu_font = 4;
+    menu_font_clut = 0;
+    menu_font_prop = 0;
 
     i = 6;
     do {
@@ -5461,7 +5684,7 @@ void func_80095F6C(void *base)
     D_800B7BF1 = 0x20;
     D_800B7BF7 = 0;
     D_800B7BF0[0] = 0x58;
-    func_80080428((int)D_800B7BF0, 10, 0x8C);
+    menu_print((int)D_800B7BF0, 10, 0x8C);
 
     n = (D_800B7BF6 & 0xF) - w20c;
     i = 6;
@@ -5471,9 +5694,9 @@ void func_80095F6C(void *base)
     } while (--i >= 2);
 
     D_800B7BF0[0] = 0x59;
-    func_80080428((int)D_800B7BF0, 10, 0x9A);
+    menu_print((int)D_800B7BF0, 10, 0x9A);
 
-    n = D_800BD210[0];
+    n = cam_view.at.vz;
     i = 6;
     do {
         D_800B7BF0[i] = n % 10 + '0';
@@ -5481,33 +5704,33 @@ void func_80095F6C(void *base)
     } while (--i >= 2);
 
     D_800B7BF0[0] = 0x5A;
-    func_80080428((int)D_800B7BF0, 10, 0xA8);
+    menu_print((int)D_800B7BF0, 10, 0xA8);
 
-    ox = D_800BD208[0];
+    ox = cam_view_at[0];
     do { } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
-    oz = D_800BD208[2];
-    D_800B83A8 = 1;
-    D_800B80CC = 1;
-    D_800B7FE4 = (ox >> 7) - 8;
-    D_800B7FF0 = (oz >> 7) - 8;
-    if (D_800B7FE4 < 0) D_800B7FE4 = 0;
-    if (D_800B7FF0 < 0) D_800B7FF0 = 0;
-    if (D_800B7FE4 >= 0x70) D_800B7FE4 = 0x6F;
-    if (D_800B7FF0 >= 0x70) D_800B7FF0 = 0x6F;
+    oz = cam_view_at[2];
+    menu_font = 1;
+    menu_font_prop = 1;
+    brief_map_cx = (ox >> 7) - 8;
+    brief_map_cz = (oz >> 7) - 8;
+    if (brief_map_cx < 0) brief_map_cx = 0;
+    if (brief_map_cz < 0) brief_map_cz = 0;
+    if (brief_map_cx >= 0x70) brief_map_cx = 0x6F;
+    if (brief_map_cz >= 0x70) brief_map_cz = 0x6F;
 
-    vx = D_800B7FE4 + 8;
+    vx = brief_map_cx + 8;
     vx <<= 7;
-    vz = (D_800B7FF0 + 8) << 7;
+    vz = (brief_map_cz + 8) << 7;
 
-    D_800BD208[0] = ox - vx;
+    cam_view_at[0] = ox - vx;
     do { } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
     t20 = w20c;
     t1f8 = w1f8;
-    D_800BD208[2] = vz - oz;
+    cam_view_at[2] = vz - oz;
     do { } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
     t1f2 = w200;
-    D_800B7FEC = vx;
-    do { D_800B7FF4 = vz; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
+    brief_map_ox = vx;
+    do { brief_map_oz = vz; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
     t1f8 = t1f8 - vx;
     t1fc = w1fc;
     vz = vz - t1f2;
@@ -5517,12 +5740,13 @@ void func_80095F6C(void *base)
     w1fc = t1fc;
 }
 
-void func_80096210(void) {
+/* Allocates two buffers of 64 2x4 tiles for the map panel's blips. */
+void brief_map_init_tiles(void) {
     int i, j;
     for (i = 0; i < 2; i++) {
-        D_800B8240[i] = (TILE *)func_8006452C(0x400);
+        brief_blip_tiles[i] = (TILE *)sys_heap_alloc(0x400);
         for (j = 0; j < 0x40; j++) {
-            TILE *t = D_800B8240[i] + j;
+            TILE *t = brief_blip_tiles[i] + j;
             SetTile(t);
             t->w = 2;
             t->h = 4;
@@ -5531,14 +5755,14 @@ void func_80096210(void) {
 }
 
 /* Builds the map panel's primitives: the panel quad (unfolding while
-   D_800B7E38 is below 0x40), one TILE per visible Blip, the LINE_F2 chain
+   brief_view_tick is below 0x40), one TILE per visible Blip, the LINE_F2 chain
    through the route points at +0x3506 of D_800B7EFC, and four position
    marker tiles. In the line loop `i + 1` is written out at both uses and the
    base is read before the index is scaled. */
-void func_800962B4(void)
+void brief_map_draw(void)
 {
     int mask;
-    char *q;
+    POLY_FT4 *q;
     TILE *t;
     TILE *last;
     int n;
@@ -5547,54 +5771,57 @@ void func_800962B4(void)
     LINE_F2 *l;
     int x0, y0, x1, y1;
     int cnt;
-    short a, b, c;
+    short b, a, c;
 
-    mask = 1 << *(u8 *)D_800B863C;
-    q = D_800B81F4 + D_800B7E14 * 0x28;
-    if (D_800B7E38 < 0x40) {
-        if (D_800B7E38 == 0x30)
-            D_800B7D68 |= 0x800;
-        if (D_800B7E38 < 0x10) {
+    mask = 1 << save_slot_rec->level;
+    q = brief_map_quads + disp_buf;
+    if (brief_view_tick < 0x40) {
+        if (brief_view_tick == 0x30)
+            menu_snd_queue |= 0x800;
+        if (brief_view_tick < 0x10) {
             c = 0x8E;
-            SH(q, 0xA) = c;
-            SH(q, 0x12) = c;
+            q->y0 = c;
+            q->y1 = c;
             a = 0x70;
             b = 0xD1;
             c = 0x150;
-            goto set; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-        }
-        if (D_800B7E38 < 0x30) {
+            q->x0 = a;
+            q->x1 = b;
+            q->x2 = a;
+            q->y2 = c;
+            q->x3 = b;
+            q->y3 = c;
+        } else if (brief_view_tick < 0x30) {
             int s, c2, d, a, b, a3, a0;
-            s = func_80060B38((D_800B7E38 + 0x10) << 6) * 0x60 >> 15;
-            c2 = func_80060B38(0x400 - ((D_800B7E38 + 0x10) << 6));
-            d = D_800B7E38 - 0x10;
+            s = mat_sin((brief_view_tick + 0x10) << 6) * 0x60 >> 15;
+            c2 = mat_sin(0x400 - ((brief_view_tick + 0x10) << 6));
+            d = brief_view_tick - 0x10;
             a = -(d * 0x68) >> 5;
             b = d * 0x30 >> 5;
-            SH(q, 0x8) = a + 0x70;
+            q->x0 = a + 0x70;
             a3 = a + 0xA0;
-            SH(q, 0xA) = b + 0x90;
-            SH(q, 0x10) = a3 + s;
+            q->y0 = b + 0x90;
+            q->x1 = a3 + s;
             c2 = c2 * 0x60 >> 15;
             a0 = b + 0xF0;
-            SH(q, 0x12) = a0 - c2 - c2;
-            SH(q, 0x18) = a3 - s;
-            SH(q, 0x1A) = a0 + c2 + c2;
-            SH(q, 0x20) = a + 0xD0;
-            SH(q, 0x22) = b + 0x150;
+            q->y1 = a0 - c2 - c2;
+            q->x2 = a3 - s;
+            q->y2 = a0 + c2 + c2;
+            q->x3 = a + 0xD0;
+            q->y3 = b + 0x150;
         } else {
             a = 8;
             c = 0xBE;
             b = 0x69;
-            SH(q, 0xA) = c;
-            SH(q, 0x12) = c;
+            q->y0 = c;
+            q->y1 = c;
             c = 0x180;
-        set:
-            SH(q, 0x8) = a;
-            SH(q, 0x10) = b;
-            SH(q, 0x18) = a;
-            SH(q, 0x1A) = c;
-            SH(q, 0x20) = b;
-            SH(q, 0x22) = c;
+            q->x0 = a;
+            q->x1 = b;
+            q->x2 = a;
+            q->y2 = c;
+            q->x3 = b;
+            q->y3 = c;
         }
         addPrim(OTP + 1, q);
         return;
@@ -5606,25 +5833,25 @@ void func_800962B4(void)
     e = (u8 *)D_800B7EFC;
     b = 0x69;
     do { /* FAKE(block): kept from the matched draft; purpose unknown */
-        SH(q, 0xA) = c;
-        SH(q, 0x12) = c;
+        q->y0 = c;
+        q->y1 = c;
         c = 0x180;
-        SH(q, 0x8) = a;
-        SH(q, 0x10) = b;
-        SH(q, 0x18) = a;
-        SH(q, 0x1A) = c;
-        SH(q, 0x20) = b;
-        SH(q, 0x22) = c;
+        q->x0 = a;
+        q->x1 = b;
+        q->x2 = a;
+        q->y2 = c;
+        q->x3 = b;
+        q->y3 = c;
     } while (0);
-    for (i = 0; i < *(int *)(e + 0xCF4); e = (u8 *)D_800B7EFC, i++) {
-        Blip *r = (Blip *)(e + 0xCF8 + i * 0xC);
+    for (i = 0; i < *(int *)(e + USA_FRG(0xCF4, 0x1234)); e = (u8 *)D_800B7EFC, i++) {
+        Blip *r = (Blip *)(e + USA_FRG(0xCF8, 0x1238) + i * 0xC);
         if (!(r->mask & mask))
             continue;
         if (!((r->type == 0x54 && !(D_800B84E0 & 8)) || (r->type != 0x54 && (D_800B84E0 & 0x18))))
             continue;
         if (r->type == 0x58)
             continue;
-        t = D_800B8240[D_800B7E14] + n;
+        t = brief_blip_tiles[disp_buf] + n;
         {
             int xx = (((short)r->x >> 7) * 3 >> 2) + 7;
             int yy = (short)r->y;
@@ -5654,27 +5881,27 @@ void func_800962B4(void)
     }
     {
     u8 *g = (u8 *)D_800B7EFC;
-    x0 = SX(g, 0x3506) * 3 / 4 + 8;
-    y0 = SX(g, 0x3508) * 3 / 2 + 0xC0;
-    if (D_800B81D4 == 1) {
+    x0 = SX(g, USA_FRG(0x3506, 0x3A46)) * 3 / 4 + 8;
+    y0 = SX(g, USA_FRG(0x3508, 0x3A48)) * 3 / 2 + 0xC0;
+    if (brief_trail_on == 1) {
         cnt = 1;
-        if (D_800B7E38 >= 0x80)
-            cnt = D_800B86EC;
+        if (brief_view_tick >= 0x80)
+            cnt = brief_path_key;
     } else {
-        cnt = SH(g, 0x350C) - 1;
+        cnt = SH(g, USA_FRG(0x350C, 0x3A4C)) - 1;
     }
     }
     for (i = 0; i < cnt; i++) {
-        if (cnt == i + 1 && D_800B81D4 == 1) {
-            x1 = D_800B7FE4 * 3 / 4 + 0xE;
-            y1 = D_800B7FF0 * 3 / 2 + 0xCC;
+        if (cnt == i + 1 && brief_trail_on == 1) {
+            x1 = brief_map_cx * 3 / 4 + 0xE;
+            y1 = brief_map_cz * 3 / 2 + 0xCC;
         } else {
             char *g = (u8 *)D_800B7EFC;
             char *f = g + (i + 1) * 16;
-            x1 = SX(f, 0x3506) * 3 / 4 + 8;
-            y1 = SX(f, 0x3508) * 3 / 2 + 0xC0;
+            x1 = SX(f, USA_FRG(0x3506, 0x3A46)) * 3 / 4 + 8;
+            y1 = SX(f, USA_FRG(0x3508, 0x3A48)) * 3 / 2 + 0xC0;
         }
-        l = D_800B8370[D_800B7E14] + D_800B81FC;
+        l = menu_line_prims[disp_buf] + menu_line_count;
         l->x0 = x0;
         l->y0 = y0;
         l->x1 = x1;
@@ -5688,15 +5915,15 @@ void func_800962B4(void)
             else
                 CatPrim((int *)t, (int)l);
         } else {
-            CatPrim((int *)&D_800B8370[D_800B7E14][D_800B81FC - 1], (int)l);
+            CatPrim((int *)&menu_line_prims[disp_buf][menu_line_count - 1], (int)l);
         }
         x0 = x1;
         y0 = y1;
-        D_800B81FC++;
+        menu_line_count++;
     }
-    x1 = D_800B7FE4 * 3 / 4 + 8;
-    y1 = D_800B7FF0 * 3 / 2 + 0xC0;
-    t = D_800B8680[D_800B7E14] + D_800B83EC;
+    x1 = brief_map_cx * 3 / 4 + 8;
+    y1 = brief_map_cz * 3 / 2 + 0xC0;
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
     for (i = 0; i < 4; i++) {
         if (i == 0) {
             t->x0 = 4;
@@ -5728,7 +5955,7 @@ void func_800962B4(void)
         else
             setaddr(t - 1, t);
         t++;
-        D_800B83EC++;
+        menu_tile_count++;
     }
     t->w = 0xC;
     t->h = 0x18;
@@ -5740,7 +5967,7 @@ void func_800962B4(void)
     setaddr(t - 1, t);
     t->tag.code |= 2;
     t++;
-    D_800B83EC++;
+    menu_tile_count++;
     for (i = 0; i < 4; i++) {
         if (i == 0) {
             t->x0 = 4;
@@ -5769,17 +5996,21 @@ void func_800962B4(void)
         t->tag.code &= ~2;
         setaddr(t - 1, t);
         t++;
-        D_800B83EC++;
+        menu_tile_count++;
     }
-    if (D_800B7DE0 == 2)
+    if (brief_mode == 2)
         AddPrims((P_TAG *)(OTP + 2), (P_TAG *)q, (P_TAG *)(t - 1));
     else
         AddPrims((P_TAG *)OTP, (P_TAG *)q, (P_TAG *)(t - 1));
 }
 
-#define SC ((Scr96BD8 *)D_800B81F8)
+#define SC ((BriefMapScratch *)D_800B81F8)
 
-void func_80096BD8(void)
+/* Draws the 16 x 16 cells of the height map (D_800B7EFC + 0x3D20, 128 wide)
+   from the window at (brief_map_cx, brief_map_cz): two lit triangles per cell,
+   coloured from brief_terrain_colors by the cell's high nibble, and the cell
+   outlines. */
+void brief_terrain_draw(void)
 {
     short v[4];
     int p, flag;
@@ -5793,35 +6024,35 @@ void func_80096BD8(void)
     short col, row;
     int ci;
     u8 us;
-    u8 *prim;
-    u8 *tri;
+    LINE_F4 *prim;
+    POLY_F3 *tri;
     int *a, *bb, *cc, *dd;
     u32 *ot;
     u32 *ote;
     int tz;
 
-    ot = (u32 *)((int)((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 0x1000);
-    ((ScrSave96BD8 *)D_800B8228)->w[0] = *(int *)0x1F800000;
-    ((ScrSave96BD8 *)D_800B8228)->w[1] = *(int *)0x1F800004;
-    ((ScrSave96BD8 *)D_800B8228)->w[2] = *(int *)0x1F800008;
-    ((ScrSave96BD8 *)D_800B8228)->w[3] = *(int *)0x1F80000C;
-    ((ScrSave96BD8 *)D_800B8228)->w[4] = *(int *)0x1F800010;
-    ((ScrSave96BD8 *)D_800B8228)->w[5] = *(int *)0x1F800014;
-    ((ScrSave96BD8 *)D_800B8228)->w[6] = *(int *)0x1F800018;
-    ((ScrSave96BD8 *)D_800B8228)->w[8] = *(int *)0x1F800020;
-    ((ScrSave96BD8 *)D_800B8228)->w[9] = *(int *)0x1F800024;
-    ((ScrSave96BD8 *)D_800B8228)->w[10] = *(int *)0x1F800028;
-    ((ScrSave96BD8 *)D_800B8228)->w[11] = *(int *)0x1F80002C;
-    ((ScrSave96BD8 *)D_800B8228)->w[12] = *(int *)0x1F800030;
-    ((ScrSave96BD8 *)D_800B8228)->w[13] = *(int *)0x1F800034;
-    ((ScrSave96BD8 *)D_800B8228)->w[14] = *(int *)0x1F800038;
-    ((ScrSave96BD8 *)D_800B8228)->w[15] = *(int *)0x1F80003C;
+    ot = (u32 *)((int)((Disp8008 *)D_800B8008)->ot[disp_buf] + 0x1000);
+    ((ScratchSave *)scratch_save_buf)->w[0] = *(int *)0x1F800000;
+    ((ScratchSave *)scratch_save_buf)->w[1] = *(int *)0x1F800004;
+    ((ScratchSave *)scratch_save_buf)->w[2] = *(int *)0x1F800008;
+    ((ScratchSave *)scratch_save_buf)->w[3] = *(int *)0x1F80000C;
+    ((ScratchSave *)scratch_save_buf)->w[4] = *(int *)0x1F800010;
+    ((ScratchSave *)scratch_save_buf)->w[5] = *(int *)0x1F800014;
+    ((ScratchSave *)scratch_save_buf)->w[6] = *(int *)0x1F800018;
+    ((ScratchSave *)scratch_save_buf)->w[8] = *(int *)0x1F800020;
+    ((ScratchSave *)scratch_save_buf)->w[9] = *(int *)0x1F800024;
+    ((ScratchSave *)scratch_save_buf)->w[10] = *(int *)0x1F800028;
+    ((ScratchSave *)scratch_save_buf)->w[11] = *(int *)0x1F80002C;
+    ((ScratchSave *)scratch_save_buf)->w[12] = *(int *)0x1F800030;
+    ((ScratchSave *)scratch_save_buf)->w[13] = *(int *)0x1F800034;
+    ((ScratchSave *)scratch_save_buf)->w[14] = *(int *)0x1F800038;
+    ((ScratchSave *)scratch_save_buf)->w[15] = *(int *)0x1F80003C;
     D_800B81F8 = 0x1F800000;
-    tz = D_800B7FF0;  /* FAKE(var): D_800B7FF0 read here and D_800B7FE4 two saves later; retail loads D_800B7FE4 between the 0x44 and 0x48 words */
-    ((ScrSave96BD8 *)D_800B8228)->w[16] = *(int *)0x1F800040;
-    ((ScrSave96BD8 *)D_800B8228)->w[17] = *(int *)0x1F800044;
-    map = (tz << 7) + D_800B7FE4;
-    ((ScrSave96BD8 *)D_800B8228)->w[18] = *(int *)0x1F800048;
+    tz = brief_map_cz;  /* FAKE(var): brief_map_cz read here and brief_map_cx two saves later; retail loads brief_map_cx between the 0x44 and 0x48 words */
+    ((ScratchSave *)scratch_save_buf)->w[16] = *(int *)0x1F800040;
+    ((ScratchSave *)scratch_save_buf)->w[17] = *(int *)0x1F800044;
+    map = (tz << 7) + brief_map_cx;
+    ((ScratchSave *)scratch_save_buf)->w[18] = *(int *)0x1F800048;
 
     for (m = 0; m < 9; m += 8) {
         for (i = 0; i < 9; i++) {
@@ -5835,7 +6066,7 @@ void func_80096BD8(void)
             }
         }
 
-        t6 = (u8 *)D_800B7EFC + (map + 0x3D20) + (m << 7);
+        t6 = (u8 *)D_800B7EFC + (map + USA_FRG(0x3D20, 0x3CE0)) + (m << 7);
         t5 = t6 + 0x81;
         for (i = 0, k = 0; i < 256; i++, k++) {
             ci = i >> 1;
@@ -5850,22 +6081,22 @@ void func_80096BD8(void)
             bb = &SC->xy[row][col + 1];
             cc = &SC->xy[row + 1][col];
             dd = &SC->xy[row + 1][col + 1];
-            prim = (u8 *)D_800B7F80[D_800B7E14] + (ci + m * 16) * 0x1C;
-            if ((D_800B802C + (z >> 2)) * 2 % 256 < 0x80)
-                us = (D_800B802C + (z >> 2)) * 2 % 128;
+            prim = brief_terrain_lines[disp_buf] + (ci + m * 16);
+            if ((menu_tick + (z >> 2)) * 2 % 256 < 0x80)
+                us = (menu_tick + (z >> 2)) * 2 % 128;
             else
-                us = -0x80 - (D_800B802C + (z >> 2)) * 2 % 128;
-            prim[5] = (us >> 1) + 0x60;
+                us = -0x80 - (menu_tick + (z >> 2)) * 2 % 128;
+            prim->tag.g0 = (us >> 1) + 0x60;
             if (h0 == h1 && h0 == h3 && h0 == h2) {
-                *(int *)(prim + 8) = *cc;
-                *(int *)(prim + 0xC) = *a;
-                *(int *)(prim + 0x10) = *bb;
-                *(int *)(prim + 0x14) = *bb;
+                *(int *)&prim->x0 = *cc;
+                *(int *)&prim->x1 = *a;
+                *(int *)&prim->x2 = *bb;
+                *(int *)&prim->x3 = *bb;
             } else {
-                *(int *)(prim + 8) = *a;
-                *(int *)(prim + 0xC) = *bb;
-                *(int *)(prim + 0x10) = *cc;
-                *(int *)(prim + 0x14) = *a;
+                *(int *)&prim->x0 = *a;
+                *(int *)&prim->x1 = *bb;
+                *(int *)&prim->x2 = *cc;
+                *(int *)&prim->x3 = *a;
             }
             if (((u16 *)dd)[0] > 0x140 && ((u16 *)bb)[0] > 0x140 &&
                 ((u16 *)cc)[0] > 0x140 && ((u16 *)a)[0] > 0x140 &&
@@ -5884,45 +6115,45 @@ void func_80096BD8(void)
                 ote = (u32 *)(z * 4 + (int)ot);
             stop:
                 {
-                    /* FAKE(block): loop-depth weight for the whole triangle body (s, i, z, m, the 0xFFFFFF mask, the offset chain); a real loop hoists the range test and the D_800B7DD8 address */
+                    /* FAKE(block): loop-depth weight for the whole triangle body (s, i, z, m, the 0xFFFFFF mask, the offset chain); a real loop hoists the range test and the brief_terrain_tris address */
                     do {
                         lum = 0xA00 - z3;
                         if (s == 0)
                             lum += sh0;
                         else
                             lum += sh1;
-                        r = (((u8 *)D_800BCD90)[off] * lum) >> 11;
+                        r = (((u8 *)brief_terrain_colors)[off] * lum) >> 11;
                         if (r >= 0x100) r = 0xFF;
                         if (r < 0) r = 0;
-                        gg = (((u8 *)D_800BCD90)[off + 1] * lum) >> 11;
+                        gg = (((u8 *)brief_terrain_colors)[off + 1] * lum) >> 11;
                         if (gg >= 0x100) gg = 0xFF;
                         if (gg < 0) gg = 0;
-                        b = (((u8 *)D_800BCD90)[off + 2] * lum) >> 11;
+                        b = (((u8 *)brief_terrain_colors)[off + 2] * lum) >> 11;
                         if (b >= 0x100) b = 0xFF;
                         if (b < 0) b = 0;
-                        tri = (u8 *)D_800B7DD8[D_800B7E14] + (i + m * 32) * 0x14;
+                        tri = brief_terrain_tris[disp_buf] + (i + m * 32);
                         if (s == 0) {
-                            *(int *)(tri + 8) = *a;
-                            *(int *)(tri + 0xC) = *bb;
-                            *(int *)(tri + 0x10) = *cc;
+                            *(int *)&tri->x0 = *a;
+                            *(int *)&tri->x1 = *bb;
+                            *(int *)&tri->x2 = *cc;
                             i++;
                         } else {
-                            *(int *)(tri + 8) = *bb;
+                            *(int *)&tri->x0 = *bb;
                             /* FAKE(block): loop-depth weight for dd; purpose unknown */
                             do {
-                                *(int *)(tri + 0xC) = *dd;
+                                *(int *)&tri->x1 = *dd;
                             } while (0);
-                            *(int *)(tri + 0x10) = *cc;
+                            *(int *)&tri->x2 = *cc;
                         }
-                        tri[4] = r;
-                        tri[5] = gg;
-                        tri[6] = b;
+                        tri->tag.r0 = r;
+                        tri->tag.g0 = gg;
+                        tri->tag.b0 = b;
                         if ((unsigned)(z - 2) < 0x3FE)
                             addPrim(ote, tri);
                         s++;
                     } while (0);
                     if (s < 2)
-                        goto stop;  /* FAKE(goto): a real loop hoists the range test and the D_800B7DD8 address */
+                        goto stop;  /* FAKE(goto): a real loop hoists the range test and the brief_terrain_tris address (pass 2: kept; documented phony-loop wrapper (loop.md goto-loop), not tried) */
                 }
             }
             if ((k & 0xF) == 0xF && k != 0) {
@@ -5934,7 +6165,7 @@ void func_80096BD8(void)
         }
     }
 
-    save = (int *)D_800B8228;
+    save = (int *)scratch_save_buf;
     *(int *)0x1F800000 = save[0];
     *(int *)0x1F800004 = save[1];
     *(int *)0x1F800008 = save[2];
@@ -5954,70 +6185,73 @@ void func_80096BD8(void)
     *(int *)0x1F800040 = save[16];
     *(int *)0x1F800044 = save[17];
     *(int *)0x1F800048 = save[18];
-    AddPrims((P_TAG *)(ot + 1), (P_TAG *)D_800B7F80[D_800B7E14], (P_TAG *)(D_800B7F80[D_800B7E14] + 0x1BE4));
+    AddPrims((P_TAG *)(ot + 1), (P_TAG *)brief_terrain_lines[disp_buf], (P_TAG *)(brief_terrain_lines[disp_buf] + 0xFF));
 }
 
-void func_80097428(void)
+/* Renders the model of each object of the list at D_800B7EFC + 0xCF4 that is
+   shown for the current mode and lies inside the map window, at its position
+   and heading. */
+void brief_draw_models(void)
 {
     int i;
     int mask;
     int idx;
     int da;
     int pc;
-    Work_80097428 w;
-    Rec_80097428 *p;
+    BriefModelWork w;
+    BriefModel *p;
 
-    mask = 1 << *(unsigned char *)D_800B863C;
+    mask = 1 << save_slot_rec->level;
 
-    for (i = 0; i < *(int *)(D_800B7EFC + 0xCF4); i++) {
-        p = (Rec_80097428 *)((unsigned char *)D_800B7EFC + 0xCF8 + i * 12);
+    for (i = 0; i < *(int *)(D_800B7EFC + USA_FRG(0xCF4, 0x1234)); i++) {
+        p = (BriefModel *)((unsigned char *)D_800B7EFC + USA_FRG(0xCF8, 0x1238) + i * 12);
 
         if (!(p->flags & mask))
             continue;
 
         idx = p->index;
         if (p->type == 1)
-            idx += *(int *)((unsigned char *)D_800B863C + 0x54);
+            idx += save_slot_rec->aces_down;
 
-        da = ((short)p->a >> 7) - D_800B7FE4;
-        pc = ((short)p->c >> 7) - D_800B7FF0;
+        da = ((short)p->a >> 7) - brief_map_cx;
+        pc = ((short)p->c >> 7) - brief_map_cz;
         if ((unsigned)da >= 0x10)
             continue;
         if ((unsigned)pc >= 0x10)
             continue;
 
-        w.t[0] = p->a - D_800B7FEC;
+        w.t[0] = p->a - brief_map_ox;
         w.t[1] = p->b;
-        w.t[2] = D_800B7FF4 - p->c;
-        w.v[0] = (D_800BD1F8[0] - w.t[0]) << 2;
-        w.v[1] = (D_800BD1F8[1] - w.t[1]) << 2;
-        w.v[2] = (D_800BD1F8[2] - w.t[2]) << 2;
+        w.t[2] = brief_map_oz - p->c;
+        w.v[0] = (cam_view_eye[0] - w.t[0]) << 2;
+        w.v[1] = (cam_view_eye[1] - w.t[1]) << 2;
+        w.v[2] = (cam_view_eye[2] - w.t[2]) << 2;
 
-        func_80093E8C((int *)(D_800BD1F8 - 8), w.v);
-        SetTransMatrix((void *)(D_800BD1F8 - 8));
+        cam_set_eye((int *)(cam_view_eye - 8), w.v);
+        SetTransMatrix((void *)(cam_view_eye - 8));
 
         w.rot[2] = 0;
         w.rot[0] = 0;
         w.rot[1] = p->d;
         RotMatrix(w.rot, w.m);
 
-        SetRotMatrix((void *)(D_800BD1F8 - 8));
+        SetRotMatrix((void *)(cam_view_eye - 8));
         SetMulRotMatrix(w.m);
 
         if (idx < 12)
-            func_800915A0(D_800B8168[idx]);
+            mmdl_render_ft(D_800B8168[idx]);
         else
-            func_80091274(D_800B8168[p->index]);
+            mmdl_render_f(D_800B8168[p->index]);
 
-        SetRotMatrix((void *)&D_800BD1D8);
+        SetRotMatrix((void *)&cam_view);
     }
 }
 
-/* For each 64-byte entry of the list at D_800B7EFC + 0x12FC that is shown
-   for the current mode and lies in the 16 x 16 cells from (D_800B7FE4,
-   D_800B7FF0), projects its position and draws a two-segment leader line and a dark box, with the
-   entry's three text lines drawn by func_80080428 beside it. */
-void func_80097650(void)
+/* For each 64-byte entry of the list at D_800B7EFC + USA_FRG(0x12FC, 0x183C) that is shown
+   for the current mode and lies in the 16 x 16 cells from (brief_map_cx,
+   brief_map_cz), projects its position and draws a two-segment leader line and a dark box, with the
+   entry's three text lines drawn by menu_print beside it. */
+void brief_draw_labels(void)
 {
     short v[4];
     unsigned short sxy[2];
@@ -6031,34 +6265,34 @@ void func_80097650(void)
     TILE *t;
 
     i = 0;
-    mask = 1 << *(unsigned char *)D_800B863C;
-    D_800B83AC = 6;
-    D_800B83A8 = 4;
-    for (; i < *(int *)(D_800B7EFC + 0x12F8); i++) {
-        if (D_800B7DE0 == 2 && i != D_800B8330)
+    mask = 1 << save_slot_rec->level;
+    menu_font_clut = 6;
+    menu_font = 4;
+    for (; i < *(int *)(D_800B7EFC + USA_FRG(0x12F8, 0x1838)); i++) {
+        if (brief_mode == 2 && i != D_800B8330)
             continue;
-        r = (unsigned char *)D_800B7EFC + (i * 64 + 0x12FC);
+        r = (unsigned char *)D_800B7EFC + (i * 64 + USA_FRG(0x12FC, 0x183C));
         if (!(r[0] & mask))
             continue;
-        dx = (*(short *)(r + 0x38) >> 7) - D_800B7FE4;
-        dz = (*(short *)(r + 0x3C) >> 7) - D_800B7FF0;
-        func_80093C60((S32 *)&D_800BD1D8, (int)((char *)&D_800BD1D8 + 0x20));
-        func_80093E8C((int *)&D_800BD1D8, (int *)((char *)&D_800BD1D8 + 0x20));
-        SetTransMatrix(&D_800BD1D8);
-        SetRotMatrix(&D_800BD1D8);
+        dx = (*(short *)(r + 0x38) >> 7) - brief_map_cx;
+        dz = (*(short *)(r + 0x3C) >> 7) - brief_map_cz;
+        cam_look_at(&cam_view, (int)&cam_view.eye);
+        cam_set_eye((int *)&cam_view, &cam_view.eye.vx);
+        SetTransMatrix(&cam_view);
+        SetRotMatrix(&cam_view);
         if ((unsigned)dx >= 0x10)
             continue;
         if ((unsigned)dz >= 0x10)
             continue;
-        v[0] = *(short *)(r + 0x38) - D_800B7FEC;
+        v[0] = *(short *)(r + 0x38) - brief_map_ox;
         v[1] = *(short *)(r + 0x3A);
-        v[2] = D_800B7FF4 - *(short *)(r + 0x3C);
+        v[2] = brief_map_oz - *(short *)(r + 0x3C);
         RotTransPers(v, (short *)sxy, &p, &flag);
         if ((unsigned)(sxy[0] - 0x78) >= 0x8D)
             continue;
         if ((unsigned)(sxy[1] - 0x8C) >= 0xF1)
             continue;
-        if (D_800B7DE0 == 2 && (unsigned)(sxy[0] - 0xAD) < 0xF)
+        if (brief_mode == 2 && (unsigned)(sxy[0] - 0xAD) < 0xF)
             sxy[0] = 0xB4;
         if (r[2] == 0) {
             a[0] = sxy[0] + 0x14;
@@ -6083,32 +6317,32 @@ void func_80097650(void)
         }
         if (r[0x14] == 0x5A) {
             for (j = 0; j < 8; j++) {
-                (r + j)[4] = D_800AF2A0[D_800B863C[21]][j];
-                (r + j)[0x2C] = D_800AF2B4[D_800B863C[21]][j];
+                (r + j)[4] = D_800AF2A0[save_slot_rec->aces_down][j];
+                (r + j)[0x2C] = D_800AF2B4[save_slot_rec->aces_down][j];
             }
         }
         if (r[2] < 2) {
-            w = func_80080428((int)(r + 4), a[0], a[1] - 0x10);
+            w = menu_print((int)(r + 4), a[0], a[1] - 0x10);
             if (r[0x14] != 0x2D)
-                w += func_80080428((int)(r + 0x14), a[0] + w + 6, a[1] - 0x10);
+                w += menu_print((int)(r + 0x14), a[0] + w + 6, a[1] - 0x10);
             w += 6;
-            w2 = func_80080428((int)(r + 0x24), a[0], a[1] + 4);
+            w2 = menu_print((int)(r + 0x24), a[0], a[1] + 4);
             if (w < w2)
                 w = w2;
             b[0] = a[0] + w;
             b[1] = a[1];
         } else {
-            w = func_80080428((int)(r + 4), b[0], b[1] - 0x10);
+            w = menu_print((int)(r + 4), b[0], b[1] - 0x10);
             if (r[0x14] != 0x2D)
-                w += func_80080428((int)(r + 0x14), b[0] + w + 6, b[1] - 0x10);
+                w += menu_print((int)(r + 0x14), b[0] + w + 6, b[1] - 0x10);
             w += 6;
-            w2 = func_80080428((int)(r + 0x24), b[0], b[1] + 4);
+            w2 = menu_print((int)(r + 0x24), b[0], b[1] + 4);
             if (w < w2)
                 w = w2;
             a[0] = b[0] + w;
             a[1] = b[1];
         }
-        l = D_800B8370[D_800B7E14] + D_800B81FC;
+        l = menu_line_prims[disp_buf] + menu_line_count;
         l->x0 = sxy[0];
         l->y0 = sxy[1];
         l->x1 = a[0];
@@ -6116,9 +6350,9 @@ void func_80097650(void)
         l->tag.g0 = 0xC0;
         l->tag.r0 = 0;
         l->tag.b0 = 0;
-        addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178), l);
-        D_800B81FC++;
-        l = D_800B8370[D_800B7E14] + D_800B81FC;
+        addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178), l);
+        menu_line_count++;
+        l = menu_line_prims[disp_buf] + menu_line_count;
         l->x0 = a[0];
         l->y0 = a[1];
         l->x1 = b[0];
@@ -6126,9 +6360,9 @@ void func_80097650(void)
         l->tag.g0 = 0xC0;
         l->tag.r0 = 0;
         l->tag.b0 = 0;
-        addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178), l);
-        D_800B81FC++;
-        t = D_800B8680[D_800B7E14] + D_800B83EC;
+        addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178), l);
+        menu_line_count++;
+        t = menu_tile_prims[disp_buf] + menu_tile_count;
         t->tag.r0 = 0;
         t->tag.g0 = 0;
         t->tag.b0 = 0;
@@ -6142,24 +6376,24 @@ void func_80097650(void)
         }
         t->w = w + 4;
         t->h = 0x28;
-        addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 1, t);
-        D_800B83EC++;
+        addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, t);
+        menu_tile_count++;
     }
-    D_800B83AC = 0;
-    D_800B83A8 = 1;
+    menu_font_clut = 0;
+    menu_font = 1;
 }
 
 /* Allocates two sets of four semi-transparent grey sprites and a pair of work records for each. */
-void func_80097CFC(void) {
+void brief_sprites_init(void) {
     int i, j;
     SPRT *s;
     for (i = 0; i < 2; i++) {
-        D_800B7E80[i] = (SPRT *)func_8006452C(0x50);
-        D_800B8668[i] = (int)func_8006452C(0x18);
-        SetDrawMode((DR_MODE *)D_800B8668[i], 0, 1, 0x28, 0);
-        SetDrawMode((DR_MODE *)(D_800B8668[i] + 0xC), 0, 1, 8, 0);
+        brief_sprites[i] = (SPRT *)sys_heap_alloc(0x50);
+        brief_sprite_modes[i] = (int)sys_heap_alloc(0x18);
+        SetDrawMode((DR_MODE *)brief_sprite_modes[i], 0, 1, 0x28, 0);
+        SetDrawMode((DR_MODE *)(brief_sprite_modes[i] + 0xC), 0, 1, 8, 0);
         for (j = 0; j < 4; j++) {
-            s = D_800B7E80[i] + j;
+            s = brief_sprites[i] + j;
             SetSprt(s);
             s->w = 0x40;
             s->h = 0x40;
@@ -6171,12 +6405,13 @@ void func_80097CFC(void) {
     }
 }
 
-void func_80097E04(S97 *p, int n) { p->a = (n & 3) << 6; p->b = (n >> 2) << 6; p->c = n < 4 ? 0x7953 : 0x7952; }
+/* Sets sprite p to cell n of the 64 x 64 icon sheet (CLUT by row). */
+void brief_sprite_set_cell(S97 *p, int n) { p->a = (n & 3) << 6; p->b = (n >> 2) << 6; p->c = n < 4 ? 0x7953 : 0x7952; }
 
 /* Projects the entries of the D_800B7EFC table whose flag matches the current
    mask and that lie near the camera, and links up to four sprites for them
    into the ordering table between two fixed primitives. */
-void func_80097E38(void)
+void brief_draw_sprites(void)
 {
     struct {
         short a[4];
@@ -6184,7 +6419,7 @@ void func_80097E38(void)
         int c;
         int d;
     } L;
-    Ent97E38 *e;
+    BriefSprite *e;
     int i;
     int j;
     int mask;
@@ -6199,33 +6434,33 @@ void func_80097E38(void)
     j = 0;
     i = 0;
 
-    p = (int *)((Disp8008 *)D_800B8008)->ot[D_800B7E14];
-    mask = 1 << *(unsigned char *)D_800B863C;
-    addPrim(p + 1, D_800B8668[D_800B7E14] + 0xC);
+    p = (int *)((Disp8008 *)D_800B8008)->ot[disp_buf];
+    mask = 1 << save_slot_rec->level;
+    addPrim(p + 1, brief_sprite_modes[disp_buf] + 0xC);
 
     q = p + 1;
 
-    for (; i < *(int *)(D_800B7EFC + 0x32FC); i++) {
-        off = i * 8 + 0x3300;
-        e = (Ent97E38 *)(D_800B7EFC + off);
+    for (; i < *(int *)(D_800B7EFC + USA_FRG(0x32FC, 0x383C)); i++) {
+        off = i * 8 + USA_FRG(0x3300, 0x3840);
+        e = (BriefSprite *)(D_800B7EFC + off);
         if (!(e->flag & mask))
             continue;
-        dx = ((short)e->x >> 7) - D_800B7FE4;
-        dz = ((short)e->z >> 7) - D_800B7FF0;
+        dx = ((short)e->x >> 7) - brief_map_cx;
+        dz = ((short)e->z >> 7) - brief_map_cz;
         if ((unsigned)dx >= 0x10)
             continue;
         if ((unsigned)dz >= 0x10)
             continue;
 
-        work = (S32 *)&D_800BD1D8;
-        func_80093C60(work, (int)(work + 1));
-        func_80093E8C((int *)work, (int *)(work + 1));
+        work = (S32 *)&cam_view;
+        cam_look_at((CamView *)work, (int)(work + 1));
+        cam_set_eye((int *)work, (int *)(work + 1));
         SetTransMatrix(work);
         SetRotMatrix(work);
 
-        L.a[0] = e->x - D_800B7FEC;
+        L.a[0] = e->x - brief_map_ox;
         L.a[1] = e->y;
-        t2 = D_800B7FF4;
+        t2 = brief_map_oz;
         t2 -= e->z;
         L.a[2] = t2;
         RotTransPers(L.a, (short *)L.b, &L.c, &L.d);
@@ -6234,7 +6469,7 @@ void func_80097E38(void)
             continue;
         if ((unsigned)(L.b[1] - 0x8C) >= 0x105)
             continue;
-        if (D_800B7DE0 == 2) {
+        if (brief_mode == 2) {
             if ((unsigned)(L.b[0] - 0xB1) >= 5)
                 continue;
             if ((unsigned)(L.b[1] - 0xFF) >= 7)
@@ -6244,8 +6479,8 @@ void func_80097E38(void)
             L.b[1] = 0x124;
         }
 
-        sp = &D_800B7E80[D_800B7E14][j];
-        func_80097E04((S97 *)sp, e->unk1);
+        sp = &brief_sprites[disp_buf][j];
+        brief_sprite_set_cell((S97 *)sp, e->unk1);
         sp->x0 = L.b[0];
         sp->y0 = L.b[1];
         if (D_800B84E0 & 4) {
@@ -6256,21 +6491,24 @@ void func_80097E38(void)
             break;
     }
 
-    addPrim(q, D_800B8668[D_800B7E14]);
+    addPrim(q, brief_sprite_modes[disp_buf]);
 }
 
+/* Empty. */
+// name?: none (empty, no callers; between brief_draw_sprites and menu_bg_init)
 void func_8009815C(void) {
 }
 
-/* Allocates two semi-transparent grey full-screen rectangles and a pair of work records for each. */
-void func_80098164(void) {
+/* Allocates the menu backdrop: two full-screen tiles of grey 8 and, for each,
+   a DR_MODE that selects subtractive blending before it and one after it. */
+void menu_bg_init(void) {
     int i;
     TILE *t;
-    D_800B7E10 = (TILE *)func_8006452C(0x20);
-    D_800B7DCC = (int)func_8006452C(0x18);
-    D_800B8090 = (int)func_8006452C(0x18);
+    menu_bg_tiles = (TILE *)sys_heap_alloc(0x20);
+    menu_bg_mode = (int)sys_heap_alloc(0x18);
+    menu_bg_end = (int)sys_heap_alloc(0x18);
     for (i = 0; i < 2; i++) {
-        t = D_800B7E10 + i;
+        t = menu_bg_tiles + i;
         SetTile(t);
         SetSemiTrans(t, 1);
         t->tag.r0 = 8;
@@ -6280,23 +6518,24 @@ void func_80098164(void) {
         t->x0 = 0;
         t->y0 = 0;
         t->h = 0x1E0;
-        SetDrawMode((DR_MODE *)(D_800B7DCC + i * 0xC), 0, 0, 0x40, 0);
-        SetDrawMode((DR_MODE *)(D_800B8090 + i * 0xC), 0, 1, 0, 0);
+        SetDrawMode((DR_MODE *)(menu_bg_mode + i * 0xC), 0, 0, 0x40, 0);
+        SetDrawMode((DR_MODE *)(menu_bg_end + i * 0xC), 0, 1, 0, 0);
     }
 }
 
-/* Links this frame's TILE at D_800B7E10 between the D_800B7DCC and
-   D_800B8090 packets with grey level a (semi-transparent unless a is 0) and
-   adds the chain to the ordering table; nothing when a is negative. */
-void func_80098258(int a)
+/* Draws the menu backdrop at the back of the ordering table: this frame's
+   tile of menu_bg_tiles between the menu_bg_mode and menu_bg_end packets,
+   opaque when a is 0, otherwise semi-transparent (subtracting 8 from the
+   previous picture); nothing when a is negative. */
+void menu_draw_bg(int a)
 {
     int p, q;
     TILE *t;
 
     if (a >= 0) {
-        p = D_800B7DCC + D_800B7E14 * 12;
-        t = &D_800B7E10[D_800B7E14];
-        q = D_800B8090 + D_800B7E14 * 12;
+        p = menu_bg_mode + disp_buf * 12;
+        t = &menu_bg_tiles[disp_buf];
+        q = menu_bg_end + disp_buf * 12;
         if (a == 0) {
             SetSemiTrans(t, 0);
         } else {
@@ -6307,10 +6546,12 @@ void func_80098258(int a)
         t->tag.b0 = a;
         CatPrim((int *)p, (int)t);
         CatPrim((int *)t, q);
-        AddPrims((P_TAG *)(*(int *)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 0x1FFC), (P_TAG *)p, (P_TAG *)q);
+        AddPrims((P_TAG *)(*(int *)(disp_buf * 4 + D_800B8008 + 0x178) + 0x1FFC), (P_TAG *)p, (P_TAG *)q);
     }
 }
 
+/* Empty. */
+// name?: none (empty, no callers; between menu_draw_bg and menu_wipe_init)
 void func_8009832C(void) {
 }
 
@@ -6318,7 +6559,7 @@ void func_8009832C(void) {
    16x16 blue) for each of two buffers, then two DR_MODE packets. The colour
    variable set twice and the counter set inside do { } while (0) give the
    register choices of the original. */
-void func_80098334(void)
+void menu_wipe_init(void)
 {
     int c8;
     int c16;
@@ -6335,12 +6576,12 @@ void func_80098334(void)
 
     c8 = 8;
     c16 = 0x10;
-    p2 = D_800B8418;
-    p1 = D_800B8328;
+    p2 = menu_wipe_bars;
+    p1 = menu_wipe_strips;
 
     for (i = 0; i < 8; i += 4) {
-        *p1 = func_8006452C(0x1E0);
-        *p2 = func_8006452C(0x1E0);
+        *p1 = sys_heap_alloc(0x1E0);
+        *p2 = sys_heap_alloc(0x1E0);
 
         j = 0;
         q1 = p1;
@@ -6352,137 +6593,139 @@ void func_80098334(void)
             t = (TILE *)(*q1 + y);
             SetTile(t);
             SetSemiTrans(t, 1);
-            ((u8 *)t)[4] = c8;
-            ((u8 *)t)[5] = c8;
-            ((u8 *)t)[6] = c8;
-            *(s16 *)((u8 *)t + 0x8) = 0;
-            *(s16 *)((u8 *)t + 0xA) = y;
-            *(s16 *)((u8 *)t + 0xC) = c8;
-            *(s16 *)((u8 *)t + 0xE) = c16;
+            t->tag.r0 = c8;
+            t->tag.g0 = c8;
+            t->tag.b0 = c8;
+            t->x0 = 0;
+            t->y0 = y;
+            t->w = c8;
+            t->h = c16;
 
             t = (TILE *)(*q2 + y);
             SetTile(t);
             SetSemiTrans(t, 0);
             c = 0xA0;
-            ((u8 *)t)[4] = c;
-            ((u8 *)t)[5] = c;
+            t->tag.r0 = c;
+            t->tag.g0 = c;
             c = 0xFF;
-            ((u8 *)t)[6] = c;
-            *(s16 *)((u8 *)t + 0x8) = 0;
-            *(s16 *)((u8 *)t + 0xA) = y;
-            *(s16 *)((u8 *)t + 0xC) = c16;
-            *(s16 *)((u8 *)t + 0xE) = c16;
+            t->tag.b0 = c;
+            t->x0 = 0;
+            t->y0 = y;
+            t->w = c16;
+            t->h = c16;
         }
 
         p2++;
         p1++;
     }
 
-    D_800B82E0 = (int)func_8006452C(0x18);
+    menu_wipe_mode = (int)sys_heap_alloc(0x18);
 
     do { k = 0; } while (0); /* FAKE(block): the counter set inside do { } while (0) gives the register choices of the original */
     for (; k < 2; k++) {
-        SetDrawMode((DR_MODE *)(D_800B82E0 + k * 0xC), 0, 0, 0x48, 0);
+        SetDrawMode((DR_MODE *)(menu_wipe_mode + k * 0xC), 0, 0, 0x48, 0);
     }
 }
 
-/* Steps a screen wipe: 30 strips of 16 bytes per buffer in D_800B8328 (and
-   D_800B8418 when arg0 is 0) are widened with the counter D_800B80E4, tinted
+/* Steps a screen wipe: 30 strips of 16 bytes per buffer in menu_wipe_strips (and
+   menu_wipe_bars when arg0 is 0) are widened with the counter menu_wipe_tick, tinted
    with arg1 and linked into the ordering table. Returns nonzero once the
    counter has passed 0x200 / arg1 + 0x28. */
-int func_800984B8(int arg0, int arg1)
+int menu_wipe_step(int arg0, int arg1)
 {
     int v10, v18;
     int size;
     int i, off, off2, s7, s72, t;
     unsigned char **base;
     unsigned char **base2;
-    unsigned char *p;
+    TILE *p;
 
     if (arg1 < 0)
         return;
-    if (D_800B80E4 < 0)
+    if (menu_wipe_tick < 0)
         return;
 
     size = 0x150;
-    t = D_800B7E14 * 12;
-    v10 = D_800B82E0 + t;
-    v18 = D_800B8090 + t;
-    if (D_800B80E4 < 0x29) {
-        size = D_800B80E4;
+    t = disp_buf * 12;
+    v10 = menu_wipe_mode + t;
+    v18 = menu_bg_end + t;
+    if (menu_wipe_tick < 0x29) {
+        size = menu_wipe_tick;
         size *= 8;
     }
 
     i = 0;
     if (arg0 == 0) {
-        base = D_800B8418;
+        base = menu_wipe_bars;
         s7 = 0x140 - size;
         off2 = -0x10;
         off = 0;
         do {
-            p = base[D_800B7E14] + off;
+            p = (TILE *)(base[disp_buf] + off);
             if (i & 1)
-                *(short *)(p + 8) = s7;
+                p->x0 = s7;
             else
-                *(short *)(p + 8) = size;
+                p->x0 = size;
             if (i > 0)
-                CatPrim((int *)(base[D_800B7E14] + off2), (int)p);
+                CatPrim((int *)(base[disp_buf] + off2), (int)p);
             off2 += 0x10;
             i++;
             off += 0x10;
         } while (i < 0x1E);
         if (i > 0) {
-            CatPrim((int *)p, (int)D_800B8328[D_800B7E14]);
+            CatPrim((int *)p, (int)menu_wipe_strips[disp_buf]);
         }
         i = 0;
     }
 
-    base2 = D_800B8328;
+    base2 = menu_wipe_strips;
     s72 = 0x140 - size;
     off2 = -0x10;
     off = 0;
     do {
-        p = base2[D_800B7E14] + off;
+        p = (TILE *)(base2[disp_buf] + off);
         if (i & 1)
-            *(short *)(p + 8) = s72;
+            p->x0 = s72;
         else
-            *(short *)(p + 8) = 0;
-        *(short *)(p + 0xC) = size;
+            p->x0 = 0;
+        p->w = size;
         if (arg1 == 0)
             SetSemiTrans(p, 0);
         else
             SetSemiTrans(p, 1);
-        p[4] = arg1;
-        p[5] = arg1;
-        p[6] = arg1;
+        p->tag.r0 = arg1;
+        p->tag.g0 = arg1;
+        p->tag.b0 = arg1;
         if (i > 0)
-            CatPrim((int *)(base2[D_800B7E14] + off2), (int)p);
+            CatPrim((int *)(base2[disp_buf] + off2), (int)p);
         off2 += 0x10;
         i++;
         off += 0x10;
     } while (i < 0x1E);
 
     if (arg0 == 0) {
-        CatPrim((int *)v10, (int)D_800B8418[D_800B7E14]);
+        CatPrim((int *)v10, (int)menu_wipe_bars[disp_buf]);
     } else if (arg0 == 1) {
-        CatPrim((int *)v10, (int)D_800B8328[D_800B7E14]);
+        CatPrim((int *)v10, (int)menu_wipe_strips[disp_buf]);
     }
 
-    CatPrim((int *)(D_800B8328[D_800B7E14] + 0x1D0), (int)v18);
+    CatPrim((int *)(menu_wipe_strips[disp_buf] + 0x1D0), (int)v18);
 
-    AddPrims((P_TAG *)(*(int *)(D_800B8008 + D_800B7E14 * 4 + 0x178) + 0x1FFC),
+    AddPrims((P_TAG *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x178) + 0x1FFC),
                   (P_TAG *)v10, (P_TAG *)v18);
 
-    D_800B80E4 = D_800B80E4 + 1;
-    return (0x200 / arg1 + 0x28) < D_800B80E4;
+    menu_wipe_tick = menu_wipe_tick + 1;
+    return (0x200 / arg1 + 0x28) < menu_wipe_tick;
 }
 
-void func_80098790(void) {
+/* Sets up the four semi-transparent Gouraud triangles of each buffer in
+   menu_arrows (the blinking arrows drawn by menu_draw_arrow). */
+void menu_arrows_init(void) {
     int i, j;
     for (i = 0; i < 2; i++) {
-        D_800B8608[i] = (POLY_G3 *)func_8006452C(0x70);
+        menu_arrows[i] = (POLY_G3 *)sys_heap_alloc(0x70);
         for (j = 0; j < 4; j++) {
-            POLY_G3 *p = D_800B8608[i] + j;
+            POLY_G3 *p = menu_arrows[i] + j;
             SetPolyG3(p);
             SetSemiTrans(p, 1);
         }
@@ -6490,65 +6733,69 @@ void func_80098790(void) {
 }
 
 /* Fills the Gouraud triangle i (28 bytes) of the current buffer's list at
-   D_800B8608 with a point at x offset by i and two at (x, y -/+ d), d from
-   func_80060B38 of D_800B802C; colours it by i and the sign of d and links
+   menu_arrows with a point at x offset by i and two at (x, y -/+ d), d from
+   mat_sin of menu_tick; colours it by i and the sign of d and links
    it into the ordering table. */
-void func_8009882C(int i, int x, int y)
+void menu_draw_arrow(int i, int x, int y)
 {
-    u8 *p;
+    POLY_G3 *p;
     int d;
 
-    p = (u8 *)D_800B8608[D_800B7E14] + i * 28;
-    d = func_80060B38((D_800B802C & 0x1F) << 7) >> 11;
+    p = menu_arrows[disp_buf] + i;
+    d = mat_sin((menu_tick & 0x1F) << 7) >> 11;
 
     if (i == 0) {
-        *(s16 *)(p + 0x8) = x + 9, *(s16 *)(p + 0xA) = y,
-        *(s16 *)(p + 0x10) = x, *(s16 *)(p + 0x12) = y - d,
-        *(s16 *)(p + 0x18) = x, *(s16 *)(p + 0x1A) = y + d;
+        p->x0 = x + 9, p->y0 = y,
+        p->x1 = x, p->y1 = y - d,
+        p->x2 = x, p->y2 = y + d;
     } else if (i == 1) {
-        *(s16 *)(p + 0x8) = x - 9, *(s16 *)(p + 0xA) = y,
-        *(s16 *)(p + 0x10) = x, *(s16 *)(p + 0x12) = y - d,
-        *(s16 *)(p + 0x18) = x, *(s16 *)(p + 0x1A) = y + d;
+        p->x0 = x - 9, p->y0 = y,
+        p->x1 = x, p->y1 = y - d,
+        p->x2 = x, p->y2 = y + d;
     } else if (i == 2) {
-        *(s16 *)(p + 0x8) = x + 10, *(s16 *)(p + 0xA) = y,
-        *(s16 *)(p + 0x10) = x, *(s16 *)(p + 0x12) = y - d,
-        *(s16 *)(p + 0x18) = x, *(s16 *)(p + 0x1A) = y + d;
+        p->x0 = x + 10, p->y0 = y,
+        p->x1 = x, p->y1 = y - d,
+        p->x2 = x, p->y2 = y + d;
     }
 
     if (i < 2) {
         if (d > 0) {
-            *(u8 *)(p + 0x4) = 0x20, *(u8 *)(p + 0x5) = 0xFF, *(u8 *)(p + 0x6) = 0x20;
-            *(u8 *)(p + 0xC) = 0x20, *(u8 *)(p + 0xD) = 0xFF, *(u8 *)(p + 0xE) = 0x20;
-            *(u8 *)(p + 0x14) = 0, *(u8 *)(p + 0x15) = 0xFF, *(u8 *)(p + 0x16) = 0;
+            p->tag.r0 = 0x20, p->tag.g0 = 0xFF, p->tag.b0 = 0x20;
+            p->r1 = 0x20, p->g1 = 0xFF, p->b1 = 0x20;
+            p->r2 = 0, p->g2 = 0xFF, p->b2 = 0;
         } else {
-            *(u8 *)(p + 0x4) = 0xA0, *(u8 *)(p + 0x5) = 0xFF, *(u8 *)(p + 0x6) = 0xA0;
-            *(u8 *)(p + 0xC) = 0xA0, *(u8 *)(p + 0xD) = 0xFF, *(u8 *)(p + 0xE) = 0xA0;
-            *(u8 *)(p + 0x14) = 0x80, *(u8 *)(p + 0x15) = 0xFF, *(u8 *)(p + 0x16) = 0x80;
+            p->tag.r0 = 0xA0, p->tag.g0 = 0xFF, p->tag.b0 = 0xA0;
+            p->r1 = 0xA0, p->g1 = 0xFF, p->b1 = 0xA0;
+            p->r2 = 0x80, p->g2 = 0xFF, p->b2 = 0x80;
         }
 
-        addPrim((u32 *)*(int *)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 1, p);
+        addPrim((u32 *)*(int *)(disp_buf * 4 + D_800B8008 + 0x178) + 1, p);
     } else {
         if (d > 0) {
-            *(u8 *)(p + 0x4) = 0x20, *(u8 *)(p + 0x5) = 0x80, *(u8 *)(p + 0x6) = 0x20;
-            *(u8 *)(p + 0xC) = 0x20, *(u8 *)(p + 0xD) = 0x80, *(u8 *)(p + 0xE) = 0x20;
-            *(u8 *)(p + 0x14) = 0, *(u8 *)(p + 0x15) = 0x80, *(u8 *)(p + 0x16) = 0;
+            p->tag.r0 = 0x20, p->tag.g0 = 0x80, p->tag.b0 = 0x20;
+            p->r1 = 0x20, p->g1 = 0x80, p->b1 = 0x20;
+            p->r2 = 0, p->g2 = 0x80, p->b2 = 0;
         } else {
-            *(u8 *)(p + 0x4) = 0, *(u8 *)(p + 0x5) = 0, *(u8 *)(p + 0x6) = 0;
-            *(u8 *)(p + 0xC) = 0, *(u8 *)(p + 0xD) = 0, *(u8 *)(p + 0xE) = 0;
-            *(u8 *)(p + 0x14) = 0, *(u8 *)(p + 0x15) = 0x10, *(u8 *)(p + 0x16) = 0;
+            p->tag.r0 = 0, p->tag.g0 = 0, p->tag.b0 = 0;
+            p->r1 = 0, p->g1 = 0, p->b1 = 0;
+            p->r2 = 0, p->g2 = 0x10, p->b2 = 0;
         }
 
-        addPrim((u32 *)*(int *)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 0, p);
+        addPrim((u32 *)*(int *)(disp_buf * 4 + D_800B8008 + 0x178) + 0, p);
     }
 }
 
-void func_80098A6C(void) {
-    D_800B8388 = D_800AF2E8;
+/* Points the menu's table globals at their data: the object names
+   (menu_obj_names, "A-4", "F-4", ...), the aircraft order menu_ac_types
+   (one of two by word 0x24 of game_state) and further per-type and
+   per-mission tables. */
+void menu_init_tables(void) {
+    menu_obj_names = D_800AF2E8;
     D_800B7E64 = D_800AF3C4;
-    if (*(int *)(D_800B71A8 + 0x24) == 1) {
-        D_800B837C = D_800AF2D8;
+    if (game_state->ac_set == 1) {
+        menu_ac_types = D_800AF2D8;
     } else {
-        D_800B837C = D_800AF2C8;
+        menu_ac_types = D_800AF2C8;
     }
     D_800B8650 = D_800AF410;
     D_800B822C = D_800AF63C;
@@ -6562,18 +6809,22 @@ void func_80098A6C(void) {
     D_800B7D34 = D_800AF8F8;
 }
 
-void func_80098B38(int a) { D_800B837C = (a == 1) ? D_800AF2D8 : D_800AF2C8; }
+/* Selects the aircraft order menu_ac_types: the second table (with the
+   types from 0x10 up) when a is 1, else types 0-15 in order. */
+void menu_set_ac_types(int a) { menu_ac_types = (a == 1) ? D_800AF2D8 : D_800AF2C8; }
 
-char *func_80098B68(int a) { return D_800AF98C + a*16; }
+/* The 16-byte target-type list of mission a (0x60 marks an unused entry). */
+char *menu_mission_targets(int a) { return D_800AF98C + a*16; }
 
-void func_80098B7C(void) {
+/* Allocates the two textured quads of the debriefing map (debrief_map_quads). */
+void debrief_init_prims(void) {
     int i;
-    POLY_FT4 *b = (POLY_FT4 *)func_8006452C(0x50);
-    D_800B7D60 = b;
+    POLY_FT4 *b = (POLY_FT4 *)sys_heap_alloc(0x50);
+    debrief_map_quads = b;
     for (i = 0; i < 2; i++) {
         POLY_FT4 *p = b + i;
-        ((int *)p)[0] = 0x09000000;
-        ((int *)p)[1] = 0x2C808080;
+        *(u32 *)&p->tag = 0x09000000;
+        *(u32 *)&p->tag.r0 = 0x2C808080;
         p->tpage = 5;
         p->clut = 0x7B40;
         p->x0 = 0x10;
@@ -6587,14 +6838,16 @@ void func_80098B7C(void) {
     }
 }
 
-/* Clears three tables, points eight globals at the words of D_800BD32C, then
-   scans the records at D_800B71A8 + 0x64 (x, y bytes, a 7-bit
-   type at bit 18, bit 16 ends the list) for their bounding box and type
-   counts, and sets D_800B8660 to 2, 1 or 0 from the box size.
+/* Debriefing setup. Clears three tables, points eight globals at the words
+   of debrief_terms, then scans the flight log debrief_log (game_state +
+   0x64; x, y bytes, a 7-bit type at bit 18, bit 16 ends the list) for its
+   bounding box and type
+   counts, sets debrief_zoom to 2, 1 or 0 from the box size and centres the
+   map on the first point.
    The scan is closed by a goto from outside the do { } while (0) that holds
    its body: the body's references weigh as in a loop (w ahead of p) while
    0x5F, 0x5B and 1 stay in the body. */
-void func_80098C0C(void)
+void debrief_init(void)
 {
     int i;
     int m1;
@@ -6605,31 +6858,31 @@ void func_80098C0C(void)
     unsigned char t;
     int u;
     int base;
-    int *p863;
+    SaveSlot *p863;
     char *str;
     u32 *p;
     int sh;
     int k;
 
-    D_800B8084 = 0xE;
+    menu_title = 0xE;
     D_800B7EB0 = 0xA8;
     D_800B8620 = 0;
-    D_800B7E08 = 0;
-    D_800B80D0 = 0;
+    debrief_state = 0;
+    debrief_tick = 0;
     D_800B8384 = 0;
-    D_800B8100 = 0;
+    win_count = 0;
     D_800B7EB4 = 0x38;
 
     for (i = 0xF; i >= 0; i--)
-        D_800BD290[i] = 0;
+        debrief_kills[i] = 0;
     m1 = -1;
     for (i = 7; i >= 0; i--)
-        D_800BBFC0[i] = m1;
+        debrief_rows[i] = m1;
     for (i = 3; i >= 0; i--)
         D_800BC0E0[i] = 0;
 
     for (i = 0; i < 0x10; i++)
-        D_800BD350[0].tag = 0;
+        hud_msg_queue_id[0].tag = 0;
 
     v1max = 0;
     a0max = 0;
@@ -6637,29 +6890,29 @@ void func_80098C0C(void)
     a0min = 0xFF;
     limit = 0x60;
 
-    base = (int)D_800BD32C;
+    base = (int)debrief_terms;
     D_800B7D9C = (int *)(base + 4);
     D_800B7D80 = (int *)(base + 8);
     D_800B7D7C = (int *)(base + 0xC);
     D_800B7E0C = (int *)(base + 0x10);
-    D_800B7FB4 = (int *)(base + 0x14);
-    D_800B7F2C = (int *)(base + 0x18);
+    debrief_wingman_pay = (int *)(base + 0x14);
+    debrief_damage_cost = (int *)(base + 0x18);
 
-    str = D_800B71A8;
-    p863 = D_800B863C;
+    str = (char *)game_state;
+    p863 = save_slot_rec;
     mask = 0x10000;
 
-    D_800B7F6C = (int *)base;
-    D_800B859C = (int *)(base + 0x1C);
+    debrief_reward = (int *)base;
+    debrief_total = (int *)(base + 0x1C);
     D_800B83CC = 0;
     D_800B82F8 = 0;
-    D_800B84C8 = 0;
-    D_800B7DB8 = 0;
+    debrief_ace_down = 0;
+    debrief_wingman_down = 0;
 
-    D_800B8778 = (int)(str + 0x64);
+    debrief_log = (int)((GameState *)str)->log;
     D_800B7DE8 = (unsigned char *)(str + 0x864);
-    D_800B82EC = p863[3];
-    p = (u32 *)D_800B8778;
+    rank_gauge_value = p863->points;
+    p = (u32 *)debrief_log;
 
     do { /* FAKE(block): holds the scan body; the goto below re-enters it, so its references weigh as in a loop */
     top:
@@ -6677,32 +6930,32 @@ void func_80098C0C(void)
             if (b1 < a0min) a0min = b1;
             if (t == 0x48 || t == 0x49) D_800B83CC++;
             if (u == 0x5F) D_800B82F8++;
-            if (u == 0x5B) D_800B84C8 = 1;
+            if (u == 0x5B) debrief_ace_down = 1;
             k = *p & mask;
         }
         p++;
     } while (0);
-    if (k == 0) goto top; /* FAKE(goto): jumps into the do-while (0) body above, which closes the scan */
+    if (k == 0) goto top; /* FAKE(goto): jumps into the do-while (0) body above, which closes the scan (pass 2: kept; documented phony-loop wrapper (loop.md goto-loop), not tried) */
 
     if (v1max - v1min < 0x20 && a0max - a0min < 0x20) {
-        D_800B8660 = 2;
+        debrief_zoom = 2;
     } else if (v1max - v1min < 0x40 && a0max - a0min < 0x40) {
-        D_800B8660 = 1;
+        debrief_zoom = 1;
     } else {
-        D_800B8660 = 0;
+        debrief_zoom = 0;
     }
 
-    sh = 0x40 >> D_800B8660;
-    D_800B81C8 = ((u8 *)D_800B8778)[0] - sh;
-    D_800B81D0 = ((u8 *)D_800B8778)[1] - sh;
+    sh = 0x40 >> debrief_zoom;
+    debrief_map_x = ((u8 *)debrief_log)[0] - sh;
+    debrief_map_y = ((u8 *)debrief_log)[1] - sh;
 
-    func_8009904C();
-    func_80098EAC();
-    func_80062984(0x69, 0x50, 0x50);
+    debrief_window_map();
+    debrief_rows_init();
+    snd_play(0x69, 0x50, 0x50);
 }
 
-/* Fills in the 15 entries of the table at D_800B8594 (positions, sizes and, from entry 7 on, a pointer from D_800AFB94), sets a few fields of later entries and sets D_800B80F0 to -1 and D_800B8100 to 0xF. */
-void func_80098EAC(void)
+/* Fills in the 15 entries of the table at win_recs (positions, sizes and, from entry 7 on, a pointer from D_800AFB94), sets a few fields of later entries and sets win_active to -1 and win_count to 0xF. */
+void debrief_rows_init(void)
 {
     int i;
     char *p;
@@ -6710,96 +6963,105 @@ void func_80098EAC(void)
     char *q;
 
     for (i = 0; i < 15; i++) {
-        *(char *)(D_800B8594 + i * 0x2C + 0x0) = 1;
-        *(char *)(D_800B8594 + i * 0x2C + 0x2) = 0;
-        *(char *)(D_800B8594 + i * 0x2C + 0x1) = 0;
+        win_recs[i].style = 1;
+        *(char *)((int)win_recs + i * 0x2C + 0x2) = 0;
+        *(char *)((int)win_recs + i * 0x2C + 0x1) = 0;
 
         if (i < 12 && i != 7) {
-            EN(i)->s20 = 0xA0;
-            EN(i)->s4 = 0xA0;
-            EN(i)->s18 = 0x10;
+            win_recs[i].from_x = 0xA0;
+            win_recs[i].x = 0xA0;
+            win_recs[i].to_x = 0x10;
         } else {
-            EN(i)->s18 = 0x10;
-            EN(i)->s20 = 0x10;
-            EN(i)->s4 = 0x10;
+            win_recs[i].to_x = 0x10;
+            win_recs[i].from_x = 0x10;
+            win_recs[i].x = 0x10;
         }
 
-        EN(i)->s6 = EN(i)->s22 = EN(i)->s1A_ = 0x1E + i * 0x1C;
-        EN(i)->s24 = 0x6C;
-        EN(i)->s8 = 0x6C;
-        EN(i)->s1C = 0x6C;
-        EN(i)->s26 = 0x18;
-        EN(i)->sA = 0x18;
-        EN(i)->s1E = 0x18;
-        EN(i)->sC = 0;
+        win_recs[i].y = win_recs[i].from_y = win_recs[i].to_y = 0x1E + i * 0x1C;
+        win_recs[i].from_w = 0x6C;
+        win_recs[i].w = 0x6C;
+        win_recs[i].to_w = 0x6C;
+        win_recs[i].from_h = 0x18;
+        win_recs[i].h = 0x18;
+        win_recs[i].to_h = 0x18;
+        win_recs[i].step = 0;
         if ((unsigned)(i - 11) < 3)
-            EN(i)->sE = 5;
+            win_recs[i].clut = 5;
         else
-            EN(i)->sE = 0;
+            win_recs[i].clut = 0;
 
-        *(char *)(D_800B8594 + i * 0x2C + 0x10) = 4;
-        *(char *)(D_800B8594 + i * 0x2C + 0x11) = 6;
-        p = (char *)(i * 0x2C + D_800B8594);
+        win_recs[i].text_dx = 4;
+        win_recs[i].text_dy = 6;
+        p = (char *)(i * 0x2C + (int)win_recs);
         p[0x13] = 0;
-        ((E *)p)->s14 = -1;
-        EN(i)->s16 = 0;
+        ((Win *)p)->text_mode = -1;
+        win_recs[i].text_pos = 0;
         if (i >= 7)
-            EN(i)->w28 = D_800AFB94[i];
+            win_recs[i].text = D_800AFB94[i];
     }
 
-    r = (char *)D_800B8594;
+    r = (char *)win_recs;
     r[0x269] = 1;
     r[0x135] = 1;
-    q = (char *)D_800B8594;
+    q = (char *)win_recs;
     *(short *)(q + 0x28C) = 0xC8;
     *(short *)(q + 0x270) = 0xC8;
     *(short *)(q + 0x284) = 0xC8;
     q[0x294] = 1;
-    D_800B80F0 = -1;
-    D_800B8100 = 0xF;
+    win_active = -1;
+    win_count = 0xF;
 }
 
-void func_8009904C(void) {
-    char *p = D_800B7CA0;
-    short *q;
-    p[7] = 1;
-    q = (short *)D_800B7CA0;
-    *(short *)p = 0;
-    q[1] = 1;
-    q[10] = 0x50;
-    q[11] = 0x130;
-    q[12] = 0x84;
-    q[8] = 0;
-    q[17] = 0;
-    q[16] = 0;
-    q[15] = 0;
-    q[14] = 0;
-    q[7] = 0;
-    q[6] = 0;
-    q[5] = 0;
-    q[4] = 0;
-    q[13] = 0x108;
+/* Sets the debriefing window record (menu_boxes) to its first layout, used
+   while the flight is replayed on the map. */
+void debrief_window_map(void) {
+    MenuBox *p = menu_boxes;
+    MenuBox *q;
+    p->state = 1;
+    q = menu_boxes;
+    p->flags = 0;
+    q->kind = 1;
+    q->tx = 0x50;
+    q->ty = 0x130;
+    q->tw = 0x84;
+    q->timer = 0;
+    q->sh = 0;
+    q->sw = 0;
+    q->sy = 0;
+    q->sx = 0;
+    q->h = 0;
+    q->w = 0;
+    q->y = 0;
+    q->x = 0;
+    q->th = 0x108;
 }
 
-void func_800990B0(void) {
-    char *p = D_800B7CA0;
-    short *q;
-    p[7] = 1;
-    q = (short *)D_800B7CA0;
-    *(short *)p = 0;
-    q[1] = 1;
-    q[10] = 0x108;
-    q[11] = 0x70;
-    q[12] = 0x54;
-    q[8] = 0;
-    q[13] = 0xA8;
-    q[14] = (unsigned short)q[4];
-    q[15] = (unsigned short)q[5];
-    q[16] = (unsigned short)q[6];
-    q[17] = (unsigned short)q[7];
+/* Sets the debriefing window record (menu_boxes) to its second layout, used
+   for the credit tally. */
+void debrief_window_tally(void) {
+    MenuBox *p = menu_boxes;
+    MenuBox *q;
+    p->state = 1;
+    q = menu_boxes;
+    p->flags = 0;
+    q->kind = 1;
+    q->tx = 0x108;
+    q->ty = 0x70;
+    q->tw = 0x54;
+    q->timer = 0;
+    q->th = 0xA8;
+    q->sx = (unsigned short)q->x;
+    q->sy = (unsigned short)q->y;
+    q->sw = (unsigned short)q->w;
+    q->sh = (unsigned short)q->h;
 }
 
-void func_80099114(void)
+/* Debriefing screen (menu screen 1): replays the flight log on the map
+   (debrief_replay), and on a button press tallies and commits the result
+   (credits, points, route branch, unlocks), shows the credit table and leaves
+   for the rank screen (menu screen 2), or in the 0x400 mode sets sys_mode_done
+   and sys_next_mode instead. */
+void debrief_frame(void)
 {
     int x;
     int mode;
@@ -6807,40 +7069,48 @@ void func_80099114(void)
 
     x = 1;
     if ((u8)D_800B8620 == x) {
-        func_80098C0C();
+        debrief_init();
     }
-    func_80080C38(D_800B7CA0);
+    menu_box_step(menu_boxes);
 
-    if (D_800B7E08 == 0) {
-        if (*(u8 *)(D_800B7CA0 + 7) == 0) {
-            x = func_800993D0();
-            if (D_800B8078 & 0x8F0) {
-                D_800B80D0 = 0xE10;
+    if (debrief_state == 0) {
+        if (menu_boxes->state == 0) {
+            x = debrief_replay();
+#ifdef REGION_EUROPE
+            if (pad_pressed & 0x0E000000) {
+#else
+            if (pad_raw_pressed & 0x8F0) {
+#endif
+                debrief_tick = 0xE10;
             }
         }
         if (x == 0) {
-            if (D_800B8078 & 0x8F0) {
-                D_800B7E08 = 1;
-                D_800B7D68 |= 2;
+#ifdef REGION_EUROPE
+            if (pad_pressed & 0x0E000000) {
+#else
+            if (pad_raw_pressed & 0x8F0) {
+#endif
+                debrief_state = 1;
+                menu_snd_queue |= 2;
             }
         }
         mode = -(x != 0);
     } else {
-        if (D_800B7E08 == x) {
+        if (debrief_state == x) {
             if (D_800B7EB0 >= 0x19) {
                 D_800B7EB0 = D_800B7EB0 - 8;
                 if (D_800B7EB0 == 0x18) {
-                    func_800990B0();
-                    D_800B8084 = 0xE;
-                    D_800B7E08 = 2;
-                    func_8009AA80();
-                    func_8009AD20();
-                    func_8009AD60();
-                    func_8009ADEC();
-                    func_8009AEEC();
+                    debrief_window_tally();
+                    menu_title = 0xE;
+                    debrief_state = 2;
+                    debrief_sum_credit();
+                    debrief_add_points();
+                    debrief_check_branch();
+                    debrief_check_unlocks();
+                    debrief_commit();
                     for (i = 0; i < 12; i++) {
                         if (i != 7) {
-                            *((u8 *)(D_800B8594 + i * 0x2C) + 2) = 2;
+                            win_recs[i].state = 2;
                         }
                     }
                 }
@@ -6850,54 +7120,59 @@ void func_80099114(void)
     }
 
     if (mode > 0) {
-        if (*(u8 *)(D_800B7CA0 + 7) == 0) {
-            func_8009A188();
+        if (menu_boxes->state == 0) {
+            debrief_draw_marks();
         }
     }
 
-    if (D_800B7E08 == 2) {
+    if (debrief_state == 2) {
         /* FAKE(expr): volatile access keeps the load out of the preceding delay slot */
-        if (*(volatile int *)&D_800B8648 == 1) {
-            D_800B7E08 = 3;
-        }
-        if (D_800B7E08 == 2) {
-            mode = 1;
-            goto mode_done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        if (*(volatile int *)&menu_load_done == 1) {
+            debrief_state = 3;
         }
     }
-    if (D_800B7E08 >= 3) {
+    if (debrief_state == 2) {
+        mode = 1;
+    } else if (debrief_state >= 3) {
         mode = 2;
     }
-mode_done:
-    func_8009A550(mode);
-    func_80098258(8);
-    D_800B80D0 = D_800B80D0 + 1;
+    debrief_draw_table(mode);
+    menu_draw_bg(8);
+    debrief_tick = debrief_tick + 1;
 
     x = 3;
-    if (D_800B7E08 == 5) {
-        if (*(int *)(D_800B71A8 + 0x4C) & 0x400) {
-            D_800B84BC = 1;
-            D_800B7F8C = 2;
+    if (debrief_state == 5) {
+        if (game_state->flags & 0x400) {
+            sys_mode_done = 1;
+            sys_next_mode = 2;
         } else {
-            D_800B7EBC = 1;
+            menu_page_step = 1;
             D_800B8620 = 1;
-            D_800B8488 = 2;
-            func_8007E0FC();
+            menu_page = 2;
+            menu_async_done();
         }
     } else {
-        if (D_800B7E08 == 4) {
-            D_800B7E08 = 5;
+        if (debrief_state == 4) {
+            debrief_state = 5;
         }
-        if (D_800B8078 & 0x8F0) {
-            if (D_800B7E08 == x) {
-                D_800B7E08 = 4;
-                D_800B7D68 |= 2;
+#ifdef REGION_EUROPE
+        if (pad_pressed & 0x0E000000) {
+#else
+        if (pad_raw_pressed & 0x8F0) {
+#endif
+            if (debrief_state == x) {
+                debrief_state = 4;
+                menu_snd_queue |= 2;
             }
         }
     }
 }
 
-int func_800993D0(void)
+/* Draws the map and replays the flight log up to debrief_tick: the elapsed
+   time, the last 20 track segments (the newest growing in tenths), a cross
+   for each kill reached (tallied by debrief_add_kill) and "WINGMAN IS DOWN !"
+   when a wingman loss is logged. Returns 0 once the end of the log is reached. */
+int debrief_replay(void)
 {
     u8 buf[16];
     int q, r, cnt;
@@ -6912,12 +7187,12 @@ int func_800993D0(void)
     int one;
 
     cnt = 0;
-    x0 = D_800B81C8;
-    y0 = D_800B81D0;
-    q = D_800B80D0 / 10;
-    r = D_800B80D0 % 10;
-    mask = (0x80 >> D_800B8660) - 1;
-    half = 0x40 >> D_800B8660;
+    x0 = debrief_map_x;
+    y0 = debrief_map_y;
+    q = debrief_tick / 10;
+    r = debrief_tick % 10;
+    mask = (0x80 >> debrief_zoom) - 1;
+    half = 0x40 >> debrief_zoom;
     if (x0 < 0)
         x0 = 0;
     lim = 0xFF - mask;
@@ -6927,54 +7202,54 @@ int func_800993D0(void)
         y0 = 0;
     if (y0 > lim)
         y0 = lim;
-    p = &D_800B7D60[D_800B7E14];
+    p = &debrief_map_quads[disp_buf];
     setUVWH(p, x0, y0, mask, mask);
-    addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 2, p);
+    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
     idx = 1;
-    px = ((((u8 *)D_800B8778)[0] - x0) << D_800B8660) + 0x10;
-    py = (((((u8 *)D_800B8778)[1] - y0) * 2) << D_800B8660) + 0xB0;
+    px = ((((u8 *)debrief_log)[0] - x0) << debrief_zoom) + 0x10;
+    py = (((((u8 *)debrief_log)[1] - y0) * 2) << debrief_zoom) + 0xB0;
     for (i = 15; i >= 0; i--)
-        D_800BD290[i] = 0;
+        debrief_kills[i] = 0;
     for (i = 0; i < 16; i++) {
-        D_800BCD50[i] = 0;
-        D_800BD310[i] = 0;
+        debrief_slot_credit[i] = 0;
+        debrief_row_credit[i] = 0;
     }
     for (i = 3; i >= 0; i--)
         D_800BC0EC[i - 3] = 0;
-    D_800B7EA8 = 0;
-    D_800B80CC = 1;
-    if (D_800B7DB8 == 1) {
+    debrief_points = 0;
+    menu_font_prop = 1;
+    if (debrief_wingman_down == 1) {
         i = 4; /* FAKE(var): the constant goes through i; a direct store differs by 2 words */
-        D_800B83AC = i;
+        menu_font_clut = i;
         if (D_800B7FA8 & 8)
-            func_80080428((int)D_8001B164, 0x20, 0x6C);
-        D_800B83AC = 0;
+            menu_print((int)D_8001B164, 0x20, 0x6C);
+        menu_font_clut = 0;
     }
-    D_800B80CC = 0;
-    n = (D_800B80D0 - 1) * 24;
-    m = *(int *)(D_800B71A8 + 0x50) * 2;
+    menu_font_prop = 0;
+    n = (debrief_tick - 1) * NTSC_PAL(24, 20);
+    m = game_state->end_time * 2;
     if (m < n)
         n = m;
-    func_80082E0C(n, buf);
-    func_80080428((int)buf, 0x55, 0x9C);
-    one = 1; /* FAKE(var): the constant 1 of the record test and the D_800B7DB8 store in one local; written as literals the function is 4 bytes short */
+    fmt_mission_time(n, buf);
+    menu_print((int)buf, 0x55, 0x9C);
+    one = 1; /* FAKE(var): the constant 1 of the record test and the debrief_wingman_down store in one local; written as literals the function is 4 bytes short */
     for (i = 0;; i++) {
-        D_800B81C8 = ((px - 0x10) >> D_800B8660) - half + x0;
-        D_800B81D0 = (((py - 0xB0) / 2) >> D_800B8660) - half + y0;
-        while ((((u32 *)D_800B8778)[idx] >> 17 & 1) == one) {
-            c = (((u32 *)D_800B8778)[idx] >> 18) & 0x7F;
+        debrief_map_x = ((px - 0x10) >> debrief_zoom) - half + x0;
+        debrief_map_y = (((py - 0xB0) / 2) >> debrief_zoom) - half + y0;
+        while ((((u32 *)debrief_log)[idx] >> 17 & 1) == one) {
+            c = (((u32 *)debrief_log)[idx] >> 18) & 0x7F;
             k = c;
             if (k == 0x5B)
-                k = D_800AFB9C[D_800B863C[0x54 / 4]];
+                k = D_800AFB9C[save_slot_rec->aces_down];
             else if (k == 0x60) {
-                if (func_80099AE0(idx) == 0)
+                if (debrief_log_more(idx) == 0)
                     return 0;
                 cnt++;
                 idx++;
                 continue;
             } else if (k == 0x61 || k == 0x62) {
-                D_800B7DB8 = one;
-                if (func_80099AE0(idx) == 0)
+                debrief_wingman_down = one;
+                if (debrief_log_more(idx) == 0)
                     return 0;
                 cnt++;
                 idx++;
@@ -6983,23 +7258,23 @@ int func_800993D0(void)
             s7 = D_800B7DE8[cnt];
             if ((u8)(k - 0x47) < 3)
                 s7 = 1;
-            sx = ((((u8 *)D_800B8778)[idx * 4] - x0) << D_800B8660) + 0x10;
-            sy = (((((u8 *)D_800B8778)[idx * 4 + 1] - y0) * 2) << D_800B8660) + 0xB0;
-            g = func_8009A004((((u32 *)D_800B8778)[idx] >> 18) & 0x1FF);
-            D_800B7EA8 += func_8009AC90((((u32 *)D_800B8778)[idx] >> 18) & 0x1FF);
-            func_80099ECC(((int *)D_800B7FBC)[k], k, g);
-            func_8009A058(sx, sy, s7);
+            sx = ((((u8 *)debrief_log)[idx * 4] - x0) << debrief_zoom) + 0x10;
+            sy = (((((u8 *)debrief_log)[idx * 4 + 1] - y0) * 2) << debrief_zoom) + 0xB0;
+            g = debrief_target_slot((((u32 *)debrief_log)[idx] >> 18) & 0x1FF);
+            debrief_points += debrief_kill_points((((u32 *)debrief_log)[idx] >> 18) & 0x1FF);
+            debrief_add_kill(((int *)D_800B7FBC)[k], k, g);
+            debrief_draw_mark(sx, sy, s7);
             if (i == q && r == 0)
-                func_80062984(0x25, 0x3F, 0x3F);
-            if (func_80099AE0(idx) == 0)
+                snd_play(0x25, 0x3F, 0x3F);
+            if (debrief_log_more(idx) == 0)
                 return 0;
             cnt++;
             idx++;
         }
         if (i > q)
             break;
-        sx = ((((u8 *)D_800B8778)[idx * 4] - x0) << D_800B8660) + 0x10;
-        sy = (((((u8 *)D_800B8778)[idx * 4 + 1] - y0) * 2) << D_800B8660) + 0xB0;
+        sx = ((((u8 *)debrief_log)[idx * 4] - x0) << debrief_zoom) + 0x10;
+        sy = (((((u8 *)debrief_log)[idx * 4 + 1] - y0) * 2) << debrief_zoom) + 0xB0;
         if (i == q) {
             sx = (sx - px) * r / 10 + px;
             sy = (sy - py) * r / 10 + py;
@@ -7009,23 +7284,25 @@ int func_800993D0(void)
             py = (py - sy) * (10 - r) / 10 + sy;
         }
         if (q - i < 20)
-            func_8009A3D4(px, py, sx, sy);
+            debrief_draw_track(px, py, sx, sy);
         px = sx;
         py = sy;
-        if (func_80099AE0(idx) == 0)
+        if (debrief_log_more(idx) == 0)
             return 0;
         idx++;
     }
     return 1;
 }
 
-int func_80099AE0(int a) { int v; a = a * 4 + D_800B8778; v = *(unsigned short *)(a + 2) & 1; if (v == 1) { func_80062DD0(0x69); func_8009A4B4(); return 0; } return 1; }
+/* Returns 1 unless log word a carries the end bit (bit 16); at the end plays
+   sound 0x69, lists the targets hit and returns 0. */
+int debrief_log_more(int a) { int v; a = a * 4 + debrief_log; v = *(unsigned short *)(a + 2) & 1; if (v == 1) { snd_stop(0x69); debrief_list_targets(); return 0; } return 1; }
 
-/* Walks the command words at D_800B8778: resets the list state, then for
+/* Walks the command words at debrief_log: resets the list state, then for
    each run marked by bit 17 dispatches every entry by its type (0x5B, 0x60
    and 0x61-0x62 handled specially) until bit 16 ends it, then runs the
-   finishing passes and sets the flags in D_800B8670. */
-void func_80099B2C(void)
+   finishing passes and sets the flags in save_sys_rec. */
+void debrief_tally_log(void)
 {
     int i;
     int j;
@@ -7042,29 +7319,29 @@ void func_80099B2C(void)
 
     i = 0;
     j = 15;
-    D_800B7F6C = &D_800BD32C[0];
-    D_800B7D9C = &D_800BD32C[1];
-    D_800B7D80 = &D_800BD32C[2];
-    D_800B7D7C = &D_800BD32C[3];
-    D_800B7E0C = &D_800BD32C[4];
-    D_800B7FB4 = &D_800BD32C[5];
-    D_800B7F2C = &D_800BD32C[6];
-    D_800B859C = &D_800BD32C[7];
+    debrief_reward = &debrief_terms[0];
+    D_800B7D9C = &debrief_terms[1];
+    D_800B7D80 = &debrief_terms[2];
+    D_800B7D7C = &debrief_terms[3];
+    D_800B7E0C = &debrief_terms[4];
+    debrief_wingman_pay = &debrief_terms[5];
+    debrief_damage_cost = &debrief_terms[6];
+    debrief_total = &debrief_terms[7];
     D_800B83CC = 0;
     D_800B82F8 = 0;
-    D_800B84C8 = 0;
-    D_800B7DB8 = 0;
-    D_800B8778 = (int)(D_800B71A8 + 0x64);
-    D_800B7DE8 = (unsigned char *)(D_800B71A8 + 0x864);
-    D_800B82EC = D_800B863C[3];
+    debrief_ace_down = 0;
+    debrief_wingman_down = 0;
+    debrief_log = (int)game_state->log;
+    D_800B7DE8 = game_state->killers;
+    rank_gauge_value = save_slot_rec->points;
 
     p = (int *)D_800BD2CC;
     for (; j >= 0; j--)
         *p-- = 0;
 
     for (j = 0; j < 16; j++) {
-        D_800BCD50[j] = 0;
-        D_800BD310[j] = 0;
+        debrief_slot_credit[j] = 0;
+        debrief_row_credit[j] = 0;
     }
 
     j = 3;
@@ -7072,10 +7349,10 @@ void func_80099B2C(void)
     for (; j >= 0; j--)
         *q-- = 0;
 
-    D_800B7EA8 = 0;
+    debrief_points = 0;
 
     for (;;) {
-        bp = (unsigned *)D_800B8778;
+        bp = (unsigned *)debrief_log;
         t = bp[i] >> 17 & 1;
         if (t == 1) {
             do {
@@ -7083,53 +7360,57 @@ void func_80099B2C(void)
                 type = (w >> 18) & 0x7F;
                 idx = type;
                 if ((idx & 0xFF) == 0x5B) {
-                    idx = (unsigned char)D_800AFB9C[((int *)D_800B863C)[21]];
-                    goto call; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+                    idx = (unsigned char)D_800AFB9C[save_slot_rec->aces_down];
+                    goto call; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; a copy of the call block in the 0x5B arm is not cross-jumped (52 bytes more)) */
                 } else if ((idx & 0xFF) == 0x60) {
                     stop = (w >> 16) & 1;
                 } else if ((unsigned)(type - 0x61) < 2) {
-                    D_800B7DB8 = 1;
+                    debrief_wingman_down = 1;
                     stop = ((unsigned short *)&bp[i])[1] & 1;
                 } else {
                 call:
-                    s0 = func_8009A004((((unsigned *)D_800B8778)[i] >> 18) & 0x1FF);
-                    D_800B7EA8 = D_800B7EA8 + func_8009AC90((((unsigned *)D_800B8778)[i] >> 18) & 0x1FF);
-                    func_80099ECC(((int *)D_800B7FBC)[idx & 0xFF], idx & 0xFF, s0);
-                    stop = ((unsigned short *)&((unsigned *)D_800B8778)[i])[1] & 1;
+                    s0 = debrief_target_slot((((unsigned *)debrief_log)[i] >> 18) & 0x1FF);
+                    debrief_points = debrief_points + debrief_kill_points((((unsigned *)debrief_log)[i] >> 18) & 0x1FF);
+                    debrief_add_kill(((int *)D_800B7FBC)[idx & 0xFF], idx & 0xFF, s0);
+                    stop = ((unsigned short *)&((unsigned *)debrief_log)[i])[1] & 1;
                 }
                 if (stop == 1)
                     goto done;
                 do { i++; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
-                bp = (unsigned *)D_800B8778;
+                bp = (unsigned *)debrief_log;
                 t = bp[i] >> 17 & 1;
             } while (t == 1);
         }
-        t = ((unsigned short *)&((unsigned *)D_800B8778)[i])[1] & 1;
+        t = ((unsigned short *)&((unsigned *)debrief_log)[i])[1] & 1;
         if (t == 1)
             goto done;
         i++;
     }
 done:
-    func_8009A4B4();
-    func_8009AA80();
-    func_8009AD20();
-    func_8009AD60();
-    func_8009ADEC();
-    func_8009AEEC();
+    debrief_list_targets();
+    debrief_sum_credit();
+    debrief_add_points();
+    debrief_check_branch();
+    debrief_check_unlocks();
+    debrief_commit();
 
-    if (((unsigned char *)D_800B863C)[1] == 0) {
-        ((unsigned char *)D_800B8670)[0x201] |= 1;
+    if (save_slot_rec->ac_set == 0) {
+        save_sys_rec->unlocks |= 1;
     }
-    if (((unsigned char *)D_800B863C)[1] == 1) {
-        ((unsigned char *)D_800B8670)[0x201] |= 2;
+    if (save_slot_rec->ac_set == 1) {
+        save_sys_rec->unlocks |= 2;
     }
-    if (func_8009D060(D_800B863C[3]) >= 0xB) {
-        ((unsigned char *)D_800B8670)[0x201] |= 4;
+    if (rank_from_points(save_slot_rec->points) >= 0xB) {
+        save_sys_rec->unlocks |= 4;
     }
-    *(int *)(D_800B71A8 + 0x8B0) = func_8009D060(D_800B863C[3]);
+    game_state->rank = rank_from_points(save_slot_rec->points);
 }
 
-void func_80099ECC(int a0, int a1, int a2)
+/* Tallies one kill worth a0 credits of target type a1: types 0x37-0x47 by
+   category into four counts and sums (0x48 and 0x49 not at all), types
+   outside 0x37-0x49 into slot a2 of debrief_kills and debrief_slot_credit
+   (a type 0x5B slot worth 25000 more). */
+void debrief_add_kill(int a0, int a1, int a2)
 {
     int v;
     int s;
@@ -7155,10 +7436,10 @@ void func_80099ECC(int a0, int a1, int a2)
             return;
         }
     } else {
-        D_800BD290[a2]++;
-        p = &D_800BCD50[a2];
+        debrief_kills[a2]++;
+        p = &debrief_slot_credit[a2];
         v = *p;
-        q = D_800B8020;
+        q = menu_targets;
         s = v + a0;
         *p = s;
         if (q[a2] == 0x5B)
@@ -7167,8 +7448,8 @@ void func_80099ECC(int a0, int a1, int a2)
 }
 
 /* Maps a character code (0x5E and 0x5F as 0x5D) to its index in the
-   12-entry table at D_800B8020; 0 when absent. */
-int func_8009A004(int c)
+   12-entry table at menu_targets; 0 when absent. */
+int debrief_target_slot(int c)
 {
     int k;
     int i;
@@ -7182,14 +7463,16 @@ int func_8009A004(int c)
     i = 0;
     c = k;
     for (; i < 12; i++) {
-        if (c == D_800B8020[i]) {
+        if (c == menu_targets[i]) {
             return i;
         }
     }
     return 0;
 }
 
-void func_8009A058(int x, int y, int mode)
+/* Draws a kill mark at (x, y): a cross of two lines, red for mode 0 or 0x7F,
+   blue for 0x80, yellow otherwise; nothing outside the map panel. */
+void debrief_draw_mark(int x, int y, int mode)
 {
     struct LineF2Raw *p;
     int i;
@@ -7201,7 +7484,7 @@ void func_8009A058(int x, int y, int mode)
 
     i = 0;
     while (i < 2) {
-        p = (struct LineF2Raw *)D_800B8370[D_800B7E14] + D_800B81FC;
+        p = (struct LineF2Raw *)menu_line_prims[disp_buf] + menu_line_count;
 
         if (i == 0) {
             p->x0 = x - 4;
@@ -7230,17 +7513,17 @@ void func_8009A058(int x, int y, int mode)
         }
 
         i++;
-        addPrim(*(u32 **)(D_800B8008 + D_800B7E14 * 4 + 0x178), (LINE_F2 *)p);
-        D_800B81FC++;
+        addPrim(*(u32 **)(D_800B8008 + disp_buf * 4 + 0x178), (LINE_F2 *)p);
+        menu_line_count++;
     }
 }
 
-/* Draws a 2x4 marker tile for every drawable command word at D_800B8778:
+/* Draws a 2x4 marker tile for every drawable command word at debrief_log:
    words with bit 17 set form a run; types 0x60-0x62 draw nothing, any other
    type places a tile from the word's two position bytes (relative to the
-   panel origin in D_800B7CA0) coloured by D_800B7DE8[n] (types 0x47-0x49
+   panel origin in menu_boxes) coloured by D_800B7DE8[n] (types 0x47-0x49
    always 1). Bit 16 ends the list. */
-int func_8009A188(void)
+int debrief_draw_marks(void)
 {
     int cnt;
     int idx;
@@ -7259,11 +7542,11 @@ int func_8009A188(void)
 
     cnt = 0;
     idx = 0;
-    base_x = *(short *)(D_800B7CA0 + 8) - 0x28;
-    base_y = *(short *)(D_800B7CA0 + 10) - 0x50;
+    base_x = menu_boxes->x - 0x28;
+    base_y = menu_boxes->y - 0x50;
 
     for (;;) {
-        while (bp = D_800B8778, t = *(unsigned *)(idx * 4 + bp) >> 17 & 1, t == 1) {
+        while (bp = debrief_log, t = *(unsigned *)(idx * 4 + bp) >> 17 & 1, t == 1) {
             p = (unsigned char *)(idx * 4 + bp);
             w = *(unsigned *)p;
             op = (w >> 18) & 0x7F;
@@ -7271,7 +7554,7 @@ int func_8009A188(void)
             if (op == 0x60) {
                 t = (w >> 16) & 1;
                 if (t == 1)
-                    goto ret; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+                    return 0;
                 idx++;
                 cnt++;
                 continue;
@@ -7279,13 +7562,13 @@ int func_8009A188(void)
             if ((unsigned)(op - 0x61) < 2) {
                 t = (w >> 16) & 1;
                 if (t == 1)
-                    goto ret;
+                    return 0;
                 idx++;
                 cnt++;
                 continue;
             }
             x = (p[0] * 5 >> 4) + base_x;
-            tile = D_800B8680[D_800B7E14] + D_800B83EC;
+            tile = menu_tile_prims[disp_buf] + menu_tile_count;
             y = ((unsigned)p[1] * 5 >> 3) + base_y;
             tile->x0 = x - 1;
             tile->y0 = y - 2;
@@ -7311,29 +7594,27 @@ int func_8009A188(void)
                 tile->tag.b0 = 0;
             }
 
-            addPrim(*(u32 **)(D_800B8008 + D_800B7E14 * 4 + 0x178), tile);
-            stop = *(unsigned short *)(idx * 4 + D_800B8778 + 2) & 1;
-            D_800B83EC = D_800B83EC + 1;
+            addPrim(*(u32 **)(D_800B8008 + disp_buf * 4 + 0x178), tile);
+            stop = *(unsigned short *)(idx * 4 + debrief_log + 2) & 1;
+            menu_tile_count = menu_tile_count + 1;
             if (stop == 1)
-                goto ret;
+                return 0;
             idx++;
             cnt++;
         }
-        t = *(unsigned short *)(idx * 4 + D_800B8778 + 2) & 1;
+        t = *(unsigned short *)(idx * 4 + debrief_log + 2) & 1;
         if (t == 1)
-            goto ret;
+            return 0;
         idx++;
     }
-ret:
-    return 0;
 }
 
 /* Adds a green-cyan line to the ordering table if both endpoints are inside the screen window. */
-void func_8009A3D4(int x0, int y0, int x1, int y1) {
+void debrief_draw_track(int x0, int y0, int x1, int y1) {
     LINE_F2 *p;
     if ((unsigned)(x0 - 0x10) <= 0x80 && (unsigned)(y0 - 0xB0) <= 0x100 &&
         (unsigned)(x1 - 0x10) <= 0x80 && (unsigned)(y1 - 0xB0) <= 0x100) {
-        p = D_800B8370[D_800B7E14] + D_800B81FC;
+        p = menu_line_prims[disp_buf] + menu_line_count;
         p->tag.r0 = 0;
         p->tag.g0 = 0xFF;
         p->tag.b0 = 0xFF;
@@ -7341,23 +7622,25 @@ void func_8009A3D4(int x0, int y0, int x1, int y1) {
         p->y0 = y0;
         p->x1 = x1;
         p->y1 = y1;
-        addPrim(*(P_TAG **)(D_800B7E14 * 4 + D_800B8008 + 0x178), p);
-        D_800B81FC++;
+        addPrim(*(P_TAG **)(disp_buf * 4 + D_800B8008 + 0x178), p);
+        menu_line_count++;
     }
 }
 
-void func_8009A4B4(void) {
+/* Adds each target slot with kills (other than types 0x37-0x49 and from 0x60)
+   to the free entries of debrief_rows, up to seven. */
+void debrief_list_targets(void) {
     int i, j;
 
     for (i = 0; i < 16; i++) {
-        if (D_800BD290[i] > 0) {
-            unsigned c = D_800B8020[i];
+        if (debrief_kills[i] > 0) {
+            unsigned c = menu_targets[i];
             if (c - 0x37 >= 0x13 && c < 0x60) {
                 for (j = 0; j < 7; j++) {
-                    int v = D_800BBFC0[j];
+                    int v = debrief_rows[j];
                     if (v == i) break;
                     if (v < 0) {
-                        D_800BBFC0[j] = i;
+                        debrief_rows[j] = i;
                         break;
                     }
                 }
@@ -7366,10 +7649,10 @@ void func_8009A4B4(void) {
     }
 }
 
-/* Marks the menu entries at D_800B8594 visible and draws them with
-   func_8009A858 (mode <= 0) or func_8009A988 (mode > 0), then shows the
+/* Marks the menu entries at win_recs visible and draws them with
+   debrief_draw_count (mode <= 0) or debrief_draw_amount (mode > 0), then shows the
    help text for the mode. */
-void func_8009A550(int mode)
+void debrief_draw_table(int mode)
 {
     int i;
     int id;
@@ -7377,83 +7660,83 @@ void func_8009A550(int mode)
     int x, y;
 
     if (mode < 0)
-        func_8009A4B4();
+        debrief_list_targets();
 
     if (mode == 0) {
         for (i = 8; i < 12; i++) {
-            if (*(unsigned char *)(i * 0x2C + D_800B8594 + 2) == 0) {
-                *(unsigned char *)(i * 0x2C + D_800B8594 + 2) = 1;
-                *(short *)(i * 0x2C + D_800B8594 + 0x14) = 1;
+            if (win_recs[i].state == 0) {
+                win_recs[i].state = 1;
+                win_recs[i].text_mode = 1;
             }
         }
     }
 
     for (i = 0; i < 7; i++) {
-        id = D_800BBFC0[i];
+        id = debrief_rows[i];
         if (id < 0)
             break;
-        if (*(unsigned char *)(i * 0x2C + D_800B8594 + 2) == 0) {
-            *(unsigned char *)(i * 0x2C + D_800B8594 + 2) = 1;
-            ((short *)(i * 0x2C + D_800B8594))[10] = 1;
-            idx = *(unsigned char *)(D_800B8020 + id);
+        if (win_recs[i].state == 0) {
+            win_recs[i].state = 1;
+            win_recs[i].text_mode = 1;
+            idx = *(unsigned char *)(menu_targets + id);
             if (idx >= 0x4B)
-                ((int *)(i * 0x2C + D_800B8594))[10] = ((int *)D_800B7E64)[idx - 0x4B];
+                win_recs[i].text = ((int *)D_800B7E64)[idx - 0x4B];
             else
-                ((int *)(i * 0x2C + D_800B8594))[10] = ((int *)D_800B8388)[idx];
+                win_recs[i].text = ((int *)menu_obj_names)[idx];
         }
-        y = *(short *)(i * 0x2C + D_800B8594 + 4);
-        x = *(short *)(i * 0x2C + D_800B8594 + 6) + 4;
+        y = win_recs[i].x;
+        x = win_recs[i].y + 4;
         if (mode <= 0)
-            func_8009A858(i, id, y, x);
+            debrief_draw_count(i, id, y, x);
         else
-            func_8009A988(i, y, x);
+            debrief_draw_amount(i, y, x);
     }
 
     if (mode <= 0) {
         for (i = 8; i < 12; i++) {
             if (D_800BC0E0[i - 8] > 0 || mode == 0) {
-                if (*(unsigned char *)(i * 0x2C + D_800B8594 + 2) == 0) {
-                    *(unsigned char *)(i * 0x2C + D_800B8594 + 2) = 1;
-                    *(short *)(i * 0x2C + D_800B8594 + 0x14) = 1;
+                if (win_recs[i].state == 0) {
+                    win_recs[i].state = 1;
+                    win_recs[i].text_mode = 1;
                 }
-                func_8009A858(i, i, *(short *)(i * 0x2C + D_800B8594 + 4), *(short *)(i * 0x2C + D_800B8594 + 6) + 4);
+                debrief_draw_count(i, i, win_recs[i].x, win_recs[i].y + 4);
             }
         }
     } else {
         for (i = 7; i < 15; i++)
-            func_8009A988(i, *(short *)(i * 0x2C + D_800B8594 + 4), *(short *)(i * 0x2C + D_800B8594 + 6) + 6);
+            debrief_draw_amount(i, win_recs[i].x, win_recs[i].y + 6);
     }
 
     if (mode > 0) {
-        *(unsigned char *)(D_800B8594 + 0x136) = 1;
-        *(unsigned char *)(D_800B8594 + 0x212) = 1;
-        *(unsigned char *)(D_800B8594 + 0x23E) = 1;
-        *(unsigned char *)(D_800B8594 + 0x26A) = 1;
-        *(short *)(D_800B8594 + 0x148) = 1;
-        *(short *)(D_800B8594 + 0x224) = 1;
-        *(short *)(D_800B8594 + 0x250) = 1;
-        *(short *)(D_800B8594 + 0x27C) = 1;
+        win_recs[7].state = 1;
+        win_recs[12].state = 1;
+        win_recs[13].state = 1;
+        win_recs[14].state = 1;
+        win_recs[7].text_mode = 1;
+        win_recs[12].text_mode = 1;
+        win_recs[13].text_mode = 1;
+        win_recs[14].text_mode = 1;
     }
 
-    D_800B83AC = 0;
-    D_800B80CC = 1;
+    menu_font_clut = 0;
+    menu_font_prop = 1;
 
     if (mode == 0) {
         if (D_800B7FA8 & 0x20)
-            func_80080428((int)D_8001B178, 0xC8, 0x188);
+            menu_print((int)D_8001B178, 0xC8, 0x188);
     } else if (mode == 1) {
-        func_80080428((int)D_8001B18C, 0xE0, 0x188);
+        menu_print((int)D_8001B18C, 0xE0, 0x188);
     } else if (mode == 2) {
         if (D_800B7FA8 & 0x20)
-            func_80080428((int)D_8001B178, 0xC8, 0x188);
+            menu_print((int)D_8001B178, 0xC8, 0x188);
     }
 }
 
-/* Draws a two-digit count after an 'x' at (x + 0x70, y): from D_800BD290[idx]
+/* Draws a two-digit count after an 'x' at (x + 0x70, y): from debrief_kills[idx]
    for type < 7, else from D_800BC0E0[type - 8] (types 8..11), first setting
    that entry's shown flag. Declared int: it returns nothing. */
 /* PROTO: declared int although it returns nothing */
-int func_8009A858(int type, int idx, int x, int y)
+int debrief_draw_count(int type, int idx, int x, int y)
 {
     char *out;
 
@@ -7464,15 +7747,15 @@ int func_8009A858(int type, int idx, int x, int y)
     D_800B7BFB = 0x30;
     D_800B7BFC = 0;
     if (type < 7) {
-        PUT_NUM2(D_800BD290, idx);
+        PUT_NUM2(debrief_kills, idx);
     } else {
         int i = type - 8;
 
         if ((unsigned)i >= 4)
             return;
-        if (*((unsigned char *)D_800B8594 + i * 44 + 0x162) == 0) {
-            *((unsigned char *)D_800B8594 + i * 44 + 0x162) = 1;
-            *(short *)((char *)D_800B8594 + i * 44 + 0x174) = 1;
+        if (win_recs[i + 8].state == 0) {
+            win_recs[i + 8].state = 1;
+            win_recs[i + 8].text_mode = 1;
         }
         PUT_NUM2(D_800BC0E0, i);
     }
@@ -7480,32 +7763,32 @@ int func_8009A858(int type, int idx, int x, int y)
 
 /* Draws the label for entry i at (x + 0x78, y). Returns nothing but is not
    void: with void a delay slot before the exit is filled. */
-int func_8009A988(int i, int x, int y) {
+int debrief_draw_amount(int i, int x, int y) {
     char buf[8];
 
     if (i < 7) {
-        if (D_800BBFC0[i] >= 0) {
-            func_80082FF4(D_800BCD50[D_800BBFC0[i]], buf, 8);
-            D_800B80CC = 0;
-            func_80080428((int)buf, x + 0x78, y);
+        if (debrief_rows[i] >= 0) {
+            fmt_int_right(debrief_slot_credit[debrief_rows[i]], buf, 8);
+            menu_font_prop = 0;
+            menu_print((int)buf, x + 0x78, y);
         }
     } else if (i < 15) {
         if (i == 14) {
-            D_800B83AC = 3;
+            menu_font_clut = 3;
         } else if ((unsigned)(i - 11) < 3) {
-            D_800B83AC = 5;
+            menu_font_clut = 5;
         } else {
-            D_800B83AC = 0;
+            menu_font_clut = 0;
         }
-        D_800B80CC = 0;
-        func_80082FF4(D_800BD310[i], buf, 8);
-        func_80080428((int)buf, x + 0x78, y);
+        menu_font_prop = 0;
+        fmt_int_right(debrief_row_credit[i], buf, 8);
+        menu_print((int)buf, x + 0x78, y);
     }
 }
 
-/* Compacts the positive entries of D_800BCD50 into D_800BD310, then adds
-   selected entries and three computed terms to the total at *D_800B859C. */
-void func_8009AA80(void)
+/* Compacts the positive entries of debrief_slot_credit into debrief_row_credit, then adds
+   selected entries and three computed terms to the total at *debrief_total. */
+void debrief_sum_credit(void)
 {
     int i;
     int v;
@@ -7517,11 +7800,11 @@ void func_8009AA80(void)
     int q;
     int scale;
     int prod;
-    char *p;
+    GameState *p;
 
     i = 0;
-    src = D_800BCD50;
-    dst = D_800BD310;
+    src = debrief_slot_credit;
+    dst = debrief_row_credit;
     for (; i < 16; i++, src++) {
         v = *src;
         if (v > 0) {
@@ -7531,22 +7814,22 @@ void func_8009AA80(void)
     }
 
     for (i = 0; i < 7; i++)
-        *D_800B859C += D_800BD310[i];
+        *debrief_total += debrief_row_credit[i];
 
     for (i = 8; i < 12; i++)
-        *D_800B859C += D_800BD310[i];
+        *debrief_total += debrief_row_credit[i];
 
-    *D_800B7F6C =
-        ((unsigned char *)D_800B82CC)[*(int *)(D_800B71A8 + 0x30)] * 1000;
+    *debrief_reward =
+        ((unsigned char *)D_800B82CC)[game_state->mission] * 1000;
 
-    if (*(int *)(D_800B71A8 + 0x38) != -1)
-        *D_800B7FB4 = -(*D_800B7F6C >> 2);
+    if (game_state->wingman != -1)
+        *debrief_wingman_pay = -(*debrief_reward >> 2);
     else
-        *D_800B7FB4 = 0;
+        *debrief_wingman_pay = 0;
 
-    p = D_800B71A8;
-    x = *(int *)(p + 0x54);
-    b = *(int *)(p + 0x34);
+    p = game_state;
+    x = p->end_hp;
+    b = p->aircraft;
 
     if (x < 0)
         x = 0x1000;
@@ -7556,14 +7839,17 @@ void func_8009AA80(void)
     x = x * 100 / 4096;
     q1 = x * ((int *)D_800B7FBC)[b];
     q = (q1 + 999) / 1000;
-    scale = (*(int *)(D_800B71A8 + 0x20) + 1) * 10;
+    scale = (game_state->level + 1) * 10;
     prod = q * scale;
-    *D_800B7F2C = -prod;
+    *debrief_damage_cost = -prod;
 
-    *D_800B859C += *D_800B7F6C + *D_800B7FB4 + *D_800B7F2C;
+    *debrief_total += *debrief_reward + *debrief_wingman_pay + *debrief_damage_cost;
 }
 
-int func_8009AC90(unsigned a) {
+/* Points for a logged kill word: the type's points from D_800B822C, times
+   1.5, 2 or 2.5 by bits 7-8 (type 0x5B: the type from D_800AFB9C, times
+   2.5, plus 300). */
+int debrief_kill_points(unsigned a) {
     int extra = 0;
     unsigned mode = (a & 0x180) >> 7;
     int v = a & 0x7F;
@@ -7571,7 +7857,7 @@ int func_8009AC90(unsigned a) {
     if (v == 0x5B) {
         mode = 3;
         extra = 0x12C;
-        v = D_800AFB9C[*(int *)((char *)D_800B863C + 0x54)];
+        v = D_800AFB9C[save_slot_rec->aces_down];
     }
     r = D_800B822C[v];
     if (mode == 1) {
@@ -7584,16 +7870,21 @@ int func_8009AC90(unsigned a) {
     return r + extra;
 }
 
-void func_8009AD20(void) { int *p = D_800B863C; p[3] += D_800B7EA8; p[3] += D_800B8560[*(int *)(D_800B71A8 + 0x30)]; }
+/* Adds the kill points and the mission's points (D_800B8560) to word 3 of the
+   campaign record save_slot_rec, the points that set the rank. */
+void debrief_add_points(void) { SaveSlot *p = save_slot_rec; p->points += debrief_points; p->points += D_800B8560[game_state->mission]; }
 
-void func_8009AD60(void) {
+/* Sets msel_branch when the mission's branch condition is met (missions 2,
+   5, 8, 21 and 23: a count of kills or of logged events equal to the wanted
+   number). */
+void debrief_check_branch(void) {
     int want;
-    int mode = *(int *)(D_800B71A8 + 0x30);
+    int mode = game_state->mission;
 
-    D_800B84A8 = 0;
+    msel_branch = 0;
     switch (mode) {
     case 5:
-        D_800B82F8 = D_800BD290[0];
+        D_800B82F8 = debrief_kills[0];
         want = 1;
         break;
     case 2:
@@ -7612,15 +7903,15 @@ void func_8009AD60(void) {
         return;
     }
     if (D_800B82F8 == want) {
-        D_800B84A8 = 1;
+        msel_branch = 1;
     }
 }
 
-/* Over the twelve slots of D_800BD290 with types 0x4B-0x5C: sums the counts
-   (type 0x5B excepted) and sets D_800B8428[0] from D_800AFBF4 when the sum
-   matches D_800AFBD0; a type 0x5B slot with count 1 sets D_800B842C[0] from
+/* Over the twelve slots of debrief_kills with types 0x4B-0x5C: sums the counts
+   (type 0x5B excepted) and sets debrief_bonus_ac[0] from D_800AFBF4 when the sum
+   matches D_800AFBD0; a type 0x5B slot with count 1 sets debrief_ace_ac[0] from
    D_800AFC18. */
-void func_8009ADEC(void)
+void debrief_check_unlocks(void)
 {
     unsigned char found = 0;
     int sum = 0;
@@ -7629,33 +7920,39 @@ void func_8009ADEC(void)
     int idx;
     unsigned c;
 
-    D_800B8428[0] = -1;
-    D_800B842C[0] = -1;
+    debrief_bonus_ac[0] = -1;
+    debrief_ace_ac[0] = -1;
     for (i = 0; i < 12; i++) {
-        if (D_800BD290[i] > 0) {
-            c = D_800B8020[i];
+        if (debrief_kills[i] > 0) {
+            c = menu_targets[i];
             if (c - 0x4B < 0x12) {
                 if (c == 0x5B) {
-                    if (D_800BD290[i] == 1)
+                    if (debrief_kills[i] == 1)
                         found = 1;
                 } else {
-                    sum += D_800BD290[i];
+                    sum += debrief_kills[i];
                 }
             }
         }
     }
-    k = *(int *)(D_800B71A8 + 0x30);
+    k = game_state->mission;
     c = D_800AFBF4[k];
     if (c < 0x10 && sum == D_800AFBD0[k])
-        D_800B8428[0] = c;
-    idx = D_800B863C[21];
+        debrief_bonus_ac[0] = c;
+    idx = save_slot_rec->aces_down;
     if (found == 1)
-        D_800B842C[0] = D_800AFC18[idx];
+        debrief_ace_ac[0] = D_800AFC18[idx];
 }
 
-void func_8009AEEC(void) { if (!(*(int *)(D_800B71A8 + 0x4C) & 0x400)) func_8009AF30(); func_8009B1AC(); }
+/* Commits the mission result: to the campaign record unless bit 0x400 of word
+   0x4C of game_state is set, then to the records. */
+void debrief_commit(void) { if (!(game_state->flags & 0x400)) debrief_commit_campaign(); debrief_commit_records(); }
 
-void func_8009AF30(void)
+/* Writes the mission result into the campaign record save_slot_rec: the mission,
+   msel_branch, kill counts, credits (capped at 9999990), the mission time,
+   the aircraft made available or given (debrief_new_ac, debrief_bonus_ac,
+   debrief_ace_ac) and the next stage (at most 0x14). */
+void debrief_commit_campaign(void)
 {
     int a3 = 0;
     int i = 0;
@@ -7663,23 +7960,23 @@ void func_8009AF30(void)
     char *d;
     int k;
 
-    D_800B8638 = -1;
-    c = B(2);
-    *(char *)(BP + c + 0x5C) = *(int *)(D_800B71A8 + 0x30);
-    B(3) = D_800B84A8;
-    d = BP + (c * 12 + 0xB4);
+    debrief_new_ac = -1;
+    c = save_slot_rec->stage;
+    save_slot_rec->stage_mission[c] = game_state->mission;
+    save_slot_rec->branch = msel_branch;
+    d = save_slot_rec->stage_kills[c];
     for (; i < 12; i++)
-        d[i] = D_800BD290[i];
-    *(char *)(BP + c + 0x72) = D_800BC0E4[0];
-    *(char *)(BP + c + 0x88) = D_800BC0E8[0];
-    *(char *)(BP + c + 0x9E) = D_800BC0E0[0];
-    W(8) = W(8) + D_800BD348[0];
-    if (W(8) > 0x989676)
-        W(8) = 0x989676;
-    W((c * 4) + 0x1C0) = *(int *)(D_800B71A8 + 0x50) * 2;
-    W(0x1BC) += *(int *)(D_800B71A8 + 0x50) * 2;
-    if (D_800B7DB8 == 1)
-        B(*(short *)(BP + 0x58) + 0x5A) = c;
+        d[i] = debrief_kills[i];
+    save_slot_rec->f72[c] = D_800BC0E4[0];
+    save_slot_rec->f88[c] = D_800BC0E8[0];
+    save_slot_rec->f9E[c] = D_800BC0E0[0];
+    save_slot_rec->money = save_slot_rec->money + D_800BD348[0];
+    if (save_slot_rec->money > 0x989676)
+        save_slot_rec->money = 0x989676;
+    save_slot_rec->stage_time[c] = game_state->end_time * 2;
+    save_slot_rec->play_time += game_state->end_time * 2;
+    if (debrief_wingman_down == 1)
+        save_slot_rec->wingman_down[save_slot_rec->wingman] = c;
     switch (c) {
     case 0: a3 = 2; break;
     case 2: a3 = 4; break;
@@ -7689,34 +7986,36 @@ void func_8009AF30(void)
     case 12: a3 = 0xD; break;
     }
     if (a3 > 0) {
-        B(a3 + 0x20) = 1;
-        D_800B8638 = a3;
+        save_slot_rec->ac_owned[a3] = 1;
+        debrief_new_ac = a3;
     }
-    if (D_800B8428[0] >= 0) {
+    if (debrief_bonus_ac[0] >= 0) {
         int b;
-        B(D_800B8428[0] + 0x10) = 1;
-        k = D_800B8428[0];
+        save_slot_rec->bonus_ac[debrief_bonus_ac[0]] = 1;
+        k = debrief_bonus_ac[0];
         b = D_800AFC1B[k];
-        B(b + 0x20) = 1;
-        D_800B8638 = b;
+        save_slot_rec->ac_owned[b] = 1;
+        debrief_new_ac = b;
     }
-    if (D_800B84C8 == 1)
-        W(0x54)++;
-    k = D_800B842C[0];
+    if (debrief_ace_down == 1)
+        save_slot_rec->aces_down++;
+    k = debrief_ace_ac[0];
     if (k >= 0)
-        B(k + 0x10) = 1;
-    B(2) = B(2) + 1;
-    if (B(2) == 0x15)
-        B(2) = 0x14;
-    *(int *)(D_800B71A8 + 0x28) = B(2);
+        save_slot_rec->bonus_ac[k] = 1;
+    save_slot_rec->stage = save_slot_rec->stage + 1;
+    if (save_slot_rec->stage == 0x15)
+        save_slot_rec->stage = 0x14;
+    game_state->stage = save_slot_rec->stage;
 }
 
-void func_8009B1AC(void)
+/* Updates the records at save_sys_rec: the mission's cleared flag and best time,
+   total time and kills and, outside the 0x400 mode, the highest rank, the
+   aircraft owned and bit 3 of byte 0x201 once all 16 are owned. */
+void debrief_commit_records(void)
 {
     int idx;
     int i;
     int t;
-    int off;
     int x;
     int *q;
     int *p;
@@ -7725,20 +8024,19 @@ void func_8009B1AC(void)
     u8 *pc;
     short *ps;
 
-    idx = *(int *)(D_800B71A8 + 0x30);
-    ((u8 *)D_800B8670)[idx] |= 2;
+    idx = game_state->mission;
+    save_sys_rec->missions[idx] |= 2;
 
-    off = ((u8 *)D_800B863C)[0] * 0x84 + 0x24;
-    q = (int *)((char *)D_800B8670 + off) + idx;
+    q = &save_sys_rec->best_time[save_slot_rec->level][idx];
 
-    t = *(int *)(D_800B71A8 + 0x50) * 2;
+    t = game_state->end_time * 2;
     if (t < *q || *q == 0)
         *q = t;
 
     i = 0;
-    D_800B8670[0x6C] += t;
-    p = D_800BD290;
-    q = (int *)((char *)D_800B8670 + 0x1C8);
+    save_sys_rec->play_time += t;
+    p = debrief_kills;
+    q = &save_sys_rec->kills;
     for (; i < 12; i++)
         *q += *p++;
 
@@ -7747,233 +8045,239 @@ void func_8009B1AC(void)
     for (; i < 4; i++)
         *q += *p++;
 
-    if ((*(int *)(D_800B71A8 + 0x4C) & 0x400) == 0) {
-        x = func_8009D060(D_800B863C[3]);
-        if (D_800B8670[0x6D] < x)
-            D_800B8670[0x6D] = x;
+    if ((game_state->flags & 0x400) == 0) {
+        x = rank_from_points(save_slot_rec->points);
+        if (save_sys_rec->best_rank < x)
+            save_sys_rec->best_rank = x;
 
         i = 0;
         for (; i < 16; i++) {
-            ps = (short *)&((char *)D_800B8670)[((u8 *)D_800B837C)[i] * 2 + 0x1D0];
-            if (((u8 *)D_800B863C + i)[0x20] == 1 && *ps < -1)
+            ps = &save_sys_rec->ac_flown[((u8 *)menu_ac_types)[i]];
+            if (save_slot_rec->ac_owned[i] == 1 && *ps < -1)
                 *ps = -1;
         }
 
         i = 0;
-        pa = (u8 *)D_800B8670 + 0x1B8;
-        pb = (u8 *)D_800B863C + 0x10;
+        pa = save_sys_rec->bonus_ac;
+        pb = save_slot_rec->bonus_ac;
         for (; i < 16; i++, pa++, pb++) {
             if (*pa == 1 || *pb == 1)
                 *pa = 1;
         }
 
         i = 0;
-        pc = (u8 *)D_800B8670 + 0x1B8;
+        pc = save_sys_rec->bonus_ac;
         for (; i < 16; i++, pc++) {
             if (*pc != 1)
                 break;
         }
         if (i == 16)
-            ((u8 *)D_800B8670)[0x201] |= 8;
+            save_sys_rec->unlocks |= 8;
     }
 }
 
-void func_8009B408(void) {
+/* Adds the mission time (word 0x50 of game_state, times 2) to the play-time
+   totals and, when the aircraft was lost (word 0x54 negative), counts the loss. */
+void debrief_add_time(void) {
     int n;
-    if (*(int *)(D_800B71A8 + 0x54) < 0) {
-        short *s = (short *)((char *)D_800B863C + 0x52);
+    if (game_state->end_hp < 0) {
+        short *s = &save_slot_rec->losses;
         if (*s < 0x7FFF) *s = *s + 1;
-        D_800B8670[0x1CC / 4] = D_800B8670[0x1CC / 4] + 1;
+        save_sys_rec->losses = save_sys_rec->losses + 1;
     }
-    n = *(int *)(D_800B71A8 + 0x50) * 2;
-    if (!(*(int *)(D_800B71A8 + 0x4C) & 0x400)) D_800B863C[0x1BC / 4] += n;
-    D_800B8670[0x1B0 / 4] += n;
+    n = game_state->end_time * 2;
+    if (!(game_state->flags & 0x400)) save_slot_rec->play_time += n;
+    save_sys_rec->play_time += n;
 }
 
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
    turn the tail call into a jump, so it saves $ra, calls, and restores. Its
-   argument reaches func_8009CC18 untouched, in the same register. */
-void func_8009B4C8(int pad) {
-    func_8009CC18(pad);
+   argument reaches rank_gauge_init untouched, in the same register. */
+void rank_init_prims(int pad) {
+    rank_gauge_init(pad);
 }
 
-void func_8009B4E8(void) { D_800B8084 = 0xC; D_800B7EB0 = 0x18; D_800B7EB4 = 0x38; D_800B8620 = 0; D_800B7D88 = 0; D_800B8100 = 0; D_800B86E8 = -1; func_8009B53C(); func_8009B850(); }
+/* Rank screen setup: resets rank_state and the loaded-aircraft id, then sets
+   up the rows and the window. */
+void rank_init(void) { menu_title = 0xC; D_800B7EB0 = 0x18; D_800B7EB4 = 0x38; D_800B8620 = 0; rank_state = 0; win_count = 0; D_800B86E8 = -1; rank_rows_init(); rank_window_init(); }
 
-/* Initialises the 16 entries of the list at D_800B8594: copies each entry's start
+/* Initialises the 16 entries of the list at win_recs: copies each entry's start
  * rectangle to its second set, places the rows' vertical positions (or marks the ones
  * to drop), and fills in the last entry. */
-void func_8009B53C(void)
+void rank_rows_init(void)
 {
     int i, v, n, c, off;
     int *q;
-    E *p;
+    Win *p;
 
     i = 0;
     c = 3;
     off = 0;
-    q = (int *)D_800BC0C0;
+    q = (int *)shop_offered;
     n = 0x1E;
     for (; i < 0xF; off += 0x2C, i++, q++) {
         {
-            E *p0 = (E *)(off + D_800B8594);
-            unsigned short a = p0->s4, b = p0->s6, d = p0->s8, e = p0->sA;
-            p0->c13 = 0;
-            p0->s20 = a;
-            p0->s22 = b;
-            p0->s24 = d;
-            p0->s26 = e;
+            Win *p0 = (Win *)(off + (int)win_recs);
+            unsigned short a = p0->x, b = p0->y, d = p0->w, e = p0->h;
+            p0->font_on = 0;
+            p0->from_x = a;
+            p0->from_y = b;
+            p0->from_w = d;
+            p0->from_h = e;
         }
         if (i == 7) {
-            E *p7 = EN(7);
-            v = (unsigned short)p7->s8;
-            p7->c2 = c;
-            p7->s18 = -v - 0x12;
-        } else if (i < 7 && (p = (E *)(off + D_800B8594))->s14 == -1) {
-            v = (unsigned short)p->s8;
-            p->c2 = c;
-            p->s18 = -v - 0x12;
+            Win *p7 = &win_recs[7];
+            v = (unsigned short)p7->w;
+            p7->state = c;
+            p7->to_x = -v - 0x12;
+        } else if (i < 7 && (p = (Win *)(off + (int)win_recs))->text_mode == -1) {
+            v = (unsigned short)p->w;
+            p->state = c;
+            p->to_x = -v - 0x12;
         } else if (i >= 11 || ((unsigned)(i - 8) < 4 && *q == 0)) {
-            E *p3 = (E *)(off + D_800B8594);
-            v = (unsigned short)p3->s8;
-            p3->c2 = c;
-            p3->s18 = -v - 0x12;
+            Win *p3 = (Win *)(off + (int)win_recs);
+            v = (unsigned short)p3->w;
+            p3->state = c;
+            p3->to_x = -v - 0x12;
         } else {
-            ((E *)(off + D_800B8594))->s1A_ = n;
+            ((Win *)(off + (int)win_recs))->to_y = n;
             n += 0x1C;
         }
     }
 
-    EN(15)->c2 = 0;
-    EN(15)->c1 = 1;
-    p = EN(15);
-    p->s18 = 0x10;
-    p->s4 = 0x10;
-    p->s20 = 0x10;
-    p->s1A_ = 0x118;
-    p->s6 = 0x118;
-    p->s22 = 0x118;
-    p->s1C = 0xA0;
-    p->s8 = 0xA0;
-    p->s24 = 0xA0;
-    p->s1E = 0x18;
-    p->sA = 0x18;
-    p->s26 = 0x18;
-    p->c13 = 0;
-    p->sC = 0;
-    p->sE = 0;
-    EN(15)->c10 = 4;
-    EN(15)->c11 = 6;
-    p = EN(15);
-    p->s14 = 1;
-    p->s16 = 0;
-    off = D_800B863C[3];
-    v = func_8009D060(off);
-    EN(15)->w28 = ((int *)D_800B7D34)[v];
+    win_recs[15].state = 0;
+    win_recs[15].mode = 1;
+    p = &win_recs[15];
+    p->to_x = 0x10;
+    p->x = 0x10;
+    p->from_x = 0x10;
+    p->to_y = 0x118;
+    p->y = 0x118;
+    p->from_y = 0x118;
+    p->to_w = 0xA0;
+    p->w = 0xA0;
+    p->from_w = 0xA0;
+    p->to_h = 0x18;
+    p->h = 0x18;
+    p->from_h = 0x18;
+    p->font_on = 0;
+    p->step = 0;
+    p->clut = 0;
+    win_recs[15].text_dx = 4;
+    win_recs[15].text_dy = 6;
+    p = &win_recs[15];
+    p->text_mode = 1;
+    p->text_pos = 0;
+    off = save_slot_rec->points;
+    v = rank_from_points(off);
+    win_recs[15].text = ((int *)D_800B7D34)[v];
 }
 
-/* Initialises entries 0-15 of the D_800B8594 table: the first 14 get their
+/* Initialises entries 0-15 of the win_recs table: the first 14 get their
    rectangle copied to the second set, the last two are filled with constants. */
-void func_8009B728(void)
+void rank_rows_leave(void)
 {
     int i;
-    E *e;
+    Win *e;
     int x;
 
     for (i = 0; i < 14; i++) {
-        EN(i)->c2 = 3;
+        win_recs[i].state = 3;
         e = EN(i);
-        e->s20 = e->s4;
-        e->s22 = e->s6;
-        e->s24 = e->s8;
-        e->s26 = e->sA;
-        e->c13 = 0;
-        e->s18 = -e->s8 - 0x12;
+        e->from_x = e->x;
+        e->from_y = e->y;
+        e->from_w = e->w;
+        e->from_h = e->h;
+        e->font_on = 0;
+        e->to_x = -e->w - 0x12;
     }
-    EN(14)->c2 = 3;
-    EN(14)->c1 = 1;
-    e = EN(14);
-    e->s4 = 0x140;
-    e->s20 = 0x140;
-    e->s18 = 0x1E;
-    e->s1A_ = 0x1E;
-    e->s6 = 0x1E;
-    e->s22 = 0x1E;
-    e->s1C = 0xA0;
-    e->s8 = 0xA0;
-    e->s24 = 0xA0;
-    e->s1E = 0x18;
-    e->sA = 0x18;
-    e->s26 = 0x18;
-    e->sE = 3;
-    e->c10 = 4;
-    e->sC = 0;
-    EN(14)->c11 = 6;
-    e = EN(14);
-    e->s14 = 1;
-    e->s16 = 0;
-    e->c13 = 0;
-    x = ((int *)D_800B7C9C)[D_800B8428[0]];
-    e = EN(14);
-    e[1].c1 = 0;
-    e->w28 = x;
-    EN(15)->sE = 0;
-    EN(15)->c13 = 0;
+    win_recs[14].state = 3;
+    win_recs[14].mode = 1;
+    e = &win_recs[14];
+    e->x = 0x140;
+    e->from_x = 0x140;
+    e->to_x = 0x1E;
+    e->to_y = 0x1E;
+    e->y = 0x1E;
+    e->from_y = 0x1E;
+    e->to_w = 0xA0;
+    e->w = 0xA0;
+    e->from_w = 0xA0;
+    e->to_h = 0x18;
+    e->h = 0x18;
+    e->from_h = 0x18;
+    e->clut = 3;
+    e->text_dx = 4;
+    e->step = 0;
+    win_recs[14].text_dy = 6;
+    e = &win_recs[14];
+    e->text_mode = 1;
+    e->text_pos = 0;
+    e->font_on = 0;
+    x = ((int *)D_800B7C9C)[debrief_bonus_ac[0]];
+    e = &win_recs[14];
+    e[1].mode = 0;
+    e->text = x;
+    win_recs[15].clut = 0;
+    win_recs[15].font_on = 0;
 }
 
-void func_8009B850(void) {
-    char *p = D_800B7CA0;
-    char *q;
-    *(short *)p = 7;
-    p[7] = 3;
-    q = D_800B7CA0;
-    *(short *)(q + 2) = 1;
-    *(short *)(q + 0x14) = 0xF4;
-    *(short *)(q + 0x16) = 0xDC;
-    *(short *)(q + 0x18) = 0x78;
-    *(short *)(q + 0x10) = 0;
-    *(short *)(q + 0x1A) = 0xF0;
-    *(short *)(q + 0x1C) = *(unsigned short *)(q + 8);
-    *(short *)(q + 0x1E) = *(unsigned short *)(q + 0xA);
-    *(short *)(q + 0x20) = *(unsigned short *)(q + 0xC);
-    *(short *)(q + 0x22) = *(unsigned short *)(q + 0xE);
+/* Sets the rank screen's window record (menu_boxes) to its layout. */
+void rank_window_init(void) {
+    MenuBox *p = menu_boxes;
+    MenuBox *q;
+    p->flags = 7;
+    p->state = 3;
+    q = menu_boxes;
+    q->kind = 1;
+    q->tx = 0xF4;
+    q->ty = 0xDC;
+    q->tw = 0x78;
+    q->timer = 0;
+    q->th = 0xF0;
+    q->sx = (u16)q->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
+    q->sy = (u16)q->y;
+    q->sw = (u16)q->w;
+    q->sh = (u16)q->h;
 }
 
-/* Sets up the two 0x24-byte records at D_800B7CA0 (type 7, state 3, the
+/* Sets up the two 0x24-byte records at menu_boxes (type 7, state 3, the
    halfwords at 8..0xE copied from the first record) and their positions. */
-void func_8009B8BC(void)
+void rank_windows_new_ac(void)
 {
     int i;
 
     for (i = 0; i < 2; i++) {
         {
-            R7CA0 *r = (R7CA0 *)(i * 0x24 + (int)D_800B7CA0);
-            r->s0 = 7;
-            r->c7 = 3;
+            MenuBox *r = (MenuBox *)(i * 0x24 + (int)menu_boxes); /* FAKE(expr): integer address arithmetic keeps the operand order of the addu */
+            r->flags = 7;
+            r->state = 3;
         }
         {
-            R7CA0 *r = (R7CA0 *)(i * 0x24 + (int)D_800B7CA0);
-            r->s2 = 1;
-            r->s10 = 0;
-            r->s1C = REC->s8;
-            r->s1E = REC->sA;
-            r->s20 = REC->sC;
-            r->s22 = REC->sE;
+            MenuBox *r = (MenuBox *)(i * 0x24 + (int)menu_boxes); /* FAKE(expr): integer address arithmetic keeps the operand order of the addu */
+            r->kind = 1;
+            r->timer = 0;
+            r->sx = (u16)menu_boxes->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
+            r->sy = (u16)menu_boxes->y;
+            r->sw = (u16)menu_boxes->w;
+            r->sh = (u16)menu_boxes->h;
         }
     }
-    REC->s14 = 0xFA;
-    REC->s16 = 0x112;
-    REC->s18 = 0x64;
-    REC->s1A = 0xC4;
-    REC[1].s14 = 0x44;
-    REC[1].s16 = 0xA8;
-    REC[1].s18 = 0x64;
-    REC[1].s1A = 0xC8;
+    menu_boxes->tx = 0xFA;
+    menu_boxes->ty = 0x112;
+    menu_boxes->tw = 0x64;
+    menu_boxes->th = 0xC4;
+    menu_boxes[1].tx = 0x44;
+    menu_boxes[1].ty = 0xA8;
+    menu_boxes[1].tw = 0x64;
+    menu_boxes[1].th = 0xC8;
 }
 
-/* Per-frame update of a selection screen driven by the state in D_800B7D88
- * (0 set-up, 1 choose, 2/3 show the chosen entry, 4/5 follow-up, 6 leave);
- * a pad press in D_800B8078 & 0x8F0 advances the state. */
-void func_8009B970(void)
+/* Rank screen (menu screen 2), by rank_state: 0 fills the points gauge and
+ * shows the rank badge, 1 moves the credit rows away, 2 and 3 show the aircraft
+ * gained ("New Aircraft Available!"), 4 and 5 the grid of owned aircraft, 6
+ * leaves; a pad press in pad_raw_pressed & 0x8F0 advances the state. */
+void rank_frame(void)
 {
     unsigned char found;
     int s1;
@@ -7985,77 +8289,77 @@ void func_8009B970(void)
 
     found = 0;
     if (D_800B8620 == 1)
-        func_8009B4E8();
-    if (D_800B7D88 == 0) {
-        D_800B8100 = 0x10;
-        id = func_8009CCB8(D_800B863C[3]);
-        func_80090A48(0, 0x140, 0xB4, 0x78);
-        if (D_800B7CA0[7] == 0) {
-            n = func_8009D060(id);
-            func_8009CAEC(0xF4, 0xF0, n, 0x640);
-            *(int *)(D_800B8594 + 0x2BC) = ((int *)D_800B7D34)[n];
+        rank_init();
+    if (rank_state == 0) {
+        win_count = 0x10;
+        id = rank_gauge_draw(save_slot_rec->points);
+        menu_draw_frame(0, 0x140, 0xB4, 0x78);
+        if (menu_boxes->state == 0) {
+            n = rank_from_points(id);
+            rank_draw_badge(0xF4, 0xF0, n, 0x640);
+            win_recs[15].text = ((int *)D_800B7D34)[n];
         }
         for (i = 0; i < 15; i++) {
-            if (EN(i)->c2 != 1) {
+            if (win_recs[i].state != 1) {
                 found = 1;
                 break;
             }
         }
         if (found == 0) {
             for (i = 0; i < 16; i++)
-                EN(i)->c2 = 3;
+                win_recs[i].state = 3;
         }
-        func_80080C38(D_800B7CA0);
+        menu_box_step(menu_boxes);
     }
-    if (D_800B7D88 == 1) {
-        D_800B8084 = 0xD;
-        func_8009B728();
-        func_8009B8BC();
-        if (D_800B8428[0] >= 0) {
-            D_800B7D88 = 2;
-        } else if (D_800B8638 > 0) {
-            D_800B8084 = 0xF;
-            D_800B7D88 = 2;
-        } else if (D_800B842C[0] < 0) {
-            D_800B7D88 = 6;
+    if (rank_state == 1) {
+        menu_title = 0xD;
+        rank_rows_leave();
+        rank_windows_new_ac();
+        if (debrief_bonus_ac[0] >= 0) {
+            rank_state = 2;
+        } else if (debrief_new_ac > 0) {
+            menu_title = 0xF;
+            rank_state = 2;
+        } else if (debrief_ace_ac[0] < 0) {
+            rank_state = 6;
         } else {
-            D_800B7D88 = 3;
+            rank_state = 3;
         }
     }
-    if (D_800B7D88 == 2 || D_800B7D88 == 3) {
-        if (D_800B7D88 == 2) {
-            s1 = D_800B8428[0];
-            *(int *)(D_800B8594 + 0x290) = ((int *)D_800B7C9C)[s1];
+    if (rank_state == 2 || rank_state == 3) {
+        if (rank_state == 2) {
+            s1 = debrief_bonus_ac[0];
+            win_recs[14].text = ((int *)D_800B7C9C)[s1];
         }
-        if (D_800B7D88 == 3) {
-            s1 = D_800B842C[0];
-            D_800B8084 = 0xD;
+        if (rank_state == 3) {
+            s1 = debrief_ace_ac[0];
+            menu_title = 0xD;
             if (s1 < 0)
-                D_800B7D88 = 4;
-            *(int *)(D_800B8594 + 0x290) = ((int *)D_800B7C9C)[s1];
+                rank_state = 4;
+            win_recs[14].text = ((int *)D_800B7C9C)[s1];
         }
-        D_800B8100 = 0x10;
+        win_count = 0x10;
         if (s1 >= 0) {
-            if (D_800B7CA0[0x2B] == 0)
-                func_8009C8C4(s1, 0x44, 0xAC, 0x3E80);
-            func_80080C38(D_800B7CA0 + 0x24);
-            *(unsigned char *)(D_800B8594 + 0x26A) = 3;
+            if (menu_boxes[1].state == 0)
+                rank_draw_ac_model(s1, 0x44, 0xAC, 0x3E80);
+            menu_box_step(menu_boxes + 1);
+            win_recs[14].state = 3;
         } else {
-            *(unsigned char *)(D_800B8594 + 0x26A) = 0;
+            win_recs[14].state = 0;
         }
-        if (D_800B7D88 == 2) {
-            if (D_800B7CA0[7] == 0)
-                func_8009C9D0();
-            func_80080C38(D_800B7CA0);
-            D_800B83AC = 5;
-            D_800B80CC = 1;
-            func_80080428((int)D_8001B198, 0x90, 0x50);
-            func_80080428(((int *)D_800B8388)[(unsigned char)D_800B837C[D_800B8638]], 0xA0, 0x68);
-            D_800B83AC = 0;
+        if (rank_state == 2) {
+            if (menu_boxes->state == 0)
+                rank_draw_new_ac();
+            menu_box_step(menu_boxes);
+            menu_font_clut = 5;
+            menu_font_prop = 1;
+            menu_print((int)D_8001B198, 0x90, 0x50);
+            menu_print(((int *)menu_obj_names)[(unsigned char)menu_ac_types[debrief_new_ac]], 0xA0, 0x68);
+            menu_font_clut = 0;
         }
-        func_8009CCB8(D_800B863C[3]);
-        func_80090A48(0, 0x140, 0xB4, 0x78);
-        t = D_800B8680[D_800B7E14] + D_800B83EC;
+        rank_gauge_draw(save_slot_rec->points);
+        menu_draw_frame(0, 0x140, 0xB4, 0x78);
+        t = menu_tile_prims[disp_buf] + menu_tile_count;
         t->x0 = (unsigned char)D_800B7FA8 + 0x60;
         t->y0 = 0x64;
         t->w = 2;
@@ -8064,45 +8368,49 @@ void func_8009B970(void)
         t->tag.g0 = 0xC4;
         t->tag.b0 = 0xFF;
         t->tag.code &= ~2;
-        addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 0x7FF, t);
-        D_800B83EC++;
+        addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 0x7FF, t);
+        menu_tile_count++;
     }
-    if (D_800B7D88 == 4) {
-        if (D_800B8428[0] < 0 && D_800B842C[0] < 0) {
-            D_800B7D88 = 6;
+    if (rank_state == 4) {
+        if (debrief_bonus_ac[0] < 0 && debrief_ace_ac[0] < 0) {
+            rank_state = 6;
         } else {
-            func_8009C11C();
-            D_800B7D88 = 5;
+            rank_grid_init();
+            rank_state = 5;
         }
     }
     s0 = 5;
-    if (D_800B7D88 == s0)
-        func_8009C440();
-    D_800B83AC = 0;
-    D_800B80CC = 1;
+    if (rank_state == s0)
+        rank_grid_frame();
+    menu_font_clut = 0;
+    menu_font_prop = 1;
     if (D_800B7FA8 & 0x20)
-        func_80080428((int)D_8001B178, 0xC8, 0x188);
-    if (D_800B7D88 == s0)
-        func_80098258(0);
+        menu_print((int)D_8001B178, 0xC8, 0x188);
+    if (rank_state == s0)
+        menu_draw_bg(0);
     else
-        func_80098258(8);
-    if (D_800B7D88 == 6) {
-        D_800B7EBC = 1;
-        D_800B8100 = 0;
+        menu_draw_bg(8);
+    if (rank_state == 6) {
+        menu_page_step = 1;
+        win_count = 0;
         D_800B8620 = 1;
     }
-    if (D_800B8078 & 0x8F0) {
-        D_800B7D88++;
-        D_800B7D68 |= 2;
+#ifdef REGION_EUROPE
+    if (pad_pressed & 0x0E000000) {
+#else
+    if (pad_raw_pressed & 0x8F0) {
+#endif
+        rank_state++;
+        menu_snd_queue |= 2;
     }
 }
 
-/* Allocates two buffers of 32 textured quads (D_800B7E70) and fills in both:
+/* Allocates two buffers of 32 textured quads (rank_grid_quads) and fills in both:
    quad j takes a 32-pixel-wide cell of texture page 9 (64 high for the first
    16, 32 high for the rest, with the CLUT at x = 0x100 + 16 * n in row 483 or
    486) and a screen position in rows of five, five, six, then five, five,
    six. */
-void func_8009BE7C(void)
+void rank_grid_init_prims(void)
 {
     int i;
     int j;
@@ -8111,11 +8419,11 @@ void func_8009BE7C(void)
     int k;
 
     for (i = 0; i < 2; i++)
-        D_800B7E70[i] = (POLY_FT4 *)func_8006452C(0x500);
+        rank_grid_quads[i] = (POLY_FT4 *)sys_heap_alloc(0x500);
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 32; j++) {
-            p = &D_800B7E70[i][j];
+            p = &rank_grid_quads[i][j];
             *(u32 *)p = 0x09000000;
             p->tpage = 9;
             *(u32 *)&p->tag.r0 = 0x2C808080;
@@ -8147,72 +8455,74 @@ void func_8009BE7C(void)
     }
 }
 
-void func_8009C11C(void) {
+/* Starts the aircraft grid: takes the owned-aircraft flags (of the second
+   record when D_800B8204 is 1 on menu screen 3, else of the campaign record)
+   and puts the cursor on the new aircraft, else on the first owned one. */
+void rank_grid_init(void) {
     int i;
     unsigned char *p;
-    D_800B8100 = 1;
-    if (D_800B8488 == 3 && D_800B8204 == 1) {
-        D_800B7DF8 = (unsigned char *)D_800B8670 + 0x1B8;
+    win_count = 1;
+    if (menu_page == 3 && D_800B8204 == 1) {
+        rank_owned = save_sys_rec->bonus_ac;
     } else {
-        D_800B7DF8 = (unsigned char *)D_800B863C + 0x10;
+        rank_owned = save_slot_rec->bonus_ac;
     }
-    D_800B867C = D_800B8428[0];
-    if (D_800B867C < 0) {
-        D_800B867C = D_800B8428[1];
-        if (D_800B867C < 0) {
-            D_800B867C = 0;
-            p = D_800B7DF8;
+    rank_cursor = debrief_bonus_ac[0];
+    if (rank_cursor < 0) {
+        rank_cursor = debrief_bonus_ac[1];
+        if (rank_cursor < 0) {
+            rank_cursor = 0;
+            p = rank_owned;
             for (i = 0; i < 16; i++, p++) {
                 if (*p != 0) {
-                    D_800B867C = i;
+                    rank_cursor = i;
                     break;
                 }
             }
         }
     }
-    func_8009C2D8();
-    func_8009C1E8();
+    rank_grid_layout();
+    rank_grid_label();
 }
 
-/* Sets up menu entry 0 of the 0x2C-byte records at D_800B8594; when the
-   current D_800B7DF8 slot is 1 it also takes its word from D_800B7C9C. */
-void func_8009C1E8(void)
+/* Sets up menu entry 0 of the 0x2C-byte records at win_recs; when the
+   current rank_owned slot is 1 it also takes its word from D_800B7C9C. */
+void rank_grid_label(void)
 {
-    *(char *)(D_800B8594 + 2) = 3;
-    *(char *)(D_800B8594 + 1) = 2;
+    win_recs[0].state = 3;
+    win_recs[0].mode = 2;
     {
-        E *e = (E *)D_800B8594;
-        e->s20 = e->s4 = -0xA2;
-        e->s18 = 0x10;
-        e->s22 = e->s6 = e->s1A_ = 0x1E;
-        e->s24 = e->s8 = e->s1C = 0xA0;
-        e->s26 = e->sA = e->s1E = 0x18;
-        e->sE = 3;
-        e->c10 = 4;
-        e->sC = 0;
+        Win *e = win_recs;
+        e->from_x = e->x = -0xA2;
+        e->to_x = 0x10;
+        e->from_y = e->y = e->to_y = 0x1E;
+        e->from_w = e->w = e->to_w = 0xA0;
+        e->from_h = e->h = e->to_h = 0x18;
+        e->clut = 3;
+        e->text_dx = 4;
+        e->step = 0;
     }
-    *(char *)(D_800B8594 + 0x11) = 6;
-    *(char *)(D_800B8594 + 0x13) = 0;
-    if (D_800B7DF8[D_800B867C] == 1) {
-        int *q = (int *)(D_800B867C * 4 + (int)D_800B7C9C);
-        E *e = (E *)D_800B8594;
+    win_recs[0].text_dy = 6;
+    win_recs[0].font_on = 0;
+    if (rank_owned[rank_cursor] == 1) {
+        int *q = (int *)(rank_cursor * 4 + (int)D_800B7C9C);
+        Win *e = win_recs;
         int w = *q;
 
-        e->s14 = 1;
-        e->s16 = 0;
-        e->w28 = w;
+        e->text_mode = 1;
+        e->text_pos = 0;
+        e->text = w;
     } else {
-        ((E *)D_800B8594)->s14 = -1;
+        win_recs->text_mode = -1;
     }
-    D_800B8100 = 1;
+    win_count = 1;
 }
 
-/* Fills the 0x24-byte records at D_800B7CA0: the first gets a fixed rectangle
+/* Fills the 0x24-byte records at menu_boxes: the first gets a fixed rectangle
    and keeps its old one in two copies, then 16 records of 34x80 are placed on a
    grid (ten in two rows of five, the rest in one row below). */
-void func_8009C2D8(void)
+void rank_grid_layout(void)
 {
-    typedef struct { short f0; short f2; short f4; char f6; char f7; short s[14]; } Rec;
     int i;
     int type;
     int w;
@@ -8221,8 +8531,8 @@ void func_8009C2D8(void)
     int off;
     int a3, a2, a1, a0;
     int x, y;
-    char *p;
-    char *q;
+    MenuBox *p;
+    MenuBox *q;
 
     i = 0;
     type = 3;
@@ -8230,41 +8540,41 @@ void func_8009C2D8(void)
     h = 0x50;
     xb = -0x1B8;
 
-    p = D_800B7CA0;
-    *(short *)p = 7;
-    p[7] = 3;
+    p = menu_boxes;
+    p->flags = 7;
+    p->state = 3;
 
-    q = D_800B7CA0;
+    q = menu_boxes;
     off = 0x48;
-    a3 = *(unsigned short *)(q + 0x14);
-    a2 = *(unsigned short *)(q + 0x16);
-    a1 = *(unsigned short *)(q + 0x18);
-    a0 = *(unsigned short *)(q + 0x1A);
+    a3 = (u16)q->tx;
+    a2 = (u16)q->ty;
+    a1 = (u16)q->tw;
+    a0 = (u16)q->th;
 
-    *(short *)(q + 2) = 1;
-    *(short *)(q + 0x14) = 0x3C;
-    *(short *)(q + 0x16) = 0xB0;
-    *(short *)(q + 0x18) = 0x5C;
-    *(short *)(q + 0x10) = 0;
-    *(short *)(q + 0x1A) = 0xC8;
-    *(short *)(q + 8) = a3;
-    *(short *)(q + 0x1C) = a3;
-    *(short *)(q + 0xA) = a2;
-    *(short *)(q + 0x1E) = a2;
-    *(short *)(q + 0xC) = a1;
-    *(short *)(q + 0x20) = a1;
-    *(short *)(q + 0xE) = a0;
-    *(short *)(q + 0x22) = a0;
+    q->kind = 1;
+    q->tx = 0x3C;
+    q->ty = 0xB0;
+    q->tw = 0x5C;
+    q->timer = 0;
+    q->th = 0xC8;
+    q->x = a3;
+    q->sx = a3;
+    q->y = a2;
+    q->sy = a2;
+    q->w = a1;
+    q->sw = a1;
+    q->h = a0;
+    q->sh = a0;
 
 top:
     {
         {
-            char *r = (char *)(off + (int)D_800B7CA0);
-            *(r + 7) = type;
-            ((Rec *)r)->f0 = type;
+            MenuBox *r = (MenuBox *)(off + (int)menu_boxes);
+            r->state = type;
+            r->flags = type;
         }
-        ((Rec *)(off + (int)D_800B7CA0))->f2 = 0;
-        ((Rec *)(off + (int)D_800B7CA0))->s[4] = 0;
+        ((MenuBox *)(off + (int)menu_boxes))->kind = 0;
+        ((MenuBox *)(off + (int)menu_boxes))->timer = 0;
 
         if (i < 10) {
             int t;
@@ -8280,27 +8590,27 @@ top:
         i++;
 
         {
-        char *s = (char *)(off + (int)D_800B7CA0);
+        MenuBox *s = (MenuBox *)(off + (int)menu_boxes);
         off += 0x24;
 
-        *(short *)(s + 0x1C) = *(short *)(s + 8) = *(short *)(s + 0x14) = x;
-        *(short *)(s + 0x1E) = *(short *)(s + 0xA) = *(short *)(s + 0x16) = y;
-        *(short *)(s + 0x18) = w;
-        *(short *)(s + 0xC) = w;
-        *(short *)(s + 0x20) = w;
-        *(short *)(s + 0x1A) = h;
-        *(short *)(s + 0xE) = h;
-        *(short *)(s + 0x22) = h;
+        s->sx = s->x = s->tx = x;
+        s->sy = s->y = s->ty = y;
+        s->tw = w;
+        s->w = w;
+        s->sw = w;
+        s->th = h;
+        s->h = h;
+        s->sh = h;
         if (i < 16)
-            goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; do-while gives 47 differing words) */
         }
     }
 }
 
-/* Selection screen step: the direction bits of D_800B81E4 move the cursor
-   D_800B867C within and between the rows 0-4, 5-9 and 10-15, then the
+/* Selection screen step: the direction bits of pad_repeat move the cursor
+   rank_cursor within and between the rows 0-4, 5-9 and 10-15, then the
    entries are dimmed and the available ones queued for drawing. */
-void func_8009C440(void)
+void rank_grid_frame(void)
 {
     int changed;
     int i;
@@ -8308,139 +8618,139 @@ void func_8009C440(void)
 
     changed = 0;
 
-    if (D_800B81E4 & 0x01000000) {
-        D_800B7D68 |= 1;
-        if (D_800B867C == 4) {
-            D_800B867C = 0;
-        } else if (D_800B867C == 9) {
-            D_800B867C = 5;
-        } else if (D_800B867C == 15) {
-            D_800B867C = 10;
+    if (pad_repeat & 0x01000000) {
+        menu_snd_queue |= 1;
+        if (rank_cursor == 4) {
+            rank_cursor = 0;
+        } else if (rank_cursor == 9) {
+            rank_cursor = 5;
+        } else if (rank_cursor == 15) {
+            rank_cursor = 10;
         } else {
-            D_800B867C = D_800B867C + 1;
+            rank_cursor = rank_cursor + 1;
         }
         changed = 1;
-    } else if (D_800B81E4 & 0x00800000) {
-        D_800B7D68 |= 1;
-        if (D_800B867C == 0) {
-            D_800B867C = 4;
-        } else if (D_800B867C == 5) {
-            D_800B867C = 9;
-        } else if (D_800B867C == 10) {
-            D_800B867C = 15;
+    } else if (pad_repeat & 0x00800000) {
+        menu_snd_queue |= 1;
+        if (rank_cursor == 0) {
+            rank_cursor = 4;
+        } else if (rank_cursor == 5) {
+            rank_cursor = 9;
+        } else if (rank_cursor == 10) {
+            rank_cursor = 15;
         } else {
-            D_800B867C = D_800B867C - 1;
+            rank_cursor = rank_cursor - 1;
         }
         changed = 1;
     }
 
-    if (D_800B81E4 & 0x00200000) {
-        D_800B7D68 |= 1;
-        if (D_800B867C < 5) {
-            D_800B867C = D_800B867C + 11;
-        } else if (D_800B867C < 10) {
-            D_800B867C = D_800B867C - 5;
-        } else if (D_800B867C == 10) {
-            D_800B867C = 5;
+    if (pad_repeat & 0x00200000) {
+        menu_snd_queue |= 1;
+        if (rank_cursor < 5) {
+            rank_cursor = rank_cursor + 11;
+        } else if (rank_cursor < 10) {
+            rank_cursor = rank_cursor - 5;
+        } else if (rank_cursor == 10) {
+            rank_cursor = 5;
         } else {
-            D_800B867C = D_800B867C - 6;
+            rank_cursor = rank_cursor - 6;
         }
         changed = 1;
-    } else if (D_800B81E4 & 0x00400000) {
-        D_800B7D68 |= 1;
-        if (D_800B867C < 5) {
-            D_800B867C = D_800B867C + 5;
-        } else if (D_800B867C < 10) {
-            D_800B867C = D_800B867C + 6;
-        } else if (D_800B867C == 10) {
-            D_800B867C = 0;
+    } else if (pad_repeat & 0x00400000) {
+        menu_snd_queue |= 1;
+        if (rank_cursor < 5) {
+            rank_cursor = rank_cursor + 5;
+        } else if (rank_cursor < 10) {
+            rank_cursor = rank_cursor + 6;
+        } else if (rank_cursor == 10) {
+            rank_cursor = 0;
         } else {
-            D_800B867C = D_800B867C - 11;
+            rank_cursor = rank_cursor - 11;
         }
         changed = 1;
     }
 
     if (changed == 1) {
-        if (D_800B7DF8[D_800B867C] == 1) {
-            EN(0)->w28 = *(int *)(D_800B7C9C + D_800B867C * 4);
-            EN(0)->s14 = 1;
-            EN(0)->s16 = 0;
+        if (rank_owned[rank_cursor] == 1) {
+            win_recs[0].text = *(int *)(D_800B7C9C + rank_cursor * 4);
+            win_recs[0].text_mode = 1;
+            win_recs[0].text_pos = 0;
         } else {
-            EN(0)->s14 = -1;
+            win_recs[0].text_mode = -1;
         }
     }
 
     {
-        int k = D_800B867C + 2;
-        if (((Rec7CA0 *)D_800B7CA0)[k].f7 == 0) {
-            ((Rec7CA0 *)D_800B7CA0)[k].f4[1] = 0xFF;
+        int k = rank_cursor + 2;
+        if (menu_boxes[k].state == 0) {
+            menu_boxes[k].g = 0xFF;
         }
     }
 
-    if (((Rec7CA0 *)D_800B7CA0)->f7 == 0) {
-        if (D_800B7DF8[D_800B867C] == 1) {
-            func_8009C8C4(D_800B867C, 0x3C, 0xB0, 0x3E80);
+    if (menu_boxes->state == 0) {
+        if (rank_owned[rank_cursor] == 1) {
+            rank_draw_ac_model(rank_cursor, 0x3C, 0xB0, 0x3E80);
         }
 
         for (i = 0; i < 16; i++) {
             int k = i + 2;
-            ((Rec7CA0 *)D_800B7CA0)[k].f4[0] >>= 1;
-            ((Rec7CA0 *)D_800B7CA0)[k].f4[1] >>= 1;
-            ((Rec7CA0 *)D_800B7CA0)[k].f4[2] >>= 1;
+            menu_boxes[k].r >>= 1;
+            menu_boxes[k].g >>= 1;
+            menu_boxes[k].b >>= 1;
 
-            if (D_800B7DF8[i] == 1) {
-                ((Rec7CA0 *)D_800B7CA0)[k].f4[0] >>= 1;
-                ((Rec7CA0 *)D_800B7CA0)[k].f4[1] >>= 1;
-                ((Rec7CA0 *)D_800B7CA0)[k].f4[2] >>= 1;
+            if (rank_owned[i] == 1) {
+                menu_boxes[k].r >>= 1;
+                menu_boxes[k].g >>= 1;
+                menu_boxes[k].b >>= 1;
 
-                p = D_800B7E70[D_800B7E14] + i;
-                if (i == D_800B867C) {
+                p = rank_grid_quads[disp_buf] + i;
+                if (i == rank_cursor) {
                     *(u32 *)((u8 *)p + 4) = 0x2C808080;
                 } else {
                     *(u32 *)((u8 *)p + 4) = 0x2C303030;
                 }
-                addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 2, p);
+                addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
 
-                p = D_800B7E70[D_800B7E14] + (i + 16);
-                if (i == D_800B867C) {
+                p = rank_grid_quads[disp_buf] + (i + 16);
+                if (i == rank_cursor) {
                     *(u32 *)((u8 *)p + 4) = 0x2C808080;
                 } else {
                     *(u32 *)((u8 *)p + 4) = 0x2C303030;
                 }
-                addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 2, p);
+                addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
             }
         }
     }
 
     for (i = 0; i < 0x12; i++) {
         if (i != 1) {
-            func_80080C38(D_800B7CA0 + i * 0x24);
+            menu_box_step(menu_boxes + i);
         }
     }
 
-    func_8008154C();
+    menu_boxes_init();
 }
 
 /* Loads the GTE with a view from distance d along z, turned about y by an
-   angle from D_800B802C, and the screen offset (x, y); calls func_800915A0
+   angle from menu_tick, and the screen offset (x, y); calls mmdl_render_ft
    with D_800B7F68[idx], then puts the offset back to (0xA0, 0xF0). */
-void func_8009C8C4(int idx, int x, int y, int d)
+void rank_draw_ac_model(int idx, int x, int y, int d)
 {
     short r[4];
     int m[8];
-    Unit70DCC u;
+    CamView u;
 
-    u.a20 = 0;
-    u.a24 = 0;
-    u.a28 = -d;
-    u.b30 = 0;
-    u.b34 = 0;
-    u.b38 = 0;
-    u.c40 = 0;
-    ((void (*)(S32 *))func_80093C60)((S32 *)&u);
-    func_80093E8C((int *)&u, &u.a20);
+    u.eye.vx = 0;
+    u.eye.vy = 0;
+    u.eye.vz = -d;
+    u.at.vx = 0;
+    u.at.vy = 0;
+    u.at.vz = 0;
+    u.roll = 0;
+    ((void (*)(S32 *))cam_look_at)((S32 *)&u);
+    cam_set_eye((int *)&u, &u.eye.vx);
     SetTransMatrix(&u);
-    r[1] = func_80060B38(0x400 - ((D_800B802C << 4) & 0xFFF)) >> 6;
+    r[1] = mat_sin(0x400 - ((menu_tick << 4) & 0xFFF)) >> 6;
     r[2] = 0;
     r[0] = 0;
     RotMatrix(r, m);
@@ -8448,11 +8758,13 @@ void func_8009C8C4(int idx, int x, int y, int d)
     SetMulRotMatrix(m);
     SetGeomOffset(x, y);
     func_800A3DD4(0x180);
-    func_800915A0(D_800B7F68[idx]);
+    mmdl_render_ft(D_800B7F68[idx]);
     SetGeomOffset(0xA0, 0xF0);
 }
 
-void func_8009C9D0(void)
+/* Renders the aircraft debrief_new_ac (loading it first when it changed) with
+   mmdl_render_aircraft at screen offset (0xFA, 0x140). */
+void rank_draw_new_ac(void)
 {
     int s2;
     int *p;
@@ -8460,27 +8772,27 @@ void func_8009C9D0(void)
     S32 m;
     short rot[3];
 
-    s2 = D_800B8638;
+    s2 = debrief_new_ac;
     if (D_800B86E8 != s2) {
-        func_80090910(s2, s2);
+        hgr_load_aircraft(s2, s2);
         D_800B86E8 = s2;
     }
 
-    p = D_800BD1F8;
+    p = &cam_view.eye.vx;
     q = p - 8;
 
     p[0] = 0;
-    D_800BD1FC[0] = -0xBB8;
-    D_800BD200[0] = 0x1B58;
-    D_800BD208[0] = 0;
-    D_800BD20C[0] = 0;
-    D_800BD210[0] = 0;
+    cam_view.eye.vy = -0xBB8;
+    cam_view.eye.vz = 0x1B58;
+    cam_view.at.vx = 0;
+    cam_view.at.vy = 0;
+    cam_view.at.vz = 0;
 
-    ((void (*)(S32 *))func_80093C60)((S32 *)q);
-    func_80093E8C(q, p);
+    ((void (*)(S32 *))cam_look_at)((S32 *)q);
+    cam_set_eye(q, p);
     SetTransMatrix(q);
 
-    rot[1] = (D_800B802C << 3) & 0xFFF;
+    rot[1] = (menu_tick << 3) & 0xFFF;
     rot[2] = 0;
     rot[0] = 0;
     RotMatrix(rot, &m);
@@ -8491,33 +8803,33 @@ void func_8009C9D0(void)
     SetGeomOffset(0xFA, 0x140);
     func_800A3DD4(0x180);
 
-    func_80091CA0(s2, s2, 0);
-    func_80091CA0(s2 + 0x10, s2, 0);
+    mmdl_render_aircraft(s2, s2, 0);
+    mmdl_render_aircraft(s2 + 0x10, s2, 0);
 
     SetGeomOffset(0xA0, 0xF0);
 }
 
-/* Like func_8009C8C4: sets the GTE matrices for a model at depth d, rotated
+/* Like rank_draw_ac_model: sets the GTE matrices for a model at depth d, rotated
    by D_800B7FA8, with the screen offset (x, y), passes entry idx of
-   D_800B7FA4 to func_80091274 (and entry 21 after entry 20), then restores
+   D_800B7FA4 to mmdl_render_f (and entry 21 after entry 20), then restores
    the offset. */
-void func_8009CAEC(int x, int y, int idx, int d)
+void rank_draw_badge(int x, int y, int idx, int d)
 {
     short r[4];
     int m[8];
-    Unit70DCC u;
+    CamView u;
 
-    u.a20 = 0;
-    u.a24 = 0;
-    u.a28 = -d;
-    u.b30 = 0;
-    u.b34 = 0;
-    u.b38 = 0;
-    u.c40 = 0;
-    ((void (*)(S32 *))func_80093C60)((S32 *)&u);
-    func_80093E8C((int *)&u, &u.a20);
+    u.eye.vx = 0;
+    u.eye.vy = 0;
+    u.eye.vz = -d;
+    u.at.vx = 0;
+    u.at.vy = 0;
+    u.at.vz = 0;
+    u.roll = 0;
+    ((void (*)(S32 *))cam_look_at)((S32 *)&u);
+    cam_set_eye((int *)&u, &u.eye.vx);
     SetTransMatrix(&u);
-    r[1] = func_80060B38(0x400 - ((D_800B7FA8 << 4) & 0xFFF)) >> 5;
+    r[1] = mat_sin(0x400 - ((D_800B7FA8 << 4) & 0xFFF)) >> 5;
     r[2] = 0;
     r[0] = 0;
     RotMatrix(r, m);
@@ -8525,28 +8837,29 @@ void func_8009CAEC(int x, int y, int idx, int d)
     SetMulRotMatrix(m);
     SetGeomOffset(x, y);
     func_800A3DD4(0x180);
-    func_80091274(D_800B7FA4[idx]);
+    mmdl_render_f(D_800B7FA4[idx]);
     if (idx == 0x14)
-        func_80091274(D_800B7FA4[21]);
+        mmdl_render_f(D_800B7FA4[21]);
     SetGeomOffset(0xA0, 0xF0);
 }
 
-void func_8009CC18(int pad) {
+/* Sets up the four flat quads of each buffer of the rank gauge. */
+void rank_gauge_init(int pad) {
     int i, j;
     for (i = 0; i < 2; i++) {
-        D_800B8508[i] = (POLY_F4 *)func_8006452C(0x60);
+        rank_gauge_polys[i] = (POLY_F4 *)sys_heap_alloc(0x60);
     }
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 4; j++) {
-            SetPolyF4(D_800B8508[i] + j);
+            SetPolyF4(rank_gauge_polys[i] + j);
         }
     }
 }
 
 /* Draws the two gauge bars (blue at y 400, green at y 360), each a quad plus a
-   4-pixel bevel quad, from the value v; D_800B82EC steps toward v by v/128 per
-   call. Returns D_800B82EC. */
-int func_8009CCB8(int v)
+   4-pixel bevel quad, from the value v; rank_gauge_value steps toward v by v/128 per
+   call. Returns rank_gauge_value. */
+int rank_gauge_draw(int v)
 {
     int h;
     int k;
@@ -8554,62 +8867,67 @@ int func_8009CCB8(int v)
     int ya, yb;
     POLY_F4 *p;
 
-    if (D_800B82EC < v) {
+    if (rank_gauge_value < v) {
         h = v / 128;
         if (h == 0)
             h = 1;
-        v = D_800B82EC;
-        D_800B82EC = v + h;
+        v = rank_gauge_value;
+        rank_gauge_value = v + h;
     } else {
-        D_800B82EC = v;
+        rank_gauge_value = v;
     }
     if (v > 40000)
         v = 40000;
 
-    p = D_800B8508[D_800B7E14];
+    p = rank_gauge_polys[disp_buf];
     h = v * 172 / 40000 + 8;
     y = 400;
     setXY4(p, 0, y, h, y, 0, y + 8, h, y + 8);
     p->tag.r0 = 0; p->tag.g0 = 0; p->tag.b0 = 0x60;
-    addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 2, p);
+    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
 
-    p = D_800B8508[D_800B7E14] + 1;
+    p = rank_gauge_polys[disp_buf] + 1;
     ya = 400;
     if (h < 4)
         h = 4;
     setXY4(p, 0, ya, h, ya, 0, ya - 4, h - 4, ya - 4);
     p->tag.r0 = 0; p->tag.g0 = 0; p->tag.b0 = 0xA0;
-    addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 2, p);
+    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
 
-    k = func_8009D060(v);
+    k = rank_from_points(v);
     if (k != 0)
-        v -= D_800AFC2C[k - 1];
-    h = v * 172 / (D_800AFC2C[k] - D_800AFC2C[k - 1]) + 8;
+        v -= rank_thresholds[k - 1];
+    h = v * 172 / (rank_thresholds[k] - rank_thresholds[k - 1]) + 8;
 
     y = 360;
-    p = D_800B8508[D_800B7E14] + 2;
+    p = rank_gauge_polys[disp_buf] + 2;
     setXY4(p, 0, y, h, y, 0, y + 8, h, y + 8);
     p->tag.r0 = 0; p->tag.g0 = 0x40; p->tag.b0 = 0;
-    addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 2, p);
+    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
 
-    p = D_800B8508[D_800B7E14] + 3;
+    p = rank_gauge_polys[disp_buf] + 3;
     yb = 360;
     if (h < 4)
         h = 4;
     setXY4(p, 0, yb, h, yb, 0, yb - 4, h - 4, yb - 4);
     p->tag.r0 = 0; p->tag.g0 = 0x80; p->tag.b0 = 0;
-    addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 2, p);
-    return D_800B82EC;
+    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
+    return rank_gauge_value;
 }
 
-int func_8009D060(int a) { int i; if (a == 0) return 0; for (i = 0; i < 20; i++) { if (a < D_800AFC2C[i]) return i; } return i; }
+/* Rank for a points total: the index of the first of the 20 thresholds in
+   rank_thresholds above it (20 past the last, 0 for no points). */
+int rank_from_points(int a) { int i; if (a == 0) return 0; for (i = 0; i < 20; i++) { if (a < rank_thresholds[i]) return i; } return i; }
 
-void func_8009D0A8(int a0, int *a1) {
+/* Fills out[0..2] for the stage after stage a0: the number of missions to
+   choose from (2 for stages 4, 6, 8 and 16 when msel_branch is set, always
+   for 14) and the first and second mission, from D_800AFC7C. */
+void msel_stage_missions(int a0, int *a1) {
     int a2;
 
     a0 += 1;
     if (a0 == 4 || a0 == 6 || a0 == 8 || a0 == 0x10) {
-        if (D_800B84A8 == 1)
+        if (msel_branch == 1)
             a1[0] = 2;
         else
             a1[0] = 1;
@@ -8621,7 +8939,7 @@ void func_8009D0A8(int a0, int *a1) {
 
     a2 = D_800AFC7C[a0];
 
-    if ((unsigned)(a0 - 0xF) < 3 && *(int *)(D_800B71A8 + 0x2C) == 1) {
+    if ((unsigned)(a0 - 0xF) < 3 && game_state->alt_route == 1) {
         if (a0 == 0xF) a2 = 0x18;
         if (a0 == 0x10) a2 = 0x1B;
         if (a0 == 0x11) a2 = 0x1D;
@@ -8642,7 +8960,9 @@ void func_8009D0A8(int a0, int *a1) {
     a1[2] = a1[2] - 1;
 }
 
-void func_8009D1C4(void) {
+/* Damage-cost screen setup: loads a 16-colour CLUT to (0x1B0, 0x1E4) and
+   resets the screen's counters. */
+void dmgcost_init(void) {
     RECT r;
     r.x = 0x1B0;
     r.y = 0x1E4;
@@ -8650,16 +8970,20 @@ void func_8009D1C4(void) {
     r.h = 1;
     LoadImage(&r, D_800AFC98);
     DrawSync(0);
-    D_800B800C = 0;
-    D_800B86D0 = 0;
-    D_800B8434 = 0;
-    D_800B8084 = -1;
-    D_800B8100 = 0;
+    dmgcost_tick = 0;
+    dmgcost_text_len = 0;
+    dmgcost_text_done = 0;
+    menu_title = -1;
+    win_count = 0;
 }
 
-/* Result screen step: computes a score from D_800B71A8 on the first frame,
-   prints it and, after a 0x8F0 input in D_800B8078, picks the next state. */
-void func_8009D22C(void)
+/* Damage-cost screen (menu screen 0): on the first frame works out the
+   damage in percent (100 when the aircraft was lost) and its cost from the
+   aircraft's value and word 0x20 of game_state, taken off the credits when
+   word 0x5C is 0; types out the replacement text, then prints the aircraft
+   name, "DAMAGE COSTS:" and the percentage, and after a button press moves
+   on to menu screen 3 or 1. */
+void dmgcost_frame(void)
 {
     char buf[8];
     int a54;
@@ -8671,81 +8995,85 @@ void func_8009D22C(void)
 
     if (D_800B8620 == 1) {
         D_800B8620 = 0;
-        func_8009D1C4();
-        a54 = ((Work71A8 *)D_800B71A8)->w[0x54 / 4];
-        idx = ((Work71A8 *)D_800B71A8)->w[0x34 / 4];
+        dmgcost_init();
+        a54 = game_state->end_hp;
+        idx = game_state->aircraft;
         if (a54 < 0)
-            D_800B7C00 = 0x1000;
+            dmgcost_percent = 0x1000;
         else
-            D_800B7C00 = 0x1000 - a54;
-        s = D_800B7C00 * 100;
+            dmgcost_percent = 0x1000 - a54;
+        s = dmgcost_percent * 100;
         if (s < 0)
             s += 0xFFF;
         s >>= 12;
         q = (s * ((int *)D_800B7FBC)[idx] + 999) / 1000;
-        m = (((Work71A8 *)D_800B71A8)->w[0x20 / 4] + 1) * 10;
-        D_800B7C00 = s;
+        m = (game_state->level + 1) * 10;
+        dmgcost_percent = s;
         neg = -(q * m);
-        D_800B7C04 = neg;
-        if (((Work71A8 *)D_800B71A8)->w[0x5C / 4] == 0)
-            D_800B863C[2] += neg;
-        if (D_800B863C[2] < 0)
-            D_800B863C[2] = 0;
+        dmgcost_amount = neg;
+        if (game_state->ok == 0)
+            save_slot_rec->money += neg;
+        if (save_slot_rec->money < 0)
+            save_slot_rec->money = 0;
     }
 
-    func_80098258(0);
-    D_800B80CC = 1;
-    if (D_800B800C < 0x100) {
-        if (D_800B8434 == 0) {
-            D_800B8434 = func_8008085C((int)D_800AFC94[0], 0x20, 0x50, D_800B86D0);
+    menu_draw_bg(0);
+    menu_font_prop = 1;
+    if (dmgcost_tick < 0x100) {
+        if (dmgcost_text_done == 0) {
+            dmgcost_text_done = menu_print_typed((int)D_800AFC94[0], USA_FRG(0x20, 0x28), 0x50, dmgcost_text_len);
             if (D_800B7FA8 & 1)
-                D_800B86D0++;
+                dmgcost_text_len++;
         } else {
-            func_80080428((int)D_800AFC94[0], 0x20, 0x50);
+            menu_print((int)D_800AFC94[0], USA_FRG(0x20, 0x28), 0x50);
         }
-        func_80080428(((int *)D_800B8388)[((Work71A8 *)D_800B71A8)->w[0x34 / 4]], 0x78, 0x120);
-        D_800B83AC = 5;
-        func_80080428((int)D_8001B2E8, 0x78, 0x140);
-        D_800B80CC = 0;
-        func_80082FF4(D_800B7C04, buf, 7);
-        func_80080428((int)buf, 0xDC, 0x140);
-        D_800B83AC = 0;
-        if (((Work71A8 *)D_800B71A8)->w[0x54 / 4] >= 0) {
-            func_80082FF4(D_800B7C00, buf, 7);
-            func_80080428((int)buf, 0xDC, 0x160);
-            func_80080428((int)D_800B7928, 0x114, 0x160);
+        menu_print(((int *)menu_obj_names)[game_state->aircraft], 0x78, 0x120);
+        menu_font_clut = 5;
+        menu_print((int)D_8001B2E8, USA_FRA_GER(0x78, 0x58, 0x78), 0x140);
+        menu_font_prop = 0;
+        fmt_int_right(dmgcost_amount, buf, 7);
+        menu_print((int)buf, 0xDC, 0x140);
+        menu_font_clut = 0;
+        if (game_state->end_hp >= 0) {
+            fmt_int_right(dmgcost_percent, buf, 7);
+            menu_print((int)buf, 0xDC, 0x160);
+            menu_print((int)D_800B7928, 0x114, 0x160);
         }
         {
-        int k = D_800B800C;
-        D_800B80CC = 1;
+        int k = dmgcost_tick;
+        menu_font_prop = 1;
         if (k == 0xFF) {
-            if (D_800B8648 == 0)
-                func_80080428((int)D_8001B2F8, 0xC8, 0x180);
+            if (menu_load_done == 0)
+                menu_print((int)D_8001B2F8, 0xC8, 0x180);
             else if (D_800B7FA8 & 0x10)
-                func_80080428((int)D_8001B304, 0xC8, 0x180);
+                menu_print((int)D_8001B304, 0xC8, 0x180);
         }
         }
-        if ((D_800B8078 & 0x8F0) && *(volatile int *)&D_800B8648 == 1) { /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
-            func_80062984(1, 0x54, 0x54);
-            D_800B800C = 0x100;
+#ifdef REGION_EUROPE
+        if ((pad_pressed & 0x0E000000) && *(volatile int *)&menu_load_done == 1) { /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+#else
+        if ((pad_raw_pressed & 0x8F0) && *(volatile int *)&menu_load_done == 1) { /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+#endif
+            snd_play(1, 0x54, 0x54);
+            dmgcost_tick = 0x100;
         }
     }
 
-    if (D_800B800C != 0xFF)
-        D_800B800C++;
-    if (D_800B800C == 0x104) {
-        if (((Work71A8 *)D_800B71A8)->w[0x5C / 4] == 0) {
-            func_8009B408();
-            func_8007E0FC();
-            D_800B7EBC = 3;
+    if (dmgcost_tick != 0xFF)
+        dmgcost_tick++;
+    if (dmgcost_tick == 0x104) {
+        if (game_state->ok == 0) {
+            debrief_add_time();
+            menu_async_done();
+            menu_page_step = 3;
             D_800B8620 = 1;
-        } else if (((Work71A8 *)D_800B71A8)->w[0x54 / 4] < 0) {
-            short *h = (short *)((char *)D_800B863C + 0x52);
+        } else if (game_state->end_hp < 0) {
+            short *h = &save_slot_rec->losses;
             if (*h < 0x7FFF)
                 *h = *h + 1;
-            D_800B7EBC = 1;
+            menu_page_step = 1;
             D_800B8620 = 1;
-            D_800B8670[0x1CC / 4]++;
+            save_sys_rec->losses++;
         }
     }
 }

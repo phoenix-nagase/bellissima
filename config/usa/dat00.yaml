@@ -145,13 +145,13 @@ segments:
       - [0x3F24, c, 3F24]
       - [0x13970, c, 13970]   # between
       - [0x19078, c, 19078]
-      # 0x80034968: func_800336EC's table ends at 0x80018180, not a multiple
+      # 0x80034968: plr_land's table ends at 0x80018180, not a multiple
       # of 8 from 0x8001807C, and func_80034968's follows without padding.
       - [0x1C968, c, 1C968]
       - [0x1CEC8, c, 1CEC8]   # between
       # 0x80035F40-0x8003A8B0 is one unit (its .sbss statics interleave), and
-      # its last jump table, func_80037360's at 0x80018244, is followed by
-      # data of func_8003A8B0. Under -G a unit's jump tables come after all
+      # its last jump table, hud_update_alerts's at 0x80018244, is followed by
+      # data of hud_init_prims. Under -G a unit's jump tables come after all
       # its other read-only data, so a new unit begins there, and the only
       # place left for it is 0x8003A8B0.
       - [0x1DF40, c, 1DF40]
@@ -166,8 +166,8 @@ segments:
       - [0x38640, c, 38640]
       - [0x41B2C, c, 41B2C]   # between
       # 0x8005C1E4: func_8005B7C0's four tables are multiples of 8 from
-      # 0x800189D0 and func_8005C910's at 0x80018A3C is not, so a unit ends
-      # between them; func_8005C1E4 to func_8005E1A4 share .sbss statics.
+      # 0x800189D0 and mnv_run_op's at 0x80018A3C is not, so a unit ends
+      # between them; debrief_log_init to evt_run share .sbss statics.
       - [0x437C0, c, 437C0]
       - [0x441E4, c, 441E4]
       - [0x46A68, c, 46A68]   # between
@@ -188,8 +188,8 @@ segments:
       - [0x4FDA8, c, 4FDA8]
       - [0x50DC8, c, 50DC8]
       - [0x51B54, c, 51B54]
-      # Split at func_8006B6B0 (0x8006B6B0), the latest of the three candidates (0x8006B3CC, 0x8006B5FC, 0x8006B6B0):
-      # func_8006A290 reaches D_800B8104 and D_800B8580 with lui, func_8006B6B0
+      # Split at demo_init (0x8006B6B0), the latest of the three candidates (0x8006B3CC, 0x8006B5FC, 0x8006B6B0):
+      # demo_draw reaches D_800B8104 and D_800B8580 with lui, demo_init
       # with $gp (docs/toolchain.md). The unit owns the jump tables.
       - [0x536B0, c, 536B0]
       - [0x55B4C, c, 55B4C]   # between
@@ -202,9 +202,9 @@ segments:
       - [0x68428, c, 68428]
       - [0x6991C, c, 6991C]   # between
       # 0x80088DCC: the string "NONE" is in .sdata twice, used by
-      # func_80087B18 (0x800B75A0) and func_80088DCC (0x800B7618), so they are
+      # save_menu_layout (0x800B75A0) and save_write_slot (0x800B7618), so they are
       # in different units; the functions from 0x80083530 to 0x80088DCC are
-      # one unit (func_80083530's jump table follows func_80088B50's
+      # one unit (msel_frame's jump table follows menu_draw_confirm's
       # strings), which leaves 0x80088DCC.
       - [0x6B530, c, 6B530]
       - [0x70DCC, c, 70DCC]

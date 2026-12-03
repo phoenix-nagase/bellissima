@@ -50,21 +50,6 @@ extern int CD_ready(int mode, unsigned char *result);
 extern int CD_datasync(int mode);
 extern void StopPAD(void);
 
-/* A conversion's flags, sign character, field width and precision. */
-typedef struct {
-    unsigned int minus : 1;
-    unsigned int plus : 1;
-    unsigned int alt : 1;
-    unsigned int zero : 1;
-    unsigned int hasprec : 1;
-    unsigned int h : 1;
-    unsigned int l : 1;
-    unsigned int L : 1;
-    char sign;
-    int width;
-    int prec;
-} FmtSpec;
-
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
 
 extern FmtSpec D_801DCD9C;
@@ -148,7 +133,7 @@ int sprintf(char *buf, char *fmt, ...) {
         case 'h':
             spec.h = 1;
             c = *(unsigned char *)++fmt;
-            goto again; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto again; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: the formatter's again/decimal/hex labels) */
         case 'l':
             spec.l = 1;
             c = *(unsigned char *)++fmt;

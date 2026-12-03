@@ -6,14 +6,13 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Runs the stage in D_800B7DB0 of a scripted sequence; most stages fall
-   through to the next when done. Sets the start values of the object in
-   D_800B803C and of the block at D_800BC130, spawns effects at random
-   scratchpad points while D_800B7DE4 counts, then copies the position at
-   s2 + 0x24 into the block and drives it with func_800330AC until
-   D_800B7DE4 reaches 0x3A3 or the pad state is 0x802F.
-   D_800BC130[5] and [6] are D_800BC144 and D_800BC148. */
-void func_80031078(int *s2)
+/* Mission 0x21's accomplished sequence (flt_frame runs it while flt_phase
+   is 4 and D_800B8690 is 0x21), by plr_stage; most stages fall through to the next when done. Sets the start values of the object in
+   plr_actor and of the block at cam_obj, spawns effects at random
+   scratchpad points while plr_stage_time counts, then copies the position at
+   s2 + 0x24 into the block and drives it with cam_circle until
+   plr_stage_time reaches 0x3A3 (0x308 in Europe) or the pad state is 0x802F. */
+void plr_m21_accomplished(PS *s2)
 {
     typedef struct { int a[9]; } Blk9;
     typedef struct { int a[8]; } Blk8;
@@ -23,84 +22,86 @@ void func_80031078(int *s2)
     int *p;
     int *q;
 
-    switch (D_800B7DB0) {
+    switch (plr_stage) {
     case 0:
-        func_80062E20();
+        snd_stop_all();
         for (i = 1; i < 64; i++) {
             if (D_800BC790[i][0] & 0x100) {
                 D_800BC790[i][0] &= ~0x100;
             }
         }
         {
-            Obj472CC *q = (Obj472CC *)D_800B7DF4;
-            q->w[0x5C / 4] = 0x103;
-            D_800B868C = 0;
-            D_800B80C0 = 0;
-            q->w[0xA4 / 4] = 0x104;
-            D_800B7DB0++;
-            q->w[0x48 / 4] |= 0x4000000;
-            q->w[0x90 / 4] |= 0x4000000;
+            MapObj *q = (MapObj *)map_objs;
+            q[1].w14 = 0x103;
+            cam_mode = 0;
+            cam_target = 0;
+            q[2].w14 = 0x104;
+            plr_stage++;
+            q[1].w0 |= 0x4000000;
+            q[2].w0 |= 0x4000000;
         }
     case 1:
-        func_800352D0();
+        demo_replay_clear();
         D_800B7F70 = D_800B7FC4 + 0x5A;
         if (D_800B7F70 >= D_800B835C) {
             D_800B7F70 -= D_800B835C;
         }
-        D_800BC130[0] = 0xFA39E000;
-        D_800BC134[0] = 0xFFFE0000;
-        D_800BC138[0] = 0x61A8000;
-        D_800B7DB0++;
+        cam_obj.m.pos.vx = 0xFA39E000;
+        cam_obj.m.pos.vy = 0xFFFE0000;
+        cam_obj.m.pos.vz = 0x61A8000;
+        plr_stage++;
     case 2:
         func_80034968();
         D_800B7F70++;
-        if (D_800B7DE4 < 0x78) {
+        if (plr_stage_time < 0x78) {
             *(int *)0x1F800088 = 0;
             *(int *)0x1F800084 = 0;
             *(int *)0x1F800080 = 0;
-            func_80027040((int *)0x1F800080, D_800BC130, s2 + 9, h);
-            D_800BC148[0] = 0;
-            D_800BC130[4] = h[0];
-            D_800BC144[0] = h[1];
-            func_80060080(D_800BC130 + 4, D_800BC130 + 25, (short *)(D_800BC130 + 43));
+            vec_local_angles((int *)0x1F800080, &cam_obj.m.pos.vx, &s2->m.pos.vx, h);
+            cam_obj.m.rot.roll = 0;
+            cam_obj.m.rot.pitch = h[0];
+            cam_obj.m.rot.yaw = h[1];
+            mat_from_angles(&cam_obj.m.rot.pitch, cam_obj.imat.f, (short *)&cam_obj.mat);
         }
-        if (D_800B7DE4 >= 0x79) {
-            func_800352D0();
-            goto next; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        if (plr_stage_time >= 0x79) {
+            demo_replay_clear();
+            plr_stage_time = 0;
+            plr_stage++;
+            return;
         }
         return;
     case 3:
-        D_800B803C[9] = 0xFA3F7800;
-        D_800B803C[10] = 0xFFE0C000;
-        D_800B803C[11] = 0x7B44000;
-        D_800B803C[13] = 0x328;
-        D_800B803C[14] = 0x7F8;
-        D_800B803C[15] = -0x800;
-        func_80060080((int *)&((PS *)D_800B803C)->f34, (int *)&((PS *)D_800B803C)->f88, (short *)&((PS *)D_800B803C)->fD0);
-        ((PS *)D_800B803C)->fAC = ((PS *)D_800B803C)->f88;
-        *(Blk8 *)&((PS *)D_800B803C)->fF0 = *(Blk8 *)&((PS *)D_800B803C)->fD0;
-        ((PS *)D_800B803C)->f68 = ((PS *)D_800B803C)->f34;
-        ((PS *)D_800B803C)->f54 = 0x3C000;
-        func_8006022C((int)&((PS *)D_800B803C)->fF0, &((PS *)D_800B803C)->f58, ((PS *)D_800B803C)->f54);
-        D_800BC130[0] = 0xFA444000;
-        D_800BC134[0] = 0xFEC78000;
-        D_800BC138[0] = 0x7524000;
-        D_800BC130[4] = -0x32A;
-        D_800BC144[0] = 0;
-        D_800BC148[0] = 0x100;
-        func_80060080(D_800BC130 + 4, D_800BC130 + 25, (short *)(D_800BC130 + 43));
-        *(Blk9 *)(D_800BC130 + 34) = *(Blk9 *)(D_800BC130 + 25);
-        *(Blk8 *)D_800BC1FC = *(Blk8 *)(D_800BC1FC - 8);
-        D_800BC160[0] = 0x25800;
-        func_8006022C((int)D_800BC1FC, D_800BC1FC - 38, 0x25800);
-        D_800B7DE4 = 0;
-        D_800B7DB0++;
+        plr_actor->m.pos.vx = 0xFA3F7800;
+        plr_actor->m.pos.vy = 0xFFE0C000;
+        plr_actor->m.pos.vz = 0x7B44000;
+        plr_actor->m.rot.pitch = 0x328;
+        plr_actor->m.rot.yaw = 0x7F8;
+        plr_actor->m.rot.roll = -0x800;
+        mat_from_angles((int *)&plr_actor->m.rot, (int *)&plr_actor->imat, (short *)&plr_actor->mat);
+        plr_actor->path_imat = plr_actor->imat;
+        plr_actor->path_mat = plr_actor->mat;
+        plr_actor->m.path = plr_actor->m.rot;
+        plr_actor->m.speed = 0x3C000;
+        obj_velocity_from_matrix((int)&plr_actor->path_mat, &plr_actor->m.vel.vx, plr_actor->m.speed);
+        cam_obj.m.pos.vx = 0xFA444000;
+        cam_obj.m.pos.vy = 0xFEC78000;
+        cam_obj.m.pos.vz = 0x7524000;
+        cam_obj.m.rot.pitch = -0x32A;
+        cam_obj.m.rot.yaw = 0;
+        cam_obj.m.rot.roll = 0x100;
+        mat_from_angles(&cam_obj.m.rot.pitch, cam_obj.imat.f, (short *)&cam_obj.mat);
+        cam_obj.path_imat = cam_obj.imat;
+        cam_obj.path_mat = cam_obj.mat;
+        cam_obj.m.speed = 0x25800;
+        obj_velocity_from_matrix((int)&cam_obj.path_mat, &cam_obj.m.vel.vx, 0x25800);
+        plr_stage_time = 0;
+        plr_stage++;
     case 4:
-        D_800B803C[15] += 0x10;
-        func_80060080(D_800B803C + 13, D_800B803C + 34, (short *)(D_800B803C + 52));
-        func_80060690(D_800B803C + 9);
-        func_800606C4(D_800BC130);
-        if (D_800B8230 % 3 == 0) {
+        plr_actor->m.rot.roll += 0x10;
+        mat_from_angles(&plr_actor->m.rot.pitch, plr_actor->imat.f, (short *)&plr_actor->mat);
+        obj_move(&plr_actor->m.pos.vx);
+        obj_move_back(&cam_obj.m.pos.vx);
+        if (flt_phase_time % 3 == 0) {
             {
                 int t, u;
                 *(int *)0x1F800080 = -(((rand() / 16) % 2048 + 0xB3FC) << 11);
@@ -109,12 +110,12 @@ void func_80031078(int *s2)
                 u = ((rand() / 16) % 2048 + 0xF0D8) << 11;
                 *(int *)0x1F800088 = u;
             }
-            func_800327F4((int *)0x1F800080, 0x12C, 0x80, 0x20);
+            fx_spawn_explosion((int *)0x1F800080, 0x12C, 0x80, 0x20);
         }
-        if (D_800B7DE4 == 0x78) {
-            func_80062984(0x25, 0x40, 0x40);
+        if (plr_stage_time == 0x78) {
+            snd_play(0x25, 0x40, 0x40);
         }
-        if (D_800B8230 % 9 == 0) {
+        if (flt_phase_time % 9 == 0) {
             {
                 int t, u;
                 *(int *)0x1F800080 = -(((rand() / 16) % 2048 + 0xB3FC) << 11);
@@ -123,102 +124,107 @@ void func_80031078(int *s2)
                 u = ((rand() / 16) % 2048 + 0xF0D8) << 11;
                 *(int *)0x1F800088 = u;
             }
-            func_800327F4((int *)0x1F800080, 0x190, 0x60, 2);
-            if (D_800B8230 % 27 == 0) {
-                func_80062984(0x26, 0x40, 0x40);
-            } else if ((D_800B8230 + 9) % 27 == 0) {
-                func_80062984(0x2C, 0x40, 0x40);
+            fx_spawn_explosion((int *)0x1F800080, 0x190, 0x60, 2);
+            if (flt_phase_time % 27 == 0) {
+                snd_play(0x26, 0x40, 0x40);
+            } else if ((flt_phase_time + 9) % 27 == 0) {
+                snd_play(0x2C, 0x40, 0x40);
             } else {
-                func_80062984(0x2D, 0x40, 0x40);
+                snd_play(0x2D, 0x40, 0x40);
             }
         }
-        func_8003203C();
-        if (D_800B7DE4 >= 0x8D) {
-            goto next;
+        fx_sprite_update();
+        if (plr_stage_time >= 0x8D) {
+            plr_stage_time = 0;
+            plr_stage++;
+            return;
         }
         return;
     case 5:
-        D_800B803C[10] = 0xFBEC4000;
-        D_800B803C[9] = 0;
-        D_800B803C[11] = 0;
-        D_800B803C[13] = 0;
-        D_800B803C[14] = -0x136;
-        D_800B803C[15] = 0;
-        func_80060080((int *)&((PS *)D_800B803C)->f34, (int *)&((PS *)D_800B803C)->f88, (short *)&((PS *)D_800B803C)->fD0);
-        ((PS *)D_800B803C)->fAC = ((PS *)D_800B803C)->f88;
-        *(Blk8 *)&((PS *)D_800B803C)->fF0 = *(Blk8 *)&((PS *)D_800B803C)->fD0;
-        ((PS *)D_800B803C)->f68 = ((PS *)D_800B803C)->f34;
-        ((PS *)D_800B803C)->f54 = 0x18000;
-        func_8006022C((int)&((PS *)D_800B803C)->fF0, &((PS *)D_800B803C)->f58, ((PS *)D_800B803C)->f54);
-        p = D_800BC164;
+        plr_actor->m.pos.vy = 0xFBEC4000;
+        plr_actor->m.pos.vx = 0;
+        plr_actor->m.pos.vz = 0;
+        plr_actor->m.rot.pitch = 0;
+        plr_actor->m.rot.yaw = -0x136;
+        plr_actor->m.rot.roll = 0;
+        mat_from_angles((int *)&plr_actor->m.rot, (int *)&plr_actor->imat, (short *)&plr_actor->mat);
+        plr_actor->path_imat = plr_actor->imat;
+        plr_actor->path_mat = plr_actor->mat;
+        plr_actor->m.path = plr_actor->m.rot;
+        plr_actor->m.speed = 0x18000;
+        obj_velocity_from_matrix((int)&plr_actor->path_mat, &plr_actor->m.vel.vx, plr_actor->m.speed);
+        p = &cam_obj.m.vel.vx;
         q = p - 9;
-        p[0] = s2[9];
-        D_800BC168[0] = s2[10];
-        D_800B868C = 0;
-        D_800B80C0 = 0;
+        p[0] = s2->m.pos.vx;
+        cam_obj.m.vel.vy = s2->m.pos.vy;
+        cam_mode = 0;
+        cam_target = 0;
         D_800B7938 = 0x3E8;
-        D_800BC16C[0] = s2[11];
-        D_800B86F0 = 0x2000;
-        D_800B8474 = 0x3E8 - (s2[10] >> 11);
-        D_800BC148[0] = 0;
-        D_800BC144[0] = 0;
+        cam_obj.m.vel.vz = s2->m.pos.vz;
+        cam_circle_radius = 0x2000;
+        cam_circle_height = 0x3E8 - (s2->m.pos.vy >> 11);
+        cam_obj.m.rot.roll = 0;
+        cam_obj.m.rot.yaw = 0;
         *q = 0;
-        func_80027040(q, p - 13, s2 + 9, h2);
-        D_800BC130[6] = 0;
+        vec_local_angles(q, p - 13, &s2->m.pos.vx, h2);
+        cam_obj.m.rot.roll = 0;
         *q = h2[0];
-        D_800BC130[5] = h2[1];
-        func_80060080(q, p + 12, (short *)(p + 30));
-        D_800B7DE4 = 0;
-        D_800B7DB0++;
+        cam_obj.m.rot.yaw = h2[1];
+        mat_from_angles(q, p + 12, (short *)(p + 30));
+        plr_stage_time = 0;
+        plr_stage++;
     case 6:
-        if (D_800B7DE4 < 0x70) {
-            D_800B86F0 -= 0x40;
+        if (plr_stage_time < 0x70) {
+            cam_circle_radius -= 0x40;
             D_800B7938 -= 0x10;
-            D_800B8474 = D_800B7938 - (s2[10] >> 11);
-            func_800330AC((int)D_800BC130, (int)(s2 + 9));
+            cam_circle_height = D_800B7938 - (s2->m.pos.vy >> 11);
+            cam_circle((int)&cam_obj, (int)(&s2->m.pos.vx));
             return;
         }
         if (D_800B7938 >= 0xC8) {
-            if (D_800B86F0 >= 0x400) {
-                goto stop;
+            if (cam_circle_radius >= 0x400) {
+                goto stop; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; the stop block written in this arm is laid out in place, not after the case's return; the two goto next became copies) */
             }
         } else {
             D_800B7938 += 8;
-            D_800B8474 = D_800B7938 - (s2[10] >> 11);
+            cam_circle_height = D_800B7938 - (s2->m.pos.vy >> 11);
         }
-        if (D_800B86F0 < 0x400) {
-            D_800B86F0 += 0x20;
+        if (cam_circle_radius < 0x400) {
+            cam_circle_radius += 0x20;
         }
-        func_800330AC((int)D_800BC130, (int)(s2 + 9));
+        cam_circle((int)&cam_obj, (int)(&s2->m.pos.vx));
         return;
     stop:
-        func_800330AC((int)D_800BC130, 0);
-    next:
-        D_800B7DE4 = 0;
-        D_800B7DB0++;
+        cam_circle((int)&cam_obj, 0);
+        plr_stage_time = 0;
+        plr_stage++;
         return;
     case 7:
-        func_800330AC((int)D_800BC130, 0);
-        if (D_800B7DE4 >= 0x3A3 || D_800B8278 == 0x802F) {
-            D_800B84BC = 1;
-            D_800B7F8C = 3;
+        cam_circle((int)&cam_obj, 0);
+        if (plr_stage_time >= NTSC_PAL(0x3A3, 0x308) || pad_raw == 0x802F) {
+            sys_mode_done = 1;
+            sys_next_mode = 3;
         }
         return;
     }
 }
 
-void func_80031AD8(void) {
+/* Steps the 64 debris pieces of fx_debris: moves them, adds gravity, lets
+   type 3 pieces burst (fx_spawn_explosion kind 3) where they hit the world
+   and others die at ground level, spins them, and counts their life down.
+   The pieces are spinning triangles (obj_draw_all). */
+void fx_debris_update(void) {
     int i;
     int off;
     int *p;
     u32 flags;
-    struct E3F24 *node;
+    FxDebris *node;
 
     for (i = 0, off = 0; i < 0x40; i++, off += 0xA8) {
-        p = (int *)(off + D_800B8564);
+        p = (int *)(off + fx_debris);
         flags = *p;
         if (flags & 0x100) {
-            node = (struct E3F24 *)p;
+            node = (FxDebris *)p;
             if (!(flags & 0x40000000)) {
                 node->x += node->vx;
                 node->y += node->vy;
@@ -227,8 +233,8 @@ void func_80031AD8(void) {
                     node->vy += 0x744;
                 }
                 if ((node->flags & 0x0F000000) == 0x03000000
-                    && func_800266B4(0, &node->x, 1) == 1) {
-                    func_800327F4(&node->x, 0xA, 0x80, 3);
+                    && col_test_world(0, &node->x, 1) == 1) {
+                    fx_spawn_explosion(&node->x, 0xA, 0x80, 3);
                     node->flags = 0;
                 } else if (node->y >= 0) {
                     node->flags = 0;
@@ -246,19 +252,19 @@ void func_80031AD8(void) {
                     node->angle2 &= 0xFFF;
                 }
             }
-            node->unk4 -= node->unk8;
-            if (node->unk4 <= 0) {
+            node->life -= node->rate;
+            if (node->life <= 0) {
                 node->flags = 0;
             }
         }
     }
 }
 
-/* Spawns a particle in the first free 0xA8-byte slot of D_800B8564 at pos
+/* Spawns a debris piece in the first free 0xA8-byte slot of fx_debris at pos
    (logging the call to D_800B7F60 while D_800B7EA4 is set), with a random
    angle, a velocity from angles a1/a2 and a size from bits 8-15 of flags;
    returns the slot, or 0 when the table is full. */
-int func_80031C9C(int *pos, int a1, int a2, unsigned int flags)
+int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
 {
     int i;
     int r;
@@ -266,14 +272,14 @@ int func_80031C9C(int *pos, int a1, int a2, unsigned int flags)
     int m;
     int val;
     int cc;
-    Prim31C9C_ *p;
-    Rec31C9C_ *rec;
-    Vtx31C9C_ *g;
-    Prim31C9C_ *q;
+    FxDebris *p;
+    Rec24 *rec;
+    SVECTOR *g;
+    FxDebris *q;
 
     i = 0;
-    for (i = 0; i < D_800B8124; i++) {
-        if ((*(u32 *)((char *)D_800B8564 + i * 0xA8) & 0x100) == 0)
+    for (i = 0; i < fx_debris_count; i++) {
+        if ((*(u32 *)((char *)fx_debris + i * 0xA8) & 0x100) == 0)
             break;
     }
     if (i == 0x40)
@@ -281,11 +287,11 @@ int func_80031C9C(int *pos, int a1, int a2, unsigned int flags)
 
     if (D_800B7EA4 != 0) {
         if (D_800B85AC < 0x30) {
-            rec = (Rec31C9C_ *)((char *)D_800B7F60 + D_800B85AC * 0x18);
-            rec->f00 = 5;
-            rec->f04 = pos[0];
-            rec->f08 = pos[1];
-            rec->f0C = pos[2];
+            rec = (Rec24 *)((char *)D_800B7F60 + D_800B85AC * 0x18);
+            rec->w0 = 5;
+            rec->x = pos[0];
+            rec->y = pos[1];
+            rec->z = pos[2];
             *(short *)((char *)rec + 0x10) = a1;
             *(short *)((char *)rec + 0x12) = a2;
             *(int *)((char *)rec + 0x14) = flags;
@@ -293,30 +299,30 @@ int func_80031C9C(int *pos, int a1, int a2, unsigned int flags)
         }
     }
 
-    p = (Prim31C9C_ *)((char *)D_800B8564 + i * 0xA8);
+    p = (FxDebris *)((char *)fx_debris + i * 0xA8);
 
-    p->f00 = (flags & 0xFFF00000) | 0x500;
-    p->f04 = flags & 0xFF;
-    p->f08 = 1;
-    *(V16 *)&p->f10 = *(V16 *)pos;
+    p->flags = (flags & 0xFFF00000) | 0x500;
+    p->life = flags & 0xFF;
+    p->rate = 1;
+    *(V16 *)&p->x = *(V16 *)pos;
 
     r = rand();
     d = r / 8;
     m = d % 4096;
     val = m - 0x800;
     p->f64 = val;
-    p->f62 = val;
-    p->f60 = val;
+    p->angle2 = val;
+    p->angle1 = val;
 
     if ((flags & 0x0F000000) == 0) {
-        p->f00 = p->f00 | 0x40000000;
+        p->flags = p->flags | 0x40000000;
     }
 
-    if (!(p->f00 & 0x40000000)) {
-        g = (Vtx31C9C_ *)0x1F800090;
-        g->a = a1;
-        g->b = p->f62;
-        g->c = 0;
+    if (!(p->flags & 0x40000000)) {
+        g = (SVECTOR *)0x1F800090;
+        g->vx = a1;
+        g->vy = p->angle2;
+        g->vz = 0;
 
         RotMatrixYXZ((short *)0x1F800090, (int *)0x1F800098);
         SetRotMatrix((void *)0x1F800098);
@@ -325,18 +331,18 @@ int func_80031C9C(int *pos, int a1, int a2, unsigned int flags)
         *(int *)0x1F8000AC = 0;
         SetTransMatrix((void *)0x1F800098);
 
-        g->b = 0;
-        g->a = 0;
-        g->c = a2;
+        g->vy = 0;
+        g->vx = 0;
+        g->vz = a2;
         RotTrans((short *)0x1F800090, (int *)0x1F800080, (int *)0x1F8000D8);
 
         *(int *)((char *)p + 0x20) = *(int *)0x1F800080 << 11;
         *(int *)((char *)p + 0x24) = *(int *)0x1F800084 << 11;
         *(int *)((char *)p + 0x28) = *(int *)0x1F800088 << 11;
     } else {
-        p->f28 = 0;
-        p->f24 = 0;
-        p->f20 = 0;
+        p->vz = 0;
+        p->vy = 0;
+        p->vx = 0;
     }
 
     if ((flags & 0x0F000000) == 0x03000000) {
@@ -374,19 +380,20 @@ int func_80031C9C(int *pos, int a1, int a2, unsigned int flags)
     return (int)p;
 }
 
-/* Steps the 32 0xCC-byte records at D_800B85D0: advances the timer, clears
+/* Steps the 32 0xCC-byte sprite effects at fx_sprites (smoke, explosions,
+   the shadow; drawn by obj_draw_sprites): advances the timer, clears
    expired records, decays f24, and for type 1 grows and refills the corner
    offsets in s88 from f34. */
-void func_8003203C(void)
+void fx_sprite_update(void)
 {
     int i;
     int off;
     int neg;
-    Entry8003203C *q;
-    Entry8003203C *p;
+    FxSprite *q;
+    FxSprite *p;
 
     for (i = 0, off = 0; i < 0x20; i++, off += 0xCC) {
-        q = (Entry8003203C *)(off + (u32)D_800B85D0);
+        q = (FxSprite *)(off + (u32)fx_sprites);
         if ((q->flags & 0x100) == 0)
             continue;
         p = q;
@@ -408,13 +415,13 @@ void func_8003203C(void)
 
         neg = -0x8000;
         if (p->f30 & 0x100) {
-            p->f04 += 0x2000;
-            p->f08 += neg;
-            p->f0C += 0x2000;
+            p->v0 += 0x2000;
+            p->v1 += neg;
+            p->v2 += 0x2000;
         }
 
         if (p->f30 & 0x200) {
-            p->f34 += p->f10;
+            p->f34 += p->v3;
         }
 
         if (p->f30 & 0x400) {
@@ -427,28 +434,28 @@ void func_8003203C(void)
             na = -a;
             b = s >> 18;
             co = t * p->f34;
-            p->s88[5] = na;
-            p->s88[0] = na;
-            p->s88[9] = a;
-            p->s88[12] = a;
+            p->v[1].vy = na;
+            p->v[0].vx = na;
+            p->v[2].vy = a;
+            p->v[3].vx = a;
             nb = -b;
-            p->s88[21] = nb;
-            p->s88[16] = nb;
-            p->s88[25] = b;
-            p->s88[28] = b;
+            p->v[5].vy = nb;
+            p->v[4].vx = nb;
+            p->v[6].vy = b;
+            p->v[7].vx = b;
 
             e = co >> 20;
             ne = -e;
             g = co >> 18;
             ng = -g;
-            p->s88[8] = ne;
-            p->s88[1] = ne;
-            p->s88[4] = e;
-            p->s88[13] = e;
-            p->s88[24] = ng;
-            p->s88[17] = ng;
-            p->s88[20] = g;
-            p->s88[29] = g;
+            p->v[2].vx = ne;
+            p->v[0].vy = ne;
+            p->v[1].vx = e;
+            p->v[3].vy = e;
+            p->v[6].vx = ng;
+            p->v[4].vy = ng;
+            p->v[5].vx = g;
+            p->v[7].vy = g;
         } else if (p->f30 & 0x200) {
             short a, b, c, d;
 
@@ -457,30 +464,33 @@ void func_8003203C(void)
             c = (unsigned)p->f34 >> 6;
             d = -(p->f34 >> 6);
 
-            p->s88[5] = a;
-            p->s88[1] = a;
-            p->s88[8] = a;
-            p->s88[0] = a;
-            p->s88[13] = b;
-            p->s88[9] = b;
-            p->s88[12] = b;
-            p->s88[4] = b;
-            p->s88[29] = c;
-            p->s88[25] = c;
-            p->s88[28] = c;
-            p->s88[20] = c;
-            p->s88[21] = d;
-            p->s88[17] = d;
-            p->s88[24] = d;
-            p->s88[16] = d;
+            p->v[1].vy = a;
+            p->v[0].vy = a;
+            p->v[2].vx = a;
+            p->v[0].vx = a;
+            p->v[3].vy = b;
+            p->v[2].vy = b;
+            p->v[3].vx = b;
+            p->v[1].vx = b;
+            p->v[7].vy = c;
+            p->v[6].vy = c;
+            p->v[7].vx = c;
+            p->v[5].vx = c;
+            p->v[5].vy = d;
+            p->v[4].vy = d;
+            p->v[6].vx = d;
+            p->v[4].vx = d;
         }
     }
 }
 
-/* Initialises the record p for variant n: fixed words, the entry n of the
+/* Sets up the cockpit-view gun flash at plr_muzzle_flash (started while the
+   gun fires in cam_mode 1): a screen quad at the bottom left (n 0), right
+   (n 1) or centre (n 2), by the aircraft's gun mount. Initialises the record
+   p for variant n: fixed words, the entry n of the
    48-byte table D_800AAA50, and two 0x28-byte packet entries whose four
    coordinate words depend on n (0, 1, or 2 and above). */
-void func_80032290(char *p, int n)
+void plr_muzzle_flash_init(char *p, int n)
 {
     int i;
 
@@ -514,20 +524,22 @@ void func_80032290(char *p, int n)
     }
 }
 
-/* Starts an effect in the first free one of the 32 0xCC-byte slots at
-   D_800B85D0 (flag 0x100 clear) at position v, size a, duration b and flags c,
+/* Starts a smoke puff (fading, and rising, growing or turning by bits
+   0x100, 0x200 and 0x400 of c; tyre smoke in plr_land) in the first free
+   one of the 32 0xCC-byte slots at
+   fx_sprites (flag 0x100 clear) at position v, size a, duration b and flags c,
    logging it to D_800B7F60 when D_800B7EA4 is set; returns the slot or 0. */
-void *func_80032394(int *v, int a, int b, int c)
+void *fx_spawn_smoke(int *v, int a, int b, int c)
 {
     int i;
-    Eff32394 *p;
-    Eff32394 *t0;
+    FxSprite *p;
+    FxSprite *t0;
     Rec24 *q;
     int n;
     int d;
 
     i = 0;
-    p = (Eff32394 *)D_800B85D0;
+    p = (FxSprite *)fx_sprites;
     for (; i < 0x20; i++, p++) {
         if (!(p->flags & 0x100))
             break;
@@ -553,9 +565,9 @@ void *func_80032394(int *v, int a, int b, int c)
     if (b <= 0)
         b = 1;
 
-    t0 = (Eff32394 *)D_800B85D0 + i;
+    t0 = (FxSprite *)fx_sprites + i;
     t0->flags = 0x10000501;
-    *(Four32394 *)&t0->v0 = *(Four32394 *)v;
+    *(VECTOR *)&t0->v0 = *(VECTOR *)v;
 
     d = a * 0x40 / 100;
 
@@ -596,20 +608,21 @@ void *func_80032394(int *v, int a, int b, int c)
     return t0;
 }
 
-/* Starts an effect in the first free one of the 32 0xCC-byte slots at
-   D_800B85D0 at position v with size a: a single textured quad whose 45x45
+/* Starts the player's ground shadow (plr_shadow, which flt_draw keeps under
+   the aircraft at its ground height) in the first free one of the 32
+   0xCC-byte slots at fx_sprites at position v with size a: a flat textured quad whose 45x45
    texture rectangle (written to D_800B8780) starts at the two shorts at
-   0x2A4 of the D_800B803C block; returns the slot or 0. b is only clamped,
-   as in func_80032394, and not used. */
-int func_80032608(int *v, int a, int b)
+   0x2A4 of the plr_actor block; returns the slot or 0. b is only clamped,
+   as in fx_spawn_smoke, and not used. */
+int fx_spawn_shadow(int *v, int a, int b)
 {
     int i;
-    Eff32394 *p;
-    Eff32394 *t0;
-    Eff32394 *base;
+    FxSprite *p;
+    FxSprite *t0;
+    FxSprite *base;
     int d;
 
-    base = (Eff32394 *)D_800B85D0;
+    base = (FxSprite *)fx_sprites;
     i = 0;
     p = base;
     for (; i < 0x20; i++, p++) {
@@ -625,7 +638,7 @@ int func_80032608(int *v, int a, int b)
 
     t0 = base + i;
     t0->flags = 0x503;
-    *(Four32394 *)&t0->v0 = *(Four32394 *)v;
+    *(VECTOR *)&t0->v0 = *(VECTOR *)v;
     t0->f2C = 1;
     t0->f14 = 0;
     t0->f18 = 0;
@@ -633,14 +646,14 @@ int func_80032608(int *v, int a, int b)
 
     D_800B8780[0].clut = 0x7A84;
     D_800B8780[0].tpage = 0x1B;
-    D_800B8780[0].u0 = *(u16 *)((char *)D_800B803C + 0x2A4);
-    D_800B8780[0].v0 = *(u16 *)((char *)D_800B803C + 0x2A6);
-    D_800B8780[0].u1 = *(u16 *)((char *)D_800B803C + 0x2A4) + 0x2D;
-    D_800B8780[0].v1 = *(u16 *)((char *)D_800B803C + 0x2A6);
-    D_800B8780[0].u2 = *(u16 *)((char *)D_800B803C + 0x2A4);
-    D_800B8780[0].v2 = *(u16 *)((char *)D_800B803C + 0x2A6) + 0x2D;
-    D_800B8780[0].u3 = *(u16 *)((char *)D_800B803C + 0x2A4) + 0x2D;
-    D_800B8780[0].v3 = *(u16 *)((char *)D_800B803C + 0x2A6) + 0x2D;
+    D_800B8780[0].u0 = plr_actor->shadow_u;
+    D_800B8780[0].v0 = plr_actor->shadow_v;
+    D_800B8780[0].u1 = plr_actor->shadow_u + 0x2D;
+    D_800B8780[0].v1 = plr_actor->shadow_v;
+    D_800B8780[0].u2 = plr_actor->shadow_u;
+    D_800B8780[0].v2 = plr_actor->shadow_v + 0x2D;
+    D_800B8780[0].u3 = plr_actor->shadow_u + 0x2D;
+    D_800B8780[0].v3 = plr_actor->shadow_v + 0x2D;
     t0->cb = (int *)D_800B8780;
 
     d = a * 0x40 / 100;
@@ -663,22 +676,23 @@ int func_80032608(int *v, int a, int b)
     return (int)t0;
 }
 
-/* Starts a particle in the first free one of the 32 0xCC-byte slots at
-   D_800B85D0 at position v, size a, duration b and kind c (which picks the
+/* Starts an animated explosion sprite (callers pair it with the blast
+   sounds) in the first free one of the 32 0xCC-byte slots at
+   fx_sprites at position v, size a, duration b and kind c (which picks the
    animation table and frame count), logging it to D_800B7F60 when D_800B7EA4
    is set; returns the slot or 0. */
-void *func_800327F4(int *v, int a, int b, int c)
+void *fx_spawn_explosion(int *v, int a, int b, int c)
 {
     int i;
-    Eff32394 *p;
-    Eff32394 *t0;
+    FxSprite *p;
+    FxSprite *t0;
     Rec24 *q;
     int n;
     int d;
     int e;
 
     i = 0;
-    p = (Eff32394 *)D_800B85D0;
+    p = (FxSprite *)fx_sprites;
     for (; i < 0x20; i++, p++) {
         if (!(p->flags & 0x100))
             break;
@@ -704,9 +718,9 @@ void *func_800327F4(int *v, int a, int b, int c)
     if (b <= 0)
         b = 1;
 
-    t0 = (Eff32394 *)D_800B85D0 + i;
+    t0 = (FxSprite *)fx_sprites + i;
     t0->flags = 0x10000502;
-    *(Four32394 *)&t0->v0 = *(Four32394 *)v;
+    *(VECTOR *)&t0->v0 = *(VECTOR *)v;
     t0->f14 = 0;
 
     switch (c) {
@@ -777,26 +791,27 @@ void *func_800327F4(int *v, int a, int b, int c)
     return t0;
 }
 
-/* Takes a free entry (flag 0x100 of +0x48 clear) of the 16-entry table at
-   D_800B8760, links it to `a` (whose count at +0x14 goes up) and fills it from
+/* Fires a missile from `a` (the player in flt_update, enemies in
+   ai_fire_missile_at and mnv_fire_missile): takes a free entry (flag 0x100 of +0x48 clear) of the
+   16-entry table at wpn_missiles, links it to `a` (whose count at +0x14 goes up) and fills it from
    b, c and the bit fields of d; returns 0 when the table is full. The other
    paths return nothing. */
-int func_80032B00(char *a, void *b, void *c, int d)
+int wpn_spawn_missile(char *a, void *b, void *c, int d)
 {
-    Slot8760 *p;
+    Missile *p;
     unsigned *bp;
     struct { short v[3]; int m[8]; } S;
     int idx;
-    Slot8760 *base;
+    Missile *base;
     int sd;
 
     bp = (unsigned *)((char *)b + 0x10);
 
-    base = (Slot8760 *)D_800B8760;
+    base = (Missile *)wpn_missiles;
     idx = 0;
 top:
     if ((base[idx].w48 & 0x100) == 0)
-        goto out; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        goto out; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented free-slot search goto loop (loop.md goto-loop), not tried) */
     idx++;
     if (idx < 0x10)
         goto top;
@@ -807,7 +822,7 @@ out:
 
     p = &base[idx];
     p->p44 = a;
-    ((Owner32B00 *)a)->f14 = ((Owner32B00 *)a)->f14 + 1;
+    ((Actor *)a)->f14 = ((Actor *)a)->f14 + 1;
 
     sd = (signed char)d;
     p->w54 = sd;
@@ -828,9 +843,9 @@ out:
         p->w34 = p->w34 * 4;
         p->w38 = p->w38 * 4;
         p->w3C = p->w3C * 4;
-        p->w34 = p->w34 + ((Src32B00 *)b)->w34;
-        p->w38 = p->w38 + ((Src32B00 *)b)->w38;
-        p->w3C = p->w3C + ((Src32B00 *)b)->w3C;
+        p->w34 = p->w34 + ((Motion *)b)->vel.vx;
+        p->w38 = p->w38 + ((Motion *)b)->vel.vy;
+        p->w3C = p->w3C + ((Motion *)b)->vel.vz;
     }
 
     switch (((unsigned)d >> 8) & 0xF) {
@@ -855,27 +870,31 @@ out:
         break;
     }
 
-    p->w48 = (((Owner32B00 *)a)->w00 & 0xF0000) | 0x500 | (((Owner32B00 *)a)->w10 & 0x3F);
+    p->w48 = (((Actor *)a)->flags & 0xF0000) | 0x500 | (((Actor *)a)->slot & 0x3F);
 
-    p->q0 = *(Words16 *)c;
+    p->pos = *(VECTOR *)c;
 
-    p->w10 = ((Src32B00 *)b)->w10;
-    p->w14 = ((Src32B00 *)b)->w14;
+    p->w10 = ((Motion *)b)->rot.pitch;
+    p->w14 = ((Motion *)b)->rot.yaw;
     p->w18 = 0;
     p->s50 = 0;
     p->s52 = 0x5A;
 
-    p->w30 = ((Owner32B00 *)a)->f54 + 0x2000;
+    p->w30 = ((Actor *)a)->m.speed + 0x2000;
     idx = (unsigned)d >> 24;
     if (idx < 4)
         idx = 0x11C;
-    p->w58 = ((Owner32B00 *)a)->f54 + (idx << 11);
+    p->w58 = ((Actor *)a)->m.speed + (idx << 11);
 }
 
-int func_80032DD0(char *a, char *b, char *c, int d)
+/* Fires a bullet from `a` into the first free one of the 64 0x60-byte
+   entries of wpn_bullets (drawn as lines by obj_draw_lines): heading from
+   the angles at b + 0x10, start at c, life 0x16 frames, damage d (7 when
+   not positive). */
+int wpn_spawn_bullet(char *a, char *b, char *c, int d)
 {
     short vec[3];
-    SM m;
+    MATRIX m;
     int i;
     SP *p;
     int *bp;
@@ -887,7 +906,7 @@ int func_80032DD0(char *a, char *b, char *c, int d)
     bp = (int *)(b + 0x10);
 
     for (i = 0; i < 0x40; i++) {
-        if (!(((SP *)D_800B8494)[i].f0 & 0x100))
+        if (!(((SP *)wpn_bullets)[i].f0 & 0x100))
             break;
     }
     if (i == 0x40)
@@ -897,7 +916,7 @@ int func_80032DD0(char *a, char *b, char *c, int d)
     vec[1] = bp[1];
     vec[2] = bp[2];
 
-    p = &((SP *)D_800B8494)[i];
+    p = &((SP *)wpn_bullets)[i];
 
     RotMatrixYXZ(vec, (int *)&m);
     SetRotMatrix(&m);
@@ -938,14 +957,16 @@ int func_80032DD0(char *a, char *b, char *c, int d)
     p->f3C = d;
 }
 
-/* Switches object n into state 3 when the mode flags and its status allow it. */
-void func_80032FEC(int n) {
+/* Starts the kill camera (cam_mode 3, watching object n; the previous mode
+   is kept in cam_mode_saved) when the player's shot has just destroyed n and
+   flt_options bit 0 (aircraft, type below 0x34) or bit 1 (others) is on. */
+void cam_start_kill_view(int n) {
     int r = 0;
     int fl;
     int *p;
     if (n != 0) {
-        fl = D_800B8698;
-        if ((fl & 3) && D_800B868C != 3 && !(D_800B7FB0 & 0x800) && !(D_800B8278 & 0x400000)) {
+        fl = flt_options;
+        if ((fl & 3) && cam_mode != 3 && !(pad_held & 0x800) && !(pad_raw & 0x400000)) {
             p = D_800BC790[n];
             if (p[6] <= 0) {
                 if (p[2] < 0x34) {
@@ -954,18 +975,21 @@ void func_80032FEC(int n) {
                     r = 1;
                 }
                 if (r) {
-                    int old = D_800B868C;
-                    D_800B868C = 3;
-                    D_800B80C0 = n;
-                    D_800B82C8 = 0;
-                    D_800B7FD0 = old;
+                    int old = cam_mode;
+                    cam_mode = 3;
+                    cam_target = n;
+                    cam_kill_time = 0;
+                    cam_mode_saved = old;
                 }
             }
         }
     }
 }
 
-void func_800330AC(int a0, int a1)
+/* Circles the camera block cam_obj around the point cam_obj.m.vel at
+   cam_circle_radius and height cam_circle_height, stepping cam_circle_angle;
+   when a1 is set it turns the camera towards that position. */
+void cam_circle(int a0, int a1)
 {
     int a;
     int b;
@@ -973,60 +997,64 @@ void func_800330AC(int a0, int a1)
     short h;
     char *p;
 
-    a = (rcos((D_800B7D98 << 3) & 0xFF8) * D_800B86F0 >> 12) << 11;
+    a = (rcos((cam_circle_angle << 3) & 0xFF8) * cam_circle_radius >> 12) << 11;
 
-    b = rsin((D_800B7D98 << 3) & 0xFF8) * D_800B86F0;
+    b = rsin((cam_circle_angle << 3) & 0xFF8) * cam_circle_radius;
 
-    p = (char *)D_800BC130;
+    p = (char *)&cam_obj.m.pos.vx;
 
-    D_800BC17C[0] = 0;
-    D_800BC178[0] = 0;
+    cam_obj.m.path.roll = 0;
+    cam_obj.m.path.yaw = 0;
     D_800BC174[0] = 0;
 
-    c = (D_800B7D98 << 3) & 0xFFF;
+    c = (cam_circle_angle << 3) & 0xFFF;
 
-    *(int *)p = D_800BC164[0] + a;
-    D_800BC134[0] = -(D_800B8474 << 11);
-    D_800BC138[0] = D_800BC16C[0] + ((b >> 12) << 11);
+    *(int *)p = cam_obj.m.vel.vx + a;
+    cam_obj.m.pos.vy = -(cam_circle_height << 11);
+    cam_obj.m.pos.vz = cam_obj.m.vel.vz + ((b >> 12) << 11);
 
     if (c < 0x400)
         c += 0x1000;
-    D_800BC144[0] = 0xC00 - c;
+    cam_obj.m.rot.yaw = 0xC00 - c;
 
     if (a1 != 0) {
-        func_80027040((int *)(p + 0x44), (int *)p, (int *)a1, &h);
-        D_800BC140[0] = h;
+        vec_local_angles((int *)(p + 0x44), (int *)p, (int *)a1, &h);
+        cam_obj.m.rot.pitch = h;
     }
 
-    D_800BC148[0] = 0;
-    func_80060080((int *)(p + 0x10), (int *)(p + 0x64), (short *)(p + 0xAC));
+    cam_obj.m.rot.roll = 0;
+    mat_from_angles((int *)(p + 0x10), (int *)(p + 0x64), (short *)(p + 0xAC));
 
-    D_800B7D98++;
+    cam_circle_angle++;
 }
 
-/* Advances the mode counter D_800B868C (period 6); in mode 2 it scans for the next object with bit 0x100 set. */
-void func_800331FC(void) {
+/* Advances the view mode cam_mode (period 6); in mode 2 it scans for the
+   next object with bit 0x100 set. Not called. */
+void cam_mode_next(void) {
     int i;
-    if (D_800B868C != 2) {
-        D_800B868C = (D_800B868C + 1) % 6;
-        if (D_800B868C == 2) {
-            D_800B80C0 = 0;
+    if (cam_mode != 2) {
+        cam_mode = (cam_mode + 1) % 6;
+        if (cam_mode == 2) {
+            cam_target = 0;
         }
     } else {
-        for (i = D_800B80C0 + 1; i < 0x40; i++) {
+        for (i = cam_target + 1; i < 0x40; i++) {
             if (D_800BC790[i][0] & 0x100) {
-                D_800B80C0 = i;
+                cam_target = i;
                 break;
             }
         }
         if (i >= 0x40) {
-            D_800B868C = 1;
-            D_800B80C0 = 0;
+            cam_mode = 1;
+            cam_target = 0;
         }
     }
 }
 
-void func_800332C4(void)
+/* Sets the camera block cam_obj from the watched object D_800BC790[cam_target]
+   (flt_draw, when cam_mode is not 0): in mode 2 offset behind it, in mode 3
+   (kill camera) behind the player, turned towards the target. */
+void cam_follow(void)
 {
     typedef struct { int a[25]; } Blk25;
     typedef struct { int a[9]; } Blk9;
@@ -1040,25 +1068,25 @@ void func_800332C4(void)
     int *pp;
 
     {
-        int *q = D_800BC790[D_800B80C0];
-        *(Blk25 *)D_800BC130 = *(Blk25 *)(q + 9);
+        int *q = D_800BC790[cam_target];
+        cam_obj.m = *(Motion *)(q + 9);
     }
 
-    p = D_800BC160;
+    p = &cam_obj.m.speed;
     srcp = p + 13;
     p[0] = ((int *)D_800BC790[0])[21];
-    func_80060080(p - 8, srcp, (short *)(p + 31));
+    mat_from_angles(p - 8, srcp, (short *)(p + 31));
 
     *(Blk9 *)(p + 22) = *(Blk9 *)srcp;
 
-    base = D_800BC1FC;
+    base = (int *)&cam_obj.path_mat;
     *(Blk8 *)base = *(Blk8 *)(base - 8);
     end4 = base - 8;
 
-    if (D_800B868C == 2) {
+    if (cam_mode == 2) {
         {
             short *s = (short *)0x1F800000;
-            int *q = D_800BC790[D_800B80C0];
+            int *q = D_800BC790[cam_target];
             s[0x48] = q[13];
             s[0x49] = q[14];
             s[0x4A] = q[15];
@@ -1071,11 +1099,11 @@ void func_800332C4(void)
         SetTransMatrix((void *)0x1F800098);
 
         sp2 = base - 51;
-        if (D_800B80C0 == 0) {
+        if (cam_target == 0) {
             short *sv = (short *)0x1F800090;
-            int *m = D_800B803C;
-            sv[1] = m[0x178 / 4] >> 1;
-            sv[2] = m[0x17C / 4] >> 1;
+            PS *m = plr_actor;
+            sv[1] = m->part_ofs[0][1] >> 1;
+            sv[2] = m->part_ofs[0][2] >> 1;
         } else {
             short *sv = (short *)0x1F800090;
             sv[1] = 0x20;
@@ -1090,14 +1118,14 @@ void func_800332C4(void)
         sp2[0] -= sp2[13] << 11;
         sp2[1] -= sp2[14] << 11;
         sp2[2] -= sp2[15] << 11;
-    } else if (D_800B868C == 3) {
-        int *m = D_800B803C;
+    } else if (cam_mode == 3) {
+        PS *m = plr_actor;
         sp2 = base - 34;
-        D_800BC17C[0] = 0;
-        D_800BC178[0] = 0;
+        cam_obj.m.path.roll = 0;
+        cam_obj.m.path.yaw = 0;
         D_800BC174[0] = 0;
 
-        func_80027040(sp2, m + 9, D_800BC790[D_800B80C0] + 9, v);
+        vec_local_angles(sp2, &m->m.pos.vx, D_800BC790[cam_target] + 9, v);
 
         {
             short *sv = (short *)0x1F800090;
@@ -1122,17 +1150,17 @@ void func_800332C4(void)
         RotTrans((short *)0x1F800090, (int *)0x1F800080, (int *)0x1F8000D8);
 
         pp = base - 51;
-        pp[0] = m[9] - (*(int *)0x1F800080 << 11);
-        D_800BC134[0] = m[10] - ((*(int *)0x1F800084 + 0x32) << 11);
-        D_800BC138[0] = m[11] - (*(int *)0x1F800088 << 11);
+        pp[0] = m->m.pos.vx - (*(int *)0x1F800080 << 11);
+        cam_obj.m.pos.vy = m->m.pos.vy - ((*(int *)0x1F800084 + 0x32) << 11);
+        cam_obj.m.pos.vz = m->m.pos.vz - (*(int *)0x1F800088 << 11);
 
-        func_80027040(sp2, base - 51, D_800BC790[D_800B80C0] + 9, v);
+        vec_local_angles(sp2, base - 51, D_800BC790[cam_target] + 9, v);
 
-        D_800BC148[0] = 0;
+        cam_obj.m.rot.roll = 0;
         D_800BC140[0] = v[0];
-        D_800BC144[0] = v[1];
+        cam_obj.m.rot.yaw = v[1];
 
-        func_80060080(base - 0xBC / 4, base - 0x68 / 4, (short *)end4);
+        mat_from_angles(base - 0xBC / 4, base - 0x68 / 4, (short *)end4);
     }
 }
 
@@ -1140,9 +1168,12 @@ void func_800332C4(void)
 extern Blk16 BEBB8_blk __asm__("D_800BEBB8");
 #define W(p, o) (*(int *)((char *)(p) + (o)))
 
-/* Stage machine (D_800B7DB0 0..8) for the object at s2 and the block D_800BC130;
-   stage 2 picks the Blk16 of D_800AAF74 whose id in D_800AAF60 equals D_800B8690. */
-int func_800336EC(int *s2)
+/* Landing (flt_phase 0x100), by plr_stage 0..8 for the player object s2,
+   with cam_circle around it: stage 2 sets up the approach to the runway
+   rectangle D_800BEBB8..C4; stage 4 steers it, a touchdown inside the
+   rectangle starts the roll-out (stages 5, 6, tyre smoke and braking) and
+   anything else crashes (flt_phase 8); stage 7 ends the flight. Stage 2 picks the Blk16 of D_800AAF74 whose id in D_800AAF60 equals D_800B8690. */
+int plr_land(PS *s2)
 {
     short h[2];
     int sp[3];
@@ -1152,31 +1183,31 @@ int func_800336EC(int *s2)
     int r;
     int v;
 
-    switch (D_800B7DB0) {
+    switch (plr_stage) {
     case 0:
-        q = s2 + 9;
+        q = &s2->m.pos.vx;
         D_800B7E18 = 0x1000000;
-        D_800B8474 = 0xBB8;
+        cam_circle_height = 0xBB8;
         D_800B7C90 = 0;
         D_800B84F8 = 0;
-        D_800B86F0 = 0x800;
+        cam_circle_radius = 0x800;
         q[12] = 0x18000;
-        s2[9] = 0x5DC000;
-        s2[10] = 0xFBEC4000;
-        s2[11] = 0xFF448000;
+        s2->m.pos.vx = 0x5DC000;
+        s2->m.pos.vy = 0xFBEC4000;
+        s2->m.pos.vz = 0xFF448000;
         if (D_800B84E0 & 0x10) {
-            s2[10] = 0xFBF8C000;
+            s2->m.pos.vy = 0xFBF8C000;
         }
-        W(s2, 0x3C) = 0;
+        W(s2, 0x3C) = 0; /* FAKE(expr): m.rot.roll and m.rot.pitch as raw words; as fields the two stores are scheduled differently */
         W(s2, 0x34) = 0;
         if (!(D_800B84E0 & 0x11)) {
-            W(s2, 0x38) = -0x131;
+            s2->m.rot.yaw = -0x131;
         } else {
-            W(s2, 0x38) = -0x136;
+            s2->m.rot.yaw = -0x136;
         }
-        func_80060080(q + 4, s2 + 34, (short *)(s2 + 52));
-        *(Blk36 *)(s2 + 43) = *(Blk36 *)(s2 + 34);
-        *(Blk32 *)(s2 + 60) = *(Blk32 *)(s2 + 52);
+        mat_from_angles(q + 4, s2->imat.f, (short *)&s2->mat);
+        s2->path_imat = s2->imat;
+        s2->path_mat = s2->mat;
         *(Blk16 *)(q + 17) = *(Blk16 *)(q + 4);
         q[23] = 0;
         q[22] = 0;
@@ -1184,55 +1215,55 @@ int func_800336EC(int *s2)
         q[10] = 0;
         q[9] = 0;
         q[8] = 0;
-        s2[73] = 0;
-        s2[72] = 0;
-        s2[71] = 0;
-        D_800B868C = 0;
-        D_800B80C0 = 0;
-        q = D_800BC130;
+        s2->ctl_yaw = 0;
+        s2->ctl_pitch = 0;
+        s2->ctl_roll = 0;
+        cam_mode = 0;
+        cam_target = 0;
+        q = &cam_obj.m.pos.vx;
         q[0] = 0;
-        D_800BC134[0] = 0xFBF28000;
-        D_800BC138[0] = 0;
+        cam_obj.m.pos.vy = 0xFBF28000;
+        cam_obj.m.pos.vz = 0;
         D_800BC140[0] = 0;
-        D_800BC144[0] = 0;
-        D_800BC148[0] = 0;
-        func_80060080(q + 4, q + 25, (short *)(q + 43));
+        cam_obj.m.rot.yaw = 0;
+        cam_obj.m.rot.roll = 0;
+        mat_from_angles(q + 4, q + 25, (short *)(q + 43));
         *(Blk36 *)(q + 34) = *(Blk36 *)(q + 25);
-        D_800B7DB0 = 1;
+        plr_stage = 1;
     case 1:
-        if (D_800B7DE4 < 0x78) {
+        if (plr_stage_time < 0x78) {
             int *c;
-            D_800BC17C[0] = 0;
-            D_800BC178[0] = 0;
-            D_800BC174[0] = 0;
-            c = D_800BC130;
-            func_80027040(c + 17, c, s2 + 9, h);
-            D_800BC148[0] = 0;
-            D_800BC144[0] = h[1];
-            D_800BC140[0] = h[0];
-            func_80060080(c + 4, c + 25, (short *)(c + 43));
+            cam_obj.m.path.roll = 0;
+            cam_obj.m.path.yaw = 0;
+            cam_obj.m.path.pitch = 0;
+            c = cam_obj_w;
+            vec_local_angles(c + 17, c, &s2->m.pos.vx, h);
+            cam_obj.m.rot.roll = 0;
+            cam_obj.m.rot.yaw = h[1];
+            cam_obj.m.rot.pitch = h[0];
+            mat_from_angles(c + 4, c + 25, (short *)(c + 43));
         }
-        if (D_800B7DE4 >= 0x97) {
-            D_800B7DB0 = 2;
-            D_800B7DE4 = 0;
+        if (plr_stage_time >= 0x97) {
+            plr_stage = 2;
+            plr_stage_time = 0;
         }
         break;
     case 2:
         {
-            func_80062984(0x18, 0x30, 0x30);
-            func_80062984(0x19, 0x30, 0x30);
-            func_80062984(0x1A, 0x30, 0x30);
+            snd_play(0x18, 0x30, 0x30);
+            snd_play(0x19, 0x30, 0x30);
+            snd_play(0x1A, 0x30, 0x30);
             {
                 int i;
                 Blk16 *t = D_800AAF74;
                 BEBB8_blk = *t;
                 /* FAKE(var): v shared by the constants, the table guard and the rand() results keeps the guard load below the stores and in v0 */
                 v = 1;
-                D_800B868C = v;
+                cam_mode = v;
                 v = 0xE000;
                 D_800B80B4 = v;
-                D_800B80C0 = 0;
-                q = s2 + 9;
+                cam_target = 0;
+                q = &s2->m.pos.vx;
                 for (i = 0; (v = D_800AAF60[i]) != 0; i++, t++) {
                     if (D_800B8690 == D_800AAF60[i]) {
                         BEBB8_blk = *t;
@@ -1257,7 +1288,7 @@ int func_800336EC(int *s2)
             q[6] = 0;
             q[4] = 0;
             {
-            int c = *(int *)(D_800B71A8 + 0x20);
+            int c = game_state->level;
             if (c == 0) {
                 q[0] = (D_800BEBB8 + D_800BEBC0) / 2;
                 q[2] = D_800BEBC4 + 0x4000000;
@@ -1284,9 +1315,9 @@ int func_800336EC(int *s2)
                 q[2] = D_800BEBC4 + 0x4000000;
             }
             }
-            func_80060080(q + 4, s2 + 34, (short *)(s2 + 52));
-            *(Blk36 *)(s2 + 43) = *(Blk36 *)(s2 + 34);
-            *(Blk32 *)(s2 + 60) = *(Blk32 *)(s2 + 52);
+            mat_from_angles(q + 4, s2->imat.f, (short *)&s2->mat);
+            s2->path_imat = s2->imat;
+            s2->path_mat = s2->mat;
             *(Blk16 *)(q + 17) = *(Blk16 *)(q + 4);
             q[23] = 0;
             q[22] = 0;
@@ -1294,22 +1325,22 @@ int func_800336EC(int *s2)
             q[10] = 0;
             q[9] = 0;
             q[8] = 0;
-            s2[73] = 0;
-            s2[72] = 0;
-            s2[71] = 0;
-            D_800B7DB0++;
+            s2->ctl_yaw = 0;
+            s2->ctl_pitch = 0;
+            s2->ctl_roll = 0;
+            plr_stage++;
         }
     case 3:
-        if (D_800B7DE4 >= 0x1C3) {
-            D_800B7DE4 = 0;
-            D_800B7DB0++;
+        if (plr_stage_time >= NTSC_PAL(0x1C3, 0x178)) {
+            plr_stage_time = 0;
+            plr_stage++;
         }
         break;
     case 4:
-        func_8002D3DC((PS *)s2);
-        if ((D_800B7FB0 & 0x10) || ((D_800B7F1C & 1) && D_800BCDD0[0] < 0)) {
+        plr_update_attitude(s2);
+        if ((pad_held & 0x10) || ((pad_axis_mask & 1) && pad_axes[0] < 0)) {
             D_800B80B4 += 0x40;
-        } else if ((D_800B7FB0 & 0x20) || ((D_800B7F1C & 1) && D_800BCDD0[0] > 0)) {
+        } else if ((pad_held & 0x20) || ((pad_axis_mask & 1) && pad_axes[0] > 0)) {
             D_800B80B4 -= 0x40;
         } else if (D_800B80B4 < 0xE000) {
             D_800B80B4 += 0x20;
@@ -1321,73 +1352,73 @@ int func_800336EC(int *s2)
         } else if (D_800B80B4 > 0xF000) {
             D_800B80B4 = 0xF000;
         }
-        s2[21] = D_800B80B4;
-        if (D_800B7DE4 > 0x960 || s2[10] < (int)0xFEC78000) {
-            D_800B820C = 0x10;
-            D_800B7DE4 = 0;
-            D_800B7DB0 = 0;
-            D_800B8230 = 0;
+        s2->m.speed = D_800B80B4;
+        if (plr_stage_time > NTSC_PAL(0x960, 0x7D0) || s2->m.pos.vy < (int)0xFEC78000) {
+            flt_phase = 0x10;
+            plr_stage_time = 0;
+            plr_stage = 0;
+            flt_phase_time = 0;
         }
         break;
     case 5:
-        s2[15] = 0;
-        s2[13] = 0;
-        s2[73] = 0;
-        s2[72] = 0;
-        s2[71] = 0;
-        s2[32] = 0;
-        s2[31] = 0;
-        s2[30] = 0;
-        s2[19] = 0;
-        s2[18] = 0;
-        s2[17] = 0;
-        s2[10] = D_800B8700;
-        func_80060080(s2 + 13, s2 + 34, (short *)(s2 + 52));
-        *(Blk36 *)(s2 + 43) = *(Blk36 *)(s2 + 34);
-        *(Blk32 *)(s2 + 60) = *(Blk32 *)(s2 + 52);
-        *(Blk16 *)(s2 + 26) = *(Blk16 *)(s2 + 13);
-        s2[0] |= 0x1000000;
-        func_80062DD0(0x18);
-        func_80062DD0(0x19);
-        func_80062DD0(0x1A);
-        func_8005F220(2, 4);
-        D_800B868C = 0;
-        D_800B80C0 = 0;
-        D_800B7DE4 = 0;
-        D_800B7DB0++;
+        s2->m.rot.roll = 0;
+        s2->m.rot.pitch = 0;
+        s2->ctl_yaw = 0;
+        s2->ctl_pitch = 0;
+        s2->ctl_roll = 0;
+        s2->m.path_rate.roll = 0;
+        s2->m.path_rate.yaw = 0;
+        s2->m.path_rate.pitch = 0;
+        s2->m.rot_rate.roll = 0;
+        s2->m.rot_rate.yaw = 0;
+        s2->m.rot_rate.pitch = 0;
+        s2->m.pos.vy = D_800B8700;
+        mat_from_angles(&s2->m.rot.pitch, s2->imat.f, (short *)&s2->mat);
+        s2->path_imat = s2->imat;
+        s2->path_mat = s2->mat;
+        s2->m.path = s2->m.rot;
+        s2->flags |= 0x1000000;
+        snd_stop(0x18);
+        snd_stop(0x19);
+        snd_stop(0x1A);
+        pad_vib_start(2, 4);
+        cam_mode = 0;
+        cam_target = 0;
+        plr_stage_time = 0;
+        plr_stage++;
     case 6:
         {
             s3 = 0;
             s4 = 0;
-            if (D_800B7DE4 == 0 || D_800B7DE4 == 2) {
-                func_80062984(0x27, 0x40, 0x40);
+            if (plr_stage_time == 0 || plr_stage_time == 2) {
+                snd_play(0x27, 0x40, 0x40);
             }
-            q = s2 + 9;
-            if (s2[9] > D_800BEBB8 && s2[9] < D_800BEBC0 && s2[11] > D_800BEBBC && s2[11] < D_800BEBC4) {
+            q = &s2->m.pos.vx;
+            if (s2->m.pos.vx > D_800BEBB8 && s2->m.pos.vx < D_800BEBC0 && s2->m.pos.vz > D_800BEBBC && s2->m.pos.vz < D_800BEBC4) {
                 s3 = 1;
             }
             if (s3 != 0) {
-                if ((D_800B7FB0 & 0x20) || ((D_800B7F1C & 1) && D_800BCDD0[0] > 0)) {
+                if ((pad_held & 0x20) || ((pad_axis_mask & 1) && pad_axes[0] > 0)) {
                     s4 = 0x180;
-                    if ((D_800B7D78 & 0x20) && s2[21] > 0x5000) {
-                        func_80062984(0x27, 0x40, 0x40);
+                    if ((pad_pressed & 0x20) && s2->m.speed > 0x5000) {
+                        snd_play(0x27, 0x40, 0x40);
                     }
                 }
-                if ((D_800B7E18 & 0x20000000) && D_800B7DE4 < 8) {
+                if ((D_800B7E18 & 0x20000000) && plr_stage_time < 8) {
                     s4 += 0xC00;
                 }
-                if ((D_800B7FB0 & 4) || ((D_800B7F1C & 4) && D_800BCDD8 < 0)) {
+                if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axis_roll < 0)) {
                     s3 = 2;
                     q[5] -= 4;
-                } else if ((D_800B7FB0 & 8) || ((D_800B7F1C & 4) && D_800BCDD8 > 0)) {
+                } else if ((pad_held & 8) || ((pad_axis_mask & 4) && pad_axis_roll > 0)) {
                     s3 = 2;
                     q[5] += 4;
                 }
                 if (s3 == 2) {
-                    func_80060080(s2 + 13, s2 + 34, (short *)(s2 + 52));
-                    *(Blk36 *)(s2 + 43) = *(Blk36 *)(s2 + 34);
-                    *(Blk32 *)(s2 + 60) = *(Blk32 *)(s2 + 52);
-                    *(Blk16 *)(s2 + 26) = *(Blk16 *)(s2 + 13);
+                    mat_from_angles(&s2->m.rot.pitch, s2->imat.f, (short *)&s2->mat);
+                    s2->path_imat = s2->imat;
+                    s2->path_mat = s2->mat;
+                    s2->m.path = s2->m.rot;
                 }
                 {
                     int t = q[12] - 0x80;
@@ -1395,8 +1426,8 @@ int func_800336EC(int *s2)
                 }
                 D_800B84F8++;
             } else {
-                if (!(D_800B83B4 & 0x200) && !(D_800B84E0 & 7) && s2[21] > 0x2800) {
-                    func_8005F220(2, 4);
+                if (!(D_800B83B4 & 0x200) && !(D_800B84E0 & 7) && s2->m.speed > 0x2800) {
+                    pad_vib_start(2, 4);
                 }
                 q[12] -= 0x200;
                 D_800B7C90++;
@@ -1406,61 +1437,61 @@ int func_800336EC(int *s2)
                     q[12] = 0;
                 } while (0);
             }
-            if (D_800B7DE4 < 0xF && !(D_800B7DE4 & 1)) {
-                func_80032394(q, 0x28, 0x17, 0x201);
-            } else if (s3 == 0 && !(D_800B7DE4 & 3) && s2[21] > 0x2800) {
-                func_80032394(q, 0x28, 0x17, 0x201);
-            } else if (s4 != 0 && !(D_800B7DE4 & 2) && s2[21] > 0x2800) {
-                func_80032394(q, 0x28, 0x17, 0x201);
+            if (plr_stage_time < 0xF && !(plr_stage_time & 1)) {
+                fx_spawn_smoke(q, 0x28, 0x17, 0x201);
+            } else if (s3 == 0 && !(plr_stage_time & 3) && s2->m.speed > 0x2800) {
+                fx_spawn_smoke(q, 0x28, 0x17, 0x201);
+            } else if (s4 != 0 && !(plr_stage_time & 2) && s2->m.speed > 0x2800) {
+                fx_spawn_smoke(q, 0x28, 0x17, 0x201);
             }
-            D_800BC164[0] = s2[9];
-            D_800BC168[0] = s2[10];
-            D_800BC16C[0] = s2[11];
-            q = D_800BC130;
-            if (D_800B7DE4 == 0) {
-                func_800330AC((int)q, (int)(D_800BC790[0] + 9));
+            cam_obj.m.vel.vx = s2->m.pos.vx;
+            cam_obj.m.vel.vy = s2->m.pos.vy;
+            cam_obj.m.vel.vz = s2->m.pos.vz;
+            q = cam_obj_w;
+            if (plr_stage_time == 0) {
+                cam_circle((int)q, (int)(D_800BC790[0] + 9));
             } else {
-                func_800330AC((int)q, 0);
+                cam_circle((int)q, 0);
             }
-            r = func_80026EA8(s2 + 9);
+            r = map_ground_height(&s2->m.pos.vx);
             if (D_800B83B4 & 0x200) {
-                if (s2[9] > 0x301800 && s2[9] < 0x32A800 && s2[11] > (int)0xCB535800 && s2[11] < (int)0xCB5A6800) {
-                    D_800B820C = 8;
-                    D_800B7DE4 = 0;
-                    D_800B7DB0 = 0;
-                    D_800B8230 = 0;
+                if (s2->m.pos.vx > 0x301800 && s2->m.pos.vx < 0x32A800 && s2->m.pos.vz > (int)0xCB535800 && s2->m.pos.vz < (int)0xCB5A6800) {
+                    flt_phase = 8;
+                    plr_stage_time = 0;
+                    plr_stage = 0;
+                    flt_phase_time = 0;
                     return;
                 }
             } else {
-                sp[0] = s2[9];
+                sp[0] = s2->m.pos.vx;
                 sp[1] = 0;
-                sp[2] = s2[11];
-                if (func_800266B4(0, sp, 0) == 1) {
-                    s2[10] = 0;
-                    D_800B820C = 8;
-                    D_800B7DE4 = 0;
-                    D_800B7DB0 = 0;
-                    D_800B8230 = 0;
+                sp[2] = s2->m.pos.vz;
+                if (col_test_world(0, sp, 0) == 1) {
+                    s2->m.pos.vy = 0;
+                    flt_phase = 8;
+                    plr_stage_time = 0;
+                    plr_stage = 0;
+                    flt_phase_time = 0;
                     return;
                 }
             }
-            if (r < D_800B8700 || func_800266B4(0, s2 + 9, 1) != 0) {
-                if (s2[21] < 0x2800) {
-                    s2[21] = 0;
+            if (r < D_800B8700 || col_test_world(0, &s2->m.pos.vx, 1) != 0) {
+                if (s2->m.speed < 0x2800) {
+                    s2->m.speed = 0;
                 } else {
-                    D_800B820C = 8;
-                    D_800B7DE4 = 0;
-                    D_800B7DB0 = 0;
-                    D_800B8230 = 0;
+                    flt_phase = 8;
+                    plr_stage_time = 0;
+                    plr_stage = 0;
+                    flt_phase_time = 0;
                 }
             } else if (D_800B8700 < r) {
-                func_800330AC((int)D_800BC130, (int)(D_800BC790[0] + 9));
-                D_800B7DB0 = 8;
-                D_800B7DE4 = 0;
+                cam_circle((int)&cam_obj, (int)(D_800BC790[0] + 9));
+                plr_stage = 8;
+                plr_stage_time = 0;
             }
-            if (s2[21] == 0) {
-                D_800B7DE4 = 0;
-                D_800B7DB0++;
+            if (s2->m.speed == 0) {
+                plr_stage_time = 0;
+                plr_stage++;
                 if (s3 != 0) {
                     D_800B7E18 |= 0x8000000;
                 }
@@ -1468,36 +1499,36 @@ int func_800336EC(int *s2)
             break;
         }
     case 7:
-        func_800330AC((int)D_800BC130, 0);
-        if ((D_800B7D78 & 0x2000000) || D_800B7DE4 >= 0x1C3) {
-            D_800B84BC = 1;
-            D_800B7F8C = 3;
+        cam_circle((int)&cam_obj, 0);
+        if ((pad_pressed & 0x2000000) || plr_stage_time >= NTSC_PAL(0x1C3, 0x178)) {
+            sys_mode_done = 1;
+            sys_next_mode = 3;
         }
         break;
     case 8:
-        if (s2[13] >= -0x383) {
-            s2[13] -= 0x20;
-            func_80060080(s2 + 13, s2 + 34, (short *)(s2 + 52));
-            *(Blk36 *)(s2 + 43) = *(Blk36 *)(s2 + 34);
-            *(Blk32 *)(s2 + 60) = *(Blk32 *)(s2 + 52);
-            *(Blk16 *)(s2 + 26) = *(Blk16 *)(s2 + 13);
+        if (s2->m.rot.pitch >= -0x383) {
+            s2->m.rot.pitch -= 0x20;
+            mat_from_angles(&s2->m.rot.pitch, s2->imat.f, (short *)&s2->mat);
+            s2->path_imat = s2->imat;
+            s2->path_mat = s2->mat;
+            s2->m.path = s2->m.rot;
         }
-        D_800BC164[0] = s2[9];
-        D_800BC168[0] = s2[10];
-        D_800B868C = 0;
-        D_800B80C0 = 0;
-        D_800BC16C[0] = s2[11];
-        func_800330AC((int)D_800BC130, 0);
-        s2[10] += abs(D_800BC140[0]);
-        if (s2[10] > (int)0xFFFE0000) {
-            D_800B820C = 8;
-            D_800B7DE4 = 0;
-            D_800B7DB0 = 0;
-            D_800B8230 = 0;
+        cam_obj.m.vel.vx = s2->m.pos.vx;
+        cam_obj.m.vel.vy = s2->m.pos.vy;
+        cam_mode = 0;
+        cam_target = 0;
+        cam_obj.m.vel.vz = s2->m.pos.vz;
+        cam_circle((int)cam_obj_w, 0);
+        s2->m.pos.vy += abs(cam_obj.m.rot.pitch);
+        if (s2->m.pos.vy > (int)0xFFFE0000) {
+            flt_phase = 8;
+            plr_stage_time = 0;
+            plr_stage = 0;
+            flt_phase_time = 0;
         }
         break;
     }
-    func_8002D270((PS *)s2);
+    plr_update_matrices(s2);
     {
         int n;
         int *p;
@@ -1505,16 +1536,16 @@ int func_800336EC(int *s2)
         int tb;
         int h;
 
-        func_8002F608((Actor *)s2, (u8 *)(s2 + 9));
-        if (D_800B7DB0 >= 5) {
+        plr_update_ground((Actor *)s2, &s2->m);
+        if (plr_stage >= 5) {
             return;
         }
-        if (!(s2[68] & 4)) {
+        if (!(s2->plr_flags & 4)) {
             return;
         }
         n = 0;
-        p = s2 + 9;
-        if (s2[9] > D_800BEBB8 && s2[9] < D_800BEBC0 && s2[11] > D_800BEBBC && s2[11] < D_800BEBC4) {
+        p = &s2->m.pos.vx;
+        if (s2->m.pos.vx > D_800BEBB8 && s2->m.pos.vx < D_800BEBC0 && s2->m.pos.vz > D_800BEBBC && s2->m.pos.vz < D_800BEBC4) {
             ta = 0x80;
             n = 1;
             tb = 0x100;
@@ -1522,22 +1553,22 @@ int func_800336EC(int *s2)
             ta = 0x21;
             tb = 0x21;
         }
-        h = func_80026EA8(s2 + 9);
-        if (h == D_800B8700 && abs(p[1] - h) < 0x5000 && abs(s2[13]) < ta && abs(s2[15]) < tb
-            && func_800266B4(0, s2 + 9, 0) != 1) {
-            D_800B7DB0 = 5;
+        h = map_ground_height(&s2->m.pos.vx);
+        if (h == D_800B8700 && abs(p[1] - h) < 0x5000 && abs(s2->m.rot.pitch) < ta && abs(s2->m.rot.roll) < tb
+            && col_test_world(0, &s2->m.pos.vx, 0) != 1) {
+            plr_stage = 5;
             D_800B7E18 |= 0x2000000;
             if (n != 0) {
                 D_800B7E18 |= 0x4000000;
             }
-            if ((D_800B7E18 & 0x10000000) && abs(s2[14]) > 0x700 && abs(p[2] - D_800BEBC4) < 0x1F4000) {
+            if ((D_800B7E18 & 0x10000000) && abs(s2->m.rot.yaw) > 0x700 && abs(p[2] - D_800BEBC4) < 0x1F4000) {
                 D_800B7E18 |= 0x20000000;
             }
             return;
         }
     }
-    D_800B820C = 8;
-    D_800B7DE4 = 0;
-    D_800B7DB0 = 0;
-    D_800B8230 = 0;
+    flt_phase = 8;
+    plr_stage_time = 0;
+    plr_stage = 0;
+    flt_phase_time = 0;
 }

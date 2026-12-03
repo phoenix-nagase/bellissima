@@ -355,7 +355,7 @@ void *CdSearchFile(void *fpp, unsigned char *name)
     unsigned char *q;
     unsigned char *np;
     unsigned char *base;
-    struct CdfileRec *dp;
+    CdlFILE *dp;
     int i;
     int lv;
     int off;
@@ -412,7 +412,7 @@ void *CdSearchFile(void *fpp, unsigned char *name)
 
     i = 0;
     base = D_800B9AC8;
-    dp = (struct CdfileRec *)(base - 8);
+    dp = (CdlFILE *)(base - 8);
     np = base;
     off = 0;
 
@@ -422,7 +422,7 @@ void *CdSearchFile(void *fpp, unsigned char *name)
         if (_cmp((int)np, (int)dir) != 0) {
             if (D_800B52E8 >= 2)
                 printf(D_8001BBF4, dir);
-            *(struct CdfileRec *)fpp = *dp;
+            *(CdlFILE *)fpp = *dp;
             return dp;
         }
         dp++;
@@ -507,7 +507,7 @@ int CD_newmedia(void)
 
             i++;
             if (i >= 0x80)
-                goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+                break;
             if (p >= (unsigned char *)&D_800BBEC0)
                 break;
         }
@@ -516,7 +516,6 @@ int CD_newmedia(void)
     if (i < 0x80)
         *(int *)((unsigned char *)D_800BA0C4 + i * 44) = 0;
 
-done:
     D_800B55E8 = 0;
     if (D_800B52E8 >= 2)
         printf(D_8001BCCC, i);
@@ -607,6 +606,7 @@ int cd_read(int a0, int a1, int a2)
 }
 
 /* Copies n bytes from src to dst, forward, no overlap handling. */
+// name?: libcd's own byte copy (an SDK helper; its PsyQ name is not certain)
 void func_800A73DC(unsigned char *dst, unsigned char *src, int n) {
     while (n--) {
         *dst++ = *src++;
@@ -1047,12 +1047,14 @@ unsigned short *restartIntr(void) {
 /* Clears n words forward from p. Three identical copies of this helper exist
    in the module (also at 0x800A85B8 and 0x800A8860), which is what a static
    function compiled into several objects looks like once linked. */
+// name?: memclr (libetc's static, one copy per object; the copies cannot share the name)
 void func_800A83C0(int *p, int n) {
     while (n--) {
         *p++ = 0;
     }
 }
 
+// name?: none (8 bytes before _96_remove that do not decode as a function)
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", func_800A83EC);
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", _96_remove);
@@ -1093,6 +1095,8 @@ void setIntrVSync(int i, unsigned int v) {
     }
 }
 
+/* Clears n words forward from p: intr_vb's copy of the memclr static. */
+// name?: memclr (libetc's static, one copy per object; the copies cannot share the name)
 void func_800A85B8(int *p, int n) {
     while (n--) {
         *p++ = 0;
@@ -1150,20 +1154,24 @@ void *setIntrDMA(int index, void *func)
     return prev;
 }
 
+/* Clears n words forward from p: intr_dma's copy of the memclr static. */
+// name?: memclr (libetc's static, one copy per object; the copies cannot share the name)
 void func_800A8860(int *p, int n) {
     while (n--) {
         *p++ = 0;
     }
 }
 
-int func_800A888C(int value) {
+/* libetc: sets the video mode word and returns the previous one. */
+int SetVideoMode(int value) {
     int previous = D_800B6724;
 
     D_800B6724 = value;
     return previous;
 }
 
-int func_800A88A4(void) {
+/* libetc: returns the video mode word. */
+int GetVideoMode(void) {
     return D_800B6724;
 }
 
@@ -1262,7 +1270,7 @@ lp:
     *q = 0;
     i++;
     q++;
-    if (i < 10) goto lp; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+    if (i < 10) goto lp; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; do-while over the ten clears is 4 bytes shorter (loop-optimised)) */
 
     if (arg0 == 0) {
         D_800B6BBC = 0x200;
@@ -1568,7 +1576,8 @@ void _SpuDataCallback(int value) {
     DMACallback(4, value);
 }
 
-void func_800A95F8(void) {
+/* libspu: _SpuInit(0), the cold start. */
+void SpuInit(void) {
     _SpuInit(0);
 }
 
@@ -1667,8 +1676,9 @@ void SpuSetKeyOnWithAttr(void *arg)
     SpuSetKey(1, *(int *)p);
 }
 
-/* Clamps size to 0x7EFF0 and passes it on; D_800B6BD8 is cleared when D_800B6BDC is 0. */
-unsigned int func_800A9944(int a, unsigned int size) {
+/* libspu SpuWrite: clamps size to 0x7EFF0 and starts the transfer; D_800B6BD8
+   (in transfer) is cleared when no transfer callback (D_800B6BDC) is set. */
+unsigned int SpuWrite(int a, unsigned int size) {
     if (size > 0x7EFF0) {
         size = 0x7EFF0;
     }

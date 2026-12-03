@@ -6,50 +6,55 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Resets the D_800B7A00 record stream into D_800B71A8 + 0x64 with a first
-   word for actor 0, and the five four-entry tables. */
-void func_8005C1E4(void)
+/* Mission start: resets the debrief log (the record stream at game_state +
+   0x64, which the debrief reads as debrief_log) with a first word for actor
+   0's position, and the attacker candidate tables. */
+void debrief_log_init(void)
 {
     int i;
     Actor *a;
-    Rec7A00 *r;
+    DebriefLogEntry *r;
     int x, z;
 
-    D_800B7A08 = 0x1FF;
-    D_800B7A0C = 0;
-    D_800B7A10 = 0;
-    D_800B7A14 = 0;
-    D_800B7A08--;
+    debrief_log_room = 0x1FF;
+    debrief_log_kills = 0;
+    evt_fail_mask = 0;
+    evt_goal_mask = 0;
+    debrief_log_room--;
     a = (Actor *)D_800BC790[0];
-    D_800B7A04 = D_800B71A8 + 0x864;
-    D_800B7A00 = D_800B71A8 + 0x64;
-    x = a->vx >> 11;
-    z = -a->vz >> 11;
+    debrief_log_killers = (char *)game_state->killers;
+    debrief_log_end = (char *)game_state->log;
+    x = a->m.pos.vx >> 11;
+    z = -a->m.pos.vz >> 11;
     x += 0x80000;
     z += 0x80000;
     x >>= 12;
     z >>= 12;
-    r = (Rec7A00 *)D_800B7A00;
+    r = (DebriefLogEntry *)debrief_log_end;
     r->t = 0;
     r->x = x;
-    ((Rec7A00 *)D_800B7A00)->z = z;
-    D_800B826C = -1;
-    D_800B8048 = 0x80000000;
-    r = (Rec7A00 *)D_800B7A00;
+    ((DebriefLogEntry *)debrief_log_end)->z = z;
+    tgt_player_tailing_next = -1;
+    tgt_player_tailing_key = 0x80000000;
+    r = (DebriefLogEntry *)debrief_log_end;
     r->f17 = 0;
     r->h = 0;
     r->f16 = 1;
     for (i = 0; i < 4; i++) {
-        D_800BCEC8[i] = -1;
-        D_800BCE88[i] = -1;
-        D_800BC8F0[i] = 0x7FFFFFFF;
-        D_800BC770[i] = 0x7FFFFFFF;
-        D_801F7FA8[i] = -1;
+        tgt_tail_cands[i] = -1;
+        tgt_near_cands[i] = -1;
+        tgt_tail_cand_keys[i] = 0x7FFFFFFF;
+        tgt_near_cand_keys[i] = 0x7FFFFFFF;
+        tgt_player_attackers[i] = -1;
     }
-    D_800B86E0 = -1;
+    tgt_player_tailing = -1;
 }
 
-void func_8005C320(void)
+/* Per frame: picks the nearest live aircraft within 0x2000 for the flyby
+   sound (tgt_flyby_obj), logs the player's track every 120 frames, and
+   rebuilds the list of the player's attackers from this frame's candidates
+   (tail candidates first, then near ones; empty when the player is down). */
+void tgt_frame(void)
 {
     int best;
     int bestval;
@@ -59,85 +64,85 @@ void func_8005C320(void)
 
     best = 0;
     bestval = 0x2000;
-    for (i = 2; i < D_800B80AC + 1; i++) {
+    for (i = 2; i < flt_placement_count + 1; i++) {
         int *obj = D_800BC798[i - 2];
-        if ((obj[0] & 0x101) == 0x101 && obj[6] > 0 && obj[3] < bestval) {
+        if ((((Actor *)obj)->flags & 0x101) == 0x101 && ((Actor *)obj)->hp > 0 && ((Actor *)obj)->plr_dist < bestval) {
             best = i;
-            bestval = obj[3];
+            bestval = ((Actor *)obj)->plr_dist;
         }
     }
-    D_800B84AC = best;
+    tgt_flyby_obj = best;
 
-    if ((D_800B820C & 0x18) && !(D_800B7E18 & 0x1000000) && !D_800B8550)
-        *(int *)(D_800B71A8 + 0x5C) = 0;
+    if ((flt_phase & 0x18) && !(D_800B7E18 & 0x1000000) && !D_800B8550)
+        game_state->ok = 0;
 
-    if (D_800B7A08 && D_800B84E0 == D_800B84E0 / 120 * 120
-        && D_800B820C == 1 && D_800B84D4 == 0)
-        func_8005C5EC();
+    if (debrief_log_room && D_800B84E0 == D_800B84E0 / 120 * 120
+        && flt_phase == 1 && D_800B84D4 == 0)
+        debrief_log_track();
 
     count = 0;
     i = 0;
-    for (; count < D_800B8284; count++) {
-        v = D_800BCEC8[count];
-        if (i >= D_800B8284)
+    for (; count < tgt_attacker_max; count++) {
+        v = tgt_tail_cands[count];
+        if (i >= tgt_attacker_max)
             break;
         if (v < 0)
             break;
-        D_801F7FA8[i] = v;
+        tgt_player_attackers[i] = v;
         i++;
     }
 
     count = 0;
-    for (; count < D_800B8284; count++) {
-        v = D_800BCE88[count];
-        if (i >= D_800B8284)
+    for (; count < tgt_attacker_max; count++) {
+        v = tgt_near_cands[count];
+        if (i >= tgt_attacker_max)
             break;
         if (v < 0)
             break;
-        D_801F7FA8[i] = v;
+        tgt_player_attackers[i] = v;
         i++;
     }
 
-    if (D_800B803C[6] <= 0)
+    if (plr_actor->hp <= 0)
         i = 0;
-    for (; i < D_800B8284; i++)
-        D_801F7FA8[i] = -1;
+    for (; i < tgt_attacker_max; i++)
+        tgt_player_attackers[i] = -1;
 
     {
-        int old = D_800B826C;
-        D_800B826C = -1;
-        D_800B8048 = 0x80000000;
-        D_800B86E0 = old;
+        int old = tgt_player_tailing_next;
+        tgt_player_tailing_next = -1;
+        tgt_player_tailing_key = 0x80000000;
+        tgt_player_tailing = old;
     }
 
     for (i = 0; i < 4; i++) {
-        D_800BCEC8[i] = -1;
-        D_800BCE88[i] = -1;
-        D_800BC8F0[i] = 0x7FFFFFFF;
-        D_800BC770[i] = 0x7FFFFFFF;
+        tgt_tail_cands[i] = -1;
+        tgt_near_cands[i] = -1;
+        tgt_tail_cand_keys[i] = 0x7FFFFFFF;
+        tgt_near_cand_keys[i] = 0x7FFFFFFF;
     }
 }
 
-/* While D_800B7A08 counts down, appends a two-word entry to the stream at
-   D_800B7A00 with the position of the first actor scaled to 0..255 and
-   D_800B8230 / 30. */
-void func_8005C5EC(void)
+/* While debrief_log_room counts down, appends a two-word entry to the stream at
+   debrief_log_end with the position of the first actor scaled to 0..255 and
+   flt_phase_time / 30. */
+void debrief_log_track(void)
 {
     Actor *p;
     int x;
     int z;
     int q;
-    Rec7A00 *r;
-    Rec7A00 *n;
+    DebriefLogEntry *r;
+    DebriefLogEntry *n;
 
-    if (D_800B7A08 == 0)
+    if (debrief_log_room == 0)
         return;
 
-    D_800B7A08--;
+    debrief_log_room--;
     p = (Actor *)D_800BC790[0];
 
-    x = p->vx >> 11;
-    z = -p->vz >> 11;
+    x = p->m.pos.vx >> 11;
+    z = -p->m.pos.vz >> 11;
     x += 0x80000;
     z += 0x80000;
     x >>= 12;
@@ -152,45 +157,45 @@ void func_8005C5EC(void)
     if (z < 0)
         z = 0;
 
-    q = D_800B8230 / 30;
+    q = flt_phase_time / 30;
 
-    r = (Rec7A00 *)D_800B7A00;
-    D_800B7A00 = (char *)(r + 1);
+    r = (DebriefLogEntry *)debrief_log_end;
+    debrief_log_end = (char *)(r + 1);
     r->f16 = 0;
     r[1].t = q % 32;
     r[1].x = x;
-    ((Rec7A00 *)D_800B7A00)->z = z;
-    n = (Rec7A00 *)D_800B7A00;
+    ((DebriefLogEntry *)debrief_log_end)->z = z;
+    n = (DebriefLogEntry *)debrief_log_end;
     n->f16 = 1;
     n->f17 = 0;
     n->h = 0;
 }
 
-/* Appends an entry for p: a byte to D_800B7A04 from its D_800B7F24 record,
-   and two words to the stream at D_800B7A00 with its position scaled to
-   0..255, D_800B8230 / 30 and s8E. */
-void func_8005C718(Actor *p)
+/* Logs p's destruction (called from its death state): a byte to debrief_log_killers from its tgt_records record,
+   and two words to the stream at debrief_log_end with its position scaled to
+   0..255, flt_phase_time / 30 and s8E. */
+void debrief_log_kill(Actor *p)
 {
     int rec;
-    S58 *base;
-    S58 *t;
+    TgtRecord *base;
+    TgtRecord *t;
     int x;
     int z;
     int q;
-    Rec7A00 *r;
-    Rec7A00 *n;
+    DebriefLogEntry *r;
+    DebriefLogEntry *n;
 
-    if (D_800B7A0C >= 0x40)
+    if (debrief_log_kills >= 0x40)
         return;
-    if (D_800B7A08 == 0)
+    if (debrief_log_room == 0)
         return;
 
-    D_800B7A08--;
-    rec = p->s8C;
-    base = (S58 *)D_800B7F24;
+    debrief_log_room--;
+    rec = p->tgt;
+    base = tgt_records;
     t = base + rec;
-    x = t->f[3];
-    if (base->f[1] == rec)
+    x = t->pursuer;
+    if (base->target == rec)
         x = 0;
 
     if (x < 0) {
@@ -201,10 +206,10 @@ void func_8005C718(Actor *p)
         x = x - 1;
     }
 
-    D_800B7A04[D_800B7A0C++] = x;
+    debrief_log_killers[debrief_log_kills++] = x;
 
-    x = p->vx >> 11;
-    z = -p->vz >> 11;
+    x = p->m.pos.vx >> 11;
+    z = -p->m.pos.vz >> 11;
     x += 0x80000;
     z += 0x80000;
     x >>= 12;
@@ -219,61 +224,63 @@ void func_8005C718(Actor *p)
     if (z < 0)
         z = 0;
 
-    q = D_800B8230 / 30;
+    q = flt_phase_time / 30;
 
-    r = (Rec7A00 *)D_800B7A00;
-    D_800B7A00 = (char *)(r + 1);
+    r = (DebriefLogEntry *)debrief_log_end;
+    debrief_log_end = (char *)(r + 1);
     r->f16 = 0;
     r[1].t = q % 32;
     r[1].x = x;
-    ((Rec7A00 *)D_800B7A00)->z = z;
-    n = (Rec7A00 *)D_800B7A00;
+    ((DebriefLogEntry *)debrief_log_end)->z = z;
+    n = (DebriefLogEntry *)debrief_log_end;
     n->f17 = 1;
     n->h = p->s8E;
     n->f16 = 1;
 }
 
-int func_8005C910(Actor *p) {
+/* Runs maneuver op n[1] of p's current mnv_nodes entry (+0xD8) with the
+   entry's words as arguments; returns the op's result (1 when done). */
+int mnv_run_op(Actor *p) {
     int idx;
     char *rec;
 
-    idx = *(int *)((char *)p + 0xD8);
-    rec = (char *)D_800B7EAC + idx * 28;
+    idx = p->fD8;
+    rec = (char *)mnv_nodes + idx * 28;
 
     switch (*(unsigned char *)(rec + 1)) {
     case 0:
-        return func_80054B1C((char *)p, *(int *)(rec + 8));
+        return mnv_level(p, *(int *)(rec + 8));
     case 1:
-        return func_80054C6C(p,
+        return mnv_bank_turn(p,
                              *(int *)(rec + 8),
                              *(int *)(rec + 0xC),
                              *(int *)(rec + 0x10),
                              *(int *)(rec + 0x14),
                              *(int *)(rec + 0x18));
     case 2:
-        return func_80054FA4((u8 *)p, *(int *)(rec + 8), *(int *)(rec + 0xC));
+        return mnv_roll((u8 *)p, *(int *)(rec + 8), *(int *)(rec + 0xC));
     case 3:
-        return func_80055118(p, *(int *)(rec + 8));
+        return mnv_match_player_alt(p, *(int *)(rec + 8));
     case 4:
-        return func_80055324(p, 1, *(int *)(rec + 8));
+        return mnv_loop(p, 1, *(int *)(rec + 8));
     case 5:
-        return func_80055324(p, 0, *(int *)(rec + 8));
+        return mnv_loop(p, 0, *(int *)(rec + 8));
     case 6:
-        return func_800555D0(p, *(int *)(rec + 8));
+        return mnv_op6(p, *(int *)(rec + 8));
     case 7:
-        return func_80055A14(p, *(int *)(rec + 8), *(int *)(rec + 0xC));
+        return mnv_op7(p, *(int *)(rec + 8), *(int *)(rec + 0xC));
     case 8:
-        return func_80055CF8((char *)p, *(int *)(rec + 8), *(int *)(rec + 0xC));
+        return mnv_op8((char *)p, *(int *)(rec + 8), *(int *)(rec + 0xC));
     case 9:
-        return func_80055EE0(p, *(int *)(rec + 8), *(int *)(rec + 0xC));
+        return mnv_op9(p, *(int *)(rec + 8), *(int *)(rec + 0xC));
     case 10:
-        return func_800561BC(p, *(int *)(rec + 8), *(int *)(rec + 0xC));
+        return mnv_op10(p, *(int *)(rec + 8), *(int *)(rec + 0xC));
     case 11:
-        return func_80055864((Ent55864 *)p);
+        return mnv_op11((Actor *)p);
     case 12:
-        return func_80059788(p, *(int *)(rec + 8));
+        return mnv_fire_missile(p, *(int *)(rec + 8));
     case 13:
-        return func_800599DC((Obj599 *)p, *(int *)(rec + 8));
+        return mnv_level_fire((Actor *)p, *(int *)(rec + 8));
     }
 
     return 0;
@@ -281,6 +288,7 @@ int func_8005C910(Actor *p) {
 
 /* Returns res[i] for the first of the n thresholds that the low byte of
    D_800B84E0 does not exceed, or res[n] when none. */
+// name?: mnv_pick_by_frame (no caller; the same pick as kind-2 mnv_nodes entries, on its own struct)
 int func_8005CABC(S8005CABC *p) {
     int i;
     int t = *(unsigned char *)&D_800B84E0;
@@ -291,13 +299,17 @@ int func_8005CABC(S8005CABC *p) {
     return p->res[i];
 }
 
-int func_8005CB10(S2C *p, int i) { int r; if (i < p->n) r = p->d[i]; else r = -1; return r; }
+/* Child i of a sequence node, or -1 past its count. No caller. */
+int mnv_seq_child(S2C *p, int i) { int r; if (i < p->n) r = p->d[i]; else r = -1; return r; }
 
-inline int func_8005CB3C(int a, int b) {
+/* Resolves mnv_nodes entry a down to a maneuver (kind 0): kind 1 takes its
+   child b, kind 2 picks a child by the low byte of the frame counter
+   against its thresholds. -1 when a sequence has no child b. */
+inline int mnv_seq_leaf(int a, int b) {
     unsigned char *n;
     int i, x, thr;
 top:
-    n = (unsigned char *)D_800B7EAC + a * 28;
+    n = (unsigned char *)mnv_nodes + a * 28;
     switch (n[0]) {
     case 0:
         return a;
@@ -305,7 +317,7 @@ top:
         if (!(b < n[1])) x = -1; else x = (n + b)[2];
         if (x < 0) return -1;
         a = x;
-        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; for (;;) with continue hoists the mnv_nodes load and the 1) */
     case 2:
         thr = *(unsigned char *)&D_800B84E0;
         for (i = 0; i < n[1]; i++) {
@@ -316,11 +328,14 @@ top:
     }
 }
 
-int func_8005CC24(int a, int b) { S2D *p = (S2D *)((char *)D_800B7EAC + a * 28); if (p->a != 1) return -1; b++; if (b < p->n) return p->d[b]; return -1; }
+/* Child b + 1 of sequence node a, or -1 when a is not a sequence or has no more. */
+int mnv_seq_next(int a, int b) { S2D *p = (S2D *)((char *)mnv_nodes + a * 28); if (p->a != 1) return -1; b++; if (b < p->n) return p->d[b]; return -1; }
 
-int func_8005CC70(char *p) {
-    int s = *(short *)(p + 0x92);
-    int k = *(int *)(p + 0xC);
+/* Evasion sequence chosen by the distance to the player (word 3): bytes
+   0xC, 0xB or 0xA of p's D_800B8208 record, resolved by mnv_seq_pick. */
+int mnv_seq_by_range(char *p) {
+    int s = ((Actor *)p)->weapon;
+    int k = ((Actor *)p)->plr_dist;
     unsigned char *e = (unsigned char *)D_800B8208 + s * 28;
     int i, thr;
     unsigned char *n;
@@ -332,7 +347,7 @@ int func_8005CC70(char *p) {
     case 1: k = e[0xB]; break;
     default: k = e[0xA]; break;
     }
-    n = (unsigned char *)D_800B7EAC + k * 28;
+    n = (unsigned char *)mnv_nodes + k * 28;
     if (n[0] != 2) return k;
     thr = *(unsigned char *)&D_800B84E0;
     for (i = 0; i < n[1]; i++) {
@@ -341,12 +356,13 @@ int func_8005CC70(char *p) {
     return (n + i)[2];
 }
 
-/* Entry index for the object at a, resolved through the kind-2 table entry for the current threshold. */
-inline int func_8005CD5C(char *a) {
-    int id = *(short *)(a + 0x92);
+/* Sequence for shaking off an AI pursuer: byte 0xD of a's D_800B8208
+   record, resolved through a kind-2 entry. */
+inline int mnv_seq_evade_tail(char *a) {
+    int id = ((Actor *)a)->weapon;
     unsigned char *s = (unsigned char *)D_800B8208 + id * 28;
     int i = s[0xD];
-    unsigned char *e = (unsigned char *)D_800B7EAC + i * 28;
+    unsigned char *e = (unsigned char *)mnv_nodes + i * 28;
     int thr;
     int k;
     if (e[0] == 2) {
@@ -361,20 +377,21 @@ inline int func_8005CD5C(char *a) {
     return i;
 }
 
-/* Entry index selected for the object at a, resolved through the kind-2 table entry for the current threshold. */
-inline int func_8005CDFC(char *a) {
-    S58 *b = (S58 *)D_800B7F24 + *(short *)(a + 0x8C);
-    unsigned char *s = (unsigned char *)D_800B8208 + *(short *)(a + 0x92) * 28;
+/* Sequence for evading a missile: byte 0xE of a's D_800B8208 record when
+   the player is a's pursuer, else 0xF, resolved through a kind-2 entry. */
+inline int mnv_seq_evade_missile(char *a) {
+    TgtRecord *b = tgt_records + ((Actor *)a)->tgt;
+    unsigned char *s = (unsigned char *)D_800B8208 + ((Actor *)a)->weapon * 28;
     int i;
     unsigned char *e;
     int thr;
     int k;
-    if (b->f[3] == 0) {
+    if (b->pursuer == 0) {
         i = s[0xE];
     } else {
         i = s[0xF];
     }
-    e = (unsigned char *)D_800B7EAC + i * 28;
+    e = (unsigned char *)mnv_nodes + i * 28;
     if (e[0] == 2) {
         thr = *(unsigned char *)&D_800B84E0;
         for (k = 0; k < e[1]; k++) {
@@ -387,12 +404,13 @@ inline int func_8005CDFC(char *a) {
     return i;
 }
 
-/* Entry index for the object at a, resolved through the kind-2 table entry for the current threshold. */
-inline int func_8005CECC(char *a) {
-    int id = *(short *)(a + 0x92);
+/* Sequence for evading a pursuer that has held its lock too long: byte 4
+   of a's D_800B8208 record, resolved through a kind-2 entry. */
+inline int mnv_seq_evade_pursuer(char *a) {
+    int id = ((Actor *)a)->weapon;
     unsigned char *s = (unsigned char *)D_800B8208 + id * 28;
     int i = s[4];
-    unsigned char *e = (unsigned char *)D_800B7EAC + i * 28;
+    unsigned char *e = (unsigned char *)mnv_nodes + i * 28;
     int thr;
     int k;
     if (e[0] == 2) {
@@ -407,8 +425,9 @@ inline int func_8005CECC(char *a) {
     return i;
 }
 
-inline int func_8005CF6C(int i) {
-    unsigned char *e = (unsigned char *)D_800B7EAC + i * 28;
+/* Resolves a kind-2 (random choice) mnv_nodes entry i by the frame counter; other kinds return i. */
+inline int mnv_seq_pick(int i) {
+    unsigned char *e = (unsigned char *)mnv_nodes + i * 28;
     int thr;
     int k;
     if (e[0] == 2) {
@@ -424,67 +443,67 @@ inline int func_8005CF6C(int i) {
 }
 
 /* Steps the state of slot i of p (the short at p + 0xA8 + 2i, states 0-4),
-   moving it on with func_80047C60; returns 1 when state 4 finds no next
-   entry in the D_800B7EAC table, else 0. The two helpers it uses are
+   moving it on with ai_set_state; returns 1 when state 4 finds no next
+   entry in the mnv_nodes table, else 0. The two helpers it uses are
    declared inline above: retail has them expanded here. */
-int func_8005CFEC(char *p, int i)
+int ai_evade_tail(char *p, int i)
 {
     unsigned char *n;
     int a, b, x, s2;
     unsigned short *e;
-    unsigned int *q;
+    AiAcSpec *q;
     unsigned int u, v;
 
-    switch (*(short *)(p + i * 2 + 0xA8)) {
+    switch (((Actor *)p)->a[i]) {
     case 0:
-        *(int *)(p + 0xDC) = 0;
-        {S58 *b = (S58 *)D_800B7F24 + *(short *)(p + 0x8C);
-        if (b->f[3] == 0) {
-            *(short *)(p + 0x9A) = func_8005CC70(p);
+        ((Actor *)p)->fDC = 0;
+        {TgtRecord *b = tgt_records + ((Actor *)p)->tgt;
+        if (b->pursuer == 0) {
+            ((Actor *)p)->mnv_seq = mnv_seq_by_range(p);
         } else {
-            *(short *)(p + 0x9A) = func_8005CD5C(p);
+            ((Actor *)p)->mnv_seq = mnv_seq_evade_tail(p);
         }}
-        func_80047C60((T47C60 *)p, i, 1);
+        ai_set_state((Actor *)p, i, 1);
         break;
     case 1:
-        *(char *)(p + 0x8A) = 6;
-        s2 = func_8005CB3C(*(short *)(p + 0x9A), *(int *)(p + 0xDC));
-        e = (unsigned short *)((char *)D_800B7EAC + s2 * 28);
-        *(int *)(p + 0xD8) = s2;
-        *(int *)(p + 0x108) = e[1];
+        ((Actor *)p)->c8A = 6;
+        s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->fDC);
+        e = (unsigned short *)((char *)mnv_nodes + s2 * 28);
+        ((Actor *)p)->fD8 = s2;
+        ((Actor *)p)->f108 = e[1];
         s2 = e[3] + 1;
         s2 = rand() / (0x8000 / s2) % s2;
-        *(int *)(p + 0xE0) = e[2] + s2;
-        *(int *)(p + 0x44) = 0;
-        *(int *)(p + 0x4C) = 0;
-        func_80047C60((T47C60 *)p, i, 2);
+        ((Actor *)p)->fE0 = e[2] + s2;
+        ((Actor *)p)->m.rot_rate.pitch = 0;
+        ((Actor *)p)->m.rot_rate.roll = 0;
+        ai_set_state((Actor *)p, i, 2);
         break;
     case 2:
-        q = (unsigned int *)(D_800B8138 + *(short *)(p + 0x94) * 52);
-        u = q[6] * 2 / 3;
-        v = q[8] * 3 / 2;
+        q = D_800B8138 + ((Actor *)p)->spec;
+        u = q->pitch_rate * 2 / 3;
+        v = q->roll_rate * 3 / 2;
         if (u == 0)
             u = 1;
         if (v == 0)
             v = 1;
-        func_8004CF84((int)p, u, v);
-        if (*(int *)(p + 0xE0) == 0) {
-            func_80047C60((T47C60 *)p, i, 3);
+        mnv_level_attitude((int)p, u, v);
+        if (((Actor *)p)->fE0 == 0) {
+            ai_set_state((Actor *)p, i, 3);
         } else {
-            *(int *)(p + 0xE0) -= 1;
+            ((Actor *)p)->fE0 -= 1;
         }
         break;
     case 3:
-        if (func_8005C910((Actor *)p))
-            func_80047C60((T47C60 *)p, i, 4);
+        if (mnv_run_op((Actor *)p))
+            ai_set_state((Actor *)p, i, 4);
         break;
     case 4:
-        if (!func_80054988(p))
+        if (!mnv_keep_alt_band(p))
             return 0;
         {
-            int aa = *(short *)(p + 0x9A);
-            int bb = *(int *)(p + 0xDC);
-            S2C *q2 = (S2C *)((char *)D_800B7EAC + aa * 28);
+            int aa = ((Actor *)p)->mnv_seq;
+            int bb = ((Actor *)p)->fDC;
+            S2C *q2 = (S2C *)((char *)mnv_nodes + aa * 28);
             if (q2->a != 1) {
                 x = -1;
             } else {
@@ -498,91 +517,91 @@ int func_8005CFEC(char *p, int i)
             }
         }
         if (x < 0) {
-            func_80047C60((T47C60 *)p, i, 0);
+            ai_set_state((Actor *)p, i, 0);
             return 1;
         }
-        *(int *)(p + 0xDC) += 1;
-        func_80047C60((T47C60 *)p, i, 1);
+        ((Actor *)p)->fDC += 1;
+        ai_set_state((Actor *)p, i, 1);
         break;
     }
     return 0;
 }
 
 /* Steps the state of slot i of p (the short at p + 0xA8 + 2i, states 0-5),
-   moving it on with func_80047C60; k chooses the entry source in state 0
+   moving it on with ai_set_state; k chooses the entry source in state 0
    and the value stored at p + 0x8A in state 3. Returns 1 when state 5 finds
-   no next entry in the D_800B7EAC table, else 0. func_8005CDFC,
-   func_8005CECC and func_8005CB3C are declared inline above: retail has
+   no next entry in the mnv_nodes table, else 0. mnv_seq_evade_missile,
+   mnv_seq_evade_pursuer and mnv_seq_leaf are declared inline above: retail has
    them expanded here. */
-int func_8005D3FC(char *p, int i, int k)
+int ai_evade(char *p, int i, int k)
 {
     int x, s2;
     unsigned short *e;
-    unsigned int *q;
+    AiAcSpec *q;
     unsigned int u, v;
 
-    switch (*(short *)(p + i * 2 + 0xA8)) {
+    switch (((Actor *)p)->a[i]) {
     case 0:
         ((Actor *)p)->fDC = 0;
-        {S58 *b = (S58 *)D_800B7F24 + *(short *)(p + 0x8C); /* FAKE(var): unused: the inlined helper reuses its loads */
+        {TgtRecord *b = tgt_records + ((Actor *)p)->tgt; /* FAKE(var): unused: the inlined helper reuses its loads */
         if (k) {
-            *(short *)(p + 0x9A) = func_8005CDFC(p);
+            ((Actor *)p)->mnv_seq = mnv_seq_evade_missile(p);
         } else {
-            *(short *)(p + 0x9A) = func_8005CECC(p);
+            ((Actor *)p)->mnv_seq = mnv_seq_evade_pursuer(p);
         }}
-        if (abs(*(int *)(p + 0x3C)) >= 0x31D || abs(*(int *)(p + 0x34)) >= 0xE4) {
-            *(int *)(p + 0x44) = 0;
-            *(int *)(p + 0x4C) = 0;
-            func_80047C60((T47C60 *)p, i, 1);
+        if (abs(((Actor *)p)->m.rot.roll) >= 0x31D || abs(((Actor *)p)->m.rot.pitch) >= 0xE4) {
+            ((Actor *)p)->m.rot_rate.pitch = 0;
+            ((Actor *)p)->m.rot_rate.roll = 0;
+            ai_set_state((Actor *)p, i, 1);
         } else {
-            func_80047C60((T47C60 *)p, i, 2);
+            ai_set_state((Actor *)p, i, 2);
         }
         break;
     case 1:
-        q = (unsigned int *)(D_800B8138 + *(short *)(p + 0x94) * 52);
-        if (func_8004CF84((int)p, q[6], q[8]))
-            func_80047C60((T47C60 *)p, i, 2);
+        q = D_800B8138 + ((Actor *)p)->spec;
+        if (mnv_level_attitude((int)p, q->pitch_rate, q->roll_rate))
+            ai_set_state((Actor *)p, i, 2);
         break;
     case 2:
-        *(char *)(p + 0x8A) = 0;
-        s2 = func_8005CB3C(*(short *)(p + 0x9A), *(int *)(p + 0xDC));
-        e = (unsigned short *)((char *)D_800B7EAC + s2 * 28);
-        *(int *)(p + 0xD8) = s2;
-        *(int *)(p + 0x108) = e[1];
+        ((Actor *)p)->c8A = 0;
+        s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->fDC);
+        e = (unsigned short *)((char *)mnv_nodes + s2 * 28);
+        ((Actor *)p)->fD8 = s2;
+        ((Actor *)p)->f108 = e[1];
         s2 = e[3] + 1;
         s2 = rand() / (0x8000 / s2) % s2;
-        *(int *)(p + 0xE0) = e[2] + s2;
-        *(int *)(p + 0x44) = 0;
-        *(int *)(p + 0x4C) = 0;
-        func_80047C60((T47C60 *)p, i, 3);
+        ((Actor *)p)->fE0 = e[2] + s2;
+        ((Actor *)p)->m.rot_rate.pitch = 0;
+        ((Actor *)p)->m.rot_rate.roll = 0;
+        ai_set_state((Actor *)p, i, 3);
         break;
     case 3:
-        q = (unsigned int *)(D_800B8138 + *(short *)(p + 0x94) * 52);
-        u = q[6] * 2 / 3;
-        v = q[8] * 3 / 2;
+        q = D_800B8138 + ((Actor *)p)->spec;
+        u = q->pitch_rate * 2 / 3;
+        v = q->roll_rate * 3 / 2;
         if (u == 0)
             u = 1;
         if (v == 0)
             v = 1;
-        func_8004CF84((int)p, u, v);
-        if (*(int *)(p + 0xE0) == 0) {
-            *(char *)(p + 0x8A) = k ? 8 : 7;
-            func_80047C60((T47C60 *)p, i, 4);
+        mnv_level_attitude((int)p, u, v);
+        if (((Actor *)p)->fE0 == 0) {
+            ((Actor *)p)->c8A = k ? 8 : 7;
+            ai_set_state((Actor *)p, i, 4);
         } else {
-            *(int *)(p + 0xE0) -= 1;
+            ((Actor *)p)->fE0 -= 1;
         }
         break;
     case 4:
-        if (func_8005C910((Actor *)p))
-            func_80047C60((T47C60 *)p, i, 5);
+        if (mnv_run_op((Actor *)p))
+            ai_set_state((Actor *)p, i, 5);
         break;
     case 5:
-        if (!func_80054988(p))
+        if (!mnv_keep_alt_band(p))
             return 0;
         {
-            int aa = *(short *)(p + 0x9A);
-            int bb = *(int *)(p + 0xDC);
-            S2C *q2 = (S2C *)((char *)D_800B7EAC + aa * 28);
+            int aa = ((Actor *)p)->mnv_seq;
+            int bb = ((Actor *)p)->fDC;
+            S2C *q2 = (S2C *)((char *)mnv_nodes + aa * 28);
             if (q2->a != 1) {
                 x = -1;
             } else {
@@ -596,93 +615,93 @@ int func_8005D3FC(char *p, int i, int k)
             }
         }
         if (x < 0) {
-            func_80047C60((T47C60 *)p, i, 0);
+            ai_set_state((Actor *)p, i, 0);
             return 1;
         }
-        *(int *)(p + 0xDC) += 1;
-        func_80047C60((T47C60 *)p, i, 2);
+        ((Actor *)p)->fDC += 1;
+        ai_set_state((Actor *)p, i, 2);
         break;
     }
     return 0;
 }
 
 /* Steps the state of slot i of p (the short at p + 0xA8 + 2i, states 0-7),
-   moving it on with func_80047C60; returns 1 when state 7 finds no next
-   entry in the D_800B7EAC table. func_8005CF6C and func_8005CB3C are
+   moving it on with ai_set_state; returns 1 when state 7 finds no next
+   entry in the mnv_nodes table. mnv_seq_pick and mnv_seq_leaf are
    declared inline above: retail has them expanded here. */
-int func_8005D940(char *p, int i, int k)
+int ai_attack_maneuvers(char *p, int i, int k)
 {
-    unsigned char *s = (unsigned char *)D_800B8208 + *(short *)(p + 0x92) * 28;
+    unsigned char *s = (unsigned char *)D_800B8208 + ((Actor *)p)->weapon * 28;
     int x, s2;
     unsigned short *e;
-    unsigned int *q;
+    AiAcSpec *q;
     unsigned int u, v;
 
-    switch (*(short *)(p + i * 2 + 0xA8)) {
+    switch (((Actor *)p)->a[i]) {
     case 0:
-        *(char *)(p + 0x8A) = 5;
-        *(int *)(p + 0x108) = 0x1000;
-        *(int *)(p + 0xD4) = s[0x11];
+        ((Actor *)p)->c8A = 5;
+        ((Actor *)p)->f108 = 0x1000;
+        ((Actor *)p)->fD4 = s[0x11];
         if (rand() / 128 % 255 + 1 > s[0x1A]) {
-            func_80047C60((T47C60 *)p, i, 2);
+            ai_set_state((Actor *)p, i, 2);
         } else {
-            func_80047C60((T47C60 *)p, i, 1);
+            ai_set_state((Actor *)p, i, 1);
         }
         break;
     case 2:
-        func_80054840((Actor *)p);
-        if (*(int *)(p + 0xD4) <= 0) {
-            func_80047C60((T47C60 *)p, i, 3);
+        ai_bank_to_target((Actor *)p);
+        if (((Actor *)p)->fD4 <= 0) {
+            ai_set_state((Actor *)p, i, 3);
         }
         break;
     case 1:
-        func_800545A4(p, k);
-        if (*(int *)(p + 0xD4) <= 0) {
-            func_80047C60((T47C60 *)p, i, 3);
+        ai_fly_to_obj(p, k);
+        if (((Actor *)p)->fD4 <= 0) {
+            ai_set_state((Actor *)p, i, 3);
         }
         break;
     case 3:
-        *(int *)(p + 0xDC) = 0;
-        *(short *)(p + 0x9A) = func_8005CF6C(s[5]);
-        func_80047C60((T47C60 *)p, i, 4);
+        ((Actor *)p)->fDC = 0;
+        ((Actor *)p)->mnv_seq = mnv_seq_pick(s[5]);
+        ai_set_state((Actor *)p, i, 4);
         break;
     case 4:
-        *(char *)(p + 0x8A) = 5;
-        s2 = func_8005CB3C(*(short *)(p + 0x9A), *(int *)(p + 0xDC));
-        e = (unsigned short *)((char *)D_800B7EAC + s2 * 28);
-        *(int *)(p + 0xD8) = s2;
-        *(int *)(p + 0x108) = e[1];
+        ((Actor *)p)->c8A = 5;
+        s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->fDC);
+        e = (unsigned short *)((char *)mnv_nodes + s2 * 28);
+        ((Actor *)p)->fD8 = s2;
+        ((Actor *)p)->f108 = e[1];
         s2 = e[3] + 1;
         s2 = rand() / (0x8000 / s2) % s2;
-        *(int *)(p + 0xE0) = e[2] + s2;
-        *(int *)(p + 0x44) = 0;
-        *(int *)(p + 0x4C) = 0;
-        func_80047C60((T47C60 *)p, i, 5);
+        ((Actor *)p)->fE0 = e[2] + s2;
+        ((Actor *)p)->m.rot_rate.pitch = 0;
+        ((Actor *)p)->m.rot_rate.roll = 0;
+        ai_set_state((Actor *)p, i, 5);
         break;
     case 5:
-        q = (unsigned int *)(D_800B8138 + *(short *)(p + 0x94) * 52);
-        u = q[6] * 2 / 3;
-        v = q[8] * 3 / 2;
+        q = D_800B8138 + ((Actor *)p)->spec;
+        u = q->pitch_rate * 2 / 3;
+        v = q->roll_rate * 3 / 2;
         if (u == 0)
             u = 1;
         if (v == 0)
             v = 1;
-        func_8004CF84((int)p, u, v);
-        if (*(int *)(p + 0xE0) == 0) {
-            func_80047C60((T47C60 *)p, i, 6);
+        mnv_level_attitude((int)p, u, v);
+        if (((Actor *)p)->fE0 == 0) {
+            ai_set_state((Actor *)p, i, 6);
         } else {
-            *(int *)(p + 0xE0) -= 1;
+            ((Actor *)p)->fE0 -= 1;
         }
         break;
     case 6:
-        if (func_8005C910((Actor *)p))
-            func_80047C60((T47C60 *)p, i, 7);
+        if (mnv_run_op((Actor *)p))
+            ai_set_state((Actor *)p, i, 7);
         break;
     case 7:
-        if (func_80054988(p)) {
-            int aa = *(short *)(p + 0x9A);
-            int bb = *(int *)(p + 0xDC);
-            S2C *q2 = (S2C *)((char *)D_800B7EAC + aa * 28);
+        if (mnv_keep_alt_band(p)) {
+            int aa = ((Actor *)p)->mnv_seq;
+            int bb = ((Actor *)p)->fDC;
+            S2C *q2 = (S2C *)((char *)mnv_nodes + aa * 28);
             if (q2->a != 1) {
                 x = -1;
             } else {
@@ -695,10 +714,10 @@ int func_8005D940(char *p, int i, int k)
                 x = r;
             }
             if (x >= 0) {
-                *(int *)(p + 0xDC) += 1;
-                func_80047C60((T47C60 *)p, i, 4);
+                ((Actor *)p)->fDC += 1;
+                ai_set_state((Actor *)p, i, 4);
             } else {
-                func_80047C60((T47C60 *)p, i, 0);
+                ai_set_state((Actor *)p, i, 0);
                 return 1;
             }
         }
@@ -706,104 +725,116 @@ int func_8005D940(char *p, int i, int k)
     }
 }
 
-inline void func_8005DE00(int i) { int *p = D_800BC790[i]; if (p[6] > 0) { *(char*)((char*)p + 0x88) = 2; p[0] |= 0x300; } }
+/* Event kind 0: activates object i (flags 0x300, byte 0x88 = 2) if it is alive. */
+inline void evt_obj_activate(int i) { int *p = D_800BC790[i]; if (((Actor *)p)->hp > 0) { *(char*)((char*)p + 0x88) = 2; ((Actor *)p)->flags |= 0x300; } }
 
+// name?: evt_obj_idle (event kind 1; clears byte 0x88, whose meaning is unknown)
 inline void func_8005DE3C(int i) { *((char *)D_800BC790[i] + 0x88) = 0; }
 
-inline void func_8005DE54(int i, int n) {
+/* Event kind 2: takes n hit points from object i if it is alive. */
+inline void evt_obj_damage(int i, int n) {
     int *p = D_800BC790[i];
-    if (p[6] > 0) {
-        p[6] -= n;
+    if (((Actor *)p)->hp > 0) {
+        ((Actor *)p)->hp -= n;
     }
 }
 
-inline void func_8005DE84(int side, unsigned m) {
+/* Event kinds 4 (side 0) and 3 (side 1): adds the object bits m to
+   evt_fail_mask or evt_goal_mask; when the bits set reach the mission's
+   limit (D_800B7F64 words 0x47, 0x46) the mission ends failed (0x10) or
+   accomplished (4, as when no target objects remain). */
+inline void evt_count_objs(int side, unsigned m) {
     int n;
     int i;
     if (side == 0) {
         n = 0;
-        m = D_800B7A10 = D_800B7A10 | m;
+        m = evt_fail_mask = evt_fail_mask | m;
         for (i = 0; i < 32; i++) {
             if (m & (1 << i)) n++;
         }
         if (n >= D_800B7F64[0x47]) {
             D_800B839C = 1;
-            D_800B820C = 0x10;
-            D_800B7DE4 = 0;
-            D_800B7DB0 = 0;
-            D_800B8230 = 0;
-            ((Work71A8 *)D_800B71A8)->w[0x5C / 4] = 0;
+            flt_phase = 0x10;
+            plr_stage_time = 0;
+            plr_stage = 0;
+            flt_phase_time = 0;
+            game_state->ok = 0;
         }
     } else {
         n = 0;
-        m = D_800B7A14 = D_800B7A14 | m;
+        m = evt_goal_mask = evt_goal_mask | m;
         for (i = 0; i < 32; i++) {
             if (m & (1 << i)) n++;
         }
         if (n >= D_800B7F64[0x46]) {
-            D_800B820C = 4;
-            D_800B7DE4 = 0;
-            D_800B7DB0 = 0;
-            D_800B8230 = 0;
+            flt_phase = 4;
+            plr_stage_time = 0;
+            plr_stage = 0;
+            flt_phase_time = 0;
         }
     }
 }
 
-inline void func_8005DF7C(int a) {
-    Work71A8 *p;
+/* Event kinds 5 and 6: ends the mission accomplished (a = 1, state 4) or
+   failed (a = 0, state 0x10, with an extra case for D_800B8690 0x20). */
+inline void evt_end_mission(int a) {
+    GameState *p;
     if (a) {
-        D_800B820C = 4;
+        flt_phase = 4;
     } else {
-        p = (Work71A8 *)D_800B71A8;
+        p = game_state;
         D_800B839C = 1;
-        D_800B820C = 0x10;
-        p->w[23] = 0;
-        if (D_800B8690 == 0x20 && (p->w[22] & 2)) {
-            D_800B84BC = 1;
-            D_800B7F8C = 3;
-            p->w[21] = ((int *)D_800B8074)[15];
-            p->w[20] = D_800B84E0;
+        flt_phase = 0x10;
+        p->ok = 0;
+        if (D_800B8690 == 0x20 && (p->events & 2)) {
+            sys_mode_done = 1;
+            sys_next_mode = 3;
+            p->end_hp = hud_data->hp;
+            p->end_time = D_800B84E0;
         }
     }
-    D_800B7DE4 = 0; D_800B7DB0 = 0; D_800B8230 = 0;
+    plr_stage_time = 0; plr_stage = 0; flt_phase_time = 0;
 }
 
-inline void func_8005E000(int i) {
+/* Event kind 8: removes object i from the mission targets (flag 0x800). */
+inline void evt_obj_clear_target(int i) {
     int *p = D_800BC790[i];
-    p[0] &= ~0x800;
-    if (*(short *)((char *)p + 0x90) == 4) {
-        *(short *)((char *)p + 0x90) = 0;
+    ((Actor *)p)->flags &= ~0x800;
+    if (((Actor *)p)->s90 == 4) {
+        ((Actor *)p)->s90 = 0;
     }
 }
 
 /* Copies entry j of the rectangle table (flags, extents, offsets) into record i. */
-void func_8005E040(int i, int j) {
-    Rect12 *p = (Rect12 *)(D_800B7ED0 + j * 12);
-    int *q = (int *)(D_800B7DF4 + i * 72);
+void evt_set_map_obj(int i, int j) {
+    MapObjKind *p = (MapObjKind *)(D_800B7ED0 + j * 12);
+    int *q = (int *)(map_objs + i * 72);
     int f;
-    if (p->a == 0) {
+    if (p->f0 == 0) {
         f = 0x100;
         q[0] = q[0] & ~0x500;
     } else {
-        f = p->a;
+        f = p->f0;
         q[0] = q[0] | 0x400;
     }
     q[5] = f;
-    q[8] = (p->b >> 1) + 0x14;
-    q[9] = (p->d >> 1) + 0x14;
-    q[11] = q[10] - ((p->c + 0x14) << 11);
+    q[8] = (p->size_x >> 1) + 0x14;
+    q[9] = (p->size_z >> 1) + 0x14;
+    q[11] = q[10] - ((p->height + 0x14) << 11);
     {
-        int x = p->x, y = p->y;
+        int x = p->h30, y = p->h32;
         ((short *)q)[0x34 / 2] = 0;
         ((short *)q)[0x30 / 2] = x;
         ((short *)q)[0x32 / 2] = y;
     }
 }
 
-inline void func_8005E0F4(void) {
+/* Event kind 10: plays the mission's queued message (D_800BC8C4) while its
+   count lasts, then the follow-up cue. */
+inline void evt_radio_msg(void) {
     int r;
     if (D_800BC8C8[0] != 0) {
-        func_80036190(D_800BC8C4[0]);
+        hud_msg_post(D_800BC8C4[0]);
         D_800BC8C8[0] = D_800BC8C8[0] - 1;
         if (D_800BC8C8[0] != 0) {
             r = D_800BC8CC[0];
@@ -811,73 +842,74 @@ inline void func_8005E0F4(void) {
             r = D_800BC8D0[0];
         }
         if (r != 0) {
-            func_80036170(r);
+            hud_banner_post(r);
         }
     }
 }
 
-inline void func_8005E17C(void) { func_80068DD4(1,1,1); }
+/* Event kind 11: has the CD queue start stream 1 (cdq_stream_ctl mode 1). */
+inline void evt_switch_music(void) { cdq_stream_ctl(1,1,1); }
 
 /* Runs event a: a group entry runs each listed sub-event; otherwise performs the action given by its kind. */
-void func_8005E1A4(int a)
+void evt_run(int a)
 {
     unsigned char *e;
     int i;
 
-    e = (unsigned char *)D_800B7E88 + a * 12;
-    if (D_800B820C & ~0x83)
+    e = (unsigned char *)evt_table + a * 12;
+    if (flt_phase & ~0x83)
         return;
     if (e[0] == 0) {
     switch (e[1]) {
     case 0:
-        func_8005DE00(((int *)e)[1]);
+        evt_obj_activate(((int *)e)[1]);
         break;
     case 1:
         func_8005DE3C(((int *)e)[1]);
         break;
     case 2:
-        func_8005DE54(((int *)e)[1], ((int *)e)[2]);
+        evt_obj_damage(((int *)e)[1], ((int *)e)[2]);
         break;
     case 3:
-        func_8005DE84(1, ((int *)e)[1]);
+        evt_count_objs(1, ((int *)e)[1]);
         break;
     case 4:
-        func_8005DE84(0, ((int *)e)[1]);
+        evt_count_objs(0, ((int *)e)[1]);
         break;
     case 5:
-        func_8005DF7C(1);
+        evt_end_mission(1);
         break;
     case 6:
-        func_8005DF7C(0);
+        evt_end_mission(0);
         break;
     case 7:
-        func_80036190(0x3C);
-        ((int *)D_800B8074)[0x7C / 4] = 1;
+        hud_msg_post(USA_FRA_GER(0x3C, 0x3B, 0x3A));
+        hud_data->f7C = 1;
         break;
     case 8:
-        func_8005E000(((int *)e)[1]);
+        evt_obj_clear_target(((int *)e)[1]);
         break;
     case 9:
         {
-    Rect12 *p;
+    MapObjKind *p;
     int *q;
     int f;
-    p = (Rect12 *)(D_800B7ED0 + ((int *)e)[2] * 12);
-    f = p->a;
-    q = (int *)(D_800B7DF4 + ((int *)e)[1] * 72);
+    p = (MapObjKind *)(D_800B7ED0 + ((int *)e)[2] * 12);
+    f = p->f0;
+    q = (int *)(map_objs + ((int *)e)[1] * 72);
     if (f == 0) {
         f = 0x100;
         q[0] = q[0] & ~0x500;
     } else {
-        f = p->a;
+        f = p->f0;
         q[0] = q[0] | 0x400;
     }
     q[5] = f;
-    q[8] = (p->b >> 1) + 0x14;
-    q[9] = (p->d >> 1) + 0x14;
-    q[11] = q[10] - ((p->c + 0x14) << 11);
+    q[8] = (p->size_x >> 1) + 0x14;
+    q[9] = (p->size_z >> 1) + 0x14;
+    q[11] = q[10] - ((p->height + 0x14) << 11);
     {
-        int x = p->x, y = p->y;
+        int x = p->h30, y = p->h32;
         ((short *)q)[0x34 / 2] = 0;
         ((short *)q)[0x30 / 2] = x;
         ((short *)q)[0x32 / 2] = y;
@@ -885,37 +917,40 @@ void func_8005E1A4(int a)
         }
         break;
     case 10:
-        func_8005E0F4();
+        evt_radio_msg();
         break;
     case 11:
-        func_8005E17C();
+        evt_switch_music();
         break;
     }
     } else {
         unsigned char *q = e;
         for (i = 0; i < q[1]; i++)
-            func_8005E1A4((q + i)[2]);
+            evt_run((q + i)[2]);
     }
 }
 
+// name?: ai_script_child (no caller; identical to mnv_seq_child, owner table unknown)
 int func_8005E608(S2C *p, int i) { int r; if (i < p->n) r = p->d[i]; else r = -1; return r; }
 
 /* Follows the chain of links from node a while the entries are of kind 1; returns the node of kind 0 reached, or -1. */
-int func_8005E634(int a, int b) {
-    S2D *p = (S2D *)((char *)D_800B7F08 + a * 24);
+int ai_script_leaf(int a, int b) {
+    S2D *p = (S2D *)((char *)ai_script_nodes + a * 24);
     int v;
     switch (p->a) {
     case 0: return a;
     case 1:
         if (b >= p->n) v = -1; else v = p->d[b];
-        if (v >= 0) return func_8005E634(v, b);
+        if (v >= 0) return ai_script_leaf(v, b);
         return -1;
     }
 }
 
-int func_8005E6A8(int a, int b) { S2D *p = (S2D *)((char *)D_800B7F08 + a * 24); if (p->a != 1) return -1; b++; if (b < p->n) return p->d[b]; return -1; }
+/* Next step (b + 1) of script node a, or -1 when a is not a list or has no more. */
+int ai_script_next(int a, int b) { S2D *p = (S2D *)((char *)ai_script_nodes + a * 24); if (p->a != 1) return -1; b++; if (b < p->n) return p->d[b]; return -1; }
 
-short func_8005E6F4(char *p) { return *(short*)(p+0x98); }
+/* First script node of the actor (+0x98). */
+short ai_script_head(Actor *p) { return p->s98; }
 
 typedef struct {
     u8 f0;
@@ -934,68 +969,71 @@ typedef struct {
     char pad1[0x50];
 } D00Entry88;
 
-extern int func_800593FC(Actor *p, int a, int b, int c, int d, int e, int f);
-extern int func_80058420(Actor *p, int a, int *b);
-extern int func_8005810C(Actor *p, int a, int b);
-extern int func_80058758(Actor *p, int a, int *b);
-extern int func_80058814(Actor *p, int a, int *b);
-extern int func_8005773C(Actor *p, int a, int b);
-extern int func_8005795C(Actor *p, int a, int *b);
-extern int func_80058CE4(Actor *p, int a);
-extern int func_8005909C(Actor *p);
-extern int func_800593DC(Actor *p);
+extern int ai_turn_and_level(Actor *p, int a, int b, int c, int d, int e, int f);
+extern int ai_guard_point(Actor *p, int a, int *b);
+extern int ai_escort(Actor *p, int a, int b);
+extern int ai_goto_point(Actor *p, int a, int *b);
+extern int ai_goto_point_level(Actor *p, int a, int *b);
+extern int ai_attack_obj(Actor *p, int a, int b);
+extern int ai_bomb_point(Actor *p, int a, int *b);
+extern int ai_takeoff(Actor *p, int a);
+extern int ai_lift_off(Actor *p);
+extern int ai_vtol_takeoff(Actor *p);
 extern int func_80058BEC(Actor *p);
-extern int func_800586F0(Actor *p, int a, int *b);
-extern int func_8005973C(Actor *p);
+extern int ai_loiter(Actor *p, int a, int *b);
+extern int ai_vertical_launch(Actor *p);
 
-int func_8005E700(T47C60 *pp, int arg1)
+/* Runs behaviour op e->state of the actor's current ai_script_nodes entry
+   (+0xB8) with the entry's words as arguments; returns 0 while it runs and
+   nonzero when it ends (-1 for some ops when their time runs out). */
+int ai_run_op(Actor *pp, int arg1)
 {
     Actor *p = (Actor *)pp;
     D00Entry *e;
     int f;
     int s2;
 
-    e = (D00Entry *)(D_800B7F08 + *(int *)((char *)p + 0xB8) * 24);
+    e = (D00Entry *)(ai_script_nodes + p->script * 24);
 
     switch (e->state) {
     case 0:
-        f = p->fA0 | 1;
-        p->fA0 = f;
+        f = p->flags2 | 1;
+        p->flags2 = f;
         s2 = 0;
-        if (e->v0 < *(unsigned int *)((char *)p + 0xC0)) {
+        if (e->v0 < ((Actor *)p)->script_time) {
             s2 = 1;
-            p->fA0 = f & ~1;
+            p->flags2 = f & ~1;
         }
         break;
     case 1:
-        s2 = func_800593FC(p, arg1, e->v0, e->v1, e->v2, e->v3, e->v4);
+        s2 = ai_turn_and_level(p, arg1, e->v0, e->v1, e->v2, e->v3, e->v4);
         break;
     case 2:
-        func_80058420(p, arg1, &e->v0);
-        s2 = *(unsigned int *)((char *)p + 0xC0) > e->v3;
-        goto L_check; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        ai_guard_point(p, arg1, &e->v0);
+        s2 = ((Actor *)p)->script_time > e->v3;
+        goto L_check; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; each case written out with the tail copied gives retail's blocks but the copies' refs put s2 above e (s1/s2 swapped)) */
     case 3:
-        s2 = func_8005810C(p, arg1, e->v0);
+        s2 = ai_escort(p, arg1, e->v0);
         if (s2 != 0)
             goto L_tail;
-        if (*(unsigned int *)((char *)p + 0xC0) > e->v1)
+        if (((Actor *)p)->script_time > e->v1)
             s2 = 1;
         goto L_check;
     case 4:
-        s2 = func_80058758(p, arg1, &e->v0);
+        s2 = ai_goto_point(p, arg1, &e->v0);
         goto L_minus;
     case 5:
-        s2 = func_80058814(p, arg1, &e->v0);
+        s2 = ai_goto_point_level(p, arg1, &e->v0);
         goto L_minus;
     case 6:
-        s2 = func_800570E8(p, arg1, e->v0);
+        s2 = ai_engage(p, arg1, e->v0);
         goto L67;
     case 7:
-        s2 = func_8005773C(p, arg1, e->v0);
+        s2 = ai_attack_obj(p, arg1, e->v0);
     L67:
         if (s2 != 0)
             goto L_tail;
-        if (*(unsigned int *)((char *)p + 0xC0) > e->v1)
+        if (((Actor *)p)->script_time > e->v1)
             s2 = -1;
         goto L_check;
     L_check:
@@ -1003,67 +1041,67 @@ int func_8005E700(T47C60 *pp, int arg1)
             break;
     L_tail:
         {
-            int *q = (int *)(D_800B7F24 + p->s8C * 0x58);
+            TgtRecord *q = tgt_records + p->tgt;
 
-            if (q[1] >= 0)
-                func_8005AD9C((char *)p);
+            if (q->target >= 0)
+                tgt_clear_target((char *)p);
         }
         return s2;
     case 8:
-        s2 = func_8005795C(p, arg1, &e->v0);
+        s2 = ai_bomb_point(p, arg1, &e->v0);
     L_minus:
         if (s2 == 0) {
-            if (*(unsigned int *)((char *)p + 0xC0) > e->v3)
+            if (((Actor *)p)->script_time > e->v3)
                 s2 = -1;
         }
         break;
     case 9:
-        s2 = func_80058CE4(p, 0);
+        s2 = ai_takeoff(p, 0);
         break;
     case 10:
-        s2 = func_80058CE4(p, 2);
+        s2 = ai_takeoff(p, 2);
         break;
     case 11:
-        s2 = func_8005909C(p);
+        s2 = ai_lift_off(p);
         break;
     case 12:
-        s2 = func_800593DC(p);
+        s2 = ai_vtol_takeoff(p);
         break;
     case 13:
-        p->fA0 |= 4;
-        s2 = func_80058A8C(p, &e->v0, e->v3, e->v4);
+        p->flags2 |= 4;
+        s2 = ai_head_to(p, &e->v0, e->v3, e->v4);
         break;
     case 14:
         s2 = func_80058BEC(p);
         break;
     case 15:
-        func_800586F0(p, arg1, &e->v0);
-        s2 = *(unsigned int *)((char *)p + 0xC0) > e->v3;
+        ai_loiter(p, arg1, &e->v0);
+        s2 = ((Actor *)p)->script_time > e->v3;
         break;
     case 16:
-        f = p->fA0 | 1;
-        p->fA0 = f;
+        f = p->flags2 | 1;
+        p->flags2 = f;
         s2 = 0;
-        if (e->v0 < *(unsigned int *)((char *)p + 0xC0)) {
+        if (e->v0 < ((Actor *)p)->script_time) {
             s2 = 1;
-            p->fA0 = f & ~1;
+            p->flags2 = f & ~1;
         } else {
             p->c8A = 9;
-            *(int *)((char *)p + 0x58) = 0;
-            *(int *)((char *)p + 0x5C) = 0;
-            *(int *)((char *)p + 0x60) = 0;
-            *(int *)((char *)p + 0x54) = 0;
-            *(int *)((char *)p + 0x10C) = 0;
+            p->m.vel.vx = 0;
+            p->m.vel.vy = 0;
+            p->m.vel.vz = 0;
+            p->m.speed = 0;
+            p->f10C = 0;
             p->f110 = 0x800;
             p->f158 = 0;
         }
         break;
     case 17:
-        p->fA0 &= ~4;
-        s2 = func_80058A8C(p, &e->v0, e->v3, e->v4);
+        p->flags2 &= ~4;
+        s2 = ai_head_to(p, &e->v0, e->v3, e->v4);
         break;
     case 18:
-        s2 = func_8005973C(p);
+        s2 = ai_vertical_launch(p);
         break;
     }
     return s2;

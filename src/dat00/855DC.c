@@ -57,7 +57,7 @@ int SetRCnt(int a0, short a1, int a2) {
     int a3;
     int t;
     int c;
-    Unk9D72C *p;
+    RCntRegs *p;
 
     a3 = 0x48;
     t = a0 & 0xFFFF;
@@ -65,11 +65,11 @@ int SetRCnt(int a0, short a1, int a2) {
         return 0;
     }
 
-    p = (Unk9D72C *)((t << 4) + (int)D_800AFCBC);
+    p = (RCntRegs *)((t << 4) + (int)D_800AFCBC);
     c = (unsigned)t < 2;
 
-    p->field4 = 0;
-    p->field8 = a1;
+    p->mode = 0;
+    p->target = a1;
 
     if (c) {
         if (a2 & 0x10) {
@@ -88,7 +88,7 @@ int SetRCnt(int a0, short a1, int a2) {
         a3 |= 0x10;
     }
 
-    ((Unk9D72C *)((t << 4) + (int)D_800AFCBC))->field4 = a3;
+    ((RCntRegs *)((t << 4) + (int)D_800AFCBC))->mode = a3;
     return 1;
 }
 
@@ -211,7 +211,7 @@ int _IsVSync(void) {
 
     if (p[1] & 1) {
         if (p[0] & 1)
-            goto pending; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto pending; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; both-tests-return and r-variable forms become a store-flag) */
     }
     return 0;
 pending:
@@ -282,6 +282,23 @@ u8 *strcat(u8 *dst, u8 *src)
     }
     return 0;
 }
+
+#ifdef REGION_FRA_GER
+/* France and Germany only. */
+char *strcpy(char *dst, char *src)
+{
+    char *ret;
+
+    if (dst == 0)
+        return 0;
+    if (src == 0)
+        return 0;
+    ret = dst;
+    while ((*dst++ = *src++))
+        ;
+    return ret;
+}
+#endif
 
 /* strlen */
 int strlen(char *s) {

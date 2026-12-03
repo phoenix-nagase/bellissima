@@ -7,14 +7,14 @@
 #include "dat00/functions.h"
 
 /* Sets the actor's target speed (f10C) and its step (f110) by its mode
-   (c8A): from its speed record in D_800B8138 (f4..fC limits, f24 step),
-   the tracked entry in D_800B7F24 or another actor's speed, scaled by
+   (c8A): from its speed record in D_800B8138 (its speeds and accel),
+   the tracked entry in tgt_records or another actor's speed, scaled by
    f108 and clamped to the record's limits; then moves f10C toward it and,
    when it changed, stores the result in f54 and sets 0x10000 in fA0. */
 void func_8005B7C0(Actor *self)
 {
-    Spd5B7C0 *sp;
-    Trk5B7C0 *t;
+    AiAcSpec *sp;
+    TgtRecord *t;
     int s1;
     int s0;
     int s5;
@@ -23,8 +23,8 @@ void func_8005B7C0(Actor *self)
     int step;
     int k;
 
-    sp = (Spd5B7C0 *)D_800B8138 + self->s94;
-    s1 = sp->f24;
+    sp = D_800B8138 + self->spec;
+    s1 = sp->accel;
     s5 = 0;
     switch ((unsigned char)self->c8A) {
     case 0:
@@ -32,54 +32,54 @@ void func_8005B7C0(Actor *self)
         s5 = 0;
         break;
     case 1:
-        s0 = sp->f8;
+        s0 = sp->spd_cruise;
         self->f110 = s1 >> 1;
         break;
     case 2:
-        s0 = sp->f4;
+        s0 = sp->spd_min;
         self->f110 = s1 >> 2;
         break;
     case 3:
-        s0 = sp->fC;
+        s0 = sp->spd_max;
         self->f110 = s1 >> 1;
         break;
     case 4:
-        s0 = sp->f8;
+        s0 = sp->spd_cruise;
         self->f110 = s1;
         break;
     case 5:
-        t = (Trk5B7C0 *)D_800B7F24 + self->s8C;
-        if (t->f4 >= 0) {
-            s0 = ((Actor *)D_800BC790[t->f4])->f54;
-            switch (func_8005B5C4(t->f2C)) {
+        t = tgt_records + self->tgt;
+        if (t->target >= 0) {
+            s0 = ((Actor *)D_800BC790[t->target])->m.speed;
+            switch (tgt_range_band(t->to_tgt.dist)) {
             case 4:
                 s0 = s0 * 300;
-                s0 = s0 * ((0x800 - abs(t->f14)) * 50 / 2048 + 50);
+                s0 = s0 * ((0x800 - abs(t->hdg_diff)) * 50 / 2048 + 50);
                 s0 = s0 / 100;
                 break;
             case 2:
             case 3:
                 s0 = s0 * 140 / 100;
-                s0 = s0 * ((0x800 - abs(t->f14)) * 70 / 2048 + 30);
+                s0 = s0 * ((0x800 - abs(t->hdg_diff)) * 70 / 2048 + 30);
                 s0 = s0 / 100;
                 break;
             case 1:
                 s0 = s0 * 119 / 100;
-                s0 = s0 * ((0x800 - abs(t->f14)) * 50 / 2048 + 50);
+                s0 = s0 * ((0x800 - abs(t->hdg_diff)) * 50 / 2048 + 50);
                 s0 = s0 / 100;
                 s1 = s1 / 4;
                 break;
             case 0:
-                s0 = s0 * ((0x800 - abs(t->f14)) * 30 / 2048 + 70);
+                s0 = s0 * ((0x800 - abs(t->hdg_diff)) * 30 / 2048 + 70);
                 s1 = s1 * 40 / 100;
                 s0 = s0 / 100;
                 break;
             default:
-                s0 = sp->f8;
+                s0 = sp->spd_cruise;
                 break;
             }
-            if (t->f4 == 0) {
-                switch (func_8005B5C4(t->f2C)) {
+            if (t->target == 0) {
+                switch (tgt_range_band(t->to_tgt.dist)) {
                 case 2:
                     self->f110 = s1 * 75 / 100;
                     break;
@@ -87,7 +87,7 @@ void func_8005B7C0(Actor *self)
                     self->f110 = s1 * 40 / 100;
                     break;
                 case 0:
-                    if (t->f2C < 0x898) {
+                    if (t->to_tgt.dist < 0x898) {
                         self->f110 = s1 >> 3;
                     } else {
                         self->f110 = s1;
@@ -102,20 +102,20 @@ void func_8005B7C0(Actor *self)
                 s0 = s0 * 109 / 100;
             }
         } else {
-            s0 = sp->f8;
+            s0 = sp->spd_cruise;
         }
         break;
     case 6:
         {
-        int r = func_8005A2AC(self);
+        int r = tgt_tailer(self);
         s5 = 1;
         if (r >= 0) {
-            s0 = ((Actor *)D_800BC790[r])->f54;
+            s0 = ((Actor *)D_800BC790[r])->m.speed;
             if (r == 0) {
-                switch (func_8005B5C4(((int *)self)[3])) {
+                switch (tgt_range_band(((int *)self)[3])) {
                 case 3:
                 case 4:
-                    s0 = sp->f8;
+                    s0 = sp->spd_cruise;
                     s1 = s1 / 2;
                     break;
                 case 2:
@@ -128,60 +128,60 @@ void func_8005B7C0(Actor *self)
                     s1 = s1 * 12 / 100;
                     break;
                 default:
-                    s0 = sp->f8;
+                    s0 = sp->spd_cruise;
                     break;
                 }
             } else {
-                s0 = sp->f8;
+                s0 = sp->spd_cruise;
             }
         } else {
-            s0 = sp->f8;
+            s0 = sp->spd_cruise;
         }
         }
         self->f110 = s1;
-        if (sp->f8 * 140 / 100 < s0) {
-            s0 = sp->f8 * 140 / 100;
+        if (sp->spd_cruise * 140 / 100 < s0) {
+            s0 = sp->spd_cruise * 140 / 100;
         }
         break;
     case 7:
         self->f110 = s1;
-        t = (Trk5B7C0 *)D_800B7F24 + self->s8C;
-        s0 = sp->f8;
-        if (t->fC >= 0) {
+        t = tgt_records + self->tgt;
+        s0 = sp->spd_cruise;
+        if (t->pursuer >= 0) {
             self->f110 = s1 >> 5;
             if (self->f110 < 0x20) {
                 self->f110 = 0x20;
             }
-            t = (Trk5B7C0 *)D_800B7F24 + t->fC;
-            switch (t->f18) {
+            t = tgt_records + t->pursuer;
+            switch (t->grade) {
             case 2:
                 s0 = s0 * 65 / 100;
-                s0 = s0 * ((0x800 - abs(t->f14)) * 70 / 2048 + 30);
+                s0 = s0 * ((0x800 - abs(t->hdg_diff)) * 70 / 2048 + 30);
                 s0 = s0 / 100;
                 break;
             case 1:
                 s0 = s0 * 90 / 100;
-                s0 = s0 * ((0x800 - abs(t->f14)) * 50 / 2048 + 50);
+                s0 = s0 * ((0x800 - abs(t->hdg_diff)) * 50 / 2048 + 50);
                 s0 = s0 / 100;
                 break;
             case 0:
                 s0 = s0 * 105 / 100;
-                s0 = s0 * ((0x800 - abs(t->f14)) * 30 / 2048 + 70);
+                s0 = s0 * ((0x800 - abs(t->hdg_diff)) * 30 / 2048 + 70);
                 s0 = s0 / 100;
                 break;
             case 3:
             case 4:
             default:
-                s0 = sp->f8;
+                s0 = sp->spd_cruise;
                 break;
             }
         }
         break;
     case 8:
-        t = (Trk5B7C0 *)D_800B7F24 + self->s8C;
-        s0 = sp->f8;
-        if (t->fC == 0) {
-            switch (func_8005B5C4(((int *)self)[3])) {
+        t = tgt_records + self->tgt;
+        s0 = sp->spd_cruise;
+        if (t->pursuer == 0) {
+            switch (tgt_range_band(((int *)self)[3])) {
             case 2:
                 s1 = s1 * 48 / 100;
                 break;
@@ -203,10 +203,10 @@ void func_8005B7C0(Actor *self)
     s0 = s0 * (self->f108 >> 4);
     s0 = s0 >> 8;
     if ((unsigned char)self->c8A != 9) {
-        if (s0 < sp->f4) {
-            s0 = sp->f4;
-        } else if (s0 > sp->fC) {
-            s0 = sp->fC;
+        if (s0 < sp->spd_min) {
+            s0 = sp->spd_min;
+        } else if (s0 > sp->spd_max) {
+            s0 = sp->spd_max;
         }
     }
     v = self->f10C;
@@ -215,7 +215,7 @@ void func_8005B7C0(Actor *self)
     if (abs(d) < step) {
         v = s0;
     } else if (d > 0) {
-        k = self->f54 >> 11;
+        k = self->m.speed >> 11;
         if (k > 200) {
             step *= 8;
         } else if (k > 150) {
@@ -226,7 +226,7 @@ void func_8005B7C0(Actor *self)
         if (step <= 0) step = 1;
         v = v - step;
     } else {
-        k = self->f54 >> 11;
+        k = self->m.speed >> 11;
         if (k > 200) {
             step >>= 6;
         } else if (k > 150) {
@@ -243,10 +243,10 @@ void func_8005B7C0(Actor *self)
     }
     self->f10C = v;
     if (s5 != 0) {
-        v = v * (self->f34 + 0x1000) / 4096;
+        v = v * (self->m.rot.pitch + 0x1000) / 4096;
     }
     if (d != 0 || self->f10C != v) {
-        self->f54 = v;
-        self->fA0 |= 0x10000;
+        self->m.speed = v;
+        self->flags2 |= 0x10000;
     }
 }

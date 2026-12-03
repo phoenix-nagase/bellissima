@@ -21,14 +21,14 @@ void func_80065834(void)
         func_80065CFC(D_800B7EC0 + i * 0x6A8);
     }
 
-    D_800B852C = 0;
+    dbg_win_count = 0;
     for (i = 4; i < 8; i++) {
         p = (T0 *)(D_800B7EC0 + i * 0x6A8);
         if (p->flags & 2) {
-            n = D_800B852C;
-            D_800B7ECC[n] = (u32)p;
+            n = dbg_win_count;
+            dbg_win_list[n] = (u32)p;
             p->idx = n;
-            D_800B852C = n + 1;
+            dbg_win_count = n + 1;
         }
     }
 
@@ -52,7 +52,7 @@ void func_80065834(void)
     t14 = q[14];
 
     D_800B8008 = (int)base;
-    D_800B8228 = (int)q;
+    scratch_save_buf = (int)q;
 
     *(u32 *)0x1F800000 = t0;
     *(u32 *)0x1F800004 = t1;
@@ -85,7 +85,7 @@ void func_80065834(void)
    at +0x180, the sprites at +0x1A8 and +0x188 by flags 0x10 and 0x40, the
    draw environment at +0xF8), draws it, and with flag 8 also links and draws
    the 11 frame quads at +0x1F8 under the draw environment at +0x628, with
-   clut 0x7843 when the display's id is D_800B8544. */
+   clut 0x7843 when the display's id is dbg_win_hover. */
 void func_800659DC(void *arg)
 {
     char *p = arg;
@@ -95,13 +95,13 @@ void func_800659DC(void *arg)
     char *t2;
     int i, d, code;
 
-    prim = *(char **)(p + 0x178 + D_800B7E14 * 4) + 8;
+    prim = *(char **)(p + 0x178 + disp_buf * 4) + 8;
 
     if (*(int *)(p + 4) & 4) {
         for (i = 0; i < 1; i++) {
-            rec = (int *)(*(int *)(p + 0x180 + D_800B7E14 * 4) + i * 0x1C);
+            rec = (int *)(*(int *)(p + 0x180 + disp_buf * 4) + i * 0x1C);
             if (*rec == 1) {
-                head = *(char **)(p + 0x178 + D_800B7E14 * 4);
+                head = *(char **)(p + 0x178 + disp_buf * 4);
                 setaddr(rec[6], getaddr(head + 4));
                 setaddr(head + 4, (char *)rec + 0x10);
                 addPrim(head + 4, (char *)rec + 4);
@@ -110,25 +110,25 @@ void func_800659DC(void *arg)
     }
 
     if (*(int *)(p + 4) & 0x10)
-        addPrim(prim, p + 0x1A8 + D_800B7E14 * 40);
+        addPrim(prim, p + 0x1A8 + disp_buf * 40);
 
     if (*(int *)(p + 4) & 0x40)
-        addPrim(prim, p + 0x188 + D_800B7E14 * 16);
+        addPrim(prim, p + 0x188 + disp_buf * 16);
 
-    addPrim(prim, p + 0xF8 + D_800B7E14 * 64);
-    DrawOTag(*(int **)(p + 0x178 + D_800B7E14 * 4) + *(int *)(p + 0xC) - 1);
+    addPrim(prim, p + 0xF8 + disp_buf * 64);
+    DrawOTag(*(int **)(p + 0x178 + disp_buf * 4) + *(int *)(p + 0xC) - 1);
 
     if (*(int *)(p + 4) & 8) {
         code = 0x7842;
-        d = D_800B7E14;
+        d = disp_buf;
         t2 = p + 0x568 + d * 4;
-        if (*(int *)p == D_800B8544)
+        if (*(int *)p == dbg_win_hover)
             code = 0x7843;
         for (i = 0; i < 11; i++) {
             *(u16 *)(p + (d * 440 + i * 40) + 0x206) = code;
             addPrim(t2, p + 0x1F8 + d * 440 + i * 40);
         }
-        addPrim(t2, p + 0x628 + D_800B7E14 * 64);
+        addPrim(t2, p + 0x628 + disp_buf * 64);
         DrawOTag(t2);
     }
 }
@@ -164,8 +164,8 @@ void func_80065CFC(void *arg) {
     x0 = cx;
     if (x0 < 0)
         cx = 0;
-    else if (x0 >= D_800B80D4)
-        cx = D_800B80D4 - 1;
+    else if (x0 >= disp_w)
+        cx = disp_w - 1;
 
     cy = W(0x14);
     if (W(4) & 8)
@@ -173,26 +173,26 @@ void func_80065CFC(void *arg) {
     y0 = cy;
     if (y0 < 0)
         cy = 0;
-    else if (y0 >= D_800B8058)
-        cy = D_800B8058 - 1;
+    else if (y0 >= disp_h)
+        cy = disp_h - 1;
 
     x1 = x0 + W(0x18);
     if (x1 < 0)
         x1 = 0;
-    else if (x1 >= D_800B80D4)
-        x1 = D_800B80D4 - 1;
+    else if (x1 >= disp_w)
+        x1 = disp_w - 1;
     y1 = y0 + W(0x1C);
     if (y1 < 0)
         y1 = 0;
-    else if (y1 >= D_800B8058)
-        y1 = D_800B8058 - 1;
+    else if (y1 >= disp_h)
+        y1 = disp_h - 1;
 
     w = x1 - cx + 1;
     h = y1 - cy + 1;
     SetDefDrawEnv((DRAWENV *)(p + 0x40), cx, cy, w, h);
-    if (D_800B7E60 == 0) {
-        SetDefDrawEnv((DRAWENV *)(p + 0x9C), cx, D_800B8058 + cy, w, h);
-        H(0xA6) = y0 + D_800B8058;
+    if (disp_interlace == 0) {
+        SetDefDrawEnv((DRAWENV *)(p + 0x9C), cx, disp_h + cy, w, h);
+        H(0xA6) = y0 + disp_h;
     } else {
         SetDefDrawEnv((DRAWENV *)(p + 0x9C), cx, cy, w, h);
         H(0xA6) = y0;
@@ -230,30 +230,30 @@ void func_80065CFC(void *arg) {
         cx = x0;
         if (x0 < 0)
             cx = 0;
-        else if (x0 >= D_800B80D4)
-            cx = D_800B80D4 - 1;
+        else if (x0 >= disp_w)
+            cx = disp_w - 1;
         y0 = W(0x14);
         cy = y0;
         if (y0 < 0)
             cy = 0;
-        else if (y0 >= D_800B8058)
-            cy = D_800B8058 - 1;
+        else if (y0 >= disp_h)
+            cy = disp_h - 1;
         x1 = x0 + W(0x18) + 4;
         if (x1 < 0)
             x1 = 0;
-        if (x1 >= D_800B80D4)
-            x1 = D_800B80D4 - 1;
+        if (x1 >= disp_w)
+            x1 = disp_w - 1;
         y1 = y0 + W(0x1C) + 10;
         if (y1 < 0)
             y1 = 0;
-        if (y1 >= D_800B8058)
-            y1 = D_800B8058 - 1;
+        if (y1 >= disp_h)
+            y1 = disp_h - 1;
         wb = x1 - cx + 1;
         hb = y1 - cy + 1;
         SetDefDrawEnv((DRAWENV *)(p + 0x570), cx, cy, wb, hb);
-        if (D_800B7E60 == 0) {
-            SetDefDrawEnv((DRAWENV *)(p + 0x5CC), cx, D_800B8058 + cy, wb, hb);
-            H(0x5D6) = y0 + D_800B8058;
+        if (disp_interlace == 0) {
+            SetDefDrawEnv((DRAWENV *)(p + 0x5CC), cx, disp_h + cy, wb, hb);
+            H(0x5D6) = y0 + disp_h;
         } else {
             SetDefDrawEnv((DRAWENV *)(p + 0x5CC), cx, cy, wb, hb);
             H(0x5D6) = y0;
@@ -375,14 +375,14 @@ void func_8006646C(char *p)
     flags = *(int *)(p + 4);
     arg = *(int *)(p + 0xC);
     flags &= ~3;
-    idx = D_800B7E14;
+    idx = disp_buf;
     *(int *)(p + 4) = flags | 0x100;
     t = *(int **)(p + 0x178 + idx * 4);
     ClearOTagR(t, arg);
 
     if (*(int *)(p + 4) & 4) {
         for (i = 0; i < 1; i++) {
-            rec = (int *)(*(int *)(p + 0x180 + D_800B7E14 * 4) + i * 0x1C);
+            rec = (int *)(*(int *)(p + 0x180 + disp_buf * 4) + i * 0x1C);
             if (*rec == 1) {
                 ClearOTagR((u32 *)((char *)rec + 0x10), 2);
                 *rec = 0;
@@ -391,15 +391,15 @@ void func_8006646C(char *p)
     }
 
     if (*(int *)(p + 4) & 8)
-        ClearOTagR((void *)(p + 0x568 + D_800B7E14 * 4), 1);
+        ClearOTagR((void *)(p + 0x568 + disp_buf * 4), 1);
 
     j = *(int *)(p + 8);
     if (j >= 0) {
         i = j;
-        n = D_800B852C - 1;
+        n = dbg_win_count - 1;
         if (i < n) {
             end = n;
-            q = (int **)((i << 2) + (int)D_800B7ECC);
+            q = (int **)((i << 2) + (int)dbg_win_list);
             do {
                 r = q[1];
                 q[0] = r;
@@ -408,6 +408,6 @@ void func_8006646C(char *p)
                 q++;
             } while (i < end);
         }
-        D_800B852C = D_800B852C - 1;
+        dbg_win_count = dbg_win_count - 1;
     }
 }

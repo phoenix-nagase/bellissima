@@ -2,8 +2,10 @@
 
 A first survey of the five releases besides the USA one: what each disc
 holds, which files they share, how far each program's code is from the USA
-build, and what supporting each would take. Only the USA release is built.
-Nothing here is configured yet.
+build, and what supporting each would take. The USA release and the
+European, French and German ones are built ("Building the European
+release" and "Building France and Germany" below); the two Japanese ones are
+not configured.
 
 The numbers come from `tools/analysis/regions.py` (`ident`, `headers`,
 `table`, `funcs`, `dat`), run on the files `tools/extract.py --region <tag>`
@@ -132,9 +134,9 @@ France and Germany: 343 same (57,960), 6 changed (2,428), nothing moved,
 added or missing.
 
 Between the other builds: France and Germany differ in six changed pieces and
-one replaced one (`func_80036190`, `func_80037360`, `func_800472CC`,
-`func_8005E1A4`, `func_80071F44`, `func_8009D22C`, and a piece after
-`func_80080428`); Rev 1 differs from the first Japanese `dat00` in 14 changed
+one replaced one (`hud_msg_post`, `hud_update_alerts`, `flt_init_mission`,
+`evt_run`, `title_story_text_init`, `dmgcost_frame`, and a piece after
+`menu_print`); Rev 1 differs from the first Japanese `dat00` in 14 changed
 pieces, 3 missing and 2 added, and crt0's place.
 
 ### The largest differences
@@ -146,83 +148,83 @@ common alignment with USA's (inserted plus deleted); `-` no counterpart.
 
 | USA function | USA | jpn | jpn1 | eur | fra | ger |
 |---|---|---|---|---|---|---|
-| `func_80087D18` | 2388 | 2204 (300) | 2204 (300) | 2388 (4) | 2324 (240) | 2324 (240) |
-| `func_80071980` | 1076 | 1220 (218) | 1220 (218) | 1068 (22) | 1260 (228) | 1260 (228) |
-| `func_80077CC4` | 1696 | 1508 (223) | 1508 (223) | 1696 | 1796 (59) | 1796 (59) |
-| `func_80070C38` | 2696 | 2952 (156) | 2952 (156) | 2696 | 2872 (114) | 2872 (114) |
-| `func_8002A060` | 2136 | 2248 (150) | 2136 | 2136 | 2136 | 2136 |
-| `func_80090D58` | 920 | 980 (129) | 980 (129) | 980 (129) | 980 (129) | 980 (129) |
-| `func_80036190` | 652 | 716 (124) | 716 (124) | 664 (25) | 648 (27) | 664 (45) |
-| `func_80082E0C` | 488 | 488 | 488 | 464 (114) | 464 (114) | 464 (114) |
-| `func_800706F8` | 496 | 496 | 532 (105) | 496 | 532 (91) | 532 (91) |
-| `func_8007687C` | 1172 | 1220 (100) | 1220 (100) | 1172 | 1220 (100) | 1220 (100) |
-| `func_80082C20` | 492 | 492 | 492 | 480 (91) | 480 (91) | 480 (91) |
-| `func_80037204` | 348 | - | - | 348 | 348 | 348 |
-| `func_8006F3D8` | 1464 | 1464 (8) | 1460 (85) | 1464 | 1464 | 1464 |
-| `func_80035F74` | 316 | - | - | 316 | 316 | 316 |
-| `func_8008E154` | 876 | 912 (13) | 912 (13) | 876 | 888 (75) | 888 (75) |
-| `func_8007FEE4` | 284 | 284 (4) | 284 (4) | 284 | - | - |
-| `func_800889A0` | 432 | 420 (69) | 420 (69) | 432 | 436 (71) | 436 (71) |
-| `func_80038740` | 2848 | 2956 (63) | 2956 (63) | 2848 (8) | 2848 (12) | 2848 (12) |
-| `func_80077554` | 1708 | 1528 (63) | 1528 (63) | 1708 (2) | 1684 (40) | 1684 (40) |
-| `func_80035D00` | 576 | 588 (61) | 588 (61) | 576 | 576 | 576 |
-| `func_8008B8D8` | 832 | 780 (59) | 780 (59) | 832 | 780 (59) | 780 (59) |
-| `func_8005F508` | 2556 | 2572 (56) | 2572 (56) | 2572 (56) | 2572 (56) | 2572 (56) |
-| `func_80094AE4` | 728 | 728 (54) | 728 (54) | 728 | 728 | 728 |
-| `func_8008D2CC` | 844 | 844 | 844 | 844 | 840 (53) | 840 (53) |
-| `func_80077C00` | 196 | - | - | 196 | 244 (42) | 244 (42) |
-| `func_80071F44` | 248 | 372 (43) | 372 (45) | 248 | 344 (32) | 344 (32) |
-| `func_80089C6C` | 408 | 328 (44) | 408 | 408 | 408 | 408 |
+| `save_menu_run` | 2388 | 2204 (300) | 2204 (300) | 2388 (4) | 2324 (240) | 2324 (240) |
+| `title_save_prompt` | 1076 | 1220 (218) | 1220 (218) | 1068 (22) | 1260 (228) | 1260 (228) |
+| `keycfg_calib_draw_sticks` | 1696 | 1508 (223) | 1508 (223) | 1696 | 1796 (59) | 1796 (59) |
+| `title_game_update` | 2696 | 2952 (156) | 2952 (156) | 2696 | 2872 (114) | 2872 (114) |
+| `flt_frame` | 2136 | 2248 (150) | 2136 | 2136 | 2136 | 2136 |
+| `acsel_draw_gauges` | 920 | 980 (129) | 980 (129) | 980 (129) | 980 (129) | 980 (129) |
+| `hud_msg_post` | 652 | 716 (124) | 716 (124) | 664 (25) | 648 (27) | 664 (45) |
+| `fmt_mission_time` | 488 | 488 | 488 | 464 (114) | 464 (114) | 464 (114) |
+| `title_init_label_prims` | 496 | 496 | 532 (105) | 496 | 532 (91) | 532 (91) |
+| `keycfg_custom_update` | 1172 | 1220 (100) | 1220 (100) | 1172 | 1220 (100) | 1220 (100) |
+| `fmt_play_time` | 492 | 492 | 492 | 480 (91) | 480 (91) | 480 (91) |
+| `hud_msg_draw_box` | 348 | - | - | 348 | 348 | 348 |
+| `title_init_bg_prims` | 1464 | 1464 (8) | 1460 (85) | 1464 | 1464 | 1464 |
+| `hud_msg_draw_text` | 316 | - | - | 316 | 316 | 316 |
+| `sup_order_frame` | 876 | 912 (13) | 912 (13) | 876 | 888 (75) | 888 (75) |
+| `menu_text_init` | 284 | 284 (4) | 284 (4) | 284 | - | - |
+| `save_menu_draw_row` | 432 | 420 (69) | 420 (69) | 432 | 436 (71) | 436 (71) |
+| `hud_phase_events` | 2848 | 2956 (63) | 2956 (63) | 2848 (8) | 2848 (12) | 2848 (12) |
+| `keycfg_calib_update` | 1708 | 1528 (63) | 1528 (63) | 1708 (2) | 1684 (40) | 1684 (40) |
+| `hud_init_packets` | 576 | 588 (61) | 588 (61) | 576 | 576 | 576 |
+| `brief_text_frame` | 832 | 780 (59) | 780 (59) | 832 | 780 (59) | 780 (59) |
+| `pad_read` | 2556 | 2572 (56) | 2572 (56) | 2572 (56) | 2572 (56) | 2572 (56) |
+| `brief_open_draw` | 728 | 728 (54) | 728 (54) | 728 | 728 | 728 |
+| `sup_order_layout` | 844 | 844 | 844 | 844 | 840 (53) | 840 (53) |
+| `keycfg_calib_draw_twist` | 196 | - | - | 196 | 244 (42) | 244 (42) |
+| `title_story_text_init` | 248 | 372 (43) | 372 (45) | 248 | 344 (32) | 344 (32) |
+| `msel_choice_input` | 408 | 328 (44) | 408 | 408 | 408 | 408 |
 | `_start` | 172 | - | 172 (2) | 172 | 172 (2) | 172 (2) |
-| `func_800870A4` | 2068 | 2188 (42) | 2188 (42) | 2068 | 2172 (36) | 2172 (36) |
-| `func_8003A158` | 1880 | 1864 (28) | 1864 (28) | 1872 (40) | 1872 (40) | 1872 (40) |
+| `rec_times_frame` | 2068 | 2188 (42) | 2188 (42) | 2068 | 2172 (36) | 2172 (36) |
+| `hud_update_readouts` | 1880 | 1864 (28) | 1864 (28) | 1872 (40) | 1872 (40) | 1872 (40) |
 
 Boot module, every difference:
 
 | USA function | USA | jpn | jpn1 | eur = fra = ger |
 |---|---|---|---|---|
-| `func_801CBAC4` | 1092 | - | - | - |
+| `boot_init_prims` | 1092 | - | - | - |
 | `cdvol_fade` | 792 | 792 | - | 792 |
 | `cdld_sync_cb` | 532 | 532 | - | 532 |
-| `func_801CF174` | 352 | 352 | - | 352 |
-| `func_801CBF08` | 304 | 528 (84) | 528 (84) | 528 (84) |
+| `cdq_sort` | 352 | 352 | - | 352 |
+| `boot_logo_fade` | 304 | 528 (84) | 528 (84) | 528 (84) |
 | `cdvol_mute` | 328 | 328 | - | 328 |
-| `func_801D0B04` | 264 | - | - | - |
+| `card_write_file` | 264 | - | - | - |
 | `cdld_vsync` | 664 | 664 (2) | 520 (54) | 664 |
 | `cdld_start` | 436 | 396 (42) | 396 (42) | 436 |
-| `func_801D0DA4` | 124 | - | - | - |
-| `func_801D0D3C` | 104 | - | - | - |
-| `func_801CCC90` | 128 | 136 (4) | 164 (23) | 164 (23) |
-| `func_801D0958` | 84 | - | - | - |
+| `card_check` | 124 | - | - | - |
+| `card_format` | 104 | - | - | - |
+| `boot_show_image` | 128 | 136 (4) | 164 (23) | 164 (23) |
+| `card_free_blocks` | 84 | - | - | - |
 | `cdld_request_count` | 192 | 148 (15) | 148 (15) | 192 |
-| `func_801CCB58` | 156 | 156 (12) | 172 (4) | 156 |
+| `disp_clear` | 156 | 156 (12) | 172 (4) | 156 |
 | `cdld_init` | 112 | 100 (11) | 112 | 112 |
-| `func_801CCA14` | 156 | 156 | 156 | 196 (10) |
-| `func_801CCAB0` | 168 | 168 | 168 | 208 (10) |
-| `func_801CD598` | 240 | 240 | 240 | 248 (10) |
-| `func_801CD288` | 484 | 484 | 484 | 484 (4) |
+| `disp_set_640x240` | 156 | 156 | 156 | 196 (10) |
+| `disp_set_640x480i` | 168 | 168 | 168 | 208 (10) |
+| `disp_init` | 240 | 240 | 240 | 248 (10) |
+| `boot_frame` | 484 | 484 | 484 | 484 (4) |
 | `format` | 12 | - | - | - |
-| `func_801CD528` | 112 | 112 | 112 | 112 (2) |
-| `func_801CFC58` | 1128 | 1128 | 1128 | 1128 (2) |
+| `sys_init_hw` | 112 | 112 | 112 | 112 (2) |
+| `save_boot_load` | 1128 | 1128 | 1128 | 1128 (2) |
 
-`func_801CBAC4` is replaced in every other build by a 1,192-byte piece that
-shares less than half its shape. `dat01`, Europe: `func_801611E0` 760 to 856
-(70), `cdld_start` 396 to 436 (40), `func_80160E50` (18), `cdld_request_count`
-148 to 192 (15), `func_80161054` (2), `cdld_vsync` (2).
+`boot_init_prims` is replaced in every other build by a 1,192-byte piece that
+shares less than half its shape. `dat01`, Europe: `main` 760 to 856
+(70), `cdld_start` 396 to 436 (40), `mov_watchdog_cb` (18), `cdld_request_count`
+148 to 192 (15), `sys_init_hw` (2), `cdld_vsync` (2).
 
 ### Present in one build only
 
-- Boot module: `func_801CBAC4`, `func_801D0958`, `func_801D0B04`,
-  `func_801D0D3C`, `func_801D0DA4` and the BIOS stub `format` are USA only;
+- Boot module: `boot_init_prims`, `card_free_blocks`, `card_write_file`,
+  `card_format`, `card_check` and the BIOS stub `format` are USA only;
   Rev 1 also lacks `cdld_sync_cb`, `cdvol_fade`, `cdvol_mute`,
-  `func_801CF174` and has ten pieces of its own.
-- `dat00`, Japan (both): `func_80035F74`, `func_800360B0`, `func_80036100`,
-  `func_80037204`, `func_80072F00`, `func_80075AE8`, `func_80077C00`,
-  `func_80078EB8`, `func_8008709C` have no counterpart; 32 to 35 pieces of
-  their own (4.2 to 4.5 KB). France and Germany lack `func_80075AE8`,
-  `func_80078EB8` and `func_8007FEE4` and have seven pieces of their own, two
-  of them straight after `func_80080428`. Europe has one piece of its own,
-  after `func_80089E04`.
+  `cdq_sort` and has ten pieces of its own.
+- `dat00`, Japan (both): `hud_msg_draw_text`, `hud_msg_measure`, `hud_msg_set_line`,
+  `hud_msg_draw_box`, `title_goto_top`, `keycfg_response_update`, `keycfg_calib_draw_twist`,
+  `gamecfg_set_defaults`, `rec_times_init` have no counterpart; 32 to 35 pieces of
+  their own (4.2 to 4.5 KB). France and Germany lack `keycfg_response_update`,
+  `gamecfg_set_defaults` and `menu_text_init` and have seven pieces of their own, two
+  of them straight after `menu_print`. Europe has one piece of its own,
+  after `msel_cam_to_point`.
 
 ## Link order
 
@@ -245,16 +247,16 @@ game code:
    not a game object.
 3. **Two changes inside game files, both releases of Japan:**
    - At the end of `588E8.c`: USA has `func_80072E48` (empty),
-     `func_80072E50`, then `func_80072F00`, the first function of the
+     `func_80072E50`, then `title_goto_top`, the first function of the
      *between* file `5AF00.c`. Japan has a 32-byte function of its own, the
      twin of `func_80072E50`, a 44-byte function, then the empty function,
-     then the twin of `func_80072F14`. The 44-byte function is the ancestor
-     of `func_80072F00`: `func_80072E50`'s twin calls it where USA's calls
-     `func_80072F00`, and like it, it sets two byte flags (and calls the empty
+     then the twin of `disp_clear_frame`. The 44-byte function is the ancestor
+     of `title_goto_top`: `func_80072E50`'s twin calls it where USA's calls
+     `title_goto_top`, and like it, it sets two byte flags (and calls the empty
      function). In Japan it lies between two functions that USA puts in
      `588E8.c`.
-   - `func_80082FF4` (number to text, in the *between* file `6991C.c`) is,
-     in Japan, between the twins of `func_8009A988` and `func_8009AA80`,
+   - `fmt_int_right` (number to text, in the *between* file `6991C.c`) is,
+     in Japan, between the twins of `debrief_draw_amount` and `debrief_sum_credit`,
      inside USA's `70DCC.c`; its USA place holds an unrelated 80-byte
      function. The function changed objects between the two versions.
 
@@ -262,12 +264,12 @@ What it implies for the between ranges:
 
 - `5AF00.c` (`0x80072F00`-`0x80073D60`): a lead, not proof. If
   `func_80072E48` and `func_80072E50` were in one object in Japan, as they
-  are in USA, `func_80072F00`'s ancestor was in that object too, which puts
-  `func_80072F00` in `588E8.c` and moves the start of the between file to
+  are in USA, `title_goto_top`'s ancestor was in that object too, which puts
+  `title_goto_top` in `588E8.c` and moves the start of the between file to
   `0x80072F14`. That assumes the source file that held them did not change
   its membership between April and July 1997, and the empty function did move
   inside it. The build allows either placement.
-- `6991C.c`: nothing. `func_80082FF4` is inside the range, not at an edge,
+- `6991C.c`: nothing. `fmt_int_right` is inside the range, not at an edge,
   and its move says only that the object holding it was edited.
 - The other fourteen: nothing. Around and inside each, the other builds
   change some functions (most often by a few instructions) and add or drop
@@ -360,3 +362,111 @@ Recommended order:
 
 The work does not block the USA decompilation and is best started once the
 functions the other releases change are in C, so each `#if` is written once.
+
+## Building the European release
+
+`config/eur/` configures `eur` (SCES_006.99) for all three programs, and
+`make REGION=eur` (after `tools/extract.py --region eur` and
+`make split REGION=eur`) builds it and ends "rebuilds byte-identical" for the
+boot module, `dat00` and `dat01`. `make` alone is still the USA build;
+`make progress` lists the state of each release under "releases".
+
+What is shared and what is not:
+
+- **The C is the USA C.** The Makefile defines `REGION_USA` or `REGION_EUR`
+  (from `REGION`), and `include/common.h` derives the rest:
+  `REGION_PAL` (Europe, 50 Hz), `NTSC_PAL(n, p)` for a frame-rate constant
+  (most are 5/6 of USA's), `USA_EUR(u, e)` for any other constant, and
+  `INCLUDE_REGION_ASM(dir, name)` for a function still in the other
+  release's assembly (splat and the stub counters do not see it, so the
+  USA counts are unchanged). Larger differences are `#ifdef REGION_EUR`
+  blocks inside the function. For a release other than usa the Makefile
+  rewrites `"asm/<region>/` in the preprocessed C to its own asm folder.
+- **Per release:** `config/eur/region.mk` (boot file, entry points, region
+  tag), the splat files, `gp.ld`, and per program a symbol file and
+  `code_labels*.txt` (labels inside functions that the C reaches; the
+  linker reads them, splat does not). The eur split disassembles every
+  function (`disassemble_all`), and the Makefile leaves out the read-only
+  data a C unit owns.
+- **`tools/regionmap.py eur --write`** writes the splat files and symbol
+  files from the USA ones: pieces aligned by `tools/twins.py`, code
+  addresses mapped through the alignment, data addresses by the relocated
+  fields of paired instructions (identical pieces outvote changed ones).
+  Each symbol file keeps the lines after `// --- own symbols of this
+  release ---` across rewrites; Europe's own functions go there.
+  `--pieces` lists the pieces that differ, `--lookup` maps one address.
+
+Of the 58 differing pieces, everything is C but three functions:
+`boot_init_prims` (boot module; the best draft is two words off), the BIOS
+stub `write` (assembly, as in USA), and `dat01`'s `main` (the draft differs
+in registers only). Europe adds one function, `func_8008A1C4` (`dat00`, a caption under
+the aircraft-select gauges at difficulty 0).
+
+What changed for Europe, in short: 50 Hz timing (frame counts, the movie and
+CD streaming rates, clocks), the PAL screen offsets and `SetVideoMode(1)`,
+the memory card save name and header, the confirm and cancel buttons
+(`pad_read`'s masks, and `pad_pressed` bits where USA reads
+`pad_raw_pressed`), some button icons, the title logo as three sprites, the
+HUD message queue's delays, and the key-configuration types.
+
+## Building France and Germany
+
+`config/fra/` and `config/ger/` configure `fra` (SCES_009.01) and `ger`
+(SCES_009.02) as `config/eur/` does Europe, and `make REGION=fra`,
+`make REGION=ger` (after extracting and `make split REGION=<tag>`) end
+"rebuilds byte-identical" for all three programs.
+
+- **Macros.** `include/common.h` defines `REGION_EUROPE` for eur, fra and
+  ger (one build of the boot module and of `dat01`; Europe's variants of
+  `dat00` hold for France and Germany too) and `REGION_FRA_GER` for the
+  two translations; `REGION_PAL`, `NTSC_PAL` and `USA_EUR` follow
+  `REGION_EUROPE`. `USA_FRG(u, f)` is a constant France and Germany change,
+  `USA_FRA_GER(u, f, g)` one each changes. The memory card file name is the
+  boot module's only difference (`save_read_file`).
+- **The caption.** France and Germany print a caption at the foot of most
+  menu screens (`func_8008BFE8`, which calls the caption printer
+  `func_800825B0`, which maps accented characters through
+  `func_80082514`); `FRG_CAPTION(s)` in `dat00/functions.h` is that call
+  there and nothing elsewhere. Their captions are tables of their own
+  (`D_800B0A98` and on, in `dat00/variables.h` under `REGION_FRA_GER`).
+- **The briefing block** (`D_800B7EFC`) is laid out differently, its texts
+  being longer: its offsets are `USA_FRG(...)` in the C, and the `pad` of
+  `Blk7EFC_C28` and `N12F8`.
+- **Functions of their own.** Three USA functions rewritten by more than
+  half keep their USA names in the two symbol files (`keycfg_response_update`,
+  `gamecfg_set_defaults`, `menu_text_init`: the callers are the same). Their
+  own: `func_80082514`, `func_800825B0`, `func_8008BFE8` and the C library's
+  `strcpy` (in C, `855DC.c`).
+- **One name in both.** The C is shared, but France and Germany lay out
+  `dat00` differently. Germany's own functions take France's `func_`
+  names, and `config/ger/regionmap.txt` says `names-from fra`: the data
+  splat names `D_<address>` in France's split (and USA lacks) is written to
+  Germany's symbol file under France's name, mapped through the code of the
+  two. Cleared data cannot be named that way (splat names every address
+  the code reaches after the address, whatever the symbol file says), so
+  the few such variables the C uses have names in both own-symbol sections
+  (`caption_modes`, `caption_sprts`, `caption_count`,
+  `title_story_captions`); `regionmap.py` reports the rest as collisions.
+- **`config/<tag>/regionmap.txt`** also fixes subsegment starts the mapping
+  gets wrong: the read-only data after `536B0.c`, `68428.c` and `70DCC.c`,
+  where translated strings come before USA's first.
+- **Tools.** `trycc.py --region` and `asmdiff.py --region` resolve `$gp`
+  against the release's value; `make progress` counts a release's
+  `INCLUDE_REGION_ASM` lines by evaluating the `REGION_` conditions.
+
+Of the 110 differing pieces each, everything is C but six functions:
+Europe's three (`boot_init_prims`, the stub `write` and `dat01`'s `main`)
+and three in `dat00`, each with a near-miss draft: `keycfg_calib_update`
+(4 words, a compare's operand order), `sup_order_layout` (one word short, a
+load delay retail leaves empty) and `save_menu_run` (registers only, two pseudos swapped). The
+same C builds both releases; where they differ it is constants
+(`USA_FRA_GER`) and caption tables, not code.
+
+Most of the change is the caption: over twenty `dat00` functions gain a
+`FRG_CAPTION` call, and a few lose the `menu_print` lines the caption
+replaces (`save_menu_run`, `save_menu_draw_row`). Besides it: the radio
+messages are numbered differently (`hud_msg_post`, `flt_init_mission`),
+the briefing block's offsets (above), the wingman order records shrink
+from 0x28 bytes to 8 (`sup_order_layout`, `sup_order_frame`), the title
+labels are cut differently (`title_init_label_prims`), and the story
+sequences carry captions (`title_story_text_init`).

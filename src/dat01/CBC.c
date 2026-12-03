@@ -5,93 +5,91 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
-#define AFC_R (((int *)&D_80182AF8)[1])
-#define B00_R (((int *)&D_80182AF8)[2])
+#define AFC_R (((int *)&mov_vblanks)[1])
+#define B00_R (((int *)&mov_vblanks)[2])
 
 void __main(void) {
 }
 
 INCLUDE_ASM("asm/usa/dat01/nonmatchings/CBC", _start);
 
-void func_80160D80(int a0, int a1)
+/* Sets CD audio mixing, stereo (a0 = 0) or both channels to both sides
+   (a0 != 0) from snd_cd_atv, then turns CD audio on at volume a1 with the
+   master volume at 0x3FFF, through SpuSetCommonAttr. */
+void snd_cd_setup(int a0, int a1)
 {
     struct Pair { short x, y; };
     struct Quad { struct Pair p[2]; };
-    struct T {
-        int f0;
-        short f4;
-        short f6;
-        int pad08;
-        int pad0C;
-        short f10;
-        short f12;
-        int pad14;
-        int f18;
-        int pad1C;
-        int f20;
-        int f24;
-    };
     struct Frame {
-        struct T s;
+        SpuCommonAttr s;
         struct Pair pts[2];
     } f;
 
-    *(struct Quad *)&f.pts[0] = *(struct Quad *)D_80160000;
+    *(struct Quad *)&f.pts[0] = *(struct Quad *)snd_cd_atv;
 
     CdMix(a0 == 0 ? (int)&f.pts[0] : (int)&f.pts[1]);
 
-    f.s.f0 = 0x2C3;
-    f.s.f4 = 0x3FFF;
-    f.s.f6 = 0x3FFF;
-    f.s.f10 = a1;
-    f.s.f12 = a1;
-    f.s.f18 = 1;
+    f.s.mask = 0x2C3;
+    f.s.mvol.left = 0x3FFF;
+    f.s.mvol.right = 0x3FFF;
+    f.s.cd.volume.left = a1;
+    f.s.cd.volume.right = a1;
+    f.s.cd.mix = 1;
 
     SpuSetCommonAttr((Dev2A0 *)(&f.s));
 }
 
-void func_80160E14(void) {
-    S80160E14 s;
+/* Sets the master and CD audio volumes to 0 and CD audio off. */
+void snd_mute(void) {
+    SpuCommonAttr s;
 
-    s.f0 = 0x2C3;
-    s.f4 = 0;
-    s.f6 = 0;
-    s.f10 = 0;
-    s.f12 = 0;
-    s.f18 = 0;
+    s.mask = 0x2C3;
+    s.mvol.left = 0;
+    s.mvol.right = 0;
+    s.cd.volume.left = 0;
+    s.cd.volume.right = 0;
+    s.cd.mix = 0;
 
     SpuSetCommonAttr((void *)&s);
 }
 
-void func_80160E50(void)
+/* Vertical-blank callback during the movie: counts mov_vblanks and sets
+   mov_end when the stream's frame number has not moved for 30 of them (from
+   mov_stall_from on), or when mov_vblank_limit have passed since the frames
+   started (mov_start_vblank). Europe counts 25 and its other frame counts
+   are scaled the same way, for 50 fields a second. */
+void mov_watchdog_cb(void)
 {
-    D_80182AF8 = D_80182AF8 + 1;
-    (void)D_80182AF8; /* FAKE(expr): discarded read; kept from the matched draft; purpose unknown */
+    mov_vblanks = mov_vblanks + 1;
+    (void)mov_vblanks; /* FAKE(expr): discarded read; kept from the matched draft; purpose unknown */
 
-    if (D_80182AF8 % 30 == 0) {
-        if (D_80182AF8 >= D_80182B00) {
-            if (D_8016F93C >= D_801EB6FC) {
-                D_801EB6F4 = 1;
+    if (mov_vblanks % NTSC_PAL(30, 25) == 0) {
+        if (mov_vblanks >= mov_stall_from) {
+            if (mov_last_frame >= mov_frame_no) {
+                mov_end = 1;
             }
         }
-        D_8016F93C = D_801EB6FC;
+        mov_last_frame = mov_frame_no;
     }
 
-    if (D_80182AF8 - D_8016F940 >= D_80182AFC) {
-        D_801EB6F4 = 1;
+    if (mov_vblanks - mov_start_vblank >= mov_vblank_limit) {
+        mov_end = 1;
     }
 
-    if (D_801EB6FC != 0 || D_80182AF8 >= 0xB5) {
-        if (D_8016F940 == 0) {
-            D_8016F940 = D_80182AF8 - 0x1E;
-            if (D_8016F940 <= 0) {
-                D_8016F940 = 1;
+    if (mov_frame_no != 0 || mov_vblanks >= NTSC_PAL(0xB5, 0x97)) {
+        if (mov_start_vblank == 0) {
+            mov_start_vblank = mov_vblanks - NTSC_PAL(0x1E, 0x19);
+            if (mov_start_vblank <= 0) {
+                mov_start_vblank = 1;
             }
         }
     }
 }
 
-void func_80160FAC(void)
+/* Points the file table at 0x80016804, starts the CD loader and copies the
+   first EXEC record at 0x80016800 to the one 0x78 bytes on, which sys_exec
+   then points at. */
+void sys_init_files(void)
 {
     unsigned char *p;
 
@@ -99,27 +97,35 @@ void func_80160FAC(void)
     cdld_init();
 
     p = (unsigned char *)D_80016800;
-    D_801EB708 = p;
+    sys_exec = p;
     *(S60 *)(p + 0x78) = *(S60 *)p;
-    D_801EB708 = D_801EB708 + 0x78;
+    sys_exec = sys_exec + 0x78;
 }
 
-void func_80161054(void)
+/* Resets callbacks (Europe: then sets the PAL video mode), CD (retrying
+   CdInit until it succeeds), pads, sound and the GPU, waits three frames,
+   then sys_init_files. */
+void sys_init_hw(void)
 {
     ResetCallback();
+#ifdef REGION_EUROPE
+    SetVideoMode(1);
+#endif
     while (CdInit() == 0)
         ;
-    func_80163D94();
+    pad_init();
     ChangeClearPAD(0);
-    func_8016E784();
+    SpuInit();
     ResetGraph(3);
     SetDispMask(1);
     VSync(3);
     SetGraphDebug(0);
-    func_80160FAC();
+    sys_init_files();
 }
 
-void func_801610C4(void) {
+/* Stops drawing, callbacks, sound, the four root counters, CD and pads, and
+   resets the GPU, before the next program is run. */
+void sys_shutdown(void) {
     DrawSync(0);
     VSyncCallback(0);
     SpuQuit();
@@ -128,29 +134,39 @@ void func_801610C4(void) {
     StopRCnt(0xF2000002);
     StopRCnt(0xF2000003);
     CdFlush();
-    func_80163E98();
+    pad_stop();
     ResetGraph(3);
     StopCallback();
 }
 
-void func_80161140(int flag)
+/* Moves the 192x256 frame-buffer area at mov_save_src to mov_save_dst
+   (flag = 0), or back (flag != 0): main keeps it out of the movie's way
+   while the movie plays. */
+void mov_vram_save(int flag)
 {
-    struct pair8 s0;
-    struct pair8 s1;
+    RECT s0;
+    RECT s1;
 
-    s0 = *(struct pair8 *)D_80160008;
-    s1 = *(struct pair8 *)D_80160010;
+    s0 = *(RECT *)mov_save_src;
+    s1 = *(RECT *)mov_save_dst;
 
     if (flag == 0) {
-        MoveImage((RECT *)(&s0), s1.f0, s1.f1);
+        MoveImage(&s0, s1.x, s1.y);
     } else {
-        MoveImage((RECT *)(&s1), s0.f0, s0.f1);
+        MoveImage(&s1, s0.x, s0.y);
     }
 
     DrawSync(0);
 }
 
-void func_801611E0(void) {
+/* main: reads the movie number and screen offset from the game's data, sets
+   up the hardware and CD audio, plays the movie mov_file_ids[mode] (a press
+   of mask's buttons ends it), restores the screen and runs the EXEC record in
+   sys_exec. */
+#ifdef REGION_EUROPE
+INCLUDE_REGION_ASM("asm/eur/dat01/nonmatchings/CBC", main);
+#else
+void main(void) {
     int pad[6]; /* FAKE(pad): frame size */
     Ids4 ids;
     int x;
@@ -165,105 +181,107 @@ void func_801611E0(void) {
     int len;
     short vol;
 
-    __main();
-    ids = D_80160018;
+    ids = mov_file_ids;
     mask = 8;
     t = *(unsigned int *)(D_8016F938 + 0x8A4);
     mode = t < 4 ? t : 0;
     x = *(short *)(D_8016F938 + 0xAB8);
     if (x != 0) {
-        D_801EB680 = x;
+        mov_screen_x = x;
     } else {
-        D_801EB680 = 0;
+        mov_screen_x = 0;
     }
     y = *(short *)(D_8016F938 + 0xABA);
     if (y != 0) {
-        D_801EB684 = y;
+        mov_screen_y = y;
     } else {
-        D_801EB684 = 0;
+        mov_screen_y = 0;
     }
     if (mode - 2 < 2 && !(*(int *)(D_8016F938 + 0x4C) & 0x400)) {
         mask = 0x2F80;
     }
-    D_80182AF8 = 0;
-    D_801EB6FC = 0;
-    func_80161054();
+    mov_vblanks = 0;
+    mov_frame_no = 0;
+    sys_init_hw();
     vol = *(short *)(D_8016F938 + 0xABE);
     if (mode != 0 && vol < 0x4FFF) {
         vol = 0x4FFF;
     }
-    func_80160D80(*(unsigned char *)(D_8016F938 + 0xAC4), vol);
-    func_80161140(0);
+    snd_cd_setup(*(unsigned char *)(D_8016F938 + 0xAC4), vol);
+    mov_vram_save(0);
     e = filetab_entry(1, ids.v[mode]);
     len = ((FileEnt *)e)->len;
-    D_80182AFC = len * 6 / 15;
+    mov_vblank_limit = len * 6 / 15;
     q = e + 1;
-    D_80182B00 = D_80182AFC - 600;
+    mov_stall_from = mov_vblank_limit - 600;
     n = len / 5;
-    if (D_80182B00 < 600) {
-        D_80182B00 = 600;
+    if (mov_stall_from < 600) {
+        mov_stall_from = 600;
     }
-    D_80182AFC = D_80182AFC - 6;
-    VSyncCallback((int)func_80160E50);
-    func_801614E0((int)q, n, mask);
-    func_80160E14();
+    mov_vblank_limit = mov_vblank_limit - 6;
+    VSyncCallback((int)mov_watchdog_cb);
+    mov_play((int)q, n, mask);
+    snd_mute();
     SetDefDispEnv((short *)&env, 0, 0, 0x140, 0x1E0);
     env.screen.w = 0x100;
     env.screen.h = 0xF0;
     env.isinter = 1;
     env.isrgb24 = 0;
-    env.screen.x = D_801EB680;
-    env.screen.y = D_801EB684;
+    env.screen.x = mov_screen_x;
+    env.screen.y = mov_screen_y;
     VSync(0);
     PutDispEnv(&env);
-    func_80161140(1);
-    func_801610C4();
-    *(int *)(D_801EB708 + 0x20) = 0x801FFFF0;
-    *(int *)(D_801EB708 + 0x24) = 0;
+    mov_vram_save(1);
+    sys_shutdown();
+    *(int *)(sys_exec + 0x20) = 0x801FFFF0;
+    *(int *)(sys_exec + 0x24) = 0;
     FlushCache();
     EnterCriticalSection();
-    Exec(D_801EB708, 1, 0);
+    Exec(sys_exec, 1, 0);
 }
+#endif
 
-void func_801614D8(int a) {
+/* Empty here: stands where the game program has snd_cd_enable, called by
+   cdvol_mute. */
+void snd_cd_enable(int a) {
 }
 
 /* Plays a movie stream: sets up the decode environment for a 0x200 by 0xF0
    area at x 0x200, starts streaming, then decodes and shows frames,
    flipping between the two display halves, until the stream reports its
-   frame number end or all of mask is set in D_801EB670 with some of it in
-   D_801EB650; then stops the decoder, the ring buffer and the drive. */
-void func_801614E0(int a, unsigned int end, short mask) {
+   frame number end or all of mask is set in pad_buttons with some of it in
+   pad_buttons_new; then stops the decoder, the ring buffer and the drive. */
+void mov_play(int a, unsigned int end, short mask) {
     DISPENV env;
     char pad[0x5C]; /* FAKE(pad): frame size */
     int id;
 
-    D_801EB6EC = end;
-    func_801616EC((CBC_801616EC_t *)&D_80182B08, 0x200, 0, 0x200, 0xF0);
-    func_80161754(a, (int)func_801617C4);
-    func_80161938((int *)&D_80182B08);
-    D_801EB6F4 = 0;
+    mov_end_frame = end;
+    mov_set_dec_env(&mov_dec, 0x200, 0, 0x200, 0xF0);
+    mov_init(a, (int)mov_out_cb);
+    mov_next_vlc((int *)&mov_dec);
+    mov_end = 0;
     for (;;) {
-        DecDCTin((u32 *)D_80182B08.vlcbuf[D_80182B08.vlcid], 3);
-        DecDCTout(D_80182B08.imgbuf[D_80182B08.imgid], D_80182B08.slice.w * D_80182B08.slice.h / 2);
-        func_80161938((int *)&D_80182B08);
-        ((void (*)(DecEnv *, int))func_80161B6C)(&D_80182B08, 0);
-        if (D_801EB6F4 == 1) {
+        DecDCTin((u32 *)mov_dec.vlcbuf[mov_dec.vlcid], 3);
+        DecDCTout(mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
+        mov_next_vlc((int *)&mov_dec);
+        ((void (*)(DecEnv *, int))mov_sync)(&mov_dec, 0);
+        if (mov_end == 1) {
             break;
         }
-        if ((D_801EB670[0] & mask) == mask && (D_801EB650[0] & mask)) {
+        if ((pad_buttons[0] & mask) == mask && (pad_buttons_new[0] & mask)) {
             break;
         }
         VSync(0);
-        func_8016403C();
-        id = D_80182B08.rectid == 0;
+        pad_decode_all();
+        id = mov_dec.rectid == 0;
         SetDefDispEnv((short *)(&env), 0x200, id * 240, 0x1E0, 0xF0);
         env.disp.w = env.disp.w * 2 / 3;
         env.isrgb24 = 1;
         env.screen.w = 0x100;
         env.screen.h = 0xF0;
-        env.screen.x = D_801EB680;
-        env.screen.y = D_801EB684;
+        env.screen.x = mov_screen_x;
+        env.screen.y = mov_screen_y;
         PutDispEnv(&env);
         SetDispMask(1);
     }
@@ -272,71 +290,81 @@ void func_801614E0(int a, unsigned int end, short mask) {
     CdControlB(9, 0, 0);
 }
 
-void func_801616EC(CBC_801616EC_t *p, int a1, int a2, int a3, int a4) {
-    p->f0  = (int)D_80192B40;
-    p->f4  = (int)D_801BAB40;
-    p->fC  = (int)D_801E2B40;
-    p->f8  = 0;
-    p->f10 = (int)D_801E5840;
-    p->f14 = 0;
-    p->f18 = a1;
-    p->f1A = a2;
-    p->f20 = a3;
-    p->f28 = 0;
-    p->f2C = a1;
-    p->f2E = a2;
-    p->f30 = 0x18;
-    p->f34 = 0;
-    p->f22 = a4;
+/* Fills the decode environment: the two VLC buffers and two image buffers,
+   the two display rectangles at (a1, a2) and (a3, a4), and 24-pixel-wide
+   slices starting at the first. The shape of the library sample's
+   strSetDefDecEnv. */
+void mov_set_dec_env(DecEnv *p, int a1, int a2, int a3, int a4) {
+    p->vlcbuf[0] = (int)mov_vlcbuf0;
+    p->vlcbuf[1] = (int)mov_vlcbuf1;
+    p->imgbuf[0] = (int)mov_imgbuf0;
+    p->vlcid = 0;
+    p->imgbuf[1] = (int)mov_imgbuf1;
+    p->imgid = 0;
+    p->rect[0].x = a1;
+    p->rect[0].y = a2;
+    p->rect[1].x = a3;
+    p->rectid = 0;
+    p->slice.x = a1;
+    p->slice.y = a2;
+    p->slice.w = 0x18;
+    p->isdone = 0;
+    p->rect[1].y = a4;
 }
 
-void func_80161754(int a, int b)
+/* Resets the MDEC, installs b as its output callback, sets the stream ring
+   buffer (mov_ring) and starts reading at CD position a. The shape of the
+   library sample's strInit. */
+void mov_init(int a, int b)
 {
     DecDCTReset(0);
     DecDCToutCallback(b);
-    StSetRing((int)D_80182B40, 0x20);
+    StSetRing((int)mov_ring, 0x20);
     StSetStream(1, 1, -1, 0, 0);
-    func_80161C58(a);
+    mov_kick_cd(a);
 }
 
-/* MDEC output callback: services a pending stream interrupt, uploads the
+/* MDEC output callback (the shape of the library sample's strCallback): services a pending stream interrupt, uploads the
    slice just decoded to VRAM from the image buffer it went to, and either
    starts the next slice into the other buffer or, past the end of the
    current rectangle, marks the frame done and switches to the other one. */
-void func_801617C4(void) {
+void mov_out_cb(void) {
     RECT snap;
     int id;
 
-    if (D_801EB66C != 0) {
+    if (StCdIntrFlag != 0) {
         ((void (*)(void))StCdInterrupt)();
-        D_801EB66C = 0;
+        StCdIntrFlag = 0;
     }
-    id = D_80182B08.imgid;
-    snap = D_80182B08.slice;
-    D_80182B08.imgid = D_80182B08.imgid == 0;
-    D_80182B08.slice.x += D_80182B08.slice.w;
-    if (D_80182B08.slice.x < D_80182B08.rect[D_80182B08.rectid].x + D_80182B08.rect[D_80182B08.rectid].w) {
-        DecDCTout(D_80182B08.imgbuf[D_80182B08.imgid], D_80182B08.slice.w * D_80182B08.slice.h / 2);
+    id = mov_dec.imgid;
+    snap = mov_dec.slice;
+    mov_dec.imgid = mov_dec.imgid == 0;
+    mov_dec.slice.x += mov_dec.slice.w;
+    if (mov_dec.slice.x < mov_dec.rect[mov_dec.rectid].x + mov_dec.rect[mov_dec.rectid].w) {
+        DecDCTout(mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
     } else {
-        D_80182B08.isdone = 1;
-        D_80182B08.rectid = D_80182B08.rectid == 0;
-        D_80182B08.slice.x = D_80182B08.rect[D_80182B08.rectid].x;
-        D_80182B08.slice.y = D_80182B08.rect[D_80182B08.rectid].y;
+        mov_dec.isdone = 1;
+        mov_dec.rectid = mov_dec.rectid == 0;
+        mov_dec.slice.x = mov_dec.rect[mov_dec.rectid].x;
+        mov_dec.slice.y = mov_dec.rect[mov_dec.rectid].y;
     }
-    LoadImage(&snap, D_80182B08.imgbuf[id]);
+    LoadImage(&snap, mov_dec.imgbuf[id]);
 }
 
-int func_80161938(int *a0) {
+/* Waits for the next stream frame (mov_next), with a timeout, decodes its
+   VLC data into the other VLC buffer and frees the ring sector. Returns 0 on
+   timeout or mov_end. The shape of the library sample's strNextVlc. */
+int mov_next_vlc(int *a0) {
     int s1;
     int s0;
     int t;
 
     s0 = 0x800000;
     for (;;) {
-        s1 = func_801619D8((unsigned char *)a0);
+        s1 = mov_next((unsigned char *)a0);
         if (s1 != 0)
             break;
-        if (D_801EB6F4 != 0)
+        if (mov_end != 0)
             return 0;
         if (--s0 == 0)
             return 0;
@@ -348,7 +376,11 @@ int func_80161938(int *a0) {
     return 1;
 }
 
-int func_801619D8(unsigned char *s1)
+/* Gets the next frame from the stream ring, setting mov_end at
+   mov_end_frame; when the frame's size changes, clears the area and centres
+   the display rectangles on the new size. Returns the frame's address, or 0
+   on timeout. The shape of the library sample's strNext. */
+int mov_next(unsigned char *s1)
 {
     struct {
         int a;
@@ -361,17 +393,17 @@ int func_801619D8(unsigned char *s1)
 
     for (i = 0x800000; i != 0; i--) {
         if (StGetNext((unsigned long **)(&loc.a), (unsigned long **)(&loc.b)) == 0)
-            goto ready; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-        if (D_801EB6F4 != 0)
+            goto ready; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; the ready block inside the loop's if, or break with an i == 0 test after the loop, differ) */
+        if (mov_end != 0)
             return 0;
     }
     return 0;
 
 ready:
-    if (loc.b->f8 >= D_801EB6EC)
-        D_801EB6F4 = 1;
-    D_801EB6FC = loc.b->f8;
-    if (D_8016F944 != loc.b->f16 || D_8016F948 != loc.b->f18) {
+    if (loc.b->f8 >= mov_end_frame)
+        mov_end = 1;
+    mov_frame_no = loc.b->f8;
+    if (mov_width != loc.b->f16 || mov_height != loc.b->f18) {
         int f16, f18, px, py, py2;
 
         loc.rect[0] = 0x200;
@@ -383,10 +415,10 @@ ready:
         f16 = loc.b->f16;
         f18 = loc.b->f18;
         px = (0x140 - f16) / 2 + 0x200;
-        D_8016F944 = f16;
+        mov_width = f16;
         py = (0xF0 - f18) / 2;
         py2 = py + 0xF0;
-        D_8016F948 = f18;
+        mov_height = f18;
 
         *(short *)(s1 + 0x18) = px;
         *(short *)(s1 + 0x1A) = py;
@@ -396,11 +428,11 @@ ready:
         *(short *)(s1 + 0x2E) = py;
     }
 
-    x = D_8016F944;
+    x = mov_width;
     r = loc.a;
     u = x * 3;
     y = (u + (u >> 31)) >> 1;
-    z = *(unsigned short *)&D_8016F948;
+    z = *(unsigned short *)&mov_height;
     *(short *)(s1 + 0x24) = y;
     *(short *)(s1 + 0x1C) = y;
     *(short *)(s1 + 0x26) = z;
@@ -409,35 +441,39 @@ ready:
     return r;
 }
 
-/* Waits for the vertical-blank flag, with a timeout, then swaps the display buffer. */
-void func_80161B6C(Flip161B6C *self)
+/* Waits, with a timeout, for the MDEC callback to finish the frame, then
+   switches to the other rectangle; prints a message on timeout. The shape of
+   the library sample's strSync. */
+void mov_sync(DecEnv *self)
 {
     volatile int timeout;
 
     timeout = 0x800000;
 
-    if (self->done == 0) {
+    if (self->isdone == 0) {
         do {
-            if (D_801EB6F4 == 0) {
+            if (mov_end == 0) {
                 timeout = timeout - 1;
                 if (timeout != 0)
                     continue;
             }
 
-            if (D_801EB6F4 == 0)
+            if (mov_end == 0)
                 printf(D_80160028);
 
-            self->done = 1;
-            self->cur = !self->cur;
-            self->x = self->area[self->cur].x;
-            self->y = self->area[self->cur].y;
-        } while (self->done == 0);
+            self->isdone = 1;
+            self->rectid = !self->rectid;
+            self->slice.x = self->rect[self->rectid].x;
+            self->slice.y = self->rect[self->rectid].y;
+        } while (self->isdone == 0);
     }
 
-    self->done = 0;
+    self->isdone = 0;
 }
 
-void func_80161C58(int a0) {
+/* Seeks to CD position a0 and starts the stream read, retrying until both
+   are accepted. The shape of the library sample's strKickCD. */
+void mov_kick_cd(int a0) {
     while (1) {
         if (CdControl(2, (unsigned char *)a0, 0) && CdRead2(0x1C0))
             break;

@@ -265,6 +265,23 @@ typedef struct {
     unsigned int code[5];
 } DR_MOVE;
 
+/* Texture-window and drawing-offset packets. */
+typedef struct {
+    unsigned int tag;
+    unsigned int code[2];
+} DR_TWIN;
+
+typedef struct {
+    unsigned int tag;
+    unsigned int code[2];
+} DR_OFFSET;
+
+/* A texture-page packet: one draw-mode (0xE1) command word. */
+typedef struct {
+    unsigned int tag;
+    unsigned int code[1];
+} DR_TPAGE;
+
 /* Drawing and display environments.
  *
  * Sizes recovered from the stride between the two buffers set up at startup:
@@ -300,5 +317,14 @@ typedef struct {
     DRAWENV draw;
     DISPENV disp;
 } GpuBuffer;
+
+/* libgpu draw queue entry: the function, its parameter, the callback data
+   and a copy of the packet (64 entries in each program). */
+typedef struct GpuQueue {
+    int (*func)();
+    unsigned long *param;
+    int cbdata;
+    unsigned long buf[21];
+} GpuQueue;
 
 #endif /* PSYQ_LIBGPU_H */

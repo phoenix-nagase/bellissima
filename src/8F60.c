@@ -120,7 +120,7 @@ int prnt(int fd, char *fmt0, int *argp) {
             if (!sign) {
                 sign = ' ';
             }
-            goto rflag; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto rflag; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: the formatter's rflag/number/pforw labels) */
         case '#':
             flags |= 8;
             goto rflag;
@@ -370,6 +370,12 @@ void putchar(unsigned char c) {
     }
     write(1, &c, 1);
 }
+
+#ifdef REGION_EUROPE
+/* The BIOS stub write: this release links it after putchar, the first
+   function to call it, instead of among the stubs in 7C00.c. */
+INCLUDE_REGION_ASM("asm/eur/main/nonmatchings/8F60", write);
+#endif
 
 /* strlen */
 int strlen(char *s) {

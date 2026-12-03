@@ -28,12 +28,12 @@ void func_80063A70(void)
         VSync(0);
         switch (D_800B7A2C) {
         case 0:
-            if (func_80068DD4(2, 0, 0) == 0)
-                func_80069450();
+            if (cdq_stream_ctl(2, 0, 0) == 0)
+                cdq_stop();
             D_800B7A2C = 1;
             break;
         case 1:
-            if (func_80068DC8() == 0)
+            if (cdq_get_state() == 0)
                 D_800B7A2C = 2;
             break;
         case 2:
@@ -46,7 +46,7 @@ void func_80063A70(void)
             /* FAKE(expr): D_800B7A28 is touched asynchronously; the volatile access
                keeps this store from being scheduled past the argument setup. */
             *(volatile int *)&D_800B7A28 = 0;
-            if (func_80069490(1, s0, (int)func_80063A60) == 0) {
+            if (cdq_load_entry(1, s0, (int)func_80063A60) == 0) {
                 printf(D_80018C40);
                 D_800B7A2C = retry;
             } else {
@@ -58,7 +58,7 @@ void func_80063A70(void)
                 D_800B7A2C = retry;
             break;
         case 4:
-            func_80063A08();
+            sys_shutdown();
             s0[8] = 0x801FFFF0;
             s0[9] = 0;
             FlushCache();

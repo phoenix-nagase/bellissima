@@ -24,7 +24,7 @@ void func_80050488(u8 *obj) {
             coords[1] = *(int *)(obj + 0x28) + ((r / 431) % 76 - 38) * 2048;
             r = rand();
             coords[2] = *(int *)(obj + 0x2C) + ((r / 431) % 76 - 38) * 2048;
-            func_80031C9C(coords, 0, 0, flags | 0x50000032);
+            fx_spawn_debris(coords, 0, 0, flags | 0x50000032);
         }
     }
 }

@@ -14,89 +14,90 @@ unsigned char b83e8 __asm__("D_800B83E8");
    access of this file's small common for a $gp one and put a nop before it */
 extern unsigned char D_800B83E8[] __asm__("D_800B83E8+0");
 
-/* Declared per unit: 5BD60.c reaches D_800BD1FC and D_800BD200 as scalars
-   with lui at each access (extern there, not a common), this unit as arrays. */
-extern int D_800BD1FC[];
-extern int D_800BD200[];
-
-/* FAKE(block): state change for func_80087D18.  The do-while(0) doubles the weight of
+/* FAKE(block): state change for save_menu_run.  The do-while(0) doubles the weight of
  * arg's references, which orders the saved registers as in the original. */
-#define NEXT_STATE(n) do { D_800B8100 = 0; D_800B8198 = (n); arg = 0; } while (0)
-#define OT(i) (*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + (i))
+#define NEXT_STATE(n) do { win_count = 0; save_menu_state = (n); arg = 0; } while (0)
+#define OT(i) (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + (i))
 
-void func_80083530(void)
+/* Menu page 3, the mission select map: runs the current tab (msel_state 1-4:
+   Mission, Arsenal, Data, System) or its page (5 shop, 6 data, 7 save
+   screen); the tab bar moves with bits 0x1000000/0x800000 of pad_pressed. */
+void msel_frame(void)
 {
     if (D_800B8620 == 1) {
-        func_80083090();
+        msel_init();
     }
 
-    switch (D_800B7DEC) {
+    switch (msel_state) {
     case 1:
-        func_800839F0();
+        msel_mission_frame();
         break;
     case 2:
-        func_80083DA0();
+        msel_arsenal_frame();
         break;
     case 3:
-        func_80084F30();
+        msel_data_frame();
         break;
     case 4:
-        func_80087A08();
+        msel_system_frame();
         break;
     case 5:
-        func_800840A8();
+        shop_frame();
         return;
     case 6:
-        func_8008537C();
+        rec_frame();
         return;
     case 7:
-        func_80087CCC();
+        save_menu_save();
         return;
     }
 
-    func_8008977C();
+    msel_map_frame();
 
-    if (D_800B7D78 & 0x1000000) {
-        if (D_800B8511 < 3 && D_800B7DEC < 5) {
-            D_800B8511 = D_800B8511 + 1;
+    if (pad_pressed & 0x1000000) {
+        if (msel_tab < 3 && msel_state < 5) {
+            msel_tab = msel_tab + 1;
             D_800B865C = 1;
-            D_800B8570 = 0;
-            D_800B7DEC = D_800B8511 + 1;
-            D_800B7D68 |= 1;
+            shop_mode = 0;
+            msel_state = msel_tab + 1;
+            menu_snd_queue |= 1;
         }
-    } else if (D_800B7D78 & 0x800000) {
-        if (D_800B8511 != 0 && D_800B7DEC < 5) {
-            D_800B8511 = D_800B8511 - 1;
+    } else if (pad_pressed & 0x800000) {
+        if (msel_tab != 0 && msel_state < 5) {
+            msel_tab = msel_tab - 1;
             D_800B865C = 1;
-            D_800B8570 = 0;
-            D_800B7DEC = D_800B8511 + 1;
-            D_800B7D68 |= 1;
+            shop_mode = 0;
+            msel_state = msel_tab + 1;
+            menu_snd_queue |= 1;
         }
     }
 
-    if (*(unsigned char *)(D_800B7CA0 + 7) == 0) {
-        func_8008342C();
+    if (menu_boxes->state == 0) {
+        msel_choice_pic_draw();
     }
 
-    func_800836D4();
-    func_80080C38(D_800B7CA0);
+    msel_tabs_mark();
+    menu_box_step(menu_boxes);
 }
 
-void func_800836D4(void) {
+/* Marks the selected tab (msel_tab) among entries 0-3 of win_recs. */
+void msel_tabs_mark(void) {
     int i;
     for (i = 0; i < 4; i++) {
-        if (i == D_800B8511) {
-            *(char *)(i * 0x2C + D_800B8594 + 1) = 1;
+        if (i == msel_tab) {
+            win_recs[i].mode = 1;
         } else {
-            *(char *)(i * 0x2C + D_800B8594 + 1) = 0;
+            win_recs[i].mode = 0;
         }
-        if (*(unsigned char *)(D_800B8594 + 0x86) == 1 && *(short *)(i * 0x2C + D_800B8594 + 0x14) < 0) {
-            *(short *)(i * 0x2C + D_800B8594 + 0x14) = 2;
+        if (win_recs[3].state == 1 && win_recs[i].text_mode < 0) {
+            win_recs[i].text_mode = 2;
         }
     }
 }
 
-void func_8008375C(void)
+/* Lays the 34 line records at menu_line_recs out as a screen grid: 17 horizontal
+   lines 20 apart and 17 vertical lines 40 apart, the first of each started. */
+void menu_lines_init(void)
 {
     int i;
     int a1v;
@@ -118,14 +119,14 @@ void func_8008375C(void)
     off = 0;
 
     for (; i < 17; i++) {
-        ((u8 *)(off + D_800B81CC))[4] = 0;
-        ((u8 *)(off + D_800B81CC))[5] = 0;
-        ((u8 *)(off + D_800B81CC))[6] = a1v;
-        ((u8 *)(off + D_800B81CC))[7] = 0;
+        ((u8 *)(off + menu_line_recs))[4] = 0;
+        ((u8 *)(off + menu_line_recs))[5] = 0;
+        ((u8 *)(off + menu_line_recs))[6] = a1v;
+        ((u8 *)(off + menu_line_recs))[7] = 0;
 
         v1 = y1;
         y1 = y1 + 20;
-        p1 = D_800B81CC;
+        p1 = menu_line_recs;
 
         *(s16 *)(off + p1 + 0x1C) = v1;
         *(s16 *)(off + p1 + 0x08) = v1;
@@ -151,14 +152,14 @@ void func_8008375C(void)
     y2 = 0x14;
 
     for (; i < 17; i++) {
-        ((u8 *)(off + D_800B81CC))[4] = 0;
-        ((u8 *)(off + D_800B81CC))[5] = 0;
-        ((u8 *)(off + D_800B81CC))[6] = a2v;
-        ((u8 *)(off + D_800B81CC))[7] = 0;
+        ((u8 *)(off + menu_line_recs))[4] = 0;
+        ((u8 *)(off + menu_line_recs))[5] = 0;
+        ((u8 *)(off + menu_line_recs))[6] = a2v;
+        ((u8 *)(off + menu_line_recs))[7] = 0;
 
         v2 = y2;
         y2 = y2 + 40;
-        p2 = D_800B81CC;
+        p2 = menu_line_recs;
 
         *(s16 *)(off + p2 + 0x1C) = 0;
         *(s16 *)(off + p2 + 0x08) = 0;
@@ -181,185 +182,193 @@ void func_8008375C(void)
     *(s16 *)(p2 + 0x274) = 1;
 }
 
-/* For each of the 0x22 records at D_800B81CC: when field 0x10 is 4 (except
+/* For each of the 0x22 records at menu_line_recs: when field 0x10 is 4 (except
    record 0x10) set field 0x10 of the next record to 1, count byte 6 down to 3,
-   and update the record with func_80082564. */
-void func_800838AC(void) {
+   and update the record with menu_line_update. */
+void menu_lines_step(void) {
     int i;
 
     for (i = 0; i < 0x22; i++) {
-        if (*(s16 *)(i * 0x24 + D_800B81CC + 0x10) == 4 && i != 0x10) {
-            *(s16 *)(i * 0x24 + D_800B81CC + 0x34) = 1;
+        if (*(s16 *)(i * 0x24 + menu_line_recs + 0x10) == 4 && i != 0x10) {
+            *(s16 *)(i * 0x24 + menu_line_recs + 0x34) = 1;
         }
-        if (((u8 *)(i * 0x24 + D_800B81CC))[6] >= 4) {
-            ((u8 *)(i * 0x24 + D_800B81CC))[6]--;
+        if (((u8 *)(i * 0x24 + menu_line_recs))[6] >= 4) {
+            ((u8 *)(i * 0x24 + menu_line_recs))[6]--;
         }
-        func_80082564(D_800B81CC + i * 0x24);
+        menu_line_update(menu_line_recs + i * 0x24);
     }
 }
 
-void func_80083944(void) {
+/* Mission tab setup: the selected offered mission into D_800B7FAC, the
+   choice boxes, and the camera towards its point. */
+void msel_mission_init(void) {
     D_800B865C = 0;
     D_800B7FAC = D_800B83E8[D_800B7CD8];
-    func_80089664();
-    func_80089E04(D_800B83E8[D_800B7CD8]);
-    *(B21C *)(D_800B71A8 + 0x27D0) = *(B21C *)(D_800B71A8 + 0xC14);
+    msel_choice_boxes_init();
+    msel_cam_to_point(D_800B83E8[D_800B7CD8]);
+    game_state->file.slot_bak = game_state->slot;
 }
 
-void func_800839F0(void)
+/* Mission tab: picks one of the two offered missions; confirming starts the
+   briefing (brief_init) and the page change. */
+void msel_mission_frame(void)
 {
     int i;
     int off;
     int tmp;
 
     if (D_800B865C == 1) {
-        func_80083944();
+        msel_mission_init();
     }
 
     for (i = 4; i < 6; i++) {
         off = i * 0x2C;
         if (i == D_800B7CD8 + 4) {
-            *(char *)(off + D_800B8594 + 1) = 2;
+            *(char *)(off + (int)win_recs + 1) = 2;
         } else {
-            *(char *)(off + D_800B8594 + 1) = 0;
+            *(char *)(off + (int)win_recs + 1) = 0;
         }
-        if (*(u8 *)(D_800B8594 + 0xDE) == 1) {
-            if (*(short *)(off + D_800B8594 + 0x14) < 0) {
-                *(short *)(off + D_800B8594 + 0x14) = 0;
+        if (win_recs[5].state == 1) {
+            if (*(short *)(off + (int)win_recs + 0x14) < 0) {
+                *(short *)(off + (int)win_recs + 0x14) = 0;
             }
         }
     }
 
     if (D_800B7E48 == 0) {
-        func_80089C6C();
+        msel_choice_input();
         D_800B7EFC = D_800B8040[D_800B7CD8];
-        if (D_800B7D78 & 0x4000000) {
+        FRG_CAPTION(((char **)D_800B8410)[D_800B7FAC]);
+        if (pad_pressed & 0x4000000) {
             D_800B8620 = 1;
-            D_800B7EBC = 1;
-            D_800B7D68 |= 2;
-        } else if (D_800B7D78 & 0x2000000) {
-            func_8008B604();
-            tmp = *(int *)(D_800B7EFC + 0xC28);
+            menu_page_step = 1;
+            menu_snd_queue |= 2;
+        } else if (pad_pressed & 0x2000000) {
+            brief_init();
+            tmp = *(int *)(D_800B7EFC + USA_FRG(0xC28, 0x1208));
             D_800B8620 = 1;
             if (tmp == 0) {
-                D_800B7EBC = 3;
+                menu_page_step = 3;
             } else {
-                if (*(u8 *)((char *)D_800B863C + 0x5A) == 0) {
-                    D_800B7EBC = 2;
-                } else if (*(u8 *)((char *)D_800B863C + 0x5B) != 0) {
-                    D_800B7EBC = 3;
+                if (save_slot_rec->wingman_down[0] == 0) {
+                    menu_page_step = 2;
+                } else if (save_slot_rec->wingman_down[1] != 0) {
+                    menu_page_step = 3;
                 } else {
-                    D_800B7EBC = 2;
+                    menu_page_step = 2;
                 }
             }
-            D_800B7D68 |= 2;
+            menu_snd_queue |= 2;
         }
     }
 
-    D_800B8100 = D_800B7CCC + 4;
+    win_count = D_800B7CCC + 4;
 }
 
 /* Moves the cursor of entries 4-5 on button bits and refreshes their state. */
-void func_80083B84(void) {
+void msel_option_input(void) {
     int i;
-    if (D_800B8521 != 0 && (D_800B7D78 & 0x200000)) {
+    if (D_800B8521 != 0 && (pad_pressed & 0x200000)) {
         D_800B8521 = D_800B8521 - 1;
-        D_800B7D68 |= 1;
-    } else if (D_800B8521 < D_800B8510 - 1 && (D_800B7D78 & 0x400000)) {
+        menu_snd_queue |= 1;
+    } else if (D_800B8521 < msel_option_count - 1 && (pad_pressed & 0x400000)) {
         D_800B8521 = D_800B8521 + 1;
-        D_800B7D68 |= 1;
+        menu_snd_queue |= 1;
     }
     for (i = 4; i < 6; i++) {
         if (i == D_800B8521 + 4) {
-            EN(i)->c1 = 2;
+            win_recs[i].mode = 2;
         } else {
-            EN(i)->c1 = 0;
+            win_recs[i].mode = 0;
         }
-        if (*(unsigned char *)(D_800B8594 + 0xDE) == 1 && EN(i)->s14 < 0) {
-            EN(i)->s14 = 0;
+        if (win_recs[5].state == 1 && win_recs[i].text_mode < 0) {
+            win_recs[i].text_mode = 0;
         }
     }
 }
 
-void func_80083C7C(void) { D_800B865C = 0; D_800B8510 = 2; if (D_800B8570 == 0) D_800B8521 = 0; else D_800B8521 = 1; func_80083CC4(); }
+/* Arsenal tab setup: two options, the cursor on the last mode used (shop_mode). */
+void msel_arsenal_init(void) { D_800B865C = 0; msel_option_count = 2; if (shop_mode == 0) D_800B8521 = 0; else D_800B8521 = 1; msel_arsenal_layout(); }
 
-/* Set up records 4 and 5 of D_800B8594 (state 3, positions, sizes and flags)
+/* Set up records 4 and 5 of win_recs (state 3, positions, sizes and flags)
    and point them at D_800B7534 and D_800B752C. */
-void func_80083CC4(void) {
-    E *p;
-    E *q;
+void msel_arsenal_layout(void) {
+    Win *p;
+    Win *q;
     int i;
 
     for (i = 4; i < 6; i++) {
-        EN(i)->c2 = 3;
+        win_recs[i].state = 3;
         p = EN(i);
-        p->s20 = 0x5A;
-        p->s4 = 0x5A;
-        p->s22 = 0x28;
-        p->s6 = 0x28;
-        p->s8 = 0x3C;
-        p->s24 = 0x3C;
-        p->sA = 0x28;
-        p->s26 = 0x28;
-        p->s18 = 0x5A;
-        p->s1C = 0x3C;
-        p->s1E = 0x28;
-        p->sC = 0;
-        p->sE = 7;
-        p->c11 = 0xC;
-        p->c10 = 0xC;
-        EN(i)->c13 = 0;
+        p->from_x = 0x5A;
+        p->x = 0x5A;
+        p->from_y = 0x28;
+        p->y = 0x28;
+        p->w = 0x3C;
+        p->from_w = 0x3C;
+        p->h = 0x28;
+        p->from_h = 0x28;
+        p->to_x = 0x5A;
+        p->to_w = 0x3C;
+        p->to_h = 0x28;
+        p->step = 0;
+        p->clut = 7;
+        p->text_dy = 0xC;
+        p->text_dx = 0xC;
+        win_recs[i].font_on = 0;
         q = EN(i);
-        q->c3 = 10;
-        q->s14 = 0;
-        q->s16 = 0;
+        q->bright = 10;
+        q->text_mode = 0;
+        q->text_pos = 0;
     }
-    EN(4)->s1A_ = 0x64;
-    EN(5)->s1A_ = 0xA0;
-    EN(4)->w28 = (int)D_800B7534;
-    EN(5)->w28 = (int)D_800B752C;
+    win_recs[4].to_y = 0x64;
+    win_recs[5].to_y = 0xA0;
+    win_recs[4].text = (int)D_800B7534;
+    win_recs[5].text = (int)D_800B752C;
 }
 
-void func_80083DA0(void) {
+/* Arsenal tab: picks Buy or Sell; confirming opens the shop page (state 5). */
+void msel_arsenal_frame(void) {
     if (D_800B865C == 1) {
-        func_80083C7C();
+        msel_arsenal_init();
     }
-    D_800B8100 = 6;
-    func_80083B84();
-    if (D_800B7D78 & 0x6000000) {
-        D_800B8094 = 1;
-        D_800B7DEC = 5;
-        D_800B7D68 |= 2;
+    win_count = 6;
+    msel_option_input();
+    FRG_CAPTION(D_800B13AC[D_800B8521]);
+    if (pad_pressed & 0x6000000) {
+        shop_pending = 1;
+        msel_state = 5;
+        menu_snd_queue |= 2;
     }
 }
 
-/* Stores `mode` (5 or 6 into D_800B8084 by whether it is zero), runs
-   func_80083F50 and func_80084644, then sets the two view vectors at
-   D_800BD1F8 and their copies and step values at D_800BC5A8. */
-void func_80083E0C(int mode)
+/* Stores `mode` (5 or 6 into menu_title by whether it is zero), runs
+   shop_list_init and shop_layout, then sets the two view vectors at
+   cam_view_eye and their copies and step values at D_800BC5A8. */
+void shop_open(int mode)
 {
     int v;
     int k;
 
-    D_800B8570 = mode;
+    shop_mode = mode;
     v = 5;
     if (mode == 0)
         v = 6;
-    D_800B8084 = v;
-    D_800B7BD8 = 0;
-    D_800B814C = 0;
-    func_80083F50();
-    func_80084644();
+    menu_title = v;
+    shop_confirm = 0;
+    shop_sel = 0;
+    shop_list_init();
+    shop_layout();
 
-    D_800BD1F8[0] = 400;
-    D_800BD1F8[1] = -400;
-    D_800BD1F8[2] = 800;
-    D_800BD1F8[4] = 0;
-    D_800BD1F8[5] = -100;
-    D_800BD1F8[6] = 100;
+    cam_view.eye.vx = 400;
+    cam_view.eye.vy = -400;
+    cam_view.eye.vz = 800;
+    cam_view.at.vx = 0;
+    cam_view.at.vy = -100;
+    cam_view.at.vz = 100;
 
-    do { D_800BC5A8 = *(V16 *)D_800BD1F8; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
-    D_800BC5CC = *(V16 *)D_800BD208;
+    do { D_800BC5A8 = *(V16 *)&cam_view.eye; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
+    D_800BC5CC = *(V16 *)cam_view_at;
 
     D_800B86E8 = -1;
     D_800B8268 = -1;
@@ -378,31 +387,33 @@ void func_80083E0C(int mode)
     D_800B81A0 = k;
 }
 
-void func_80083F50(void) {
+/* Lists the aircraft the shop offers into D_800BC780: owned ones (byte 0x30
+   of save_slot_rec) to sell, or available unowned ones (byte 0x20) to buy. */
+void shop_list_init(void) {
     int i;
     int n;
     int count;
 
     i = 0;
-    D_800B838C = 0;
-    D_800B86E4 = -1;
+    shop_count = 0;
+    shop_shown = -1;
     for (; i < 0x10; i++) {
-        D_800BC0C0[i] = 0;
+        shop_offered[i] = 0;
         D_800BC780[i] = 0;
     }
 
-    if (D_800B8570 == 1) {
+    if (shop_mode == 1) {
         unsigned char *p;
 
         i = 0;
         n = 0;
 
         for (;;) {
-            p = (unsigned char *)D_800B863C + i;
+            p = (unsigned char *)save_slot_rec + i;
             if (p[0x30] != 0) {
-                D_800B838C = D_800B838C + 1;
+                shop_count = shop_count + 1;
                 D_800BC780[n] = i;
-                D_800BC0C0[n] = 1;
+                shop_offered[n] = 1;
                 n++;
             }
             i++;
@@ -416,279 +427,281 @@ void func_80083F50(void) {
         n = 0;
 
         for (; i < 0x10; i++) {
-            p = (unsigned char *)D_800B863C + i;
+            p = (unsigned char *)save_slot_rec + i;
             if (p[0x30] == 0 && p[0x20] != 0) {
-                D_800B838C = D_800B838C + 1;
+                shop_count = shop_count + 1;
                 D_800BC780[n] = i;
-                D_800BC0C0[n] = 1;
+                shop_offered[n] = 1;
                 n++;
             }
         }
     }
 
-    count = D_800B838C;
-    D_800B872C = count;
+    count = shop_count;
+    shop_left = count;
     if (count == 0)
-        D_800B872C = -1;
+        shop_left = -1;
 
-    func_80083368();
+    shop_panel_init();
 }
 
-/* Score panel step: prints the total, the change and the new total, one of
- * two closing strings, then updates the record bytes at D_800B863C + idx
- * from the D_800B7D78 bits. Declared int: retail keeps v0 live at its end. */
+/* Shop page: the aircraft carousel, the credit, the price and the credit
+ * after it, and on confirm (asked twice) buys or sells the aircraft.
+ * Declared int: retail keeps v0 live at its end. */
 /* PROTO: declared int although it returns no value; retail keeps v0 live at its end */
-int func_800840A8(void)
+int shop_frame(void)
 {
     char buf[16];
     int score;
     int idx;
     unsigned char *e;
 
-    if (D_800B8094 == 1) {
-        func_80083E0C((unsigned char)D_800B8521);
-        D_800B8094 = 0;
+    if (shop_pending == 1) {
+        shop_open((unsigned char)D_800B8521);
+        shop_pending = 0;
     }
-    func_800847C0();
-    ((void (*)(int, int))func_800849CC)(D_800B814C, 0);
-    if (D_800B872C < 0) {
+    shop_input();
+    ((void (*)(int, int))shop_draw_aircraft)(shop_sel, 0);
+    if (shop_left < 0) {
         score = 0;
-    } else if (D_800B8570 == 1 && D_800B872C == D_800B8570) {
+    } else if (shop_mode == 1 && shop_left == shop_mode) {
         score = 0;
-    } else if (D_800BC0C0[D_800B814C] == 1) {
-        score = ((int *)D_800B7FBC)[(unsigned char)D_800B837C[D_800BC780[D_800B814C]]];
-        if (D_800B8570 == D_800BC0C0[D_800B814C])
+    } else if (shop_offered[shop_sel] == 1) {
+        score = ((int *)D_800B7FBC)[(unsigned char)menu_ac_types[D_800BC780[shop_sel]]];
+        if (shop_mode == shop_offered[shop_sel])
             score = score * 10;
         else
             score = -(score * 20);
     } else {
         score = 0;
     }
-    if (D_800B7BD8 == 1)
-        func_80088B50(3);
-    func_80080C38(D_800B7CA0);
-    func_80098258(0);
-    if (D_800B7CA0[7] == 0) {
-    D_800B80CC = 0;
-    D_800B83A8 = 4;
-    func_80082FF4(D_800B863C[2], buf, 9);
-    func_80080428((int)buf, 0xF0, 0x78);
-    func_80082FF4(score, buf, 9);
+    if (shop_confirm == 1)
+        menu_draw_confirm(3);
+    menu_box_step(menu_boxes);
+    menu_draw_bg(0);
+    if (menu_boxes->state == 0) {
+    menu_font_prop = 0;
+    menu_font = 4;
+    fmt_int_right(save_slot_rec->money, buf, 9);
+    menu_print((int)buf, 0xF0, 0x78);
+    fmt_int_right(score, buf, 9);
     if (score < 0) {
-        D_800B83AC = 5;
+        menu_font_clut = 5;
     } else {
         if (score > 0)
             buf[0] = '+';
-        D_800B83AC = 0;
+        menu_font_clut = 0;
     }
-    func_80080428((int)buf, 0xF0, 0x8C);
-    score += D_800B863C[2];
+    menu_print((int)buf, 0xF0, 0x8C);
+    score += save_slot_rec->money;
     if (score > 0x989676) {
-        D_800B83AC = 4;
+        menu_font_clut = 4;
         score = 0x989676;
     } else if (score < 0) {
-        D_800B83AC = 5;
+        menu_font_clut = 5;
     } else {
-        D_800B83AC = 0;
+        menu_font_clut = 0;
     }
-    func_80082FF4(score, buf, 9);
-    func_80080428((int)buf, 0xF0, 0xC0);
-    D_800B83AC = 0;
-    D_800B83A8 = 0;
-    D_800B80CC = 1;
-    if (score <= 0 || D_800BC0C0[D_800B814C] == 0
-        || (D_800B8570 == 1 && D_800B872C == D_800B8570)
-        || D_800B872C < 0) {
-        func_800815A0((Tile16 *)D_800B7CA0, 1, 4);
-        D_800B83AC = -0x178;
-        func_80080428((int)D_800B753C, 0xFE, 0xA6);
-        if (D_800B7D78 & 0x6000000)
-            D_800B7D68 |= 0x10;
+    fmt_int_right(score, buf, 9);
+    menu_print((int)buf, 0xF0, 0xC0);
+    menu_font_clut = 0;
+    menu_font = 0;
+    menu_font_prop = 1;
+    if (score <= 0 || shop_offered[shop_sel] == 0
+        || (shop_mode == 1 && shop_left == shop_mode)
+        || shop_left < 0) {
+        menu_box_band(menu_boxes, 1, 4);
+        menu_font_clut = -0x178;
+        menu_print((int)D_800B753C, 0xFE, 0xA6);
+        if (pad_pressed & 0x6000000)
+            menu_snd_queue |= 0x10;
     } else {
-        func_800815A0((Tile16 *)D_800B7CA0, 1, 0);
-        D_800B83AC = -0x175;
-        func_80080428((int)D_800B7540, 0xFC, 0xA6);
+        menu_box_band(menu_boxes, 1, 0);
+        menu_font_clut = -0x175;
+        menu_print((int)D_800B7540, 0xFC, 0xA6);
     }
-    D_800B83A8 = 1;
+    menu_font = 1;
     } else {
-        D_800B83A8 = 1;
+        menu_font = 1;
         return;
     }
-    if (D_800B7D78 & 0x6000000) {
-        idx = D_800BC780[D_800B814C];
-        if (D_800B8570 == 1) {
-            e = (unsigned char *)D_800B863C + idx;
-            if (e[0x30] == 1 && D_800BC0C0[D_800B814C] == 1 && D_800B872C >= 2) {
-                D_800B7D68 |= 2;
-                if (D_800B7BD8 != 0) {
+    if (pad_pressed & 0x6000000) {
+        idx = D_800BC780[shop_sel];
+        if (shop_mode == 1) {
+            e = (unsigned char *)save_slot_rec + idx;
+            if (e[0x30] == 1 && shop_offered[shop_sel] == 1 && shop_left >= 2) {
+                menu_snd_queue |= 2;
+                if (shop_confirm != 0) {
                     e[0x30] = 0;
-                    D_800B863C[2] += ((int *)D_800B7FBC)[(unsigned char)D_800B837C[idx]] * 10;
-                    if (D_800B863C[2] > 0x989676)
-                        D_800B863C[2] = 0x989676;
-                    D_800BC0C0[D_800B814C] = 0;
-                    D_800B7BD8 = 0;
-                    D_800B872C--;
+                    save_slot_rec->money += ((int *)D_800B7FBC)[(unsigned char)menu_ac_types[idx]] * 10;
+                    if (save_slot_rec->money > 0x989676)
+                        save_slot_rec->money = 0x989676;
+                    shop_offered[shop_sel] = 0;
+                    shop_confirm = 0;
+                    shop_left--;
                 } else {
-                    D_800B7BD8 = 1;
+                    shop_confirm = 1;
                 }
             } else {
-                D_800B7D68 |= 0x10;
+                menu_snd_queue |= 0x10;
             }
         } else {
-            e = (unsigned char *)D_800B863C + idx;
-            if (e[0x30] == 0 && e[0x20] == 1 && D_800BC0C0[D_800B814C] == e[0x20]) {
+            e = (unsigned char *)save_slot_rec + idx;
+            if (e[0x30] == 0 && e[0x20] == 1 && shop_offered[shop_sel] == e[0x20]) {
                 if (score >= 0) {
-                    D_800B7D68 |= 2;
-                    if (D_800B7BD8 == 0) {
-                        D_800B7BD8 = 1;
+                    menu_snd_queue |= 2;
+                    if (shop_confirm == 0) {
+                        shop_confirm = 1;
                     } else {
                         e[0x30] = 1;
-                        D_800B863C[2] -= ((int *)D_800B7FBC)[(unsigned char)D_800B837C[idx]] * 20;
+                        save_slot_rec->money -= ((int *)D_800B7FBC)[(unsigned char)menu_ac_types[idx]] * 20;
                         {
-                            unsigned char *e2 = (unsigned char *)D_800B863C + idx;
+                            unsigned char *e2 = (unsigned char *)save_slot_rec + idx;
                             if (e2[0x40] == 0xFF)
                                 e2[0x40] = 0;
                         }
-                        if (((short *)((char *)D_800B8670 + 0x1D0))[(unsigned char)D_800B837C[idx]] < 0)
-                            ((short *)((char *)D_800B8670 + 0x1D0))[(unsigned char)D_800B837C[idx]] = 0;
-                        ((short *)D_800B863C)[0x28] = idx;
-                        D_800BC0C0[D_800B814C] = 0;
-                        D_800B7BD8 = 0;
-                        D_800B872C--;
+                        if (save_sys_rec->ac_flown[(unsigned char)menu_ac_types[idx]] < 0)
+                            save_sys_rec->ac_flown[(unsigned char)menu_ac_types[idx]] = 0;
+                        save_slot_rec->last_ac = idx;
+                        shop_offered[shop_sel] = 0;
+                        shop_confirm = 0;
+                        shop_left--;
                     }
                 }
             } else {
-                D_800B7D68 |= 0x10;
+                menu_snd_queue |= 0x10;
             }
         }
     }
-    if (D_800B7D78 & 0x1800000)
-        D_800B7BD8 = 0;
-    if (D_800B7D78 & 0x8000000) {
-        D_800B7D68 |= 4;
-        if (D_800B7BD8 == 1) {
-            D_800B7BD8 = 0;
+    if (pad_pressed & 0x1800000)
+        shop_confirm = 0;
+    if (pad_pressed & 0x8000000) {
+        menu_snd_queue |= 4;
+        if (shop_confirm == 1) {
+            shop_confirm = 0;
         } else {
-            D_800B7DEC = 2;
-            func_8008958C();
+            msel_state = 2;
+            msel_reenter();
         }
     }
 }
 
-/* Sets up the D_800B838C 0x2C-byte menu entries at D_800B8594: spaced 100
-   apart around entry D_800B814C, entry 4 taking its position from entry 0
+/* Sets up the shop_count 0x2C-byte menu entries at win_recs: spaced 100
+   apart around entry shop_sel, entry 4 taking its position from entry 0
    and the others from entry 0's x and their own fields, with the fixed
    fields and the table pointer of each. */
-void func_80084644(void)
+void shop_layout(void)
 {
     int i;
     int j;
 
-    D_800B80F0 = 4;
+    win_active = 4;
     j = 0;
-    for (i = 0; i < D_800B838C; i++) {
-        *(char *)(i * 0x2C + D_800B8594 + 2) = 4;
+    for (i = 0; i < shop_count; i++) {
+        win_recs[i].state = 4;
         {
-            E *d = EN(i);
-            d->s18 = (i - D_800B814C) * 100 + 120;
-            d->s1A_ = 0x28;
-            d->s1C = 0x50;
-            d->s1E = 0x28;
+            Win *d = EN(i);
+            d->to_x = (i - shop_sel) * 100 + 120;
+            d->to_y = 0x28;
+            d->to_w = 0x50;
+            d->to_h = 0x28;
             if (i == 4) {
-                E *s = EN(j);
-                E *e = (E *)D_800B8594 + 4;
-                e->s20 = e->s4 = s->s4;
-                e->s22 = e->s6 = s->s6;
-                e->s24 = e->s8 = s->s8;
-                e->s26 = e->sA = s->sA;
+                Win *s = EN(j);
+                Win *e = win_recs + 4;
+                e->from_x = e->x = s->x;
+                e->from_y = e->y = s->y;
+                e->from_w = e->w = s->w;
+                e->from_h = e->h = s->h;
             } else {
-                E *s = (E *)D_800B8594;
-                d->s20 = d->s4 = s->s18;
-                d->s22 = d->s6 = d->s1A_;
-                d->s24 = d->s8 = d->s1C;
-                d->s26 = d->sA = d->s1E;
+                Win *s = win_recs;
+                d->from_x = d->x = s->to_x;
+                d->from_y = d->y = d->to_y;
+                d->from_w = d->w = d->to_w;
+                d->from_h = d->h = d->to_h;
             }
         }
         {
-            E *e = EN(i);
-            e->c11 = 0xC;
-            e->c10 = 0xC;
-            e->sC = 0;
-            e->sE = 7;
+            Win *e = EN(i);
+            e->text_dy = 0xC;
+            e->text_dx = 0xC;
+            e->step = 0;
+            e->clut = 7;
         }
-        *(char *)(i * 0x2C + D_800B8594 + 0x13) = 0;
+        win_recs[i].font_on = 0;
         {
-            E *e = EN(i);
-            e->s14 = 1;
-            e->s16 = 0;
-            e->w28 = ((int *)D_800B8388)[((unsigned char *)D_800B837C)[D_800BC780[i]]];
+            Win *e = EN(i);
+            e->text_mode = 1;
+            e->text_pos = 0;
+            e->text = ((int *)menu_obj_names)[((unsigned char *)menu_ac_types)[D_800BC780[i]]];
         }
     }
 }
 
-void func_800847C0(void)
+/* Moves the shop cursor shop_sel left and right, draws the arrows, and on a
+   move slides the entries to their new positions. */
+void shop_input(void)
 {
     int moved;
     int i;
 
     moved = 0;
-    if (D_800B814C < D_800B838C - 1 && (D_800B7D78 & 0x1000000)) {
-        D_800B814C++;
-        D_800B7D68 |= 1;
+    if (shop_sel < shop_count - 1 && (pad_pressed & 0x1000000)) {
+        shop_sel++;
+        menu_snd_queue |= 1;
         moved = 1;
-    } else if (D_800B814C > 0 && (D_800B7D78 & 0x800000)) {
-        D_800B814C--;
-        D_800B7D68 |= 1;
+    } else if (shop_sel > 0 && (pad_pressed & 0x800000)) {
+        shop_sel--;
+        menu_snd_queue |= 1;
         moved = 1;
     }
 
-    if (D_800B814C > 0 && ((Ent847 *)(char *)D_800B8594)[D_800B814C].f2 == 1)
-        func_8009882C(1, 0xC, 0x60);
+    if (shop_sel > 0 && win_recs[shop_sel].state == 1)
+        menu_draw_arrow(1, 0xC, 0x60);
 
-    if (D_800B814C < D_800B838C - 1 && ((Ent847 *)(char *)D_800B8594)[D_800B814C].f2 == 1)
-        func_8009882C(0, 0x12C, 0x60);
+    if (shop_sel < shop_count - 1 && win_recs[shop_sel].state == 1)
+        menu_draw_arrow(0, 0x12C, 0x60);
 
     if (moved == 1) {
-        for (i = 0; i < D_800B838C; i++) {
-            ((Ent847 *)(char *)D_800B8594)[i].f2 = 3;
-            ((Ent847 *)(char *)D_800B8594)[i].f18 = (i - D_800B814C) * 100 + 120;
-            ((Ent847 *)(char *)D_800B8594)[i].fC = 0;
-            ((Ent847 *)(char *)D_800B8594)[i].f20 = ((Ent847 *)(char *)D_800B8594)[i].f4;
+        for (i = 0; i < shop_count; i++) {
+            win_recs[i].state = 3;
+            win_recs[i].to_x = (i - shop_sel) * 100 + 120;
+            win_recs[i].step = 0;
+            win_recs[i].from_x = win_recs[i].x;
         }
     }
 
-    for (i = 0; i < D_800B838C; i++) {
-        if (i == D_800B814C)
-            ((Ent847 *)(char *)D_800B8594)[i].f1 = 2;
+    for (i = 0; i < shop_count; i++) {
+        if (i == shop_sel)
+            win_recs[i].mode = 2;
         else
-            ((Ent847 *)(char *)D_800B8594)[i].f1 = 0;
+            win_recs[i].mode = 0;
     }
 
-    D_800B8100 = D_800B838C;
+    win_count = shop_count;
 }
 
 /* Draws entry `id` of a row of models spaced 3000 units apart: on a change of entry sets up a 16-step move of the two view vectors towards it, advances that move, then draws the model nearest the view position with its own matrix. */
-void func_800849CC(int id)
+void shop_draw_aircraft(int id)
 {
     int t;
     int step;
     int *p;
     int *base;
-    S1 *s;
+    CamView *s;
     S32 copy;
     int pad[12]; /* FAKE(pad): frame size */
     int pt[4];
-    VecI out1;
-    VecI out2;
+    VECTOR out1;
+    VECTOR out2;
 
-    if (id != D_800B86E4) {
-        D_800BC5A8 = *(V16 *)D_800BD1F8;
-        D_800BC5CC = *(V16 *)D_800BD208;
+    if (id != shop_shown) {
+        D_800BC5A8 = *(V16 *)&cam_view.eye;
+        D_800BC5CC = *(V16 *)&cam_view.at;
 
         t = -id * 3000;
         D_800B83E4 = 0;
         D_800B82A0 = 0;
-        D_800B86E4 = id;
+        shop_shown = id;
         D_800BC5DC[0] = t;
         D_800BC5E0[0] = -100;
         D_800BC5E4[0] = 100;
@@ -704,220 +717,222 @@ void func_800849CC(int id)
 
     if (step >= D_800B83E4) {
         p = (int *)&D_800BC5CC;
-        out1 = func_800943D0((VecI *)p, (VecI *)(p + 4), D_800B83E4, step);
-        *(V16 *)D_800BD208 = *(V16 *)&out1;
-        out2 = func_800943D0((VecI *)(p - 9), (VecI *)(p - 5), D_800B83E4, step);
+        out1 = vec_lerp((VECTOR *)p, (VECTOR *)(p + 4), D_800B83E4, step);
+        *(V16 *)&cam_view.at = *(V16 *)&out1;
+        out2 = vec_lerp((VECTOR *)(p - 9), (VECTOR *)(p - 5), D_800B83E4, step);
         D_800B8068 = ((D_800B81A0 - D_800B819C) * D_800B83E4) / step + D_800B819C;
         D_800B83E4 = D_800B83E4 + 1;
-        *(V16 *)D_800BD1F8 = *(V16 *)&out2;
+        *(V16 *)&cam_view.eye = *(V16 *)&out2;
     }
 
-    base = D_800BD208;
+    base = &cam_view.at.vx;
     id = (0x5DC - base[0]) / 3000;
     D_800B82A0 = D_800B82A0 + 1;
     func_800A3DD4(D_800B8068);
     SetGeomOffset(0xA0, 0x12C);
-    s = (S1 *)(base - 12);
-    func_80093F08((S32 *)s, (int)(base - 4));
+    s = (CamView *)(base - 12);
+    cam_apply(s, (int)(base - 4));
     copy = *(S32 *)(base - 12);
     pt[0] = base[-4] + id * 3000;
-    pt[1] = D_800BD1FC[0];
-    pt[2] = D_800BD200[0];
-    func_80093E8C((int *)s, pt);
+    pt[1] = cam_view.eye.vy;
+    pt[2] = cam_view.eye.vz;
+    cam_set_eye((int *)s, pt);
     SetTransMatrix(s);
     SetRotMatrix(&copy);
 
     if (D_800B86E8 != id) {
-        func_80090910(D_800BC780[id], id);
+        hgr_load_aircraft(D_800BC780[id], id);
         D_800B86E8 = id;
     }
 
-    if (D_800B872C < 0) {
-        func_80090660();
-        func_800908C0();
+    if (shop_left < 0) {
+        hgr_draw_floor();
+        hgr_draw_props();
     } else {
-        if (D_800BC0C0[id] == 1) {
-            func_80090660();
-            func_800908C0();
-            func_80091CA0(D_800BC780[id], id, 0);
-            func_80091CA0(D_800BC780[id] + 0x10, id, 0);
-            func_80091CA0(D_800BC780[id] + 0x20, id, 0);
+        if (shop_offered[id] == 1) {
+            hgr_draw_floor();
+            hgr_draw_props();
+            mmdl_render_aircraft(D_800BC780[id], id, 0);
+            mmdl_render_aircraft(D_800BC780[id] + 0x10, id, 0);
+            mmdl_render_aircraft(D_800BC780[id] + 0x20, id, 0);
         } else {
-            func_800915A0(D_800B8164[2]);
-            func_80091F3C(D_800BC780[id], id, 0);
+            mmdl_render_ft(D_800B8164[2]);
+            mmdl_render_dark(D_800BC780[id], id, 0);
         }
-        func_80090D58(D_800BC780[id]);
+        acsel_draw_gauges(D_800BC780[id]);
     }
 
-    SetRotMatrix(&D_800BD1D8);
+    SetRotMatrix(&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     func_800A3DD4(0x180);
 }
 
-void func_80084E04(void) { D_800B865C = 0; if (D_800B8204 == 1) { D_800B8521 = 1; D_800B8204 = 0; } else { D_800B8521 = 0; } D_800B8510 = 2; func_80084E54(); }
+/* Data tab setup: two options, the cursor on the last one opened (D_800B8204). */
+void msel_data_init(void) { D_800B865C = 0; if (D_800B8204 == 1) { D_800B8521 = 1; D_800B8204 = 0; } else { D_800B8521 = 0; } msel_option_count = 2; msel_data_layout(); }
 
-/* Sets up menu entries 4 and 5 of the 0x2C-byte records at D_800B8594 and
+/* Sets up menu entries 4 and 5 of the 0x2C-byte records at win_recs and
    the two table pointers of the record. */
-void func_80084E54(void)
+void msel_data_layout(void)
 {
     int i;
 
     for (i = 4; i < 6; i++) {
-        *(char *)(i * 0x2C + D_800B8594 + 2) = 3;
+        win_recs[i].state = 3;
         {
-            E *d = EN(i);
-            d->s4 = d->s20 = 0xA0;
-            d->s6 = d->s22 = 0x28;
-            d->s24 = d->s8 = 0x3C;
-            d->s26 = d->sA = 0x28;
-            d->s18 = 0xA0;
-            d->s1C = 0x6C;
-            d->s1E = 0x28;
-            d->c10 = d->c11 = 0xC;
-            d->sC = 0;
-            d->sE = 7;
+            Win *d = EN(i);
+            d->x = d->from_x = 0xA0;
+            d->y = d->from_y = 0x28;
+            d->from_w = d->w = 0x3C;
+            d->from_h = d->h = 0x28;
+            d->to_x = 0xA0;
+            d->to_w = 0x6C;
+            d->to_h = 0x28;
+            d->text_dx = d->text_dy = 0xC;
+            d->step = 0;
+            d->clut = 7;
         }
-        *(char *)(i * 0x2C + D_800B8594 + 0x13) = 0;
+        win_recs[i].font_on = 0;
         {
-            E *e = EN(i);
-            e->c3 = 0xA;
-            e->s14 = 0;
-            e->s16 = 0;
+            Win *e = EN(i);
+            e->bright = 0xA;
+            e->text_mode = 0;
+            e->text_pos = 0;
         }
     }
-    *(short *)(D_800B8594 + 0xCA) = 0x64;
-    *(short *)(D_800B8594 + 0xF6) = 0xA0;
-    *(char **)(D_800B8594 + 0xD8) = D_800AEFC4;
-    *(char **)(D_800B8594 + 0x104) = D_800AEFD4;
+    win_recs[4].to_y = 0x64;
+    win_recs[5].to_y = 0xA0;
+    win_recs[4].text = (int)D_800AEFC4;
+    win_recs[5].text = (int)D_800AEFD4;
 }
 
-void func_80084F30(void) {
+/* Data tab: picks Campaign Data or Personal Data; confirming opens it (state 6). */
+void msel_data_frame(void) {
     if (D_800B865C == 1) {
-        func_80084E04();
+        msel_data_init();
     }
-    func_80083B84();
-    D_800B8100 = 6;
-    if (D_800B7D78 & 0x6000000) {
-        func_80084FA0(D_800B8521);
-        D_800B7DEC = 6;
-        D_800B7D68 |= 2;
+    msel_option_input();
+    win_count = 6;
+    FRG_CAPTION(D_800B13B4[D_800B8521]);
+    if (pad_pressed & 0x6000000) {
+        rec_open(D_800B8521);
+        msel_state = 6;
+        menu_snd_queue |= 2;
     }
 }
 
-/* Enters state 7 or 9 by a, records the matching value in D_800B8490 and
+/* Enters state 7 or 9 by a, records the matching value in rec_rank and
    starts the screen. */
-void func_80084FA0(int a) {
+void rec_open(int a) {
     D_800B8204 = a;
     if (a == 0) {
-        D_800B8084 = 7;
-        D_800B8490 = func_8009D060(D_800B863C[3]);
+        menu_title = 7;
+        rec_rank = rank_from_points(save_slot_rec->points);
     } else {
-        D_800B8084 = 9;
-        D_800B8490 = D_800B8670[0x6D];
+        menu_title = 9;
+        rec_rank = save_sys_rec->best_rank;
     }
-    D_800B8028 = 0;
-    D_800B8458 = 0;
-    D_800B7FB8 = 1;
-    func_80085028();
-    func_80085130(D_800B8521 + 4);
+    rec_menu_sel = 0;
+    rec_page = 0;
+    rec_setup = 1;
+    rec_panels_init();
+    rec_menu_layout(D_800B8521 + 4);
 }
 
-#define R ((R7CA0 *)D_800B7CA0)
-
-/* Sets up the two 0x24-byte records at D_800B7CA0: type 7, the halfwords at
+/* Sets up the two 0x24-byte records at menu_boxes: type 7, the halfwords at
    8..0xE of the first copied to 0x1C..0x22 of each, then state and position
    of each (the second with 0x20 and 0x22 cleared). */
-void func_80085028(void)
+void rec_panels_init(void)
 {
     int i;
-    R7CA0 *r, *q;
+    MenuBox *r, *q;
 
     for (i = 0; i < 2; i++) {
-        R[i].s0 = 7;
-        R[i].s2 = 1;
-        R[i].s10 = 0;
-        R[i].s1C = R->s8;
-        R[i].s1E = R->sA;
-        R[i].s20 = R->sC;
-        R[i].s22 = R->sE;
+        menu_boxes[i].flags = 7;
+        menu_boxes[i].kind = 1;
+        menu_boxes[i].timer = 0;
+        menu_boxes[i].sx = (u16)menu_boxes->x;
+        menu_boxes[i].sy = (u16)menu_boxes->y;
+        menu_boxes[i].sw = (u16)menu_boxes->w;
+        menu_boxes[i].sh = (u16)menu_boxes->h;
     }
-    R->c7 = 3;
-    r = R;
-    r->s14 = 0x104;
-    r->s16 = 0x50;
-    r->s18 = 0x48;
-    r[1].c7 = 1;
-    q = R;
+    menu_boxes->state = 3;
+    r = menu_boxes;
+    r->tx = 0x104;
+    r->ty = 0x50;
+    r->tw = 0x48;
+    r[1].state = 1;
+    q = menu_boxes;
     /* FAKE(expr): a plain halfword store, not a member: it has to stay below the reload of
-       D_800B7CA0 above it, which a member store does not */
+       menu_boxes above it, which a member store does not */
     *(short *)((char *)r + 0x1A) = 0x6C;
-    q[1].s14 = 0xA0;
-    q[1].s16 = 0x118;
-    q[1].s18 = 0x64;
-    q[1].s20 = 0;
-    q[1].s22 = 0;
-    q[1].s1A = 0xC8;
+    q[1].tx = 0xA0;
+    q[1].ty = 0x118;
+    q[1].tw = 0x64;
+    q[1].sw = 0;
+    q[1].sh = 0;
+    q[1].th = 0xC8;
 }
 
-void func_800850EC(void) { func_80085028(); D_800B7CA0[0x2B] = 1; *(short *)(D_800B7CA0 + 0x40) = 0x140; *(short *)(D_800B7CA0 + 0x42) = 0x1E0; *(short *)(D_800B7CA0 + 0x44) = 0; *(short *)(D_800B7CA0 + 0x46) = 0; }
+/* rec_panels_init for the return to the data menu. */
+void rec_panels_reset(void) { rec_panels_init(); menu_boxes[1].state = 1; menu_boxes[1].sx = 0x140; menu_boxes[1].sy = 0x1E0; menu_boxes[1].sw = 0; menu_boxes[1].sh = 0; }
 
-/* Sets up the four 0x2C-byte menu entries at D_800B8594 (entry 0 takes its
+/* Sets up the four 0x2C-byte menu entries at win_recs (entry 0 takes its
    position from entry a0, the others from entry 0) and the fixed fields and
    tables of the rest of the record. */
-void func_80085130(int a0)
+void rec_menu_layout(int a0)
 {
     int i;
     int off;
     int t;
     int y;
 
-    D_800B80F0 = 0;
+    win_active = 0;
     i = 0;
     t = a0 * 0x2C;
     y = 0x20;
     off = 0;
 
     for (; i < 4; i++, off += 0x2C, y += 0x40) {
-        *(char *)(off + D_800B8594 + 2) = 3;
+        *(char *)(off + (int)win_recs + 2) = 3;
         if (i == 0) {
-            E *d = (E *)D_800B8594;
-            E *s = (E *)(t + D_800B8594);
-            d->s4 = d->s20 = s->s4;
-            d->s6 = d->s22 = s->s6;
-            d->s8 = d->s24 = s->s8;
-            d->sA = d->s26 = s->sA;
+            Win *d = win_recs;
+            Win *s = (Win *)(t + (int)win_recs);
+            d->x = d->from_x = s->x;
+            d->y = d->from_y = s->y;
+            d->w = d->from_w = s->w;
+            d->h = d->from_h = s->h;
         } else {
-            E *s = (E *)D_800B8594;
-            E *d = (E *)(off + D_800B8594);
-            d->s4 = d->s20 = s->s18;
-            d->s6 = d->s22 = s->s1A_;
-            d->s8 = d->s24 = s->s1C;
-            d->sA = d->s26 = s->s1E;
+            Win *s = win_recs;
+            Win *d = (Win *)(off + (int)win_recs);
+            d->x = d->from_x = s->to_x;
+            d->y = d->from_y = s->to_y;
+            d->w = d->from_w = s->to_w;
+            d->h = d->from_h = s->to_h;
         }
         {
-            E *e = (E *)(off + D_800B8594);
+            Win *e = (Win *)(off + (int)win_recs);
             *((char *)e + 0x13) = 0;
-            e->s18 = 0x10;
-            e->s1C = 0x48;
-            e->s1E = 0x28;
-            e->sE = 7;
-            e->s1A_ = y;
-            e->sC = 0;
+            e->to_x = 0x10;
+            e->to_w = 0x48;
+            e->to_h = 0x28;
+            e->clut = 7;
+            e->to_y = y;
+            e->step = 0;
         }
-        *(char *)(off + D_800B8594 + 0x10) = 6;
-        *(char *)(off + D_800B8594 + 0x11) = 0xC;
+        *(char *)(off + (int)win_recs + 0x10) = 6;
+        *(char *)(off + (int)win_recs + 0x11) = 0xC;
         {
-            E *e = (E *)(off + D_800B8594);
+            Win *e = (Win *)(off + (int)win_recs);
             *((char *)e + 3) = 0xA;
-            e->s14 = 0;
-            e->s16 = 0;
+            e->text_mode = 0;
+            e->text_pos = 0;
         }
     }
 
-    *(char *)(D_800B8594 + 0xB2) = 0;
-    *(char *)(D_800B8594 + 0xB1) = 1;
+    win_recs[4].state = 0;
+    win_recs[4].mode = 1;
     {
-        short *q = (short *)D_800B8594;
+        short *q = (short *)win_recs;
         q[0x68] = q[0x5A] = 0x140;
         q[0x64] = 0x70;
         q[0x69] = q[0x5B] = q[0x65] = 0x90;
@@ -926,54 +941,56 @@ void func_80085130(int a0)
         q[0x6B] = q[0x5D] = q[0x67] = 0x18;
         q[0x5E] = 0;
         q[0x5F] = 0;
-        *(char *)(D_800B8594 + 0xC1) = 6;
+        win_recs[4].text_dy = 6;
     }
     {
-        short *q = (short *)D_800B8594;
+        short *q = (short *)win_recs;
         q[0x62] = 1;
         *((char *)q + 0xC3) = 1;
         q[0x63] = 0;
-        *(char *)(D_800B8594 + 0xC2) = 2;
+        win_recs[4].font = 2;
     }
-    ((int *)D_800B8594)[0x36] = ((int *)D_800B7D34)[D_800B8490];
-    ((int *)D_800B8594)[0xA] = (int)D_800B7544;
-    ((int *)D_800B8594)[0x15] = (int)D_800AEFE4;
-    ((int *)D_800B8594)[0x20] = (int)D_800AEFF0;
+    win_recs[4].text = ((int *)D_800B7D34)[rec_rank];
+    win_recs->text = (int)D_800B7544;
+    win_recs[1].text = (int)D_800AEFE4;
+    win_recs[2].text = (int)D_800AEFF0;
     if (D_800B8204 == 0)
-        ((int *)D_800B8594)[0x2B] = (int)D_800AEFFC;
+        win_recs[3].text = (int)D_800AEFFC;
     else
-        ((int *)D_800B8594)[0x2B] = (int)D_800AF008;
+        win_recs[3].text = (int)D_800AF008;
 }
 
-void func_8008537C(void) {
-    switch (D_800B8458) {
+/* Data page: runs the sub-page rec_page (0 menu, 1 Decoration, 2 Aircraft,
+   3 Mission log for campaign data or Best Time for personal data). */
+void rec_frame(void) {
+    switch (rec_page) {
     case 0:
-        func_80085438();
-        func_80098258(0);
+        rec_menu_frame();
+        menu_draw_bg(0);
         break;
     case 1:
-        func_800858FC();
-        func_80098258(0);
+        rec_badges_frame();
+        menu_draw_bg(0);
         break;
     case 2:
-        func_80086214();
-        func_80098258(0);
+        rec_sorties_frame();
+        menu_draw_bg(0);
         break;
     case 3:
         if (D_800B8204 == 0) {
-            func_80086C70();
+            rec_log_frame();
         } else {
-            func_800870A4();
+            rec_times_frame();
         }
         break;
     }
 }
 
-/* Menu page step: moves the index D_800B8028 (0..3) by bits 0x400000 and
-   0x200000 of D_800B7D78 and marks that record of D_800B8594, queues a TILE
+/* Data menu: moves the index rec_menu_sel (0..3) by bits 0x400000 and
+   0x200000 of pad_pressed and marks that record of win_recs, queues a TILE
    and the page texts (two layouts by D_800B8204), then on bits 0x6000000 or
-   0x8000000 sets flags and leaves through func_8008958C. */
-void func_80085438(void)
+   0x8000000 sets flags and leaves through msel_reenter. */
+void rec_menu_frame(void)
 {
     char buf[16];
     int i;
@@ -982,28 +999,28 @@ void func_80085438(void)
     TILE *t;
 
     s1 = 0;
-    D_800B83A8 = 1;
-    D_800B8100 = 5;
-    if ((D_800B7D78 & 0x400000) && D_800B8028 < 3) {
-        D_800B8028++;
-        D_800B7D68 |= 1;
-    } else if ((D_800B7D78 & 0x200000) && D_800B8028 > 0) {
-        D_800B8028--;
-        D_800B7D68 |= 1;
+    menu_font = 1;
+    win_count = 5;
+    if ((pad_pressed & 0x400000) && rec_menu_sel < 3) {
+        rec_menu_sel++;
+        menu_snd_queue |= 1;
+    } else if ((pad_pressed & 0x200000) && rec_menu_sel > 0) {
+        rec_menu_sel--;
+        menu_snd_queue |= 1;
     }
-    for (i = 0; i < D_800B8100 - 1; i++) {
-        if (i == D_800B8028)
-            *((char *)EN(i) + 1) = 2;
+    for (i = 0; i < win_count - 1; i++) {
+        if (i == rec_menu_sel)
+            *((char *)&win_recs[i] + 1) = 2;
         else
-            *((char *)EN(i) + 1) = 0;
+            *((char *)&win_recs[i] + 1) = 0;
     }
-    if (*((unsigned char *)EN(3) + 2) == 1 && *((unsigned char *)EN(3) + 0x2E) == 0)
-        *((unsigned char *)EN(3) + 0x2E) = 3;
-    if (D_800B7CA0[7] == 0) {
-        D_800B83A8 = 0;
-        func_80080428(D_800AF014[D_800B8204], 0xE0, 0xCC);
-        D_800B83A8 = 1;
-        t = D_800B8680[D_800B7E14] + D_800B83EC;
+    if (*((unsigned char *)&win_recs[3] + 2) == 1 && *((unsigned char *)&win_recs[3] + 0x2E) == 0)
+        *((unsigned char *)&win_recs[3] + 0x2E) = 3;
+    if (menu_boxes->state == 0) {
+        menu_font = 0;
+        menu_print(rec_rank_labels[D_800B8204], 0xE0, 0xCC);
+        menu_font = 1;
+        t = menu_tile_prims[disp_buf] + menu_tile_count;
         t->x0 = 0xD8;
         t->y0 = 0xC4;
         t->w = 4;
@@ -1012,85 +1029,87 @@ void func_80085438(void)
         t->tag.r0 = 0;
         t->tag.g0 = 0x80;
         t->tag.code &= 0xFD;
-        addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178), t);
-        D_800B83EC++;
-        func_800815A0((Tile16 *)D_800B7CA0, 0, 5);
-        D_800B83A8 = 0;
-        D_800B80CC = 1;
-        D_800B83AC = -0x174;
+        addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178), t);
+        menu_tile_count++;
+        menu_box_band(menu_boxes, 0, 5);
+        menu_font = 0;
+        menu_font_prop = 1;
+        menu_font_clut = -0x174;
         if (D_800B8204 == 0) {
-            D_800B83A8 = 0;
-            func_80080428((int)D_800B7554, 0xF6, 0x22);
-            func_800815A0((Tile16 *)D_800B7CA0, 1, 8);
-            D_800B83AC = -0x177;
-            func_80080428((int)D_800B755C, 0xF5, 0x56);
-            D_800B83A8 = 0;
-            D_800B83AC = 0;
-            sel = *(unsigned char *)D_800B863C;
+            menu_font = 0;
+            menu_print((int)D_800B7554, 0xF6, 0x22);
+            menu_box_band(menu_boxes, 1, 8);
+            menu_font_clut = -0x177;
+            menu_print((int)D_800B755C, 0xF5, 0x56);
+            menu_font = 0;
+            menu_font_clut = 0;
+            sel = save_slot_rec->level;
             if (sel == 0)
-                func_80080428((int)D_800B7564, 0xF8, 0x3C);
+                menu_print((int)D_800B7564, 0xF8, 0x3C);
             else if (sel == 1)
-                func_80080428((int)D_800B756C, 0xF0, 0x3C);
+                menu_print((int)D_800B756C, 0xF0, 0x3C);
             else if (sel == 2)
-                func_80080428((int)D_800B7574, 0xF8, 0x3C);
-            D_800B83A8 = 4;
-            func_80082FF4(D_800B863C[2], buf, 0xC);
-            D_800B80CC = 0;
-            func_80080428((int)buf, 0xDC, 0x72);
+                menu_print((int)D_800B7574, 0xF8, 0x3C);
+            menu_font = 4;
+            fmt_int_right(save_slot_rec->money, buf, 0xC);
+            menu_font_prop = 0;
+            menu_print((int)buf, 0xDC, 0x72);
         } else {
-            D_800B83A8 = 0;
-            func_80080428((int)D_8001A2CC, 0xEE, 0x22);
-            func_800815A0((Tile16 *)D_800B7CA0, 1, 4);
-            D_800B83AC = -0x178;
-            func_80080428((int)D_8001A2D8, 0xE6, 0x56);
-            D_800B83AC = 0;
-            sel = D_800B8670[0x1C8 / 4];
-            D_800B80CC = 0;
-            D_800B83A8 = 4;
-            func_80082FF4(sel, buf, 9);
-            func_80080428((int)buf, 0xF4, 0x3C);
-            func_80082FF4(D_800B8670[0x1CC / 4], buf, 9);
-            func_80080428((int)buf, 0xF4, 0x72);
+            menu_font = 0;
+            menu_print((int)D_8001A2CC, 0xEE, 0x22);
+            menu_box_band(menu_boxes, 1, 4);
+            menu_font_clut = -0x178;
+            menu_print((int)D_8001A2D8, 0xE6, 0x56);
+            menu_font_clut = 0;
+            sel = save_sys_rec->kills;
+            menu_font_prop = 0;
+            menu_font = 4;
+            fmt_int_right(sel, buf, 9);
+            menu_print((int)buf, 0xF4, 0x3C);
+            fmt_int_right(save_sys_rec->losses, buf, 9);
+            menu_print((int)buf, 0xF4, 0x72);
         }
     }
-    if (D_800B7CA0[0x2B] == 0)
-        func_8009CAEC(0xA0, 0x118, D_800B8490, 0x7D0);
-    func_80080C38(D_800B7CA0);
-    func_80080C38(D_800B7CA0 + 0x24);
-    if (D_800B7D78 & 0x6000000) {
-        D_800B7D68 |= 2;
-        if (D_800B8028 == 0)
+    if (menu_boxes[1].state == 0)
+        rank_draw_badge(0xA0, 0x118, rec_rank, 0x7D0);
+    menu_box_step(menu_boxes);
+    menu_box_step(menu_boxes + 1);
+    if (pad_pressed & 0x6000000) {
+        menu_snd_queue |= 2;
+        if (rec_menu_sel == 0)
             s1 = 1;
-        D_800B8458 = D_800B8028;
-        D_800B7FB8 = 1;
+        rec_page = rec_menu_sel;
+        rec_setup = 1;
     }
-    if ((D_800B7D78 & 0x8000000) || s1 == 1) {
-        D_800B7DEC = 3;
-        D_800B7D68 |= 4;
-        func_8008958C();
+    if ((pad_pressed & 0x8000000) || s1 == 1) {
+        msel_state = 3;
+        menu_snd_queue |= 4;
+        msel_reenter();
     }
-    D_800B83A8 = 1;
+    menu_font = 1;
 }
 
-void func_800858C4(void) { func_8009C11C(); if (D_800B8204) D_800B8084 = 10; else D_800B8084 = 8; }
+/* Decoration page setup: the rank grid and the screen id. */
+void rec_badges_init(void) { rank_grid_init(); if (D_800B8204) menu_title = 10; else menu_title = 8; }
 
-void func_800858FC(void) {
-    if (D_800B7FB8 == 1) {
-        func_800858C4();
-        D_800B7FB8 = 0;
+/* Decoration page: the rank grid; a button returns to the data menu. */
+void rec_badges_frame(void) {
+    if (rec_setup == 1) {
+        rec_badges_init();
+        rec_setup = 0;
     }
-    D_800B83A8 = 2;
-    func_8009C440();
-    if (D_800B7D78 & 0xA000000) {
-        D_800B7D68 |= 4;
-        func_800878B8();
+    menu_font = 2;
+    rank_grid_frame();
+    if (pad_pressed & 0xA000000) {
+        menu_snd_queue |= 4;
+        rec_back_to_menu();
     }
 }
 
-/* Allocate the two buffers of 24 textured quads at D_800B8298 and set them up
+/* Allocate the two buffers of 24 textured quads at rec_sorties_icons and set them up
    as 24x48 cells, eight to a row (tpage 0x18); the first sixteen take cluts
    0x7C50 up, the rest 0x7C90 up. */
-void func_80085968(void)
+void rec_sorties_init_icons(void)
 {
     int i;
     int j;
@@ -1098,9 +1117,9 @@ void func_80085968(void)
     short c;
 
     for (i = 0; i < 2; i++) {
-        D_800B8298[i] = (POLY_FT4 *)func_8006452C(0x3C0);
+        rec_sorties_icons[i] = (POLY_FT4 *)sys_heap_alloc(0x3C0);
         for (j = 0; j < 24; j++) {
-            p = &D_800B8298[i][j];
+            p = &rec_sorties_icons[i][j];
             *(int *)p = 0x09000000;
             *(int *)&p->tag.r0 = 0x2C808080;
             p->tpage = 0x18;
@@ -1123,23 +1142,24 @@ void func_80085968(void)
     }
 }
 
-void func_80085A6C(void) {
+/* Allocates the two buffers of 20 flat quads at rec_sorties_bars for the bars. */
+void rec_sorties_init_bars(void) {
     int j;
     int i;
     for (j = 0; j < 2; j++) {
-        D_800B8310[j] = (POLY_F4 *)func_8006452C(0x1E0);
+        rec_sorties_bars[j] = (POLY_F4 *)sys_heap_alloc(0x1E0);
         for (i = 0; i < 20; i++) {
-            SetPolyF4(D_800B8310[j] + i);
+            SetPolyF4(rec_sorties_bars[j] + i);
         }
     }
 }
 
-/* Draws a bar of width a2 at (0x68, a1) as two flat quads from D_800B8310:
+/* Draws a bar of width a2 at (0x68, a1) as two flat quads from rec_sorties_bars:
    a 4-pixel strip above y, slanted at its right end, and a 6-pixel strip
    below at half brightness; the colour is computed from a2.
    The 0xFFFFFF mask is a variable set before the colour bytes: that is where
    retail loads it. */
-void func_80085AF0(int a0, int a1, int a2)
+void rec_sorties_draw_bar(int a0, int a1, int a2)
 {
     POLY_F4 *p;
     int r, g, b;
@@ -1154,7 +1174,7 @@ void func_80085AF0(int a0, int a1, int a2)
     x1 = a2 + 0x68;
     y = a1;
 
-    p = D_800B8310[D_800B7E14] + D_800B8678;
+    p = rec_sorties_bars[disp_buf] + rec_sorties_nbars;
     p->x0 = x0;
     p->y0 = a1 - 4;
     p->x1 = x1;
@@ -1180,11 +1200,11 @@ void func_80085AF0(int a0, int a1, int a2)
     g >>= 1;
     p->tag.b0 = b;
     b >>= 1;
-    setaddr(p, getaddr(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 2) & m);
-    setaddr(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 2, p);
-    D_800B8678++;
+    setaddr(p, getaddr(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2) & m);
+    setaddr(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, p);
+    rec_sorties_nbars++;
 
-    p = D_800B8310[D_800B7E14] + D_800B8678;
+    p = rec_sorties_bars[disp_buf] + rec_sorties_nbars;
     p->x0 = x0;
     p->y0 = y;
     p->x1 = x1;
@@ -1196,16 +1216,18 @@ void func_80085AF0(int a0, int a1, int a2)
     p->tag.r0 = r;
     p->tag.g0 = g;
     p->tag.b0 = b;
-    addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 2, p);
-    D_800B8678++;
+    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, p);
+    rec_sorties_nbars++;
 }
 
-void func_80085CB8(void) { D_800B8514 = 0; D_800B7CF8 = 0; func_80085CF0(); func_80085F1C(); func_80085ED4(); }
+/* Aircraft page setup: selection and bar growth reset, the ranked list, its
+   entries and the panel. */
+void rec_sorties_init(void) { rec_sorties_sel = 0; rec_sorties_grow = 0; rec_sorties_collect(); rec_sorties_layout(); rec_sorties_panel_init(); }
 
 /* Collects the valid entries (index, value) of the table selected by
  * D_800B8204, sorts them by value, largest first, and stores each value's
  * share of the total, scaled by 10000. */
-void func_80085CF0(void)
+void rec_sorties_collect(void)
 {
     int sum;
     int count;
@@ -1218,7 +1240,7 @@ void func_80085CF0(void)
     int off;
     unsigned short u;
     short s;
-    Ent85CF0 tmp;
+    RecSortie tmp;
     int pad[2]; /* FAKE(pad): frame size */
     char *tab;
     char *rec;
@@ -1235,8 +1257,8 @@ void func_80085CF0(void)
         f2 = flag;
         m = n;
         off = 0;
-        tab = (char *)D_800B863C;
-        rec = (char *)D_800B8670;
+        tab = (char *)save_slot_rec;
+        rec = (char *)save_sys_rec;
         do {
             if (f2 == 0) {
                 u = *(unsigned char *)(tab + i + 0x40);
@@ -1249,8 +1271,8 @@ void func_80085CF0(void)
                     continue;
             }
             sum += (short)u;
-            *(short *)((char *)D_800BC000 + off) = i;
-            *(short *)((char *)D_800BC000 + off + 2) = u;
+            *(short *)((char *)rec_sorties_list + off) = i;
+            *(short *)((char *)rec_sorties_list + off + 2) = u;
             off += 8;
             count++;
         } while (++i < m);
@@ -1259,151 +1281,152 @@ void func_80085CF0(void)
     if (sum == 0)
         sum = 1;
 
-    D_800B8498 = count;
+    rec_sorties_count = count;
 
-    for (i = 0; i < D_800B8498; i++) {
-        for (j = i + 1; j < D_800B8498; j++) {
-            if (D_800BC000[i].val < D_800BC000[j].val) {
-                tmp = D_800BC000[i];
-                D_800BC000[i] = D_800BC000[j];
-                D_800BC000[j] = tmp;
+    for (i = 0; i < rec_sorties_count; i++) {
+        for (j = i + 1; j < rec_sorties_count; j++) {
+            if (rec_sorties_list[i].val < rec_sorties_list[j].val) {
+                tmp = rec_sorties_list[i];
+                rec_sorties_list[i] = rec_sorties_list[j];
+                rec_sorties_list[j] = tmp;
             }
         }
     }
 
-    n = D_800B8498;
+    n = rec_sorties_count;
     for (i = 0; i < n; i++) {
-        D_800BC000[i].w = D_800BC000[i].val * 10000 / sum;
+        rec_sorties_list[i].w = rec_sorties_list[i].val * 10000 / sum;
     }
 }
 
-void func_80085ED4(void) {
-    char *p = D_800B7CA0;
-    char *q;
-    p[7] = 3;
-    q = D_800B7CA0;
-    *(short *)p = 7;
-    *(short *)(q + 2) = 1;
-    *(short *)(q + 0x10) = 0;
-    *(short *)(q + 0x1C) = *(unsigned short *)(q + 8);
-    *(short *)(q + 0x1E) = *(unsigned short *)(q + 0xA);
-    *(short *)(q + 0x20) = *(unsigned short *)(q + 0xC);
-    *(short *)(q + 0x22) = *(unsigned short *)(q + 0xE);
+/* Sets up the first panel record at menu_boxes for the Aircraft page. */
+void rec_sorties_panel_init(void) {
+    MenuBox *p = menu_boxes;
+    MenuBox *q;
+    p->state = 3;
+    q = menu_boxes;
+    p->flags = 7;
+    q->kind = 1;
+    q->timer = 0;
+    q->sx = (u16)q->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
+    q->sy = (u16)q->y;
+    q->sw = (u16)q->w;
+    q->sh = (u16)q->h;
 }
 
-/* Sets up the D_800B8498 0x2C-byte menu entries at D_800B8594: the first
+/* Sets up the rec_sorties_count 0x2C-byte menu entries at win_recs: the first
    nine in a column at y = 0x30 + 52 * i taking their position from entry 0,
    the rest at the same spacing with fixed size, alternating colour 0x18 and
-   0xC, and the table pointer of each picked by D_800BC000[i] (through
-   D_800B837C when D_800B8204 is 0). Entry 0 is selected. */
-void func_80085F1C(void)
+   0xC, and the table pointer of each picked by rec_sorties_list[i] (through
+   menu_ac_types when D_800B8204 is 0). Entry 0 is selected. */
+void rec_sorties_layout(void)
 {
     int i;
 
-    D_800B80F0 = -1;
-    for (i = 0; i < D_800B8498; i++) {
-        EN(i)->c2 = 5;
-        EN(i)->c1 = 0;
+    win_active = -1;
+    for (i = 0; i < rec_sorties_count; i++) {
+        win_recs[i].state = 5;
+        win_recs[i].mode = 0;
         if (i < 9) {
-            E *base = (E *)D_800B8594;
-            E *p = (E *)(i * 0x2C + (int)base);
-            p->s18 = 0x20;
-            p->s1A_ = (i * 52 + 0x30);
-            p->s1C = 0x48;
-            p->s1E = 0x18;
-            p->s4 = p->s20 = base->s18;
-            p->s6 = p->s22 = base->s1A_;
-            p->s8 = p->s24 = base->s1C;
-            p->sA = p->s26 = base->s1E;
-            p->s14 = 0;
+            Win *base = win_recs;
+            Win *p = (Win *)(i * 0x2C + (int)base);
+            p->to_x = 0x20;
+            p->to_y = (i * 52 + 0x30);
+            p->to_w = 0x48;
+            p->to_h = 0x18;
+            p->x = p->from_x = base->to_x;
+            p->y = p->from_y = base->to_y;
+            p->w = p->from_w = base->to_w;
+            p->h = p->from_h = base->to_h;
+            p->text_mode = 0;
         } else {
             unsigned short t = (i * 52 + 0x30);
-            E *p = EN(i);
-            p->s1A_ = t;
-            p->s22 = t;
-            p->s6 = t;
-            p->s18 = 0x20;
-            p->s20 = 0x20;
-            p->s4 = 0x20;
-            p->s1C = 0x48;
-            p->s24 = 0x48;
-            p->s8 = 0x48;
-            p->s1E = 0x18;
-            p->s26 = 0x18;
-            p->sA = 0x18;
-            p->s14 = 1;
+            Win *p = EN(i);
+            p->to_y = t;
+            p->from_y = t;
+            p->y = t;
+            p->to_x = 0x20;
+            p->from_x = 0x20;
+            p->x = 0x20;
+            p->to_w = 0x48;
+            p->from_w = 0x48;
+            p->w = 0x48;
+            p->to_h = 0x18;
+            p->from_h = 0x18;
+            p->h = 0x18;
+            p->text_mode = 1;
         }
         {
-            E *p = EN(i);
-            p->sC = 0;
-            p->sE = 7;
-            p->c13 = 0;
+            Win *p = EN(i);
+            p->step = 0;
+            p->clut = 7;
+            p->font_on = 0;
         }
         if (i & 1)
-            EN(i)->c10 = 0x18;
+            win_recs[i].text_dx = 0x18;
         else
-            EN(i)->c10 = 0xC;
-        EN(i)->c11 = 6;
+            win_recs[i].text_dx = 0xC;
+        win_recs[i].text_dy = 6;
         {
-            E *p = EN(i);
-            p->c3 = 0xA;
-            p->s16 = 0;
+            Win *p = EN(i);
+            p->bright = 0xA;
+            p->text_pos = 0;
         }
         if (D_800B8204 == 0)
-            EN(i)->w28 = ((int *)D_800B8388)[((unsigned char *)D_800B837C)[D_800BC000[i].idx]];
+            win_recs[i].text = ((int *)menu_obj_names)[((unsigned char *)menu_ac_types)[rec_sorties_list[i].idx]];
         else
-            EN(i)->w28 = ((int *)D_800B8388)[D_800BC000[i].idx];
+            win_recs[i].text = ((int *)menu_obj_names)[rec_sorties_list[i].idx];
     }
-    EN(0)->c1 = 1;
-    D_800B8100 = D_800B8498;
+    win_recs[0].mode = 1;
+    win_count = rec_sorties_count;
 }
 
 /* Lays the entries out as a scrolled list and marks entry a as selected. */
-void func_80086114(int a) {
+void rec_sorties_scroll(int a) {
     int i, n, k;
-    E *p;
+    Win *p;
     unsigned short x, y, z, w;
-    if (D_800B8498 < 9) {
+    if (rec_sorties_count < 9) {
         k = 0;
     } else {
-        n = D_800B8498 - 8;
+        n = rec_sorties_count - 8;
         k = a;
         if (n < a) {
             k = n;
         }
     }
-    D_800B80F0 = -1;
-    for (i = 0; i < D_800B8498; i++) {
-        EN(i)->c2 = 5;
+    win_active = -1;
+    for (i = 0; i < rec_sorties_count; i++) {
+        win_recs[i].state = 5;
         p = EN(i);
-        x = p->s18;
-        y = p->s1A_;
-        z = p->s1C;
-        w = p->s1E;
-        p->s1A_ = (i - k) * 52 + 0x30;
-        p->sC = 0;
-        p->s14 = 1;
-        p->s20 = x;
-        p->s4 = x;
-        p->s22 = y;
-        p->s6 = y;
-        p->s24 = z;
-        p->s8 = z;
-        p->s26 = w;
-        p->sA = w;
+        x = p->to_x;
+        y = p->to_y;
+        z = p->to_w;
+        w = p->to_h;
+        p->to_y = (i - k) * 52 + 0x30;
+        p->step = 0;
+        p->text_mode = 1;
+        p->from_x = x;
+        p->x = x;
+        p->from_y = y;
+        p->y = y;
+        p->from_w = z;
+        p->w = z;
+        p->from_h = w;
+        p->h = w;
         if (i == a) {
-            p->c1 = 1;
+            p->mode = 1;
         } else {
-            p->c1 = 0;
+            p->mode = 0;
         }
     }
-    D_800B8100 = D_800B8498;
+    win_count = rec_sorties_count;
 }
 
-/* Draws the ranked entries of D_800BC000 (a bar and an icon each), prints
+/* Draws the ranked entries of rec_sorties_list (a bar and an icon each), prints
  * the selected entry's value and its share as a percentage, and steps the
- * selection (D_800B8514) on bits 0x400000 and 0x200000 of D_800B81E4. */
-void func_80086214(void)
+ * selection (rec_sorties_sel) on bits 0x400000 and 0x200000 of pad_repeat. */
+void rec_sorties_frame(void)
 {
     char buf[16];
     int i;
@@ -1415,49 +1438,49 @@ void func_80086214(void)
     int moved;
     POLY_FT4 *spr;
 
-    if (D_800B7FB8 == 1) {
-        func_80085CB8();
-        D_800B7FB8 = 0;
+    if (rec_setup == 1) {
+        rec_sorties_init();
+        rec_setup = 0;
     }
-    div = D_800BC000[0].w / 100;
-    D_800B8678 = 0;
-    D_800B83A8 = 2;
+    div = rec_sorties_list[0].w / 100;
+    rec_sorties_nbars = 0;
+    menu_font = 2;
     if (div == 0)
         div = 1;
-    for (i = 0; i < D_800B8498; i++) {
-        y = EN(i)->s6 + (short)*(unsigned short *)&EN(i)->sA / 2;
+    for (i = 0; i < rec_sorties_count; i++) {
+        y = win_recs[i].y + (short)*(unsigned short *)&win_recs[i].h / 2;
         if ((unsigned)y < 0x1E0) {
-            c = D_800BC000[i].w / div;
-            if (D_800B7CF8 < c)
-                c = D_800B7CF8;
-            func_80085AF0(i, y, c);
+            c = rec_sorties_list[i].w / div;
+            if (rec_sorties_grow < c)
+                c = rec_sorties_grow;
+            rec_sorties_draw_bar(i, y, c);
             t = (i & 1) * 12 + 0x10;
             if (D_800B8204 == 0)
-                spr = &D_800B8298[D_800B7E14][(unsigned char)D_800B837C[D_800BC000[i].idx]];
+                spr = &rec_sorties_icons[disp_buf][(unsigned char)menu_ac_types[rec_sorties_list[i].idx]];
             else
-                spr = &D_800B8298[D_800B7E14][D_800BC000[i].idx];
+                spr = &rec_sorties_icons[disp_buf][rec_sorties_list[i].idx];
             spr->x0 = t; spr->y0 = y - 0x18;
             spr->x1 = t + 0x18; spr->y1 = y - 0x18;
             spr->x2 = t; spr->y2 = y + 0x18;
             spr->x3 = t + 0x18; spr->y3 = y + 0x18;
-            addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178), spr);
+            addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178), spr);
         }
     }
-    if (D_800B7CA0[7] == 0) {
-        func_800815A0((Tile16 *)D_800B7CA0, 0, 5);
-        func_800815A0((Tile16 *)D_800B7CA0, 1, 8);
-        D_800B83AC = -0x174;
-        D_800B83A8 = 0;
-        D_800B80CC = 1;
-        func_80080428((int)D_8001A2E8, 0xE3, 0x22);
-        D_800B83AC = -0x177;
-        func_80080428((int)D_800B757C, 0xFC, 0x56);
-        D_800B83AC = 0;
-        D_800B80CC = 0;
-        D_800B83A8 = 4;
-        func_80082FF4(D_800BC000[D_800B8514].val, buf, 8);
-        func_80080428((int)buf, 0xE8, 0x3C);
-        func_80082FF4(D_800BC000[D_800B8514].w, buf, 8);
+    if (menu_boxes->state == 0) {
+        menu_box_band(menu_boxes, 0, 5);
+        menu_box_band(menu_boxes, 1, 8);
+        menu_font_clut = -0x174;
+        menu_font = 0;
+        menu_font_prop = 1;
+        menu_print((int)D_8001A2E8, 0xE3, 0x22);
+        menu_font_clut = -0x177;
+        menu_print((int)D_800B757C, 0xFC, 0x56);
+        menu_font_clut = 0;
+        menu_font_prop = 0;
+        menu_font = 4;
+        fmt_int_right(rec_sorties_list[rec_sorties_sel].val, buf, 8);
+        menu_print((int)buf, 0xE8, 0x3C);
+        fmt_int_right(rec_sorties_list[rec_sorties_sel].w, buf, 8);
         for (k = 0; k < 5; k++)
             buf[k] = buf[k + 1];
         buf[4] = '.';
@@ -1466,86 +1489,88 @@ void func_80086214(void)
         for (k = 3; k < 7; k++)
             if (buf[k] == ' ')
                 buf[k] = '0';
-        func_80080428((int)buf, 0xE8, 0x72);
-        D_800B83A8 = 2;
+        menu_print((int)buf, 0xE8, 0x72);
+        menu_font = 2;
     }
-    if (EN(D_800B8514)->c2 == 1) {
+    if (win_recs[rec_sorties_sel].state == 1) {
         moved = 0;
-        if (D_800B81E4 & 0x400000) {
-            if (D_800B8514 < D_800B8498 - 1) {
+        if (pad_repeat & 0x400000) {
+            if (rec_sorties_sel < rec_sorties_count - 1) {
                 moved = 1;
-                D_800B8514 = D_800B8514 + 1;
-                D_800B7D68 |= 1;
+                rec_sorties_sel = rec_sorties_sel + 1;
+                menu_snd_queue |= 1;
             }
-        } else if (D_800B81E4 & 0x200000) {
-            if (D_800B8514 > 0) {
+        } else if (pad_repeat & 0x200000) {
+            if (rec_sorties_sel > 0) {
                 moved = 1;
-                D_800B8514 = D_800B8514 - 1;
-                D_800B7D68 |= 1;
+                rec_sorties_sel = rec_sorties_sel - 1;
+                menu_snd_queue |= 1;
             }
         }
         if (moved == 1)
-            func_80086114(D_800B8514);
+            rec_sorties_scroll(rec_sorties_sel);
     }
-    if (EN(D_800B8498 - 1)->c2 == 1 || D_800B7CF8 > 0)
-        D_800B7CF8++;
-    func_80080C38(D_800B7CA0);
-    if (D_800B7D78 & 0xA000000) {
-        D_800B7D68 |= 4;
-        func_800878B8();
+    if (win_recs[rec_sorties_count - 1].state == 1 || rec_sorties_grow > 0)
+        rec_sorties_grow++;
+    menu_box_step(menu_boxes);
+    if (pad_pressed & 0xA000000) {
+        menu_snd_queue |= 4;
+        rec_back_to_menu();
     }
 }
 
-int func_80086700(void) {
+/* Mission log setup: the first mission in the flown list (save_slot_rec + 0x5C);
+   returns -1 and goes back to the menu when there is none. */
+int rec_log_start(void) {
     int i;
     D_800B7DA0 = 0;
     for (i = 0; i < 0x15; i++) {
-        if (*((unsigned char *)D_800B863C + i + 0x5C) != 0xFF) {
+        if (save_slot_rec->stage_mission[i] != 0xFF) {
             D_800B7DA0 = i;
             break;
         }
     }
     if (i == 0x15) {
-        D_800B7D68 |= 0x10;
-        D_800B8458 = 0;
+        menu_snd_queue |= 0x10;
+        rec_page = 0;
         return -1;
     }
-    D_800B8300 = *((unsigned char *)D_800B863C + D_800B7DA0 + 0x5C);
-    func_800867B8();
-    func_8008682C();
-    func_80089E04(D_800B8300);
+    rec_log_mission = save_slot_rec->stage_mission[D_800B7DA0];
+    rec_log_panel_init();
+    rec_log_layout();
+    msel_cam_to_point(rec_log_mission);
     return 0;
 }
 
-/* Sets up the first record at D_800B7CA0: type 6, enabled, and copies the
+/* Sets up the first record at menu_boxes: type 6, enabled, and copies the
    halfwords at 8..0xE (with 0xA and 0xC cleared) to 0x1C..0x22. */
-void func_800867B8(void)
+void rec_log_panel_init(void)
 {
-    char *p;
-    unsigned short *q;
+    MenuBox *p;
+    MenuBox *q;
 
-    p = D_800B7CA0;
-    *(short *)p = 6;
-    p[7] = 1;
-    q = (unsigned short *)D_800B7CA0;
-    q[5] = 0;
-    q[6] = 0;
-    q[1] = 1;
-    q[10] = 0x30;
-    q[11] = 0xC8;
-    q[12] = 0x48;
-    q[8] = 0;
-    q[13] = 0x6C;
-    q[14] = q[4];
-    q[15] = q[5];
-    q[16] = q[6];
-    q[17] = q[7];
+    p = menu_boxes;
+    *(u16 *)p = 6; /* FAKE(expr): a plain halfword store, not a member: it has to stay above the reload of menu_boxes below it, which a member store does not */
+    p->state = 1;
+    q = menu_boxes;
+    q->y = 0;
+    q->w = 0;
+    q->kind = 1;
+    q->tx = 0x30;
+    q->ty = 0xC8;
+    q->tw = 0x48;
+    q->timer = 0;
+    q->th = 0x6C;
+    q->sx = (u16)q->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
+    q->sy = (u16)q->y;
+    q->sw = (u16)q->w;
+    q->sh = (u16)q->h;
 }
 
-/* Fills the twelve menu entries of the list at D_800B8594: a title, a text
+/* Fills the twelve menu entries of the list at win_recs: a title, a text
  * entry, and rows whose labels come from the non-zero bytes of a 12-byte
  * record (their values go to D_800BF610), then three fixed strings. */
-void func_8008682C(void)
+void rec_log_layout(void)
 {
     int i;
     int k;
@@ -1558,100 +1583,100 @@ void func_8008682C(void)
     char *str;
     char *s;
     unsigned char *dp;
-    E *r;
-    E *q;
-    E *z;
+    Win *r;
+    Win *q;
+    Win *z;
 
     k = 0;
     tbl = D_800BF610;
-    str = func_80098B68(D_800B8300);
+    str = menu_mission_targets(rec_log_mission);
     for (i = 11; i >= 0; i--) {
         D_800BF644[i - 11] = 0;
     }
     for (i = 0; i < 12; i++) {
-        *((char *)EN(i) + 2) = 3;
-        EN(i)->s14 = 1;
+        *((char *)&win_recs[i] + 2) = 3;
+        win_recs[i].text_mode = 1;
         if (i == 0) {
-            *((char *)EN(0) + 1) = 2;
-            *((char *)EN(0) + 0x11) = 0xC;
-            z = EN(0);
+            *((char *)&win_recs[0] + 1) = 2;
+            *((char *)&win_recs[0] + 0x11) = 0xC;
+            z = &win_recs[0];
             *((char *)z + 0x13) = 1;
-            z->s18 = 0x15;
-            z->s20 = 0x15;
-            z->s4 = 0x15;
-            z->s22 = -0x2A;
-            z->s6 = -0x2A;
-            z->s1C = 0x113;
-            z->s24 = 0x113;
-            z->s8 = 0x113;
-            z->s1A_ = 0x20;
-            z->s1E = 0x28;
-            z->s26 = 0x28;
-            z->sA = 0x28;
-            r = EN(0);
+            z->to_x = 0x15;
+            z->from_x = 0x15;
+            z->x = 0x15;
+            z->from_y = -0x2A;
+            z->y = -0x2A;
+            z->to_w = 0x113;
+            z->from_w = 0x113;
+            z->w = 0x113;
+            z->to_y = 0x20;
+            z->to_h = 0x28;
+            z->from_h = 0x28;
+            z->h = 0x28;
+            r = &win_recs[0];
             *((char *)r + 0x12) = 1;
-            EN(0)->w28 = ((int *)D_800B8404)[D_800B8300];
-            EN(0)->c10 = 4;
+            win_recs[0].text = ((int *)D_800B8404)[rec_log_mission];
+            win_recs[0].text_dx = 4;
         } else if (i == 1) {
-            *((char *)EN(1) + 1) = 1;
-            r = EN(1);
+            *((char *)&win_recs[1] + 1) = 1;
+            r = &win_recs[1];
             *((char *)r + 0x13) = 0;
-            r->s20 = -0x54;
-            r->s4 = -0x54;
-            r->s1A_ = 0x50;
-            r->s22 = 0x50;
-            r->s6 = 0x50;
-            r->s18 = 0x20;
-            r->s1C = 0x64;
-            r->s24 = 0x64;
-            r->s8 = 0x64;
-            *((char *)EN(1) + 0x10) = 6;
-            EN(1)->w28 = ((int *)D_800B8288)[D_800B8300];
-            for (n = 0; ((char *)EN(i)->w28)[n] != 0; n++) {
-                if (((char *)EN(i)->w28)[n] == 10) {
+            r->from_x = -0x54;
+            r->x = -0x54;
+            r->to_y = 0x50;
+            r->from_y = 0x50;
+            r->y = 0x50;
+            r->to_x = 0x20;
+            r->to_w = 0x64;
+            r->from_w = 0x64;
+            r->w = 0x64;
+            *((char *)&win_recs[1] + 0x10) = 6;
+            win_recs[1].text = ((int *)D_800B8288)[rec_log_mission];
+            for (n = 0; ((char *)win_recs[i].text)[n] != 0; n++) {
+                if (((char *)win_recs[i].text)[n] == 10) {
                     n = -1;
                     break;
                 }
             }
             if (n < 0) {
-                EN(i)->s1E = 0x30;
-                EN(i)->s26 = 0x30;
-                EN(i)->sA = 0x30;
-                EN(i)->c11 = 8;
+                win_recs[i].to_h = 0x30;
+                win_recs[i].from_h = 0x30;
+                win_recs[i].h = 0x30;
+                win_recs[i].text_dy = 8;
             } else {
-                EN(i)->s1E = 0x20;
-                EN(i)->s26 = 0x20;
-                EN(i)->sA = 0x20;
-                EN(i)->c11 = 10;
+                win_recs[i].to_h = 0x20;
+                win_recs[i].from_h = 0x20;
+                win_recs[i].h = 0x20;
+                win_recs[i].text_dy = 10;
             }
-            goto next; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto next; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: two backward gotos (full, top) besides the forward ones) */
         full:
-            EN(i)->s14 = -1;
+            win_recs[i].text_mode = -1;
             goto next;
         } else {
             if (i >= 3) {
-                *((char *)EN(i) + 2) = 0;
+                *((char *)&win_recs[i] + 2) = 0;
             }
-            *((char *)EN(i) + 1) = 0;
-            *((char *)EN(i) + 0x13) = 0;
-            *((char *)EN(i) + 0x10) = 6;
-            *((char *)EN(i) + 0x11) = 6;
+            *((char *)&win_recs[i] + 1) = 0;
+            *((char *)&win_recs[i] + 0x13) = 0;
+            *((char *)&win_recs[i] + 0x10) = 6;
+            *((char *)&win_recs[i] + 0x11) = 6;
             q = EN(i);
-            q->s20 = 0x140;
-            q->s4 = 0x140;
-            q->s18 = 0x90;
-            q->s6 = q->s22 = q->s1A_ = i * 0x1C + 0x18;
-            q->s1C = 0x78;
-            q->s24 = 0x78;
-            q->s8 = 0x78;
-            q->s1E = 0x18;
-            q->s26 = 0x18;
-            q->sA = 0x18;
+            q->from_x = 0x140;
+            q->x = 0x140;
+            q->to_x = 0x90;
+            q->y = q->from_y = q->to_y = i * 0x1C + 0x18;
+            q->to_w = 0x78;
+            q->from_w = 0x78;
+            q->w = 0x78;
+            q->to_h = 0x18;
+            q->from_h = 0x18;
+            q->h = 0x18;
             if (i < 9) {
                 out = &tbl[i];
                 r = q;
                 s = (char *)(k + (int)str);
-                off = D_800B7DA0 * 12 + (int)D_800B863C + 0xB4;
+                off = D_800B7DA0 * 12 + (int)save_slot_rec + 0xB4;
                 dp = (unsigned char *)(k + off);
             top:
                 if (k == 12)
@@ -1662,13 +1687,13 @@ void func_8008682C(void)
                     do { *out = y; } while (0);
                     c = *s;
                     if ((unsigned)(c - 0x4B) < 0x11) {
-                        r->w28 = ((int *)D_800B7E64)[c - 0x4B];
+                        r->text = ((int *)D_800B7E64)[c - 0x4B];
                     } else if (c < 0x37) {
-                        r->w28 = ((int *)D_800B8388)[c];
+                        r->text = ((int *)menu_obj_names)[c];
                     } else if ((unsigned)(c - 0x5D) < 3) {
-                        r->w28 = ((int *)D_800B7E64)[0x12];
+                        r->text = ((int *)D_800B7E64)[0x12];
                     } else {
-                        r->s14 = -1;
+                        r->text_mode = -1;
                     }
                     k++;
                     goto next;
@@ -1679,152 +1704,154 @@ void func_8008682C(void)
             }
         }
     next:
-        EN(i)->sC = 0;
-        EN(i)->sE = 0;
-        EN(i)->s16 = 0;
-        EN(i)->c3 = 10;
+        win_recs[i].step = 0;
+        win_recs[i].clut = 0;
+        win_recs[i].text_pos = 0;
+        win_recs[i].bright = 10;
     }
-    EN(0)[9].w28 = (int)D_800AF01C;
-    EN(0)[10].w28 = (int)D_800AF028;
-    EN(0)[11].w28 = (int)D_800AF038;
-    D_800BF634[0] = *((unsigned char *)D_800B863C + D_800B7DA0 + 0x9E);
-    D_800BF638[0] = *((unsigned char *)D_800B863C + D_800B7DA0 + 0x72);
-    D_800BF63C[0] = *((unsigned char *)D_800B863C + D_800B7DA0 + 0x88);
-    D_800B8100 = 0xC;
+    EN(0)[9].text = (int)D_800AF01C;
+    EN(0)[10].text = (int)D_800AF028;
+    EN(0)[11].text = (int)D_800AF038;
+    D_800BF634[0] = save_slot_rec->f9E[D_800B7DA0];
+    D_800BF638[0] = save_slot_rec->f72[D_800B7DA0];
+    D_800BF63C[0] = save_slot_rec->f88[D_800B7DA0];
+    win_count = 0xC;
 }
 
-void func_80086C70(void)
+/* Mission log page (campaign data): steps through the missions flown with
+   left and right, shows the map at the mission, the targets destroyed with
+   their counts, the time and the best time. */
+void rec_log_frame(void)
 {
     char buf[0x18];
     int flag;
     int i;
     int state;
     int tmp;
-    int base2;
-    int xoff;
     char *buf8;
 
     flag = 0;
-    if (D_800B7FB8 == 1) {
-        if (func_80086700() < 0)
+    if (rec_setup == 1) {
+        if (rec_log_start() < 0)
             return;
-        D_800B7FB8 = 0;
-        D_800B7BC8 = 0;
+        rec_setup = 0;
+        rec_log_leave = 0;
     }
 
-    D_800B83A8 = 2;
+    menu_font = 2;
     if (D_800B7DA0 < 0x14) {
-        if (*(unsigned char *)(D_800B7DA0 + (char *)D_800B863C + 0x5D) < 0x21) {
-            func_8009882C(0, 0x130, 0x3C);
-            if ((D_800B81E4 & 0x1000000) && D_800B7BC8 == 0) {
+        if (save_slot_rec->stage_mission[D_800B7DA0 + 1] < 0x21) {
+            menu_draw_arrow(0, 0x130, 0x3C);
+            if ((pad_repeat & 0x1000000) && rec_log_leave == 0) {
                 flag = 1;
-                D_800B7D68 |= 1;
+                menu_snd_queue |= 1;
                 D_800B7DA0 = D_800B7DA0 + 1;
             }
         }
     }
 
     if (D_800B7DA0 > 0) {
-        if (*(unsigned char *)(D_800B7DA0 + (char *)D_800B863C + 0x5B) != 0xFF) {
-            func_8009882C(1, 0x10, 0x3C);
-            if ((D_800B81E4 & 0x800000) &&
-                (D_800B7FB0 & 0x1000000) == 0 &&
-                D_800B7BC8 == 0) {
+        if (save_slot_rec->stage_mission[D_800B7DA0 - 1] != 0xFF) {
+            menu_draw_arrow(1, 0x10, 0x3C);
+            if ((pad_repeat & 0x800000) &&
+                (pad_held & 0x1000000) == 0 &&
+                rec_log_leave == 0) {
                 flag = 1;
-                D_800B7D68 |= 1;
+                menu_snd_queue |= 1;
                 D_800B7DA0 = D_800B7DA0 - 1;
             }
         }
     }
 
-    D_800B8300 = *(unsigned char *)(D_800B7DA0 + (char *)D_800B863C + 0x5C);
+    rec_log_mission = save_slot_rec->stage_mission[D_800B7DA0];
 
     i = 3;
     if (flag == 1)
-        func_80089E04(D_800B8300);
+        msel_cam_to_point(rec_log_mission);
 
     for (; i < 12; i++) {
-        if (*(unsigned char *)(i * 0x2C + (char *)D_800B8594 - 0x2A) == 3) {
-            if (*(short *)(i * 0x2C + (char *)D_800B8594 - 0x20) == 4)
-                *(unsigned char *)(i * 0x2C + (char *)D_800B8594 + 2) = 3;
+        if (*(unsigned char *)(i * 0x2C + (char *)win_recs - 0x2A) == 3) {
+            if (win_recs[i - 1].step == 4)
+                win_recs[i].state = 3;
         }
     }
 
     i = 0;
     if (flag == 1) {
-        func_8008682C();
-        func_800867B8();
+        rec_log_layout();
+        rec_log_panel_init();
     }
 
     for (; i < 10; i++) {
         if (D_800BF618[i] > 0) {
-            if (*(unsigned char *)(i * 0x2C + (char *)D_800B8594 + 0x5A) == 1) {
-                func_80082FF4(D_800BF618[i], buf, 4);
+            if (win_recs[i + 2].state == 1) {
+                fmt_int_right(D_800BF618[i], buf, 4);
                 buf[0] = 0x78;
-                func_80080428((int)buf, 0x10C,
-                    *(short *)(i * 0x2C + (char *)D_800B8594 + 0x72) + 8);
+                menu_print((int)buf, 0x10C,
+                    /* FAKE(expr): win_recs[i + 2].to_y read signed; the field is unsigned for its other users */
+                    *(short *)(i * 0x2C + (char *)win_recs + 0x72) + 8);
             }
         }
     }
 
-    if (D_800B7CA0[7] == 0 && D_800B7BC8 == 0) {
-        func_800815A0((Tile16 *)D_800B7CA0, 0, 5);
-        func_800815A0((Tile16 *)D_800B7CA0, 1, 4);
+    if (menu_boxes->state == 0 && rec_log_leave == 0) {
+        menu_box_band(menu_boxes, 0, 5);
+        menu_box_band(menu_boxes, 1, 4);
 
-        D_800B80CC = 1;
-        D_800B83A8 = 0;
-        D_800B83AC = -0x174;
-        func_80080428((int)D_800B7580, 0x25, 0x9A);
+        menu_font_prop = 1;
+        menu_font = 0;
+        menu_font_clut = -0x174;
+        menu_print((int)D_800B7580, 0x25, 0x9A);
 
-        D_800B83AC = -0x178;
-        func_80080428((int)D_8001A2F8, 0x1C, 0xCE);
+        menu_font_clut = -0x178;
+        menu_print((int)D_8001A2F8, 0x1C, 0xCE);
 
         buf8 = buf + 8;
-        D_800B83AC = 0;
-        tmp = *(int *)(D_800B7DA0 * 4 + (char *)D_800B863C + 0x1C0);
-        D_800B83A8 = 4;
-        func_80082E0C(tmp, buf8);
-        func_80080428((int)buf8, 0x1C, 0xB4);
+        menu_font_clut = 0;
+        tmp = save_slot_rec->stage_time[D_800B7DA0];
+        menu_font = 4;
+        fmt_mission_time(tmp, buf8);
+        menu_print((int)buf8, 0x1C, 0xB4);
 
-        base2 = ((unsigned char *)D_800B863C)[0] * 0x84;
-        xoff = base2 + (int)D_800B8670;
-        xoff += D_800B8300 * 4;
-        func_80082E0C(*(int *)(xoff + 0x24), buf8);
-        func_80080428((int)buf8, 0x1C, 0xE8);
+        fmt_mission_time(save_sys_rec->best_time[save_slot_rec->level][rec_log_mission], buf8);
+        menu_print((int)buf8, 0x1C, 0xE8);
     }
 
-    func_80080C38(D_800B7CA0);
-    func_8008A404();
+    menu_box_step(menu_boxes);
+    msel_grid_draw();
 
-    state = D_800B7BC8;
-    D_800B83A8 = 2;
+    state = rec_log_leave;
+    menu_font = 2;
 
     if (state == 0) {
-        if (D_800B7D78 & 0xA000000) {
-            D_800B7BC8 = 1;
+        if (pad_pressed & 0xA000000) {
+            rec_log_leave = 1;
             for (i = 0; i < 12; i++)
-                *(unsigned char *)(i * 0x2C + (char *)D_800B8594 + 2) = 1;
-            D_800B7CA0[7] = 0;
+                win_recs[i].state = 1;
+            menu_boxes->state = 0;
         }
+        FRG_CAPTION(((char **)D_800B8410)[rec_log_mission]);
     } else if (state == 3) {
-        D_800B7D68 |= 4;
-        func_800878B8();
+        menu_snd_queue |= 4;
+        rec_back_to_menu();
     } else {
-        D_800B7BC8 = state + 1;
+        rec_log_leave = state + 1;
     }
 
-    func_80098258(0);
-    D_800B80CC = 1;
+    menu_draw_bg(0);
+    menu_font_prop = 1;
 }
 
-void func_8008709C(void) {
+/* Empty; called where the Best Time page is set up. */
+void rec_times_init(void) {
 }
 
-/* Finds the first of 30 entries (in D_8001A304 order) with a non-zero count
-   in D_800B8670, moves the first shown entry with the 0x400000/0x200000 bits
-   of D_800B81E4, then draws the headings, four marker tiles, up to four rows
-   of a name and three counts, and two bar tiles offset by D_800B7BCC. */
-void func_800870A4(void)
+/* Finds the first of 30 entries (in rec_times_order order) with a non-zero count
+   in save_sys_rec, moves the first shown entry with the 0x400000/0x200000 bits
+   of pad_repeat, then draws the headings, four marker tiles, up to four rows
+   of a name and three counts, and two bar tiles offset by rec_times_bump.
+   France and Germany also caption the first shown entry. */
+void rec_times_frame(void)
 {
     char buf[20];
     Order30 order;
@@ -1835,63 +1862,63 @@ void func_800870A4(void)
     int w;
     TILE *t;
 
-    order = D_8001A304;
+    order = rec_times_order;
     i = 0;
-    if (D_800B7FB8 == 1) {
+    if (rec_setup == 1) {
         for (; i < 30; i++) {
             c = order.c[i];
-            if (D_800B8670[c + 9] > 0 || D_800B8670[c + 0x2A] > 0 || D_800B8670[c + 0x4B] > 0) {
-                D_800B86D8 = i;
+            if (save_sys_rec->best_time[0][c] > 0 || save_sys_rec->best_time[1][c] > 0 || save_sys_rec->best_time[2][c] > 0) {
+                rec_times_top = i;
                 break;
             }
         }
         if (i == 30) {
-            D_800B8458 = 0;
-            D_800B7D68 |= 0x10;
+            rec_page = 0;
+            menu_snd_queue |= 0x10;
             return;
         }
-        func_8008709C();
-        D_800B7FB8 = 0;
-        D_800B7BD0 = 0;
+        rec_times_init();
+        rec_setup = 0;
+        rec_times_leave = 0;
     }
-    D_800B8100 = 0;
-    if (D_800B81E4 & 0x400000) {
-        for (i = D_800B86D8 + 1; i < 30; i++) {
+    win_count = 0;
+    if (pad_repeat & 0x400000) {
+        for (i = rec_times_top + 1; i < 30; i++) {
             c = order.c[i];
-            if (D_800B8670[c + 9] > 0 || D_800B8670[c + 0x2A] > 0 || D_800B8670[c + 0x4B] > 0) {
-                D_800B86D8 = i;
-                D_800B7BCC += 6;
-                D_800B7D68 |= 1;
+            if (save_sys_rec->best_time[0][c] > 0 || save_sys_rec->best_time[1][c] > 0 || save_sys_rec->best_time[2][c] > 0) {
+                rec_times_top = i;
+                rec_times_bump += 6;
+                menu_snd_queue |= 1;
                 break;
             }
         }
-    } else if (D_800B81E4 & 0x200000) {
-        for (i = D_800B86D8 - 1; i >= 0; i--) {
+    } else if (pad_repeat & 0x200000) {
+        for (i = rec_times_top - 1; i >= 0; i--) {
             c = order.c[i];
-            if (D_800B8670[c + 9] > 0 || D_800B8670[c + 0x2A] > 0 || D_800B8670[c + 0x4B] > 0) {
-                D_800B86D8 = i;
-                D_800B7BCC -= 6;
-                D_800B7D68 |= 1;
+            if (save_sys_rec->best_time[0][c] > 0 || save_sys_rec->best_time[1][c] > 0 || save_sys_rec->best_time[2][c] > 0) {
+                rec_times_top = i;
+                rec_times_bump -= 6;
+                menu_snd_queue |= 1;
                 break;
             }
         }
     }
-    if (D_800B7BCC > 6)
-        D_800B7BCC = 6;
-    if (D_800B7BCC < -6)
-        D_800B7BCC = -6;
-    D_800B83A8 = 0;
-    D_800B83AC = 0;
-    func_80080428((int)D_8001A324, 0x16, 0x28);
-    func_80080428((int)D_800B7564, 0x56, 0x40);
-    func_80080428((int)D_800B756C, 0xA2, 0x40);
-    func_80080428((int)D_800B7574, 0xEE, 0x40);
-    D_800B83A8 = 1;
+    if (rec_times_bump > 6)
+        rec_times_bump = 6;
+    if (rec_times_bump < -6)
+        rec_times_bump = -6;
+    menu_font = 0;
+    menu_font_clut = 0;
+    menu_print((int)D_8001A324, 0x16, 0x28);
+    menu_print((int)D_800B7564, 0x56, 0x40);
+    menu_print((int)D_800B756C, 0xA2, 0x40);
+    menu_print((int)D_800B7574, 0xEE, 0x40);
+    menu_font = 1;
     for (i = 0; i < 4; i++) {
-        Short4 xs = *(Short4 *)D_800B7588;
-        Short4 ys = *(Short4 *)D_800B7590;
+        Short4 xs = *(Short4 *)rec_times_mark_x;
+        Short4 ys = *(Short4 *)rec_times_mark_y;
 
-        t = D_800B8680[D_800B7E14] + D_800B83EC;
+        t = menu_tile_prims[disp_buf] + menu_tile_count;
         t->x0 = xs.v[i];
         t->y0 = ys.v[i];
         t->w = 4;
@@ -1900,17 +1927,17 @@ void func_800870A4(void)
         t->tag.r0 = 0;
         t->tag.g0 = 0x3F;
         t->tag.code &= ~2;
-        addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 1, t);
-        D_800B83EC++;
+        addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 1, t);
+        menu_tile_count++;
     }
     for (j = 0, i = 0; i < 4; i++, j++) {
         int m;
 
-        c = j + D_800B86D8;
+        c = j + rec_times_top;
         if (c >= 30)
             break;
         c = order.c[c];
-        if (D_800B8670[c + 9] <= 0 && D_800B8670[c + 0x2A] <= 0 && D_800B8670[c + 0x4B] <= 0) {
+        if (save_sys_rec->best_time[0][c] <= 0 && save_sys_rec->best_time[1][c] <= 0 && save_sys_rec->best_time[2][c] <= 0) {
             i--;
             continue;
         }
@@ -1923,136 +1950,150 @@ void func_800870A4(void)
                 break;
         }
         if (i == 0) {
-            D_800B83AC = 0;
-            w = func_80080428((int)buf, 0x10, y);
+            menu_font_clut = 0;
+            w = menu_print((int)buf, 0x10, y);
         } else {
-            D_800B83AC = 7;
-            func_80080428((int)buf, 0x10, y);
+            menu_font_clut = 7;
+            menu_print((int)buf, 0x10, y);
         }
-        func_80082E0C(D_800B8670[c + 9], (u8 *)buf);
-        func_80080428((int)buf, 0x50, y + 0x1C);
-        func_80082E0C(D_800B8670[c + 0x2A], (u8 *)buf);
-        func_80080428((int)buf, 0x9C, y + 0x1C);
-        func_80082E0C(D_800B8670[c + 0x4B], (u8 *)buf);
-        func_80080428((int)buf, 0xE8, y + 0x1C);
+        fmt_mission_time(save_sys_rec->best_time[0][c], (u8 *)buf);
+        menu_print((int)buf, 0x50, y + 0x1C);
+        fmt_mission_time(save_sys_rec->best_time[1][c], (u8 *)buf);
+        menu_print((int)buf, 0x9C, y + 0x1C);
+        fmt_mission_time(save_sys_rec->best_time[2][c], (u8 *)buf);
+        menu_print((int)buf, 0xE8, y + 0x1C);
     }
-    t = D_800B8680[D_800B7E14] + D_800B83EC;
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 0;
-    t->y0 = D_800B7BCC + 0x74;
-    if (D_800B7BCC > 0)
-        D_800B7BCC--;
-    else if (D_800B7BCC < 0)
-        D_800B7BCC++;
+    t->y0 = rec_times_bump + 0x74;
+    if (rec_times_bump > 0)
+        rec_times_bump--;
+    else if (rec_times_bump < 0)
+        rec_times_bump++;
     t->w = w + 0x14;
     t->h = 2;
     t->tag.b0 = 0;
     t->tag.r0 = 0;
     t->tag.g0 = 0xC0;
     t->tag.code &= ~2;
-    addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 1, t);
-    D_800B83EC++;
-    t = D_800B8680[D_800B7E14] + D_800B83EC;
+    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 1, t);
+    menu_tile_count++;
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 0x50;
-    t->y0 = D_800B7BCC + 0x90;
-    if (D_800B7BCC > 0)
-        D_800B7BCC--;
-    else if (D_800B7BCC < 0)
-        D_800B7BCC++;
+    t->y0 = rec_times_bump + 0x90;
+    if (rec_times_bump > 0)
+        rec_times_bump--;
+    else if (rec_times_bump < 0)
+        rec_times_bump++;
     t->w = 0xF0;
     t->h = 2;
     t->tag.b0 = 0;
     t->tag.r0 = 0;
     t->tag.g0 = 0xC0;
     t->tag.code &= ~2;
-    addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 1, t);
-    D_800B83EC++;
-    D_800B83A8 = 2;
-    if (D_800B7BD0 == 0) {
-        if (D_800B7D78 & 0x0A000000)
-            D_800B7BD0 = 1;
-    } else if (D_800B7BD0 == 3) {
-        D_800B7D68 |= 4;
-        func_800878B8();
+    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 1, t);
+    menu_tile_count++;
+    menu_font = 2;
+    if (rec_times_leave == 0) {
+        if (pad_pressed & 0x0A000000)
+            rec_times_leave = 1;
+#ifdef REGION_FRA_GER
+        c = order.c[rec_times_top];
+        if (save_sys_rec->best_time[0][c] > 0 || save_sys_rec->best_time[1][c] > 0 || save_sys_rec->best_time[2][c] > 0)
+            func_8008BFE8(((char **)D_800B8410)[c]);
+#endif
+    } else if (rec_times_leave == 3) {
+        menu_snd_queue |= 4;
+        rec_back_to_menu();
     } else
-        D_800B7BD0++;
-    func_80098258(0);
+        rec_times_leave++;
+    menu_draw_bg(0);
 }
 
-void func_800878B8(void) { func_800850EC(); func_80085130(0); D_800B8458 = 0; if (D_800B8204) D_800B8084 = 9; else D_800B8084 = 7; }
+/* Back from a data sub-page to the data menu. */
+void rec_back_to_menu(void) { rec_panels_reset(); rec_menu_layout(0); rec_page = 0; if (D_800B8204) menu_title = 9; else menu_title = 7; }
 
-void func_800878F8(void) {
+/* System tab setup: two options, the cursor on the first. */
+void msel_system_init(void) {
     D_800B865C = 0;
-    D_800B8510 = 2;
+    msel_option_count = 2;
     D_800B8521 = 0;
-    func_80087928();
+    msel_system_layout();
 }
 
-/* Sets up menu entries 4 and 5 of the 0x2C-byte records at D_800B8594 and
+/* Sets up menu entries 4 and 5 of the 0x2C-byte records at win_recs and
    the two table pointers of the record (second layout). */
-void func_80087928(void)
+void msel_system_layout(void)
 {
     int i;
 
     for (i = 4; i < 6; i++) {
-        *(char *)(i * 0x2C + D_800B8594 + 2) = 5;
+        win_recs[i].state = 5;
         {
-            E *d = EN(i);
-            d->c13 = 0;
-            d->s4 = d->s20 = 0xE6;
-            d->s6 = d->s22 = 0x28;
-            d->s24 = d->s8 = 0x3C;
-            d->s26 = d->sA = 0x28;
-            d->s18 = 0xC8;
-            d->s1C = 0x5A;
-            d->s1E = 0x28;
-            d->sC = 0;
-            d->sE = 7;
+            Win *d = EN(i);
+            d->font_on = 0;
+            d->x = d->from_x = 0xE6;
+            d->y = d->from_y = 0x28;
+            d->from_w = d->w = 0x3C;
+            d->from_h = d->h = 0x28;
+            d->to_x = 0xC8;
+            d->to_w = 0x5A;
+            d->to_h = 0x28;
+            d->step = 0;
+            d->clut = 7;
         }
         {
-            E *e = EN(i);
-            e->c10 = e->c11 = 0xC;
+            Win *e = EN(i);
+            e->text_dx = e->text_dy = 0xC;
         }
         {
-            E *e = EN(i);
-            e->c3 = 0xA;
-            e->s14 = 0;
-            e->s16 = 0;
+            Win *e = EN(i);
+            e->bright = 0xA;
+            e->text_mode = 0;
+            e->text_pos = 0;
         }
     }
-    *(short *)(D_800B8594 + 0xCA) = 0x64;
-    *(short *)(D_800B8594 + 0xF6) = 0xA0;
-    *(char **)(D_800B8594 + 0xD8) = D_800B7598;
-    *(char **)(D_800B8594 + 0x104) = D_800AF048;
+    win_recs[4].to_y = 0x64;
+    win_recs[5].to_y = 0xA0;
+    win_recs[4].text = (int)D_800B7598;
+    win_recs[5].text = (int)D_800AF048;
 }
 
-void func_80087A08(void) {
+/* System tab: Save opens the save screen (state 7); Title Screen goes back
+   to the title (sys_next_mode = 2). */
+void msel_system_frame(void) {
     unsigned char c;
     int pad[22]; /* FAKE(pad): frame size */
 
     if (D_800B865C == 1) {
-        func_800878F8();
+        msel_system_init();
     }
-    func_80083B84();
-    D_800B8100 = 6;
-    if (D_800B7D78 & 0x6000000) {
+    msel_option_input();
+    win_count = 6;
+    FRG_CAPTION(D_800B13BC[D_800B8521]);
+    if (pad_pressed & 0x6000000) {
         c = D_800B8521;
         if (c == 0) {
-            D_800B7DEC = 7;
-            D_800B861C = 1;
-            D_800B7D68 |= 2;
+            msel_state = 7;
+            save_menu_restart = 1;
+            menu_snd_queue |= 2;
         } else if (c == 1) {
-            func_80062984(2, 0x54, 0x54);
-            ((Work71A8 *)D_800B71A8)->w[0x4C / 4] &= ~0x400;
-            D_800B84BC = c;
-            D_800B7F8C = 2;
-            D_800B8670[0x20C / 4] &= ~0x400;
+            snd_play(2, 0x54, 0x54);
+            game_state->flags &= ~0x400;
+            sys_mode_done = c;
+            sys_next_mode = 2;
+            save_sys_rec->flags &= ~0x400;
         }
     }
 }
 
-void func_80087ADC(void) { unsigned char *p = (unsigned char*)D_800B8670; D_800B8084 = -1; D_800B8468 = p[0x216]; if ((unsigned)D_800B8468 >= 8) D_800B8468 = 0; D_800B7D50 = 0; D_800B8198 = 0; D_800B847C = 0; }
+/* Save screen setup: the slot cursor from the last slot used (byte 0x216 of
+   save_sys_rec), state and counter cleared. */
+void save_menu_init(void) { SaveSys *p = save_sys_rec; menu_title = -1; save_menu_slot = p->menu_slot; if ((unsigned)save_menu_slot >= 8) save_menu_slot = 0; D_800B7D50 = 0; save_menu_state = 0; save_menu_timer = 0; }
 
-void func_80087B18(void)
+/* Sets up the eight slot entries of the save screen; each shows its slot's
+   time (fmt_play_time into save_menu_times) or "NONE". */
+void save_menu_layout(void)
 {
     int i;
     int x;
@@ -2073,57 +2114,58 @@ void func_80087B18(void)
     y = 0;
     z = 0;
     w = 0x1390;
-    D_800B80F0 = 0;
+    win_active = 0;
 
     for (; i < 8; i++) {
-        p2 = D_800B71A8;
+        p2 = (char *)game_state;
 
-        ((struct S87B18 *)(y + D_800B8594))->f02 = 3;
-        ((struct S87B18 *)(y + D_800B8594))->f01 = 0;
-        ((struct S87B18 *)(y + D_800B8594))->f00 = 0;
+        ((Win *)(y + (int)win_recs))->state = 3;
+        ((Win *)(y + (int)win_recs))->mode = 0;
+        ((Win *)(y + (int)win_recs))->style = 0;
 
-        b = D_800B8594;
-        ((struct S87B18 *)(y + b))->f18 = 0x10;
-        ((struct S87B18 *)(y + b))->f1A = x;
-        ((struct S87B18 *)(y + b))->f1C = 0x48;
-        ((struct S87B18 *)(y + b))->f1E = 0x1C;
+        b = (int)win_recs;
+        ((Win *)(y + b))->to_x = 0x10;
+        ((Win *)(y + b))->to_y = x;
+        ((Win *)(y + b))->to_w = 0x48;
+        ((Win *)(y + b))->to_h = 0x1C;
 
-        t = ((struct S87B18 *)b)->f18;
-        ((struct S87B18 *)(y + b))->f20 = t;
-        ((struct S87B18 *)(y + b))->f04 = t;
-        t = ((struct S87B18 *)b)->f1A;
-        ((struct S87B18 *)(y + b))->f22 = t;
-        ((struct S87B18 *)(y + b))->f06 = t;
-        t = ((struct S87B18 *)b)->f1C;
-        ((struct S87B18 *)(y + b))->f24 = t;
-        ((struct S87B18 *)(y + b))->f08 = t;
-        t = ((struct S87B18 *)b)->f1E;
-        ((struct S87B18 *)(y + b))->f26 = t;
-        ((struct S87B18 *)(y + b))->f0A = t;
+        /* FAKE(expr): the unsigned short casts give retail's unsigned loads of to_x, to_w, to_h */
+        t = (unsigned short)((Win *)b)->to_x;
+        ((Win *)(y + b))->from_x = t;
+        ((Win *)(y + b))->x = t;
+        t = ((Win *)b)->to_y;
+        ((Win *)(y + b))->from_y = t;
+        ((Win *)(y + b))->y = t;
+        t = (unsigned short)((Win *)b)->to_w;
+        ((Win *)(y + b))->from_w = t;
+        ((Win *)(y + b))->w = t;
+        t = (unsigned short)((Win *)b)->to_h;
+        ((Win *)(y + b))->from_h = t;
+        ((Win *)(y + b))->h = t;
 
-        ((struct S87B18 *)(y + b))->f13 = 0;
-        ((struct S87B18 *)(y + b))->f14 = 0;
-        ((struct S87B18 *)(y + b))->f0C = 0;
+        ((Win *)(y + b))->font_on = 0;
+        ((Win *)(y + b))->text_mode = 0;
+        ((Win *)(y + b))->step = 0;
 
-        b2 = D_800B8594;
-        ((struct S87B18 *)(y + b2))->f10 = 0xC;
-        ((struct S87B18 *)(y + b2))->f0E = 7;
+        b2 = (int)win_recs;
+        ((Win *)(y + b2))->text_dx = 0xC;
+        ((Win *)(y + b2))->clut = 7;
 
-        b3 = D_800B8594;
-        ((struct S87B18 *)(y + b3))->f11 = 9;
+        b3 = (int)win_recs;
+        ((Win *)(y + b3))->text_dy = 9;
 
-        b4 = D_800B8594;
-        ((struct S87B18 *)(y + b4))->f16 = 0;
-        ((struct S87B18 *)(y + b4))->f03 = 0xA;
+        b4 = (int)win_recs;
+        ((Win *)(y + b4))->text_pos = 0;
+        ((Win *)(y + b4))->bright = 0xA;
 
         p2 += w;
         v = *(int *)(p2 + 0x1BC);
         if (v == 0) {
-            ((struct S87B18 *)(y + D_800B8594))->f28 = D_800B75A0;
+            ((Win *)(y + (int)win_recs))->text = (int)D_800B75A0;
         } else {
-            q = D_800B9870 + z;
-            func_80082C20(v, q);
-            ((struct S87B18 *)(y + D_800B8594))->f28 = q;
+            q = save_menu_times + z;
+            fmt_play_time(v, q);
+            ((Win *)(y + (int)win_recs))->text = (int)q;
         }
 
         x += 0x24;
@@ -2132,21 +2174,27 @@ void func_80087B18(void)
         w += 0x21C;
     }
 
-    D_800B8100 = 8;
+    win_count = 8;
 }
 
-void func_80087CCC(void) { func_80087D18(1); }
+/* Save screen from the System tab. */
+void save_menu_save(void) { save_menu_run(1); }
 
-int func_80087CEC(int a) {
+/* Load screen (from the title); a is 1 on the call that starts it. */
+int save_menu_load(int a) {
     if (a == 1) {
-        D_800B861C = a;
+        save_menu_restart = a;
     }
-    func_80087D18(0);
+    save_menu_run(0);
 }
 
-/* Mission-select state machine stepped once per frame (state in
- * D_800B8198); draws the bottom TILE bar and returns 0, 1 or 2. */
-int func_80087D18(int mode)
+/* Save or load screen (mode 1 or 0), stepped once per frame (state in
+ * save_menu_state): reads the memory card, lists the slots, confirms, saves or
+ * loads, offers to format; draws the bottom TILE bar and returns 0, 1 or 2. */
+#ifdef REGION_FRA_GER
+INCLUDE_REGION_ASM("asm/fra/dat00/nonmatchings/6B530", save_menu_run);
+#else
+int save_menu_run(int mode)
 {
     int flag = 0;
     int ret = 0;
@@ -2155,246 +2203,250 @@ int func_80087D18(int mode)
     int v;
     TILE *t;
 
-    if (D_800B861C == 1) {
-        func_80087ADC();
-        D_800B861C = 0;
+    if (save_menu_restart == 1) {
+        save_menu_init();
+        save_menu_restart = 0;
     }
-    switch (D_800B8198) {
+    switch (save_menu_state) {
     case 0:
-        if (D_800B847C < 4) {
-            D_800B8100 = 0;
-            func_80098258(arg);
-            D_800B847C++;
+        if (save_menu_timer < 4) {
+            win_count = 0;
+            menu_draw_bg(arg);
+            save_menu_timer++;
             return ret;
         }
-        func_80080428((int)D_800AF058, 0x3C, 0xB4);
-        D_800B847C = 0;
-        D_800B8198 = 1;
+        menu_print((int)D_800AF058, 0x3C, 0xB4);
+        save_menu_timer = 0;
+        save_menu_state = 1;
         break;
     case 1:
-        if (D_800B847C < 4) {
-            func_80080428((int)D_800AF058, 0x3C, 0xB4);
-            func_80098258(arg);
-            D_800B847C++;
+        if (save_menu_timer < 4) {
+            menu_print((int)D_800AF058, 0x3C, 0xB4);
+            menu_draw_bg(arg);
+            save_menu_timer++;
             return ret;
         }
-        flag = func_8007AFAC();
-        D_800B7BD4 = flag;
+        flag = save_read_card();
+        save_menu_status = flag;
         if (mode == 1 && flag == 7) {
-            D_800B7BD4 = func_8007B23C();
-            if (D_800B7BD4 == 4) {
-                D_800B8198 = flag;
-                D_800B847C = 0;
+            save_menu_status = save_check_space();
+            if (save_menu_status == 4) {
+                save_menu_state = flag;
+                save_menu_timer = 0;
                 break;
             }
-            func_8007F8D8();
-            func_8007F16C();
-            D_800B7BD4 = 0;
+            save_sys_init_both();
+            save_slot_init_all();
+            save_menu_status = 0;
         }
-        if (D_800B7BD4 == 0) {
-            D_800B8198 = 2;
-            func_80087B18();
+        if (save_menu_status == 0) {
+            save_menu_state = 2;
+            save_menu_layout();
             break;
         }
-        D_800B8198 = 7;
-        D_800B847C = 0;
+        save_menu_state = 7;
+        save_menu_timer = 0;
         return ret;
     case 2:
         if (mode == 0) {
-            D_800B8084 = 0x10;
+            menu_title = 0x10;
         } else if (mode == 1) {
-            D_800B8084 = 0xB;
+            menu_title = 0xB;
         }
-        D_800B83A8 = 2;
-        if (*(u8 *)(D_800B8594 + 0x136) != 1) {
-            func_80098258(arg);
-            D_800B847C = 0;
+        menu_font = 2;
+        if (win_recs[7].state != 1) {
+            menu_draw_bg(arg);
+            save_menu_timer = 0;
             return ret;
         }
-        D_800B8198 = 3;
+        save_menu_state = 3;
         break;
     case 3:
-        if (D_800B81E4 & 0x400000) {
-            func_80062984(0, 0x54, 0x54);
+        if (pad_repeat & 0x400000) {
+            snd_play(0, 0x54, 0x54);
             flag = 1;
-            D_800B8468++;
-        } else if (D_800B81E4 & 0x200000) {
-            func_80062984(0, 0x54, 0x54);
+            save_menu_slot++;
+        } else if (pad_repeat & 0x200000) {
+            snd_play(0, 0x54, 0x54);
             flag = 1;
-            D_800B8468--;
+            save_menu_slot--;
         }
-        if (D_800B8468 == 8) {
-            D_800B8468 = 0;
+        if (save_menu_slot == 8) {
+            save_menu_slot = 0;
         }
-        if (D_800B8468 < 0) {
-            D_800B8468 = 7;
+        if (save_menu_slot < 0) {
+            save_menu_slot = 7;
         }
-        func_8008866C();
-        if (D_800B847C >= 4 && (D_800B7FA8 & 0x3F) == 0) {
-            D_800B7BD4 = func_8007AF88();
-            if (D_800B7BD4 != 0) {
-                D_800B8198 = 7;
-                D_800B847C = 0;
+        save_menu_draw_list();
+        if (save_menu_timer >= 4 && (D_800B7FA8 & 0x3F) == 0) {
+            save_menu_status = save_check_card();
+            if (save_menu_status != 0) {
+                save_menu_state = 7;
+                save_menu_timer = 0;
                 return ret;
             }
         } else {
-            D_800B847C++;
+            save_menu_timer++;
         }
-        if (D_800B7D78 & 0x8000000) {
+        if (pad_pressed & 0x8000000) {
             if (mode == 0) {
-                func_80062984(2, 0x54, 0x54);
+                snd_play(2, 0x54, 0x54);
             }
             ret = 2;
-            D_800B8198 = 0xA;
-            D_800B847C = 0;
-        } else if (D_800B7D78 & 0x6000000) {
-            if (mode == 0 && *(int *)(D_800B71A8 + (v = D_800B8468 * 0x21C) + 0x154C) == 0) {
-                func_80062984(4, 0x54, 0x54);
+            save_menu_state = 0xA;
+            save_menu_timer = 0;
+        } else if (pad_pressed & 0x6000000) {
+            if (mode == 0 && *(int *)((char *)game_state + (v = save_menu_slot * 0x21C) + 0x154C) == 0) {
+                snd_play(4, 0x54, 0x54);
             } else {
-                func_80062984(1, 0x54, 0x54);
-                D_800B8198 = 4;
-                D_800B847C = 0;
+                snd_play(1, 0x54, 0x54);
+                save_menu_state = 4;
+                save_menu_timer = 0;
             }
         }
         if (flag == 1) {
-            D_800B847C = 0;
+            save_menu_timer = 0;
         }
         break;
     case 4:
-        if (D_800B847C < 3) {
-            func_8008866C();
-            D_800B847C++;
+        if (save_menu_timer < 3) {
+            save_menu_draw_list();
+            save_menu_timer++;
             break;
         }
-        func_80088B50(mode);
+        menu_draw_confirm(mode);
         flag = 1;
-        D_800B83A8 = 1;
+        menu_font = 1;
         arg = -1;
         if (mode == 0) {
-            func_80080428((int)D_8001A330, 0x10, 0x1A0);
-        } else if (*(int *)(D_800B71A8 + (v = D_800B8468 * 0x21C) + 0x154C) == 0) {
-            func_80080428((int)D_8001A344, 0x40, 0x1A0);
+            menu_print((int)D_8001A330, 0x10, 0x1A0);
+        } else if (*(int *)((char *)game_state + (v = save_menu_slot * 0x21C) + 0x154C) == 0) {
+            menu_print((int)D_8001A344, 0x40, 0x1A0);
         } else if (D_800B7FA8 & 0x18) {
-            D_800B83AC = 5;
-            func_80080428((int)D_8001A358, 0x40, 0x1A0);
-            D_800B83AC = flag;
+            menu_font_clut = 5;
+            menu_print((int)D_8001A358, 0x40, 0x1A0);
+            menu_font_clut = flag;
         }
-        D_800B83A8 = 2;
-        if (D_800B7D78 & 0x8000000) {
-            func_80062984(2, 0x54, 0x54);
+        menu_font = 2;
+        if (pad_pressed & 0x8000000) {
+            snd_play(2, 0x54, 0x54);
             v = 3;
-        } else if (D_800B7D78 & 0x2000000) {
-            func_80062984(1, 0x54, 0x54);
+        } else if (pad_pressed & 0x2000000) {
+            snd_play(1, 0x54, 0x54);
             v = 5;
         } else {
             break;
         }
-        D_800B8198 = v;
-        D_800B847C = 0;
+        save_menu_state = v;
+        save_menu_timer = 0;
         break;
     case 5:
-        D_800B83A8 = one = 1;
-        func_80080428((int)D_8001A370, 0x40, 0x1A0);
-        func_80080428((int)D_8001A38C, 0x20, 0x1B8);
-        func_80088B50(mode);
+        menu_font = one = 1;
+        menu_print((int)D_8001A370, 0x40, 0x1A0);
+        menu_print((int)D_8001A38C, 0x20, 0x1B8);
+        menu_draw_confirm(mode);
         arg = -1;
-        if (D_800B847C < 6) {
-            D_800B847C++;
+        if (save_menu_timer < 6) {
+            save_menu_timer++;
             break;
         }
         if (mode == 0) {
-            D_800B7BD4 = func_800892EC(D_800B8468);
-            D_800B847C = 0;
-            if (D_800B7BD4 != 0) {
-                goto fail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            save_menu_status = save_load_slot(save_menu_slot);
+            save_menu_timer = 0;
+            if (save_menu_status != 0) {
+                goto fail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; NEXT_STATE(7); break and save_menu_draw_list(); break copied in place give retail's blocks but the extra arg = 0 copies lift arg above the constant in s1 (s1/s2 swapped)) */
             }
-            func_80073150();
+            save_apply_settings();
             ret = 2;
-            ((int *)D_800B71A8)[0x13] &= ~0x3400;
-            *((u8 *)D_800B8670 + 0x216) = D_800B8468;
-            D_800B8198 = 0xA;
+            game_state->flags &= ~0x3400;
+            save_sys_rec->menu_slot = save_menu_slot;
+            save_menu_state = 0xA;
         } else if (mode == one) {
-            D_800B7BD4 = func_80088DCC(D_800B8468);
-            D_800B847C = 0;
-            if (D_800B7BD4 != 0) {
+            save_menu_status = save_write_slot(save_menu_slot);
+            save_menu_timer = 0;
+            if (save_menu_status != 0) {
                 goto fail;
             }
-            D_800B8198 = 6;
+            save_menu_state = 6;
         }
         break;
     case 6:
-        if (D_800B847C < 4) {
-            D_800B847C++;
+        if (save_menu_timer < 4) {
+            save_menu_timer++;
             goto idle;
         }
-        func_80088B50(mode);
+        menu_draw_confirm(mode);
         arg = -1;
-        if (D_800B7D78 & 0x6000000) {
+        if (pad_pressed & 0x6000000) {
             ret = 1;
-            func_80062984(1, 0x54, 0x54);
-        } else if (D_800B7D78 & 0x8000000) {
-            func_80062984(2, 0x54, 0x54);
-            D_800B84BC = 1;
-            D_800B7F8C = 2;
+            snd_play(1, 0x54, 0x54);
+        } else if (pad_pressed & 0x8000000) {
+            snd_play(2, 0x54, 0x54);
+            sys_mode_done = 1;
+            sys_next_mode = 2;
         }
         break;
     case 7:
-        if (D_800B847C >= 4) {
-            flag = D_800B7BD4;
-            if (flag == 1 && func_8007AF88() != flag) {
-                D_800B861C = flag;
+        if (save_menu_timer >= 4) {
+            flag = save_menu_status;
+            if (flag == 1 && save_check_card() != flag) {
+                save_menu_restart = flag;
             }
         }
         flag = 1;
-        D_800B8100 = 0;
-        D_800B83AC = 0;
-        D_800B83A8 = flag;
-        D_800B80CC = flag;
-        D_800B847C++;
-        func_8007B75C(D_800B7BD4);
-        D_800B83A8 = 2;
-        func_80080428((int)D_8001A3BC, 0x50, 0x118);
-        if (D_800B8078 & 0x8F0) {
-            if (D_800B7BD4 == 2 && mode == flag) {
-                func_80062984(1, 0x54, 0x54);
-                D_800B8198 = 8;
+        win_count = 0;
+        menu_font_clut = 0;
+        menu_font = flag;
+        menu_font_prop = flag;
+        save_menu_timer++;
+        save_draw_status(save_menu_status);
+        menu_font = 2;
+        menu_print((int)D_8001A3BC, 0x50, 0x118);
+#ifdef REGION_EUROPE
+        if (pad_pressed & 0x0E000000) {
+#else
+        if (pad_raw_pressed & 0x8F0) {
+#endif
+            if (save_menu_status == 2 && mode == flag) {
+                snd_play(1, 0x54, 0x54);
+                save_menu_state = 8;
                 break;
             }
             if (mode == 0) {
-                func_80062984(2, 0x54, 0x54);
+                snd_play(2, 0x54, 0x54);
             }
-            D_800B8198 = 0xA;
+            save_menu_state = 0xA;
             ret = 2;
             break;
         }
-        func_80098258(arg);
+        menu_draw_bg(arg);
         return ret;
     case 8:
-        func_80088B50(mode);
+        menu_draw_confirm(mode);
         arg = -1;
-        if (D_800B7D78 & 0x8000000) {
-            func_80062984(2, 0x54, 0x54);
-            D_800B8198 = 0xA;
+        if (pad_pressed & 0x8000000) {
+            snd_play(2, 0x54, 0x54);
+            save_menu_state = 0xA;
             ret = 2;
-        } else if (D_800B7D78 & 0x2000000) {
-            D_800B8198 = 9;
-            D_800B847C = 0;
-            func_80062984(1, 0x54, 0x54);
+        } else if (pad_pressed & 0x2000000) {
+            save_menu_state = 9;
+            save_menu_timer = 0;
+            snd_play(1, 0x54, 0x54);
         }
         break;
     case 9:
-        D_800B83A8 = 1;
-        func_80080428((int)D_8001A3D0, 0x10, 0x1A0);
-        func_80080428((int)D_8001A3E0, 0x20, 0x1B8);
-        func_80088B50(mode);
+        menu_font = 1;
+        menu_print((int)D_8001A3D0, 0x10, 0x1A0);
+        menu_print((int)D_8001A3E0, 0x20, 0x1B8);
+        menu_draw_confirm(mode);
         arg = -1;
-        if (D_800B847C < 4) {
-            D_800B847C++;
+        if (save_menu_timer < 4) {
+            save_menu_timer++;
             break;
         }
-        D_800B7BD4 = func_8007B218();
-        D_800B847C = 0;
-        if (D_800B7BD4 == 0) {
+        save_menu_status = save_format_card();
+        save_menu_timer = 0;
+        if (save_menu_status == 0) {
             NEXT_STATE(0);
         } else {
         fail:
@@ -2403,14 +2455,14 @@ int func_80087D18(int mode)
         break;
     case 10:
         arg = 0;
-        if (D_800B7BD4 == 0) {
+        if (save_menu_status == 0) {
         idle:
-            func_8008866C();
+            save_menu_draw_list();
         }
         break;
     }
-    func_80098258(arg);
-    t = D_800B8680[D_800B7E14] + D_800B83EC;
+    menu_draw_bg(arg);
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 0;
     t->y0 = 0x198;
     t->w = 0x140;
@@ -2418,13 +2470,13 @@ int func_80087D18(int mode)
     t->tag.b0 = 0; t->tag.g0 = 0; t->tag.r0 = 0;
     t->tag.code &= ~2;
     addPrim(OT(2), t);
-    D_800B83EC++;
+    menu_tile_count++;
     if (ret > 0) {
         if (mode == 1) {
-            D_800B7DEC = 4;
-            func_8008958C();
+            msel_state = 4;
+            msel_reenter();
         } else if (mode == 0) {
-            func_80070AFC();
+            title_back_to_top();
         }
         if (ret == 2) {
             ret = 0;
@@ -2432,35 +2484,36 @@ int func_80087D18(int mode)
     }
     return ret;
 }
+#endif
 
 /* Draws the eight-row menu screen: the header texts and four column tiles,
-   the rows through func_800889A0 (the row D_800B8468 selected, its record's
+   the rows through save_menu_draw_row (the row save_menu_slot selected, its record's
    byte 1 set to 2), a footer tile and the footer texts (the second chosen by
-   bit 0 of the word at D_800B71A8 + 0x1248). */
-void func_8008866C(void)
+   bit 0 of the word at game_state + 0x1248). */
+void save_menu_draw_list(void)
 {
     int pos[4];
     int i;
     TILE *t;
     int j;
 
-    *(PosCopy4 *)pos = *(PosCopy4 *)D_8001A410;
+    *(PosCopy4 *)pos = *(PosCopy4 *)save_menu_col_x;
 
-    D_800B83A8 = 0;
-    D_800B83AC = 0;
-    D_800B80CC = 1;
+    menu_font = 0;
+    menu_font_clut = 0;
+    menu_font_prop = 1;
 
-    func_80080428((int)D_800B75A8, 0x20, 0x24);
-    func_80080428((int)D_800B75B0, 0x64, 0x18);
-    func_80080428((int)D_800B75B8, 0x64, 0x28);
-    func_80080428((int)D_800B75C0, 0xB0, 0x24);
-    func_80080428((int)D_800B75C8, 0xE8, 0x24);
+    menu_print((int)D_800B75A8, 0x20, 0x24);
+    menu_print((int)D_800B75B0, 0x64, 0x18);
+    menu_print((int)D_800B75B8, 0x64, 0x28);
+    menu_print((int)D_800B75C0, 0xB0, 0x24);
+    menu_print((int)D_800B75C8, 0xE8, 0x24);
 
     i = 0;
     j = 0;
     do {
         i++;
-        t = D_800B8680[D_800B7E14] + D_800B83EC;
+        t = menu_tile_prims[disp_buf] + menu_tile_count;
         t->tag.code &= 0xFD;
         t->x0 = pos[j] - 6;
         t->y0 = 0x14;
@@ -2469,22 +2522,22 @@ void func_8008866C(void)
         t->tag.r0 = 0;
         t->tag.g0 = 0x3C;
         t->tag.b0 = 0;
-        addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 2, t);
-        D_800B83EC++;
+        addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, t);
+        menu_tile_count++;
         j++;
     } while (i < 4);
 
-    D_800B83A8 = 2;
+    menu_font = 2;
 
     for (i = 0; i < 8; i++) {
-        func_800889A0(i, 0x48 + i * 0x24, i == D_800B8468);
-        if (i == D_800B8468)
-            *(u8 *)(D_800B8594 + i * 0x2C + 1) = 2;
+        save_menu_draw_row(i, 0x48 + i * 0x24, i == save_menu_slot);
+        if (i == save_menu_slot)
+            win_recs[i].mode = 2;
         else
-            *(u8 *)(D_800B8594 + i * 0x2C + 1) = 0;
+            win_recs[i].mode = 0;
     }
 
-    t = D_800B8680[D_800B7E14] + D_800B83EC;
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 0x1A;
     t->y0 = 0x168;
     t->w = 4;
@@ -2494,71 +2547,124 @@ void func_8008866C(void)
     t->tag.b0 = 0;
     t->tag.code &= 0xFD;
 
-    D_800B83AC = 0;
-    D_800B80CC = 1;
-    D_800B83A8 = 2;
+    menu_font_clut = 0;
+    menu_font_prop = 1;
+    menu_font = 2;
 
-    addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 2, t);
-    D_800B83EC++;
+    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, t);
+    menu_tile_count++;
 
-    func_80080428((int)D_8001A420, 0x20, 0x176);
+    menu_print((int)D_8001A420, 0x20, 0x176);
 
-    if (*(int *)(D_800B71A8 + 0x1248) & 1)
-        func_80080428((int)D_800B75D0, 0x5A, 0x176);
+    if (game_state->file.sys.pad_mode & 1)
+        menu_print((int)D_800B75D0, 0x5A, 0x176);
     else
-        func_80080428((int)D_800B75D8, 0x5A, 0x176);
+        menu_print((int)D_800B75D8, 0x5A, 0x176);
 }
 
 /* Prints two numbers and a table string for record arg0 at height arg1,
-   and for the record D_800B8468 selects one or two more strings. */
-void func_800889A0(int arg0, int arg1, int arg2)
+   and for the record save_menu_slot selects one or two more strings
+   (France and Germany: one caption, through func_8008BFE8). */
+/* PROTO: int though no value is returned; retail keeps v0 live at the
+   end as for an int function. */
+#ifdef REGION_FRA_GER
+int save_menu_draw_row(int arg0, int arg1, int arg2)
 {
-    char buf[0x40];
-    char *s;
+    char buf[0x60];
+    SaveSlot *s;
+    char *str;
 
-    D_800B83A8 = 2;
-    s = (arg0 * 540 + 0x1390) + D_800B71A8;
+    menu_font = 2;
+    s = &game_state->file.slot[arg0];
 
     if (arg2 == 1)
-        D_800B83AC = 0;
+        menu_font_clut = 0;
     else
-        D_800B83AC = 7;
+        menu_font_clut = 7;
 
-    D_800B80CC = 0;
-    func_80082FF4(*(unsigned char *)(s + 2), buf, 5);
-    func_80080428((int)buf, 0x64, arg1);
-    func_80082FF4(*(int *)(s + 8), buf, 9);
-    func_80080428((int)buf, 0x98, arg1);
+    menu_font_prop = 0;
+    fmt_int_right(s->stage, buf, 5);
+    menu_print((int)buf, 0x64, arg1);
+    fmt_int_right(s->money, buf, 9);
+    menu_print((int)buf, 0x98, arg1);
 
-    if (*(unsigned char *)s >= 3)
-        *(unsigned char *)s = 2;
-    func_80080428(D_800AF09C[*(unsigned char *)s], 0xE8, arg1);
+    if (s->level >= 3)
+        s->level = 2;
+    menu_print(save_menu_levels[s->level], 0xE8, arg1);
 
-    D_800B80CC = 1;
-    D_800B83A8 = 1;
-
-    if (arg0 == D_800B8468) {
-        unsigned char idx = *(unsigned char *)(s + 2);
+    if (arg0 == save_menu_slot && save_menu_state != 10) {
+        unsigned char idx = s->stage;
         if (idx != 0) {
-            unsigned char c = *(unsigned char *)(s + idx + 0x5B);
+            unsigned char c = s->stage_mission[idx - 1];
             if (c != 0xFF) {
-                func_80080428((int)D_8001A42C, 0x10, 0x1A0);
-                func_80080428(((int *)D_800B8404)[c], 0x20, 0x1B8);
+                strcpy(buf, ((char **)D_800B8410)[c]);
+                strcat(buf, D_8001B59C);
+                str = buf;
             } else {
-                func_80080428(((int *)D_800B8404)[b83e8], 0x10, 0x1A0);
+                str = ((char **)D_800B8410)[b83e8];
             }
         } else {
-            if (*(int *)(s + 0x1BC) == 0)
-                func_80080428((int)D_800B75E0, 0x10, 0x1A0);
+            if (s->play_time == 0)
+                str = D_800B1458;
             else
-                func_80080428(((int *)D_800B8404)[0], 0x10, 0x1A0);
+                str = ((char **)D_800B8410)[0];
+        }
+        func_8008BFE8(str);
+    }
+}
+#else
+int save_menu_draw_row(int arg0, int arg1, int arg2)
+{
+    char buf[0x40];
+    SaveSlot *s;
+
+    menu_font = 2;
+    s = &game_state->file.slot[arg0];
+
+    if (arg2 == 1)
+        menu_font_clut = 0;
+    else
+        menu_font_clut = 7;
+
+    menu_font_prop = 0;
+    fmt_int_right(s->stage, buf, 5);
+    menu_print((int)buf, 0x64, arg1);
+    fmt_int_right(s->money, buf, 9);
+    menu_print((int)buf, 0x98, arg1);
+
+    if (s->level >= 3)
+        s->level = 2;
+    menu_print(save_menu_levels[s->level], 0xE8, arg1);
+
+    menu_font_prop = 1;
+    menu_font = 1;
+
+    if (arg0 == save_menu_slot) {
+        unsigned char idx = s->stage;
+        if (idx != 0) {
+            unsigned char c = s->stage_mission[idx - 1];
+            if (c != 0xFF) {
+                menu_print((int)D_8001A42C, 0x10, 0x1A0);
+                menu_print(((int *)D_800B8404)[c], 0x20, 0x1B8);
+            } else {
+                menu_print(((int *)D_800B8404)[b83e8], 0x10, 0x1A0);
+            }
+        } else {
+            if (s->play_time == 0)
+                menu_print((int)D_800B75E0, 0x10, 0x1A0);
+            else
+                menu_print(((int *)D_800B8404)[0], 0x10, 0x1A0);
         }
     }
 
-    D_800B80CC = 0;
+    menu_font_prop = 0;
 }
+#endif
 
-void func_80088B50(int arg0)
+/* Draws the confirmation box: the question (BUY ?/SELL ? for the shop, mode
+   3, else by the save screen's state) over the two button lines. Europe
+   shows button icons 2 and 4 where USA shows 4 and 5. */
+void menu_draw_confirm(int arg0)
 {
     int s0;
     int sel;
@@ -2566,43 +2672,51 @@ void func_80088B50(int arg0)
     int w;
     TILE *p;
 
-    D_800B83AC = -0x176;
-    D_800B83A8 = 2;
-    D_800B80CC = 1;
+    menu_font_clut = -0x176;
+    menu_font = 2;
+    menu_font_prop = 1;
     s0 = 0;
 
     if (arg0 == 3) {
         sel = (int)D_800B75F0;
-        if (D_800B8570 == 0)
+        if (shop_mode == 0)
             sel = (int)D_800B75E8;
-        func_80080428(sel, 0x8C, 0xC8);
+        menu_print(sel, 0x8C, 0xC8);
         s0 = 1;
-    } else if (D_800B8198 == 6) {
-        func_80080428((int)D_8001A438, 0x8C, 0xC8);
+    } else if (save_menu_state == 6) {
+        menu_print((int)D_8001A438, 0x8C, 0xC8);
         s0 = 1;
-    } else if ((unsigned)(D_800B8198 - 8) < 2) {
-        func_80080428((int)D_8001A444, 0x70, 0xC8);
+    } else if ((unsigned)(save_menu_state - 8) < 2) {
+        menu_print((int)D_8001A444, 0x70, 0xC8);
     } else if (arg0 == 1) {
-        func_80080428((int)D_8001A45C, 0x8C, 0xC8);
+        menu_print((int)D_8001A45C, 0x8C, 0xC8);
     } else {
-        func_80080428((int)D_8001A468, 0x8C, 0xC8);
+        menu_print((int)D_8001A468, 0x8C, 0xC8);
     }
 
-    func_80080428((int)D_800B75F8, 0x78, 0xF0);
+    menu_print((int)D_800B75F8, 0x78, 0xF0);
 
     if (s0 == 0) {
-        func_80080428((int)D_800B7600, 0x98, 0xF0);
+        menu_print((int)D_800B7600, 0x98, 0xF0);
+#ifdef REGION_EUROPE
+    } else if (pad_type == 2) {
+        menu_draw_button(8, 0, 0xA0, 0xEC);
     } else {
-        func_800809E0((D_800B83D8 == 2) ? 8 : 4, 0, 0xA0, 0xEC);
+        menu_draw_button(2, 0, 0xA0, 0xEC);
     }
+#else
+    } else {
+        menu_draw_button((pad_type == 2) ? 8 : 4, 0, 0xA0, 0xEC);
+    }
+#endif
 
-    func_80080428((int)D_800B7608, 0xC4, 0xF0);
-    func_80080428((int)D_800B7610, 0x78, 0x10C);
-    func_800809E0((D_800B83D8 == 2) ? 9 : 5, 0, 0xA0, 0x108);
-    func_80080428((int)D_800B7608, 0xC4, 0x10C);
+    menu_print((int)D_800B7608, 0xC4, 0xF0);
+    menu_print((int)D_800B7610, 0x78, 0x10C);
+    menu_draw_button((pad_type == 2) ? 9 : USA_EUR(5, 4), 0, 0xA0, 0x108);
+    menu_print((int)D_800B7608, 0xC4, 0x10C);
 
     for (i = 0; i < 2; i++) {
-        p = D_800B8680[D_800B7E14] + D_800B83EC;
+        p = menu_tile_prims[disp_buf] + menu_tile_count;
         p->x0 = 0x64 + i * 2;
         p->y0 = 0xB8 + i * 4;
         p->w = 0x8C - i * 4;
@@ -2611,9 +2725,9 @@ void func_80088B50(int arg0)
         p->tag.g0 = 0xC0;
         p->tag.b0 = 0xA0;
         p->tag.code |= 2;
-        addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 1, p);
-        D_800B83EC++;
+        addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, p);
+        menu_tile_count++;
     }
 
-    D_800B83AC = 0;
+    menu_font_clut = 0;
 }

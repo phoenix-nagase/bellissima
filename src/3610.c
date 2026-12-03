@@ -2,21 +2,21 @@
 #include "psyq/libgpu.h"
 #include "variables.h"
 
-extern GpuBuffer D_801F7BD0[2];
+extern GpuBuffer disp_env[2];
 /* Which of the two buffers is currently being drawn into, and pointers to the
    selected buffer and its ordering table. */
-extern int D_801F7CFC;
-extern GpuBuffer *D_801F7CE8;
-extern void *D_801F7D04;
-extern unsigned char D_801F7CC8[];
-extern int D_801DCB5C;
+extern int disp_buf;
+extern GpuBuffer *disp_cur;
+extern void *disp_ot;
+extern unsigned char disp_ots[];
+extern int boot_timer;
 
 extern void ClearOTagR(void *table, int size);
 extern void DrawOTag(void *table);
 extern void DrawSync(int arg);
 extern void VSyncCallback(int arg);
 extern void SpuQuit(void);
-extern void func_801D05EC(void);
+extern void card_stop(void);
 extern void ResetGraph(int arg);
 extern void CdFlush(void);
 extern void PadStop(void);
@@ -31,17 +31,17 @@ extern int Exec(EXEC *exec, int argc, int argv);
 extern DISPENV *PutDispEnv(DISPENV *env);
 extern void PutDrawEnv(DRAWENV *env);
 extern void LoadImage(RECT *rect, u32 *data);
-extern void func_801CB6D0(void);
-extern void func_801CB80C(void);
-extern void func_801CD288(void);
-extern void func_801CD528(void);
-extern void func_801CD598(void);
-extern void func_801CD688(void);
-extern void func_801CD6F8(void);
-extern void func_801CD46C(void);
-extern void func_801CCD4C(void);
-extern void func_801CD774(void);
-extern void func_801CD218(u32 *pack);
+extern void disp_present(void);
+extern void disp_draw_ot(void);
+extern void boot_frame(void);
+extern void sys_init_hw(void);
+extern void disp_init(void);
+extern void disp_init_state(void);
+extern void sys_init(void);
+extern void sys_exec_next(void);
+extern void sys_init_files(void);
+extern void sys_shutdown(void);
+extern void sys_load_tim_pack(u32 *pack);
 
 /* TIM handling. OpenTIM records the image to read and ReadTIM
    reads its description, returning -1 on failure; the shapes are those of the
@@ -54,41 +54,36 @@ extern void printf(char *fmt, ...);
 extern char D_801C8000[];
 extern char D_801C8010[];
 extern RECT D_801CA76C;
-extern u8 D_801E3950[];
+extern u8 boot_image_buf[];
 extern void ResetCallback(void);
-extern void func_801DBC44(int arg);
-extern void func_801DBC6C(void);
+extern void SetVideoMode(int arg);
+extern void SpuInit(void);
 extern int CdInit(void);
 extern void SetDispMask(int arg);
 extern void PadInit(int arg);
 extern void SetGraphDebug(int arg);
 extern void func_801D78C4(void);
-extern void func_801CCB58(void);
-extern void func_801CCAB0(void);
-extern u8 *func_801CD7CC(u8 *src, u8 *dst);
-extern void func_801CB994(u8 *tim, int px, int py, int cx, u16 cy);
+extern void disp_clear(void);
+extern void disp_set_640x480i(void);
+extern u8 *lzss_decode(u8 *src, u8 *dst);
+extern void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy);
 /* The fade: a full-screen tile per buffer and the drawing mode it needs. */
-extern TILE D_801F7FC8[2];
-extern DR_MODE D_801F7950[2];
-/* An 8-byte texture-page packet: a tag and one command word. */
-typedef struct {
-    u32 tag;
-    u32 code;
-} TPAGE8;
-/* The title, per buffer: three sprites and the drawing mode they need, two
-   sprites each with a texture-page packet, two full-screen tiles, then six
-   more sprites each with a texture-page packet. */
+extern TILE boot_black_tile[2];
+extern DR_MODE boot_black_mode[2];
+/* The title, per buffer: three sprites each with a texture-page packet (USA
+   links only the first pair), two sprites each with a texture-page packet,
+   two full-screen tiles, then six more sprites each with a texture-page
+   packet. */
 typedef struct {
     SPRT sprt[3];
-    DR_MODE mode;
-    u8 pad[0x54 - 0x48];
+    DR_TPAGE mode[3];
     SPRT b[2];
-    TPAGE8 c[2];
+    DR_TPAGE c[2];
     TILE d[2];
     SPRT fade[6];
-    TPAGE8 fmode[6];
+    DR_TPAGE fmode[6];
 } Title;
-extern Title D_801F7D20[2];
+extern Title boot_prims[2];
 extern void SetGeomOffset(int a, int b);
 /* Has the shape of the library's vertical-blank counter: called with -1, it
    returns the number of frames since startup. */
@@ -111,52 +106,53 @@ INCLUDE_ASM("asm/usa/main/nonmatchings/3610", _start);
    the display and drawing environments of the one just finished. The unused
    array is real: the frame has 16 bytes no instruction touches, and an unused
    local array is the one thing this compiler still allocates. */
-void func_801CB6D0(void) {
+void disp_present(void) {
     int unused[4]; /* FAKE(pad): the frame has 16 bytes no instruction touches */
 
-    D_801F7BD0[D_801F7CFC].draw.r0 = D_801DCB6C;
-    D_801F7BD0[D_801F7CFC].draw.g0 = D_801DCB6D;
-    D_801F7BD0[D_801F7CFC].draw.b0 = D_801DCB6E;
-    PutDispEnv(&D_801F7CE8->disp);
-    PutDrawEnv(&D_801F7CE8->draw);
-    D_801F97F0++;
+    disp_env[disp_buf].draw.r0 = disp_clear_r;
+    disp_env[disp_buf].draw.g0 = disp_clear_g;
+    disp_env[disp_buf].draw.b0 = disp_clear_b;
+    PutDispEnv(&disp_cur->disp);
+    PutDrawEnv(&disp_cur->draw);
+    disp_frames++;
 }
 
 /* Flips to the other buffer and points the current-buffer and ordering-table
    globals at it. */
-void func_801CB7A0(void) {
+void disp_flip(void) {
     int next;
 
-    next = (D_801F7CFC == 0);
-    D_801F7CFC = next;
-    D_801F7CE8 = &D_801F7BD0[next];
-    D_801F7D04 = &D_801F7CC8[next * 0x10];
-    ClearOTagR(D_801F7D04, 4);
+    next = (disp_buf == 0);
+    disp_buf = next;
+    disp_cur = &disp_env[next];
+    disp_ot = &disp_ots[next * 0x10];
+    ClearOTagR(disp_ot, 4);
 }
 
-void func_801CB80C(void) {
-    DrawOTag((char *) D_801F7D04 + 0xC);
+/* Draws the current ordering table, from its last entry (ClearOTagR builds
+   it in reverse). */
+void disp_draw_ot(void) {
+    DrawOTag((char *) disp_ot + 0xC);
 }
 
 /* main: set up, run the state machine once a frame until it sets the quit
    flag, then shut down and hand over to the next executable. */
-void func_801CB834(void) {
-    __main();
-    func_801CD6F8();
+void main(void) {
+    sys_init();
     do {
-        func_801CB7A0();
-        func_801CD288();
+        disp_flip();
+        boot_frame();
         DrawSync(0);
         VSync(0);
-        func_801CB6D0();
-        func_801CB80C();
-    } while (D_801DCB38 == 0);
-    func_801CD774();
-    func_801CD46C();
+        disp_present();
+        disp_draw_ot();
+    } while (boot_done == 0);
+    sys_shutdown();
+    sys_exec_next();
 }
 
 /* Load a list of TIM images to the frame buffer at the positions they carry. */
-void func_801CB8B0(u32 **list, u16 count) {
+void sys_load_tim_list(u32 **list, u16 count) {
     TIM_IMAGE image;
     u16 i;
 
@@ -178,7 +174,7 @@ void func_801CB8B0(u32 **list, u16 count) {
 
 /* Load a TIM to the frame buffer with its pixels at (px, py) and its palette
    at (cx, cy) instead of the positions it carries. */
-void func_801CB994(u8 *tim, int px, int py, int cx, u16 cy) {
+void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy) {
     TIM_IMAGE image;
     RECT rect;
     RECT *r;
@@ -215,19 +211,23 @@ extern void SetSprt(SPRT *p);
 extern void SetSemiTrans(void *p, int flag);
 extern unsigned short GetTPage(int tp, int abr, int x, int y);
 extern int GetClut(int x, int y);
-extern void SetDrawTPage(DR_MODE *p, int dfe, int dtd, int tpage);
+extern void SetDrawTPage(DR_TPAGE *p, int dfe, int dtd, int tpage);
 extern void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw);
 
 /* Set up, for both buffers, the fade tile and its drawing mode and the
    title's sprites, tiles and texture-page packets, with texture pages taken
    from three coordinate tables. */
-void func_801CBAC4(void) {
+#ifdef REGION_EUROPE
+void boot_init_prims(void);
+INCLUDE_REGION_ASM("asm/eur/main/nonmatchings/3610", boot_init_prims);
+#else
+void boot_init_prims(void) {
     int t[18];
     int j, i;
     int k;
     SPRT *sp;
     SPRT *sp2;
-    TPAGE8 *tp;
+    DR_TPAGE *tp;
     TILE *dp;
     TILE *tile;
     Title *ti;
@@ -236,20 +236,20 @@ void func_801CBAC4(void) {
     *(Six *)&t[6] = *(Six *)D_801CA73C;
     *(Six *)&t[12] = *(Six *)D_801CA754;
     for (j = 0; j < 2; j++) {
-        tile = &D_801F7FC8[j];
+        tile = &boot_black_tile[j];
         SetTile(tile);
         SetSemiTrans(tile, 1);
-        D_801F7FC8[j].tag.r0 = 0x10;
-        D_801F7FC8[j].tag.g0 = 0x10;
-        D_801F7FC8[j].tag.b0 = 0x10;
+        boot_black_tile[j].tag.r0 = 0x10;
+        boot_black_tile[j].tag.g0 = 0x10;
+        boot_black_tile[j].tag.b0 = 0x10;
         tile->w = 0x280;
         tile->x0 = 0;
         tile->y0 = 0;
         tile->h = 0x1E0;
-        SetDrawMode(&D_801F7950[j], 1, 0, GetTPage(0, 2, 0x280, 0), 0);
+        SetDrawMode(&boot_black_mode[j], 1, 0, GetTPage(0, 2, 0x280, 0), 0);
 
-        sp = &D_801F7D20[j].sprt[0];
-        tp = (TPAGE8 *)((char *)sp + 0x3C);
+        sp = &boot_prims[j].sprt[0];
+        tp = (DR_TPAGE *)((char *)sp + 0x3C);
         SetSprt(sp);
         sp->clut = GetClut(0, 0x1E0);
         sp->w = 0xB2;
@@ -263,12 +263,12 @@ void func_801CBAC4(void) {
         ti = (Title *)sp;
         sp = sp2;
         dp = ti->d;
-        SetDrawTPage((DR_MODE *)tp, 0, 0, k);
+        SetDrawTPage(tp, 0, 0, k);
         tp = ti->c;
         for (i = 0; i < 2; i++, sp++, tp++, dp++) {
             SetSprt(sp);
             sp->clut = GetClut(0, 0x1E0);
-            SetDrawTPage((DR_MODE *)tp, 0, 0,
+            SetDrawTPage(tp, 0, 0,
                           GetTPage(0, 0, t[i], t[12 + i]));
             SetTile(dp);
         }
@@ -294,7 +294,7 @@ void func_801CBAC4(void) {
         for (i = 0; i < 6; i++, sp++, tp++) {
             SetSprt(sp);
             sp->clut = GetClut(0, 0x1E0);
-            SetDrawTPage((DR_MODE *)tp, 0, 0,
+            SetDrawTPage(tp, 0, 0,
                           GetTPage(1, 0, t[6 + i], t[12 + i]));
         }
         ti->fade[2].w = 0x80;
@@ -319,32 +319,59 @@ void func_801CBAC4(void) {
         ti->fade[5].x0 = 0x200; ti->fade[5].y0 = 0x100;
     }
 }
+#endif
 
 /* One step of fading the title sprite in or out over 17 frames: set its
-   brightness and link it and its drawing mode into the ordering table.
-   Returns 1 when the fade is done. */
-int func_801CBF08(int fade_in) {
-    Title *t = &D_801F7D20[D_801F7CFC];
-    DR_MODE *mode = &t->mode;
+   brightness and link it and its texture-page packet into the ordering
+   table (Europe: all three sprites and their packets). Returns 1 when the
+   fade is done. */
+int boot_logo_fade(int fade_in) {
+    Title *t = &boot_prims[disp_buf];
+#ifdef REGION_EUROPE
+    SPRT *sp = t->sprt;
+#endif
+    DR_TPAGE *mode = t->mode;
     int c;
 
     if (fade_in == 0) {
-        c = 128 - (D_801DCB48 - 1) * 8;
+        c = 128 - (boot_logo_t - 1) * 8;
     } else {
-        c = (D_801DCB48 - 1) * 8;
+        c = (boot_logo_t - 1) * 8;
     }
     if (c > 128) {
         c = 128;
     } else if (c < 0) {
         c = 0;
     }
+#ifdef REGION_EUROPE
+    sp->tag.r0 = c;
+    sp->tag.g0 = c;
+    sp->tag.b0 = c;
+    addPrim(disp_ot, sp);
+    sp++;
+    addPrim(disp_ot, mode);
+    mode++;
+    sp->tag.r0 = c;
+    sp->tag.g0 = c;
+    sp->tag.b0 = c;
+    addPrim(disp_ot, sp);
+    sp++;
+    addPrim(disp_ot, mode);
+    mode++;
+    sp->tag.r0 = c;
+    sp->tag.g0 = c;
+    sp->tag.b0 = c;
+    addPrim(disp_ot, sp);
+    addPrim(disp_ot, mode);
+#else
     t->sprt[0].tag.r0 = c;
     t->sprt[0].tag.g0 = c;
     t->sprt[0].tag.b0 = c;
-    addPrim(D_801F7D04, &t->sprt[0]);
-    addPrim(D_801F7D04, mode);
-    if (--D_801DCB48 < 0) {
-        D_801DCB48 = 17;
+    addPrim(disp_ot, &t->sprt[0]);
+    addPrim(disp_ot, mode);
+#endif
+    if (--boot_logo_t < 0) {
+        boot_logo_t = 17;
         return 1;
     }
     return 0;
@@ -352,28 +379,28 @@ int func_801CBF08(int fade_in) {
 
 /* One step, of 36 frames, of the title's second stage, called with 0, or of
    fading out its two lower sprites, called with 1. With 0 the first tile is
-   always linked, and the phase in D_801DCB50 picks the rest: 0 widens and
+   always linked, and the phase in boot_screen2_phase picks the rest: 0 widens and
    brightens the second tile, 1 darkens it and moves the two sprites up into
    place, 2 resets the phase and returns 1. With 1, returns 1 when done. */
-int func_801CC038(int arg) {
+int boot_screen2_step(int arg) {
     SPRT *b;
-    TPAGE8 *c;
+    DR_TPAGE *c;
     TILE *d;
     int v, y;
     short w2;
     int r;
 
     if (arg == 0) {
-        Title *t = &D_801F7D20[D_801F7CFC];
+        Title *t = &boot_prims[disp_buf];
         b = t->b;
         c = t->c;
         d = &t->d[0];
-        addPrim(D_801F7D04, d);
+        addPrim(disp_ot, d);
         d = &t->d[1];
-        switch (D_801DCB50) {
+        switch (boot_screen2_phase) {
         case 0: {
             int w;
-            v = 0x80 - (D_801DCB4C - 1) * 128 / 34;
+            v = 0x80 - (boot_screen2_t - 1) * 128 / 34;
             if (v > 0x80) {
                 v = 0x80;
             } else if (v < 0) {
@@ -391,16 +418,16 @@ int func_801CC038(int arg) {
             d->tag.r0 = v;
             d->tag.g0 = v;
             d->tag.b0 = v;
-            addPrim(D_801F7D04, d);
-            if (--D_801DCB4C < 0) {
-                D_801DCB4C = 0x23;
-                D_801DCB50++;
+            addPrim(disp_ot, d);
+            if (--boot_screen2_t < 0) {
+                boot_screen2_t = 0x23;
+                boot_screen2_phase++;
             }
             break;
         }
         case 1: {
             int w;
-            v = (D_801DCB4C - 1) * 128 / 34;
+            v = (boot_screen2_t - 1) * 128 / 34;
             if (v > 0x80) {
                 v = 0x80;
             } else if (v < 0) {
@@ -413,41 +440,41 @@ int func_801CC038(int arg) {
             d->tag.r0 = w;
             d->tag.g0 = w;
             d->tag.b0 = w;
-            addPrim(D_801F7D04, d);
+            addPrim(disp_ot, d);
             y = 0xE1 + v * 234375 / 1000000;
             b->tag.r0 = 0x80;
             b->tag.g0 = 0x80;
             b->tag.b0 = 0x80;
             b->x0 = 0x50;
             b->y0 = y;
-            addPrim(D_801F7D04, b);
+            addPrim(disp_ot, b);
             b++;
-            addPrim(D_801F7D04, c);
+            addPrim(disp_ot, c);
             c++;
             b->tag.r0 = 0x80;
             b->tag.g0 = 0x80;
             b->tag.b0 = 0x80;
             b->x0 = 0x150;
             b->y0 = y;
-            addPrim(D_801F7D04, b);
-            addPrim(D_801F7D04, c);
-            if (--D_801DCB4C < 0) {
-                D_801DCB4C = 0x23;
-                D_801DCB50++;
+            addPrim(disp_ot, b);
+            addPrim(disp_ot, c);
+            if (--boot_screen2_t < 0) {
+                boot_screen2_t = 0x23;
+                boot_screen2_phase++;
             }
             break;
         }
         case 2:
-            D_801DCB50 = 0;
+            boot_screen2_phase = 0;
             return 1;
         }
         return 0;
     } else {
-        Title *t = &D_801F7D20[D_801F7CFC];
+        Title *t = &boot_prims[disp_buf];
         SPRT *b = t->b;
-        TPAGE8 *c = t->c;
+        DR_TPAGE *c = t->c;
         int v;
-        v = (D_801DCB4C - 1) * 128 / 34;
+        v = (boot_screen2_t - 1) * 128 / 34;
         if (v > 0x80) {
             v = 0x80;
         } else if (v < 0) {
@@ -458,19 +485,19 @@ int func_801CC038(int arg) {
         b->tag.b0 = v;
         b->x0 = 0x50;
         b->y0 = 0xE1;
-        addPrim(D_801F7D04, b);
+        addPrim(disp_ot, b);
         b++;
-        addPrim(D_801F7D04, c);
+        addPrim(disp_ot, c);
         c++;
         b->tag.r0 = v;
         b->tag.g0 = v;
         b->tag.b0 = v;
         b->x0 = 0x150;
         b->y0 = 0xE1;
-        addPrim(D_801F7D04, b);
-        addPrim(D_801F7D04, c);
-        if (--D_801DCB4C < 0) {
-            D_801DCB4C = 0x23;
+        addPrim(disp_ot, b);
+        addPrim(disp_ot, c);
+        if (--boot_screen2_t < 0) {
+            boot_screen2_t = 0x23;
             r = 1;
         } else {
             r = 0;
@@ -480,17 +507,17 @@ int func_801CC038(int arg) {
 }
 
 /* One step of fading the six sprites of the title in or out over 17 frames,
-   as func_801CBF08 does for the first set. Returns 1 when the fade is done. */
-int func_801CC5E0(int fade_in) {
-    Title *t = &D_801F7D20[D_801F7CFC];
+   as boot_logo_fade does for the first set. Returns 1 when the fade is done. */
+int boot_full_fade(int fade_in) {
+    Title *t = &boot_prims[disp_buf];
     SPRT *s = t->fade;
     u32 *m = (u32 *)t->fmode;
     int c;
 
     if (fade_in == 0) {
-        c = 128 - (D_801DCB54 - 1) * 8;
+        c = 128 - (boot_full_t - 1) * 8;
     } else {
-        c = (D_801DCB54 - 1) * 8;
+        c = (boot_full_t - 1) * 8;
     }
     if (c > 128) {
         c = 128;
@@ -501,9 +528,9 @@ int func_801CC5E0(int fade_in) {
     s->tag.r0 = c; \
     s->tag.g0 = c; \
     s->tag.b0 = c; \
-    addPrim(D_801F7D04, s); \
+    addPrim(disp_ot, s); \
     s++; \
-    addPrim(D_801F7D04, m); \
+    addPrim(disp_ot, m); \
     m += 2;
     FADE_STEP
     FADE_STEP
@@ -512,8 +539,8 @@ int func_801CC5E0(int fade_in) {
     FADE_STEP
     FADE_STEP
 #undef FADE_STEP
-    if (--D_801DCB54 < 0) {
-        D_801DCB54 = 17;
+    if (--boot_full_t < 0) {
+        boot_full_t = 17;
         return 1;
     }
     return 0;
@@ -521,40 +548,54 @@ int func_801CC5E0(int fade_in) {
 
 /* One step of a fade: link this buffer's full-screen tile and the drawing
    mode it needs into the ordering table. Returns 1 when the 32 steps are up. */
-int func_801CC944(void) {
-    addPrim(D_801F7D04, &D_801F7FC8[D_801F7CFC]);
-    addPrim(D_801F7D04, &D_801F7950[D_801F7CFC]);
-    if (--D_801DCB58 != 0) {
+int boot_black_step(void) {
+    addPrim(disp_ot, &boot_black_tile[disp_buf]);
+    addPrim(disp_ot, &boot_black_mode[disp_buf]);
+    if (--boot_black_t != 0) {
         return 0;
     }
-    D_801DCB58 = 32;
+    boot_black_t = 32;
     return 1;
 }
 
 /* Sets up double buffering at 640x240: each buffer is drawn into while the
    other is displayed, which is why the draw and display halves are configured
-   with their y coordinates crossed over. */
-void func_801CCA14(void) {
-    SetDefDrawEnv(&D_801F7BD0[0].draw, 0, 0, 640, 240);
-    SetDefDrawEnv(&D_801F7BD0[1].draw, 0, 240, 640, 240);
-    SetDefDispEnv(&D_801F7BD0[1].disp, 0, 0, 640, 240);
-    SetDefDispEnv(&D_801F7BD0[0].disp, 0, 240, 640, 240);
-    D_801F7BD0[0].disp.isinter = 0;
+   with their y coordinates crossed over. Europe places the display at 2, 23
+   on the screen. */
+void disp_set_640x240(void) {
+    SetDefDrawEnv(&disp_env[0].draw, 0, 0, 640, 240);
+    SetDefDrawEnv(&disp_env[1].draw, 0, 240, 640, 240);
+    SetDefDispEnv(&disp_env[1].disp, 0, 0, 640, 240);
+    SetDefDispEnv(&disp_env[0].disp, 0, 240, 640, 240);
+#ifdef REGION_PAL
+    disp_env[0].disp.screen.x = 2;
+    disp_env[1].disp.screen.x = 2;
+    disp_env[0].disp.screen.y = 23;
+    disp_env[1].disp.screen.y = 23;
+#endif
+    disp_env[0].disp.isinter = 0;
 }
 
 /* Interlaced 640x480. Both halves cover the whole frame buffer rather than
-   splitting it, since the interlaced field does the alternating instead. */
-void func_801CCAB0(void) {
-    SetDefDrawEnv(&D_801F7BD0[0].draw, 0, 0, 640, 480);
-    SetDefDrawEnv(&D_801F7BD0[1].draw, 0, 0, 640, 480);
-    SetDefDispEnv(&D_801F7BD0[1].disp, 0, 0, 640, 480);
-    SetDefDispEnv(&D_801F7BD0[0].disp, 0, 0, 640, 480);
-    D_801F7BD0[0].disp.isinter = 1;
-    D_801F7BD0[1].disp.isinter = 1;
+   splitting it, since the interlaced field does the alternating instead.
+   Europe places the display at 2, 23 on the screen. */
+void disp_set_640x480i(void) {
+    SetDefDrawEnv(&disp_env[0].draw, 0, 0, 640, 480);
+    SetDefDrawEnv(&disp_env[1].draw, 0, 0, 640, 480);
+    SetDefDispEnv(&disp_env[1].disp, 0, 0, 640, 480);
+    SetDefDispEnv(&disp_env[0].disp, 0, 0, 640, 480);
+#ifdef REGION_PAL
+    disp_env[0].disp.screen.x = 2;
+    disp_env[1].disp.screen.x = 2;
+    disp_env[0].disp.screen.y = 23;
+    disp_env[1].disp.screen.y = 23;
+#endif
+    disp_env[0].disp.isinter = 1;
+    disp_env[1].disp.isinter = 1;
 }
 
 /* Clear the whole frame buffer to black, twice, a frame apart. */
-void func_801CCB58(void) {
+void disp_clear(void) {
     RECT rect;
 
     rect = D_801CA76C;
@@ -568,39 +609,48 @@ void func_801CCB58(void) {
 }
 
 /* The same arrangement at 320x240. */
-void func_801CCBF4(void) {
-    SetDefDrawEnv(&D_801F7BD0[0].draw, 0, 0, 320, 240);
-    SetDefDrawEnv(&D_801F7BD0[1].draw, 0, 240, 320, 240);
-    SetDefDispEnv(&D_801F7BD0[1].disp, 0, 0, 320, 240);
-    SetDefDispEnv(&D_801F7BD0[0].disp, 0, 240, 320, 240);
-    D_801F7BD0[0].disp.isinter = 0;
+void disp_set_320x240(void) {
+    SetDefDrawEnv(&disp_env[0].draw, 0, 0, 320, 240);
+    SetDefDrawEnv(&disp_env[1].draw, 0, 240, 320, 240);
+    SetDefDispEnv(&disp_env[1].disp, 0, 0, 320, 240);
+    SetDefDispEnv(&disp_env[0].disp, 0, 240, 320, 240);
+    disp_env[0].disp.isinter = 0;
 }
 
 /* Show a title image: decompress it into a buffer and load it as a TIM, the
    pixels at the origin and the palette below the 480 lines of the screen. The
-   first one clears the frame buffer beforehand. The second argument is unused;
-   both callers pass the same value as the first. */
-int func_801CCC90(int which, int unused) {
+   first one clears the frame buffer beforehand. Both callers pass the same
+   value as the first for the second argument, which only Europe reads: the
+   image is shown at 640x240 when it is 0, interlaced at 640x480 otherwise. */
+int boot_show_image(int which, int mode) {
     if (which == 0) {
-        func_801CCB58();
+        disp_clear();
     }
-    func_801CCAB0();
-    func_801CD7CC(D_801DCB40[which], D_801E3950);
-    func_801CB994(D_801E3950, 640, 0, 0, 480);
+#ifdef REGION_EUROPE
+    if (mode == 0) {
+        disp_set_640x240();
+    } else {
+        disp_set_640x480i();
+    }
+#else
+    disp_set_640x480i();
+#endif
+    lzss_decode(boot_images[which], boot_image_buf);
+    sys_load_tim_at(boot_image_buf, 640, 0, 0, 480);
     DrawSync(0);
     return 1;
 }
 
 /* Counts down a shared timer, reloading it when it has run out, and reports
    whether this call was the one that reached zero. */
-int func_801CCD10(int reload) {
+int boot_timer_step(int reload) {
     int remaining;
 
-    if (D_801DCB5C == 0) {
-        D_801DCB5C = reload;
+    if (boot_timer == 0) {
+        boot_timer = reload;
     }
-    remaining = D_801DCB5C - 1;
-    D_801DCB5C = remaining;
+    remaining = boot_timer - 1;
+    boot_timer = remaining;
     return remaining == 0;
 }
 
@@ -608,30 +658,30 @@ extern char D_801CA774[], D_801CA780[], D_801CA78C[];
 /* PROTO: declared int: a second call that sets v0 is what keeps sched1 from lifting
    0x80016800 above the filetab_read call, as retail has it. The definition
    is void; an unprototyped call in the original would give the same. */
-extern int func_801CFC38(int pad);
+extern int save_init(int pad);
 extern int filetab_read(void *dest, char *a, char *b, char *c);
 extern void cdld_init(void);
 
 /* Clear 0x80010000..0x80017FFF, start card handling, fill the record at
    0x80016800 through filetab_read from three strings, reset the loader,
-   point D_801F7FE8 at the record and set up the title packets. */
-void func_801CCD4C(void) {
+   point sys_exec at the record and set up the title packets. */
+void sys_init_files(void) {
     unsigned int i;
     int *p = (int *)0x80010000;
 
     for (i = 0; i < 0x2000; i++) {
         *p++ = 0;
     }
-    func_801CFC38(1);
+    save_init(1);
     *(int *)0x80016800 = filetab_read((void *)0x80016804, D_801CA774, D_801CA780, D_801CA78C);
     cdld_init();
-    D_801F7FE8 = *(EXEC **)0x80016800;
-    func_801CBAC4();
+    sys_exec = *(EXEC **)0x80016800;
+    boot_init_prims();
 }
 
 /* Upload one TIM block — a length word, the frame-buffer rectangle, then the
    pixels — and return the block's length. The second argument is unused. */
-int func_801CCDD8(u32 *block, int mode) {
+int sys_load_tim_block(u32 *block, int mode) {
     RECT rect;
     int len = block[0];
 
@@ -647,7 +697,7 @@ int func_801CCDD8(u32 *block, int mode) {
    header says there is one, then its pixel block. Returns 0 for something that
    is not a TIM (id 0x10, pixel mode 0-3); otherwise bit 0 is set if a palette
    was loaded and bit 1 if the image was. */
-int func_801CCE34(int *tim) {
+int sys_load_tim(int *tim) {
     int loaded = 0;
     int image;
     int mode;
@@ -658,123 +708,124 @@ int func_801CCE34(int *tim) {
     image = 2;
     mode = tim[1] & 3;
     if (tim[1] & 8) {
-        image = func_801CCDD8((u32 *)(tim + 2), 2) / 4 + 2;
+        image = sys_load_tim_block((u32 *)(tim + 2), 2) / 4 + 2;
         loaded = 1;
         DrawSync(0);
     }
-    if (func_801CCDD8((u32 *)(tim + image), mode)) {
+    if (sys_load_tim_block((u32 *)(tim + image), mode)) {
         loaded |= 2;
     }
     DrawSync(0);
     return loaded;
 }
 
-void func_801CCF00(void) {
-    D_801DECD0 = 0x1;
+/* Load completion callback of boot_load_step: sets sys_load_done. */
+void sys_load_done_cb(void) {
+    sys_load_done = 0x1;
 }
 
 extern char D_801CA798[];
 extern char D_801CA7AC[];
-extern int func_801CF604(int idx, EXEC *dest);
-extern void func_801CF120(int x, int y, unsigned int w, unsigned int h);
-extern int func_801CF2D4(u32 **ids, unsigned int n, void (*cb)(void));
-extern int func_801CF53C(int idx, EXEC *src, void (*cb)(void));
-extern void func_801DCB14(void (*cb)(void));
+extern int cdq_read_exec_header(int idx, EXEC *dest);
+extern void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h);
+extern int cdq_load_list(u32 **ids, unsigned int n, void (*cb)(void));
+extern int cdq_load_entry(int idx, EXEC *src, void (*cb)(void));
+extern void SpuSetTransferCallback(void (*cb)(void));
 extern int SpuSetTransferStartAddr(int);
-extern int func_801DCA5C(int, int);
+extern int SpuWrite(int, int);
 
-/* The start-up load, one step per call, with D_801DCB64 as the step. Steps
-   0 and 1 fetch two loader records into D_801F7FE8[0] and [1]; step 2 places
-   the file whose id is in D_801DCB60, which then points to it; step 3 takes
+/* The start-up load, one step per call, with boot_load_state as the step. Steps
+   0 and 1 fetch two loader records into sys_exec[0] and [1]; step 2 places
+   the file whose id is in boot_data_file, which then points to it; step 3 takes
    three offsets from its header; steps 4 to 9 hand the first block to
-   func_801DCA5C and start a request on each record, each wait ended by
-   func_801CCF00 setting D_801DECD0. A failure prints a message and skips to
+   SpuWrite and start a request on each record, each wait ended by
+   sys_load_done_cb setting sys_load_done. A failure prints a message and skips to
    step 10, which returns 1. */
-int func_801CCF14(void) {
-    int st = D_801DCB64;
+int boot_load_step(void) {
+    int st = boot_load_state;
     switch (st) {
     case 0:
-        if (func_801CF604(0, D_801F7FE8)) {
-            D_801DCB64 = 1;
+        if (cdq_read_exec_header(0, sys_exec)) {
+            boot_load_state = 1;
             break;
         }
         break;
     case 1:
-        if (func_801CF604(1, D_801F7FE8 + 1)) {
-            D_801DCB64 = 2;
+        if (cdq_read_exec_header(1, sys_exec + 1)) {
+            boot_load_state = 2;
             break;
         }
         break;
     case 2:
-        func_801CF120(0x800C0000, 0, 0x100000, 0);
-        D_801DECD0 = 0;
-        if (!func_801CF2D4(&D_801DCB60, 1, func_801CCF00)) {
+        cdq_set_load_area(0x800C0000, 0, 0x100000, 0);
+        sys_load_done = 0;
+        if (!cdq_load_list(&boot_data_file, 1, sys_load_done_cb)) {
             printf(D_801CA798);
-            D_801DCB64 = 10;
+            boot_load_state = 10;
             break;
         }
-        D_801DCB64 = 3;
+        boot_load_state = 3;
         break;
     case 3:
-        if (D_801DECD0 != 0) {
+        if (sys_load_done != 0) {
             u32 x1, x2, x3;
 
-            D_801F7974 = D_801DCB60 + 2;
-            x1 = *D_801F7974;
-            D_801F7974++;
-            D_801F7968 = x1 + (int)D_801DCB60;
-            x2 = *D_801F7974;
-            D_801F7974++;
-            D_801F796C = (u32 *)(x2 + (int)D_801DCB60);
-            x3 = *D_801F7974;
-            D_801F7974++;
-            D_801DCB64 = 4;
-            D_801F7970 = (u32 *)(x3 + (int)D_801DCB60);
+            boot_hdr_cursor = boot_data_file + 2;
+            x1 = *boot_hdr_cursor;
+            boot_hdr_cursor++;
+            boot_spu_data = x1 + (int)boot_data_file;
+            x2 = *boot_hdr_cursor;
+            boot_hdr_cursor++;
+            boot_tim_pack0 = (u32 *)(x2 + (int)boot_data_file);
+            x3 = *boot_hdr_cursor;
+            boot_hdr_cursor++;
+            boot_load_state = 4;
+            boot_tim_pack1 = (u32 *)(x3 + (int)boot_data_file);
         }
         break;
     case 4:
-        D_801DECD0 = 0;
-        func_801DCB14(func_801CCF00);
+        sys_load_done = 0;
+        SpuSetTransferCallback(sys_load_done_cb);
         SpuSetTransferStartAddr(0x1010);
-        func_801DCA5C(D_801F7968, 0x7EFF0);
-        D_801DCB64 = 5;
+        SpuWrite(boot_spu_data, 0x7EFF0);
+        boot_load_state = 5;
         break;
     case 5:
-        if (D_801DECD0 == 0) {
+        if (sys_load_done == 0) {
             break;
         }
-        func_801DCB14(0);
-        D_801DCB64 = 6;
+        SpuSetTransferCallback(0);
+        boot_load_state = 6;
         break;
     case 6:
-        D_801DECD0 = 0;
-        if (!func_801CF53C(0, D_801F7FE8, func_801CCF00)) {
+        sys_load_done = 0;
+        if (!cdq_load_entry(0, sys_exec, sys_load_done_cb)) {
             printf(D_801CA7AC);
-            D_801DCB64 = 10;
+            boot_load_state = 10;
             break;
         }
-        D_801DCB64 = 7;
+        boot_load_state = 7;
         break;
     case 7:
-        if (D_801DECD0 == 0) {
+        if (sys_load_done == 0) {
             break;
         }
-        D_801DCB64 = 8;
+        boot_load_state = 8;
         break;
     case 8:
-        D_801DECD0 = 0;
-        if (!func_801CF53C(1, D_801F7FE8 + 1, func_801CCF00)) {
+        sys_load_done = 0;
+        if (!cdq_load_entry(1, sys_exec + 1, sys_load_done_cb)) {
             printf(D_801CA7AC);
-            D_801DCB64 = 10;
+            boot_load_state = 10;
             break;
         }
-        D_801DCB64 = 9;
+        boot_load_state = 9;
         break;
     case 9:
-        if (D_801DECD0 == 0) {
+        if (sys_load_done == 0) {
             break;
         }
-        D_801DCB64 = 10;
+        boot_load_state = 10;
         break;
     case 10:
         return 1;
@@ -784,7 +835,7 @@ int func_801CCF14(void) {
 
 /* Load every TIM in a pack: a count, then that many offsets from the start of
    the pack. */
-void func_801CD218(u32 *pack) {
+void sys_load_tim_pack(u32 *pack) {
     int count;
     int i;
     u32 *offset;
@@ -792,86 +843,91 @@ void func_801CD218(u32 *pack) {
     offset = pack + 1;
     count = *pack;
     for (i = 0; i < count; i++, offset++) {
-        func_801CCE34((int *)(*offset + (u32)pack));
+        sys_load_tim((int *)(*offset + (u32)pack));
     }
 }
 
-extern int func_801CCF14(void);
-extern int func_801CC944(void);
-extern int func_801CCC90(int a, int b);
-extern int func_801CBF08(int mode);
-extern int func_801CC038(int mode);
+extern int boot_load_step(void);
+extern int boot_black_step(void);
+extern int boot_show_image(int a, int b);
+extern int boot_logo_fade(int mode);
+extern int boot_screen2_step(int mode);
 /* PROTO: Called without arguments: the register it would read still holds whatever
    the previous call left, so the original passed nothing. */
-extern int func_801CFC58();
+extern int save_boot_load();
 
 /* The main state machine. Each state runs a step and most advance by whatever
    the step returns, so a step that is not finished returns zero and is run
-   again next frame. State 3 holds the screen for 120 frames less however long
-   the work before it took. */
-void func_801CD288(void) {
+   again next frame. State 3 holds the screen for two seconds (BOOT_HOLD
+   frames) less however long the work before it took. */
+#ifdef REGION_EUROPE
+#define BOOT_HOLD 100
+#else
+#define BOOT_HOLD 120
+#endif
+void boot_frame(void) {
     int busy;
     int wait;
     int start;
 
     busy = 0;
-    if (D_801DCB68 != 0) {
-        busy = func_801CCF14();
+    if (boot_loading != 0) {
+        busy = boot_load_step();
     }
-    switch (D_801DCB3C) {
+    switch (boot_state) {
     case 0:
-        D_801DCB3C += func_801CC944();
+        boot_state += boot_black_step();
         break;
     case 1:
-        D_801DCB3C += func_801CCC90(0, 0);
+        boot_state += boot_show_image(0, 0);
         break;
     case 2:
-        D_801DCB3C += func_801CBF08(0);
+        boot_state += boot_logo_fade(0);
         break;
     case 3:
-        if (D_801DCB68 == 0) {
+        if (boot_loading == 0) {
             start = VSync(-1);
-            func_801CFC58();
+            save_boot_load();
             wait = VSync(-1) - start;
-            wait = 120 - wait;
+            wait = BOOT_HOLD - wait;
             if (wait <= 0) {
                 wait = 1;
             }
         } else {
-            wait = 120;
+            wait = BOOT_HOLD;
         }
-        D_801DCB68 = 1;
-        D_801DCB3C += func_801CCD10(wait);
+        boot_loading = 1;
+        boot_state += boot_timer_step(wait);
         break;
     case 4:
-        D_801DCB3C += func_801CBF08(1);
+        boot_state += boot_logo_fade(1);
         break;
     case 5:
-        D_801DCB3C += func_801CCC90(1, 1);
+        boot_state += boot_show_image(1, 1);
         break;
     case 6:
-        D_801DCB3C += func_801CC038(0);
+        boot_state += boot_screen2_step(0);
         break;
     case 7:
         if (busy != 0) {
-            D_801DCB3C = 8;
+            boot_state = 8;
         }
         break;
     case 8:
-        D_801DCB3C += func_801CC038(1);
+        boot_state += boot_screen2_step(1);
         break;
     case 9:
-        D_801DCB3C = 13;
+        boot_state = 13;
         break;
     case 13:
-        func_801CCBF4();
-        D_801DCB3C++;
+        disp_set_320x240();
+        boot_state++;
         break;
     case 14:
         if (busy != 0) {
-            func_801CD218(D_801F796C);
-            func_801CD218(D_801F7970);
-            D_801DCB38 = 1;
+            sys_load_tim_pack(boot_tim_pack0);
+            sys_load_tim_pack(boot_tim_pack1);
+            boot_done = 1;
         }
         break;
     }
@@ -879,26 +935,33 @@ void func_801CD288(void) {
 
 /* Exit: copy the second executable record into the third, give it the top of
    RAM for its stack, and pass it to the BIOS to run. Exec does not return. */
-void func_801CD46C(void) {
-    D_801F7FE8[2] = D_801F7FE8[1];
-    D_801F7FE8 += 2;
-    D_801F7FE8->s_addr = 0x801FFFF0;
-    D_801F7FE8->s_size = 0;
+void sys_exec_next(void) {
+    sys_exec[2] = sys_exec[1];
+    sys_exec += 2;
+    sys_exec->s_addr = 0x801FFFF0;
+    sys_exec->s_size = 0;
     FlushCache();
     EnterCriticalSection();
-    Exec(D_801F7FE8, 1, 0);
+    Exec(sys_exec, 1, 0);
 }
 
-void func_801CD520(void) {
+/* Empty here: stands where the game program has snd_cd_enable, called by
+   cdvol_mute with 0 before muting CD audio and 1 after setting its level. */
+void snd_cd_enable(void) {
 }
 
-/* Initialise the libraries, waiting until the CD-ROM is ready. */
-void func_801CD528(void) {
+/* Initialise the libraries, waiting until the CD-ROM is ready. The video
+   mode is NTSC (0), or PAL (1) in Europe. */
+void sys_init_hw(void) {
     ResetCallback();
-    func_801DBC44(0);
+#ifdef REGION_EUROPE
+    SetVideoMode(1);
+#else
+    SetVideoMode(0);
+#endif
     while (CdInit() == 0) {
     }
-    func_801DBC6C();
+    SpuInit();
     ResetGraph(3);
     SetDispMask(1);
     PadInit(0);
@@ -907,58 +970,61 @@ void func_801CD528(void) {
     VSync(3);
 }
 
-/* Set both buffers up for 640x480, interlaced, both at the origin. */
-void func_801CD598(void) {
+/* Set both buffers up for 640x480, interlaced, both at the origin (Europe:
+   the display moved to 2, 23 on the screen). */
+void disp_init(void) {
     int i;
 
     SetGeomOffset(0, 0);
     for (i = 0; i < 2; i++) {
-        SetDefDrawEnv(&D_801F7BD0[i].draw, 0, 0, 640, 480);
-        SetDefDispEnv(&D_801F7BD0[i].disp, 0, 0, 640, 480);
-        D_801F7BD0[i].draw.tpage = 10;
-        D_801F7BD0[i].disp.screen.x = 0;
-        D_801F7BD0[i].disp.screen.y = 0;
-        D_801F7BD0[i].disp.isinter = 1;
+        SetDefDrawEnv(&disp_env[i].draw, 0, 0, 640, 480);
+        SetDefDispEnv(&disp_env[i].disp, 0, 0, 640, 480);
+        disp_env[i].draw.tpage = 10;
+        disp_env[i].disp.screen.x = NTSC_PAL(0, 2);
+        disp_env[i].disp.screen.y = NTSC_PAL(0, 23);
+        disp_env[i].disp.isinter = 1;
     }
-    D_801F97F0 = 0;
+    disp_frames = 0;
 }
 
 /* Start on the first buffer, with no clearing and a black clear colour. */
-void func_801CD688(void) {
-    D_801F7CE8 = &D_801F7BD0[0];
-    D_801F7CFC = 0;
-    D_801F7D04 = D_801F7CC8;
-    D_801F7BD0[0].draw.isbg = 0;
-    D_801F7BD0[1].draw.isbg = 0;
-    D_801F7BD0[0].draw.r0 = 0;
-    D_801F7BD0[0].draw.g0 = 0;
-    D_801F7BD0[0].draw.b0 = 0;
-    D_801F7BD0[1].draw.r0 = 0;
-    D_801F7BD0[1].draw.g0 = 0;
-    D_801F7BD0[1].draw.b0 = 0;
+void disp_init_state(void) {
+    disp_cur = &disp_env[0];
+    disp_buf = 0;
+    disp_ot = disp_ots;
+    disp_env[0].draw.isbg = 0;
+    disp_env[1].draw.isbg = 0;
+    disp_env[0].draw.r0 = 0;
+    disp_env[0].draw.g0 = 0;
+    disp_env[0].draw.b0 = 0;
+    disp_env[1].draw.r0 = 0;
+    disp_env[1].draw.g0 = 0;
+    disp_env[1].draw.b0 = 0;
 }
 
 /* Startup: initialise, put up both buffers' environments, then load. */
-void func_801CD6F8(void) {
-    func_801CD528();
-    func_801CD598();
-    func_801CD688();
+void sys_init(void) {
+    sys_init_hw();
+    disp_init();
+    disp_init_state();
     VSync(0);
-    PutDispEnv(&D_801F7BD0[1].disp);
-    PutDrawEnv(&D_801F7BD0[1].draw);
-    PutDispEnv(&D_801F7BD0[0].disp);
-    PutDrawEnv(&D_801F7BD0[0].draw);
+    PutDispEnv(&disp_env[1].disp);
+    PutDrawEnv(&disp_env[1].draw);
+    PutDispEnv(&disp_env[0].disp);
+    PutDrawEnv(&disp_env[0].draw);
     DrawSync(0);
     VSync(0);
-    func_801CCD4C();
+    sys_init_files();
 }
 
-void func_801CD774(void) {
+/* Stops drawing, callbacks, sound, CD and pads, and resets the GPU, before
+   another program is run. */
+void sys_shutdown(void) {
     DrawSync(0);
     VSyncCallback(0);
     SpuQuit();
     CdFlush();
-    func_801D05EC();
+    card_stop();
     PadStop();
     ResetGraph(3);
     StopCallback();
@@ -970,7 +1036,7 @@ void func_801CD774(void) {
    read from bit 0 up, 1 for a literal byte and 0 for a two-byte big-endian
    back-reference. A set bit above the last item ends the run; a zero flag byte
    ends the stream. A distance or length of zero stands for the largest. */
-u8 *func_801CD7CC(u8 *src, u8 *dst) {
+u8 *lzss_decode(u8 *src, u8 *dst) {
     int shift;
     u8 flags;
     int mask;
@@ -1007,15 +1073,16 @@ u8 *func_801CD7CC(u8 *src, u8 *dst) {
     return dst;
 }
 
-void func_801CD8B0(void) {
-    D_801DCB70 = 0;
+/* Makes the next lzss_decode_step call start a new stream. */
+void lzss_stream_reset(void) {
+    lzss_stream_calls = 0;
 }
 
-/* func_801CD7CC's format, decoded a budget of bytes at a time so it can be
-   spread over frames: the first call of a stream (D_801DCB70 zero) sets up,
+/* lzss_decode's format, decoded a budget of bytes at a time so it can be
+   spread over frames: the first call of a stream (lzss_stream_calls zero) sets up,
    each call produces up to `count` bytes and saves its state, and 1 comes
    back when the stream ends. A zero budget decodes it all at once. */
-int func_801CD8C0(u8 *src, u8 *dst, u32 count) {
+int lzss_decode_step(u8 *src, u8 *dst, u32 count) {
     u32 budget;
     u32 state;
     u8 *in;
@@ -1035,21 +1102,21 @@ int func_801CD8C0(u8 *src, u8 *dst, u32 count) {
     int dist;
 
     if (count == 0) {
-        func_801CD7CC(src, dst);
+        lzss_decode(src, dst);
         return 1;
     }
-    budget = D_801DECD8;
-    state = D_801DECDC;
-    in = D_801DECE0;
-    out = D_801DECE4;
-    shift = D_801DECE8;
-    mask = D_801DECEC;
-    maxlen = D_801DECF0;
-    from = D_801DECF4;
-    copied = D_801DECFC;
-    flags = D_801DED00;
-    len = D_801DECF8;
-    if (D_801DCB70 == 0) {
+    budget = lzss_st_budget;
+    state = lzss_st_state;
+    in = lzss_st_in;
+    out = lzss_st_out;
+    shift = lzss_st_shift;
+    mask = lzss_st_mask;
+    maxlen = lzss_st_maxlen;
+    from = lzss_st_from;
+    copied = lzss_st_copied;
+    flags = lzss_st_flags;
+    len = lzss_st_len;
+    if (lzss_stream_calls == 0) {
         in = src;
         out = dst;
         budget = count;
@@ -1104,21 +1171,21 @@ int func_801CD8C0(u8 *src, u8 *dst, u32 count) {
             break;
         }
     }
-    D_801DECD8 = budget;
-    D_801DECDC = state;
-    D_801DECE0 = in;
-    D_801DECE4 = out;
-    D_801DECE8 = shift;
-    D_801DECEC = mask;
-    D_801DECF0 = maxlen;
-    D_801DECF4 = from;
-    D_801DECF8 = len;
-    D_801DECFC = copied;
-    D_801DED00 = flags;
+    lzss_st_budget = budget;
+    lzss_st_state = state;
+    lzss_st_in = in;
+    lzss_st_out = out;
+    lzss_st_shift = shift;
+    lzss_st_mask = mask;
+    lzss_st_maxlen = maxlen;
+    lzss_st_from = from;
+    lzss_st_len = len;
+    lzss_st_copied = copied;
+    lzss_st_flags = flags;
     if (done) {
-        D_801DCB70 = 0;
+        lzss_stream_calls = 0;
         return 1;
     }
-    D_801DCB70++;
+    lzss_stream_calls++;
     return 0;
 }

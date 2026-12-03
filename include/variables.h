@@ -4,6 +4,7 @@
 #include "structs.h"
 #include "psyq/kernel.h"
 #include "psyq/libgpu.h"
+#include "psyq/libcd.h"
 
 /* Module globals, declared as they are needed. The data itself still lives in
    the split data sections; these only let C reach it. Names and types are
@@ -28,10 +29,10 @@ extern int D_801DE414;
    table is indexed rather than given invented field names. */
 extern void (**D_801DE3B0)(void);
 
-extern volatile int D_801DECD0;
+extern volatile int sys_load_done;
 
 /* Calls made on the current stream; zero starts a new one. */
-extern short D_801DCB70;
+extern short lzss_stream_calls;
 
 extern int D_801DD268;
 
@@ -51,7 +52,7 @@ extern volatile unsigned short *D_801DE3B8;
 
 extern volatile unsigned int *D_801DE8A8;
 
-extern volatile int D_801DE8CC;
+extern volatile int _spu_transferCallback;
 
 extern int D_801E3938;
 
@@ -59,7 +60,7 @@ extern int D_801DE3C4[];
 
 extern unsigned char D_801DCD19[];
 
-extern void *D_801F7D04;
+extern void *disp_ot;
 
 extern volatile unsigned int *D_801DCED8;
 
@@ -91,22 +92,22 @@ extern unsigned short D_801CB494;
 extern short D_801CB498;
 extern signed char D_801CB49A;
 /* Set when the boot sequence has finished; written by the main state machine. */
-extern int D_801DCB38;
+extern int boot_done;
 /* The main state machine's state. */
-extern int D_801DCB3C;
-/* Compressed title images, one per screen; see func_801CD7CC. */
-extern u8 *D_801DCB40[];
-extern int D_801DCB48;
-extern int D_801DCB4C;
-extern int D_801DCB50;
-extern int D_801DCB54;
-extern int D_801DCB58;
-extern u32 *D_801DCB60;
-extern volatile int D_801DCB64;
-extern int D_801DCB68;
-extern unsigned char D_801DCB6C;
-extern unsigned char D_801DCB6D;
-extern unsigned char D_801DCB6E;
+extern int boot_state;
+/* Compressed title images, one per screen; see lzss_decode. */
+extern u8 *boot_images[];
+extern int boot_logo_t;
+extern int boot_screen2_t;
+extern int boot_screen2_phase;
+extern int boot_full_t;
+extern int boot_black_t;
+extern u32 *boot_data_file;
+extern volatile int boot_load_state;
+extern int boot_loading;
+extern unsigned char disp_clear_r;
+extern unsigned char disp_clear_g;
+extern unsigned char disp_clear_b;
 extern unsigned char D_801DCE09;
 extern unsigned char D_801DCE0B;
 extern short D_801DCE0C;
@@ -137,22 +138,8 @@ extern int D_801DD204[];
 extern volatile unsigned char D_801DD29C[3];
 extern int D_801DD2CC;
 extern int D_801DD2D0;
-/* libcd's CdRead state (CDREAD.OBJ): sectors requested, destination,
-   current address, mode, sector size in words, sectors left, last and
-   first VSync, current sector, and the callbacks CdRead replaced. */
-extern struct CdReadState {
-    volatile int nsector;
-    volatile int addr;
-    volatile int buf;
-    volatile int mode;
-    volatile int sectsize;
-    volatile int remain;
-    volatile int ltime;
-    int start;
-    volatile int pos;
-    volatile int oldsync;
-    volatile int oldready;
-} D_801DD2D8;
+/* libcd's CdRead state (CDREAD.OBJ). */
+extern CdReadState D_801DD2D8;
 extern int D_801DD320;
 extern int D_801DD324;
 extern unsigned short D_801DD358;
@@ -198,18 +185,18 @@ extern int D_801DEC88;
 extern int D_801DEC98;
 extern int D_801DECA8;
 extern int D_801DECB8;
-/* The resumable LZSS decoder's state between calls; see func_801CD8C0. */
-extern u32 D_801DECD8;      /* bytes to produce per call */
-extern u32 D_801DECDC;      /* 0 flag byte next, 1 an item, 2 copying */
-extern u8 *D_801DECE0;      /* input */
-extern u8 *D_801DECE4;      /* output */
-extern int D_801DECE8;      /* distance bits */
-extern int D_801DECEC;      /* distance mask */
-extern int D_801DECF0;      /* longest copy */
-extern u8 *D_801DECF4;      /* copy source */
-extern int D_801DECF8;      /* copy length */
-extern int D_801DECFC;      /* bytes copied so far */
-extern unsigned char D_801DED00;    /* flag byte */
+/* The resumable LZSS decoder's state between calls; see lzss_decode_step. */
+extern u32 lzss_st_budget;      /* bytes to produce per call */
+extern u32 lzss_st_state;      /* 0 flag byte next, 1 an item, 2 copying */
+extern u8 *lzss_st_in;      /* input */
+extern u8 *lzss_st_out;      /* output */
+extern int lzss_st_shift;      /* distance bits */
+extern int lzss_st_mask;      /* distance mask */
+extern int lzss_st_maxlen;      /* longest copy */
+extern u8 *lzss_st_from;      /* copy source */
+extern int lzss_st_len;      /* copy length */
+extern int lzss_st_copied;      /* bytes copied so far */
+extern unsigned char lzss_st_flags;    /* flag byte */
 extern int D_801DF51C[];
 extern int D_801E13A8;
 /* libgpu's packet for _clr, and its drawing-area tail. */
@@ -230,24 +217,10 @@ extern int D_801E14FC;
 extern int D_801E1500;
 extern int D_801E1504;
 extern int D_801E1508;
-/* libcd's timeout alarm (BIOS.OBJ): the VSync count to give up at, a
-   polling count, and the name of the waiting function. */
-extern struct CdAlarm {
-    int time;
-    int count;
-    char *name;
-} D_801E1528;
+/* libcd's timeout alarm (BIOS.OBJ). */
+extern CdAlarm D_801E1528;
 /* libcd's cached directory (ISO9660.OBJ): a CdlFILE per entry. */
-extern struct CdlFILE {
-    struct CdlLOC {
-        unsigned char minute;
-        unsigned char second;
-        unsigned char sector;
-        unsigned char track;
-    } pos;
-    unsigned long size;
-    char name[16];
-} D_801E1538[];
+extern CdlFILE D_801E1538[];
 extern unsigned char D_801E1539[];
 extern unsigned char D_801E153A[];
 extern int D_801E153C[];
@@ -258,11 +231,11 @@ extern int D_801E1B3C[];
 extern int D_801E1B40[];
 extern int D_801E3948;
 extern int D_801E394C;
-extern volatile int D_801F7968;
+extern volatile int boot_spu_data;
 /* Two TIM packs: a count, then offsets to each image. */
-extern u32 *volatile D_801F796C;
-extern u32 *volatile D_801F7970;
-extern u32 *D_801F7974;
+extern u32 *volatile boot_tim_pack0;
+extern u32 *volatile boot_tim_pack1;
+extern u32 *boot_hdr_cursor;
 extern unsigned short D_801F7BE4[];
 extern unsigned char D_801F7BE8;
 extern unsigned char D_801F7BE9[];
@@ -279,35 +252,30 @@ extern unsigned char D_801F7CAC;
 /* Memory-card event handles, opened at startup: four for the software card
    driver's results (done, error, timeout, new card), then four for the
    hardware's, in the same order. The wait routines test them in turn. */
-extern int D_801F7CEC;
-extern int D_801F7CF0;
-extern int D_801F7CF4;
-extern int D_801F7CF8;
+extern int card_ev_sw_ioe;
+extern int card_ev_sw_error;
+extern int card_ev_sw_timeout;
+extern int card_ev_sw_new;
 extern int D_801F7D00;
-extern int D_801F7D08;
-extern int D_801F7D0C;
-extern int D_801F7D10;
-extern int D_801F7D14;
-extern int D_801F7D18;
+extern int save_status;
+extern int card_ev_hw_ioe;
+extern int card_ev_hw_error;
+extern int card_ev_hw_timeout;
+extern int card_ev_hw_new;
 /* Directory of the card last listed, as the BIOS fills it in. */
-extern DIRENTRY D_801F7978[];
+extern DIRENTRY card_dir[];
 extern unsigned char D_801F7FCC[];
 extern unsigned char D_801F7FCD[];
 extern unsigned char D_801F7FCE[];
 /* The loader's executable records, three EXECs in a row: the two read at
    startup, and the one the exit path builds from the second before handing it
    to the BIOS. It is moved to point at that one on exit. */
-extern EXEC *D_801F7FE8;
+extern EXEC *sys_exec;
 /* libgpu draw queue: 64 entries of {func, param, cbdata, copied packet}. */
-extern volatile struct GpuQueue {
-    int (*func)();
-    unsigned long *param;
-    int cbdata;
-    unsigned long buf[21];
-} D_801F7FF0[];
+extern volatile GpuQueue D_801F7FF0[];
 extern int D_801F7FF4[];
 extern int D_801F7FF8[];
-extern int D_801F97F0;
+extern int disp_frames;
 
 /* ------------------------------------------------------------------------
  * Library data that the hardware and the drivers are reached through.
@@ -371,16 +339,16 @@ extern unsigned char *D_801DCD14;
    Sixteen of them are volatile: the CD-ROM loader's state, private to the $gp
    unit, which its interrupt-driven callbacks update. Which ones was settled by
    tools/volsearch.py rather than guessed — six functions in the unit match with
-   exactly this set, and making the neighbouring D_801DEC04, D_801DEC60 and
-   D_801DEC80 volatile too breaks one of them. The evidence in the output is no
+   exactly this set, and making the neighbouring cdq_end_action, cdq_fade_target and
+   cdq_load_callback volatile too breaks one of them. The evidence in the output is no
    reuse of a loaded value, no forwarding of a stored one, and no folding of an
    unsigned halfword load into a signed one. */
 volatile unsigned short cdvol_mono;
-volatile int D_801DEBF8;
-volatile int D_801DEBFC;
-int D_801DEC04;
-unsigned D_801DEC0C;
-int D_801DEC10;
+volatile int cdq_flags;
+volatile int cdq_state;
+int cdq_end_action;
+unsigned cdq_exec_stage;
+int cdq_sector_buf;
 volatile int cdld_mode;
 volatile int cdld_stage;
 volatile int cdld_error;
@@ -397,21 +365,21 @@ unsigned char cdld_filter_file;
 volatile unsigned char cdld_filter_channel;
 volatile unsigned short cdvol_level;
 unsigned short cdvol_start_level;
-int D_801DEC58;
-int D_801DEC64;
-volatile int D_801DEC6C;
-int D_801DEC70;
-int D_801DEC74;
-int D_801DEC78;
-int D_801DEC7C;
-int D_801DEC80;
-volatile int D_801DEC84;
+int cdq_count;
+int cdq_next_end_action;
+volatile int cdq_stream_index;
+int cdq_area_base;
+int cdq_area_top;
+int cdq_area_limit;
+int cdq_area_bottom;
+int cdq_load_callback;
+volatile int cdq_load_index;
 
 /* Written as words, and read as a signed halfword — the low half — only by
-   func_801CF7FC. Declared by the storage width; that reader will need a union,
+   cdq_update. Declared by the storage width; that reader will need a union,
    as D_801DCFD0 did, when it is converted. */
-int D_801DEC00;
-int D_801DEC08;
-int D_801DEC60;
+int cdq_start_level;
+int cdq_fade_step;
+int cdq_fade_target;
 
 #endif /* VARIABLES_H */

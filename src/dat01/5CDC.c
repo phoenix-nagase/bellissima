@@ -67,7 +67,7 @@ unsigned short LoadClut2(int a, int x, int y) {
 /* Fills a drawing environment for the frame-buffer area (x, y, w, h): offset at its
    origin, dither on, clear colour black, dfe set when h fits the display. */
 DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h) {
-    int v = func_8016E774();
+    int v = GetVideoMode();
     env->clip.x = x;
     env->clip.y = y;
     env->clip.w = w;
@@ -305,7 +305,7 @@ void SetLineG4(LINE_G4 *p) {
 
 /* Builds a one-word drawing-mode packet: texture page tpage, dithering dtd
    and drawing to the displayed area dfe. */
-void SetDrawTPage(DR_MODE *p, int dfe, int dtd, int tpage)
+void SetDrawTPage(DR_TPAGE *p, int dfe, int dtd, int tpage)
 {
     ((unsigned char *)p)[3] = 1;
     p->code[0] = (GetGraphType() == 1 || GetGraphType() == 2)
@@ -357,33 +357,33 @@ int MargePrim(unsigned char *a, unsigned char *b) {
     return r;
 }
 
-void DumpDrawEnv(unk_80166664 *p)
+void DumpDrawEnv(DRAWENV *p)
 {
     u16 v;
 
-    D_80180B8C(D_801603F8, p->f0, p->f2, p->f4, p->f6);
-    D_80180B8C(D_80160410, p->f8, p->fa);
-    D_80180B8C(D_80160420, p->fc, p->fe, p->f10, p->f12);
-    D_80180B8C(D_80160438, p->f16);
-    D_80180B8C(D_80160444, p->f17);
+    D_80180B8C(D_801603F8, p->clip.x, p->clip.y, p->clip.w, p->clip.h);
+    D_80180B8C(D_80160410, p->ofs[0], p->ofs[1]);
+    D_80180B8C(D_80160420, p->tw.x, p->tw.y, p->tw.w, p->tw.h);
+    D_80180B8C(D_80160438, p->dtd);
+    D_80180B8C(D_80160444, p->dfe);
 
     if (GetGraphType() == 1 || GetGraphType() == 2) {
-        v = p->f14;
+        v = p->tpage;
         D_80180B8C(D_801603D0, (v >> 9) & 3, (v >> 7) & 3,
                    (v << 6) & 0x7C0, (v << 3) & 0x300);
     } else {
-        v = p->f14;
+        v = p->tpage;
         D_80180B8C(D_801603D0, (v >> 7) & 3, (v >> 5) & 3,
                    (v << 6) & 0x7C0,
                    ((v << 4) & 0x100) + ((v >> 2) & 0x200));
     }
 }
 
-void DumpDispEnv(S801667E4 *p) {
-    D_80180B8C(D_80160450, p->x0, p->x1, p->x2, p->x3);
-    D_80180B8C(D_8016046C, p->x4, p->x5, p->x6, p->x7);
-    D_80180B8C(D_80160488, p->b0);
-    D_80180B8C(D_80160494, p->b1);
+void DumpDispEnv(DISPENV *p) {
+    D_80180B8C(D_80160450, p->disp.x, p->disp.y, p->disp.w, p->disp.h);
+    D_80180B8C(D_8016046C, p->screen.x, p->screen.y, p->screen.w, p->screen.h);
+    D_80180B8C(D_80160488, p->isinter);
+    D_80180B8C(D_80160494, p->isrgb24);
 }
 
 /* Resets the drawing system. Modes 0, 3 and 5 reinitialise the GPU and the
@@ -629,10 +629,10 @@ u32 *ClearOTagR(u32 *ot, int n)
     return ot;
 }
 
-void DrawPrim(Record801D42B4 *p) {
-    int n = p->unk3;
+void DrawPrim(DR_MODE *p) {
+    int n = ((P_TAG *)p)->len;
     D_80180B88->call[14](0);
-    D_80180B88->call[4](&p->unk4, n);
+    D_80180B88->call[4](p->code, n);
 }
 
 void DrawOTag(int a0) {
@@ -649,7 +649,7 @@ DrawEnvLocal *PutDrawEnv(DrawEnvLocal *env)
     base = &D_80180B92;
     if (base[0] >= 2)
         D_80180B8C(D_8016063C, env);
-    SetDrawEnv2(&env->tag, (struct Sprite169 *)env);
+    SetDrawEnv2(&env->tag, (DRAWENV *)env);
     env->tag |= 0xFFFFFF;
     D_80180B88->call[1](D_80180B88->call[5], &env->tag, 0x40, 0);
     *(DrawEnvLocal *)(base + 0xE) = *env;
@@ -668,7 +668,7 @@ void DrawOTagEnv(u32 ot, DRAWENV *env)
         D_80180B8C(D_80160654, ot, env);
 
     dr = (u8 *)env + 0x1C;
-    SetDrawEnv2((u32 *)dr, (struct Sprite169 *)env);
+    SetDrawEnv2((u32 *)dr, (DRAWENV *)env);
 
     ((u32 *)env)[7] = (((u32 *)env)[7] & 0xFF000000) | (ot & 0xFFFFFF);
 
@@ -711,7 +711,7 @@ DISPENV *PutDispEnv(DISPENV *env)
         D_80180BFC.screen.w != env->screen.w ||
         D_80180BFC.screen.h != env->screen.h) {
 
-        env->pad0 = func_8016E774();
+        env->pad0 = GetVideoMode();
         x = env->screen.x * 10 + 0x260;
         y = env->screen.y + (env->pad0 ? 0x13 : 0x10);
         x2 = x + (env->screen.w ? env->screen.w * 10 : 0xA00);
@@ -732,7 +732,7 @@ DISPENV *PutDispEnv(DISPENV *env)
         D_80180BFC.disp.w != env->disp.w ||
         D_80180BFC.disp.h != env->disp.h) {
 
-        env->pad0 = func_8016E774();
+        env->pad0 = GetVideoMode();
         if (env->pad0 == 1)
             flags |= 8;
         if (env->isrgb24)
@@ -774,26 +774,25 @@ int GetODE(void) {
     return (unsigned int) D_80180B88->call[13]() >> 31;
 }
 
-void SetTexWindow(Record801D42B4 *p, int arg) {
-    p->unk3 = 2;
-    p->unk4 = get_tw(arg);
-    p->unk8 = 0;
+void SetTexWindow(DR_TWIN *p, int arg) {
+    setlen(p, 2);
+    p->code[0] = get_tw(arg);
+    p->code[1] = 0;
 }
 
 /* Like SetTexWindow, with the word at 8 built from the rectangle's far
    corner. */
-void SetDrawArea(Record801D42B4 *p, Rect4 *r) {
-    p->unk3 = 2;
-    p->unk4 = get_cs(r->x, r->y);
-    p->unk8 = get_ce(r->x + r->w - 1, r->y + r->h - 1);
+void SetDrawArea(DR_AREA *p, RECT *r) {
+    setlen(p, 2);
+    p->code[0] = get_cs(r->x, r->y);
+    p->code[1] = get_ce(r->x + r->w - 1, r->y + r->h - 1);
 }
 
-/* Same shape as SetTexWindow, but taking its argument from a coordinate
-   pair rather than directly. */
-void SetDrawOffset(Record801D42B4 *p, Point16 *at) {
-    p->unk3 = 2;
-    p->unk4 = get_ofs(at->x, at->y);
-    p->unk8 = 0;
+/* SetDrawOffset: packet that sets the drawing offset to at. */
+void SetDrawOffset(DR_OFFSET *p, Point16 *at) {
+    setlen(p, 2);
+    p->code[0] = get_ofs(at->x, at->y);
+    p->code[1] = 0;
 }
 
 /* SetDrawMask-style packet: a GP0 0xE6 word; a sets bit 1, b sets bit 0. */
@@ -811,62 +810,62 @@ void SetPriority(unsigned char *p, int a, int b) {
     ((unsigned int *)p)[2] = 0;
 }
 
-void SetDrawMode(Record801D42B4 *p, int a, int b, unsigned short c, int d) {
-    p->unk3 = 2;
-    p->unk4 = get_mode(a, b, c);
-    p->unk8 = get_tw(d);
+void SetDrawMode(DR_MODE *p, int a, int b, unsigned short c, int d) {
+    setlen(p, 2);
+    p->code[0] = get_mode(a, b, c);
+    p->code[1] = get_tw(d);
 }
 
 void SetDrawEnv(void *arg0, void *arg1)
 {
-    SpriteIn  *s0;
+    DRAWENV   *s0;
     SpriteOut *s1;
     unsigned short v[4];
     unsigned int tmp;
     int idx;
 
-    s0 = (SpriteIn *)arg1;
+    s0 = (DRAWENV *)arg1;
     s1 = (SpriteOut *)arg0;
 
-    s1->w0 = get_cs(s0->x, s0->y);
-    s1->w1 = get_ce((short)(s0->w + s0->x - 1),
-                           (short)(s0->y + s0->h - 1));
-    s1->w2 = get_ofs(s0->dx, s0->dy);
+    s1->w0 = get_cs(s0->clip.x, s0->clip.y);
+    s1->w1 = get_ce((short)(s0->clip.w + s0->clip.x - 1),
+                           (short)(s0->clip.y + s0->clip.h - 1));
+    s1->w2 = get_ofs(s0->ofs[0], s0->ofs[1]);
 
-    s1->w3 = get_mode(s0->b17, s0->b16, s0->tp);
-    s1->w4 = get_tw((int)((u8 *)s0 + 0xC));
+    s1->w3 = get_mode(s0->dfe, s0->dtd, s0->tpage);
+    s1->w4 = get_tw((int)&s0->tw);
     s1->w5 = 0xE6000000;
 
     idx = 7;
-    if (s0->flag) {
-        v[0] = s0->x;
-        v[1] = s0->y;
-        v[2] = s0->w;
-        v[3] = s0->h;
+    if (s0->isbg) {
+        v[0] = s0->clip.x;
+        v[1] = s0->clip.y;
+        v[2] = s0->clip.w;
+        v[3] = s0->clip.h;
 
         v[2] = (short)v[2] < 0 ? 0 :
                ((short)v[2] > D_80180B94 - 1 ? D_80180B94 - 1 : (short)v[2]);
         v[3] = (short)v[3] < 0 ? 0 :
                ((short)v[3] > D_80180B96 - 1 ? D_80180B96 - 1 : (short)v[3]);
 
-        v[0] = v[0] - s0->dx;
-        v[1] = v[1] - s0->dy;
+        v[0] = v[0] - s0->ofs[0];
+        v[1] = v[1] - s0->ofs[1];
 
-        ((u32 *)s1)[idx++] = ((s0->b << 16) |
-                              (tmp = ((s0->g << 8) | 0x60000000)) |
-                              s0->r);
+        ((u32 *)s1)[idx++] = ((s0->b0 << 16) |
+                              (tmp = ((s0->g0 << 8) | 0x60000000)) |
+                              s0->r0);
         ((u32 *)s1)[idx++] = *(u32 *)&v[0];
         ((u32 *)s1)[idx++] = *(u32 *)&v[2];
 
-        v[0] = v[0] + s0->dx;
-        v[1] = v[1] + s0->dy;
+        v[0] = v[0] + s0->ofs[0];
+        v[1] = v[1] + s0->ofs[1];
     }
     s1->count = idx - 1;
 }
 
-void SetDrawEnv2(u32 *out_arg, struct Sprite169 *s_arg)
+void SetDrawEnv2(u32 *out_arg, DRAWENV *s_arg)
 {
-    struct Sprite169 *s;
+    DRAWENV *s;
     u32 *out;
     u16 xy[4];
     int n;
@@ -875,20 +874,20 @@ void SetDrawEnv2(u32 *out_arg, struct Sprite169 *s_arg)
     s = s_arg;
     out = out_arg;
 
-    r = get_cs(s->x0, s->y0);
+    r = get_cs(s->clip.x, s->clip.y);
     out[1] = r;
-    out[2] = get_ce(s->w + s->x0 - 1, s->y0 + s->h - 1);
-    out[3] = get_ofs(s->vx, s->vy);
-    out[4] = get_mode(s->b17, s->a16, s->clut);
-    out[5] = get_tw((int)s->fieldC);
+    out[2] = get_ce(s->clip.w + s->clip.x - 1, s->clip.y + s->clip.h - 1);
+    out[3] = get_ofs(s->ofs[0], s->ofs[1]);
+    out[4] = get_mode(s->dfe, s->dtd, s->tpage);
+    out[5] = get_tw((int)&s->tw);
     out[6] = 0xE6000000;
 
     n = 7;
-    if (s->flag18) {
-        xy[0] = s->x0;
-        xy[1] = s->y0;
-        xy[2] = s->w;
-        xy[3] = s->h;
+    if (s->isbg) {
+        xy[0] = s->clip.x;
+        xy[1] = s->clip.y;
+        xy[2] = s->clip.w;
+        xy[3] = s->clip.h;
 
         xy[2] = (short)xy[2] < 0 ? 0 :
                 ((short)xy[2] > D_80180B94 - 1 ? D_80180B94 - 1 : xy[2]);
@@ -896,15 +895,15 @@ void SetDrawEnv2(u32 *out_arg, struct Sprite169 *s_arg)
                 ((short)xy[3] > D_80180B96 - 1 ? D_80180B96 - 1 : xy[3]);
 
         if ((xy[0] & 0x3F) || (xy[2] & 0x3F)) {
-            xy[0] -= s->vx;
-            xy[1] -= s->vy;
-            out[n++] = 0x60000000 | (s->b1B << 16) | (s->g1A << 8) | s->r19;
+            xy[0] -= s->ofs[0];
+            xy[1] -= s->ofs[1];
+            out[n++] = 0x60000000 | (s->b0 << 16) | (s->g0 << 8) | s->r0;
             out[n++] = *(u32 *)&xy[0];
             out[n++] = *(u32 *)&xy[2];
-            xy[0] += s->vx;
-            xy[1] += s->vy;
+            xy[0] += s->ofs[0];
+            xy[1] += s->ofs[1];
         } else {
-            out[n++] = 0x02000000 | (s->b1B << 16) | (s->g1A << 8) | s->r19;
+            out[n++] = 0x02000000 | (s->b0 << 16) | (s->g0 << 8) | s->r0;
             out[n++] = *(u32 *)&xy[0];
             out[n++] = *(u32 *)&xy[2];
         }
@@ -1099,7 +1098,7 @@ int _dws(RECT *rect, unsigned long *p)
     return 0;
 }
 
-int _drs(Unk_800A2118 *s, unsigned int *dst) {
+int _drs(RectXY *s, unsigned int *dst) {
     int prod;
     int half;
     int rem;
@@ -1107,9 +1106,9 @@ int _drs(Unk_800A2118 *s, unsigned int *dst) {
 
     set_alarm();
 
-    s->field4 = CLAMP(s->field4, 0, D_80180B94);
-    s->field6 = CLAMP(s->field6, 0, D_80180B96);
-    prod = s->field4 * s->field6;
+    s->w = CLAMP(s->w, 0, D_80180B94);
+    s->h = CLAMP(s->h, 0, D_80180B96);
+    prod = s->w * s->h;
 
     half = (prod + 1) / 2;
     if (half <= 0)
@@ -1125,7 +1124,7 @@ int _drs(Unk_800A2118 *s, unsigned int *dst) {
     *D_80180C64 = 0x4000000;
     *D_80180C60 = 0x1000000;
     *D_80180C60 = 0xC0000000;
-    *D_80180C60 = s->field0;
+    *D_80180C60 = s->xy;
     *D_80180C60 = *(unsigned int *)((char *)s + 4);
 
     while ((*D_80180C64 & 0x8000000) == 0) {
@@ -1316,32 +1315,26 @@ int get_alarm(void)
     int r;
     int func, param, cbdata;
 
-    if (D_80180CA8 < VSync(-1))
-        goto fail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-    if (D_80180CAC++ <= 0xF0000)
-        goto success;
+    if (D_80180CA8 < VSync(-1) || D_80180CAC++ > 0xF0000) {
+        *D_80180C64;
+        printf(D_80160688, (D_80180C94 - D_80180C98) & 0x3F,
+               *D_80180C64, *D_80180C70, *D_80180C68);
+        func = D_80180C84[0];
+        param = D_80180C88;
+        cbdata = D_80180C8C;
+        printf(D_801606BC, func, param, cbdata);
 
-fail:
-    *D_80180C64;
-    printf(D_80160688, (D_80180C94 - D_80180C98) & 0x3F,
-           *D_80180C64, *D_80180C70, *D_80180C68);
-    func = D_80180C84[0];
-    param = D_80180C88;
-    cbdata = D_80180C8C;
-    printf(D_801606BC, func, param, cbdata);
-
-    r = SetIntrMask(0);
-    D_80180C98 = 0;
-    D_80180CA4 = r;
-    D_80180C94 = D_80180C98;
-    *D_80180C70 = 0x401;
-    *D_80180C80 |= 0x800;
-    *D_80180C64 = 0x2000000;
-    *D_80180C64 = 0x1000000;
-    SetIntrMask(D_80180CA4);
-    return -1;
-
-success:
+        r = SetIntrMask(0);
+        D_80180C98 = 0;
+        D_80180CA4 = r;
+        D_80180C94 = D_80180C98;
+        *D_80180C70 = 0x401;
+        *D_80180C80 |= 0x800;
+        *D_80180C64 = 0x2000000;
+        *D_80180C64 = 0x1000000;
+        SetIntrMask(D_80180CA4);
+        return -1;
+    }
     return 0;
 }
 
@@ -1400,7 +1393,7 @@ int CdInit(void)
 loop:
     if (CdReset(1) != 1) {
         if (--i != -1)
-            goto loop; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto loop; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; do-while/for hoists the 1 and -1 out of the loop) */
         printf(D_801606D4);
         return 0;
     }
@@ -1534,7 +1527,7 @@ int CdControl(unsigned char com, unsigned char *param, unsigned char *result)
         }
         D_80180D48 = old;
         if (CD_cw(com, param, result, 0) == 0)
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; break with the exhaustion test at the loop head, or a cnt == -1 test after the loop, differ) */
     }
     D_80180D48 = old;
     ret = -1;
@@ -1565,7 +1558,7 @@ int CdControlF(unsigned char com, unsigned char *param)
         }
         D_80180D48 = old;
         if (CD_cw(com, param, 0, 1) == 0)
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; same exit shape as CdControl, not tried) */
     }
     D_80180D48 = old;
     ret = -1;
@@ -1593,7 +1586,7 @@ int CdControlB(unsigned char com, unsigned char *param, unsigned char *result)
         D_80180D48 = old;
         if (CD_cw(com, param, result, 0) == 0) {
             ret = 0;
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; same exit shape as CdControl, not tried) */
         }
     }
     D_80180D48 = old;

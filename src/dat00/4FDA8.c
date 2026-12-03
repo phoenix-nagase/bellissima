@@ -51,7 +51,7 @@ top1:
     switch (ret) {
     case -1:
         puts(D_80018E54);
-        goto cont1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        goto cont1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto-closed loop around a switch on a call (frontend.md switch-on-call), not tried) */
     case 0:
         printf(D_80018E60, *p);
         SystemError(0x43, 2);
@@ -247,7 +247,7 @@ void cdld_read_step(void) {
             CdSyncCallback(0);
         } else {
             cdld_stage = 0;
-            cdld_start(cdld_request);
+            cdld_start(&cdld_request);
         }
         break;
     }
@@ -321,7 +321,7 @@ void cdld_vsync(void) {
                 D_800B7A54 = 0;
                 cdld_stage = 0;
                 cdld_error = cdld_error & ~1;
-                cdld_start(cdld_request);
+                cdld_start(&cdld_request);
             }
         }
         return;
@@ -331,7 +331,7 @@ void cdld_vsync(void) {
     cdld_ready_result1 = s[1];
     if (D_800B7A54 < 0 && (s[0] & 0x20))
         D_800B7A54 = 1;
-    func_80069750();
+    cdq_update();
     if (!cdld_stage)
         return;
     switch (cdld_mode) {
@@ -355,10 +355,10 @@ void cdld_vsync(void) {
                 }
             } else {
                 cdld_frames = cdld_frames + 1;
-                if (cdld_frames >= 0xB5) {
+                if (cdld_frames >= NTSC_PAL(0xB5, 0x97)) {
                     CdSyncCallback(0);
                     cdld_stage = 0;
-                    cdld_start(cdld_request);
+                    cdld_start(&cdld_request);
                 }
             }
         }
@@ -373,10 +373,9 @@ void cdld_vsync(void) {
    scaled by 48/15 with the entry type (mode 1), copies the request to
    cdld_request, installs cdld_sync_cb as the sync callback and sends CdlSetloc
    with the entry's position. Returns 1 if started, 0 if busy. Same as the
-   boot module's cdld_start without the 50/60 scaling. */
-int cdld_start(void *p)
+   boot module's cdld_start without the 50/60 scaling, which Europe's has. */
+int cdld_start(CdldRequest *q)
 {
-    Triple *q = p;
     int n;
     int pos;
     unsigned int len;
@@ -384,18 +383,21 @@ int cdld_start(void *p)
     if (cdld_stage != 0 || CdSync(1, 0) != 2) {
         return 0;
     }
-    n = q->b;
+    n = q->mode;
     if (n != 1) {
         if (n == 0) {
-            cdld_dest = q->c;
-            len = ((((unsigned int)((FileEnt *)q->a)->len << 2) - 1) >> 11) + 1;
+            cdld_dest = q->dest;
+            len = ((((unsigned int)((FileEnt *)q->entry)->len << 2) - 1) >> 11) + 1;
             cdld_remaining = len;
             cdld_stage = 1;
         }
     } else {
-        len = ((FileEnt *)q->a)->len * 48 / 15;
+        len = ((FileEnt *)q->entry)->len * 48 / 15;
+#ifdef REGION_PAL
+        len = len * 50 / 60;
+#endif
         cdld_remaining = len;
-        cdld_filter_channel = ((FileEnt *)q->a)->type;
+        cdld_filter_channel = ((FileEnt *)q->entry)->type;
         cdvol_mute(1);
         cdvol_level = cdvol_start_level;
         cdld_stage = n;
@@ -403,9 +405,9 @@ int cdld_start(void *p)
     cdld_ready_result1 = 0;
     cdld_ready_result0 = cdld_ready_result1;
     D_800B7A54 = -1;
-    *(Triple *)cdld_request = *q;
-    cdld_mode = q->b;
-    pos = ((int *)q->a)[1];
+    cdld_request = *q;
+    cdld_mode = q->mode;
+    pos = q->entry[1];
     cdld_start_sector = CdPosToInt((unsigned char *)&pos);
     CdSyncCallback((int)cdld_sync_cb);
     CdControlF(2, (unsigned char *)&pos);
@@ -413,16 +415,19 @@ int cdld_start(void *p)
 }
 
 /* The count cdld_start would set for request p: sectors (mode 0) or frames
-   (mode 1); -1 for any other mode. */
-int cdld_request_count(int *p) {
+   (mode 1, Europe's scaled by 50/60); -1 for any other mode. */
+int cdld_request_count(CdldRequest *p) {
     int r = -1;
 
-    switch (p[1]) {
+    switch (p->mode) { /* FAKE(expr): the entry word is read as int here (signed divide), unlike cdld_start */
     case 0:
-        r = ((unsigned int)((*(int *)p[0] & 0xFFFFFFF) * 4) - 1) / 2048 + 1;
+        r = ((unsigned int)((*(int *)p->entry & 0xFFFFFFF) * 4) - 1) / 2048 + 1;
         break;
     case 1:
-        r = (*(int *)p[0] & 0xFFFFFFF) * 48 / 15;
+        r = (*(int *)p->entry & 0xFFFFFFF) * 48 / 15;
+#ifdef REGION_PAL
+        r = r * 50 / 60;
+#endif
         break;
     }
     return r;
@@ -495,7 +500,7 @@ int cdld_poll(void) {
    cdld_request, moves to stage 4 and sends Setfilter (13) with bits 28-30 of
    the entry's first word as the channel. Returns 0 when the hardware status is not 2 or the stage is
    not 5, 1 otherwise. */
-int cdld_set_channel(Request *r) {
+int cdld_set_channel(CdldRequest *r) {
     if (cdld_stage != 0) {
         if (CdSync(1, 0) != 2) {
             return 0;
@@ -505,8 +510,8 @@ int cdld_set_channel(Request *r) {
                 return 0;
             }
             cdld_stage = 4;
-            *(Request *)cdld_request = *r;
-            cdld_filter_channel = (*r->p >> 28) & 7;
+            cdld_request = *r;
+            cdld_filter_channel = (*r->entry >> 28) & 7;
             CdControlF(13, (unsigned char *)&cdld_filter_file);
         }
     }
@@ -589,11 +594,11 @@ void cdvol_mute(int a) {
         v[1] = 0;
         v[2] = 0;
         v[3] = 0;
-        func_800626F8(0);
+        snd_cd_enable(0);
         CdMix(v);
     } else {
         cdvol_set(cdvol_level);
-        func_800626F8(1);
+        snd_cd_enable(1);
     }
 }
 

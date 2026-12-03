@@ -6,59 +6,56 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Declared per unit: 5BD60.c reaches D_800BD1FC and D_800BD200 as scalars
-   with lui at each access (extern there, not a common), this unit as arrays. */
-extern int D_800BD1FC[];
-extern int D_800BD200[];
-
-void func_8006DB4C(void) {
-    R4 r;
+/* Clears the disp_w x 480 frame buffer area, waiting a frame after each of
+   two passes. */
+void disp_clear(void) {
+    RECT r;
     int i;
     r.y = 0;
     r.x = 0;
     r.h = 0x1E0;
-    r.w = D_800B80D4;
+    r.w = disp_w;
     for (i = 0; i < 2; i++) {
-        ClearImage((RECT *)(&r), 0, 0, 0);
+        ClearImage(&r, 0, 0, 0);
         DrawSync(0);
         VSync(0);
     }
 }
 
-/* Runs frames until D_800B84BC becomes 1, then blanks and clears the display
-   and returns the next state, D_800B7F8C. */
-int func_8006DBBC(void)
+/* Runs frames until sys_mode_done becomes 1, then blanks and clears the display
+   and returns the next state, sys_next_mode. */
+int title_run(void)
 {
     RECT r;
     int one;
 
     one = 1;
-    func_8006E624();
-    func_8005F508();
+    title_init();
+    pad_read();
     VSync(0);
 loop:
-    if (D_800B84BC != one) {
-        func_8005F508();
-        func_8006E5C0();
+    if (sys_mode_done != one) {
+        pad_read();
+        pad_repeat_update();
         func_80067DA0();
-        func_80062808();
-        func_8006DC88();
-        goto loop; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        snd_update();
+        title_frame();
+        goto loop; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented unrotated goto loop (loop.md goto-loop), not tried) */
     }
     VSync(0);
     SetDispMask(0);
     r.x = r.y = 0;
-    r.w = D_800B80D4;
+    r.w = disp_w;
     r.h = 0x1E0;
     ClearImage(&r, 0, 0, 0);
     DrawSync(0);
     VSync(2);
-    func_80062F54();
-    return D_800B7F8C;
+    snd_stop_all_and_stream();
+    return sys_next_mode;
 }
 
-/* End of frame: saves the scratchpad words 0x00-0x48 to D_800B8228 and loads them from the buffer that slot 3 points to at +0x3C, flips the buffer index D_800B7E14, clears the order tables of the eight 0x6A8-byte slots, resets the per-frame counters and selects the next buffer's tables. */
-void func_8006DC88(void) {
+/* End of frame: saves the scratchpad words 0x00-0x48 to scratch_save_buf and loads them from the buffer that slot 3 points to at +0x3C, flips the buffer index disp_buf, clears the order tables of the eight 0x6A8-byte slots, resets the per-frame counters and selects the next buffer's tables. */
+void title_frame(void) {
     int *save;
     int *src;
     int v7;
@@ -79,11 +76,11 @@ void func_8006DC88(void) {
     u32 *p;
     u32 t;
 
-    func_80063CA0();
+    dbg_win_pick();
     func_80064008();
     D_800B84D4 = 0;
     func_8006E34C();
-    save = (int *)D_800B8228;
+    save = (int *)scratch_save_buf;
     save[0] = *(int *)0x1F800000;
     save[1] = *(int *)0x1F800004;
     save[2] = *(int *)0x1F800008;
@@ -118,7 +115,7 @@ void func_8006DC88(void) {
     *(int *)0x1F800028 = src[10];
     *(int *)0x1F80002C = src[11];
     D_800B8008 = (int)(base + 0x13F8);
-    D_800B8228 = (int)src;
+    scratch_save_buf = (int)src;
     *(int *)0x1F80001C = v7;
     *(int *)0x1F800030 = src[12];
     *(int *)0x1F800034 = src[13];
@@ -127,11 +124,11 @@ void func_8006DC88(void) {
     *(int *)0x1F800040 = src[16];
     *(int *)0x1F800044 = src[17];
     *(int *)0x1F800048 = src[18];
-    func_8006E354();
+    title_update();
     r = (u8 *)(func_80064000());
 
     if (*(int *)(D_800B7EC0 + 0x1AA4) & 2) {
-        func_800672A4();
+        dbg_info_draw();
     }
 
     DrawSync(0);
@@ -141,10 +138,10 @@ void func_8006DC88(void) {
     }
 
     D_800B8770 = D_800B8770 + 1;
-    D_800B8774 = GetRCnt(0xF2000001);
-    D_800B7C8C = D_800B8420;
+    sys_work_rcnt = GetRCnt(0xF2000001);
+    sys_work_vblanks = sys_frame_vblanks;
     VSync(D_800B7D38);
-    D_800B8420 = 0;
+    sys_frame_vblanks = 0;
     ResetRCnt(0xF2000001);
     ResetGraph(1);
 
@@ -166,9 +163,9 @@ void func_8006DC88(void) {
         func_800659DC(D_800B7EC0 + 0xD50);
     }
 
-    for (n = D_800B852C - 1; n >= 0; n--) {
-        if (*(int *)((u8 *)D_800B7ECC[n] + 4) & 2) {
-            func_800659DC((void *)D_800B7ECC[n]);
+    for (n = dbg_win_count - 1; n >= 0; n--) {
+        if (*(int *)((u8 *)dbg_win_list[n] + 4) & 2) {
+            func_800659DC((void *)dbg_win_list[n]);
         }
     }
 
@@ -178,28 +175,28 @@ void func_8006DC88(void) {
 
     s4 = 0;
     s5 = 1;
-    v0 = *(volatile int *)&D_800B7E14 ^ 1; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    v0 = *(volatile int *)&disp_buf ^ 1; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
     v1 = *(volatile int *)&D_800B82D4;
     s3 = 0;
     D_800B82D4 = 0;
-    D_800B7E14 = v0;
+    disp_buf = v0;
     D_800B8360 = v1;
 
     do {
         s0 = D_800B7EC0 + s3;
 
         if (*(int *)(s0 + 4) & 0x102) {
-            ClearOTagR((void *)*(u32 *)(s0 + D_800B7E14 * 4 + 0x178),
+            ClearOTagR((void *)*(u32 *)(s0 + disp_buf * 4 + 0x178),
                           *(int *)(s0 + 0xC));
 
             if (*(int *)(s0 + 4) & 4) {
                 s2 = 0;
                 off = 0;
                 do {
-                    p = (u32 *)(off + *(int *)(s0 + D_800B7E14 * 4 + 0x180));
+                    p = (u32 *)(off + *(int *)(s0 + disp_buf * 4 + 0x180));
                     if (*p == s5) {
                         ClearOTagR((void *)(p + 4), 2);
-                        *(int *)(off + *(int *)(s0 + D_800B7E14 * 4 + 0x180)) = 0;
+                        *(int *)(off + *(int *)(s0 + disp_buf * 4 + 0x180)) = 0;
                     }
                     s2++;
                     off += 0x1C;
@@ -207,7 +204,7 @@ void func_8006DC88(void) {
             }
 
             if (*(int *)(s0 + 4) & 8) {
-                ClearOTagR((void *)(s0 + (D_800B7E14 * 4 + 0x568)), 1);
+                ClearOTagR((void *)(s0 + (disp_buf * 4 + 0x568)), 1);
             }
 
             v1 = *(int *)(s0 + 0x3C);
@@ -223,10 +220,10 @@ void func_8006DC88(void) {
 
         v1 = *(int *)(s0 + 4);
         if (v1 & 0x200) {
-            i = D_800B852C;
+            i = dbg_win_count;
             *(int *)(s0 + 4) = (v1 & ~0x200) | 3;
             if (i > 0) {
-                p = (u32 *)((i << 2) + (int)D_800B7ECC);
+                p = (u32 *)((i << 2) + (int)dbg_win_list);
                 do {
                     t = p[-1];
                     i--;
@@ -235,9 +232,9 @@ void func_8006DC88(void) {
                     p--;
                 } while (i > 0);
             }
-            D_800B7ECC[0] = (u32)s0;
-            v1 = D_800B7ECC[0];
-            D_800B852C = D_800B852C + 1;
+            dbg_win_list[0] = (u32)s0;
+            v1 = dbg_win_list[0];
+            dbg_win_count = dbg_win_count + 1;
             *(int *)(v1 + 8) = 0;
         }
 
@@ -254,34 +251,35 @@ void func_8006DC88(void) {
     D_800B8674 = 0;
     D_800B85B0 = 0;
 
-    j = D_800B7E14;
+    j = disp_buf;
 
     D_800B7FF8 = (int)(D_800BC250 + j * 24);
-    D_800B843C = D_800B8578[j];
-    D_800B8444 = D_800B8588[j];
-    *(char **)D_800B869C = D_800B7CB0[j];
-    D_800B86B0 = D_800B7CC0[j];
-    D_800B86AC = D_800B7CB8[j];
-    D_800B86B8 = D_800B7CD0[j];
+    prim_f3_next = prim_f3_buf[j];
+    prim_f4_next = prim_f4_buf[j];
+    *(char **)prim_ft3_next = prim_ft3_buf[j];
+    prim_ft4_next = prim_ft4_buf[j];
+    prim_gt3_next = prim_gt3_buf[j];
+    prim_gt4_next = prim_gt4_buf[j];
 
-    ((void (*)(void *, void *))DrawSyncCallback)((void *)func_800644F4,
+    ((void (*)(void *, void *))DrawSyncCallback)((void *)sys_drawsync_cb,
                                               (void *)D_800BC250);
 
 }
 
+// name?: title_frame_hook (empty; called once per frame by title_frame, purpose unknown)
 void func_8006E34C(void) {
 }
 
-/* Saves scratchpad words 0..0x48 (all but 0x1C) to the buffer D_800B8228
+/* Saves scratchpad words 0..0x48 (all but 0x1C) to the buffer scratch_save_buf
    points to, loads them from the one at 0x1434 of D_800B7EC0, makes that
    buffer the current one with D_800B8008 at 0x13F8, then calls
-   func_800708E8 and func_800666A4. */
-void func_8006E354(void)
+   title_screen_update and dbg_menu_update. */
+void title_update(void)
 {
     int *p;
     int *q;
 
-    p = (int *)D_800B8228;
+    p = (int *)scratch_save_buf;
 
     p[0] = *(int *)0x1F800000;
     p[1] = *(int *)0x1F800004;
@@ -318,7 +316,7 @@ void func_8006E354(void)
     *(int *)0x1F80002C = q[11];
     *(int *)0x1F800030 = q[12];
     D_800B8008 = (int)D_800B7EC0 + 0x13F8;
-    D_800B8228 = (int)q;
+    scratch_save_buf = (int)q;
     *(int *)0x1F800034 = q[13];
     *(int *)0x1F800038 = q[14];
     *(int *)0x1F80003C = q[15];
@@ -327,75 +325,83 @@ void func_8006E354(void)
     *(int *)0x1F800048 = q[18];
 
 
-    func_800708E8();
-    func_800666A4();
+    title_screen_update();
+    dbg_menu_update();
 }
 
-void func_8006E5C0(void) {
+/* Key repeat for the menus: pad_repeat is the new presses, or the held
+   buttons on the tenth frame of holding and every fourth one after. */
+void pad_repeat_update(void) {
     int a;
     int t;
-    D_800B81E4 = 0;
-    if (D_800B7D78 != 0) {
-        D_800B81E4 = D_800B7D78;
-        D_800B8220 = 0;
+    pad_repeat = 0;
+    if (pad_pressed != 0) {
+        pad_repeat = pad_pressed;
+        pad_repeat_count = 0;
     } else {
-        a = D_800B7FB0;
+        a = pad_held;
         if (a != 0) {
-            t = D_800B8220;
-            D_800B8220 = t + 1;
+            t = pad_repeat_count;
+            pad_repeat_count = t + 1;
             if (t + 1 >= 10 && ((t - 9) & 3) == 0) {
-                D_800B81E4 = a;
+                pad_repeat = a;
             }
         }
     }
 }
 
 /* Initialises the display, sets up the packet buffers and installs the vertical-blank callback. */
-void func_8006E624(void) {
+void title_init(void) {
     int v[8];
     int i;
     int t;
     int k;
-    func_8006E760();
-    func_8006C8C8();
-    func_8006E824();
-    func_800637BC();
+    title_init_vars();
+    sys_load_mode();
+    disp_init();
+    sys_reset_state();
     func_8006EB04();
     k = 3;
     for (i = 7; i >= 0; i--) {
         v[i] = k;
     }
     v[3] = 0x880;
-    func_80065034(D_800B80D4, D_800B8058, 8, (int)v);
-    func_8006EB0C();
+    func_80065034(disp_w, disp_h, 8, (int)v);
+    title_init_slots();
     func_80065834();
-    VSyncCallback((int)func_800644A4);
-    func_8006E70C();
-    func_80070540();
-    t = D_800B7E14 * 92 + 0x40;
+    VSyncCallback((int)sys_vsync_cb);
+    title_start_stream();
+    title_init_state();
+    t = disp_buf * 92 + 0x40;
     PutDrawEnv(D_800B8008 + t);
     PutDispEnv((DISPENV *)D_800B7FF8);
     SetDispMask(1);
 }
 
-void func_8006E70C(void) { int v[4]; v[0] = 0x1C; v[1] = 0x17; v[2] = 0x1D; v[3] = 0x20; func_80068F54(v, 4); func_80068DD4(0, 0x800, 0x100); }
+/* Sets the stream list to file entries 0x1C, 0x17, 0x1D and 0x20 and starts
+   the stream (cdq_stream_ctl mode 0); called by title_init and from two
+   places in 62720.c. */
+void title_start_stream(void) { int v[4]; v[0] = 0x1C; v[1] = 0x17; v[2] = 0x1D; v[3] = 0x20; cdq_set_stream_list(v, 4); cdq_stream_ctl(0, 0x800, 0x100); }
 
-void func_8006E760(void) { D_800B7E60 = 1; D_800B80D4 = 0x140; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; D_800B8058 = 0x1E0; D_800B7F28 = D_800B8188; }
+/* Title scene defaults: 320x480 interlaced display, the per-frame counters
+   cleared, the heap offset sys_heap_used back at sys_heap_mark. */
+void title_init_vars(void) { disp_interlace = 1; disp_w = 0x140; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; disp_h = 0x1E0; sys_heap_used = sys_heap_mark; }
 
-/* Allocates a buffer of the size at offset D_800B7F28 of D_800BF6A0 (rounded
+// name?: title_load_header (no caller found; what the header describes is not pinned)
+/* Allocates a buffer of the size at offset sys_heap_used of sys_heap (rounded
    down to a word), stores the two section pointers its header gives in
-   D_800BC0F0 and moves D_800B7F28 back by the header's first minus fourth
+   D_800BC0F0 and moves sys_heap_used back by the header's first minus fourth
    word. */
 void func_8006E7A0(void)
 {
     char *buf;
     int i;
 
-    buf = func_8006452C(*(unsigned int *)(D_800BF6A0 + D_800B7F28) >> 2 << 2);
+    buf = sys_heap_alloc(*(unsigned int *)(sys_heap + sys_heap_used) >> 2 << 2);
     for (i = 0; i < 2; i++)
         D_800BC0F0[i] = buf + ((int *)buf)[i + 2];
     do { /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
-        D_800B7F28 -= ((int *)buf)[0] - ((int *)buf)[3];
+        sys_heap_used -= ((int *)buf)[0] - ((int *)buf)[3];
     } while (0);
 }
 
@@ -403,7 +409,7 @@ void func_8006E7A0(void)
    0x4000-byte buffers of D_800BC250, then allocates the six per-buffer
    primitive lists (the 0x20-byte one sized by D_800B8558) and writes the
    length and code bytes of the 0x28- and 0x34-byte primitives. */
-void func_8006E824(void)
+void disp_init(void)
 {
     int i;
     int size;
@@ -412,34 +418,34 @@ void func_8006E824(void)
     char *a, *b, *c, *d, *e, *f;
     char **p0, **p1, **p2, **p3, **p4, **p5, **base, **q;
 
-    SetDefDispEnv((DISPENV *)D_800BC268, 0, 0, D_800B80D4, D_800B8058);
+    SetDefDispEnv((DISPENV *)D_800BC268, 0, 0, disp_w, disp_h);
 
-    if (D_800B7E60 == 0) {
+    if (disp_interlace == 0) {
         SetDefDispEnv((DISPENV *)(D_800BC268 - 0x18), 0,
-                      D_800B8058, D_800B80D4, D_800B8058);
+                      disp_h, disp_w, disp_h);
     } else {
         SetDefDispEnv((DISPENV *)(D_800BC268 - 0x18), 0,
-                      0, D_800B80D4, D_800B8058);
+                      0, disp_w, disp_h);
         D_800BC278[0] = 1;
         D_800BC260[0] = 1;
     }
 
-    func_8007A2DC();
-    SetGeomOffset(D_800B80D4 / 2, D_800B8058 / 2);
+    opt_apply_screen_offset();
+    SetGeomOffset(disp_w / 2, disp_h / 2);
     func_800A3DD4(0x180);
     D_800B85A8 = 0;
 
     for (i = 0; i < 2; i++)
-        ((T800BC250 *)D_800BC250)[i].field = func_8006452C(0x4000);
+        ((DispBuf *)D_800BC250)[i].buf = sys_heap_alloc(0x4000);
 
     mode = 4;
-    p5 = D_800B7CD0;
+    p5 = prim_gt4_buf;
     base = p5;
-    p4 = D_800B7CB8;
-    p3 = D_800B7CC0;
-    p2 = D_800B7CB0;
-    p1 = D_800B8588;
-    p0 = D_800B8578;
+    p4 = prim_gt3_buf;
+    p3 = prim_ft4_buf;
+    p2 = prim_ft3_buf;
+    p1 = prim_f4_buf;
+    p0 = prim_f3_buf;
 
 top:
     if (D_800B8558 == mode)
@@ -447,12 +453,12 @@ top:
     else
         size = 0x9E8;
 
-    *p0 = func_8006452C(0);
-    *p1 = func_8006452C(0);
-    *p2 = func_8006452C(size << 5);
-    *p3 = func_8006452C(0);
-    *p4 = func_8006452C(0x5000);
-    *p5 = func_8006452C(0x6800);
+    *p0 = sys_heap_alloc(0);
+    *p1 = sys_heap_alloc(0);
+    *p2 = sys_heap_alloc(size << 5);
+    *p3 = sys_heap_alloc(0);
+    *p4 = sys_heap_alloc(0x5000);
+    *p5 = sys_heap_alloc(0x6800);
     /* FAKE(dead): never entered: the first list is allocated with no entries. (The
        loop still has to be here; an empty do { } while (0) gives the same
        code.) */
@@ -480,28 +486,29 @@ top:
     p1++;
     p0++;
     if ((int)p5 < (int)(base + 2))
-        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto-closed outer loop (loop.md goto-loop), not tried) */
 
-    idx = D_800B7E14;
-    a = D_800B8578[idx];
-    b = D_800B8588[idx];
-    c = D_800B7CB0[idx];
-    d = D_800B7CC0[idx];
-    e = D_800B7CB8[idx];
-    f = D_800B7CD0[idx];
-    D_800B843C = a;
-    D_800B8444 = b;
-    D_800B869C[0] = (POLY_FT3 *)c;
-    D_800B86B0 = d;
-    D_800B86AC = e;
-    D_800B86B8 = f;
+    idx = disp_buf;
+    a = prim_f3_buf[idx];
+    b = prim_f4_buf[idx];
+    c = prim_ft3_buf[idx];
+    d = prim_ft4_buf[idx];
+    e = prim_gt3_buf[idx];
+    f = prim_gt4_buf[idx];
+    prim_f3_next = a;
+    prim_f4_next = b;
+    prim_ft3_next[0] = (POLY_FT3 *)c;
+    prim_ft4_next = d;
+    prim_gt3_next = e;
+    prim_gt4_next = f;
 }
 
+// name?: title_init_hook (empty; called once by title_init, purpose unknown)
 void func_8006EB04(void) {
 }
 
-/* Initialises the draw-slot records of the frame's packet buffers (mode words, size and offset fields), points each slot's source record at D_800B8110 + 0x48 and copies it into the scratchpad words 0x10-0x48, then sets up the two semi-transparent sprite strips. */
-void func_8006EB0C(void)
+/* Initialises the draw-slot records of the frame's packet buffers (mode words, size and offset fields), points each slot's source record at font_table + 0x48 and copies it into the scratchpad words 0x10-0x48, then sets up the two semi-transparent sprite strips. */
+void title_init_slots(void)
 {
     int *fp;
     int *a0;
@@ -524,9 +531,9 @@ void func_8006EB0C(void)
     a2 = 7;
     t1 = 3;
     fp = (int *)D_800B7EC0;
-    a3 = D_800B80D4;
-    t0 = D_800B8058;
-    a1 = (int)D_800B8110;
+    a3 = disp_w;
+    t0 = disp_h;
+    a1 = (int)font_table;
     a0 = fp;
     t9 = (int *)fp[15];
     D_800B8008 = (int)fp;
@@ -536,14 +543,14 @@ void func_8006EB0C(void)
     fp[6] = a3;
     fp[7] = t0;
     fp = (int *)((char *)fp + 0x6A8);
-    D_800B8228 = (int)t9;
+    scratch_save_buf = (int)t9;
     t9 = (int *)fp[15];
     fp[1] = t1;
     fp[4] = 0;
     fp[5] = 0;
     fp[6] = a3;
     fp[7] = t0;
-    D_800B8228 = (int)t9;
+    scratch_save_buf = (int)t9;
 
     /* block 2: first context at a0 */
     t9 = (int *)a0[0x1434 / 4];
@@ -559,7 +566,7 @@ void func_8006EB0C(void)
     *(volatile int *)&D_800B8008 = (int)fp; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
     fp = (int *)((char *)a0 + 0x13F8);
     D_800B8008 = (int)fp;
-    D_800B8228 = (int)t9;
+    scratch_save_buf = (int)t9;
     t9[7] = xp[6];
     t9[8] = ((int *)t9[5])[2];
     t9[9] = ((int *)((int *)t9[5])[3])[5];
@@ -604,7 +611,7 @@ void func_8006EB0C(void)
     t9[10] = ((int *)((int *)t9[5])[3])[2];
     fp = (int *)((char *)a0 + 0xD50);
     D_800B8008 = (int)fp;
-    D_800B8228 = (int)t9;
+    scratch_save_buf = (int)t9;
     t9[15] = ((int *)((int *)t9[5])[4])[2];
 
     /* block 4 */
@@ -641,8 +648,8 @@ void func_8006EB0C(void)
     a0[0x1ABC / 4] = 0x60;
     a0[0x1AB0 / 4] = 2;
     a0[0x1AB4 / 4] = 0x20;
-    a0[0x1AD4 / 4] = (int)func_8006728C;
-    D_800B8228 = (int)t9;
+    a0[0x1AD4 / 4] = (int)dbg_info_toggle_format;
+    scratch_save_buf = (int)t9;
     a0[0x1AA4 / 4] = a0[0x1AA4 / 4] | 0x40;
 
     cp = (char *)fp;
@@ -654,9 +661,9 @@ void func_8006EB0C(void)
         s2 += 0x10;
     }
 
-    /* block 6: at D_800B8228 */
-    c1 = (int)D_800B8110;
-    q = (int *)D_800B8228;
+    /* block 6: at scratch_save_buf */
+    c1 = (int)font_table;
+    q = (int *)scratch_save_buf;
     q[5] = c1 + 0x48;
     q[6] = 3;
     q[7] = ((int *)((int *)q[5])[3])[6];
@@ -694,7 +701,7 @@ void func_8006EB0C(void)
     p[0x2158 / 4] = 0xA0;
     p[0x215C / 4] = 0x78;
     p[0x2160 / 4] = 0x48;
-    p[0x2164 / 4] = D_800B7F38 * 12;
+    p[0x2164 / 4] = dbg_menu_count * 12;
     t9[5] = c1;
     d1 = 1;
     t9[6] = d1;
@@ -704,7 +711,7 @@ void func_8006EB0C(void)
     fp = (int *)((char *)p + 0x2148);
     *(int *)0x1F800010 = d1;
     D_800B8008 = (int)fp;
-    D_800B8228 = (int)t9;
+    scratch_save_buf = (int)t9;
     t9[14] = ((int *)((int *)t9[5])[4])[5];
     t9[10] = ((int *)((int *)t9[5])[3])[2];
     t9[15] = ((int *)((int *)t9[5])[4])[2];
@@ -740,31 +747,31 @@ void func_8006EB0C(void)
 }
 
 /* Resets the menu state: widths 0x140 and 0x50, counters cleared, and
-   D_800B82BC 0 when word 0x6F of D_800B863C is positive, else 2. */
-void func_8006F37C(void)
+   title_phase 0 when word 0x6F of save_slot_rec is positive, else 2. */
+void title_reset(void)
 {
     D_800B810C = 0x140;
-    D_800B8364 = 1;
-    D_800B8574 = 0;
-    D_800B8528 = 0;
+    title_cursor = 1;
+    title_fade = 0;
+    title_intro_timer = 0;
     D_800B8178 = 0x50;
     D_800B8180 = 0x140;
-    if (D_800B863C[0x1BC / 4] > 0)
-        D_800B82BC = 0;
+    if (save_slot_rec->play_time > 0)
+        title_phase = 0;
     else
-        D_800B82BC = 2;
-    D_800B83D4 = 0;
-    D_800B8070 = 0;
-    D_800B7C58 = 0;
-    D_800B83BC = 0;
+        title_phase = 2;
+    title_intro_hold = 0;
+    title_intro_phase = 0;
+    title_strip_scroll = 0;
+    title_tile_scroll = 0;
 }
 
 /* Allocates the menu's primitive buffers, one of each per draw buffer, and
- * fills in their constant fields: 3 background quads (D_800B7EE0), 48 tiles
- * cut 32x63 from an 8-column texture grid (D_800B7C80), 4 quads of which the
- * last is a full-width strip (D_800B8130), one quad each in D_800B84F4 and
- * D_800B85CC, and 1024 green lines (D_800B8538). */
-void func_8006F3D8(void)
+ * fills in their constant fields: 3 background quads (title_pic_prims), 48 tiles
+ * cut 32x63 from an 8-column texture grid (title_tile_prims), 4 quads of which the
+ * last is a full-width strip (title_strip_prims), one quad each in D_800B84F4 and
+ * D_800B85CC, and 1024 green lines (title_line_prims). */
+void title_init_bg_prims(void)
 {
     int i, j;
     int u, v;
@@ -772,17 +779,17 @@ void func_8006F3D8(void)
     LINE_F2 *l;
 
     for (i = 0; i < 2; i++)
-        D_800B7EE0[i] = func_8006452C(0x78);
+        title_pic_prims[i] = sys_heap_alloc(0x78);
     for (i = 0; i < 2; i++)
-        D_800B7C80[i] = (POLY_FT4 *)func_8006452C(0x780);
+        title_tile_prims[i] = (POLY_FT4 *)sys_heap_alloc(0x780);
     for (i = 0; i < 2; i++)
-        D_800B8130[i] = (POLY_FT4 *)func_8006452C(0xA0);
-    D_800B85CC = func_8006452C(0x50);
-    D_800B84F4 = func_8006452C(0x50);
+        title_strip_prims[i] = (POLY_FT4 *)sys_heap_alloc(0xA0);
+    D_800B85CC = sys_heap_alloc(0x50);
+    D_800B84F4 = sys_heap_alloc(0x50);
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 3; j++) {
-            p = (PolyFT4W *)(D_800B7EE0[i] + j * 0x28);
+            p = (PolyFT4W *)(title_pic_prims[i] + j * 0x28);
             p->tag = 0x09000000;
             p->code = 0x2C808080;
             p->clut = 0x7850;
@@ -800,7 +807,7 @@ void func_8006F3D8(void)
         }
 
         for (j = 0; j < 0x30; j++) {
-            p = (PolyFT4W *)&D_800B7C80[i][j];
+            p = (PolyFT4W *)&title_tile_prims[i][j];
             p->tag = 0x09000000;
             p->code = 0x2C808080;
             if ((j & 0xF) >= 8) {
@@ -820,7 +827,7 @@ void func_8006F3D8(void)
         }
 
         for (j = 0; j < 4; j++) {
-            p = (PolyFT4W *)&D_800B8130[i][j];
+            p = (PolyFT4W *)&title_strip_prims[i][j];
             p->tag = 0x09000000;
             p->code = 0x2C808080;
             if (j < 3) {
@@ -854,9 +861,9 @@ void func_8006F3D8(void)
     }
 
     for (i = 0; i < 2; i++) {
-        D_800B8538[i] = (int)func_8006452C(0x4000);
+        title_line_prims[i] = (int)sys_heap_alloc(0x4000);
         for (j = 0; j < 0x400; j++) {
-            l = &((LINE_F2 *)D_800B8538[i])[j];
+            l = &((LINE_F2 *)title_line_prims[i])[j];
             SetLineF2(l);
             ((u8 *)l)[4] = 0;
             ((u8 *)l)[5] = 0xFF;
@@ -865,10 +872,10 @@ void func_8006F3D8(void)
     }
 }
 
-/* Per-frame fade step: starts the sequence through func_800700B8 while idle; otherwise
+/* Per-frame fade step: starts the sequence through title_intro_step while idle; otherwise
  * sets the brightness of three quads, links them and two more into the ordering
- * table, advances D_800B8574 and runs func_8006FB6C. Returns D_800B82BC. */
-int func_8006F990(void)
+ * table, advances title_fade and runs title_draw_tiles. Returns title_phase. */
+int title_draw(void)
 {
     u32 *ot;
     u32 *p;
@@ -877,53 +884,53 @@ int func_8006F990(void)
     int c;
     int off;
 
-    ot = (u32 *)(*(int *)(D_800B8008 + D_800B7E14 * 4 + 0x178) + 8);
+    ot = (u32 *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x178) + 8);
 
-    if (D_800B82BC == 0) {
-        D_800B82BC = func_800700B8();
-        if (D_800B7D78 != 0) {
-            D_800B7D78 = 0;
-            D_800B82BC = 1;
-            D_800B8574 = 0;
+    if (title_phase == 0) {
+        title_phase = title_intro_step();
+        if (pad_pressed != 0) {
+            pad_pressed = 0;
+            title_phase = 1;
+            title_fade = 0;
         }
     } else {
-        color = D_800B8574;
+        color = title_fade;
         if (color < 0)
             color = 0;
         if (color >= 0x100)
             color = 0x80;
 
         for (i = 0; i < 3; i++) {
-            p = (u32 *)(D_800B7EE0[D_800B7E14] + i * 0x28);
+            p = (u32 *)(title_pic_prims[disp_buf] + i * 0x28);
             ((u8 *)p)[4] = color;
             ((u8 *)p)[5] = color;
             ((u8 *)p)[6] = color;
             addPrim(ot, p);
         }
 
-        c = D_800B8574;
-        D_800B8574 = c + 1;
+        c = title_fade;
+        title_fade = c + 1;
         if ((unsigned)(c - 0x80) < 0x7F)
-            D_800B8574 = c + 8;
+            title_fade = c + 8;
 
-        off = D_800B7E14 * 0x28;
+        off = disp_buf * 0x28;
         p = (u32 *)(D_800B85CC + off);
         addPrim(ot, p);
 
         p = (u32 *)(D_800B84F4 + off);
         addPrim(ot, p);
 
-        if (D_800B82BC == 1)
-            func_80098258(0);
-        if (D_800B82BC > 0)
-            func_8006FB6C();
+        if (title_phase == 1)
+            menu_draw_bg(0);
+        if (title_phase > 0)
+            title_draw_tiles();
     }
 
-    return D_800B82BC;
+    return title_phase;
 }
 
-/* Places the 48 scrolling tiles and four more textured quads, with brightness from D_800B8574, links the visible ones into the ordering table and advances the two scroll counters. */
-void func_8006FB6C(void)
+/* Places the 48 scrolling tiles and four more textured quads, with brightness from title_fade, links the visible ones into the ordering table and advances the two scroll counters. */
+void title_draw_tiles(void)
 {
     int unused[4]; /* FAKE(pad): frame size */
     int i;
@@ -935,67 +942,67 @@ void func_8006FB6C(void)
     POLY_FT4 *p;
     int *q;
 
-    mode = D_800B8574 - 0x100;
+    mode = title_fade - 0x100;
     if (mode < 0)
         mode = 0;
     if (mode >= 0x41)
         mode = 0x40;
 
-    q = D_800BD1F8;
+    q = &cam_view.eye.vx;
     q[0] = 0;
-    D_800BD1FC[0] = -0x26C;
-    D_800BD200[0] = -0x172;
-    D_800BD208[0] = 0;
-    D_800BD20C[0] = 0;
-    D_800BD210[0] = 0;
-    D_800BD218[0] = 0;
+    cam_view.eye.vy = -0x26C;
+    cam_view.eye.vz = -0x172;
+    cam_view.at.vx = 0;
+    cam_view.at.vy = 0;
+    cam_view.at.vz = 0;
+    cam_view.roll = 0;
 
     SetGeomOffset(0xA0, 0x15C);
     func_800A3DD4(0x180);
 
-    ((void (*)(int *))func_80093C60)(q - 8);
-    func_80093E8C(q - 8, q);
+    ((void (*)(int *))cam_look_at)(q - 8);
+    cam_set_eye(q - 8, q);
     SetTransMatrix(q - 8);
     SetRotMatrix(q - 8);
 
     for (i = 0; i < 0x30; i++) {
-        p = D_800B7C80[D_800B7E14] + i;
-        if (func_8006FF78((short *)p, (D_800B83BC + ((i & 0xF) << 5)) & 0x1FF,
+        p = title_tile_prims[disp_buf] + i;
+        if (title_project_tile((short *)p, (title_tile_scroll + ((i & 0xF) << 5)) & 0x1FF,
                           (i & 0xF0) << 2) != 1) {
             p->tag.r0 = mode;
  p->tag.g0 = mode;
  p->tag.b0 = mode;
-            addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 3, p);
+            addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 3, p);
         }
     }
 
-    p = D_800B8130[D_800B7E14] + 3;
+    p = title_strip_prims[disp_buf] + 3;
     p->tag.r0 = mode;
  p->tag.g0 = mode;
  p->tag.b0 = mode;
-    addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 4, p);
+    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 4, p);
 
     mode = mode >> 2;
 
     for (i = 0; i < 3; i++) {
-        p = D_800B8130[D_800B7E14] + i;
+        p = title_strip_prims[disp_buf] + i;
         p->tag.r0 = mode;
  p->tag.g0 = mode;
  p->tag.b0 = mode;
 
         if (i == 0) {
-            y = D_800B7C58;
+            y = title_strip_scroll;
             z = 0;
             x = 0x140 - y;
         } else if (i == 1) {
-            v = D_800B7C58;
+            v = title_strip_scroll;
             y = v + 0xFF;
             if (y >= 0x1FE)
                 y = v - 0xFF;
             x = 0x140 - y;
             z = 0;
         } else if (i == 2) {
-v = D_800B7C58; if (v < 0xFF) x = v; else x = v - 0xFF;
+v = title_strip_scroll; if (v < 0xFF) x = v; else x = v - 0xFF;
             y = 0;
             z = 0xFF - x;
         }
@@ -1006,23 +1013,26 @@ v = D_800B7C58; if (v < 0xFF) x = v; else x = v - 0xFF;
         if (x > 0) {
             p->x0 = y; p->y0 = 0; p->x1 = y + x; p->y1 = 0; p->x2 = y; p->y2 = 0x80; p->x3 = y + x; p->y3 = 0x80;
             p->u0 = z; p->v0 = 0xC0; p->u1 = z + x; p->v1 = 0xC0; p->u2 = z; p->v2 = 0xFF; p->u3 = z + x; p->v3 = 0xFF;
-            addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 2, p);
+            addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, p);
         }
     }
 
     if (!(D_800B7FA8 & 1))
-        D_800B83BC = D_800B83BC + 1;
+        title_tile_scroll = title_tile_scroll + 1;
 
-    D_800B7C58 = D_800B7C58 + 1;
-    if (D_800B83BC >= 0x200)
-        D_800B83BC = 0;
-    if (D_800B7C58 >= 0x1FE)
-        D_800B7C58 = 0;
+    title_strip_scroll = title_strip_scroll + 1;
+    if (title_tile_scroll >= 0x200)
+        title_tile_scroll = 0;
+    if (title_strip_scroll >= 0x1FE)
+        title_strip_scroll = 0;
 
     SetGeomOffset(0xA0, 0xF0);
 }
 
-int func_8006FF78(short *s, int x, int y)
+/* Projects one 0x60x0xC0 tile of the scrolling plane at grid position x, y
+   with RotTransPers into the four vertices of the quad s; returns 1 when it
+   lies off the 320-wide screen. */
+int title_project_tile(short *s, int x, int y)
 {
     short in[4][4];
     short out[4][2];
@@ -1060,73 +1070,73 @@ int func_8006FF78(short *s, int x, int y)
     return 0;
 }
 
-/* Steps a two-phase sequence driven by D_800B8070 and the counter
-   D_800B8528; returns 1 when it has finished. */
-int func_800700B8(void)
+/* Steps a two-phase sequence driven by title_intro_phase and the counter
+   title_intro_timer; returns 1 when it has finished. */
+int title_intro_step(void)
 {
     int s0;
     int s1;
     int flag;
     int r;
 
-    func_80098258(0x10);
-    flag = *(int *)(D_800B71A8 + 0x34);
-    D_800B7E3C = 0;
+    menu_draw_bg(0x10);
+    flag = game_state->aircraft;
+    title_line_count = 0;
 
     if (flag & 1) {
-        r = func_80070258(0, D_800B8070, D_800B8528);
-        s0 = 0x118 - D_800B8528;
+        r = title_draw_shape(0, title_intro_phase, title_intro_timer);
+        s0 = 0x118 - title_intro_timer;
         if (s0 < 0)
             s0 = 0;
 
-        if (D_800B8070 == 0)
-            func_80070258(1, 2, s0);
+        if (title_intro_phase == 0)
+            title_draw_shape(1, 2, s0);
         else
-            func_80070258(1, 1, D_800B8528);
+            title_draw_shape(1, 1, title_intro_timer);
 
         if (r == 1) {
-            D_800B83D4++;
-            if (D_800B83D4 == 0x18) {
-                D_800B8070 = 1;
-                D_800B8528 = 0;
+            title_intro_hold++;
+            if (title_intro_hold == 0x18) {
+                title_intro_phase = 1;
+                title_intro_timer = 0;
             }
             return 0;
         }
 
-        if (D_800B8070 == 0) {
-            D_800B8528++;
-        } else if (D_800B8070 == 1 && D_800B8528 >= 0x80) {
-            D_800B8070 = 0;
-            D_800B8528 = 0;
-            D_800B8574 = 0;
-            D_800B83D4 = 0;
+        if (title_intro_phase == 0) {
+            title_intro_timer++;
+        } else if (title_intro_phase == 1 && title_intro_timer >= 0x80) {
+            title_intro_phase = 0;
+            title_intro_timer = 0;
+            title_fade = 0;
+            title_intro_hold = 0;
             return 1;
         }
 
-        D_800B8528++;
+        title_intro_timer++;
         return 0;
     } else {
-        s0 = 0x78 - D_800B8528;
+        s0 = 0x78 - title_intro_timer;
         if (s0 >= 0)
             s1 = 1;
         else {
             s0 = 0;
             s1 = 2;
         }
-        func_80070258(0, s1, s0);
-        func_80070258(1, s1, s0);
-        D_800B8528++;
-        D_800B8574 += 2;
-        return D_800B8528 >= 0xA8;
+        title_draw_shape(0, s1, s0);
+        title_draw_shape(1, s1, s0);
+        title_intro_timer++;
+        title_fade += 2;
+        return title_intro_timer >= 0xA8;
     }
 }
 
-/* Queues the line primitives of shape idx (D_800B81B0[idx]: point count,
+/* Queues the line primitives of shape idx (title_shapes[idx]: point count,
    line count, packed x/y points, then index pairs) into the ordering table,
    up to scale lines in mode 0; modes 1 and 2 stretch the points by scale.
    Lines off the 320x480 area are skipped. Returns 1 when the shape's lines
    run out before the limit, 0 otherwise. */
-int func_80070258(int idx, int mode, int scale)
+int title_draw_shape(int idx, int mode, int scale)
 {
     int *s;
     int *tab;
@@ -1136,7 +1146,7 @@ int func_80070258(int idx, int mode, int scale)
     int limit;
     int i;
 
-    s = (int *)D_800B81B0[idx];
+    s = (int *)title_shapes[idx];
     tab = s + 2;
     n1 = s[1];
     n = s[0];
@@ -1160,7 +1170,7 @@ int func_80070258(int idx, int mode, int scale)
 
         q1 = tab[p[i * 2]];
         q2 = tab[p[i * 2 + 1]];
-        prim = (u32 *)(D_800B8538[D_800B7E14] + (D_800B7E3C << 4));
+        prim = (u32 *)(title_line_prims[disp_buf] + (title_line_count << 4));
 
         x1 = q1;
         x2 = q2;
@@ -1203,9 +1213,9 @@ int func_80070258(int idx, int mode, int scale)
                 ((short *)prim)[6] = x2;
                 ((short *)prim)[7] = y2;
 
-                setaddr(prim, getaddr(*(u32 **)((u8 *)(D_800B7E14 * 4 + D_800B8008) + 0x178) + 1));
-                setaddr(*(u32 **)((u8 *)(D_800B7E14 * 4 + D_800B8008) + 0x178) + 1, prim);
-                D_800B7E3C = D_800B7E3C + 1;
+                setaddr(prim, getaddr(*(u32 **)((u8 *)(disp_buf * 4 + D_800B8008) + 0x178) + 1));
+                setaddr(*(u32 **)((u8 *)(disp_buf * 4 + D_800B8008) + 0x178) + 1, prim);
+                title_line_count = title_line_count + 1;
             }
         }
     }
@@ -1213,89 +1223,95 @@ int func_80070258(int idx, int mode, int scale)
     return 0;
 }
 
-void func_800704F8(void) { func_80070520(); func_8007EE0C(); }
+/* Boot-time set-up of the title scene's state, from sys_init_globals: checks
+   or rebuilds the game-state block (sys_init_state_block) and runs an empty hook. */
+void title_init_once(void) { func_80070520(); func_8007EE0C(); }
 
+// name?: title_check_state (wrapper of sys_init_state_block; its role beyond that is unknown)
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
    turn the tail call into a jump, so it saves $ra, calls, and restores. Its
-   argument reaches func_80072FC0 untouched, in the same register. */
+   argument reaches sys_init_state_block untouched, in the same register. */
 void func_80070520(int pad) {
-    func_80072FC0(pad);
+    sys_init_state_block(pad);
 }
 
-/* Points D_800B863C into the D_800B71A8 block, runs func_8007310C, clears
-   flag bits 0x1000 and 0x2000 (calling func_8007F1CC) if 0x1000 was set,
-   picks D_800B8518 from bit 0x400 and the word at 0x8A4, runs the per-mode
-   setup calls and, for mode 0 with D_800B82BC == 2, two func_80068DD4
+/* Points save_slot_rec into the game_state block, runs save_slot_apply, clears
+   flag bits 0x1000 and 0x2000 (calling save_slot_init) if 0x1000 was set,
+   picks title_screen from bit 0x400 and the word at 0x8A4, runs the per-mode
+   setup calls and, for mode 0 with title_phase == 2, two cdq_stream_ctl
    calls. */
-void func_80070540(void)
+void title_init_state(void)
 {
     int tmp;
-    int *q;
-    int *r;
+    GameState *q;
+    GameState *r;
     int m;
     int k;
 
-    D_800B8280 = 1;
-    D_800B863C = (int *)(D_800B71A8 + 0xC14);
-    func_8007310C();
+    title_screen_new = 1;
+    save_slot_rec = &game_state->slot;
+    save_slot_apply();
 
-    q = (int *)D_800B71A8;
-    tmp = q[0x4C / 4];
+    q = game_state;
+    tmp = q->flags;
     if (tmp & 0x1000) {
         m = tmp & ~0x1000;
-        q[0x4C / 4] = m & ~0x2000;
-        q[0x8A4 / 4] = 0;
-        func_8007F1CC((char *)D_800B863C);
+        q->flags = m & ~0x2000;
+        q->ending = 0;
+        save_slot_init(save_slot_rec);
     }
 
-    r = (int *)D_800B71A8;
-    if (r[0x4C / 4] & 0x400) {
-        D_800B8518 = 1;
-        r[0x8A4 / 4] = 0;
+    r = game_state;
+    if (r->flags & 0x400) {
+        title_screen = 1;
+        r->ending = 0;
     } else {
-        k = r[0x8A4 / 4];
+        k = r->ending;
         if (k == 1) {
-            r[0x8A4 / 4] = 0;
-            D_800B8518 = 6;
+            r->ending = 0;
+            title_screen = 6;
         } else if (k != 0) {
-            D_800B8518 = 7;
+            title_screen = 7;
         } else {
-            D_800B8518 = 0;
+            title_screen = 0;
         }
     }
-    D_800B8364 = 1;
+    title_cursor = 1;
 
-    func_80072F60();
-    func_800706A0();
-    func_80098164();
-    func_800736B8();
-    func_80077518();
-    func_80098A6C();
-    func_8006F37C();
+    title_wipe_init();
+    title_init_prims();
+    menu_bg_init();
+    title_link_data();
+    keycfg_calib_reset();
+    menu_init_tables();
+    title_reset();
 
-    if (D_800B8518 == 0 && D_800B82BC == 2) {
-        func_80068DD4(0, 0x800, 0x100);
-        func_80068DD4(1, 0, 0);
+    if (title_screen == 0 && title_phase == 2) {
+        cdq_stream_ctl(0, 0x800, 0x100);
+        cdq_stream_ctl(1, 0, 0);
     }
-    D_800B85E4 = 0;
+    title_idle_timer = 0;
 }
 
-void func_800706A0(void) { func_8006F3D8(); func_800706F8(); func_80080AB0(); func_8007FEE4(); func_800738C0(); func_80080904(); func_800733D8(); func_8007B874(); }
+/* Sets up the title scene's primitives: its background and label quads,
+   then the other set-up calls and viewer_init_bg. */
+void title_init_prims(void) { title_init_bg_prims(); title_init_label_prims(); win_init(); menu_text_init(); opt_init_prims(); menu_buttons_init(); title_init_mission_pic(); viewer_init_bg(); }
 
 /* Allocates two buffers of four textured quads (one per draw buffer) and
  * fills them in: three 80x16 labels stacked at x 120, cut from one row of
- * the texture page, and a fourth quad left without coordinates. */
-void func_800706F8(void)
+ * the texture page (France and Germany: one 112 wide at x 104 and two 64
+ * wide at x 128), and a fourth quad left without coordinates. */
+void title_init_label_prims(void)
 {
     int i, j;
     POLY_FT4 *p;
 
     for (i = 0; i < 2; i++)
-        D_800B85C0[i] = func_8006452C(0xA0);
+        title_label_prims[i] = sys_heap_alloc(0xA0);
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 4; j++) {
-            p = (POLY_FT4 *)(D_800B85C0[i] + j * 0x28);
+            p = (POLY_FT4 *)(title_label_prims[i] + j * 0x28);
             ((u32 *)p)[0] = 0x09000000;
             ((u32 *)p)[1] = 0x2C808080;
             p->tpage = 0x38;
@@ -1304,14 +1320,14 @@ void func_800706F8(void)
             if (j < 3) {
                 p->clut = 0x7A8E;
                 if (j == 0) {
-                    setUVWH(p, 0, 0x30, 0x50, 0x10);
-                    setXYWH(p, 0x78, 0x144, 0x50, 0x10);
+                    setUVWH(p, 0, 0x30, USA_FRG(0x50, 0x70), 0x10);
+                    setXYWH(p, USA_FRG(0x78, 0x68), 0x144, USA_FRG(0x50, 0x70), 0x10);
                 } else if (j == 1) {
-                    setUVWH(p, 0x50, 0x30, 0x50, 0x10);
-                    setXYWH(p, 0x78, 0x15C, 0x50, 0x10);
+                    setUVWH(p, USA_FRG(0x50, 0x70), 0x30, USA_FRG(0x50, 0x40), 0x10);
+                    setXYWH(p, USA_FRG(0x78, 0x80), 0x15C, USA_FRG(0x50, 0x40), 0x10);
                 } else if (j == 2) {
-                    setUVWH(p, 0xA0, 0x30, 0x50, 0x10);
-                    setXYWH(p, 0x78, 0x173, 0x50, 0x10);
+                    setUVWH(p, USA_FRG(0xA0, 0xB0), 0x30, USA_FRG(0x50, 0x40), 0x10);
+                    setXYWH(p, USA_FRG(0x78, 0x80), 0x173, USA_FRG(0x50, 0x40), 0x10);
                 }
             } else {
                 p->clut = 0x7A8D;

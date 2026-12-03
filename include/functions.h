@@ -25,29 +25,29 @@
 
 extern void func_801CB610(void);
 extern void _start(void);
-extern int func_801CB6D0(int);  /* callee 0, callers 1 */
-extern void func_801CB834(int);  /* callee 0, callers 1 */
-extern int func_801CB8B0(int, int);  /* callee 2, callers 0 */
-extern void func_801CB994(int, int, int, int);
-extern int func_801CBAC4(void);
-extern int func_801CBF08(int);  /* callee 1, callers 0 */
-extern int func_801CC038(int);  /* callee 1, callers 0 */
-extern int func_801CC5E0(int);  /* callee 1, callers 0 */
-extern int func_801CC944(void);
-extern void func_801CCB58(void);
-extern int func_801CCC90(int);  /* callee 1, callers 0 */
-extern void func_801CCD4C(int);  /* callee 0, callers 1 */
-extern int func_801CCDD8(int, int);  /* callee 1, callers 2 */
-extern int func_801CCE34(int);
-extern int func_801CCF14(void);
-extern int func_801CD218(int);  /* callee 1, callers 0 */
-extern void func_801CD46C(void);
-extern void func_801CD528(void);
-extern int func_801CD598(void);
-extern int func_801CD688(void);
-extern void func_801CD6F8(void);
-extern int func_801CD7CC(int, int);
-extern int func_801CD8C0(int, int, int);  /* callee 3, callers 0 */
+extern int disp_present(int);  /* callee 0, callers 1 */
+extern void main(int);  /* callee 0, callers 1 */
+extern int sys_load_tim_list(int, int);  /* callee 2, callers 0 */
+extern void sys_load_tim_at(int, int, int, int);
+extern int boot_init_prims(void);
+extern int boot_logo_fade(int);  /* callee 1, callers 0 */
+extern int boot_screen2_step(int);  /* callee 1, callers 0 */
+extern int boot_full_fade(int);  /* callee 1, callers 0 */
+extern int boot_black_step(void);
+extern void disp_clear(void);
+extern int boot_show_image(int);  /* callee 1, callers 0 */
+extern void sys_init_files(int);  /* callee 0, callers 1 */
+extern int sys_load_tim_block(int, int);  /* callee 1, callers 2 */
+extern int sys_load_tim(int);
+extern int boot_load_step(void);
+extern int sys_load_tim_pack(int);  /* callee 1, callers 0 */
+extern void sys_exec_next(void);
+extern void sys_init_hw(void);
+extern int disp_init(void);
+extern int disp_init_state(void);
+extern void sys_init(void);
+extern int lzss_decode(int, int);
+extern int lzss_decode_step(int, int, int);  /* callee 3, callers 0 */
 extern int filetab_read(int, int, int, int);
 extern int filetab_entry(int, int, int, int);  /* callee 2, callers 4 */
 extern void cdld_init(void);
@@ -64,37 +64,37 @@ extern int cdvol_fade(int, int);
 extern void cdvol_mute(int, int, int);  /* callee 1, callers 3 */
 extern void cdvol_set_start(short level);
 extern void cdld_ready_cb(int);  /* callee 1, callers 0 */
-extern int func_801CEE80(void);
-extern int func_801CEE8C(int, int, int);  /* callee 3, callers 0 */
-extern int func_801CF00C(int, int);  /* callee 2, callers 0 */
-extern int func_801CF0F4(void);
-extern void func_801CF120(int x, int y, unsigned int w, unsigned int h);
-extern void func_801CF174(int, int, int, int);  /* callee 3, callers 4 */
-extern int func_801CF2D4(int, int, int, int);  /* callee 3, callers 4 */
-extern void func_801CF4FC(void);
-extern int func_801CF53C(int, int, int);
-extern int func_801CF604(int, int);
-extern int func_801CF7FC(void);
-extern int func_801CFC58(void);
-extern int func_801D00C0(int, int, int, int);  /* callee 0, callers 4 */
-extern int func_801D0230(int, int);  /* callee 0, callers 2 */
-extern int func_801D02D4(int);
-extern int func_801D03E4(int);
-extern void func_801D0424(void);
-extern void func_801D05EC(void);
-extern int func_801D069C(int);  /* callee 0, callers 1 */
-extern int func_801D0720(int, int, int);  /* callee 0, callers 3 */
-extern void func_801D07A4(void);
-extern int func_801D07FC(int);  /* callee 0, callers 1 */
-extern void func_801D0880(int);  /* callee 0, callers 1 */
-extern int func_801D08D8(int, int);
-extern int func_801D0958(int);  /* callee 1, callers 0 */
-extern int func_801D09AC(int, int);
-extern int func_801D0A38(int, int, int, int);
-extern int func_801D0B04(int, int, int, int);  /* callee 4, callers 0 */
-extern int func_801D0C0C(int, int);
-extern int func_801D0D3C(int, int);  /* callee 2, callers 0 */
-extern int func_801D0DA4(int);  /* callee 1, callers 0 */
+extern int cdq_get_state(void);
+extern int cdq_stream_ctl(int, int, int);  /* callee 3, callers 0 */
+extern int cdq_set_stream_list(int, int);  /* callee 2, callers 0 */
+extern int cdq_get_stream_index(void);
+extern void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h);
+extern void cdq_sort(int, int, int, int);  /* callee 3, callers 4 */
+extern int cdq_load_list(int, int, int, int);  /* callee 3, callers 4 */
+extern void cdq_stop(void);
+extern int cdq_load_entry(int, int, int);
+extern int cdq_read_exec_header(int, int);
+extern int cdq_update(void);
+extern int save_boot_load(void);
+extern int save_read_card(int, int, int, int);  /* callee 0, callers 4 */
+extern int save_open(int, int);  /* callee 0, callers 2 */
+extern int save_read_file(int);
+extern int save_sys_check_sum(int);
+extern void card_init(void);
+extern void card_stop(void);
+extern int card_wait_sw_event(int);  /* callee 0, callers 1 */
+extern int card_test_sw_event(int, int, int);  /* callee 0, callers 3 */
+extern void card_clear_sw_events(void);
+extern int card_wait_hw_event(int);  /* callee 0, callers 1 */
+extern void card_clear_hw_events(int);  /* callee 0, callers 1 */
+extern int card_dir_count(int, int);
+extern int card_free_blocks(int);  /* callee 1, callers 0 */
+extern int card_dir_has_file(int, int);
+extern int card_read_file(int, int, int, int);
+extern int card_write_file(int, int, int, int);  /* callee 4, callers 0 */
+extern int card_load_dir(int, int);
+extern int card_format(int, int);  /* callee 2, callers 0 */
+extern int card_check(int);  /* callee 1, callers 0 */
 extern void InitHeap(int, int);  /* callee 0, callers 2 */
 extern void Exec(int, int, int);  /* callee 0, callers 3 */
 extern void FlushCache(int, int, int, int);  /* callee 0, callers 4 */
@@ -293,7 +293,7 @@ extern int _spu_FsetPCR(int);  /* callee 1, callers 0 */
 extern int _spu_FwaitFs(int, int);  /* callee 0, callers 2 */
 extern void SpuQuit(void);
 extern void DisableEvent(int);  /* callee 0, callers 1 */
-extern int func_801DCA5C(int, int);
+extern int SpuWrite(int, int);
 extern int SpuSetTransferStartAddr(int);
 extern void SetLineF2(LINE_F2 *p);
 extern void SetLineF3(LINE_F3 *p);
@@ -318,20 +318,20 @@ extern void SetTile(TILE *p);
 extern void SetTile1(TILE_1 *p);
 extern void SetTile16(TILE_16 *p);
 extern void SetTile8(TILE_8 *p);
-extern void func_801CB7A0(void);
-extern void func_801CB80C(void);
-extern void func_801CCA14(void);
-extern void func_801CCAB0(void);
-extern void func_801CCBF4(void);
-extern int func_801CCD10(int reload);
-extern void func_801CCF00(void);
-extern void func_801CD288(void);
-extern void func_801CD520(void);
-extern void func_801CD774(void);
-extern void func_801CD8B0(void);
+extern void disp_flip(void);
+extern void disp_draw_ot(void);
+extern void disp_set_640x240(void);
+extern void disp_set_640x480i(void);
+extern void disp_set_320x240(void);
+extern int boot_timer_step(int reload);
+extern void sys_load_done_cb(void);
+extern void boot_frame(void);
+extern void snd_cd_enable(void);
+extern void sys_shutdown(void);
+extern void lzss_stream_reset(void);
 extern void filetab_set(int *p);
 extern void func_801CFC00(int arg);
-extern void func_801CFC38(void);
+extern void save_init(void);
 extern void _card_clear(int value);
 extern void StartCARD(void);
 extern void StopCARD(void);
@@ -345,8 +345,8 @@ extern int GetGraphType(void);
 extern unsigned char GetGraphDebug(void);
 extern int GetDrawEnv(int arg);
 extern int GetDispEnv(int arg);
-extern void SetTexWindow(Record801D42B4 *p, int arg);
-extern void SetDrawOffset(Record801D42B4 *p, Point16 *at);
+extern void SetTexWindow(DR_TWIN *p, int arg);
+extern void SetDrawOffset(DR_OFFSET *p, Point16 *at);
 extern int _status(void);
 extern void _ctl(unsigned int value);
 extern unsigned char _getctl(int index);
@@ -401,12 +401,12 @@ extern unsigned short SetIntrMask(unsigned short value);
 extern void func_801DB778(int *p, int n);
 extern void func_801DB970(int *p, int n);
 extern void func_801DBC18(int *p, int n);
-extern int func_801DBC44(int value);
-extern int func_801DBC5C(void);
-extern void func_801DBC6C(void);
+extern int SetVideoMode(int value);
+extern int GetVideoMode(void);
+extern void SpuInit(void);
 extern void _spu_FsetDelayW(void);
 extern void _spu_FsetDelayR(void);
 extern void _SpuDataCallback(int value);
-extern void func_801DCB14(int value);
+extern void SpuSetTransferCallback(int value);
 
 #endif /* FUNCTIONS_H */

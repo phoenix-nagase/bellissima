@@ -68,7 +68,7 @@ extern void InitCARD2(int mode);
 extern void _patch_card(void);
 extern void LoadImage(RECT *rect, unsigned int *data);
 extern int GetClut(int x, int y);
-extern int func_801DBC5C(void);
+extern int GetVideoMode(void);
 extern int GetGraphType(void);
 extern unsigned int get_mode(int dfe, int dtd, unsigned int tpage);
 extern unsigned int get_tw(int arg);
@@ -140,55 +140,6 @@ extern char D_801CAFD8[];
 typedef struct {
     int data[23];
 } Env92;
-typedef struct {
-    s16 x;
-    s16 y;
-    s16 w;
-    s16 h;
-    s16 ox;
-    s16 oy;
-    s16 tx;
-    s16 ty;
-    s16 tw;
-    s16 th;
-    u16 tpage;
-    u8 dtd;
-    u8 dfe;
-} Sp801D;
-
-typedef struct {
-    unsigned short x;
-    unsigned short y;
-    unsigned short w;
-    unsigned short h;
-    unsigned short dx;
-    unsigned short dy;
-    unsigned char  pad[8];
-    unsigned short tp;
-    unsigned char  b16;
-    unsigned char  b17;
-    unsigned char  flag;
-    unsigned char  r;
-    unsigned char  g;
-    unsigned char  b;
-} SpriteIn;
-
-typedef struct {
-    unsigned char  pad[3];
-    unsigned char  count;
-    unsigned int   w0;
-    unsigned int   w1;
-    unsigned int   w2;
-    unsigned int   w3;
-    unsigned int   w4;
-    unsigned int   w5;
-} SpriteOut;
-
-typedef struct {
-    int field0;
-    short field4;
-    short field6;
-} Unk_800A2118;
 
 extern unsigned char D_801DCE08;
 extern volatile unsigned int *D_801DCED8;
@@ -346,7 +297,7 @@ unsigned int LoadClut2(unsigned int *clut, int x, int y) {
 
 /* SetDefDrawEnv: drawing area from the arguments, dithering on, no clear. */
 DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h) {
-    int pal = func_801DBC5C();
+    int pal = GetVideoMode();
     env->clip.x = x;
     env->clip.y = y;
     env->clip.w = w;
@@ -580,7 +531,7 @@ void SetLineG4(LINE_G4 *p) {
 
 /* Builds a one-word drawing-mode packet: texture page tpage, dithering dtd
    and drawing to the displayed area dfe. */
-void SetDrawTPage(DR_MODE *p, int dfe, int dtd, int tpage)
+void SetDrawTPage(DR_TPAGE *p, int dfe, int dtd, int tpage)
 {
     ((unsigned char *)p)[3] = 1;
     p->code[0] = (GetGraphType() == 1 || GetGraphType() == 2)
@@ -626,10 +577,10 @@ int MargePrim(P_TAG *p0, P_TAG *p1) {
     return 0;
 }
 
-void DumpDrawEnv(Sp801D *p) {
-    D_801DCE04(D_801CAC68, p->x, p->y, p->w, p->h);
-    D_801DCE04(D_801CAC80, p->ox, p->oy);
-    D_801DCE04(D_801CAC90, p->tx, p->ty, p->tw, p->th);
+void DumpDrawEnv(DRAWENV *p) {
+    D_801DCE04(D_801CAC68, p->clip.x, p->clip.y, p->clip.w, p->clip.h);
+    D_801DCE04(D_801CAC80, p->ofs[0], p->ofs[1]);
+    D_801DCE04(D_801CAC90, p->tw.x, p->tw.y, p->tw.w, p->tw.h);
     D_801DCE04(D_801CACA8, p->dtd);
     D_801DCE04(D_801CACB4, p->dfe);
 
@@ -985,7 +936,7 @@ DISPENV *PutDispEnv(DISPENV *env)
         D_801DCE74.screen.w != env->screen.w ||
         D_801DCE74.screen.h != env->screen.h) {
 
-        env->pad0 = func_801DBC5C();
+        env->pad0 = GetVideoMode();
         x = env->screen.x * 10 + 0x260;
         y = env->screen.y + (env->pad0 ? 0x13 : 0x10);
         x2 = x + (env->screen.w ? env->screen.w * 10 : 0xA00);
@@ -1006,7 +957,7 @@ DISPENV *PutDispEnv(DISPENV *env)
         D_801DCE74.disp.w != env->disp.w ||
         D_801DCE74.disp.h != env->disp.h) {
 
-        env->pad0 = func_801DBC5C();
+        env->pad0 = GetVideoMode();
         if (env->pad0 == 1)
             flags |= 8;
         if (env->isrgb24)
@@ -1049,13 +1000,11 @@ unsigned int GetODE(void) {
     return (unsigned int)D_801DCE00->call[13]() >> 31;
 }
 
-/* Initialises a record from the result of a call; see structs.h for the
-   layout the stores imply. */
-
-void SetTexWindow(Record801D42B4 *p, int arg) {
-    p->unk3 = 2;
-    p->unk4 = get_tw(arg);
-    p->unk8 = 0;
+/* SetTexWindow: packet that sets the texture window. */
+void SetTexWindow(DR_TWIN *p, int arg) {
+    setlen(p, 2);
+    p->code[0] = get_tw(arg);
+    p->code[1] = 0;
 }
 
 /* SetDrawArea: packet that sets the drawing area to rect. */
@@ -1065,12 +1014,11 @@ void SetDrawArea(DR_AREA *p, RECT *r) {
     p->code[1] = get_ce(r->x + r->w - 1, r->y + r->h - 1);
 }
 
-/* Same shape as SetTexWindow, but taking its argument from a coordinate
-   pair rather than directly. */
-void SetDrawOffset(Record801D42B4 *p, Point16 *at) {
-    p->unk3 = 2;
-    p->unk4 = get_ofs(at->x, at->y);
-    p->unk8 = 0;
+/* SetDrawOffset: packet that sets the drawing offset to at. */
+void SetDrawOffset(DR_OFFSET *p, Point16 *at) {
+    setlen(p, 2);
+    p->code[0] = get_ofs(at->x, at->y);
+    p->code[1] = 0;
 }
 
 /* SetDrawMask-style packet: a GP0 0xE6 word; a sets bit 1, b sets bit 0. */
@@ -1097,47 +1045,47 @@ void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw) {
 
 void SetDrawEnv(void *arg0, void *arg1)
 {
-    SpriteIn  *s0;
+    DRAWENV   *s0;
     SpriteOut *s1;
     unsigned short v[4];
     unsigned int tmp;
     int idx;
 
-    s0 = (SpriteIn *)arg1;
+    s0 = (DRAWENV *)arg1;
     s1 = (SpriteOut *)arg0;
 
-    s1->w0 = get_cs(s0->x, s0->y);
-    s1->w1 = get_ce((short)(s0->w + s0->x - 1),
-                           (short)(s0->y + s0->h - 1));
-    s1->w2 = get_ofs(s0->dx, s0->dy);
+    s1->w0 = get_cs(s0->clip.x, s0->clip.y);
+    s1->w1 = get_ce((short)(s0->clip.w + s0->clip.x - 1),
+                           (short)(s0->clip.y + s0->clip.h - 1));
+    s1->w2 = get_ofs(s0->ofs[0], s0->ofs[1]);
 
-    s1->w3 = get_mode(s0->b17, s0->b16, s0->tp);
-    s1->w4 = get_tw((int)((u8 *)s0 + 0xC));
+    s1->w3 = get_mode(s0->dfe, s0->dtd, s0->tpage);
+    s1->w4 = get_tw((int)&s0->tw);
     s1->w5 = 0xE6000000;
 
     idx = 7;
-    if (s0->flag) {
-        v[0] = s0->x;
-        v[1] = s0->y;
-        v[2] = s0->w;
-        v[3] = s0->h;
+    if (s0->isbg) {
+        v[0] = s0->clip.x;
+        v[1] = s0->clip.y;
+        v[2] = s0->clip.w;
+        v[3] = s0->clip.h;
 
         v[2] = (short)v[2] < 0 ? 0 :
                ((short)v[2] > D_801DCE0C - 1 ? D_801DCE0C - 1 : (short)v[2]);
         v[3] = (short)v[3] < 0 ? 0 :
                ((short)v[3] > D_801DCE0E - 1 ? D_801DCE0E - 1 : (short)v[3]);
 
-        v[0] = v[0] - s0->dx;
-        v[1] = v[1] - s0->dy;
+        v[0] = v[0] - s0->ofs[0];
+        v[1] = v[1] - s0->ofs[1];
 
-        ((u32 *)s1)[idx++] = ((s0->b << 16) |
-                              (tmp = ((s0->g << 8) | 0x60000000)) |
-                              s0->r);
+        ((u32 *)s1)[idx++] = ((s0->b0 << 16) |
+                              (tmp = ((s0->g0 << 8) | 0x60000000)) |
+                              s0->r0);
         ((u32 *)s1)[idx++] = *(u32 *)&v[0];
         ((u32 *)s1)[idx++] = *(u32 *)&v[2];
 
-        v[0] = v[0] + s0->dx;
-        v[1] = v[1] + s0->dy;
+        v[0] = v[0] + s0->ofs[0];
+        v[1] = v[1] + s0->ofs[1];
     }
     s1->count = idx - 1;
 }
@@ -1376,7 +1324,7 @@ int _dws(RECT *rect, unsigned long *p)
     return 0;
 }
 
-int _drs(Unk_800A2118 *s, unsigned int *dst) {
+int _drs(RectXY *s, unsigned int *dst) {
     int prod;
     int half;
     int rem;
@@ -1384,9 +1332,9 @@ int _drs(Unk_800A2118 *s, unsigned int *dst) {
 
     set_alarm();
 
-    s->field4 = CLAMP(s->field4, 0, D_801DCE0C);
-    s->field6 = CLAMP(s->field6, 0, D_801DCE0E);
-    prod = s->field4 * s->field6;
+    s->w = CLAMP(s->w, 0, D_801DCE0C);
+    s->h = CLAMP(s->h, 0, D_801DCE0E);
+    prod = s->w * s->h;
 
     half = (prod + 1) / 2;
     if (half <= 0)
@@ -1402,7 +1350,7 @@ int _drs(Unk_800A2118 *s, unsigned int *dst) {
     *D_801DCEDC = 0x4000000;
     *D_801DCED8 = 0x1000000;
     *D_801DCED8 = 0xC0000000;
-    *D_801DCED8 = s->field0;
+    *D_801DCED8 = s->xy;
     *D_801DCED8 = *(unsigned int *)((char *)s + 4);
 
     while ((*D_801DCEDC & 0x8000000) == 0) {
@@ -1600,32 +1548,26 @@ int get_alarm(void)
     int r;
     int func, param, cbdata;
 
-    if (D_801DCF20 < VSync(-1))
-        goto fail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
-    if (D_801DCF24++ <= 0xF0000)
-        goto success;
+    if (D_801DCF20 < VSync(-1) || D_801DCF24++ > 0xF0000) {
+        *D_801DCEDC;
+        printf(D_801CAEF8, (D_801DCF0C - D_801DCF10) & 0x3F,
+               *D_801DCEDC, *D_801DCEE8, *D_801DCEE0);
+        func = D_801DCEFC[0];
+        param = D_801DCF00;
+        cbdata = D_801DCF04;
+        printf(D_801CAF2C, func, param, cbdata);
 
-fail:
-    *D_801DCEDC;
-    printf(D_801CAEF8, (D_801DCF0C - D_801DCF10) & 0x3F,
-           *D_801DCEDC, *D_801DCEE8, *D_801DCEE0);
-    func = D_801DCEFC[0];
-    param = D_801DCF00;
-    cbdata = D_801DCF04;
-    printf(D_801CAF2C, func, param, cbdata);
-
-    r = SetIntrMask(0);
-    D_801DCF10 = 0;
-    D_801DCF1C = r;
-    D_801DCF0C = D_801DCF10;
-    *D_801DCEE8 = 0x401;
-    *D_801DCEF8 |= 0x800;
-    *D_801DCEDC = 0x2000000;
-    *D_801DCEDC = 0x1000000;
-    SetIntrMask(D_801DCF1C);
-    return -1;
-
-success:
+        r = SetIntrMask(0);
+        D_801DCF10 = 0;
+        D_801DCF1C = r;
+        D_801DCF0C = D_801DCF10;
+        *D_801DCEE8 = 0x401;
+        *D_801DCEF8 |= 0x800;
+        *D_801DCEDC = 0x2000000;
+        *D_801DCEDC = 0x1000000;
+        SetIntrMask(D_801DCF1C);
+        return -1;
+    }
     return 0;
 }
 
@@ -1645,7 +1587,10 @@ int _version(int flags) {
     return 4;
 }
 
-/* Fills n bytes forward from p with v. */
+/* Fills n bytes forward from p with v. libgpu's own copy of the byte fill;
+   its twins in the other programs are named memset, but this program also
+   links libc's memset, which has the name. */
+// name?: memset (a second memset in this program; the copies cannot share the name)
 void func_801D6080(unsigned char *p, int v, int n) {
     while (n--) {
         *p++ = v;
@@ -2218,7 +2163,7 @@ int CdInit(void)
 loop:
     if (CdReset(1) != 1) {
         if (--i != -1)
-            goto loop; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto loop; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; do-while/for hoists the 1 and -1 out of the loop) */
         printf(D_801CB07C);
         return 0;
     }
@@ -2354,7 +2299,7 @@ int CdControl(unsigned char com, unsigned char *param, unsigned char *result)
         }
         D_801DCFC0 = old;
         if (CD_cw(com, param, result, 0) == 0)
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; return ret + 1 in the loop instead differs */
+            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; return ret + 1 in the loop instead differs (pass 2: kept; break with the exhaustion test at the loop head, or a cnt == -1 test after the loop, differ) */
     }
     D_801DCFC0 = old;
     ret = -1;
@@ -2385,7 +2330,7 @@ int CdControlF(unsigned char com, unsigned char *param)
         }
         D_801DCFC0 = old;
         if (CD_cw(com, param, 0, 1) == 0)
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; same exit shape as CdControl, not tried) */
     }
     D_801DCFC0 = old;
     ret = -1;
@@ -2413,7 +2358,7 @@ int CdControlB(unsigned char com, unsigned char *param, unsigned char *result)
         D_801DCFC0 = old;
         if (CD_cw(com, param, result, 0) == 0) {
             ret = 0;
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; same exit shape as CdControl, not tried) */
         }
     }
     D_801DCFC0 = old;

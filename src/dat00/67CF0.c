@@ -6,11 +6,16 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-void func_8007FCF0(void) { func_80082984(D_800B8084); }
+/* Draws the current menu title (menu_title_draw on menu_title). */
+void menu_title_draw_cur(void) { menu_title_draw(menu_title); }
 
-void func_8007FD14(void) { int i; for (i = 0; i < 0x30; i += 4) { D_800AEC74[i] = 0; D_800AEC76[i] = 0; } }
+/* Clears the delay and repeat counts of the 12 menu sound echo entries. */
+void menu_snd_reset(void) { int i; for (i = 0; i < 0x30; i += 4) { D_800AEC74[i] = 0; D_800AEC76[i] = 0; } }
 
-void func_8007FD48(void)
+/* Plays the menu sounds whose bits are set in menu_snd_queue (bit i is
+   sound i), arming each one's echo entry, then plays the pending echoes
+   (sounds 12-23) at falling volume as their delays run out. */
+void menu_snd_update(void)
 {
     int i;
     int j;
@@ -24,18 +29,18 @@ void func_8007FD48(void)
     unsigned char *r;
     int s;
 
-    if (D_800B7D68 > 0) {
+    if (menu_snd_queue > 0) {
         i = 0;
         one = 1;
         j = 0;
         for (; i < 12; i++, j += 4) {
-            if (D_800B7D68 & (one << i)) {
-                func_80062984(i, 0x54, 0x54);
+            if (menu_snd_queue & (one << i)) {
+                snd_play(i, 0x54, 0x54);
                 D_800AEC74[j] = D_800AEC75[j];
                 D_800AEC76[j] = D_800AEC77[j];
             }
         }
-        D_800B7D68 = 0;
+        menu_snd_queue = 0;
     }
 
     i = 0;
@@ -62,7 +67,7 @@ void func_8007FD48(void)
                     a1 = 1;
                 if (a2 == 0)
                     a2 = 1;
-                func_80062984(i + 12, a1, a2);
+                snd_play(i + 12, a1, a2);
                 q[2] = *r - 1;
                 *p = D_800AEC75[s];
             }
@@ -70,69 +75,94 @@ void func_8007FD48(void)
     }
 }
 
-void func_8007FEE4(void) {
+/* Takes the two text sprite buffers (0x140 SPRTs each) and their pair of
+   draw modes from the heap and initialises them (France and Germany: also
+   the caption printer's, 0xA0 SPRTs each). */
+void menu_text_init(void) {
     int i;
     int j;
     u32 *prim;
 
     for (i = 0; i < 2; i++) {
-        D_800B7EF0[i] = func_8006452C(0x1900);
-        D_800B7E98[i] = (int)func_8006452C(0x18);
+        menu_text_sprts[i] = sys_heap_alloc(0x1900);
+        menu_text_modes[i] = (int)sys_heap_alloc(0x18);
+#ifdef REGION_FRA_GER
+        caption_sprts[i] = sys_heap_alloc(0xC80);
+        caption_modes[i] = (int)sys_heap_alloc(0x18);
+#endif
     }
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 0x140; j++) {
-            prim = (u32 *)(D_800B7EF0[i] + j * 0x14);
+            prim = (u32 *)(menu_text_sprts[i] + j * 0x14);
             prim[0] = 0x04000000;
             prim[1] = 0x64808080;
             SetSemiTrans(prim, 0);
         }
-        SetDrawMode((DR_MODE *)D_800B7E98[i], 0, 0, 7, 0);
-        SetDrawMode((DR_MODE *)D_800B7E98[i] + 1, 0, 1, 7, 0);
+#ifdef REGION_FRA_GER
+        for (j = 0; j < 0xA0; j++) {
+            prim = (u32 *)(caption_sprts[i] + j * 0x14);
+            prim[0] = 0x04000000;
+            prim[1] = 0x64808080;
+            SetSemiTrans(prim, 0);
+        }
+#endif
+        SetDrawMode((DR_MODE *)menu_text_modes[i], 0, 0, 7, 0);
+        SetDrawMode((DR_MODE *)menu_text_modes[i] + 1, 0, 1, 7, 0);
+#ifdef REGION_FRA_GER
+        SetDrawMode((DR_MODE *)caption_modes[i], 0, 0, 0x1B, 0);
+        SetDrawMode((DR_MODE *)caption_modes[i] + 1, 0, 1, 0x1B, 0);
+#endif
     }
 }
 
-void func_80080000(void) {
+/* As menu_text_init with fixed buffers of 0x40 SPRTs (D_800BEBC8,
+   D_800BEB80) and draw-mode texture page 0x15; used by the loading screen. */
+void menu_text_init_static(void) {
     int i;
     int j;
     u32 *p;
 
     for (i = 0; i < 2; i++) {
-        D_800B7EF0[i] = D_800BEBC8 + i * 0x500;
-        D_800B7E98[i] = (int)(D_800BEB80 + i * 0x18);
+        menu_text_sprts[i] = D_800BEBC8 + i * 0x500;
+        menu_text_modes[i] = (int)(D_800BEB80 + i * 0x18);
     }
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 0x40; j++) {
-            p = (u32 *)(D_800B7EF0[i] + j * 0x14);
+            p = (u32 *)(menu_text_sprts[i] + j * 0x14);
             p[0] = 0x04000000;
             p[1] = 0x64808080;
             SetSemiTrans(p, 0);
         }
 
-        SetDrawMode((DR_MODE *)D_800B7E98[i], 0, 0, 0x15, 0);
-        SetDrawMode((DR_MODE *)(D_800B7E98[i] + 0xC), 0, 1, 0x15, 0);
+        SetDrawMode((DR_MODE *)menu_text_modes[i], 0, 0, 0x15, 0);
+        SetDrawMode((DR_MODE *)(menu_text_modes[i] + 0xC), 0, 1, 0x15, 0);
     }
 }
 
-void func_80080124(int type) {
+/* Starts a frame of menu text: resets the print state, relinks the current
+   buffer's draw mode to its sprites, and selects font 5 with texture page
+   0x15 for type 1, else the proportional font with page 7. France and
+   Germany also restart the caption printer's sprites. */
+void menu_text_begin(int type) {
     int idx;
     int i;
     int *p;
 
-    idx = D_800B7E14;
+    idx = disp_buf;
 
-    D_800B8158 = 0;
-    D_800B83AC = 0;
-    D_800B83A8 = 1;
-    D_800B85A0 = 0;
-    D_800B8548 = 0;
-    D_800B80CC = 1;
+    menu_text_count = 0;
+    menu_font_clut = 0;
+    menu_font = 1;
+    menu_print_only = 0;
+    menu_print_reveal = 0;
+    menu_font_prop = 1;
 
-    CatPrim((int *)D_800B7E98[idx], (int)D_800B7EF0[idx]);
+    CatPrim((int *)menu_text_modes[idx], (int)menu_text_sprts[idx]);
 
     if (type == 1) {
-        p = D_800B7E98;
+        p = menu_text_modes;
         i = 0;
         do {
             SetDrawMode((DR_MODE *)p[0], 0, 0, 0x15, 0);
@@ -140,10 +170,10 @@ void func_80080124(int type) {
             p++;
             i++;
         } while (i < 2);
-        D_800B80CC = 0;
-        D_800B83A8 = 5;
+        menu_font_prop = 0;
+        menu_font = 5;
     } else {
-        p = D_800B7E98;
+        p = menu_text_modes;
         i = 0;
         do {
             SetDrawMode((DR_MODE *)p[0], 0, 0, 7, 0);
@@ -152,33 +182,52 @@ void func_80080124(int type) {
             i++;
         } while (i < 2);
     }
+#ifdef REGION_FRA_GER
+    caption_count = 0;
+    CatPrim((int *)caption_modes[disp_buf], (int)caption_sprts[disp_buf]);
+#endif
 }
 
-void func_80080258(void) {
+/* As menu_text_begin(1) with the font clut set to -0x27C. */
+void menu_text_begin_clut(void) {
     int i;
-    D_800B8158 = 0;
-    D_800B83AC = -0x27C;
-    D_800B85A0 = 0;
-    D_800B8548 = 0;
-    D_800B80CC = 0;
-    D_800B83A8 = 5;
-    CatPrim((int *)D_800B7E98[D_800B7E14], (int)D_800B7EF0[D_800B7E14]);
+    menu_text_count = 0;
+    menu_font_clut = -0x27C;
+    menu_print_only = 0;
+    menu_print_reveal = 0;
+    menu_font_prop = 0;
+    menu_font = 5;
+    CatPrim((int *)menu_text_modes[disp_buf], (int)menu_text_sprts[disp_buf]);
     for (i = 0; i < 2; i++) {
-        SetDrawMode((DR_MODE *)D_800B7E98[i], 0, 0, 0x15, 0);
-        SetDrawMode((DR_MODE *)(D_800B7E98[i] + 0xC), 0, 1, 0x15, 0);
+        SetDrawMode((DR_MODE *)menu_text_modes[i], 0, 0, 0x15, 0);
+        SetDrawMode((DR_MODE *)(menu_text_modes[i] + 0xC), 0, 1, 0x15, 0);
     }
 }
 
-void func_80080318(void) {
-    if (D_800B8158 != 0) {
-        CatPrim((int *)(D_800B7EF0[D_800B7E14] + (D_800B8158 * 20 - 0x14)), D_800B7E98[D_800B7E14] + 0xC);
-        AddPrims((P_TAG *)*(int *)(D_800B7E14 * 4 + D_800B8008 + 0x178), (P_TAG *)D_800B7E98[D_800B7E14], (P_TAG *)(D_800B7E98[D_800B7E14] + 0xC));
+/* Links the frame's text sprites, between their two draw modes, into the
+   current display's ordering table; France and Germany then do the same
+   with the caption printer's. */
+void menu_text_flush(void) {
+#ifdef REGION_FRA_GER
+    if (menu_text_count > 0) {
+#else
+    if (menu_text_count != 0) {
+#endif
+        CatPrim((int *)(menu_text_sprts[disp_buf] + (menu_text_count * 20 - 0x14)), menu_text_modes[disp_buf] + 0xC);
+        AddPrims((P_TAG *)*(int *)(disp_buf * 4 + D_800B8008 + 0x178), (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));
     }
+#ifdef REGION_FRA_GER
+    if (caption_count > 0) {
+        CatPrim((int *)(caption_sprts[disp_buf] + (caption_count * 20 - 0x14)), caption_modes[disp_buf] + 0xC);
+        AddPrims((P_TAG *)*(int *)(disp_buf * 4 + D_800B8008 + 0x178), (P_TAG *)caption_modes[disp_buf], (P_TAG *)(caption_modes[disp_buf] + 0xC));
+    }
+#endif
 }
 
-void func_8008039C(int a) {
-    if (D_800B8158 != 0) {
-        CatPrim((int *)(D_800B7EF0[D_800B7E14] + (D_800B8158 * 20 - 0x14)), D_800B7E98[D_800B7E14] + 0xC);
-        AddPrims((P_TAG *)a, (P_TAG *)D_800B7E98[D_800B7E14], (P_TAG *)(D_800B7E98[D_800B7E14] + 0xC));
+/* As menu_text_flush into the ordering table entry a. */
+void menu_text_flush_ot(int a) {
+    if (menu_text_count != 0) {
+        CatPrim((int *)(menu_text_sprts[disp_buf] + (menu_text_count * 20 - 0x14)), menu_text_modes[disp_buf] + 0xC);
+        AddPrims((P_TAG *)a, (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));
     }
 }

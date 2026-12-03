@@ -6,500 +6,514 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Declared per unit: this unit reaches D_800BD1FC and D_800BD200 as scalars,
-   with lui at each access (extern, not a common); the other units index them. */
-extern int D_800BD1FC;
-extern int D_800BD200;
-
-void func_80073D60(void)
+/* Options screen (title menu entry 3): runs the sub-screen chosen by
+   opt_screen (1 KEY CONFIG, 2 GAME CONFIG, 3 ADJUST SCREEN, 4 MODEL DISPLAY,
+   5 MUSIC PLAYER), or the options list itself for 0. */
+void opt_update(void)
 {
-    if (D_800B8280 == 1) {
-        D_800B8280 = 0;
-        func_80073D20();
+    if (title_screen_new == 1) {
+        title_screen_new = 0;
+        opt_enter();
     }
 
-    switch (D_800B7C6C) {
+    switch (opt_screen) {
     case 0:
-        D_800B8084 = 0x17;
+        menu_title = 0x17;
         break;
     case 1:
-        func_80074650();
+        keycfg_update();
         return;
     case 2:
-        func_80078EF4();
+        gamecfg_update();
         return;
     case 3:
-        func_80079C88();
+        opt_adjust_screen();
         return;
     case 4:
-        func_8007BB48();
+        viewer_update();
         return;
     case 5:
-        func_8007C48C();
+        sndtest_update();
         return;
     }
 
-    func_80073E24();
+    opt_menu_update();
 }
 
-int func_80073E24(void)
+/* Options list: draws EXIT, KEY CONFIG, GAME CONFIG, ADJUST SCREEN and,
+   when unlocked (bits 3 and 2 of byte 0x201 of save_sys_rec), MODEL DISPLAY and
+   MUSIC PLAYER; moves opt_cursor and on confirm sets opt_screen to it. */
+int opt_menu_update(void)
 {
     D_800B8178 = 0x10;
-    D_800B83A8 = 1;
-    D_800B80CC = 1;
+    menu_font = 1;
+    menu_font_prop = 1;
 
-    if (D_800B85F4 == 0)
-        D_800B83AC = 0;
+    if (opt_cursor == 0)
+        menu_font_clut = 0;
     else
-        D_800B83AC = 7;
-    func_80080428((int)D_800B73E0, 0x20, 0x20);
+        menu_font_clut = 7;
+    menu_print((int)D_800B73E0, 0x20, 0x20);
 
-    if (D_800B85F4 == 1)
-        D_800B83AC = 0;
+    if (opt_cursor == 1)
+        menu_font_clut = 0;
     else
-        D_800B83AC = 7;
-    func_80080428((int)D_80019BC8, 0x20, 0x40);
+        menu_font_clut = 7;
+    menu_print((int)D_80019BC8, 0x20, 0x40);
 
-    if (D_800B85F4 == 2)
-        D_800B83AC = 0;
+    if (opt_cursor == 2)
+        menu_font_clut = 0;
     else
-        D_800B83AC = 7;
-    func_80080428((int)D_80019BD4, 0x20, 0x60);
+        menu_font_clut = 7;
+    menu_print((int)D_80019BD4, 0x20, 0x60);
 
-    if (D_800B85F4 == 3)
-        D_800B83AC = 0;
+    if (opt_cursor == 3)
+        menu_font_clut = 0;
     else
-        D_800B83AC = 7;
-    func_80080428((int)D_80019BE0, 0x20, 0x80);
+        menu_font_clut = 7;
+    menu_print((int)D_80019BE0, 0x20, 0x80);
 
-    if (((unsigned char *)D_800B8670)[0x201] & 8) {
-        if (D_800B85F4 == 4)
-            D_800B83AC = 0;
+    if (save_sys_rec->unlocks & 8) {
+        if (opt_cursor == 4)
+            menu_font_clut = 0;
         else
-            D_800B83AC = 7;
-        func_80080428((int)D_80019BF0, 0x20, 0xA0);
+            menu_font_clut = 7;
+        menu_print((int)D_80019BF0, 0x20, 0xA0);
     }
-    if (((unsigned char *)D_800B8670)[0x201] & 4) {
-        if (D_800B85F4 == 5)
-            D_800B83AC = 0;
+    if (save_sys_rec->unlocks & 4) {
+        if (opt_cursor == 5)
+            menu_font_clut = 0;
         else
-            D_800B83AC = 7;
-        func_80080428((int)D_80019C00, 0x20, 0xC0);
+            menu_font_clut = 7;
+        menu_print((int)D_80019C00, 0x20, 0xC0);
     }
 
-    if (D_800B8304 == 0) {
-        int keys = D_800B7D78;
+    if (title_wipe == 0) {
+        int keys = pad_pressed;
         if (keys & 0x400000) {
             int st;
             int ns;
-            func_80062984(0, 0x54, 0x54);
-            st = D_800B85F4;
+            snd_play(0, 0x54, 0x54);
+            st = opt_cursor;
             ns = st + 1;
-            D_800B85F4 = ns;
-            if (!(((unsigned char *)D_800B8670)[0x201] & 8) && ns == 4)
-                D_800B85F4 = st + 2;
-            if (!(((unsigned char *)D_800B8670)[0x201] & 4) && D_800B85F4 == 5)
-                D_800B85F4 = 6;
-            if (D_800B85F4 >= 6)
-                D_800B85F4 = 0;
+            opt_cursor = ns;
+            if (!(save_sys_rec->unlocks & 8) && ns == 4)
+                opt_cursor = st + 2;
+            if (!(save_sys_rec->unlocks & 4) && opt_cursor == 5)
+                opt_cursor = 6;
+            if (opt_cursor >= 6)
+                opt_cursor = 0;
         } else if (keys & 0x200000) {
             int ns;
-            func_80062984(0, 0x54, 0x54);
-            ns = D_800B85F4 - 1;
-            D_800B85F4 = ns;
+            snd_play(0, 0x54, 0x54);
+            ns = opt_cursor - 1;
+            opt_cursor = ns;
             if (ns < 0)
-                D_800B85F4 = 5;
-            if (!(((unsigned char *)D_800B8670)[0x201] & 4) && D_800B85F4 == 5)
-                D_800B85F4 = 4;
-            if (!(((unsigned char *)D_800B8670)[0x201] & 8) && D_800B85F4 == 4)
-                D_800B85F4 = 3;
+                opt_cursor = 5;
+            if (!(save_sys_rec->unlocks & 4) && opt_cursor == 5)
+                opt_cursor = 4;
+            if (!(save_sys_rec->unlocks & 8) && opt_cursor == 4)
+                opt_cursor = 3;
         }
     }
 
     {
-        int k2 = D_800B7D78;
+        int k2 = pad_pressed;
         if (k2 & 0x6000000) {
             int st;
             int a;
-            st = D_800B85F4;
-            D_800B8304 = 2;
+            st = opt_cursor;
+            title_wipe = 2;
             a = 1;
             if (st == 0) {
-                D_800B85F4 = 0xF;
+                opt_cursor = 0xF;
                 a = 2;
             }
-            func_80062984(a, 0x54, 0x54);
+            snd_play(a, 0x54, 0x54);
         } else if (k2 & 0x8000000) {
-            func_80062984(2, 0x54, 0x54);
-            D_800B8304 = 2;
-            D_800B85F4 = 0xF;
+            snd_play(2, 0x54, 0x54);
+            title_wipe = 2;
+            opt_cursor = 0xF;
         }
     }
 
-    if (D_800B8304 == 3) {
-        int st = D_800B85F4;
+    if (title_wipe == 3) {
+        int st = opt_cursor;
         D_800B854C = 1;
-        D_800B7C6C = st;
+        opt_screen = st;
         if (st == 0xF) {
-            D_800B8518 = 0;
-            D_800B8280 = 1;
+            title_screen = 0;
+            title_screen_new = 1;
         }
     }
 }
 
-void func_800741A4(void)
+/* KEY CONFIG entry: clears the cursor state and reads MODE, TYPE,
+   RESPONSE, VIBRATION and YAW TYPE back from the pad flags (pad_mode_flags,
+   pad_opt_flags) and the current bindings, for the connected pad_type. */
+void keycfg_init(void)
 {
-    D_800B7B34 = 0;
-    D_800B7B38 = 0;
-    D_800B7B3C = 0;
-    D_800B7B40 = 0;
-    D_800B7AF8 = 0;
-    D_800B7B1C = 0;
-    D_800B7AE4 = 0;
-    D_800B7AE0 = 0;
-    D_800B7AEC = 0;
-    D_800B7AF0 = 0;
-    D_800B7B18 = 0;
-    if (D_800B7D74 & 1)
+    keycfg_custom_btn = 0;
+    keycfg_custom_row = 0;
+    keycfg_custom_edit = 0;
+    keycfg_custom_sel = 0;
+    keycfg_calib_stage = 0;
+    keycfg_val_moved = 0;
+    keycfg_row = 0;
+    keycfg_item = 0;
+    keycfg_val = 0;
+    keycfg_val_count = 0;
+    keycfg_yaw_type = 0;
+    if (pad_mode_flags & 1)
     {
-        D_800B7B0C = 0;
+        keycfg_mode = 0;
     }
     else
     {
-        D_800B7B0C = 1;
+        keycfg_mode = 1;
     }
-    func_800743CC();
-    D_800B7B04 = 0;
-    if (D_800B83D8 == 3 || D_800B83D8 == 4 || D_800B83D8 == 5)
+    keycfg_select_pad();
+    keycfg_type = 0;
+    if (pad_type == 3 || pad_type == 4 || pad_type == 5)
     {
-        if (D_800B7D74 & 4)
+        if (pad_mode_flags & 4)
         {
-            D_800B7B04 = 1;
+            keycfg_type = 1;
         }
     }
     else
     {
-        if (*D_800B7B4C & 0x10)
+        if (*keycfg_binds & 0x10)
         {
-            D_800B7B04 = 1;
+            keycfg_type = 1;
         }
     }
-    if (D_800B83D8 == 2)
+    if (pad_type == 2)
     {
-        if (*(D_800B7B4C + 2) & 0x80)
+        if (*(keycfg_binds + 2) & 0x80)
         {
-            D_800B7B04 += 2;
+            keycfg_type += 2;
         }
     }
-    if (D_800B83D8 == 3 || D_800B83D8 == 5)
+    if (pad_type == 3 || pad_type == 5)
     {
-        if (D_800B7B50[2] == 1)
+        if (keycfg_axes[2] == 1)
         {
-            D_800B7B04 += 2;
+            keycfg_type += 2;
         }
-        if (D_800B7D74 & 8)
+        if (pad_mode_flags & 8)
         {
-            D_800B7B04 = 4;
-            D_800B7B68 = &D_800AE80C;
-            D_800B7AE8 = 4;
+            keycfg_type = 4;
+            keycfg_rows = &D_800AE80C;
+            keycfg_row_count = 4;
         }
-        if (D_800B8600 & 1)
+        if (pad_opt_flags & 1)
         {
-            D_800B7B18 = 1;
+            keycfg_yaw_type = 1;
         }
     }
-    if (D_800B83D8 != 0)
+    if (pad_type != 0)
     {
-        if (D_800B83D8 == 5)
+        if (pad_type == 5)
         {
-            D_800B7AFC = 3;
+            keycfg_pad_type = 3;
         }
         else
         {
-            D_800B7AFC = D_800B83D8;
+            keycfg_pad_type = pad_type;
         }
     }
-    D_800B7B10 = 1;
-    if (D_800B8600 & 2)
+    keycfg_response = 1;
+    if (pad_opt_flags & 2)
     {
-        D_800B7B10 = 0;
+        keycfg_response = 0;
     }
-    else if (D_800B8600 & 4)
+    else if (pad_opt_flags & 4)
     {
-        D_800B7B10 = 2;
+        keycfg_response = 2;
     }
-    if (D_800B8600 & 8)
+    if (pad_opt_flags & 8)
     {
-        char *p = D_800B71A8;
-        D_800B7B14 = 1;
-        *(int *)(p + 0x4C) &= ~8;
+        GameState *p = game_state;
+        keycfg_vibration = 1;
+        p->flags &= ~8;
     }
     else
     {
-        char *p = D_800B71A8;
-        int v = *(int *)(p + 0x4C);
-        D_800B7B14 = 0;
-        *(int *)(p + 0x4C) = v | 8;
+        GameState *p = game_state;
+        int v = p->flags;
+        keycfg_vibration = 0;
+        p->flags = v | 8;
     }
-    func_80075F40();
+    keycfg_apply_type();
 }
 
-/* Points D_800B7B4C to D_800B7B68 at the tables for mode D_800B83D8 (1 to
-   5) after setting D_800BD1F8 to D_800BD210 to zero and D_800BD200 to
-   -0xAF0. */
-void func_800743CC(void)
+/* Points keycfg_binds to keycfg_rows at the tables of the connected
+   pad_type (1 to 5) after zeroing the eye and target of cam_view and
+   setting the eye's z to -0xAF0. */
+void keycfg_select_pad(void)
 {
     int state;
     char *base;
     unsigned char *b40;
 
-    state = D_800B83D8;
-    D_800BD200 = -0xAF0;
-    D_800BD1F8[0] = 0;
-    D_800BD1FC = 0;
-    D_800BD208[0] = 0;
-    D_800BD20C[0] = 0;
-    D_800BD210[0] = 0;
+    state = pad_type;
+    cam_view.eye.vz = -0xAF0;
+    cam_view.eye.vx = 0;
+    cam_view.eye.vy = 0;
+    cam_view.at.vx = 0;
+    cam_view.at.vy = 0;
+    cam_view.at.vz = 0;
 
     if (state == 1) {
-        D_800B7B4C = (unsigned short *)D_800BD2D0;
-        D_800B7B58 = (unsigned char *)D_800ADF14;
-        D_800B7B5C = 0xE;
-        D_800B7B08 = 2;
-        D_800B7B28 = D_800ADF24;
-        D_800B7B2C = D_800ADF24;
-        D_800B7B30 = D_800ADF5C;
-        D_800B7AE8 = 4;
+        keycfg_binds = (unsigned short *)pad_cfg_digital;
+        keycfg_btn_bit = (unsigned char *)D_800ADF14;
+        keycfg_btn_count = 0xE;
+        keycfg_type_count = 2;
+        keycfg_label_pos = D_800ADF24;
+        keycfg_label_pos_edit = D_800ADF24;
+        keycfg_btn_points = D_800ADF5C;
+        keycfg_row_count = 4;
         {
             void *ptr = D_800AE7F0;
-            D_800B7B00 = 0;
-            D_800B7B68 = ptr;
+            keycfg_calib_needed = 0;
+            keycfg_rows = ptr;
         }
     } else if (state == 2) {
         unsigned char t;
 
-        base = (char *)D_800BD238;
+        base = (char *)pad_cfg_negcon;
         b40 = (unsigned char *)(base + 0x40);
-        D_800B7B50 = b40;
-        t = D_800B7B0C;
-        D_800B7B4C = (unsigned short *)base;
+        keycfg_axes = b40;
+        t = keycfg_mode;
+        keycfg_binds = (unsigned short *)base;
         D_800B7B54 = (unsigned char *)(base + 0x44);
-        D_800B7B58 = (unsigned char *)D_800AE0E4;
-        D_800B7B5C = 0xC;
-        D_800B7B00 = 1;
+        keycfg_btn_bit = (unsigned char *)D_800AE0E4;
+        keycfg_btn_count = 0xC;
+        keycfg_calib_needed = 1;
         if (!t) {
-            D_800B7B08 = 2;
+            keycfg_type_count = 2;
         } else {
-            D_800B7B08 = 4;
+            keycfg_type_count = 4;
         }
-        D_800B7B28 = D_800AE0F0;
-        D_800B7B2C = D_800AE0F0;
-        D_800B7B30 = D_800AE120;
-        D_800B7AE8 = 5;
-        D_800B7B68 = D_800AE7F4;
+        keycfg_label_pos = D_800AE0F0;
+        keycfg_label_pos_edit = D_800AE0F0;
+        keycfg_btn_points = D_800AE120;
+        keycfg_row_count = 5;
+        keycfg_rows = D_800AE7F4;
     } else if (state == 3 || state == 5) {
         int t;
 
-        base = (char *)D_800BC708;
+        base = (char *)pad_cfg_joystick;
         b40 = (unsigned char *)(base + 0x40);
-        D_800B7B4C = (unsigned short *)base;
+        keycfg_binds = (unsigned short *)base;
         D_800B7B54 = (unsigned char *)(base + 0x44);
-        D_800B7B58 = (unsigned char *)D_800AE240;
-        D_800B7B5C = 0x16;
-        D_800B7B00 = 1;
-        D_800B7B08 = 5;
-        D_800B7B28 = D_800AE258;
-        D_800B7B2C = D_800AE2B0;
-        t = D_800B7D74;
-        D_800B7B50 = b40;
-        D_800B7B30 = D_800AE308;
+        keycfg_btn_bit = (unsigned char *)D_800AE240;
+        keycfg_btn_count = 0x16;
+        keycfg_calib_needed = 1;
+        keycfg_type_count = 5;
+        keycfg_label_pos = D_800AE258;
+        keycfg_label_pos_edit = D_800AE2B0;
+        t = pad_mode_flags;
+        keycfg_axes = b40;
+        keycfg_btn_points = D_800AE308;
         if (t & 8) {
-            D_800B7AE8 = 4;
-            D_800B7B68 = (void *)D_800AE80C;
+            keycfg_row_count = 4;
+            keycfg_rows = (void *)D_800AE80C;
         } else {
-            if (!D_800B7B0C) {
-                D_800B7AE8 = 5;
-                D_800B7B68 = (void *)D_800AE7FC;
+            if (!keycfg_mode) {
+                keycfg_row_count = 5;
+                keycfg_rows = (void *)D_800AE7FC;
             } else {
-                D_800B7AE8 = 6;
-                D_800B7B68 = (void *)D_800AE804;
+                keycfg_row_count = 6;
+                keycfg_rows = (void *)D_800AE804;
             }
 
         }
     } else if (state == 4) {
-        base = (char *)D_800BC520;
+        base = (char *)pad_cfg_analog;
         b40 = (unsigned char *)(base + 0x40);
-        D_800B7B4C = (unsigned short *)base;
+        keycfg_binds = (unsigned short *)base;
         D_800B7B54 = (unsigned char *)(base + 0x44);
-        D_800B7B58 = (unsigned char *)D_800AE570;
-        D_800B7B5C = 0x16;
-        D_800B7B00 = 1;
-        D_800B7B28 = D_800AE588;
-        D_800B7B2C = D_800AE588;
-        D_800B7B30 = D_800AE5E0;
-        D_800B7AE8 = 5;
+        keycfg_btn_bit = (unsigned char *)D_800AE570;
+        keycfg_btn_count = 0x16;
+        keycfg_calib_needed = 1;
+        keycfg_label_pos = D_800AE588;
+        keycfg_label_pos_edit = D_800AE588;
+        keycfg_btn_points = D_800AE5E0;
+        keycfg_row_count = 5;
         {
             void *ptr = D_800AE810;
-            D_800B7B50 = b40;
-            D_800B7B08 = 2;
-            D_800B7B68 = ptr;
+            keycfg_axes = b40;
+            keycfg_type_count = 2;
+            keycfg_rows = ptr;
         }
     } else {
         return;
     }
 }
 
-void func_80074650(void)
+/* KEY CONFIG screen (opt_screen 1): re-enters on a pad change, runs the
+   stick calibration (keycfg_item 8), otherwise moves the cursor, runs the
+   current row's handler, draws the pad model and every row in keycfg_rows,
+   then the button labels. */
+void keycfg_update(void)
 {
     int mode;
     int i;
 
-    mode = D_800B83D8;
+    mode = pad_type;
     if (mode == 5)
         mode = 3;
 
-    if (mode != D_800B7AFC && D_800B83D8 != 0)
+    if (mode != keycfg_pad_type && pad_type != 0)
         D_800B854C = 1;
 
     if (D_800B854C == 1) {
         D_800B854C = 0;
-        func_800741A4();
+        keycfg_init();
     }
 
-    D_800B8084 = 0x14;
-    if (D_800B83D8 == 0) {
+    menu_title = 0x14;
+    if (pad_type == 0) {
         if (D_800B7FA8 & 0x10)
-            func_80080428((int)D_80019C10, 0x60, 0xC8);
+            menu_print((int)D_80019C10, 0x60, 0xC8);
         return;
     }
 
-    if (D_800B7AE0 == 8) {
-        D_800B8084 = 0x1B;
-        func_80077554();
-        func_80076FE0();
+    if (keycfg_item == 8) {
+        menu_title = 0x1B;
+        keycfg_calib_update();
+        keycfg_save_record();
         return;
     }
 
-    D_800B83A8 = 1;
-    D_800B80CC = 1;
-    func_8007491C();
+    menu_font = 1;
+    menu_font_prop = 1;
+    keycfg_move_cursor();
 
-    if ((D_800B7D78 & 0x8000000) && D_800B7AE0 == 0)
-        func_80062984(2, 0x54, 0x54);
+    if ((pad_pressed & 0x8000000) && keycfg_item == 0)
+        snd_play(2, 0x54, 0x54);
 
-    switch (D_800B7AE0) {
+    switch (keycfg_item) {
     case 0:
-        func_80077460();
-        func_80075438();
+        keycfg_exit_update();
+        keycfg_exit_store();
         break;
     case 1:
-        func_800754D4();
+        keycfg_mode_update();
         break;
     case 2:
-        func_8007567C();
+        keycfg_type_update();
         break;
     case 5:
-        func_80075E04();
+        keycfg_yaw_update();
         break;
     case 3:
-        func_80075AE8();
+        keycfg_response_update();
         break;
     case 4:
-        func_80075C50();
+        keycfg_vibration_update();
         break;
     case 6:
-        func_8007687C();
+        keycfg_custom_update();
         break;
     case 7:
-        D_800B7AE0 = 0;
+        keycfg_item = 0;
         break;
     }
 
-    func_80078364();
+    keycfg_draw_pad();
     i = 0;
-    D_800B83A8 = 0;
-    D_800B7B64 = 0x20;
+    menu_font = 0;
+    keycfg_line_y = 0x20;
 
-    for (; i < D_800B7AE8; i++) {
-        switch (((unsigned char *)D_800B7B68)[i]) {
+    for (; i < keycfg_row_count; i++) {
+        switch (((unsigned char *)keycfg_rows)[i]) {
         case 0:
-            func_80075464();
+            keycfg_exit_draw();
             break;
         case 1:
-            func_80075570();
+            keycfg_mode_draw();
             break;
         case 2:
-            func_800759C4();
+            keycfg_type_draw();
             break;
         case 3:
-            func_80075B64();
+            keycfg_response_draw();
             break;
         case 4:
-            func_80075D18();
+            keycfg_vibration_draw();
             break;
         case 5:
-            func_80075E6C();
+            keycfg_yaw_draw();
             break;
         case 6:
-            func_80076D10();
+            keycfg_custom_draw();
             break;
         }
     }
 
-    D_800B83A8 = 0;
-    D_800B83AC = 0;
-    if (D_800B7AE0 < 6)
-        func_80075134();
-    D_800B83A8 = 1;
+    menu_font = 0;
+    menu_font_clut = 0;
+    if (keycfg_item < 6)
+        keycfg_draw_labels();
+    menu_font = 1;
 }
 
-void func_8007491C(void)
+/* Up/down moves keycfg_row (keycfg_row_moved), left/right keycfg_val
+   (keycfg_val_moved); confirm on CUSTOM BUTTON (row kind 6) starts editing,
+   cancel while editing stops it. */
+void keycfg_move_cursor(void)
 {
-    D_800B7B1C = 0;
-    if (D_800B7B3C == 0) {
-        if (D_800B7AEC != 0 && (D_800B7D78 & 0x800000)) {
-            func_80062984(0xB, 0x54, 0x54);
-            D_800B7B1C = 1;
-            D_800B7AEC = D_800B7AEC - 1;
-        } else if (D_800B7AEC < D_800B7AF0 - 1 && (D_800B7D78 & 0x1000000)) {
-            func_80062984(0xB, 0x54, 0x54);
-            D_800B7B1C = 1;
-            D_800B7AEC = D_800B7AEC + 1;
+    keycfg_val_moved = 0;
+    if (keycfg_custom_edit == 0) {
+        if (keycfg_val != 0 && (pad_pressed & 0x800000)) {
+            snd_play(0xB, 0x54, 0x54);
+            keycfg_val_moved = 1;
+            keycfg_val = keycfg_val - 1;
+        } else if (keycfg_val < keycfg_val_count - 1 && (pad_pressed & 0x1000000)) {
+            snd_play(0xB, 0x54, 0x54);
+            keycfg_val_moved = 1;
+            keycfg_val = keycfg_val + 1;
         }
 
-        if (D_800B7AE4 < D_800B7AE8 - 1 && (D_800B7D78 & 0x400000)) {
-            func_80062984(0, 0x54, 0x54);
-            D_800B7AF4 = 1;
-            D_800B7AE4 = D_800B7AE4 + 1;
-        } else if (D_800B7AE4 != 0 && (D_800B7D78 & 0x200000)) {
-            func_80062984(0, 0x54, 0x54);
-            D_800B7AF4 = 1;
-            D_800B7AE4 = D_800B7AE4 - 1;
+        if (keycfg_row < keycfg_row_count - 1 && (pad_pressed & 0x400000)) {
+            snd_play(0, 0x54, 0x54);
+            keycfg_row_moved = 1;
+            keycfg_row = keycfg_row + 1;
+        } else if (keycfg_row != 0 && (pad_pressed & 0x200000)) {
+            snd_play(0, 0x54, 0x54);
+            keycfg_row_moved = 1;
+            keycfg_row = keycfg_row - 1;
         }
 
         {
-            unsigned char v = ((unsigned char *)D_800B7B68)[D_800B7AE4];
-            D_800B7AE0 = v;
-            if (v == 6 && (D_800B7D78 & 0x2000000)) {
-                func_80062984(1, 0x54, 0x54);
-                D_800B7B3C = 1;
+            unsigned char v = ((unsigned char *)keycfg_rows)[keycfg_row];
+            keycfg_item = v;
+            if (v == 6 && (pad_pressed & 0x2000000)) {
+                snd_play(1, 0x54, 0x54);
+                keycfg_custom_edit = 1;
             }
         }
     } else {
-        if (D_800B7D78 & 0x2000000) {
+        if (pad_pressed & 0x2000000) {
             unsigned char v;
 
-            func_80062984(2, 0x54, 0x54);
-            D_800B7B3C = 0;
-            D_800B7AE4 = D_800B7AE4 - 1;
-            v = ((unsigned char *)D_800B7B68)[D_800B7AE4];
-            D_800B7AF4 = 1;
-            D_800B7AE0 = v;
+            snd_play(2, 0x54, 0x54);
+            keycfg_custom_edit = 0;
+            keycfg_row = keycfg_row - 1;
+            v = ((unsigned char *)keycfg_rows)[keycfg_row];
+            keycfg_row_moved = 1;
+            keycfg_item = v;
         }
     }
 }
 
-int func_80074B08(int idx)
+/* Returns the action bound to button entry idx: the index of the
+   keycfg_binds mask holding the entry's bit, else the stick axis action from
+   keycfg_axis_action, else 0x17 (none). */
+int keycfg_button_action(int idx)
 {
     int i;
     int b;
@@ -507,8 +521,8 @@ int func_80074B08(int idx)
     u32 mask;
     int t;
 
-    t = D_800B7B58[idx];
-    p = D_800B7B4C;
+    t = keycfg_btn_bit[idx];
+    p = keycfg_binds;
     mask = D_800ADB34[t];
 
     for (i = 0; i < 0x15; i++, p++) {
@@ -517,7 +531,7 @@ int func_80074B08(int idx)
     }
 
     if (t == 0x14) {
-        if (D_800B7B04 < 2)
+        if (keycfg_type < 2)
             return 0x15;
         return 0x16;
     } else if (t == 0x15) {
@@ -548,18 +562,18 @@ int func_80074B08(int idx)
         return 0x17;
     }
 
-    return func_80074C2C(i, b);
+    return keycfg_axis_action(i, b);
 }
 
-/* Returns b plus 4, 1 (0 while bit 2 of D_800B7D74 is set), 2 or 7 for
-   kinds 0 to 3 of entry i of D_800B7B50 (b of 1 becomes -1 for kinds 1 and
+/* Returns b plus 4, 1 (0 while bit 2 of pad_mode_flags is set), 2 or 7 for
+   kinds 0 to 3 of entry i of keycfg_axes (b of 1 becomes -1 for kinds 1 and
    3), or -1 for any other kind. The unused far case keeps the compare tree:
    five cases spread over more than 50 values are not a jump table. */
-int func_80074C2C(int i, int b)
+int keycfg_axis_action(int i, int b)
 {
     int r;
 
-    switch (D_800B7B50[i]) {
+    switch (keycfg_axes[i]) {
     case 2:
         r = 2;
         break;
@@ -569,7 +583,7 @@ int func_80074C2C(int i, int b)
             b = -1;
         break;
     case 1:
-        if (D_800B7D74 & 4) {
+        if (pad_mode_flags & 4) {
             r = 0;
             break;
         }
@@ -587,15 +601,15 @@ int func_80074C2C(int i, int b)
     return r + b;
 }
 
-/* Draws the label of entry idx of the current screen (D_800B83D8) and its
-   pointer: looks up the entry's text number with func_80074B08 (0x17 when
-   there is none, for 13..16, and for 0x14 while D_800B7B18 is 0; then only some entries are drawn, others
-   return -1), adds the entry's offset from D_800B7B28 or D_800B7B2C to the
-   screen's base position, draws the text with func_80080428, adds a dark
-   TILE behind it and two green line TILEs (red-green when D_800B83AC is 5)
+/* Draws the label of entry idx of the current screen (pad_type) and its
+   pointer: looks up the entry's text number with keycfg_button_action (0x17 when
+   there is none, for 13..16, and for 0x14 while keycfg_yaw_type is 0; then only some entries are drawn, others
+   return -1), adds the entry's offset from keycfg_label_pos or keycfg_label_pos_edit to the
+   screen's base position, draws the text with menu_print, adds a dark
+   TILE behind it and two green line TILEs (red-green when menu_font_clut is 5)
    from the entry's screen point in D_800B97E8 to the label. Returns the
    text number. */
-int func_80074CCC(int idx)
+int keycfg_draw_label(int idx)
 {
     int x;
     int y;
@@ -608,44 +622,44 @@ int func_80074CCC(int idx)
     int s;
     TILE *p;
 
-    if (D_800B83D8 == 1) {
+    if (pad_type == 1) {
         x = 0xA0;
         y = 0x118;
-    } else if (D_800B83D8 == 2) {
+    } else if (pad_type == 2) {
         x = 0xA0;
         y = 0x118;
-    } else if (D_800B83D8 == 3 || D_800B83D8 == 5) {
+    } else if (pad_type == 3 || pad_type == 5) {
         x = 0xA0;
         y = 0x17C;
-    } else if (D_800B83D8 == 4) {
+    } else if (pad_type == 4) {
         x = 0xA0;
         y = 0x12C;
     }
-    D_800B80CC = 1;
-    t = func_80074B08(idx);
+    menu_font_prop = 1;
+    t = keycfg_button_action(idx);
     if (t < 0)
         t = 0x17;
     if ((unsigned)(t - 0xD) < 2 || (unsigned)(t - 0xF) < 2)
         t = 0x17;
-    if (D_800B7B18 == 0 && t == 0x14)
+    if (keycfg_yaw_type == 0 && t == 0x14)
         t = 0x17;
-    if (t == 0x17 && D_800B7B3C == 0) {
-        if (D_800B83D8 == 4) {
+    if (t == 0x17 && keycfg_custom_edit == 0) {
+        if (pad_type == 4) {
             if ((unsigned)(idx - 0xE) >= 4)
                 return -1;
-        } else if (D_800B83D8 == 1 || idx < 10) {
+        } else if (pad_type == 1 || idx < 10) {
             return -1;
         }
     }
-    s = 0; /* FAKE(dead): dead store: keeps the two D_800B7B3C tests apart */
-    if (D_800B7B3C == 0) {
-        x += ((Pair2 *)D_800B7B28)[idx].x;
-        y += ((Pair2 *)D_800B7B28)[idx].y;
+    s = 0; /* FAKE(dead): dead store: keeps the two keycfg_custom_edit tests apart */
+    if (keycfg_custom_edit == 0) {
+        x += ((Pair2 *)keycfg_label_pos)[idx].x;
+        y += ((Pair2 *)keycfg_label_pos)[idx].y;
     } else {
-        x += ((Pair2 *)D_800B7B2C)[idx].x;
-        y += ((Pair2 *)D_800B7B2C)[idx].y;
+        x += ((Pair2 *)keycfg_label_pos_edit)[idx].x;
+        y += ((Pair2 *)keycfg_label_pos_edit)[idx].y;
     }
-    if (D_800B7B0C == 0) {
+    if (keycfg_mode == 0) {
         if (t == 3)
             s = (int)D_800B73E8;
         else if (t == 2)
@@ -653,8 +667,8 @@ int func_80074CCC(int idx)
         else if (t == 0x15)
             s = (int)D_800B73F8;
         else
-            goto def; /* FAKE(goto): reaches the final else arm from two branches; kept from the matched draft */
-    } else if (D_800B7B18 == 1) {
+            goto def; /* FAKE(goto): reaches the final else arm from two branches; kept from the matched draft (pass 2: kept; three copies of the default arm swap two saved registers (jump-reorg cross-jump)) */
+    } else if (keycfg_yaw_type == 1) {
         if (t == 2) {
             s = D_800ADA48[0];
             x -= 0x20;
@@ -669,9 +683,9 @@ int func_80074CCC(int idx)
     def:
         s = D_800AD9E8[t];
     }
-    w = func_80080428(s, x, y);
+    w = menu_print(s, x, y);
 
-    p = D_800B8680[D_800B7E14] + D_800B83EC;
+    p = menu_tile_prims[disp_buf] + menu_tile_count;
     lx = *(short *)(D_800B97E8 + idx * 4);
     ly = *(short *)(D_800B97EA + idx * 4);
     p->x0 = x - 2;
@@ -682,17 +696,17 @@ int func_80074CCC(int idx)
     p->tag.b0 = 0;
     p->h = 0x14;
     p->tag.code |= 2;
-    addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + 1, p);
-    D_800B83EC++;
+    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 1, p);
+    menu_tile_count++;
     if (x + w < lx)
         x = x + w;
     y += 8;
     j = 0;
     k = 2;
     do {
-        p = D_800B8680[D_800B7E14] + D_800B83EC;
+        p = menu_tile_prims[disp_buf] + menu_tile_count;
         p->tag.code &= ~2;
-        if (D_800B83AC == 5) {
+        if (menu_font_clut == 5) {
             p->tag.r0 = 0x80;
             p->tag.g0 = 0x80;
             p->tag.b0 = 0;
@@ -726,26 +740,29 @@ int func_80074CCC(int idx)
             p->h = 2;
         }
         j++;
-        addPrim(((Disp8008 *)D_800B8008)->ot[D_800B7E14] + k, p);
-        D_800B83EC++;
+        addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + k, p);
+        menu_tile_count++;
     } while (j < 2);
     return t;
 }
 
-void func_80075134(void) {
+/* Draws the label of every button entry of the current pad (keycfg_draw_label), or the TYPE E list. */
+void keycfg_draw_labels(void) {
     int i, n, j;
     int a;
-    if (D_800B83D8 == 3 || D_800B83D8 == 5) {
-        a = D_800B7B04;
-        if (a == 4) { func_800751E4(); return; }
-        a = D_800B7AE0;
+    if (pad_type == 3 || pad_type == 5) {
+        a = keycfg_type;
+        if (a == 4) { keycfg_draw_labels_e(); return; }
+        a = keycfg_item;
         if (a == 1) { i = 0xA; n = 0x16; } else { i = 2; n = 0x16; }
-    } else { i = 1; n = D_800B7B5C; }
+    } else { i = 1; n = keycfg_btn_count; }
     j = i;
-    for (; j < n; j++) func_80074CCC(j);
+    for (; j < n; j++) keycfg_draw_label(j);
 }
 
-void func_800751E4(void)
+/* TYPE E layout of the analog pad: the action of every entry as a list,
+   the button glyphs and the L1, R1, L2, R2, stick and direction captions. */
+void keycfg_draw_labels_e(void)
 {
     int i;
     int *pt;
@@ -763,12 +780,12 @@ void func_800751E4(void)
     ps1 = pb;
 
     for (; i < 0x16; i++) {
-        a0 = func_80074B08(i);
+        a0 = keycfg_button_action(i);
         if (a0 < 0)
             a0 = 0x17;
         a1 = *ps1 + 0xA0;
         a2 = *ps2 + 0x118;
-        if (D_800B7B0C != 0) {
+        if (keycfg_mode != 0) {
             a0 = pt[a0];
         } else if (a0 == 3) {
             a0 = (int)D_800B73E8;
@@ -779,397 +796,441 @@ void func_800751E4(void)
         } else {
             a0 = pt[a0];
         }
-        func_80080428(a0, a1, a2);
+        menu_print(a0, a1, a2);
         ps2 += 2;
         ps1 += 2;
     }
 
-    func_800809E0(0, 1, 0x3C, 0x110);
-    func_800809E0(1, 1, 0xC8, 0x110);
-    func_800809E0(2, 1, 0xC8, 0x128);
-    func_800809E0(3, 1, 0xC8, 0x158);
-    func_800809E0(4, 1, 0xC8, 0x140);
-    func_800809E0(5, 1, 0xC8, 0x170);
+    menu_draw_button(0, 1, 0x3C, 0x110);
+    menu_draw_button(1, 1, 0xC8, 0x110);
+    menu_draw_button(2, 1, 0xC8, 0x128);
+    menu_draw_button(3, 1, 0xC8, 0x158);
+    menu_draw_button(4, 1, 0xC8, 0x140);
+    menu_draw_button(5, 1, 0xC8, 0x170);
 
-    D_800B83AC = 6;
-    D_800B83A8 = 1;
-    func_80080428((int)D_800B7400, 0xF0, 0xB8);
-    func_80080428((int)D_800B7400, 0x50, 0xB8);
-    func_80080428((int)D_800B7400, 0x9A, 0xE8);
-    D_800B83A8 = 0;
-    func_80080428((int)D_800B7404, 0x3C, 0x130);
-    func_80080428((int)D_800B7408, 0x3C, 0x148);
-    func_80080428((int)D_800B740C, 0x3C, 0x160);
-    func_80080428((int)D_800B7410, 0x3C, 0x178);
-    func_80080428((int)D_80019C20, 0x14, 0xE8);
-    func_80080428((int)D_80019C2C, 0xF0, 0xE8);
-    func_80080428((int)D_80019C38, 0x8C, 0xA0);
-    D_800B83AC = 0;
+    menu_font_clut = 6;
+    menu_font = 1;
+    menu_print((int)D_800B7400, 0xF0, 0xB8);
+    menu_print((int)D_800B7400, 0x50, 0xB8);
+    menu_print((int)D_800B7400, 0x9A, 0xE8);
+    menu_font = 0;
+    menu_print((int)D_800B7404, 0x3C, 0x130);
+    menu_print((int)D_800B7408, 0x3C, 0x148);
+    menu_print((int)D_800B740C, 0x3C, 0x160);
+    menu_print((int)D_800B7410, 0x3C, 0x178);
+    menu_print((int)D_80019C20, 0x14, 0xE8);
+    menu_print((int)D_80019C2C, 0xF0, 0xE8);
+    menu_print((int)D_80019C38, 0x8C, 0xA0);
+    menu_font_clut = 0;
 }
 
-void func_80075438(void) {
-    D_800B7AF0 = 1;
-    D_800B7AEC = 0;
-    func_80076FE0();
+/* EXIT row: one value; stores the settings into the options record each frame. */
+void keycfg_exit_store(void) {
+    keycfg_val_count = 1;
+    keycfg_val = 0;
+    keycfg_save_record();
+    FRG_CAPTION(D_800B0A98);
 }
 
-void func_80075464(void) { if (D_800B7AE0 == 0) D_800B83AC = 0; else D_800B83AC = 7; func_80080428((int)D_800B73E0, 0x20, D_800B7B64); D_800B7B64 += 0x18; }
+/* Draws the EXIT row. */
+void keycfg_exit_draw(void) { if (keycfg_item == 0) menu_font_clut = 0; else menu_font_clut = 7; menu_print((int)D_800B73E0, 0x20, keycfg_line_y); keycfg_line_y += 0x18; }
 
-void func_800754BC(void) { D_800B7AF0 = 2; D_800B7AEC = D_800B7B0C; }
+/* MODE row: two values, starting at keycfg_mode. */
+void keycfg_mode_enter(void) { keycfg_val_count = 2; keycfg_val = keycfg_mode; }
 
-void func_800754D4(void) {
-    if (D_800B7AF4 == 1) {
-        func_800754BC();
-        D_800B7AF4 = 0;
+/* MODE row: takes the value as keycfg_mode (bit 0 of pad_mode_flags set for 0) and reapplies the bindings. */
+void keycfg_mode_update(void) {
+    if (keycfg_row_moved == 1) {
+        keycfg_mode_enter();
+        keycfg_row_moved = 0;
     }
-    D_800B7B0C = D_800B7AEC;
-    if (D_800B83D8 == 2) {
-        if (D_800B7AEC == 0) {
-            D_800B7B08 = D_800B83D8;
+    keycfg_mode = keycfg_val;
+    if (pad_type == 2) {
+        if (keycfg_val == 0) {
+            keycfg_type_count = pad_type;
         } else {
-            D_800B7B08 = 4;
+            keycfg_type_count = 4;
         }
     }
-    if (D_800B7B0C == 0) {
-        D_800B7D74 |= 1;
+    if (keycfg_mode == 0) {
+        pad_mode_flags |= 1;
+        FRG_CAPTION(D_800B0A9C);
     } else {
-        D_800B7D74 &= ~1;
+        pad_mode_flags &= ~1;
+        FRG_CAPTION(D_800B0AA0);
     }
-    func_80076474();
-    func_80075F40();
+    keycfg_apply_mode();
+    keycfg_apply_type();
 }
 
-void func_80075570(void) {
-    if (D_800B7AE0 == 1) D_800B83AC = 0; else D_800B83AC = 7;
-    func_80080428((int)D_800B7424, 0x20, D_800B7B64);
-    if (D_800B7D74 & 1) {
-        D_800B83AC = 0;
-        func_80080428(D_800AE818[0], 0x78, D_800B7B64);
-        D_800B83AC = 7;
-        func_80080428(D_800AE818[1], 0xB8, D_800B7B64);
+/* Draws the MODE row with its two choices (D_800AE818), the current one highlighted. */
+void keycfg_mode_draw(void) {
+    if (keycfg_item == 1) menu_font_clut = 0; else menu_font_clut = 7;
+    menu_print((int)D_800B7424, 0x20, keycfg_line_y);
+    if (pad_mode_flags & 1) {
+        menu_font_clut = 0;
+        menu_print(D_800AE818[0], 0x78, keycfg_line_y);
+        menu_font_clut = 7;
+        menu_print(D_800AE818[1], 0xB8, keycfg_line_y);
     } else {
-        D_800B83AC = 7;
-        func_80080428(D_800AE818[0], 0x78, D_800B7B64);
-        D_800B83AC = 0;
-        func_80080428(D_800AE818[1], 0xB8, D_800B7B64);
+        menu_font_clut = 7;
+        menu_print(D_800AE818[0], 0x78, keycfg_line_y);
+        menu_font_clut = 0;
+        menu_print(D_800AE818[1], 0xB8, keycfg_line_y);
     }
-    D_800B7B64 += 0x18;
+    keycfg_line_y += 0x18;
 }
 
-void func_80075648(void) { unsigned a = D_800B7B08; D_800B7AF0 = a; if (D_800B7B04 >= (a & 0xFF)) D_800B7B04 = a - 1; D_800B7AEC = D_800B7B04; }
+/* TYPE row: keycfg_type_count values, starting at keycfg_type. */
+void keycfg_type_enter(void) { unsigned a = keycfg_type_count; keycfg_val_count = a; if (keycfg_type >= (a & 0xFF)) keycfg_type = a - 1; keycfg_val = keycfg_type; }
 
-void func_8007567C(void)
+/* TYPE row: takes the value as keycfg_type and applies its preset; on the
+   analog pad, saves the bindings on moving to TYPE E and restores them on
+   moving back, and on moving between B and C swaps button bits 6-13 with
+   their mirrors (0x13 - bit) in every binding. */
+void keycfg_type_update(void)
 {
     int i;
     int j;
     unsigned short h;
 
-    if (D_800B7AF4 == 1) {
-        func_80075648();
-        D_800B7AF4 = 0;
+    if (keycfg_row_moved == 1) {
+        keycfg_type_enter();
+        keycfg_row_moved = 0;
     }
 
-    if ((D_800B83D8 == 3 || D_800B83D8 == 5) && D_800B7B1C == 1) {
-        if (D_800B7AEC == 4 && (D_800B7D78 & 0x1000000)) {
+    if ((pad_type == 3 || pad_type == 5) && keycfg_val_moved == 1) {
+        if (keycfg_val == 4 && (pad_pressed & 0x1000000)) {
             for (i = 0; i < 0x15; i++)
-                D_800B9840[i] = D_800B7B4C[i];
+                keycfg_binds_saved[i] = keycfg_binds[i];
             for (i = 0; i < 4; i++)
-                D_800B7B60[i] = D_800B7B50[i];
-        } else if (D_800B7AEC == 3 && (D_800B7D78 & 0x800000)) {
+                keycfg_axes_saved[i] = keycfg_axes[i];
+        } else if (keycfg_val == 3 && (pad_pressed & 0x800000)) {
             for (i = 0; i < 0x15; i++)
-                D_800B7B4C[i] = D_800B9840[i];
+                keycfg_binds[i] = keycfg_binds_saved[i];
             for (i = 0; i < 4; i++)
-                D_800B7B50[i] = D_800B7B60[i];
+                keycfg_axes[i] = keycfg_axes_saved[i];
         }
 
-        if ((D_800B7AEC == 2 && (D_800B7D78 & 0x1000000)) ||
-            (D_800B7AEC == 1 && (D_800B7D78 & 0x800000))) {
+        if ((keycfg_val == 2 && (pad_pressed & 0x1000000)) ||
+            (keycfg_val == 1 && (pad_pressed & 0x800000))) {
             for (i = 0; i < 0x15; i++)
-                D_800B9840[i] = D_800B7B4C[i];
+                keycfg_binds_saved[i] = keycfg_binds[i];
 
             for (i = 0; i < 0x15; i++) {
                 for (j = 6; j < 0xA; j++) {
-                    h = D_800B9840[i];
+                    h = keycfg_binds_saved[i];
                     if (h & D_800ADB34[j]) {
                         if ((h & D_800ADB34[0x13 - j]) == 0)
-                            D_800B7B4C[i] &= ~D_800ADB34[j];
-                        D_800B7B4C[i] |= D_800ADB34[0x13 - j];
+                            keycfg_binds[i] &= ~D_800ADB34[j];
+                        keycfg_binds[i] |= D_800ADB34[0x13 - j];
                     }
                 }
                 for (j = 0xA; j < 0xE; j++) {
-                    h = D_800B9840[i];
+                    h = keycfg_binds_saved[i];
                     if (h & D_800ADB34[j]) {
                         if ((h & D_800ADB34[0x13 - j]) == 0)
-                            D_800B7B4C[i] &= ~D_800ADB34[j];
-                        D_800B7B4C[i] |= D_800ADB34[0x13 - j];
+                            keycfg_binds[i] &= ~D_800ADB34[j];
+                        keycfg_binds[i] |= D_800ADB34[0x13 - j];
                     }
                 }
             }
         }
     }
 
-    D_800B7B04 = D_800B7AEC;
-    if (D_800B83D8 == 3 || D_800B83D8 == 5) {
-        if (D_800B7B04 == 4)
-            D_800B7D74 |= 8;
+#ifdef REGION_FRA_GER
+    if (pad_type == 3 && keycfg_type >= 2)
+        func_8008BFE8(D_800B0AAC[keycfg_type]);
+    else if (pad_type == 5)
+        func_8008BFE8(D_800B0ABC);
+    else
+        func_8008BFE8(D_800B0AA4[keycfg_type]);
+#endif
+
+    keycfg_type = keycfg_val;
+    if (pad_type == 3 || pad_type == 5) {
+        if (keycfg_type == 4)
+            pad_mode_flags |= 8;
         else
-            D_800B7D74 &= ~8;
+            pad_mode_flags &= ~8;
     }
 
-    func_80075F40();
+    keycfg_apply_type();
 }
 
 /* Draws the list of entries, highlighting the current one. */
-void func_800759C4(void) {
+void keycfg_type_draw(void) {
     int i;
-    if (D_800B7AE0 == 2) {
-        D_800B83AC = 0;
+    if (keycfg_item == 2) {
+        menu_font_clut = 0;
     } else {
-        D_800B83AC = 7;
+        menu_font_clut = 7;
     }
-    func_80080428((int)D_800B7440, 0x20, D_800B7B64);
-    for (i = 0; i < D_800B7B08; i++) {
-        if (D_800B7B04 == i) {
-            D_800B83AC = 0;
+    menu_print((int)D_800B7440, 0x20, keycfg_line_y);
+    for (i = 0; i < keycfg_type_count; i++) {
+        if (keycfg_type == i) {
+            menu_font_clut = 0;
         } else {
-            D_800B83AC = 7;
+            menu_font_clut = 7;
         }
-        if (D_800B83D8 == 3 || D_800B83D8 == 5) {
-            func_80080428(D_800AE820[i], 0x78 + i * 0x18, D_800B7B64);
+        if (pad_type == 3 || pad_type == 5) {
+            menu_print(D_800AE820[i], 0x78 + i * 0x18, keycfg_line_y);
         } else {
-            func_80080428(D_800AE820[i], 0x78 + i * 0x30, D_800B7B64);
+            menu_print(D_800AE820[i], 0x78 + i * 0x30, keycfg_line_y);
         }
     }
-    D_800B7B64 += 0x18;
+    keycfg_line_y += 0x18;
 }
 
-void func_80075AD0(void) { D_800B7AF0 = 3; D_800B7AEC = D_800B7B10; }
+/* RESPONSE row: three values, starting at keycfg_response. */
+void keycfg_response_enter(void) { keycfg_val_count = 3; keycfg_val = keycfg_response; }
 
-/* Latches D_800B7AEC into D_800B7B10 and sets bits 1 and 2 of D_800B8600
-   from it. Returns nothing but is not void, as func_80071E00. */
-int func_80075AE8(void) {
-    if (D_800B7AF4 == 1) {
-        func_80075AD0();
-        D_800B7AF4 = 0;
+/* Latches keycfg_val into keycfg_response and sets bits 1 and 2 of pad_opt_flags
+   from it. Returns nothing but is not void, as title_ending_update. */
+int keycfg_response_update(void) {
+    if (keycfg_row_moved == 1) {
+        keycfg_response_enter();
+        keycfg_row_moved = 0;
     }
-    D_800B7B10 = D_800B7AEC;
-    D_800B8600 &= ~6;
-    if (D_800B7B10 == 0) {
-        D_800B8600 |= 2;
-    } else if (D_800B7B10 == 1) {
-        D_800B8600 &= ~6;
-    } else if (D_800B7B10 == 2) {
-        D_800B8600 |= 4;
+    keycfg_response = keycfg_val;
+    pad_opt_flags &= ~6;
+    FRG_CAPTION(D_800B0AC4[keycfg_response]);
+    if (keycfg_response == 0) {
+        pad_opt_flags &= ~4;
+        pad_opt_flags |= 2;
+    } else if (keycfg_response == 1) {
+        pad_opt_flags &= ~6;
+    } else if (keycfg_response == 2) {
+        pad_opt_flags &= ~2;
+        pad_opt_flags |= 4;
     }
 }
 
-void func_80075B64(void)
+/* Draws the RESPONSE row (QUICK, NORMAL, SLOW), the current one highlighted. */
+void keycfg_response_draw(void)
 {
     int i;
 
-    if (D_800B7AE0 == 3) {
-        D_800B83AC = 0;
+    if (keycfg_item == 3) {
+        menu_font_clut = 0;
     } else {
-        D_800B83AC = 7;
+        menu_font_clut = 7;
     }
 
-    func_80080428((int)D_80019C4C, 0x20, D_800B7B64);
+    menu_print((int)D_80019C4C, 0x20, keycfg_line_y);
 
     for (i = 0; i < 3; i++) {
-        if (D_800B7B10 == i) {
-            D_800B83AC = 0;
+        if (keycfg_response == i) {
+            menu_font_clut = 0;
         } else {
-            D_800B83AC = 7;
+            menu_font_clut = 7;
         }
-        func_80080428(D_800AE834[i], 0x78 + i * 0x40, D_800B7B64);
+        menu_print(D_800AE834[i], 0x78 + i * 0x40, keycfg_line_y);
     }
 
-    D_800B7B64 += 0x18;
+    keycfg_line_y += 0x18;
 }
 
-void func_80075C38(void) { D_800B7AF0 = 2; D_800B7AEC = D_800B7B14; }
+/* VIBRATION row: two values, starting at keycfg_vibration. */
+void keycfg_vibration_enter(void) { keycfg_val_count = 2; keycfg_val = keycfg_vibration; }
 
-void func_80075C50(void) {
-    if (D_800B7AF4 == 1) {
-        func_80075C38();
-        D_800B7AF4 = 0;
+/* VIBRATION row: takes the value as keycfg_vibration (ON 0, OFF 1; OFF sets
+   bit 3 of pad_opt_flags and clears bit 3 of game_state's flags), and pulses the
+   motor when switched back on. */
+void keycfg_vibration_update(void) {
+    if (keycfg_row_moved == 1) {
+        keycfg_vibration_enter();
+        keycfg_row_moved = 0;
     }
-    D_800B7B14 = D_800B7AEC;
-    if ((D_800B7D78 & 0x800000) && (D_800B8600 & 8)) {
-        func_8005F220(1, 0x10);
+    keycfg_vibration = keycfg_val;
+    if ((pad_pressed & 0x800000) && (pad_opt_flags & 8)) {
+        pad_vib_start(1, 0x10);
     }
-    if (D_800B7B14 == 0) {
-        int *q = (int *)(D_800B71A8 + 0x4C);
+    FRG_CAPTION(D_800B0AD0[keycfg_vibration]);
+    if (keycfg_vibration == 0) {
+        int *q = &game_state->flags;
         int t = *q;
-        D_800B8600 &= ~8;
+        pad_opt_flags &= ~8;
         *q = t | 8;
     } else {
-        D_800B8600 |= 8;
-        *(int *)(D_800B71A8 + 0x4C) &= ~8;
+        pad_opt_flags |= 8;
+        game_state->flags &= ~8;
     }
 }
 
 /* Draws the label D_80019C58 and the two strings of D_800AE840, the one
- * selected by D_800B7B14 in colour 0 and the other in colour 7, then
- * advances the line position D_800B7B64. */
-void func_80075D18(void)
+ * selected by keycfg_vibration in colour 0 and the other in colour 7, then
+ * advances the line position keycfg_line_y. */
+void keycfg_vibration_draw(void)
 {
     int i;
 
-    if (D_800B7AE0 == 4) {
-        D_800B83AC = 0;
+    if (keycfg_item == 4) {
+        menu_font_clut = 0;
     } else {
-        D_800B83AC = 7;
+        menu_font_clut = 7;
     }
 
-    func_80080428((int)D_80019C58, 0x20, D_800B7B64);
+    menu_print((int)D_80019C58, 0x20, keycfg_line_y);
 
     for (i = 0; i < 2; i++) {
-        if (D_800B7B14 == i) {
-            D_800B83AC = 0;
+        if (keycfg_vibration == i) {
+            menu_font_clut = 0;
         } else {
-            D_800B83AC = 7;
+            menu_font_clut = 7;
         }
-        func_80080428(D_800AE840[i], i * 0x40 + 0x78, D_800B7B64);
+        menu_print(D_800AE840[i], i * 0x40 + 0x78, keycfg_line_y);
     }
 
-    D_800B7B64 += 0x18;
+    keycfg_line_y += 0x18;
 }
 
-void func_80075DEC(void) { D_800B7AF0 = 2; D_800B7AEC = D_800B7B18; }
+/* YAW TYPE row: two values, starting at keycfg_yaw_type. */
+void keycfg_yaw_enter(void) { keycfg_val_count = 2; keycfg_val = keycfg_yaw_type; }
 
-void func_80075E04(void) {
-    if (D_800B7AF4 == 1) {
-        func_80075DEC();
-        D_800B7AF4 = 0;
+/* YAW TYPE row: takes the value as keycfg_yaw_type (bit 0 of pad_opt_flags) and reapplies the preset. */
+void keycfg_yaw_update(void) {
+    if (keycfg_row_moved == 1) {
+        keycfg_yaw_enter();
+        keycfg_row_moved = 0;
     }
-    D_800B7B18 = D_800B7AEC;
-    if (D_800B7AEC == 0) {
-        D_800B8600 &= ~1;
+    keycfg_yaw_type = keycfg_val;
+    if (keycfg_val == 0) {
+        pad_opt_flags &= ~1;
+        FRG_CAPTION(D_800B0ADC);
     } else {
-        D_800B8600 |= 1;
+        pad_opt_flags |= 1;
+        FRG_CAPTION(D_800B0AC0);
     }
-    func_80075F40();
+    keycfg_apply_type();
 }
 
 /* Draws the label D_80019C64 and the two strings of D_800AE848, the one
- * selected by D_800B7B18 in colour 0 and the other in colour 7, then
- * advances the line position D_800B7B64. */
-void func_80075E6C(void) {
+ * selected by keycfg_yaw_type in colour 0 and the other in colour 7, then
+ * advances the line position keycfg_line_y. */
+void keycfg_yaw_draw(void) {
     int i;
 
-    if (D_800B7AE0 == 5) {
-        D_800B83AC = 0;
+    if (keycfg_item == 5) {
+        menu_font_clut = 0;
     } else {
-        D_800B83AC = 7;
+        menu_font_clut = 7;
     }
 
-    func_80080428((int)D_80019C64, 0x20, D_800B7B64);
+    menu_print((int)D_80019C64, 0x20, keycfg_line_y);
     for (i = 0; i < 2; i++) {
-        if (D_800B7B18 == i) {
-            D_800B83AC = 0;
+        if (keycfg_yaw_type == i) {
+            menu_font_clut = 0;
         } else {
-            D_800B83AC = 7;
+            menu_font_clut = 7;
         }
-        func_80080428(D_800AE848[i], i * 0x40 + 0x78, D_800B7B64);
+        menu_print(D_800AE848[i], i * 0x40 + 0x78, keycfg_line_y);
     }
 
-    D_800B7B64 += 0x18;
+    keycfg_line_y += 0x18;
 }
 
-void func_80075F40(void)
+/* Loads the preset bindings of keycfg_type (and keycfg_mode) for the
+   current pad_type into keycfg_binds and the pad's stick tables. For pad
+   type 2 in mode 0, Europe first takes 2 off a keycfg_type of 2 or more. */
+void keycfg_apply_type(void)
 {
     int i;
 
-    if (D_800B83D8 == 1) {
-        if (D_800B7B0C == 1)
-            D_800B7B20 = D_800ADC10 + 21 * D_800B7B04;
+    if (pad_type == 1) {
+        if (keycfg_mode == 1)
+            keycfg_preset = D_800ADC10 + 21 * keycfg_type;
         else
-            D_800B7B20 = D_800ADBBC + 21 * D_800B7B04;
+            keycfg_preset = D_800ADBBC + 21 * keycfg_type;
         for (i = 0; i < 8; i++)
-            D_800B7B4C[i] = D_800B7B20[i];
+            keycfg_binds[i] = keycfg_preset[i];
         for (i = 13; i < 17; i++)
-            D_800B7B4C[i] = D_800B7B20[i];
+            keycfg_binds[i] = keycfg_preset[i];
     }
-    else if (D_800B83D8 == 2) {
+    else if (pad_type == 2) {
+#ifdef REGION_EUROPE
+        if (keycfg_mode == 0 && keycfg_type >= 2)
+            keycfg_type -= 2;
+#endif
         for (i = 0; i < 4; i++) {
-            unsigned char *p = D_800ADD60 + 4 * D_800B7B04;
+            unsigned char *p = D_800ADD60 + 4 * keycfg_type;
             D_800BD278[i] = p[i];
         }
-        if (D_800B7B0C == 1)
-            D_800B7B20 = D_800ADCB8 + 21 * D_800B7B04;
+        if (keycfg_mode == 1)
+            keycfg_preset = D_800ADCB8 + 21 * keycfg_type;
         else
-            D_800B7B20 = D_800ADC64 + 21 * D_800B7B04;
+            keycfg_preset = D_800ADC64 + 21 * keycfg_type;
         for (i = 0; i < 4; i++)
-            D_800B7B4C[i] = D_800B7B20[i];
+            keycfg_binds[i] = keycfg_preset[i];
         for (i = 6; i < 8; i++)
-            D_800B7B4C[i] = D_800B7B20[i];
+            keycfg_binds[i] = keycfg_preset[i];
         for (i = 13; i < 17; i++)
-            D_800B7B4C[i] = D_800B7B20[i];
+            keycfg_binds[i] = keycfg_preset[i];
     }
-    else if (D_800B83D8 == 3 || D_800B83D8 == 5) {
-        D_800B7B20 = D_800ADD70 + 21 * D_800B7B04;
-        if (D_800B7B0C == 1)
-            D_800B7B24 = D_800ADE58 + 4 * D_800B7B04;
+    else if (pad_type == 3 || pad_type == 5) {
+        keycfg_preset = D_800ADD70 + 21 * keycfg_type;
+        if (keycfg_mode == 1)
+            keycfg_axis_preset = D_800ADE58 + 4 * keycfg_type;
         else
-            D_800B7B24 = D_800ADE44 + 4 * D_800B7B04;
+            keycfg_axis_preset = D_800ADE44 + 4 * keycfg_type;
         for (i = 0; i < 4; i++)
-            D_800BC748[i] = D_800B7B24[i];
-        if (D_800B7B04 == 1 || D_800B7B04 == 3)
-            D_800B7D74 |= 4;
+            D_800BC748[i] = keycfg_axis_preset[i];
+        if (keycfg_type == 1 || keycfg_type == 3)
+            pad_mode_flags |= 4;
         else
-            D_800B7D74 &= ~4;
-        if (D_800B7B04 == 4) {
+            pad_mode_flags &= ~4;
+        if (keycfg_type == 4) {
             for (i = 0; i < 21; i++)
-                D_800B7B4C[i] = D_800B7B20[i];
-            D_800B7AE8 = 4;
-            D_800B7B68 = D_800AE80C;
+                keycfg_binds[i] = keycfg_preset[i];
+            keycfg_row_count = 4;
+            keycfg_rows = D_800AE80C;
         }
-        else if (D_800B7B0C == 1) {
-            unsigned short *src = D_800B7B20;
-            unsigned short *dst = D_800B7B4C;
+        else if (keycfg_mode == 1) {
+            unsigned short *src = keycfg_preset;
+            unsigned short *dst = keycfg_binds;
             dst[8] = src[8] | dst[8];
             dst[9] = src[9] | dst[9];
-            if (D_800B8600 & 1)
+            if (pad_opt_flags & 1)
                 dst[20] = src[20];
             else
                 dst[20] = 0;
-            D_800B7AE8 = 6;
-            D_800B7B68 = D_800AE804;
+            keycfg_row_count = 6;
+            keycfg_rows = D_800AE804;
         }
         else {
-            unsigned short *src = D_800B7B20;
-            unsigned short *dst = D_800B7B4C;
+            unsigned short *src = keycfg_preset;
+            unsigned short *dst = keycfg_binds;
             dst[8] = src[8] | dst[8];
             dst[9] = src[9] | dst[9];
             dst[20] = 0;
-            D_800B7AE8 = 5;
-            D_800B7B68 = D_800AE7FC;
+            keycfg_row_count = 5;
+            keycfg_rows = D_800AE7FC;
         }
     }
-    else if (D_800B83D8 == 4) {
-        if (D_800B7B0C == 1)
-            D_800B7B20 = D_800ADEC0 + 21 * D_800B7B04;
+    else if (pad_type == 4) {
+        if (keycfg_mode == 1)
+            keycfg_preset = D_800ADEC0 + 21 * keycfg_type;
         else
-            D_800B7B20 = D_800ADE6C + 21 * D_800B7B04;
-        D_800B7B24 = D_800B73D8 + 4 * D_800B7B04;
+            keycfg_preset = D_800ADE6C + 21 * keycfg_type;
+        keycfg_axis_preset = D_800B73D8 + 4 * keycfg_type;
         for (i = 0; i < 4; i++)
-            D_800BC560[i] = D_800B7B24[i];
-        if (D_800B7B04 == 1 || D_800B7B04 == 3)
-            D_800B7D74 |= 4;
+            D_800BC560[i] = keycfg_axis_preset[i];
+        if (keycfg_type == 1 || keycfg_type == 3)
+            pad_mode_flags |= 4;
         else
-            D_800B7D74 &= ~4;
+            pad_mode_flags &= ~4;
         for (i = 0; i < 8; i++)
-            D_800B7B4C[i] = D_800B7B20[i];
+            keycfg_binds[i] = keycfg_preset[i];
         for (i = 13; i < 17; i++)
-            D_800B7B4C[i] = D_800B7B20[i];
+            keycfg_binds[i] = keycfg_preset[i];
     }
 }
 
 /* Copies entries of the constant tables at D_800ADBBC..D_800ADEC0 into the
- * work areas at D_800BD238, D_800BC714 and D_800BC52C, choosing the tables
- * by D_800B7B0C and by flag bits. */
-void func_80076474(void)
+ * work areas at pad_cfg_negcon, D_800BC714 and D_800BC52C, choosing the tables
+ * by keycfg_mode and by flag bits (Europe tests the bit of D_800BD23C only in
+ * mode 1). */
+void keycfg_apply_mode(void)
 {
     int i;
     int type;
@@ -1178,35 +1239,41 @@ void func_80076474(void)
     u16 m, n;
     u8 *bp;
 
-    if (D_800B7B0C == 1)
-        D_800B7B20 = D_800ADC10;
+    if (keycfg_mode == 1)
+        keycfg_preset = D_800ADC10;
     else
-        D_800B7B20 = D_800ADBBC;
+        keycfg_preset = D_800ADBBC;
 
     for (i = 6; i < 8; i++)
-        D_800BD2DC[i - 6] = D_800B7B20[i];
+        D_800BD2DC[i - 6] = keycfg_preset[i];
 
-    m = D_800BD238[0] & 0x10;
+    m = pad_cfg_negcon[0] & 0x10;
+#ifdef REGION_EUROPE
+    type = (m != 0);
+    if (keycfg_mode == 1 && (D_800BD23C[0] & 0x80))
+        type += 2;
+#else
     n = D_800BD23C[0] & 0x80;
     type = (m != 0);
     if (n)
         type += 2;
+#endif
 
     for (i = 0, bp = D_800ADD60, bp += type * 4; i < 4; i++)
         D_800BD278[i] = bp[i];
 
-    if (D_800B7B0C == 1)
-        D_800B7B20 = D_800ADCB8 + type * 21;
+    if (keycfg_mode == 1)
+        keycfg_preset = D_800ADCB8 + type * 21;
     else
-        D_800B7B20 = D_800ADC64 + type * 21;
+        keycfg_preset = D_800ADC64 + type * 21;
 
     for (i = 0; i < 4; i++)
-        D_800BD238[i] = D_800B7B20[i];
+        pad_cfg_negcon[i] = keycfg_preset[i];
 
     for (i = 6; i < 8; i++)
-        D_800BD244[i - 6] = D_800B7B20[i];
+        D_800BD244[i - 6] = keycfg_preset[i];
 
-    f = D_800B7D74;
+    f = pad_mode_flags;
     mask = f & 4;
     type = (mask != 0);
     if (D_800BC74A[0] == 1)
@@ -1215,68 +1282,75 @@ void func_80076474(void)
     if (mask)
         type = 4;
 
-    if (D_800B7B0C == 1)
-        D_800B7B24 = D_800ADE58 + type * 4;
+    if (keycfg_mode == 1)
+        keycfg_axis_preset = D_800ADE58 + type * 4;
     else
-        D_800B7B24 = D_800ADE44 + type * 4;
+        keycfg_axis_preset = D_800ADE44 + type * 4;
 
     for (i = 0; i < 4; i++)
-        D_800BC748[i] = D_800B7B24[i];
+        D_800BC748[i] = keycfg_axis_preset[i];
 
-    D_800B7B20 = D_800ADD70 + type * 21;
+    keycfg_preset = D_800ADD70 + type * 21;
 
     for (i = 6; i < 8; i++)
-        D_800BC714[i - 6] = D_800B7B20[i];
+        D_800BC714[i - 6] = keycfg_preset[i];
 
-    if (D_800B7B0C == 0 && (D_800B8600 & 1))
-        D_800BC730[0] = D_800B7B20[20];
+    if (keycfg_mode == 0 && (pad_opt_flags & 1))
+        D_800BC730[0] = keycfg_preset[20];
     else
         D_800BC730[0] = 0;
 
-    if (D_800B7B0C == 1)
-        D_800B7B20 = D_800ADEC0;
+    if (keycfg_mode == 1)
+        keycfg_preset = D_800ADEC0;
     else
-        D_800B7B20 = D_800ADE6C;
+        keycfg_preset = D_800ADE6C;
 
     for (i = 6; i < 8; i++)
-        D_800BC52C[i - 6] = D_800B7B20[i];
+        D_800BC52C[i - 6] = keycfg_preset[i];
 }
 
-void func_80076760(void) { D_800B7B44 = 10; D_800B7B48 = D_800ADFCC; D_800B7B34 = 1; }
+/* CUSTOM BUTTON choices for pad_type 1. */
+void keycfg_custom_set1(void) { keycfg_custom_nsel = 10; keycfg_custom_table = D_800ADFCC; keycfg_custom_btn = 1; }
 
-void func_80076784(void) { D_800B7B44 = 8; D_800B7B48 = D_800AE180; D_800B7B34 = 9; }
+/* CUSTOM BUTTON choices for pad_type 2. */
+void keycfg_custom_set2(void) { keycfg_custom_nsel = 8; keycfg_custom_table = D_800AE180; keycfg_custom_btn = 9; }
 
-void func_800767A8(void) { D_800B7B44 = 8; D_800B7B48 = D_800AE410; D_800B7B34 = 6; }
+/* CUSTOM BUTTON choices for pad_type 3 and 5. */
+void keycfg_custom_set3(void) { keycfg_custom_nsel = 8; keycfg_custom_table = D_800AE410; keycfg_custom_btn = 6; }
 
-void func_800767CC(void) { D_800B7B44 = 8; D_800B7B48 = D_800AE690; D_800B7B34 = 1; }
+/* CUSTOM BUTTON choices for pad_type 4. */
+void keycfg_custom_set4(void) { keycfg_custom_nsel = 8; keycfg_custom_table = D_800AE690; keycfg_custom_btn = 1; }
 
-int func_800767F0(void) {
-    D_800B7AF0 = 1;
-    D_800B7AEC = 0;
-    D_800B7B38 = 0;
-    switch (D_800B83D8) {
+/* CUSTOM BUTTON row: one value; picks the choice table for pad_type. Returns nothing but is not void. */
+int keycfg_custom_enter(void) {
+    keycfg_val_count = 1;
+    keycfg_val = 0;
+    keycfg_custom_row = 0;
+    switch (pad_type) {
     case 1:
-        func_80076760();
+        keycfg_custom_set1();
         break;
     case 2:
-        func_80076784();
+        keycfg_custom_set2();
         break;
     case 3:
     case 5:
-        func_800767A8();
+        keycfg_custom_set3();
         break;
     case 4:
-        func_800767CC();
+        keycfg_custom_set4();
         break;
     case 0:
         break;
     }
 }
 
-/* List menu step: rows chosen by D_800B83D8, up/down moves the row,
-   left/right the row's setting, whose bit is moved between the D_800B7B4C
-   masks; then func_80074CCC runs for each row, flagged for the current one. */
-void func_8007687C(void)
+/* List menu step: rows chosen by pad_type, up/down moves the row,
+   left/right the row's setting, whose bit is moved between the keycfg_binds
+   masks; then keycfg_draw_label runs for each row, flagged for the current one.
+   France and Germany also print a caption: the chosen action's, or
+   D_800B0AD8 outside editing. */
+void keycfg_custom_update(void)
 {
     int i;
     int n;
@@ -1287,134 +1361,139 @@ void func_8007687C(void)
     int m;
     int val;
 
-    if (D_800B7AF4 == 1) {
-        func_800767F0();
-        D_800B7AF4 = 0;
+    if (keycfg_row_moved == 1) {
+        keycfg_custom_enter();
+        keycfg_row_moved = 0;
     }
-    if (D_800B7B3C == 0)
+    if (keycfg_custom_edit == 0) {
+        FRG_CAPTION(D_800B0AD8);
         return;
-    if (D_800B83D8 == 1) {
+    }
+    if (pad_type == 1) {
         p = D_800AE850;
         n = 5;
-    } else if (D_800B83D8 == 2) {
+    } else if (pad_type == 2) {
         p = D_800AE864;
         n = 6;
-        if (D_800BCE28[0][0] > 0x50)
-            D_800BC760[0] |= 0x4000;
+        if (pad_analog[0][0] > 0x50)
+            pad_buttons[0] |= 0x4000;
         if ((short)D_800BCE2E[0] > 0x50)
-            D_800BC760[0] |= 0x8000;
-    } else if (D_800B83D8 == 3 || D_800B83D8 == 5) {
-        if (D_800B7B04 < 2) {
+            pad_buttons[0] |= 0x8000;
+    } else if (pad_type == 3 || pad_type == 5) {
+        if (keycfg_type < 2) {
             p = D_800AE89C;
             n = 7;
         } else {
             p = D_800AE8B8;
             n = 7;
         }
-    } else if (D_800B83D8 == 4) {
+    } else if (pad_type == 4) {
         p = D_800AE8D4;
         n = 5;
     }
-    D_800B83A8 = 0;
+    menu_font = 0;
     i = 0;
-    if ((D_800B7D78 & 0x40000000) ||
-        ((D_800B7FB0 & 0x10000000) && (D_800B7D78 & 0x20000000) && D_800B83D8 == 2)) {
+    if ((pad_pressed & 0x40000000) ||
+        ((pad_held & 0x10000000) && (pad_pressed & 0x20000000) && pad_type == 2)) {
         for (; i < 0x15; i++)
-            D_800B7B4C[i] = D_800B7B20[i];
+            keycfg_binds[i] = keycfg_preset[i];
     }
-    if (D_800B81E4 & 0x400000) {
-        func_80062984(0, 0x54, 0x54);
-        D_800B7B38++;
-    } else if (D_800B81E4 & 0x200000) {
-        func_80062984(0, 0x54, 0x54);
-        D_800B7B38--;
+    if (pad_repeat & 0x400000) {
+        snd_play(0, 0x54, 0x54);
+        keycfg_custom_row++;
+    } else if (pad_repeat & 0x200000) {
+        snd_play(0, 0x54, 0x54);
+        keycfg_custom_row--;
     }
-    if (D_800B7B38 >= n)
-        D_800B7B38 = 0;
-    if (D_800B7B38 < 0)
-        D_800B7B38 = n - 1;
-    D_800B7B34 = p[D_800B7B38];
-    v3 = D_800B7B58[D_800B7B34];
+    if (keycfg_custom_row >= n)
+        keycfg_custom_row = 0;
+    if (keycfg_custom_row < 0)
+        keycfg_custom_row = n - 1;
+    keycfg_custom_btn = p[keycfg_custom_row];
+    v3 = keycfg_btn_bit[keycfg_custom_btn];
     i = 0;
-    m = func_80074B08(D_800B7B34);
-    for (; i < D_800B7B44; i++) {
-        if (m == ((short *)D_800B7B48)[D_800B7B34 * D_800B7B44 + i]) {
-            D_800B7B40 = i;
+    m = keycfg_button_action(keycfg_custom_btn);
+    for (; i < keycfg_custom_nsel; i++) {
+        if (m == ((short *)keycfg_custom_table)[keycfg_custom_btn * keycfg_custom_nsel + i]) {
+            keycfg_custom_sel = i;
             break;
         }
     }
-    for (i = 0; i < D_800B7B44; i++) {
-        if (((short *)D_800B7B48)[D_800B7B34 * D_800B7B44 + i] == 0x17)
+    for (i = 0; i < keycfg_custom_nsel; i++) {
+        if (((short *)keycfg_custom_table)[keycfg_custom_btn * keycfg_custom_nsel + i] == 0x17)
             break;
     }
-    if (D_800B81E4 & 0x1000000) {
-        func_80062984(0xB, 0x54, 0x54);
-        D_800B7B40++;
-    } else if (D_800B81E4 & 0x800000) {
-        func_80062984(0xB, 0x54, 0x54);
-        D_800B7B40--;
+    if (pad_repeat & 0x1000000) {
+        snd_play(0xB, 0x54, 0x54);
+        keycfg_custom_sel++;
+    } else if (pad_repeat & 0x800000) {
+        snd_play(0xB, 0x54, 0x54);
+        keycfg_custom_sel--;
     }
-    if (i < D_800B7B40)
-        D_800B7B40 = 0;
-    if (D_800B7B40 < 0)
-        D_800B7B40 = i;
-    val = ((short *)D_800B7B48)[D_800B7B34 * D_800B7B44 + D_800B7B40];
+    if (i < keycfg_custom_sel)
+        keycfg_custom_sel = 0;
+    if (keycfg_custom_sel < 0)
+        keycfg_custom_sel = i;
+    val = ((short *)keycfg_custom_table)[keycfg_custom_btn * keycfg_custom_nsel + keycfg_custom_sel];
     for (r = 0; r < 0x15; r++) {
-        if (D_800B7B4C[r] & D_800ADB34[v3])
-            D_800B7B4C[r] &= ~D_800ADB34[v3];
+        if (keycfg_binds[r] & D_800ADB34[v3])
+            keycfg_binds[r] &= ~D_800ADB34[v3];
     }
     if (val != 0x17)
-        D_800B7B4C[val] |= D_800ADB34[v3];
+        keycfg_binds[val] |= D_800ADB34[v3];
     for (i = 0; i < n; i++) {
-        k = *p;
-        if (D_800B7B34 == k)
-            D_800B83AC = 5;
+        k = p[i];
+        if (keycfg_custom_btn == k)
+            menu_font_clut = 5;
         else
-            D_800B83A8 = 0;
-        func_80074CCC(k);
-        p++;
-        D_800B83A8 = 0;
-        D_800B83AC = 0;
+            menu_font = 0;
+        keycfg_draw_label(k);
+        menu_font = 0;
+        menu_font_clut = 0;
     }
+    FRG_CAPTION(D_800AFCF8[val]);
 }
 
-/* In mode 6, passes strings to func_80080428 (chosen by D_800B7B3C and
-   D_800B83D8) and adds a semi-transparent black tile; then one more
-   string at D_800B7B64, which advances by 0x18. */
-void func_80076D10(void)
+/* In mode 6, passes strings to menu_print (chosen by keycfg_custom_edit and
+   pad_type) and adds a semi-transparent black tile; then one more
+   string at keycfg_line_y, which advances by 0x18. */
+void keycfg_custom_draw(void)
 {
     TILE *t;
-    if (D_800B7AE0 == 6) {
-        D_800B83AC = 0;
-        D_800B83A8 = 0;
-        if (D_800B7B3C == 0) {
-            func_80080428((int)D_80019C70, 0xA0, D_800B7B64 + 8);
+    if (keycfg_item == 6) {
+        menu_font_clut = 0;
+        menu_font = 0;
+        if (keycfg_custom_edit == 0) {
+            menu_print((int)D_80019C70, 0xA0, keycfg_line_y + 8);
         } else {
-            func_80080428((int)D_80019C8C, 0xA0, D_800B7B64 + 8);
-            if (D_800B83D8 == 2)
-                func_80080428((int)D_80019CA8, 0xA0, 0x184);
+            menu_print((int)D_80019C8C, 0xA0, keycfg_line_y + 8);
+            if (pad_type == 2)
+                menu_print((int)D_80019CA8, 0xA0, 0x184);
             else
-                func_80080428((int)D_80019CC4, 0xA0, 0x184);
-            t = D_800B8680[D_800B7E14] + D_800B83EC;
+                menu_print((int)D_80019CC4, 0xA0, 0x184);
+            t = menu_tile_prims[disp_buf] + menu_tile_count;
             t->x0 = 0xA0;
             t->y0 = 0x184;
             t->w = 0xA0;
             t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
             t->h = 0xC;
             t->tag.code |= 2;
-            addPrim(*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + 1, t);
-            D_800B83EC++;
+            addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, t);
+            menu_tile_count++;
         }
     } else {
-        D_800B83AC = 7;
+        menu_font_clut = 7;
     }
-    func_80080428((int)D_80019CE4, 0x20, D_800B7B64);
-    D_800B7B64 += 0x18;
+    menu_print((int)D_80019CE4, 0x20, keycfg_line_y);
+    keycfg_line_y += 0x18;
 }
 
-void func_80076E80(void) { D_800B7B00 = 1; }
+/* Flags the stick calibration as needed (keycfg_calib_needed). */
+void keycfg_request_calib(void) { keycfg_calib_needed = 1; }
 
-void func_80076E90(u8 *p)
+/* Writes the default bindings, stick tables and calibration of every pad
+   type into options record p (offsets 0x218-0x350). */
+void keycfg_record_defaults(u8 *p)
 {
     int i;
     u16 *s1, *s2, *s3, *s4;
@@ -1480,39 +1559,39 @@ void func_80076E90(u8 *p)
 }
 
 /* Copies the input tables (21 halfwords each, and 4-byte rows) into the
- * record at D_800B8670, choosing between two sources by bit 3 of D_800B7D74. */
-void func_80076FE0(void)
+ * record at save_sys_rec, choosing between two sources by bit 3 of pad_mode_flags. */
+void keycfg_save_record(void)
 {
-    Rec5BD60 *r;
+    SaveSys *r;
     int flag, i, j, k;
     u8 *q;
     u8 *src0, *src1, *src2;
     u8 *r0, *r1, *r2;
 
-    r = (Rec5BD60 *)D_800B8670;
-    flag = D_800B7D74 & 8;
-    r->f218 = D_800B7D74;
-    r->f21C = D_800B8600;
+    r = save_sys_rec;
+    flag = pad_mode_flags & 8;
+    r->pad_mode = pad_mode_flags;
+    r->pad_opts = pad_opt_flags;
 
     for (i = 0; i < 21; i++) {
-        r->a220[i] = D_800BD2D0[i];
-        r->a260[i] = D_800BD238[i];
+        r->keys_digital[i] = pad_cfg_digital[i];
+        r->keys_negcon[i] = pad_cfg_negcon[i];
         if (flag != 0) {
-            r->a2B4[i] = D_800B9840[i];
+            r->keys_joystick[i] = keycfg_binds_saved[i];
         } else {
-            r->a2B4[i] = D_800BC708[i];
+            r->keys_joystick[i] = pad_cfg_joystick[i];
         }
-        r->a308[i] = D_800BC520[i];
+        r->keys_analog[i] = pad_cfg_analog[i];
     }
 
     for (i = 0; i < 4; i++) {
-        *((u8 *)D_800B8670 + i + 0x2A0) = D_800BD278[i];
-        if (D_800B7D74 & 8) {
-            *((u8 *)D_800B8670 + i + 0x2F4) = D_800B7B60[i];
+        save_sys_rec->a2A0[i] = D_800BD278[i];
+        if (pad_mode_flags & 8) {
+            save_sys_rec->a2F4[i] = keycfg_axes_saved[i];
         } else {
-            *((u8 *)D_800B8670 + i + 0x2F4) = D_800BC748[i];
+            save_sys_rec->a2F4[i] = D_800BC748[i];
         }
-        *((u8 *)D_800B8670 + i + 0x348) = D_800BC560[i];
+        save_sys_rec->a348[i] = D_800BC560[i];
     }
 
     i = 0;
@@ -1526,11 +1605,11 @@ void func_80076FE0(void)
         r1 = src1;
         r2 = src2;
         for (; j < 4; j++) {
-            q = (u8 *)(k + (int)D_800B8670 + 0x2A4);
+            q = (u8 *)(k + (int)save_sys_rec + 0x2A4);
             q[j] = *r2++;
-            q = (u8 *)(k + (int)D_800B8670 + 0x2F8);
+            q = (u8 *)(k + (int)save_sys_rec + 0x2F8);
             q[j] = *r1++;
-            q = (u8 *)(k + (int)D_800B8670 + 0x34C);
+            q = (u8 *)(k + (int)save_sys_rec + 0x34C);
             q[j] = *r0++;
         }
         src0 += 4;
@@ -1539,7 +1618,9 @@ void func_80076FE0(void)
     }
 }
 
-void func_800771B4(void)
+/* Reads the bindings, flags and calibration back from the options record
+   at save_sys_rec into the per-pad tables; the reverse of keycfg_save_record. */
+void keycfg_load_record(void)
 {
     unsigned short *out;
     unsigned short *d1;
@@ -1548,7 +1629,7 @@ void func_800771B4(void)
     unsigned short *d4;
     unsigned short *p;
     unsigned short *pend;
-    int *base;
+    SaveSys *base;
     int flags;
     int x;
     int mask;
@@ -1564,21 +1645,21 @@ void func_800771B4(void)
     unsigned char *a2;
     unsigned char *a3;
 
-    out = D_800BC520;
+    out = pad_cfg_analog;
     k = 0;
-    d1 = D_800BC708;
-    d2 = D_800B9840;
-    d3 = D_800BD238;
-    d4 = D_800BD2D0;
-    base = D_800B8670;
-    flags = base[0x86];
-    x = base[0x87];
+    d1 = pad_cfg_joystick;
+    d2 = keycfg_binds_saved;
+    d3 = pad_cfg_negcon;
+    d4 = pad_cfg_digital;
+    base = save_sys_rec;
+    flags = base->pad_mode;
+    x = base->pad_opts;
     p = (unsigned short *)base;
     pend = out + 21;
 
     mask = flags & 8;
-    D_800B7D74 = flags;
-    D_800B8600 = x;
+    pad_mode_flags = flags;
+    pad_opt_flags = x;
 
 top:
     {
@@ -1599,22 +1680,22 @@ top:
         out++;
         d4++;
     }
-    if ((int)out < (int)pend) goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+    if ((int)out < (int)pend) goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto loop with hand-written steps (loop.md goto-loop), not tried) */
 
     i = 0;
     q = D_800BC748;
     do {
-        D_800BD278[i] = *((unsigned char *)D_800B8670 + i + 0x2A0);
-        if (D_800B7D74 & 8) {
-            D_800B7B60[i] = *((unsigned char *)D_800B8670 + i + 0x2F4);
-            if (D_800B7D74 & 1)
+        D_800BD278[i] = save_sys_rec->a2A0[i];
+        if (pad_mode_flags & 8) {
+            keycfg_axes_saved[i] = save_sys_rec->a2F4[i];
+            if (pad_mode_flags & 1)
                 *q = D_800ADE54[i];
             else
                 *q = D_800ADE68[i];
         } else {
-            *q = *((unsigned char *)D_800B8670 + i + 0x2F4);
+            *q = save_sys_rec->a2F4[i];
         }
-        D_800BC560[i] = *((unsigned char *)D_800B8670 + i + 0x348);
+        D_800BC560[i] = save_sys_rec->a348[i];
         q++;
         i++;
     } while (i < 4);
@@ -1630,11 +1711,11 @@ top:
         a2 = s2;
         a1 = s3;
         do {
-            *a1 = *((unsigned char *)(off + (int)D_800B8670) + j + 0x2A4);
+            *a1 = *((unsigned char *)(off + (int)save_sys_rec) + j + 0x2A4);
             a1++;
-            *a2 = *((unsigned char *)(off + (int)D_800B8670) + j + 0x2F8);
+            *a2 = *((unsigned char *)(off + (int)save_sys_rec) + j + 0x2F8);
             a2++;
-            *a3 = *((unsigned char *)(off + (int)D_800B8670) + j + 0x34C);
+            *a3 = *((unsigned char *)(off + (int)save_sys_rec) + j + 0x34C);
             a3++;
             j++;
         } while (j < 4);
@@ -1645,133 +1726,142 @@ top:
     } while (i < 4);
 }
 
-int func_800773F8(void) {
-    if (D_800B7B00 == 1) {
-        int v = D_800B83D8;
+/* Runs the stick calibration and returns 1 while it is needed on a pad with sticks (pad_type 2 to 5), else 0. */
+int keycfg_calib_if_needed(void) {
+    if (keycfg_calib_needed == 1) {
+        int v = pad_type;
         if ((unsigned)(v - 2) < 2 || (unsigned)(v - 4) < 2) {
-            func_80077554();
+            keycfg_calib_update();
             return 1;
         }
     }
     return 0;
 }
 
-void func_80077454(void) { D_800B7AF0 = 0; }
+/* EXIT row: no values. */
+void keycfg_exit_enter(void) { keycfg_val_count = 0; }
 
-void func_80077460(void) {
-    if (D_800B7AF4 == 1) {
-        func_80077454();
-        D_800B7AF4 = 0;
+/* EXIT row: confirm or cancel leaves, through the stick calibration first
+   when it is needed and the pad has sticks; on leaving stores the settings
+   and returns to the options list. */
+void keycfg_exit_update(void) {
+    if (keycfg_row_moved == 1) {
+        keycfg_exit_enter();
+        keycfg_row_moved = 0;
     }
-    if (D_800B7D78 & 0xE000000) {
-        func_80062984(2, 0x54, 0x54);
-        if (D_800B7B00 == 0) {
-            D_800B8304 = 2;
-            D_800B7AE4 = 0;
-            D_800B7AE0 = 0;
-        } else if (D_800B83D8 == 1) {
-            D_800B8304 = 2;
-            D_800B7AE4 = 0;
-            D_800B7AE0 = 0;
+    if (pad_pressed & 0xE000000) {
+        snd_play(2, 0x54, 0x54);
+        if (keycfg_calib_needed == 0) {
+            title_wipe = 2;
+            keycfg_row = 0;
+            keycfg_item = 0;
+        } else if (pad_type == 1) {
+            title_wipe = 2;
+            keycfg_row = 0;
+            keycfg_item = 0;
         } else {
-            D_800B7AE0 = 8;
-            func_80077518();
+            keycfg_item = 8;
+            keycfg_calib_reset();
         }
     }
-    if (D_800B8304 == 3) {
-        func_80076FE0();
-        D_800B7C6C = 0;
+    if (title_wipe == 3) {
+        keycfg_save_record();
+        opt_screen = 0;
     }
 }
 
-void func_80077518(void) { int i; for (i = 0; i < 4; i++) { D_800B7B70[i] = 0x90; D_800B7B74[i] = 0x70; } }
+/* Starts the stick calibration: every axis's max at 0x90 and min at 0x70. */
+void keycfg_calib_reset(void) { int i; for (i = 0; i < 4; i++) { keycfg_calib_max[i] = 0x90; keycfg_calib_min[i] = 0x70; } }
 
-#define OT(i) (*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178) + (i))
+#define OT(i) (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + (i))
 
-/* Tracks the lowest and highest value seen on each input axis (D_800BCE28),
+/* Tracks the lowest and highest value seen on each input axis (pad_analog),
    draws the prompt and, on confirm with every axis near 0x80 and its range
    wide enough, stores low, centre, high and dead zone per axis. */
-int func_80077554(void)
+#ifdef REGION_FRA_GER
+INCLUDE_REGION_ASM("asm/fra/dat00/nonmatchings/5BD60", keycfg_calib_update);
+#else
+int keycfg_calib_update(void)
 {
     unsigned char start, n, hi, lo, c;
     int i, y;
-    int v; /* FAKE(var): holds the tile index, then the 1 stored to D_800B83A8; the reuse keeps that store below the tile address */
+    int v; /* FAKE(var): holds the tile index, then the 1 stored to menu_font; the reuse keeps that store below the tile address */
     TILE *t;
     int w; /* FAKE(var): one variable for the tile table offset and the calibration table address */
     char pad[8]; /* FAKE(pad): frame size */
 
-    D_800BD200 = -0xAF0;
-    D_800BD208[0] = 0;
-    D_800BD20C[0] = 0;
-    D_800BD210[0] = 0;
-    if (D_800B83D8 == 2) {
+    cam_view.eye.vz = -0xAF0;
+    cam_view.at.vx = 0;
+    cam_view.at.vy = 0;
+    cam_view.at.vz = 0;
+    if (pad_type == 2) {
         start = 1; n = 2; hi = 0xC0; lo = 0x40; c = 0x10;
-    } else if (D_800B83D8 == 3) {
+    } else if (pad_type == 3) {
         n = 4; hi = 0xD0; lo = 0x30; start = 0; c = 0x10;
-    } else if (D_800B83D8 == 5) {
+    } else if (pad_type == 5) {
         n = 3; hi = 0xB0; start = 0; c = 0x10;
-        D_800B7B73[0] = 0xFF;
-        D_800B7B77[0] = 0;
+        keycfg_calib_max3[0] = 0xFF;
+        keycfg_calib_min3[0] = 0;
         lo = 0x50;
-    } else if (D_800B83D8 == 4) {
+    } else if (pad_type == 4) {
         start = 0; n = 4; hi = 0xD0; lo = 0x30; c = 0x20;
     }
     for (i = start; i < n; i++) {
-        if (D_800B7B70[i] < D_800BCE28[0][i]) {
-            if (D_800B83D8 == 2) {
-                if (D_800B7D78 & 0x2000000) {
-                    D_800B7B70[i] = D_800BCE28[0][i];
-                    if (D_800B7B70[i] < hi) func_80062984(4, 0x54, 0x54); else func_80062984(7, 0x54, 0x54);
+        if (keycfg_calib_max[i] < pad_analog[0][i]) {
+            if (pad_type == 2) {
+                if (pad_pressed & 0x2000000) {
+                    keycfg_calib_max[i] = pad_analog[0][i];
+                    if (keycfg_calib_max[i] < hi) snd_play(4, 0x54, 0x54); else snd_play(7, 0x54, 0x54);
                 }
             } else {
-                if (D_800B7B70[i] < hi && D_800BCE28[0][i] >= hi)
-                    func_80062984(7, 0x54, 0x54);
-                D_800B7B70[i] = D_800BCE28[0][i];
+                if (keycfg_calib_max[i] < hi && pad_analog[0][i] >= hi)
+                    snd_play(7, 0x54, 0x54);
+                keycfg_calib_max[i] = pad_analog[0][i];
             }
         }
-        if (D_800BCE28[0][i] < D_800B7B74[i]) {
-            if (D_800B83D8 == 2) {
-                if (D_800B7D78 & 0x2000000) {
-                    D_800B7B74[i] = D_800BCE28[0][i];
-                    if (lo < D_800B7B74[i]) func_80062984(4, 0x54, 0x54); else func_80062984(7, 0x54, 0x54);
+        if (pad_analog[0][i] < keycfg_calib_min[i]) {
+            if (pad_type == 2) {
+                if (pad_pressed & 0x2000000) {
+                    keycfg_calib_min[i] = pad_analog[0][i];
+                    if (lo < keycfg_calib_min[i]) snd_play(4, 0x54, 0x54); else snd_play(7, 0x54, 0x54);
                 }
             } else {
-                if (lo < D_800B7B74[i] && D_800BCE28[0][i] <= lo)
-                    func_80062984(7, 0x54, 0x54);
-                D_800B7B74[i] = D_800BCE28[0][i];
+                if (lo < keycfg_calib_min[i] && pad_analog[0][i] <= lo)
+                    snd_play(7, 0x54, 0x54);
+                keycfg_calib_min[i] = pad_analog[0][i];
             }
         }
     }
-    if (D_800B83D8 == 2)
-        func_80077C00(D_800B7AF8);
-    else if (D_800B83D8 == 3 || D_800B83D8 == 5 || D_800B83D8 == 4)
-        func_80077CC4(D_800B7AF8);
-    if (D_800B7AF8 == 0) {
+    if (pad_type == 2)
+        keycfg_calib_draw_twist(keycfg_calib_stage);
+    else if (pad_type == 3 || pad_type == 5 || pad_type == 4)
+        keycfg_calib_draw_sticks(keycfg_calib_stage);
+    if (keycfg_calib_stage == 0) {
         for (i = start; i < n; i++) {
-            if (lo < D_800B7B74[i] || D_800B7B70[i] < hi) {
-                D_800B7AF8 = 0;
+            if (lo < keycfg_calib_min[i] || keycfg_calib_max[i] < hi) {
+                keycfg_calib_stage = 0;
                 break;
             }
-            D_800B7AF8 = 1;
+            keycfg_calib_stage = 1;
         }
     }
-    D_800B83A8 = 0;
+    menu_font = 0;
     y = 0x1B8;
-    if (D_800B83D8 == 2)
+    if (pad_type == 2)
         y = 0x1A4;
-    func_80080428((int)D_80019CF4, 200, y);
-    if (D_800B83D8 == 2)
-        func_800809E0(9, 1, 0xFA, y - 4);
+    menu_print((int)D_80019CF4, 200, y);
+    if (pad_type == 2)
+        menu_draw_button(9, 1, 0xFA, y - 4);
     else
-        func_800809E0(5, 1, 0xFA, y - 4);
-    func_80080428((int)D_800B7470, 0x10E, y);
-    w = D_800B7E14;
-    v = D_800B83EC;
+        menu_draw_button(USA_EUR(5, 4), 1, 0xFA, y - 4);
+    menu_print((int)D_800B7470, 0x10E, y);
+    w = disp_buf;
+    v = menu_tile_count;
     w <<= 2;
     v <<= 4;
-    t = (TILE *)(*(int *)((int)D_800B8680 + w) + v);
+    t = (TILE *)(*(int *)((int)menu_tile_prims + w) + v);
     v = 1;
-    D_800B83A8 = v;
+    menu_font = v;
     t->x0 = 0xC4;
     t->y0 = y - 4;
     t->w = 0x78;
@@ -1779,74 +1869,80 @@ int func_80077554(void)
     t->h = 0x18;
     t->tag.code |= 2;
     addPrim(OT(1), t);
-    D_800B83EC++;
-    if (D_800B7D78 & 0x8000000) {
-        func_80062984(2, 0x54, 0x54);
-        D_800B8304 = 2;
+    menu_tile_count++;
+    if (pad_pressed & 0x8000000) {
+        snd_play(2, 0x54, 0x54);
+        title_wipe = 2;
         return;
     }
-    if (D_800B8304 == 0 && (D_800B7D78 & 0x2000000)) {
+    if (title_wipe == 0 && (pad_pressed & 0x2000000)) {
         for (i = start; i < n; i++) {
-            D_800B7B6C[i] = D_800BCE28[0][i];
-            if (D_800B83D8 == 5 && i == 2)
-                D_800B7B6E[0] = (D_800B7B76[0] + D_800B7B72[0]) >> 1;
-            if (D_800B7B6C[i] < 0x80 - c)
+            keycfg_calib_mid[i] = pad_analog[0][i];
+            if (pad_type == 5 && i == 2)
+                keycfg_calib_mid2[0] = (keycfg_calib_min2[0] + keycfg_calib_max2[0]) >> 1;
+            if (keycfg_calib_mid[i] < 0x80 - c)
                 return;
-            if (0x80 + c < D_800B7B6C[i])
+            if (0x80 + c < keycfg_calib_mid[i])
                 return;
-            if (D_800B7B74[i] > lo)
+            if (keycfg_calib_min[i] > lo)
                 return;
-            if (D_800B7B70[i] < hi)
+            if (keycfg_calib_max[i] < hi)
                 return;
         }
-        func_80062984(1, 0x54, 0x54);
-        D_800B8304 = 2;
-        D_800B7B00 = 0;
-        if (D_800B83D8 == 2)
+        snd_play(1, 0x54, 0x54);
+        title_wipe = 2;
+        keycfg_calib_needed = 0;
+        if (pad_type == 2)
             w = (int)D_800BD27C;
-        else if (D_800B83D8 == 3 || D_800B83D8 == 5)
+        else if (pad_type == 3 || pad_type == 5)
             w = (int)D_800BC74C;
-        else if (D_800B83D8 == 4)
+        else if (pad_type == 4)
             w = (int)D_800BC564;
         else
             return;
         for (i = start; i < n; i++) {
-            ((unsigned char *)w)[i * 4 + 0] = D_800B7B74[i];
-            ((unsigned char *)w)[i * 4 + 1] = D_800B7B6C[i];
-            ((unsigned char *)w)[i * 4 + 2] = D_800B7B70[i];
+            ((unsigned char *)w)[i * 4 + 0] = keycfg_calib_min[i];
+            ((unsigned char *)w)[i * 4 + 1] = keycfg_calib_mid[i];
+            ((unsigned char *)w)[i * 4 + 2] = keycfg_calib_max[i];
             ((unsigned char *)w)[i * 4 + 3] = c;
         }
     }
-    if (D_800B8304 == 3) {
-        func_80076FE0();
-        D_800B7C6C = 0;
+    if (title_wipe == 3) {
+        keycfg_save_record();
+        opt_screen = 0;
     }
 }
+#endif
 
-void func_80077C00(int a0) {
+/* NeGcon calibration prompts ("Twist the ... half fully upwards"), then the pad model. */
+void keycfg_calib_draw_twist(int a0) {
     if (a0 == 0) {
-        if (D_800B7B71[0] < 0xC0) {
-            func_80080428((int)D_80019D00, 0x40, 0x78);
-            func_80080428((int)D_80019D24, 0x68, 0x96);
-        } else if (D_800B7B75[0] >= 0x41) {
-            func_80080428((int)D_80019D3C, 0x40, 0x78);
-            func_80080428((int)D_80019D24, 0x68, 0x96);
+        if (keycfg_calib_max1[0] < 0xC0) {
+            FRG_CAPTION(D_800B0AF8);
+            menu_print((int)D_80019D00, 0x40, 0x78);
+            menu_print((int)D_80019D24, 0x68, 0x96);
+        } else if (keycfg_calib_min1[0] >= 0x41) {
+            FRG_CAPTION(D_800B0AFC);
+            menu_print((int)D_80019D3C, 0x40, 0x78);
+            menu_print((int)D_80019D24, 0x68, 0x96);
         }
     } else {
         if (D_800B7FA8 & 0x30) {
-            func_80080428((int)D_80019D60, 0x50, 0x78);
-            func_80080428((int)D_80019D24, 0x78, 0x96);
+            menu_print((int)D_80019D60, 0x50, 0x78);
+            menu_print((int)D_80019D24, 0x78, 0x96);
         }
+        FRG_CAPTION(D_800B0B00);
     }
-    func_80078548();
+    keycfg_draw_pad2();
 }
 
 /* Draw the analog stick calibration panel: in mode 0 a prompt ("Move both
    sticks to the top !" and the like) for the first direction not yet
    reached, otherwise the prompt to release them and press Start; a marker
    per stick and the triangles showing both sticks' range; then the scene's
-   camera in modes 3 and 4. */
-int func_80077CC4(int mode)
+   camera in modes 3 and 4. France and Germany add a caption to each
+   prompt, and one per mode outside mode 0. */
+int keycfg_calib_draw_sticks(int mode)
 {
     int lo, hi;
     int a[4];
@@ -1855,7 +1951,7 @@ int func_80077CC4(int mode)
     TILE *t;
     POLY_G3 *p;
 
-    switch (D_800B83D8) {
+    switch (pad_type) {
     case 3:
         hi = 0x30;
         lo = 0x30;
@@ -1869,20 +1965,27 @@ int func_80077CC4(int mode)
         lo = 0x30;
         break;
     }
-    D_800B83A8 = 1;
+    menu_font = 1;
     if (mode == 0) {
-        if (lo < D_800B7B74[0] || lo < D_800B7B76[0])
-            func_80080428((int)D_80019D78, 0x48, 0xBC);
-        else if (D_800B7B70[0] < 0x100 - hi || D_800B7B72[0] < 0x100 - hi)
-            func_80080428((int)D_80019D98, 0x48, 0xBC);
-        else if (lo < D_800B7B75[0] || lo < D_800B7B77[0])
-            func_80080428((int)D_80019DBC, 0x48, 0xBC);
-        else if (D_800B7B71[0] < 0x100 - hi || D_800B7B73[0] < 0x100 - hi)
-            func_80080428((int)D_80019DDC, 0x48, 0xBC);
-    } else if (D_800B7FA8 & 0x30) {
-        func_80080428((int)D_80019DFC, 0x20, 0xBC);
+        if (lo < keycfg_calib_min[0] || lo < keycfg_calib_min2[0]) {
+            FRG_CAPTION(D_800B0AE8);
+            menu_print((int)D_80019D78, 0x48, 0xBC);
+        } else if (keycfg_calib_max[0] < 0x100 - hi || keycfg_calib_max2[0] < 0x100 - hi) {
+            FRG_CAPTION(D_800B0AEC);
+            menu_print((int)D_80019D98, 0x48, 0xBC);
+        } else if (lo < keycfg_calib_min1[0] || lo < keycfg_calib_min3[0]) {
+            FRG_CAPTION(D_800B0AF0);
+            menu_print((int)D_80019DBC, 0x48, 0xBC);
+        } else if (keycfg_calib_max1[0] < 0x100 - hi || keycfg_calib_max3[0] < 0x100 - hi) {
+            FRG_CAPTION(D_800B0AF4);
+            menu_print((int)D_80019DDC, 0x48, 0xBC);
+        }
+    } else {
+        if (D_800B7FA8 & 0x30)
+            menu_print((int)D_80019DFC, 0x20, 0xBC);
+        FRG_CAPTION(D_800B0AE0[mode]);
     }
-    t = D_800B8680[D_800B7E14] + D_800B83EC;
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 0x1C;
     t->y0 = 0xB4;
     t->w = 0x108;
@@ -1890,21 +1993,21 @@ int func_80077CC4(int mode)
     t->h = 0x20;
     t->tag.code |= 2;
     addPrim(OT(1), t);
-    D_800B83EC++;
+    menu_tile_count++;
 
-    b[0] = (D_800B7B74[0] - 0x80) / 2;
-    b[1] = (D_800B7B70[0] - 0x80) / 2;
-    b[2] = (D_800B7B76[0] - 0x80) / 2;
-    b[3] = (D_800B7B72[0] - 0x80) / 2;
-    a[0] = (D_800B7B75[0] - 0x80) / 4;
-    a[1] = (D_800B7B71[0] - 0x80) / 4;
-    a[2] = (D_800B7B77[0] - 0x80) / 4;
-    a[3] = (D_800B7B73[0] - 0x80) / 4;
+    b[0] = (keycfg_calib_min[0] - 0x80) / 2;
+    b[1] = (keycfg_calib_max[0] - 0x80) / 2;
+    b[2] = (keycfg_calib_min2[0] - 0x80) / 2;
+    b[3] = (keycfg_calib_max2[0] - 0x80) / 2;
+    a[0] = (keycfg_calib_min1[0] - 0x80) / 4;
+    a[1] = (keycfg_calib_max1[0] - 0x80) / 4;
+    a[2] = (keycfg_calib_min3[0] - 0x80) / 4;
+    a[3] = (keycfg_calib_max3[0] - 0x80) / 4;
     for (i = 0; i < 4; i += 2) {
         int x, q;
         x = (((short *)D_800BCE2A)[i] - 0x80) / 4 - (i - 5) * 40 - 2;
         q = (((short *)D_800BCE2A)[i - 1] - 0x80) / 2 + 0x74;
-        t = D_800B8680[D_800B7E14] + D_800B83EC;
+        t = menu_tile_prims[disp_buf] + menu_tile_count;
         t->tag.r0 = 0xFF; t->tag.g0 = 0xFF; t->tag.b0 = 0xFF;
         t->x0 = x;
         t->y0 = q;
@@ -1912,13 +2015,13 @@ int func_80077CC4(int mode)
         t->h = 8;
         t->tag.code &= ~2;
         addPrim(OT(0x7FC), t);
-        D_800B83EC++;
+        menu_tile_count++;
     }
     for (i = 0; i < 8; i++) {
         int x, q;
-        p = D_800B7E50[D_800B7E14] + i;
+        p = D_800B7E50[disp_buf] + i;
         addPrim(OT(0x7FE), p);
-        p = D_800B7E00[D_800B7E14] + i;
+        p = D_800B7E00[disp_buf] + i;
         if (i < 4) {
             x = 0xC8;
             p->x0 = 0xC8;
@@ -1956,81 +2059,84 @@ int func_80077CC4(int mode)
         }
         addPrim(OT(0x7FD), p);
     }
-    if (D_800B83D8 == 3) {
+    if (pad_type == 3) {
         if (mode == 1) {
-            D_800BD1F8[0] = 0;
-            if (D_800BD1FC < -600)
-                D_800BD1FC += 100;
-            if (D_800BD200 >= -0xAEF)
-                D_800BD200 -= 100;
+            cam_view.eye.vx = 0;
+            if (cam_view.eye.vy < -600)
+                cam_view.eye.vy += 100;
+            if (cam_view.eye.vz >= -0xAEF)
+                cam_view.eye.vz -= 100;
         } else {
-            D_800BD1FC = -0xAF0;
-            D_800BD1F8[0] = 0;
-            D_800BD200 = -100;
+            cam_view.eye.vy = -0xAF0;
+            cam_view.eye.vx = 0;
+            cam_view.eye.vz = -100;
         }
-        func_80078700();
-    } else if (D_800B83D8 == 5) {
-    } else if (D_800B83D8 == 4) {
-        func_80078A60();
+        keycfg_draw_pad3();
+    } else if (pad_type == 5) {
+    } else if (pad_type == 4) {
+        keycfg_draw_pad4();
     }
 }
 
-void func_80078364(void)
+/* Draws the model of the connected pad (pad_type), except on the analog pad's TYPE E. */
+void keycfg_draw_pad(void)
 {
-    switch (D_800B83D8) {
+    switch (pad_type) {
     case 1:
-        func_800783F0();
+        keycfg_draw_pad1();
         break;
     case 2:
-        func_80078548();
+        keycfg_draw_pad2();
         break;
     case 3:
     case 5:
-        if (D_800B7B04 != 4) {
-            func_80078700();
+        if (keycfg_type != 4) {
+            keycfg_draw_pad3();
         }
         break;
     case 4:
-        func_80078A60();
+        keycfg_draw_pad4();
         break;
     }
 }
 
-void func_800783F0(void) {
+/* Draws the pad_type 1 model, tilted while bit 28 or 29 of pad_held is set, and projects its button points. */
+void keycfg_draw_pad1(void) {
     int buf[22];
     int i;
 
     SetGeomOffset(0xA0, 0x118);
     func_800A3DD4(0x180);
-    func_80078D2C(0, 0);
-    func_80093F08((S32 *)&D_800BD1D8, (int)((char *)&D_800BD1D8 + 0x20));
+    keycfg_pan_view(0, 0);
+    cam_apply(&cam_view, (int)&cam_view.eye);
 
     buf[16] = buf[17] = buf[18] = 0;
 
-    if (D_800B7FB0 & 0x30000000) {
-        if (D_800B7B78 < 0x1C0)
-            D_800B7B78 += 0x40;
+    if (pad_held & 0x30000000) {
+        if (keycfg_pad_rot < 0x1C0)
+            keycfg_pad_rot += 0x40;
     } else {
-        D_800B7B78 -= 0x40;
+        keycfg_pad_rot -= 0x40;
     }
-    if (D_800B7B78 < 0)
-        D_800B7B78 = 0;
+    if (keycfg_pad_rot < 0)
+        keycfg_pad_rot = 0;
 
-    D_800B7B7A = 0;
-    D_800B7B7C = 0;
-    func_80093F98((int *)&D_800BD1D8, &buf[16], &D_800B7B78);
+    keycfg_pad_rot_y = 0;
+    keycfg_pad_rot_z = 0;
+    cam_model_matrix(&cam_view, &buf[16], &keycfg_pad_rot);
 
-    func_800918C8(((DK2 *)D_800B8144)->f4);
-    func_800918C8(((DK2 *)D_800B8144)->f0);
+    mmdl_render_gt(((DK2 *)D_800B8144)->f4);
+    mmdl_render_gt(((DK2 *)D_800B8144)->f0);
 
-    for (i = 0; i < D_800B7B5C; i++) {
-        RotTransPers((short *)(D_800B7B30 + i * 8), (short *)((int *)D_800B97E8 + i), &buf[20], &buf[21]);
+    for (i = 0; i < keycfg_btn_count; i++) {
+        RotTransPers((short *)(keycfg_btn_points + i * 8), (short *)((int *)D_800B97E8 + i), &buf[20], &buf[21]);
     }
 
     SetGeomOffset(0xA0, 0xF0);
 }
 
-void func_80078548(void)
+/* Draws the pad_type 2 (NeGcon) model, its two halves turned by the twist axis, and projects its button points. */
+void keycfg_draw_pad2(void)
 {
     int pad[15]; /* FAKE(pad): frame size */
     int local[3];
@@ -2041,38 +2147,38 @@ void func_80078548(void)
 
     SetGeomOffset(0xA0, 0x118);
     func_800A3DD4(0x180);
-    func_80078D2C(0, 0);
-    func_80093F08((S32 *)(&D_800BD1D8), (int)((char *)&D_800BD1D8 + 0x20));
+    keycfg_pan_view(0, 0);
+    cam_apply(&cam_view, (int)&cam_view.eye);
     local[2] = 0;
     local[1] = 0;
     local[0] = 0;
-    D_800B7B7A = 0;
-    D_800B7B7C = 0;
-    D_800B7B78 = (D_800BCE2A[0] - 0x80) * 8;
-    func_80093F98((int *)(&D_800BD1D8), local, &D_800B7B78);
-    func_800918C8(D_800B8150[2]);
-    func_800918C8(D_800B8150[0]);
+    keycfg_pad_rot_y = 0;
+    keycfg_pad_rot_z = 0;
+    keycfg_pad_rot = (D_800BCE2A[0] - 0x80) * 8;
+    cam_model_matrix(&cam_view, local, &keycfg_pad_rot);
+    mmdl_render_gt(D_800B8150[2]);
+    mmdl_render_gt(D_800B8150[0]);
     for (i = 0; i < 6; i++) {
         b = D_800AE918[i];
-        RotTransPers((short *)(D_800B7B30 + b * 8), (short *)(D_800B97E8 + b * 4), &x, &y);
+        RotTransPers((short *)(keycfg_btn_points + b * 8), (short *)(D_800B97E8 + b * 4), &x, &y);
     }
     local[2] = 0;
     local[1] = 0;
     local[0] = 0;
-    D_800B7B78 = (0x80 - D_800BCE2A[0]) * 8;
-    func_80093F98((int *)(&D_800BD1D8), local, &D_800B7B78);
-    func_800918C8(D_800B8150[3]);
-    func_800918C8(D_800B8150[1]);
+    keycfg_pad_rot = (0x80 - D_800BCE2A[0]) * 8;
+    cam_model_matrix(&cam_view, local, &keycfg_pad_rot);
+    mmdl_render_gt(D_800B8150[3]);
+    mmdl_render_gt(D_800B8150[1]);
     for (i = 0; i < 5; i++) {
         b = D_800AE920[i];
-        RotTransPers((short *)(D_800B7B30 + b * 8), (short *)(D_800B97E8 + b * 4), &x, &y);
+        RotTransPers((short *)(keycfg_btn_points + b * 8), (short *)(D_800B97E8 + b * 4), &x, &y);
     }
     SetGeomOffset(0xA0, 0xF0);
 }
 
 /* Draws the stick and trigger indicators: projects the model points with
-   RotTransPers and eases D_800B7B8A and D_800B7B82 by 0x80 per frame. */
-void func_80078700(void)
+   RotTransPers and eases keycfg_stick2_rot_y and keycfg_stick1_rot_y by 0x80 per frame. */
+void keycfg_draw_pad3(void)
 {
     int buf[24];
     int i;
@@ -2083,37 +2189,37 @@ void func_80078700(void)
     int v;
     int x, y;
 
-    if (D_800B7AE0 != 8) {
-        D_800BD200 = -0xE10;
-        D_800BD208[0] = 0;
-        D_800BD20C[0] = 0;
-        D_800BD210[0] = 0;
-        func_80078D2C(0, -0x600);
+    if (keycfg_item != 8) {
+        cam_view.eye.vz = -0xE10;
+        cam_view.at.vx = 0;
+        cam_view.at.vy = 0;
+        cam_view.at.vz = 0;
+        keycfg_pan_view(0, -0x600);
     }
 
     SetGeomOffset(0xA0, 0x17C);
     func_800A3DD4(0x180);
-    func_80093F08((S32 *)&D_800BD1D8, (int)((char *)&D_800BD1D8 + 0x20));
+    cam_apply(&cam_view, (int)&cam_view.eye);
 
     i = 0;
     do {
         unsigned char idx = D_800AE928[i];
-        RotTransPers((short *)(D_800B7B30 + idx * 8),
+        RotTransPers((short *)(keycfg_btn_points + idx * 8),
                       (short *)(D_800B97E8 + idx * 4),
                       &buf[22], &buf[23]);
     } while (++i < 10);
 
     s0 = 0;
     s1 = 0;
-    if (D_800B7AE0 != 6) {
-        func_800918C8(D_800B8340[1]);
-        func_800918C8(D_800B8340[0]);
-        if (D_800B7FB0 & 0x20000) {
+    if (keycfg_item != 6) {
+        mmdl_render_gt(D_800B8340[1]);
+        mmdl_render_gt(D_800B8340[0]);
+        if (pad_held & 0x20000) {
             s0 = 1;
             s1 = 1;
         }
     } else {
-        v = D_800B7B34;
+        v = keycfg_custom_btn;
         if ((unsigned)(v - 8) < 2) {
             s0 = 1;
         }
@@ -2126,46 +2232,46 @@ void func_80078700(void)
     b = D_800BCE2E[0];
     x = (a - 0x80) << 2;
     y = (b - 0x80) << 2;
-    D_800B7B88 = x;
-    D_800B7B8C = y;
+    keycfg_stick2_rot = x;
+    keycfg_stick2_rot_z = y;
 
     if (s0 == 1) {
-        if (D_800B7B8A < 0x800)
-            D_800B7B8A = D_800B7B8A + 0x80;
+        if (keycfg_stick2_rot_y < 0x800)
+            keycfg_stick2_rot_y = keycfg_stick2_rot_y + 0x80;
     } else {
-        D_800B7B8A = D_800B7B8A - 0x80;
+        keycfg_stick2_rot_y = keycfg_stick2_rot_y - 0x80;
     }
-    if (D_800B7B8A < 0) {
-        D_800B7B8A = 0;
+    if (keycfg_stick2_rot_y < 0) {
+        keycfg_stick2_rot_y = 0;
     }
 
-    a = *(unsigned short *)D_800BCE28;
+    a = *(unsigned short *)pad_analog;
     b = D_800BCE2A[0];
     x = (a - 0x80) << 2;
     y = (b - 0x80) << 2;
-    D_800B7B80 = x;
-    D_800B7B84 = y;
+    keycfg_stick1_rot = x;
+    keycfg_stick1_rot_z = y;
 
     if (s1 == 1) {
-        if (D_800B7B82 >= -0x7FF)
-            D_800B7B82 = D_800B7B82 - 0x80;
+        if (keycfg_stick1_rot_y >= -0x7FF)
+            keycfg_stick1_rot_y = keycfg_stick1_rot_y - 0x80;
     } else {
-        D_800B7B82 = D_800B7B82 + 0x80;
+        keycfg_stick1_rot_y = keycfg_stick1_rot_y + 0x80;
     }
-    if (D_800B7B82 > 0) {
-        D_800B7B82 = 0;
+    if (keycfg_stick1_rot_y > 0) {
+        keycfg_stick1_rot_y = 0;
     }
 
     buf[16] = 0x264;
     buf[17] = 0x7E;
     buf[18] = -0x54;
-    func_80093F98((int *)&D_800BD1D8, &buf[16], &D_800B7B88);
+    cam_model_matrix(&cam_view, &buf[16], &keycfg_stick2_rot);
 
-    func_800918C8(D_800B8340[2]);
+    mmdl_render_gt(D_800B8340[2]);
     i = 0;
     do {
         unsigned char idx = D_800AE934[i];
-        RotTransPers((short *)(D_800B7B30 + idx * 8),
+        RotTransPers((short *)(keycfg_btn_points + idx * 8),
                       (short *)(D_800B97E8 + idx * 4),
                       &buf[22], &buf[23]);
     } while (++i < 4);
@@ -2173,13 +2279,13 @@ void func_80078700(void)
     buf[16] = -0x26D;
     buf[17] = 0x76;
     buf[18] = -0x54;
-    func_80093F98((int *)&D_800BD1D8, &buf[16], &D_800B7B80);
+    cam_model_matrix(&cam_view, &buf[16], &keycfg_stick1_rot);
 
-    func_800918C8(D_800B8340[3]);
+    mmdl_render_gt(D_800B8340[3]);
     i = 0;
     do {
         unsigned char idx = D_800AE938[i];
-        RotTransPers((short *)(D_800B7B30 + idx * 8),
+        RotTransPers((short *)(keycfg_btn_points + idx * 8),
                       (short *)(D_800B97E8 + idx * 4),
                       &buf[22], &buf[23]);
     } while (++i < 8);
@@ -2187,7 +2293,8 @@ void func_80078700(void)
     SetGeomOffset(0xA0, 0xF0);
 }
 
-void func_80078A60(void)
+/* Draws the pad_type 4 model with its two sticks following the axes, and projects its button points. */
+void keycfg_draw_pad4(void)
 {
     struct {
         char pad0[0x40];
@@ -2202,116 +2309,126 @@ void func_80078A60(void)
 
     SetGeomOffset(0xA0, 0x12C);
     func_800A3DD4(0x180);
-    func_80078D2C(0, 0);
-    func_80093F08((S32 *)&D_800BD1D8, (int)((S32 *)&D_800BD1D8 + 1));
+    keycfg_pan_view(0, 0);
+    cam_apply(&cam_view, (int)&cam_view.eye);
 
     s.v[0] = s.v[1] = s.v[2] = 0;
 
-    if (D_800B7FB0 & 0x30000000) {
-        t = D_800B7B78;
+    if (pad_held & 0x30000000) {
+        t = keycfg_pad_rot;
         if (t < 0x1C0) {
-            D_800B7B78 = t + 0x40;
+            keycfg_pad_rot = t + 0x40;
         }
     } else {
-        D_800B7B78 = *(unsigned short *)&D_800B7B78 - 0x40;
+        keycfg_pad_rot = *(unsigned short *)&keycfg_pad_rot - 0x40;
     }
-    if (D_800B7B78 < 0) {
-        D_800B7B78 = 0;
+    if (keycfg_pad_rot < 0) {
+        keycfg_pad_rot = 0;
     }
 
-    D_800B7B7A = 0;
-    D_800B7B7C = 0;
-    func_80093F98((int *)&D_800BD1D8, s.v, (void *)&D_800B7B78);
+    keycfg_pad_rot_y = 0;
+    keycfg_pad_rot_z = 0;
+    cam_model_matrix(&cam_view, s.v, (void *)&keycfg_pad_rot);
 
-    func_800918C8(D_800B8254[2]);
-    func_800918C8(D_800B8254[1]);
-    func_800918C8(D_800B8254[0]);
+    mmdl_render_gt(D_800B8254[2]);
+    mmdl_render_gt(D_800B8254[1]);
+    mmdl_render_gt(D_800B8254[0]);
 
     for (i = 0; i < 14; i++) {
         int idx = D_800AE940[i];
-        RotTransPers((short *)(D_800B7B30 + idx * 8),
+        RotTransPers((short *)(keycfg_btn_points + idx * 8),
                       (short *)(D_800B97E8 + idx * 4), &s.o68, &s.o6c);
     }
 
     s.v[0] = 0x9F;
     s.v[1] = -0x9F;
     s.v[2] = 0x77;
-    s.c[0] = *(unsigned short *)&D_800B7B78 + (((unsigned short *)D_800BCE28)[2] - 0x80) * 2;
-    s.c[1] = (0x80 - ((unsigned short *)D_800BCE28)[3]) * 2;
+    s.c[0] = *(unsigned short *)&keycfg_pad_rot + (((unsigned short *)pad_analog)[2] - 0x80) * 2;
+    s.c[1] = (0x80 - ((unsigned short *)pad_analog)[3]) * 2;
     s.c[2] = 0;
-    func_80093F98((int *)&D_800BD1D8, s.v, s.c);
+    cam_model_matrix(&cam_view, s.v, s.c);
 
-    func_800918C8(D_800B8254[3]);
+    mmdl_render_gt(D_800B8254[3]);
 
     for (i = 0; i < 4; i++) {
         int idx = D_800AE950[i];
-        RotTransPers((short *)(D_800B7B30 + idx * 8),
+        RotTransPers((short *)(keycfg_btn_points + idx * 8),
                       (short *)(D_800B97E8 + idx * 4), &s.o68, &s.o6c);
     }
 
     s.v[0] = -0x9F;
     s.v[1] = -0x9F;
     s.v[2] = 0x77;
-    s.c[0] = *(unsigned short *)&D_800B7B78 + (((unsigned short *)D_800BCE28)[0] - 0x80) * 2;
+    s.c[0] = *(unsigned short *)&keycfg_pad_rot + (((unsigned short *)pad_analog)[0] - 0x80) * 2;
     s.c[1] = (0x80 - D_800BCE2A[0]) * 2;
     s.c[2] = 0;
-    func_80093F98((int *)&D_800BD1D8, s.v, s.c);
+    cam_model_matrix(&cam_view, s.v, s.c);
 
-    func_800918C8(D_800B8254[4]);
+    mmdl_render_gt(D_800B8254[4]);
 
     for (i = 0; i < 4; i++) {
         int idx = D_800AE954[i];
-        RotTransPers((short *)(D_800B7B30 + idx * 8),
+        RotTransPers((short *)(keycfg_btn_points + idx * 8),
                       (short *)(D_800B97E8 + idx * 4), &s.o68, &s.o6c);
     }
 }
 
-void func_80078D2C(int x, int y)
+/* Pans the pad view's eye with the direction buttons, easing it back
+   towards (x, y) and keeping it within a step of it. */
+void keycfg_pan_view(int x, int y)
 {
     int step;
 
-    if (D_800B83D8 == 2)
+    if (pad_type == 2)
         step = 0x200;
     else
         step = 0x400;
 
-    if (D_800B7FB0 & 0x1000000)
-        D_800BD1F8[0] -= 0x80;
-    else if (D_800B7FB0 & 0x800000)
-        D_800BD1F8[0] += 0x80;
+    if (pad_held & 0x1000000)
+        cam_view.eye.vx -= 0x80;
+    else if (pad_held & 0x800000)
+        cam_view.eye.vx += 0x80;
 
-    if (x < D_800BD1F8[0])
-        D_800BD1F8[0] -= 0x40;
-    if (x + step < D_800BD1F8[0])
-        D_800BD1F8[0] = x + step;
-    if (D_800BD1F8[0] < x)
-        D_800BD1F8[0] += 0x40;
-    if (D_800BD1F8[0] < x - step)
-        D_800BD1F8[0] = x - step;
+    if (x < cam_view.eye.vx)
+        cam_view.eye.vx -= 0x40;
+    if (x + step < cam_view.eye.vx)
+        cam_view.eye.vx = x + step;
+    if (cam_view.eye.vx < x)
+        cam_view.eye.vx += 0x40;
+    if (cam_view.eye.vx < x - step)
+        cam_view.eye.vx = x - step;
 
-    if (D_800B7FB0 & 0x400000)
-        D_800BD1F8[1] -= 0x80;
-    else if (D_800B7FB0 & 0x200000)
-        D_800BD1F8[1] += 0x80;
+    if (pad_held & 0x400000)
+        cam_view.eye.vy -= 0x80;
+    else if (pad_held & 0x200000)
+        cam_view.eye.vy += 0x80;
 
-    if (y < D_800BD1F8[1])
-        D_800BD1F8[1] -= 0x40;
-    if (y + step < D_800BD1F8[1])
-        D_800BD1F8[1] = y + step;
-    if (D_800BD1F8[1] < y)
-        D_800BD1F8[1] += 0x40;
-    if (D_800BD1F8[1] < y - step)
-        D_800BD1F8[1] = y - step;
+    if (y < cam_view.eye.vy)
+        cam_view.eye.vy -= 0x40;
+    if (y + step < cam_view.eye.vy)
+        cam_view.eye.vy = y + step;
+    if (cam_view.eye.vy < y)
+        cam_view.eye.vy += 0x40;
+    if (cam_view.eye.vy < y - step)
+        cam_view.eye.vy = y - step;
 }
 
-void func_80078EB8(void) { *(int *)(D_800B71A8 + 0x4C) = 0xB0C; D_800B71A8[0x49] = 0; D_800B71A8[0x48] = 1; }
+/* Default GAME CONFIG settings in game_state: option flags 0xB0C at 0x4C,
+   0 at 0x49 (HUD_DIR) and 1 at 0x48 (distance unit; 0 in France and
+   Germany), the fields gamecfg_update copies from the options record. */
+void gamecfg_set_defaults(void) {
+    game_state->flags = 0xB0C;
+    game_state->hud_dir = 0;
+    game_state->units = USA_FRG(1, 0);
+}
 
-void func_80078EE0(void) { D_800B8084 = 0x18; D_800B7D54 = 0; }
+/* GAME CONFIG entry: sets menu_title and puts the cursor on EXIT. */
+void gamecfg_enter(void) { menu_title = 0x18; gamecfg_cursor = 0; }
 
-/* Options screen: moves the cursor (D_800B7D54, rows 0-8), toggles the byte
-   options at 0x210-0x215 of D_800B8670, steps the two levels at 0x208 and
-   0x20A, copies them into D_800B71A8 and draws the rows. */
-void func_80078EF4(void)
+/* GAME CONFIG screen: moves the cursor (gamecfg_cursor, rows 0-8), toggles the byte
+   options at 0x210-0x215 of save_sys_rec, steps the two levels at 0x208 and
+   0x20A, copies them into game_state and draws the rows. */
+void gamecfg_update(void)
 {
     int changed;
     int up, down;
@@ -2319,175 +2436,176 @@ void func_80078EF4(void)
 
     if (D_800B854C == 1) {
         D_800B854C = 0;
-        func_80078EE0();
+        gamecfg_enter();
     }
-    if (D_800B7D78 & 0x06000000) {
-        if (D_800B7D54 == 0) {
-            D_800B8304 = 2;
-            func_80062984(2, 0x54, 0x54);
+    if (pad_pressed & 0x06000000) {
+        if (gamecfg_cursor == 0) {
+            title_wipe = 2;
+            snd_play(2, 0x54, 0x54);
         }
-    } else if (D_800B7D78 & 0x08000000) {
-        func_80062984(2, 0x54, 0x54);
-        D_800B8304 = 2;
+    } else if (pad_pressed & 0x08000000) {
+        snd_play(2, 0x54, 0x54);
+        title_wipe = 2;
     }
-    if ((unsigned char)D_800B8304 == 3) {
-        D_800B7C6C = 0;
-        if (func_8006903C() != -1) {
-            func_80068DD4(2, 0, 0);
+    if ((unsigned char)title_wipe == 3) {
+        opt_screen = 0;
+        if (cdq_get_stream_index() != -1) {
+            cdq_stream_ctl(2, 0, 0);
         }
     }
-    if ((D_800B7D78 & 0x400000) && D_800B7D54 < 8) {
-        func_80062984(0, 0x54, 0x54);
-        D_800B7D54++;
-    } else if ((D_800B7D78 & 0x200000) && D_800B7D54 > 0) {
-        func_80062984(0, 0x54, 0x54);
-        D_800B7D54--;
+    if ((pad_pressed & 0x400000) && gamecfg_cursor < 8) {
+        snd_play(0, 0x54, 0x54);
+        gamecfg_cursor++;
+    } else if ((pad_pressed & 0x200000) && gamecfg_cursor > 0) {
+        snd_play(0, 0x54, 0x54);
+        gamecfg_cursor--;
     }
-    D_800B7F18 = ((Opt8670 *)D_800B8670)->f208;
+    snd_se_volume = save_sys_rec->se_volume;
     changed = 0;
-    up = D_800B7D78 & 0x1000000;
-    down = D_800B7D78 & 0x800000;
-    D_800B8200 = ((Opt8670 *)D_800B8670)->f20A;
-    switch (D_800B7D54) {
+    up = pad_pressed & 0x1000000;
+    down = pad_pressed & 0x800000;
+    snd_cd_volume = save_sys_rec->cd_volume;
+    switch (gamecfg_cursor) {
     case 1:
-        if (up && ((Opt8670 *)D_800B8670)->f212 == 1) {
-            ((Opt8670 *)D_800B8670)->f212 = 0;
+        if (up && save_sys_rec->f212 == 1) {
+            save_sys_rec->f212 = 0;
             changed = 1;
-        } else if (down && ((Opt8670 *)D_800B8670)->f212 == 0) {
-            ((Opt8670 *)D_800B8670)->f212 = 1;
+        } else if (down && save_sys_rec->f212 == 0) {
+            save_sys_rec->f212 = 1;
             changed = 1;
         }
         break;
     case 2:
-        if (up && ((Opt8670 *)D_800B8670)->f214 == 0) {
-            ((Opt8670 *)D_800B8670)->f214 = 1;
+        if (up && save_sys_rec->opt_units == 0) {
+            save_sys_rec->opt_units = 1;
             changed = 1;
-        } else if (down && ((Opt8670 *)D_800B8670)->f214 == 1) {
-            ((Opt8670 *)D_800B8670)->f214 = 0;
+        } else if (down && save_sys_rec->opt_units == 1) {
+            save_sys_rec->opt_units = 0;
             changed = 1;
         }
         break;
     case 3:
-        if (up && ((Opt8670 *)D_800B8670)->f215 == 0) {
-            ((Opt8670 *)D_800B8670)->f215 = 1;
+        if (up && save_sys_rec->opt_hud_dir == 0) {
+            save_sys_rec->opt_hud_dir = 1;
             changed = 1;
-        } else if (down && ((Opt8670 *)D_800B8670)->f215 == 1) {
-            ((Opt8670 *)D_800B8670)->f215 = 0;
+        } else if (down && save_sys_rec->opt_hud_dir == 1) {
+            save_sys_rec->opt_hud_dir = 0;
             changed = 1;
         }
         break;
     case 4:
-        if (up && ((Opt8670 *)D_800B8670)->f211 == 1) {
-            ((Opt8670 *)D_800B8670)->f211 = 0;
+        if (up && save_sys_rec->f211 == 1) {
+            save_sys_rec->f211 = 0;
             changed = 1;
-        } else if (down && ((Opt8670 *)D_800B8670)->f211 == 0) {
-            ((Opt8670 *)D_800B8670)->f211 = 1;
+        } else if (down && save_sys_rec->f211 == 0) {
+            save_sys_rec->f211 = 1;
             changed = 1;
         }
         break;
     case 5:
-        if (up && ((Opt8670 *)D_800B8670)->f213 == 1) {
-            ((Opt8670 *)D_800B8670)->f213 = 0;
+        if (up && save_sys_rec->f213 == 1) {
+            save_sys_rec->f213 = 0;
             changed = 1;
-        } else if (down && ((Opt8670 *)D_800B8670)->f213 == 0) {
-            ((Opt8670 *)D_800B8670)->f213 = 1;
+        } else if (down && save_sys_rec->f213 == 0) {
+            save_sys_rec->f213 = 1;
             changed = 1;
         }
         break;
     case 6:
-        if (up && ((Opt8670 *)D_800B8670)->f210 == 0) {
-            ((Opt8670 *)D_800B8670)->f210 = 1;
+        if (up && save_sys_rec->opt_mono == 0) {
+            save_sys_rec->opt_mono = 1;
             changed = 1;
-        } else if (down && ((Opt8670 *)D_800B8670)->f210 == 1) {
-            ((Opt8670 *)D_800B8670)->f210 = 0;
+        } else if (down && save_sys_rec->opt_mono == 1) {
+            save_sys_rec->opt_mono = 0;
             changed = 1;
         }
         break;
     }
-    up = D_800B81E4 & 0x1000000;
-    down = D_800B81E4 & 0x800000;
-    switch (D_800B7D54) {
+    up = pad_repeat & 0x1000000;
+    down = pad_repeat & 0x800000;
+    switch (gamecfg_cursor) {
     case 7:
         if (up) {
-            if (D_800B7F18 < 0x3FFF) {
-                D_800B7F18 += 0x200;
+            if (snd_se_volume < 0x3FFF) {
+                snd_se_volume += 0x200;
                 changed = 1;
             }
-            if (D_800B7F18 >= 0x4000) {
-                D_800B7F18 = 0x3FFF;
+            if (snd_se_volume >= 0x4000) {
+                snd_se_volume = 0x3FFF;
             }
         } else if (down) {
-            if (D_800B7F18 > 0) {
-                D_800B7F18 -= 0x200;
+            if (snd_se_volume > 0) {
+                snd_se_volume -= 0x200;
                 changed = 1;
             }
-            if (D_800B7F18 < 0) {
-                D_800B7F18 = 0;
+            if (snd_se_volume < 0) {
+                snd_se_volume = 0;
             }
         }
         break;
     case 8:
         if (up) {
-            if (D_800B8200 < 0x7FFF) {
-                D_800B8200 += 0x400;
+            if (snd_cd_volume < 0x7FFF) {
+                snd_cd_volume += 0x400;
             }
-            if (D_800B8200 > 0x7FFF) {
-                D_800B8200 = 0x7FFF;
+            if (snd_cd_volume > 0x7FFF) {
+                snd_cd_volume = 0x7FFF;
             }
-            func_80062664(1);
+            snd_set_cd_volume(1);
         } else if (down) {
-            if (D_800B8200 > 0) {
-                D_800B8200 -= 0x400;
+            if (snd_cd_volume > 0) {
+                snd_cd_volume -= 0x400;
             }
-            if (D_800B8200 < 0) {
-                D_800B8200 = 0;
+            if (snd_cd_volume < 0) {
+                snd_cd_volume = 0;
             }
-            func_80062664(1);
+            snd_set_cd_volume(1);
         }
         break;
     }
     if (changed == 1) {
-        func_80062984(0xB, 0x54, 0x54);
+        snd_play(0xB, 0x54, 0x54);
     }
-    ((Sys71A8 *)D_800B71A8)->f49 = ((Opt8670 *)D_800B8670)->f215;
-    ((Sys71A8 *)D_800B71A8)->f48 = ((Opt8670 *)D_800B8670)->f214;
-    if (((Opt8670 *)D_800B8670)->f212 == 1) {
-        ((Sys71A8 *)D_800B71A8)->f4C |= 0x100;
+    game_state->hud_dir = save_sys_rec->opt_hud_dir;
+    game_state->units = save_sys_rec->opt_units;
+    if (save_sys_rec->f212 == 1) {
+        game_state->flags |= 0x100;
     } else {
-        ((Sys71A8 *)D_800B71A8)->f4C &= ~0x100;
+        game_state->flags &= ~0x100;
     }
-    if (((Opt8670 *)D_800B8670)->f211 == 1) {
-        ((Sys71A8 *)D_800B71A8)->f4C |= 0x200;
+    if (save_sys_rec->f211 == 1) {
+        game_state->flags |= 0x200;
     } else {
-        ((Sys71A8 *)D_800B71A8)->f4C &= ~0x200;
+        game_state->flags &= ~0x200;
     }
-    if (((Opt8670 *)D_800B8670)->f213 == 1) {
-        ((Sys71A8 *)D_800B71A8)->f4C |= 0x800;
+    if (save_sys_rec->f213 == 1) {
+        game_state->flags |= 0x800;
     } else {
-        ((Sys71A8 *)D_800B71A8)->f4C &= ~0x800;
+        game_state->flags &= ~0x800;
     }
-    D_800B8554 = ((Opt8670 *)D_800B8670)->f210;
-    cdvol_set_mono(D_800B8554);
-    D_800B83A8 = 1;
-    D_800B80CC = 1;
-    ((Opt8670 *)D_800B8670)->f20C = ((Sys71A8 *)D_800B71A8)->f4C;
-    D_800B83AC = 7;
-    ((Opt8670 *)D_800B8670)->f208 = D_800B7F18;
-    ((Opt8670 *)D_800B8670)->f20A = D_800B8200;
-    if (D_800B7D54 == 0) {
-        D_800B83AC = 0;
+    snd_mono = save_sys_rec->opt_mono;
+    cdvol_set_mono(snd_mono);
+    menu_font = 1;
+    menu_font_prop = 1;
+    save_sys_rec->flags = game_state->flags;
+    menu_font_clut = 7;
+    save_sys_rec->se_volume = snd_se_volume;
+    save_sys_rec->cd_volume = snd_cd_volume;
+    if (gamecfg_cursor == 0) {
+        menu_font_clut = 0;
     }
-    func_80080428((int)D_800B73E0, 0x20, 0x20);
-    func_800796E4(1, ((Opt8670 *)D_800B8670)->f212, 1, 0x40, (int)D_800B7464, (int)D_800B7460);
-    func_800796E4(3, ((Opt8670 *)D_800B8670)->f215, 0, 0x80, (int)D_800B7490, (int)D_800B7498);
-    func_800796E4(2, ((Opt8670 *)D_800B8670)->f214, 0, 0x60, (int)D_800B74A0, (int)D_800B74A8);
-    func_800796E4(4, ((Opt8670 *)D_800B8670)->f211, 1, 0xA0, (int)D_800B7464, (int)D_800B7460);
-    func_800796E4(5, ((Opt8670 *)D_800B8670)->f213, 1, 0xC0, (int)D_80019E68, (int)D_800B74B0);
-    func_800796E4(6, ((Opt8670 *)D_800B8670)->f210, 0, 0x100, (int)D_800B74B4, (int)D_800B74BC);
-    func_80079848(7, D_800B7F18 >> 7, 0x128);
-    func_80079848(8, D_800B8200 >> 8, 0x150);
-    if (D_800B7D54 == 8 && func_8006903C() == -1) {
-        func_80068DD4(0, 0xB40, 0x400);
-        func_80068DD4(1, 0, 3);
+    menu_print((int)D_800B73E0, 0x20, 0x20);
+    gamecfg_draw_choice(1, save_sys_rec->f212, 1, 0x40, (int)D_800B7464, (int)D_800B7460);
+    gamecfg_draw_choice(3, save_sys_rec->opt_hud_dir, 0, 0x80, (int)D_800B7490, (int)D_800B7498);
+    gamecfg_draw_choice(2, save_sys_rec->opt_units, 0, 0x60, (int)D_800B74A0, (int)D_800B74A8);
+    gamecfg_draw_choice(4, save_sys_rec->f211, 1, 0xA0, (int)D_800B7464, (int)D_800B7460);
+    gamecfg_draw_choice(5, save_sys_rec->f213, 1, 0xC0, (int)D_80019E68, (int)D_800B74B0);
+    gamecfg_draw_choice(6, save_sys_rec->opt_mono, 0, 0x100, (int)D_800B74B4, (int)D_800B74BC);
+    gamecfg_draw_volume(7, snd_se_volume >> 7, 0x128);
+    gamecfg_draw_volume(8, snd_cd_volume >> 8, 0x150);
+    if (gamecfg_cursor == 8 && cdq_get_stream_index() == -1) {
+        cdq_stream_ctl(0, 0xB40, 0x400);
+        cdq_stream_ctl(1, 0, 3);
     }
+    FRG_CAPTION(D_800B0C90[gamecfg_cursor]);
 }

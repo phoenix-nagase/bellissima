@@ -27,10 +27,10 @@ int func_80065034(int w, int h, int n, int d)
     int *depth = (int *)d;
 
     tpage = GetTPage(0, 0, 0x100, 0x100);
-    D_800B7EC0 = (u8 *)func_8006452C(n * 0x6A8);
-    D_800B7ECC = (u32 *)func_8006452C(n * 4);
+    D_800B7EC0 = (u8 *)sys_heap_alloc(n * 0x6A8);
+    dbg_win_list = (u32 *)sys_heap_alloc(n * 4);
     if (depth == 0) {
-        depth = (int *)func_8006452C(n * 4);
+        depth = (int *)sys_heap_alloc(n * 4);
         depth[0] = 3;
         depth[1] = 3;
         depth[2] = 3;
@@ -43,14 +43,14 @@ int func_80065034(int w, int h, int n, int d)
     for (i = 0; i < n; i++) {
         ((Slot6A8 *)D_800B7EC0)[i].depth = depth[i];
     }
-    D_800B815C = 0;
+    font_state_count = 0;
     for (i = 0; i < 8; i++) {
         s = (Slot6A8 *)D_800B7EC0 + i;
         s->f8 = -1;
         s->w = 0xA0;
         s->h = 0x78;
         s->fn = func_8006646C;
-        r = (Rec4C *)(D_800B8108 + D_800B815C * 0x4C);
+        r = (Rec4C *)(font_states + font_state_count * 0x4C);
         s->id = i;
         s->flags = 0;
         s->y = 0;
@@ -61,7 +61,7 @@ int func_80065034(int w, int h, int n, int d)
         s->f34 = 0;
         s->f38 = 0;
         s->rec = r;
-        r->src = D_800B8110 + 2;
+        r->src = font_table + 2;
         r->f10 = 7;
         r->f4 = 0;
         r->f0 = 0;
@@ -70,8 +70,8 @@ int func_80065034(int w, int h, int n, int d)
         r->f18 = 2;
         r->f1C = ((int *)r->src->d)[6];
         D_800B8008 = (int)s;
-        D_800B815C++;
-        D_800B8228 = (int)r;
+        font_state_count++;
+        scratch_save_buf = (int)r;
         r->f20 = r->src->c;
         r->f24 = ((int *)r->src->d)[5];
         r->f38 = ((int *)r->src->e)[5];
@@ -98,7 +98,7 @@ int func_80065034(int w, int h, int n, int d)
         *(int *)0x1F800044 = r->f44;
         *(int *)0x1F800048 = r->f48;
         SetDefDrawEnv(&s->env[0], 0, 0, w, h);
-        if (D_800B7E60 == 0) {
+        if (disp_interlace == 0) {
             SetDefDrawEnv(&SL->env[1], 0, h, w, h);
         } else {
             SetDefDrawEnv(&SL->env[1], 0, 0, w, h);
@@ -117,12 +117,12 @@ int func_80065034(int w, int h, int n, int d)
         SL->env[1].b0 = SL->b;
         SetDrawEnv(SL->drenv[0], &SL->env[0]);
         SetDrawEnv(SL->drenv[1], &SL->env[1]);
-        SL->ot[0] = (u32 *)func_8006452C(SL->depth * 4);
-        SL->ot[1] = (u32 *)func_8006452C(SL->depth * 4);
+        SL->ot[0] = (u32 *)sys_heap_alloc(SL->depth * 4);
+        SL->ot[1] = (u32 *)sys_heap_alloc(SL->depth * 4);
         ClearOTagR(SL->ot[0], SL->depth);
         ClearOTagR(SL->ot[1], SL->depth);
         for (j = 0; j < 2; j++) {
-            SL->mode[j] = (Mode1C *)func_8006452C(0x1C);
+            SL->mode[j] = (Mode1C *)sys_heap_alloc(0x1C);
             for (k = 0; k < 1; k++) {
                 SL->mode[j][k].flag = 0;
                 ClearOTagR(SL->mode[j][k].ot, 2);
@@ -190,7 +190,7 @@ int func_80065034(int w, int h, int n, int d)
         ClearOTagR(&SL->ot1[0], 1);
         ClearOTagR(&SL->ot1[1], 1);
         SetDefDrawEnv(&SL->env2[0], 0, 0, w, h);
-        if (D_800B7E60 == 0) {
+        if (disp_interlace == 0) {
             SetDefDrawEnv(&SL->env2[1], 0, h, w, h);
         } else {
             SetDefDrawEnv(&SL->env2[1], 0, 0, w, h);

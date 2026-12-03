@@ -93,7 +93,7 @@ int sprintf(char *buf, char *fmt, ...) {
         case 'h':
             spec.h = 1;
             c = *(unsigned char *)++fmt;
-            goto again; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto again; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: the formatter's again/decimal/hex labels) */
         case 'l':
             spec.l = 1;
             c = *(unsigned char *)++fmt;

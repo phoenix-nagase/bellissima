@@ -6,9 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-#define O803C ((Obj803C *)D_800B803C)
+#define O803C ((Obj803C *)plr_actor)
 #define SP(o) (*(int *)(0x1F800000 + (o)))
-#define CUR ((Ctx *)D_800B8228)
+#define CUR ((Ctx *)scratch_save_buf)
 #define P(i, j) (((int **)q->f[5])[i][j])
 #define F(i) (((int *)q->f[5])[i])
 #define SET(o, k) \
@@ -18,14 +18,14 @@
     SP(0x14) = q->f[5]; SP(0x18) = q->f[6]; SP(0x1C) = q->f[7]; SP(0x24) = q->f[9]; SP(0x28) = q->f[10]; \
     SP(0x20) = q->f[8]; SP(0x2C) = q->f[11]; SP(0x30) = q->f[12]; SP(0x34) = q->f[13]; SP(0x38) = q->f[14]; \
     SP(0x3C) = q->f[15]; SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
-#define OT (*(u32 **)(D_800B7E14 * 4 + D_800B8008 + 0x178))
+#define OT (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
 #define DRAW(c) \
     if ((c) > 0) { \
-        POLY_F4 *q = &D_800B7F44[D_800B7E14]; \
+        POLY_F4 *q = &D_800B7F44[disp_buf]; \
         u32 *ot = OT; \
         ((int *)q)[1] = (c) | 0x2A000000; \
         addPrim(ot, q); \
-        addPrim(ot, (DR_MODE *)(D_800B7C74 + D_800B7E14 * 8)); \
+        addPrim(ot, (DR_TPAGE *)(D_800B7C74 + disp_buf * 8)); \
     }
 #define SAVE() \
     CUR->f[0] = SP(0x00); CUR->f[1] = SP(0x04); CUR->f[2] = SP(0x08); CUR->f[3] = SP(0x0C); \
@@ -40,36 +40,41 @@
     SP(0x30) = q->f[12]; SP(0x34) = q->f[13]; SP(0x38) = q->f[14]; SP(0x3C) = q->f[15]; \
     SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
 
+// name?: demo_stream_frames (computes the frame count of file arg of table 1 with cdld_request_count and discards it; not called, purpose unknown)
 void func_80069B54(int arg) {
     int record[4];
 
     record[0] = (int) filetab_entry(1, arg);
     record[1] = 1;
-    cdld_request_count(record);
+    cdld_request_count((CdldRequest *)record);
 }
 
-int func_80069B8C(void) {
+/* Game state 5, the replay ("DEMONSTRATION" / "BONUS ATTRACT"; state flag
+   0x1000 shows the texts of demo_texts): sets it up with demo_init and runs demo_frame until the
+   replay has looped twice (demo_loops) or the pad ends it, then returns to
+   state 2, the title. */
+int demo_run(void) {
     RECT r;
 
-    func_8006B6B0();
-    func_8005F508();
+    demo_init();
+    pad_read();
     VSync(0);
     D_800B84E0 = 0;
-    D_800B7D30 = 0;
+    demo_loops = 0;
 
     for (;;) {
-        if (D_800B7D30 >= 2
-            || (!(*(int *)(D_800B71A8 + 0x4C) & 0x1000) ? (D_800B8078 & 0x800) != 0
-                                                       : D_800B8278 == 0x802F)) {
-            D_800B84BC = 1;
-            D_800B7F8C = 2;
+        if (demo_loops >= 2
+            || (!(game_state->flags & 0x1000) ? (pad_raw_pressed & 0x800) != 0
+                                                       : pad_raw == 0x802F)) {
+            sys_mode_done = 1;
+            sys_next_mode = 2;
         }
 
-        if (D_800B84BC == 1)
+        if (sys_mode_done == 1)
             break;
 
-        func_8005F508();
-        func_80069CC4();
+        pad_read();
+        demo_frame();
     }
 
     VSync(0);
@@ -78,27 +83,27 @@ int func_80069B8C(void) {
     r.y = 0;
     r.x = 0;
     r.h = 0x1E0;
-    r.w = D_800B80D4;
+    r.w = disp_w;
 
     ClearImage(&r, 0, 0, 0);
     DrawSync(0);
     VSync(2);
-    func_80062E20();
-    func_80062F54();
+    snd_stop_all();
+    snd_stop_all_and_stream();
 
-    return D_800B7F8C;
+    return sys_next_mode;
 }
 
-/* Frame end: unless D_800B84D4 is set, steps the game and moves
- * D_800B8114/D_800B8120 by a rotated vector; then waits for VSync, puts the
+/* One replay frame (the counterpart of flt_frame): unless D_800B84D4 is set, plays back the recording, steps the game and moves
+ * map_scroll_x/map_scroll_z by a rotated vector; then waits for VSync, puts the
  * display environment, passes each 0x6A8-byte view record with flag 2 to
- * func_800659DC, flips D_800B7E14, clears the records' ordering tables for
+ * func_800659DC, flips disp_buf, clears the records' ordering tables for
  * the new buffer and selects that buffer's primitive pools. */
-void func_80069CC4(void)
+void demo_frame(void)
 {
     u8 *pp;
     u8 *q;
-    Vec3S *v;
+    SVECTOR *v;
     int t;
     int z;
     int i;
@@ -106,51 +111,51 @@ void func_80069CC4(void)
     int m;
     int *e;
 
-    func_80063CA0();
+    dbg_win_pick();
     pp = 0;
     if (D_800B84D4 == 0) {
         func_80034968();
-        func_80034EC8();
+        demo_replay_camera();
 
         {
-        int f = *(int *)(D_800B71A8 + 0x4C);
+        int f = game_state->flags;
         D_800B7F70 = D_800B7F70 + 1;
         if (f & 0x1000) {
-            func_8006B3CC();
+            demo_texts_update();
         }
         }
 
-        SetRotMatrix((char *)D_800B803C + 0xD0);
+        SetRotMatrix(&plr_actor->mat);
 
         {
-        z = 0x200 - (abs(D_800BC134[0] + 0x3A98000) >> 16);
+        z = 0x200 - (abs(cam_obj.m.pos.vy + 0x3A98000) >> 16);
         }
         if (z < 0x40) {
             z = 0x40;
         }
 
-        v = (Vec3S *)0x1F800090;
-        v->y = 0;
-        v->x = 0;
-        v->z = z << 3;
+        v = (SVECTOR *)0x1F800090;
+        v->vy = 0;
+        v->vx = 0;
+        v->vz = z << 3;
         ApplyRotMatrix(v, (int *)0x1F800080);
 
-        D_800B8114 = (D_800B8114 - (*(int *)0x1F800080 >> 3)) % 0x8000;
-        D_800B8120 = (D_800B8120 - (*(int *)0x1F800088 >> 3)) % 0x8000;
+        map_scroll_x = (map_scroll_x - (*(int *)0x1F800080 >> 3)) % 0x8000;
+        map_scroll_z = (map_scroll_z - (*(int *)0x1F800088 >> 3)) % 0x8000;
 
         D_800B84E0 = D_800B84E0 + 1;
-        D_800B8230 = D_800B8230 + 1;
-        D_800B7DE4 = D_800B7DE4 + 1;
+        flt_phase_time = flt_phase_time + 1;
+        plr_stage_time = plr_stage_time + 1;
     }
 
-    D_800B7EE8 = D_800B7C98;
-    if (D_800BC134[0] < -0x3A98000) {
-        D_800B7C98 = 1;
+    D_800B7EE8 = map_high;
+    if (cam_obj.m.pos.vy < -0x3A98000) {
+        map_high = 1;
     } else {
-        D_800B7C98 = 0;
+        map_high = 0;
     }
 
-    func_8006A290();
+    demo_draw();
     DrawSync(0);
     /* FAKE(dead): pp is still 0 here, so this call never runs. */
     if (pp) {
@@ -158,20 +163,20 @@ void func_80069CC4(void)
     }
 
     D_800B8770 = D_800B8770 + 1;
-    D_800B8774 = GetRCnt(0xF2000001);
-    D_800B7C8C = D_800B8420;
+    sys_work_rcnt = GetRCnt(0xF2000001);
+    sys_work_vblanks = sys_frame_vblanks;
 
     VSync(2);
-    D_800B8420 = 0;
+    sys_frame_vblanks = 0;
     ResetRCnt(0xF2000001);
     ResetGraph(1);
     PutDispEnv((DISPENV *)D_800B7FF8);
 
-    if (D_800B7C98 != D_800B7EE8) {
+    if (map_high != D_800B7EE8) {
         q = D_800B7EC0;
         pp = q + 0x6A8;
 
-        if (D_800B7C98) {
+        if (map_high) {
             t = D_800AA880[(D_800B83B4 & 7) * 4];
             *(int *)(q + 0x75C) = t;
         } else {
@@ -194,8 +199,8 @@ void func_80069CC4(void)
         func_800659DC(D_800B7EC0 + 0xD50);
     }
 
-    for (i = D_800B852C - 1; i >= 0; i--) {
-        e = (int *)D_800B7ECC[i];
+    for (i = dbg_win_count - 1; i >= 0; i--) {
+        e = (int *)dbg_win_list[i];
         if (*(int *)((char *)e + 4) & 2) {
             func_800659DC(e);
         }
@@ -205,10 +210,10 @@ void func_80069CC4(void)
         int oldstate;
         int oldcount;
 
-        oldstate = D_800B7E14;
+        oldstate = disp_buf;
         oldcount = D_800B82D4;
         D_800B82D4 = 0;
-        D_800B7E14 = oldstate ^ 1;
+        disp_buf = oldstate ^ 1;
         D_800B8360 = oldcount;
     }
 
@@ -216,19 +221,19 @@ void func_80069CC4(void)
         pp = D_800B7EC0 + k * 0x6A8;
 
         if (*(int *)(pp + 4) & 0x102) {
-            ClearOTagR(*(void **)(pp + 0x178 + D_800B7E14 * 4), *(int *)(pp + 0xC));
+            ClearOTagR(*(void **)(pp + 0x178 + disp_buf * 4), *(int *)(pp + 0xC));
 
             if (*(int *)(pp + 4) & 4) {
                 for (z = 0, i = 0; z < 1; z++, i += 0x1C) {
-                    if (*(int *)(i + *(int *)(pp + 0x180 + D_800B7E14 * 4)) == 1) {
-                        ClearOTagR((u32 *)((char *)(i + *(int *)(pp + 0x180 + D_800B7E14 * 4)) + 0x10), 2);
-                        *(int *)(i + *(int *)(pp + 0x180 + D_800B7E14 * 4)) = 0;
+                    if (*(int *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) == 1) {
+                        ClearOTagR((u32 *)((char *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) + 0x10), 2);
+                        *(int *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) = 0;
                     }
                 }
             }
 
             if (*(int *)(pp + 4) & 8) {
-                ClearOTagR((u32 *)(pp + 0x568 + D_800B7E14 * 4), 1);
+                ClearOTagR((u32 *)(pp + 0x568 + disp_buf * 4), 1);
             }
 
             *(int *)(*(int *)(pp + 0x3C) + 0) = *(int *)(*(int *)(pp + 0x3C) + 8);
@@ -246,11 +251,11 @@ void func_80069CC4(void)
             int *head;
 
             flags = *(int *)(pp + 4) & ~0x200;
-            m = D_800B852C;
+            m = dbg_win_count;
             *(int *)(pp + 4) = flags | 3;
 
             if (m > 0) {
-                p = (u32 *)(m * 4 + (int)D_800B7ECC);
+                p = (u32 *)(m * 4 + (int)dbg_win_list);
                 do {
                     elem = (int *)p[-1];
                     *p = (u32)elem;
@@ -260,9 +265,9 @@ void func_80069CC4(void)
                 } while (m > 0);
             }
 
-            D_800B7ECC[0] = (u32)pp;
-            head = (int *)D_800B7ECC[0];
-            D_800B852C = D_800B852C + 1;
+            dbg_win_list[0] = (u32)pp;
+            head = (int *)dbg_win_list[0];
+            dbg_win_count = dbg_win_count + 1;
             head[2] = 0;
         }
     }
@@ -270,25 +275,25 @@ void func_80069CC4(void)
     D_800B85A8 = 0;
     D_800B8624 = 0;
     {
-    int t = D_800B7E14;
+    int t = disp_buf;
     D_800B7FF8 = (int)(D_800BC250 + t * 24);
-    D_800B843C = D_800B8578[t];
-    D_800B8444 = D_800B8588[t];
-    { POLY_FT3 **p9 = D_800B869C; *p9 = (POLY_FT3 *)D_800B7CB0[t]; }
-    D_800B86B0 = D_800B7CC0[t];
-    D_800B86AC = D_800B7CB8[t];
-    D_800B86B8 = D_800B7CD0[t];
+    prim_f3_next = prim_f3_buf[t];
+    prim_f4_next = prim_f4_buf[t];
+    { POLY_FT3 **p9 = prim_ft3_next; *p9 = (POLY_FT3 *)prim_ft3_buf[t]; }
+    prim_ft4_next = prim_ft4_buf[t];
+    prim_gt3_next = prim_gt3_buf[t];
+    prim_gt4_next = prim_gt4_buf[t];
     }
 
-    DrawSyncCallback((int)func_800644F4);
+    DrawSyncCallback((int)sys_drawsync_cb);
 }
 
-/* Per-frame scene pass: switches the scratchpad draw context between the
+/* Draws a replay frame (the counterpart of flt_draw): switches the scratchpad draw context between the
  * three views under D_800B7EC0 (saving and reloading the 19-word record at
- * D_800B8228 each time), draws a full-screen fade whose level comes from
+ * scratch_save_buf each time), draws a full-screen fade whose level comes from
  * D_800BC134 or D_800B84E0, then the overlay text and the input-sequence
  * counter D_800B8104. */
-void func_8006A290(void) {
+void demo_draw(void) {
     Ctx *q;
     int v;
     int t;
@@ -296,36 +301,36 @@ void func_8006A290(void) {
     int *bc;
 
     if (O803C->f[0] & 0x400) {
-        ((Obj803C *)D_800B8758)->f[0] |= 0x400;
-        ((Obj803C *)D_800B8758)->f[1] = O803C->f[9];
-        ((Obj803C *)D_800B8758)->f[2] = O803C->f[7] + 0x10000;
-        ((Obj803C *)D_800B8758)->f[3] = O803C->f[11];
+        ((Obj803C *)plr_shadow)->f[0] |= 0x400;
+        ((Obj803C *)plr_shadow)->f[1] = O803C->f[9];
+        ((Obj803C *)plr_shadow)->f[2] = O803C->f[7] + 0x10000;
+        ((Obj803C *)plr_shadow)->f[3] = O803C->f[11];
     } else {
-        ((Obj803C *)D_800B8758)->f[0] &= ~0x400;
+        ((Obj803C *)plr_shadow)->f[0] &= ~0x400;
     }
     SAVE();
     {
         Ctx *np = *(Ctx **)(D_800B7EC0 + 0x6E4);
         D_800B8008 = (int)(D_800B7EC0 + 0x6A8);
-        D_800B8228 = (int)np;
+        scratch_save_buf = (int)np;
         LOAD(np);
     }
-    ((void (*)(int))func_80024F64)(D_800B8008);
+    ((void (*)(int))sky_draw)(D_800B8008);
     SAVE();
     {
         Ctx *np = *(Ctx **)(D_800B7EC0 + 0x1434);
         D_800B8008 = (int)(D_800B7EC0 + 0x13F8);
-        D_800B8228 = (int)np;
+        scratch_save_buf = (int)np;
         LOAD(np);
     }
     SAVE();
-    bc = D_800BC130;
-    func_8001E954((void *)bc[1]);
-    func_80020D08();
+    bc = &cam_obj.m.pos.vx;
+    map_draw((void *)bc[1]);
+    obj_draw_all();
     LOAD(CUR);
     if (bc[1] < (int)0xFCD68000 ||
-        ((((int *)D_800B71A8)[0x4C / 4] & 0x1000) && D_800B84E0 >= 0x9B7)) {
-        if ((((int *)D_800B71A8)[0x4C / 4] & 0x1000) && D_800B84E0 >= 0x9B7) {
+        ((game_state->flags & 0x1000) && D_800B84E0 >= 0x9B7)) {
+        if ((game_state->flags & 0x1000) && D_800B84E0 >= 0x9B7) {
             v = (D_800B84E0 - 0x9B6) * 4;
             if (v >= 0x100) {
                 v = 0xFF;
@@ -340,18 +345,18 @@ void func_8006A290(void) {
         tail:
             if (v > 0) {
                 v = v + (((v << 8) + v) << 8);
-                SetDrawTPage((DR_MODE *)((int)D_800B7C74 + D_800B7E14 * 8), 0, 1, 0x41);
+                SetDrawTPage((DR_TPAGE *)((int)D_800B7C74 + disp_buf * 8), 0, 1, 0x41);
                 DRAW(v)
             }
         } else {
             v = abs(bc[1] + 0x3A98000);
             v = 0xFF - (v >> 15);
-            if (!(D_800B83B4 & 0x400000) && D_800B7C98 != 0) {
+            if (!(D_800B83B4 & 0x400000) && map_high != 0) {
                 if (v < 0x25) {
                     v = 0x25;
                 }
-                if (D_800BC140[0] > 0x200) {
-                    t = (D_800BC140[0] >> 2) - 0xC0;
+                if (cam_obj.m.rot.pitch > 0x200) {
+                    t = (cam_obj.m.rot.pitch >> 2) - 0xC0;
                     if (t > 0) {
                         v += t;
                         if (v >= 0x100) {
@@ -368,51 +373,54 @@ void func_8006A290(void) {
     {
         Ctx *np = *(Ctx **)(D_800B7EC0 + 0xD8C);
         D_800B8008 = (int)(D_800B7EC0 + 0xD50);
-        D_800B8228 = (int)np;
+        scratch_save_buf = (int)np;
         LOAD(np);
     }
-    if (((int *)D_800B71A8)[0x4C / 4] & 0x1000) {
-        func_8006B5FC();
+    if (game_state->flags & 0x1000) {
+        demo_texts_draw();
     } else if (D_800B84E0 & 0xC) {
         SP(0x10) = 0xB;
-        func_800622D0(D_800ACF48, 0xFC, 0x10);
+        font_print_ascii(D_800ACF48, 0xFC, 0x10);
     }
-    if (D_800B8078 == 0x40) {
+    if (pad_raw_pressed == 0x40) {
         D_800B8104 = D_800B8104 + 1;
-    } else if ((D_800B8278 & ~0x4F) == 0) {
-        if (D_800B8104 != 7 && (D_800B8278 & ~0x40)) {
+    } else if ((pad_raw & ~0x4F) == 0) {
+        if (D_800B8104 != 7 && (pad_raw & ~0x40)) {
             D_800B8104 = 8;
         }
     } else {
         D_800B8104 = 8;
     }
-    if ((D_800B8278 & 0xF) == 0xF && D_800B8104 == 7) {
+    if ((pad_raw & 0xF) == 0xF && D_800B8104 == 7) {
         if ((unsigned)(D_800B8580 - 1) < 4) {
             SP(0x10) = 0xC;
             {
                 Ctx *q = CUR;
-                SET(D_800B8110, 0);
+                SET(font_table, 0);
             }
-            func_800622D0(D_800B71CC, 0x108, 0xD8);
-            func_800622D0(D_800ACF4C + D_800B8580 * 4, SP(0), 0xD8);
+            font_print_ascii(D_800B71CC, 0x108, 0xD8);
+            font_print_ascii(D_800ACF4C + D_800B8580 * 4, SP(0), 0xD8);
             {
                 Ctx *q = CUR;
-                SET(D_800B8110 + 2, 2);
+                SET(font_table + 2, 2);
             }
         }
     }
     SP(0x10) = 7;
     func_80067D98();
-    func_800666A4();
+    dbg_menu_update();
 }
 
-void func_8006B3CC(void)
+/* Slides the texts of demo_texts in before their start frame and out after
+   their end frame (fields 0x1C and 0x1E against D_800B84E0), by the
+   per-frame steps in fields 0x14 and 0x18. */
+void demo_texts_update(void)
 {
     int i;
-    Ent8006B3CC *p;
+    DemoText *p;
 
-    for (i = 0; i < D_800B8344; i++) {
-        p = D_801F7EA0[i];
+    for (i = 0; i < demo_text_count; i++) {
+        p = demo_texts[i];
         if (p->flags & 0x100) {
             if (D_800B84E0 < p->field_1C) {
                 int d = p->field_1C - D_800B84E0;
@@ -448,23 +456,23 @@ void func_8006B3CC(void)
     }
 }
 
-/* Draws the text of each visible entry of D_801F7EA0 at its position, in the
+/* Draws the text of each visible entry of demo_texts at its position, in the
    colour of its low three flag bits. */
-void func_8006B5FC(void)
+void demo_texts_draw(void)
 {
     int i;
-    Ent8006B3CC *p;
+    DemoText *p;
     int x;
     int y;
 
-    for (i = 0; i < D_800B8344; i++) {
-        p = D_801F7EA0[i];
+    for (i = 0; i < demo_text_count; i++) {
+        p = demo_texts[i];
         x = (p->unk4 + p->field_C) >> 8;
         y = (p->unk8 + p->field_10) >> 8;
         if ((p->flags & 0x100) && (unsigned int)(x + 0x9F) < 0x1DF
             && (unsigned int)(y + 7) < 0xF7) {
             *(int *)0x1F800010 = p->flags & 7;
-            func_800622D0((unsigned char *)(p + 1), x, y);
+            font_print_ascii((unsigned char *)(p + 1), x, y);
         }
     }
 }

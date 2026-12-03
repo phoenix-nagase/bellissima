@@ -6,14 +6,16 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Declared inline: retail expands it in func_8003A158. */
-inline void func_80035F40(void) { D_800B794C = 0; D_800B7950 = 0; D_800B795C = 0; D_800B7940 = 0; D_800B7944 = 0; D_800B7978 = 0; D_800B797C = 0; D_800B7968 = 0; D_800B7974 = 0; D_800B7994 = 0; D_800B7990 = 0; }
+/* Clears the HUD's per-flight state: shake, missile count, warning tone,
+   alarm delay, banner letters, message box and queue, message offsets.
+   Declared inline: retail expands it in hud_update_readouts. */
+inline void hud_reset_state(void) { hud_shake = 0; D_800B7950 = 0; hud_alarm_delay = 0; hud_tone_mode = 0; hud_tone_prev = 0; hud_banner_count = 0; hud_banner_prio = 0; hud_msg_timer = 0; hud_msg_queued = 0; hud_msg_dy = 0; hud_msg_dx = 0; }
 
 /* Draws the glyph string s (at most 64 characters) as sprites from this
-   frame's records in D_800B8074, centred on a 160-wide box at x0 + 80 and
-   offset by D_800B7990/D_800B7994, linking each into D_800B7F20. Returns the
+   frame's records in hud_data, centred on a 160-wide box at x0 + 80 and
+   offset by hud_msg_dx/hud_msg_dy, linking each into hud_ot. Returns the
    number of characters drawn. */
-int func_80035F74(int x0, unsigned char *s, int clut, int a3)
+int hud_msg_draw_text(int x0, unsigned char *s, int clut, int a3)
 {
     SPRT *p;
     Glyph *g;
@@ -22,21 +24,21 @@ int func_80035F74(int x0, unsigned char *s, int clut, int a3)
     int x;
 
     i = 0;
-    p = (SPRT *)((char *)D_800B8074 + (D_800B7E14 * 0x500 + 0x138));
+    p = hud_data->msg[disp_buf];
     {
-        int w = ((0xA0 - D_800B798C) >> 1) + 0x50;
+        int w = ((0xA0 - hud_msg_width) >> 1) + 0x50;
         x = x0 + w;
-        x += D_800B7990;
+        x += hud_msg_dx;
     }
     for (; i < 0x40; ) {
         c = *s++;
         if (c == 0)
             break;
         i++;
-        g = (Glyph *)((char *)D_800B8480 + ((c - 0x20) << 3));
+        g = (Glyph *)((char *)hud_msg_glyphs + ((c - 0x20) << 3));
         {
             int y = g->yo + 0xDD;
-            *(int *)&p->x0 = ((y + D_800B7994) << 16) | x;
+            *(int *)&p->x0 = ((y + hud_msg_dy) << 16) | x;
         }
         setlen(p, 4);
         setcode(p, 0x64);
@@ -45,15 +47,15 @@ int func_80035F74(int x0, unsigned char *s, int clut, int a3)
         p->tag.b0 = 0x80;
         *(int *)&p->u0 = (clut << 16) | (g->v << 8) | g->u;
         *(int *)&p->w = (g->h << 16) | g->w;
-        addPrim(D_800B7F20, p);
+        addPrim(hud_ot, p);
         x += g->w + 1;
         p++;
     }
     return i;
 }
 
-/* Measures a glyph string of at most 64 characters: stores the width (each glyph width from D_800B8480 plus 1) in *out and returns the character count. */
-int func_800360B0(unsigned char *q, int *out)
+/* Measures a glyph string of at most 64 characters: stores the width (each glyph width from hud_msg_glyphs plus 1) in *out and returns the character count. */
+int hud_msg_measure(unsigned char *q, int *out)
 {
     int total;
     int i;
@@ -62,7 +64,7 @@ int func_800360B0(unsigned char *q, int *out)
 
     total = 0;
     i = 0;
-    g = D_800B8480;
+    g = hud_msg_glyphs;
     for (; i < 0x40; ) {
         c = *q++;
         if (c == 0)
@@ -75,8 +77,8 @@ int func_800360B0(unsigned char *q, int *out)
     return i;
 }
 
-/* Sets p as the message line and measures it (glyph widths from D_800B8480 plus 1, at most 64 characters): width to D_800B798C, box width i * 2 + 12 to D_800B7968, style word to D_800B796C. */
-void func_80036100(unsigned char *p, int a3)
+/* Sets p as the message line and measures it (glyph widths from hud_msg_glyphs plus 1, at most 64 characters): width to hud_msg_width, box width i * 2 + 12 to hud_msg_timer, style word to hud_msg_style. */
+void hud_msg_set_line(unsigned char *p, int a3)
 {
     int total;
     int i;
@@ -85,8 +87,8 @@ void func_80036100(unsigned char *p, int a3)
     unsigned char *q;
 
     total = 0;
-    g = D_800B8480;
-    D_800B7988 = (int)p;
+    g = hud_msg_glyphs;
+    hud_msg_text = (int)p;
     q = p;
     for (i = 0; i < 0x40; ) {
         c = *q++;
@@ -96,23 +98,26 @@ void func_80036100(unsigned char *p, int a3)
         i++;
         total += ((Glyph *)((char *)g + (c << 3)))->w + 1;
     }
-    D_800B796C = ((a3 << 4) >> 4) | 0x7800;
-    D_800B798C = total;
-    D_800B7968 = i * 2 + 0xC;
+    hud_msg_style = ((a3 << 4) >> 4) | 0x7800;
+    hud_msg_width = total;
+    hud_msg_timer = i * 2 + 0xC;
 }
 
-/* A wrapper that adds nothing but a frame. The compiler of this era does not
+/* Plays banner sequence pad (hud_banner_play) for code in other units.
+   A wrapper that adds nothing but a frame. The compiler of this era does not
    turn the tail call into a jump, so it saves $ra, calls, and restores. Its
-   argument reaches func_80036D58 untouched, in the same register. */
-void func_80036170(int pad) {
-    func_80036D58(pad);
+   argument reaches hud_banner_play untouched, in the same register. */
+void hud_banner_post(int pad) {
+    hud_banner_play(pad);
 }
 
-/* Starts message arg (an entry of the 4-byte table at D_800B8060) unless a
+/* Posts radio message arg (an entry of the 4-byte table at hud_msg_table) unless a
    higher-priority one is showing: plays its sound, sets its text line and
    measures the line with the font table, and queues its fourth byte in
-   D_800BD350 (four slots). arg 0 clears the message state. */
-void func_80036190(int arg)
+   hud_msg_queue_id (four slots). arg 0 clears the message state. Europe
+   leaves hud_msg_dy alone and queues with other delays; France and Germany
+   number the messages differently. */
+void hud_msg_post(int arg)
 {
     unsigned char *s1;
     unsigned char *p;
@@ -129,53 +134,56 @@ void func_80036190(int arg)
     int a1;
 
     if (arg == 0) {
-        D_800B8218 &= 0xF7FFFFFF;
-        D_800B7974 = 0;
-        D_800B7980 = 0;
-        D_800B7984 = 0;
+        hud_flags &= 0xF7FFFFFF;
+        hud_msg_queued = 0;
+        hud_msg_prio = 0;
+        hud_msg_hold = 0;
         return;
     }
 
-    D_800B7994 = 0;
-    do { } while (0); /* FAKE(block): keeps the load of D_800B820C after the store */
+#ifndef REGION_EUROPE
+    hud_msg_dy = 0;
+    do { } while (0); /* FAKE(block): keeps the load of flt_phase after the store */
+#endif
 
-    flags = D_800B820C;
-    if ((flags & 0x100) && (unsigned)(arg - 0x28) >= 0x14)
+    flags = flt_phase;
+    if ((flags & 0x100) && (unsigned)(arg - 0x28) >= USA_FRA_GER(0x14, 0x13, 0x12))
         return;
-    if ((flags & 0x1C) && arg < 0x48)
+    if ((flags & 0x1C) && arg < USA_FRG(0x48, 0x44))
         return;
-    if (!(D_800B8698 & 0x200) && arg < 0x1E)
+    if (!(flt_options & 0x200) && arg < 0x1E)
         return;
-    if (D_800B8690 == 8 && *(int *)((char *)D_800B8074 + 0x2C) >= 0x1FD2)
+    if (D_800B8690 == 8 && hud_data->f2C >= 0x1FD2)
         return;
 
-    s1 = (unsigned char *)D_800B8060 + arg * 4;
-    if (D_800B7980 >= s1[0])
+    s1 = (unsigned char *)hud_msg_table + arg * 4;
+    if (hud_msg_prio >= s1[0])
         return;
-    D_800B7984 = 0x1E;
-    D_800B7980 = s1[0];
+    hud_msg_hold = 0x1E;
+    hud_msg_prio = s1[0];
     if (s1[1] != 0)
-        func_80062984(s1[1], 0x7F, 0x7F);
+        snd_play(s1[1], 0x7F, 0x7F);
 
     if (s1[2] != 0) {
-        p = (unsigned char *)(D_800B8744 + (s1[2] << 6));
+        p = (unsigned char *)(hud_msg_strings + (s1[2] << 6));
         a3 = 7;
         if ((unsigned)(arg - 0x1E) < 0xA) {
             a3 = 5;
-            D_800B8218 |= 0x08000000;
+            hud_flags |= 0x08000000;
         }
-        if ((unsigned)(arg - 0x28) < 9 || (unsigned)(arg - 0x6F) < 0x12) {
+        if ((unsigned)(arg - 0x28) < 9 ||
+            (unsigned)(arg - USA_FRA_GER(0x6F, 0x66, 0x69)) < USA_FRA_GER(0x12, 0x11, 0x15)) {
             a3 = 4;
-            D_800B8218 |= 0x08000000;
+            hud_flags |= 0x08000000;
         }
-        if ((unsigned)(arg - 0x48) < 0x27) {
+        if ((unsigned)(arg - USA_FRG(0x48, 0x44)) < USA_FRA_GER(0x27, 0x22, 0x25)) {
             a3 = 4;
-            D_800B8218 |= 0x08000000;
+            hud_flags |= 0x08000000;
         }
 
         total = 0;
-        g = D_800B8480;
-        D_800B7988 = (int)p;
+        g = hud_msg_glyphs;
+        hud_msg_text = (int)p;
         q = p;
         for (i = 0; i < 0x40; ) {
             c = *q++;
@@ -185,67 +193,77 @@ void func_80036190(int arg)
             i++;
             total += ((Glyph *)((char *)g + (c << 3)))->w + 1;
         }
-        D_800B796C = a3 | 0x7800;
-        D_800B798C = total;
-        D_800B7968 = i * 2 + 0xC;
+        hud_msg_style = a3 | 0x7800;
+        hud_msg_width = total;
+        hud_msg_timer = i * 2 + 0xC;
     }
 
     d = s1[3];
     a2 = d & 0xFF;
     if (a2 == 0)
         return;
-    tidx = D_800B7974;
+    tidx = hud_msg_queued;
     if (tidx >= 4)
         return;
     a1 = 0x2C;
-    if ((unsigned)(d - 0x28) < 0x14)
-        a1 = 0x2E;
-    if ((unsigned)(d - 0x6F) < 0x12)
-        a1 = 0x3E;
+    if ((unsigned)(d - 0x28) < USA_FRA_GER(0x14, 0x13, 0x12))
+        a1 = USA_FRA_GER(USA_EUR(0x2E, 0x24), 0x26, 0x20);
+#if defined(REGION_EUROPE) && !defined(REGION_FRA)
+    if ((unsigned)(d - USA_FRA_GER(0x68, 0, 0x62)) < 7)
+        a1 = USA_FRA_GER(0x22, 0, 0x1E);
+#endif
+    if ((unsigned)(d - USA_FRA_GER(0x6F, 0x66, 0x69)) < USA_FRA_GER(0x12, 0x11, 0x15))
+        a1 = USA_FRA_GER(USA_EUR(0x3E, 0x33), 0x36, 0x2F);
 
-    D_800BD350[tidx].tag = a2;
-    D_800B7974 = tidx + 1;
-    D_800BD354[tidx].tag = D_800B8230 + a1;
+    hud_msg_queue_id[tidx].tag = a2;
+    hud_msg_queued = tidx + 1;
+    hud_msg_queue_at[tidx].tag = flt_phase_time + a1;
 }
 
-void func_8003641C(int a) { int v = *(int *)(D_800B71A8 + 0x38); if (v >= 0) { if (v != 0) a += 5; func_80036190(a); } }
+/* Posts message a for the wingman (sup_wingman at 0x38 of game_state): a for
+   the first, a + 5 for the second, nothing when there is none. */
+void hud_msg_post_wingman(int a) { int v = game_state->wingman; if (v >= 0) { if (v != 0) a += 5; hud_msg_post(a); } }
 
-/* Starts the cue for entry n of the table D_800AAFC8, if the sound is idle and it outranks the one playing.
-   Declared inline: retail expands it in func_80038740. */
-inline void func_80036460(int n) {
-    unsigned char *e = D_800AAFC8 + n * 4;
+/* Warning alarm: starts the cue for entry n of the table hud_alarm_table, if the sound is idle and it outranks the one playing.
+   Declared inline: retail expands it in hud_phase_events. */
+inline void hud_alarm(int n) {
+    unsigned char *e = hud_alarm_table + n * 4;
     int v;
     if (n == 0) {
-        D_800B7964 = 0;
-        D_800B7960 = 0;
-        D_800B7958 = 0;
-        D_800B795C = 0;
+        hud_alarm_hold = 0;
+        hud_alarm_prio = 0;
+        hud_alarm_snd2 = 0;
+        hud_alarm_delay = 0;
     }
-    if ((D_800B820C & ~1) == 0 && D_800B7960 < e[0]) {
-        func_80062984(e[1], 0x7F, 0x7F);
-        D_800B7964 = 0x1E;
-        D_800B7960 = e[0];
+    if ((flt_phase & ~1) == 0 && hud_alarm_prio < e[0]) {
+        snd_play(e[1], 0x7F, 0x7F);
+        hud_alarm_hold = 0x1E;
+        hud_alarm_prio = e[0];
         v = e[2];
         if (v != 0) {
-            D_800B7958 = v;
-            D_800B795C = 0x12;
+            hud_alarm_snd2 = v;
+            hud_alarm_delay = 0x12;
         } else {
-            D_800B795C = 0;
+            hud_alarm_delay = 0;
         }
     }
 }
 
-void func_80036514(int a, int b, int c, char *d)
+/* Adds the letters of the banner string d at (b, c) to hud_banner_letters
+   (at most 30), animated and timed by kind a (life 30, 60 or 180 frames or
+   until cleared; most kinds start each letter a frame or two after the one
+   before). */
+void hud_banner_add_text(int a, int b, int c, char *d)
 {
-    Ent80036514 *r;
+    BannerLetter *r;
     u16 *e;
     int ch;
 
-    r = (Ent80036514 *)(D_800B70E8 + D_800B7978 * 12);
+    r = (BannerLetter *)(hud_banner_letters + hud_banner_count * 12);
     ch = *(unsigned char *)d;
     if (ch == 0) return;
     do {
-        if (D_800B7978 >= 0x1E) return;
+        if (hud_banner_count >= 0x1E) return;
         switch (ch) {
         case ' ': ch = 0; break;
         case '!': ch = 1; break;
@@ -253,67 +271,67 @@ void func_80036514(int a, int b, int c, char *d)
         case ',': ch = 3; break;
         default:  ch -= 0x3D; break;
         }
-        e = &D_800AAFFC[ch * 4];
-        r->flag = 0x10;
-        r->type = ch;
-        r->d = b + (e[1] >> 1);
-        r->e = c;
-        r->c = 0;
+        e = &hud_banner_glyphs[ch * 4];
+        r->flags = 0x10;
+        r->kind = ch;
+        r->x = b + (e[1] >> 1);
+        r->y = c;
+        r->age = 0;
         switch (a) {
         case 0:
-            r->flag = r->flag;
-            r->a = 0;
-            r->b = 0x1E;
+            r->flags = r->flags;
+            r->delay = 0;
+            r->life = 0x1E;
             break;
         case 1:
-            r->flag |= 1;
-            r->a = D_800B7978;
-            r->b = D_800B7978 + 0x3C;
+            r->flags |= 1;
+            r->delay = hud_banner_count;
+            r->life = hud_banner_count + 0x3C;
             break;
         case 2:
-            r->flag = r->flag;
-            r->a = D_800B7978;
-            r->b = 0x3C;
+            r->flags = r->flags;
+            r->delay = hud_banner_count;
+            r->life = 0x3C;
             break;
         case 3:
-            r->flag |= 2;
-            r->a = D_800B7978;
-            r->b = 0xB4;
+            r->flags |= 2;
+            r->delay = hud_banner_count;
+            r->life = 0xB4;
             break;
         case 4:
-            r->flag |= 3;
-            r->a = D_800B7978 * 2;
-            r->b = 0xB4;
+            r->flags |= 3;
+            r->delay = hud_banner_count * 2;
+            r->life = 0xB4;
             break;
         case 5:
-            r->flag |= 2;
-            r->a = D_800B7978;
-            r->b = 0x7FFF;
+            r->flags |= 2;
+            r->delay = hud_banner_count;
+            r->life = 0x7FFF;
             break;
         case 6:
-            r->flag |= 3;
-            r->a = D_800B7978 * 2;
-            r->b = 0x7FFF;
+            r->flags |= 3;
+            r->delay = hud_banner_count * 2;
+            r->life = 0x7FFF;
             break;
         }
         r++;
-        D_800B7978++;
+        hud_banner_count++;
         d++;
         b += e[1];
         ch = *(unsigned char *)d;
     } while (ch != 0);
 }
 
-/* Draws the active screen flashes of D_800B70E8 (D_800B7978 records): each
+/* Draws the active screen flashes of hud_banner_letters (hud_banner_count records): each
  * is two shaded textured quads whose size, offset and corner brightness
  * follow the record's age and remaining life by its kind (flags & 0xF).
  * Ages the records unless D_800B84D4 is set, clears the list when nothing
  * was drawn, and returns the number of quads. */
-int func_8003671C(void)
+int hud_banner_draw(void)
 {
-    Spark *e;
+    BannerLetter *e;
     POLY_GT4 *p;
-    SparkTex *tex;
+    BannerGlyph *tex;
     int i, j, count;
     int type;
     int n;
@@ -324,17 +342,17 @@ int func_8003671C(void)
     int x, y, x1, y2;
     short x0, y0;
 
-    e = (Spark *)D_800B70E8;
+    e = (BannerLetter *)hud_banner_letters;
     count = 0;
-    p = (POLY_GT4 *)((int *)D_800B8074)[D_800B7E14 + 2];
-    for (i = 0; i < D_800B7978; i++, e++) {
+    p = hud_data->banner[disp_buf];
+    for (i = 0; i < hud_banner_count; i++, e++) {
         if (e->flags & 0x10) {
             if (D_800B84D4 == 0)
                 e->life--;
             if (e->life <= 0)
                 e->flags &= ~0x10;
             if (e->delay == 0) {
-                tex = (SparkTex *)&D_800AAFFC[e->kind * 4];
+                tex = (BannerGlyph *)&hud_banner_glyphs[e->kind * 4];
                 type = e->flags & 0xF;
                 switch (type) {
                 case 0:
@@ -474,8 +492,8 @@ int func_8003671C(void)
                     p->x1 = x1; p->y1 = y0;
                     p->x2 = x0; p->y2 = y2;
                     p->x3 = x1; p->y3 = y2;
-                    if (*(int *)D_800B8074 & 1) {
-                        addPrim(D_800B7F20, p);
+                    if (hud_data->flags & 1) {
+                        addPrim(hud_ot, p);
                     }
                     p++;
                     count++;
@@ -487,33 +505,33 @@ int func_8003671C(void)
             }
         }
     }
-    if (count == 0 && D_800B7978 != 0) {
-        D_800B7978 = 0;
-        D_800B797C = 0;
+    if (count == 0 && hud_banner_count != 0) {
+        hud_banner_count = 0;
+        hud_banner_prio = 0;
     }
     return count;
 }
 
-/* Plays the sequence of entries for cue n from D_800AB0EC if it outranks the current one (or n is 0). */
-void func_80036D58(int n) {
-    unsigned char *e = D_800AB0EC + n * 8;
+/* Banner: plays the sequence of strings for cue n from hud_banner_seqs if it outranks the current one (or n is 0). */
+void hud_banner_play(int n) {
+    unsigned char *e = hud_banner_seqs + n * 8;
     int i, cnt;
-    if (n == 0 || D_800B797C < e[3]) {
-        D_800B797C = e[3];
-        D_800B7978 = 0;
+    if (n == 0 || hud_banner_prio < e[3]) {
+        hud_banner_prio = e[3];
+        hud_banner_count = 0;
         cnt = e[1];
         for (i = 0; i < cnt; i++, e += 8) {
-            func_80036514(e[2], *(short *)(e + 4), *(short *)(e + 6), D_800B8718 + (e[0] << 4));
+            hud_banner_add_text(e[2], *(short *)(e + 4), *(short *)(e + 6), hud_banner_strings + (e[0] << 4));
         }
     }
 }
 
 /* Unless D_800B70EC is set, fills the next free sprite records of this frame
-   in D_800B8074 with the characters of s, 5 pixels apart from (x, y): the
+   in hud_data with the characters of s, 5 pixels apart from (x, y): the
    texture column and row come from the character's range (space, digits,
-   two letter ranges); D_800B8074->n counts the records used. Inline: its body
-   is repeated at the end of func_80036F04. */
-inline void func_80036E14(int x, int y, unsigned char *s)
+   two letter ranges); hud_data->n counts the records used. Inline: its body
+   is repeated at the end of hud_draw_number. */
+inline void hud_draw_small_text(int x, int y, unsigned char *s)
 {
     SPRT *p;
     unsigned char c;
@@ -524,7 +542,7 @@ inline void func_80036E14(int x, int y, unsigned char *s)
     if (D_800B70EC != 0)
         return;
     c = *s++;
-    p = (SPRT *)((char *)D_800B8074->rec[D_800B7E14] + D_800B8074->n * 0x14);
+    p = hud_data->text[disp_buf] + hud_data->n;
     for (i = 0; c != 0; i++) {
         if (c == ' ') {
             b = 0x14;
@@ -544,18 +562,18 @@ inline void func_80036E14(int x, int y, unsigned char *s)
         p->x0 = x + i * 5;
         p->y0 = y;
         p++;
-        D_800B8074->n++;
+        hud_data->n++;
         c = *s++;
     }
 }
 
 /* Formats num right-aligned into a buffer of up to seven characters and
-   draws it at (x, y) with func_80036E14. The low byte of flags is the field
+   draws it at (x, y) with hud_draw_small_text. The low byte of flags is the field
    width (8 or more returns -1); 0x100 pads with zeros instead of spaces,
    0x400 stops at the last digit instead of padding, 0x200 puts a sign glyph
    in front (0x3A when negative, 0x3B otherwise). Zero prints as "0" only
    through the preset last digit. */
-int func_80036F04(int x, int y, int num, int flags)
+int hud_draw_number(int x, int y, int num, int flags)
 {
     char buf[8];
     char *p;
@@ -600,178 +618,180 @@ int func_80036F04(int x, int y, int num, int flags)
             *p = 0x3B;
     }
 
-    func_80036E14(x, y, (unsigned char *)p);
+    hud_draw_small_text(x, y, (unsigned char *)p);
 }
 
-void func_80037110(void) {
-    P_TAG *p = D_800B8074->rec[D_800B7E14];
+/* Links this frame's small-text sprites (hud_draw_small_text) and a draw
+   mode into hud_ot. */
+void hud_flush_small_text(void) {
+    SPRT *p = hud_data->text[disp_buf];
     int i;
-    Ent8 *e;
-    for (i = 0; i < D_800B8074->n; i++) {
-        addPrim(D_800B7F20, p);
-        p = (P_TAG *)((char *)p + 0x14);
+    DR_TPAGE *e;
+    for (i = 0; i < hud_data->n; i++) {
+        addPrim(hud_ot, p);
+        p++;
     }
-    e = (Ent8 *)((char *)D_800B8074 + (D_800B7E14 * 8 + 0x128));
+    e = &hud_data->text_tpage[disp_buf];
     setlen(e, 1);
-    e->w = (D_800B7F5C << 5) | 0xE1000419;
-    addPrim(D_800B7F20, e);
+    e->code[0] = (D_800B7F5C << 5) | 0xE1000419;
+    addPrim(hud_ot, e);
 }
 
-/* Sets the colour and position of this frame's records in D_800B8074,
-   adds them to the D_800B7F20 list and, when a0 is set, calls
-   func_80035F74 with a2/a3. */
-void func_80037204(int a0, int a1, unsigned short a2, int a3)
+/* Draws the radio message box: sets the colour and position of this frame's
+   records in hud_data, adds them to the hud_ot list and, when a0 is set,
+   draws the message line with hud_msg_draw_text (a2/a3). */
+void hud_msg_draw_box(int a0, int a1, unsigned short a2, int a3)
 {
-    char *base = (char *)D_800B8074;
-    int n = D_800B7E14;
-    char *s2 = base + (n * 16 + 0x108);
-    char *r = base + (n * 20 + 0xE0);
-    char *s0 = base + (n * 16 + 0xC0);
+    HudData *base = hud_data;
+    int n = disp_buf;
+    DR_TPAGE *s2 = base->msg_tpage[n];
+    SPRT *r = &base->msg_spr[n];
+    TILE *s0 = &base->msg_bg[n];
 
-    *(short *)(r + 0xE) = a2;
-    *(short *)(r + 0x12) = a3;
-    *(char *)(s0 + 4) = a1;
-    *(char *)(s0 + 5) = a1;
-    *(char *)(s0 + 6) = a1;
+    r->clut = a2;
+    r->h = a3;
+    s0->tag.r0 = a1;
+    s0->tag.g0 = a1;
+    s0->tag.b0 = a1;
 
-    addPrim(D_800B7F20, s2);
-    s2 += 8;
+    addPrim(hud_ot, s2);
+    s2++;
 
     if (a0 != 0) {
-        ((short *)s0)[6] = D_800B798C + 6;
-        ((short *)s0)[4] = ((0xA0 - D_800B798C) >> 1) + D_800B7990 + 0x4D;
-        ((short *)s0)[5] = D_800B7994 + 0xDC;
-        func_80035F74(0, (unsigned char *)D_800B7988, a2, a3);
+        s0->w = hud_msg_width + 6;
+        s0->x0 = ((0xA0 - hud_msg_width) >> 1) + hud_msg_dx + 0x4D;
+        s0->y0 = hud_msg_dy + 0xDC;
+        hud_msg_draw_text(0, (unsigned char *)hud_msg_text, a2, a3);
     }
 
-    addPrim(D_800B7F20, s0);
-    addPrim(D_800B7F20, s2);
+    addPrim(hud_ot, s0);
+    addPrim(hud_ot, s2);
 }
 
-/* Per-frame alert logic: steps the condition counters D_800BD108..,
-   queues cues through func_80036190 and func_80036460, and builds the
-   active-alert bit mask D_800B8704. Returns its argument. */
-int func_80037360(int a)
+/* Per-frame cockpit alerts (time, altitude, stall, area, lock-on and so on): steps the condition counters hud_alert_counts..,
+   queues cues through hud_msg_post and hud_alarm, and builds the
+   active-alert bit mask hud_alert_mask. Returns its argument. */
+int hud_update_alerts(int a)
 {
-    int *s1;
+    PS *s1;
     int v;
     int k;
     int i;
 
     if (D_800B84D4 == 0) {
-        s1 = D_800B803C;
-        if (D_800B8074->f24 <= 0) {
+        s1 = plr_actor;
+        if (hud_data->f24 <= 0) {
             if (D_800BD128[0] == 0)
-                func_80036460(4);
+                hud_alarm(4);
             D_800BD124[0] = 0;
             D_800BD128[0]++;
         } else {
             D_800BD128[0] = 0;
-            if (D_800B8074->f24 < 0xCD) {
-                if (D_800BD108[7] == 0)
-                    func_80036190(0x14);
+            if (hud_data->f24 < 0xCD) {
+                if (hud_alert_counts[7] == 0)
+                    hud_msg_post(0x14);
                 if (D_800BD124[0] % 210 == 0 && D_800BD124[0] >= 0x6A)
-                    func_80036460(3);
+                    hud_alarm(3);
                 D_800BD124[0]++;
             } else {
                 D_800BD124[0] = 0;
             }
         }
-        if (D_800B8690 == 6 || D_800B8690 == 0x10 || D_800B8690 == 0x18 || (D_800B820C & 0x100))
+        if (D_800B8690 == 6 || D_800B8690 == 0x10 || D_800B8690 == 0x18 || (flt_phase & 0x100))
             v = 0x7FFFFFFF;
         else {
-            v = s1[0x5C / 4];
+            v = s1->m.vel.vy;
             if (v != 0)
-                v = D_800B7998 / v;
+                v = hud_alt_agl / v;
             else
                 v = 0x7FFFFFFF;
         }
-        if ((D_800B8074->f8C < D_800B7998 && s1[0x34 / 4] < 0x38)
+        if ((hud_data->f8C < hud_alt_agl && s1->m.rot.pitch < 0x38)
             || (v < 0 && -D_800B8398 * 40 - 10 < v)) {
             if (D_800BD11C[0] == 0)
-                func_80036190(0x15);
+                hud_msg_post(0x15);
             if (D_800BD11C[0] % 100 == 0 && D_800BD11C[0] >= 0x79)
-                func_80036460(2);
+                hud_alarm(2);
             D_800BD11C[0]++;
         } else {
             D_800BD11C[0] = 0;
         }
-        if (D_800B7998 < D_800B8074->f90 && s1[0x34 / 4] >= -0x37) {
+        if (hud_alt_agl < hud_data->f90 && s1->m.rot.pitch >= -0x37) {
             if (D_800BD120[0] % 210 == 0)
-                func_80036460(7);
+                hud_alarm(7);
             D_800BD120[0]++;
         } else {
             D_800BD120[0] = 0;
         }
-        if ((unsigned int)((s1[0x2C / 4] >> 11) + 0x82000) > 0x104000
-            || (unsigned int)((s1[0x24 / 4] >> 11) + 0x82000) > 0x104000
-            || (D_800B8690 == 0x10 && abs(s1[0x38 / 4]) > 0x400)) {
+        if ((unsigned int)((s1->m.pos.vz >> 11) + 0x82000) > 0x104000
+            || (unsigned int)((s1->m.pos.vx >> 11) + 0x82000) > 0x104000
+            || (D_800B8690 == 0x10 && abs(s1->m.rot.yaw) > 0x400)) {
             if (D_800BD12C[0] % 120 == 0)
-                func_80036460(8);
+                hud_alarm(8);
             D_800BD12C[0]++;
         } else {
             D_800BD12C[0] = 0;
         }
         if (a == 0) {
             if (D_800BD114[0] == 0xA)
-                func_80036460(1);
+                hud_alarm(1);
             D_800BD114[0]++;
         } else {
             D_800BD114[0] = 0;
         }
         if (a == 1) {
             if (D_800BD110[0] % 80 == 0)
-                func_80036460(0);
-            if (D_800BD110[0] == 0x28 && *(int *)(D_800B7F24 + 4) != D_800BC898[0]) {
-                func_80036190(1);
-                D_800BC898[0] = *(int *)(D_800B7F24 + 4);
+                hud_alarm(0);
+            if (D_800BD110[0] == 0x28 && tgt_records->target != D_800BC898[0]) {
+                hud_msg_post(1);
+                D_800BC898[0] = tgt_records->target;
             }
             if (D_800BD110[0] == 0x64)
-                func_80036190(5);
+                hud_msg_post(5);
             D_800BD110[0]++;
         } else {
             D_800BD110[0] = 0;
         }
-        if (s1[0x110 / 4] & 1) {
+        if (s1->plr_flags & 1) {
             if (D_800BD118[0] == 0xA)
-                func_80036190(0x16);
+                hud_msg_post(0x16);
             if (D_800BD118[0] == 0)
-                func_80036460(5);
+                hud_alarm(5);
             D_800BD118[0]++;
         } else {
             D_800BD118[0] = 0;
         }
         if (a == 2) {
             if (D_800BC890[0] == 0x5A)
-                func_80036190(4);
-            if (D_800BD108[0] == 0xA0)
-                func_80036190(5);
+                hud_msg_post(4);
+            if (hud_alert_counts[0] == 0xA0)
+                hud_msg_post(5);
             D_800BC890[0]++;
         } else {
             D_800BC890[0] = 0;
         }
         {
-            int j = *(int *)(D_800B7F24 + 0xC);
+            int j = tgt_records->pursuer;
             if (j >= 0) {
-                char *r = D_800B7F24 + j * 0x58;
-                if (*(int *)(r + 0x18) == 0 && abs(*(int *)(r + 0x14)) < 0x2E4) {
+                TgtRecord *r = tgt_records + j;
+                if (r->grade == 0 && abs(r->hdg_diff) < 0x2E4) {
                     if (D_800BC894[0] == 0xA)
-                        func_80036190(3);
+                        hud_msg_post(3);
                     D_800BC894[0]++;
                 } else {
                     D_800BC894[0] = 0;
                 }
             }
         }
-        if (s1[0] & 0x2000)
-            D_800BD108[0] = 5;
-        if (s1[0] & 0x1000) {
-            func_80036190(6);
-            D_800BD108[0] = 0x1E;
+        if (s1->flags & 0x2000)
+            hud_alert_counts[0] = 5;
+        if (s1->flags & 0x1000) {
+            hud_msg_post(6);
+            hud_alert_counts[0] = 0x1E;
         }
-        if (D_800BD108[0] != 0) {
-            if (--D_800BD108[0] == 0)
-                func_80036460(6);
+        if (hud_alert_counts[0] != 0) {
+            if (--hud_alert_counts[0] == 0)
+                hud_alarm(6);
         }
         if (D_800BD128[0] == 1 || D_800BD124[0] == 1 || D_800BD11C[0] == 1 || D_800BD120[0] == 1
             || D_800BD12C[0] == 1 || D_800BD118[0] == 1)
@@ -790,38 +810,38 @@ int func_80037360(int a)
         if (D_800BD130[0] != 0)
             D_800BD130[0]--;
         if (D_800BD134[0] != 0) {
-            D_800BD108[11] = D_800BD134[0] - 1;
-            if (D_800BD108[11] == 2)
-                func_80036190(0x13);
+            hud_alert_counts[11] = D_800BD134[0] - 1;
+            if (hud_alert_counts[11] == 2)
+                hud_msg_post(0x13);
         }
-        if (D_800B820C == 0x100) {
+        if (flt_phase == 0x100) {
             k = 0;
-            switch (D_800B7DB0) {
+            switch (plr_stage) {
             case 1:
                 if (D_800B83B4 & 0x200) {
-                    switch (D_800B7DE4) {
+                    switch (plr_stage_time) {
                     case 3:
-                        k = 0x39;
+                        k = USA_FRA_GER(0x39, 0x38, 0x37);
                         break;
                     case 0x5A:
                         k = 0x2E;
                         break;
                     }
                 } else {
-                    switch (D_800B7DE4) {
+                    switch (plr_stage_time) {
                     case 3:
                         k = 0x31;
                         break;
-                    case 0x8A:
+                    case NTSC_PAL(0x8A, 0x7C):
                         k = 0x28;
                         break;
                     }
                 }
                 if (k != 0)
-                    func_80036190(k);
+                    hud_msg_post(k);
                 break;
             case 3:
-                if (D_800B7DE4 == 2) {
+                if (plr_stage_time == 2) {
                     D_800BD140[0] = 0x59;
                     D_800BD144[0] = 0x12;
                     D_800BD148[0] = 0x12;
@@ -829,34 +849,34 @@ int func_80037360(int a)
                     D_800BD150[0] = 0x12;
                     D_800BD154[0] = 0x12;
                     if (D_800B83B4 & 0x200) {
-                        func_80062DD0(0x6A);
-                        func_80062DD0(0x6B);
-                        func_80062DD0(0x6C);
-                        func_80062DD0(0x6D);
-                        func_80062DD0(0x6E);
-                        func_80062DD0(0x6F);
+                        snd_stop(0x6A);
+                        snd_stop(0x6B);
+                        snd_stop(0x6C);
+                        snd_stop(0x6D);
+                        snd_stop(0x6E);
+                        snd_stop(0x6F);
                     } else {
-                        func_80062DD0(0x72);
-                        func_80062DD0(0x73);
-                        func_80062DD0(0x74);
-                        func_80062DD0(0x75);
+                        snd_stop(0x72);
+                        snd_stop(0x73);
+                        snd_stop(0x74);
+                        snd_stop(0x75);
                     }
                 }
-                if (D_800B7DE4 >= 0x1C && D_800BD144[0] < 0x59)
+                if (plr_stage_time >= 0x1C && D_800BD144[0] < 0x59)
                     D_800BD144[0] += 8;
-                if (D_800B7DE4 >= 0x1F && D_800BD148[0] < 0x59)
+                if (plr_stage_time >= 0x1F && D_800BD148[0] < 0x59)
                     D_800BD148[0] += 8;
-                if (D_800B7DE4 >= 0x2E && D_800BD14C[0] < 0x59)
+                if (plr_stage_time >= 0x2E && D_800BD14C[0] < 0x59)
                     D_800BD14C[0] += 8;
-                if (D_800B7DE4 >= 0x38 && (D_800B7E18 & 0x10000000) && D_800BD150[0] < 0x59)
+                if (plr_stage_time >= 0x38 && (D_800B7E18 & 0x10000000) && D_800BD150[0] < 0x59)
                     D_800BD150[0] += 8;
                 break;
             case 4:
                 {
                 int f = 0;
-                if (D_800B7F1C & 1)
-                    f = D_800BCDD0[0] > 0x400;
-                else if (D_800B7FB0 & 0x20)
+                if (pad_axis_mask & 1)
+                    f = pad_axes[0] > 0x400;
+                else if (pad_held & 0x20)
                     f = 1;
                 if (f != 0) {
                     if (D_800BD154[0] < 0x59)
@@ -867,32 +887,32 @@ int func_80037360(int a)
                 }
                 if (D_800BD140[0] >= 0x13)
                     D_800BD140[0] -= 8;
-                if (!(D_800B84E0 & 0x3F) && D_800B8074->f60 == 0)
-                    func_80036460(12);
+                if (!(D_800B84E0 & 0x3F) && hud_data->f60 == 0)
+                    hud_alarm(12);
                 if ((D_800B84E0 & 0x7F) == 0x1F) {
-                    if (D_800B8074->f5C > 0x190)
-                        func_80036190(0x2D);
-                    else if (D_800B8074->f5C < -0x190)
-                        func_80036190(0x2C);
+                    if (hud_data->f5C > 0x190)
+                        hud_msg_post(0x2D);
+                    else if (hud_data->f5C < -0x190)
+                        hud_msg_post(0x2C);
                 }
                 if (!(D_800B84E0 & 0x7F)) {
-                    if (D_800B8074->f58 > 0x190)
-                        func_80036190(0x2A);
-                    else if (D_800B8074->f58 < -0x190)
-                        func_80036190(0x29);
+                    if (hud_data->f58 > 0x190)
+                        hud_msg_post(0x2A);
+                    else if (hud_data->f58 < -0x190)
+                        hud_msg_post(0x29);
                 }
                 break;
             case 5:
-                func_80036190(0x2B);
+                hud_msg_post(0x2B);
                 break;
             case 6:
-                if (D_800B7DE4 == 0x50 && !(D_800B7E18 & 0x10000000))
-                    func_80036190(0x37);
+                if (plr_stage_time == 0x50 && !(D_800B7E18 & 0x10000000))
+                    hud_msg_post(USA_FRG(0x37, 0x36));
                 break;
             }
         }
     }
-    if (D_800B8218 & 0x08000000) {
+    if (hud_flags & 0x08000000) {
         D_800BD13C[0] = 0x40;
     } else if (D_800BD13C[0] != 0) {
         if (D_800B84D4 == 0) {
@@ -901,293 +921,293 @@ int func_80037360(int a)
                 D_800BD13C[0] = 0;
         }
     }
-    D_800B8704 = 0;
+    hud_alert_mask = 0;
     for (i = 0; i < 20; i++) {
-        if (D_800BD108[i] != 0)
-            D_800B8704 |= 1 << i;
+        if (hud_alert_counts[i] != 0)
+            hud_alert_mask |= 1 << i;
     }
-    if (D_800B8704 & 8)
-        D_800B8704 &= ~6;
-    if (D_800B8704 & 4)
-        D_800B8704 &= ~2;
-    if (D_800B8704 & 1)
-        D_800B8704 &= ~0x3F0;
-    if (D_800B8704 & 0x200)
-        D_800B8704 &= ~0x1F0;
-    if (D_800B8704 & 0x10)
-        D_800B8704 &= ~0x1E0;
-    if (D_800B8704 & 0x60)
-        D_800B8704 &= ~0x180;
+    if (hud_alert_mask & 8)
+        hud_alert_mask &= ~6;
+    if (hud_alert_mask & 4)
+        hud_alert_mask &= ~2;
+    if (hud_alert_mask & 1)
+        hud_alert_mask &= ~0x3F0;
+    if (hud_alert_mask & 0x200)
+        hud_alert_mask &= ~0x1F0;
+    if (hud_alert_mask & 0x10)
+        hud_alert_mask &= ~0x1E0;
+    if (hud_alert_mask & 0x60)
+        hud_alert_mask &= ~0x180;
     if (D_800BD124[0] % 48 > 0x18)
-        D_800B8704 &= ~0x80;
+        hud_alert_mask &= ~0x80;
     if (D_800BD11C[0] % 10 > 5)
-        D_800B8704 &= ~0x20;
+        hud_alert_mask &= ~0x20;
     if (D_800BD120[0] % 10 > 5)
-        D_800B8704 &= ~0x40;
+        hud_alert_mask &= ~0x40;
     if (D_800BD12C[0] % 36 > 0x12)
-        D_800B8704 &= ~0x200;
+        hud_alert_mask &= ~0x200;
     if (D_800BD110[0] % 25 > 0xC)
-        D_800B8704 &= ~4;
+        hud_alert_mask &= ~4;
     if (D_800BD114[0] % 4 > 2)
-        D_800B8704 &= ~8;
+        hud_alert_mask &= ~8;
     if (D_800BD118[0] % 15 > 7)
-        D_800B8704 &= ~0x10;
+        hud_alert_mask &= ~0x10;
     return a;
 }
 
-/* Steps the phase in D_800B820C (1, 2, 4, 8, 0x10 or 0x100) by its frame
-   count D_800B8230: queues entries through func_80036190, fills fields of
-   D_800B71A8 and calls func_80068DD4. Then calls func_80037204 while
-   D_800B7968 counts down, passes to func_80036190 and removes the queued
-   D_800BD350 entries whose D_800BD354 frame is D_800B8230, and counts down D_800B7984, D_800B795C and D_800B7964. */
-#define W ((Work71A8 *)D_800B71A8)
-void func_80038740(void)
+/* Flight phase events and message upkeep: steps the phase in flt_phase (1, 2, 4, 8, 0x10 or 0x100) by its frame
+   count flt_phase_time: queues entries through hud_msg_post, fills fields of
+   game_state and calls cdq_stream_ctl. Then calls hud_msg_draw_box while
+   hud_msg_timer counts down, passes to hud_msg_post and removes the queued
+   hud_msg_queue_id entries whose hud_msg_queue_at frame is flt_phase_time, and counts down hud_msg_hold, hud_alarm_delay and hud_alarm_hold. */
+#define W game_state
+void hud_phase_events(void)
 {
     int *o = D_800BC790[0];
     int i, j, t, a;
     int e;
 
-    func_8003671C();
-    switch (D_800B820C) {
+    hud_banner_draw();
+    switch (flt_phase) {
     case 1:
         if (abs(o[0x24 / 4]) >> 11 > 0x95000 || abs(o[0x2C / 4]) >> 11 > 0x95000) {
-            D_800B839C = D_800B820C;
-            D_800B820C = 0x10;
-            D_800B7DE4 = 0;
-            D_800B7DB0 = 0;
-            D_800B8230 = 0;
-            D_800B8074->f4 |= 4;
+            D_800B839C = flt_phase;
+            flt_phase = 0x10;
+            plr_stage_time = 0;
+            plr_stage = 0;
+            flt_phase_time = 0;
+            hud_data->f4 |= 4;
         }
         if (D_800B8690 == 0x19) {
-            if (D_800B84E0 >= 0x1518)
+            if (D_800B84E0 >= NTSC_PAL(0x1518, 0x1194))
                 *D_800BC798[0] &= ~4;
-            if (D_800B84E0 >= 0x20D0) {
+            if (D_800B84E0 >= NTSC_PAL(0x20D0, 0x1B58)) {
                 D_800B839C = 1;
-                D_800B820C = 0x10;
-                D_800B7DE4 = 0;
-                D_800B7DB0 = 0;
-                D_800B8230 = 0;
+                flt_phase = 0x10;
+                plr_stage_time = 0;
+                plr_stage = 0;
+                flt_phase_time = 0;
             }
         }
         break;
 
     case 2:
-        if (D_800B8230 == 0x14)
-            func_80036D58(2);
+        if (flt_phase_time == 0x14)
+            hud_banner_play(2);
         if (D_800B8690 != 0x10) {
-            if (D_800B8230 >= 0x4C) {
-                D_800B820C = 1;
-                D_800B7DE4 = 0;
-                D_800B7DB0 = 0;
-                D_800B8230 = 0;
+            if (flt_phase_time >= 0x4C) {
+                flt_phase = 1;
+                plr_stage_time = 0;
+                plr_stage = 0;
+                flt_phase_time = 0;
             }
-        } else if (D_800B8230 >= 0x4C && o[0x2C / 4] > (int)0xE0624000) {
-            D_800B820C = 1;
-            D_800B7DE4 = 0;
-            D_800B7DB0 = 0;
-            D_800B8230 = 0;
+        } else if (flt_phase_time >= 0x4C && o[0x2C / 4] > (int)0xE0624000) {
+            flt_phase = 1;
+            plr_stage_time = 0;
+            plr_stage = 0;
+            flt_phase_time = 0;
         }
         break;
 
     case 0x10:
-        if (D_800B8230 == 1) {
-            func_80036460(0);
-            func_80036190(0);
+        if (flt_phase_time == 1) {
+            hud_alarm(0);
+            hud_msg_post(0);
             {
                 int k;
                 for (k = 0x13; k >= 0; k--)
-                    D_800BD108[k] = 0;
+                    hud_alert_counts[k] = 0;
             }
-            D_800B8074->f8C = 0x7FFFFFFF;
-            D_800B8074->f90 = 0x80000000;
-            func_80062DD0(0x23);
-            func_80062DD0(0x22);
-            func_80062E88();
+            hud_data->f8C = 0x7FFFFFFF;
+            hud_data->f90 = 0x80000000;
+            snd_stop(0x23);
+            snd_stop(0x22);
+            snd_stop_grouped();
             if (!(D_800B7E18 & 0x1000000)) {
-                W->w[0x54 / 4] = D_800B8074->f3C;
-                W->w[0x50 / 4] = D_800B84E0;
+                W->end_hp = hud_data->hp;
+                W->end_time = D_800B84E0;
             }
             if (D_800B8550 == 0)
                 D_800B8550 = 0x10;
             e = D_800B7E18;
             if (e & 0x1000000) {
-                func_80036D58(0x11);
-                func_80068DD4(0, 0xD00, 0x40);
-                func_80068DD4(1, 0, 6);
+                hud_banner_play(0x11);
+                cdq_stream_ctl(0, 0xD00, 0x40);
+                cdq_stream_ctl(1, 0, 6);
             } else if (D_800B8550 == 0x10) {
-                func_80036D58(0x14);
-                func_80068DD4(0, 0xD00, 0x40);
-                func_80068DD4(1, 0, 3);
+                hud_banner_play(0x14);
+                cdq_stream_ctl(0, 0xD00, 0x40);
+                cdq_stream_ctl(1, 0, 3);
             }
         }
-        if (D_800B8230 == 2 && D_800BC8C0[0] != 0 && D_800B8550 == 0x10 && !(D_800B8074->f4 & 4))
-            func_80036190(D_800BC8C0[0]);
+        if (flt_phase_time == 2 && D_800BC8C0[0] != 0 && D_800B8550 == 0x10 && !(hud_data->f4 & 4))
+            hud_msg_post(D_800BC8C0[0]);
         break;
 
     case 8:
-        if (D_800B8230 == 1) {
-            W->w[0x54 / 4] = -1;
+        if (flt_phase_time == 1) {
+            W->end_hp = -1;
             if (!(D_800B7E18 & 0x1000000)) {
-                W->w[0x50 / 4] = D_800B84E0;
+                W->end_time = D_800B84E0;
                 if (D_800B8550 == 0)
-                    D_800B8550 = D_800B820C;
+                    D_800B8550 = flt_phase;
             }
-            func_80036460(0);
-            func_80036190(0);
+            hud_alarm(0);
+            hud_msg_post(0);
             {
                 int k;
                 for (k = 0x13; k >= 0; k--)
-                    D_800BD108[k] = 0;
+                    hud_alert_counts[k] = 0;
             }
-            D_800B8074->f8C = 0x7FFFFFFF;
-            D_800B8074->f90 = 0x80000000;
-            func_80062DD0(0x23);
-            func_80062DD0(0x22);
-            func_80062E88();
+            hud_data->f8C = 0x7FFFFFFF;
+            hud_data->f90 = 0x80000000;
+            snd_stop(0x23);
+            snd_stop(0x22);
+            snd_stop_grouped();
             e = D_800B7E18;
             if (e & 0x1000000) {
-                func_80036D58(0x11);
-                func_80068DD4(0, 0xD00, 0x40);
-                func_80068DD4(1, 0, 6);
+                hud_banner_play(0x11);
+                cdq_stream_ctl(0, 0xD00, 0x40);
+                cdq_stream_ctl(1, 0, 6);
             } else if (D_800B8550 == 8) {
-                func_80036D58(0x14);
-                func_80068DD4(0, 0xD00, 0x40);
-                func_80068DD4(1, 0, 3);
+                hud_banner_play(0x14);
+                cdq_stream_ctl(0, 0xD00, 0x40);
+                cdq_stream_ctl(1, 0, 3);
             }
         }
         break;
 
     case 4:
-        if (D_800B8230 == 1) {
-            func_80062DD0(0x23);
-            func_80062DD0(0x22);
-            func_80062E88();
-            W->w[0x54 / 4] = D_800B8074->f3C;
-            W->w[0x50 / 4] = D_800B84E0;
-            func_80036460(0);
-            func_80036190(0);
+        if (flt_phase_time == 1) {
+            snd_stop(0x23);
+            snd_stop(0x22);
+            snd_stop_grouped();
+            W->end_hp = hud_data->hp;
+            W->end_time = D_800B84E0;
+            hud_alarm(0);
+            hud_msg_post(0);
             {
                 int k;
                 for (k = 0x13; k >= 0; k--)
-                    D_800BD108[k] = 0;
+                    hud_alert_counts[k] = 0;
             }
-            D_800B8074->f8C = 0x7FFFFFFF;
-            D_800B8074->f90 = 0x80000000;
+            hud_data->f8C = 0x7FFFFFFF;
+            hud_data->f90 = 0x80000000;
             if (D_800B8550 == 0)
                 D_800B8550 = 4;
             if (D_800B8690 != 0x21) {
                 a = 0x19;
                 if ((unsigned)(D_800B8690 - 10) >= 2)
                     a = 0x15;
-                func_80036D58(a);
+                hud_banner_play(a);
                 if (D_800B8690 == 0x1F && D_800BC8BC[0] != 0) {
-                    func_80068DD4(0, 0xD00, 0x40);
-                    func_80068DD4(1, 0, 7);
+                    cdq_stream_ctl(0, 0xD00, 0x40);
+                    cdq_stream_ctl(1, 0, 7);
                 } else {
-                    func_80068DD4(0, 0xD00, 0x40);
-                    func_80068DD4(1, 0, 2);
+                    cdq_stream_ctl(0, 0xD00, 0x40);
+                    cdq_stream_ctl(1, 0, 2);
                 }
             } else {
-                func_80068DD4(2, 0, 0);
+                cdq_stream_ctl(2, 0, 0);
             }
         }
-        if (D_800B8230 == 2 && D_800BC8BC[0] != 0 && D_800B8690 != 0x1F && D_800B8690 != 0x21)
-            func_80036190(D_800BC8BC[0]);
-        if (D_800B8690 == 0x1F && D_800BC8BC[0] != 0 && D_800B8230 == 0x163)
-            func_80036190(D_800BC8BC[0]);
+        if (flt_phase_time == 2 && D_800BC8BC[0] != 0 && D_800B8690 != 0x1F && D_800B8690 != 0x21)
+            hud_msg_post(D_800BC8BC[0]);
+        if (D_800B8690 == 0x1F && D_800BC8BC[0] != 0 && flt_phase_time == NTSC_PAL(0x163, 0x129))
+            hud_msg_post(D_800BC8BC[0]);
         if (D_800B8690 == 0x21) {
-            if (D_800B7DB0 == 5) {
-                func_80068DD4(0, 0xD00, 0x40);
-                func_80068DD4(1, 0, 8);
-                func_80036D58(0x15);
-            } else if (D_800B7DB0 == 7 && D_800B7DE4 == 0x67) {
-                func_80036190(D_800BC8BC[0]);
+            if (plr_stage == 5) {
+                cdq_stream_ctl(0, 0xD00, 0x40);
+                cdq_stream_ctl(1, 0, 8);
+                hud_banner_play(0x15);
+            } else if (plr_stage == 7 && plr_stage_time == NTSC_PAL(0x67, 0x30)) {
+                hud_msg_post(D_800BC8BC[0]);
             }
         }
         break;
 
     case 0x100:
-        if (D_800B7DB0 == 3) {
-            if (D_800B7DE4 == 2) {
-                func_80036460(0);
-                func_80036190(0);
+        if (plr_stage == 3) {
+            if (plr_stage_time == 2) {
+                hud_alarm(0);
+                hud_msg_post(0);
                 {
                     int k;
                     for (k = 0x13; k >= 0; k--)
-                        D_800BD108[k] = 0;
+                        hud_alert_counts[k] = 0;
                 }
-                D_800B8074->f8C = 0x7FFFFFFF;
-                D_800B8074->f90 = 0x80000000;
-                func_80062DD0(0x23);
-                func_80062DD0(0x22);
+                hud_data->f8C = 0x7FFFFFFF;
+                hud_data->f90 = 0x80000000;
+                snd_stop(0x23);
+                snd_stop(0x22);
             }
-            if (D_800B7DB0 == 3) {
-                if (D_800B7DE4 == 0x1E)
-                    func_80036D58(3);
-                if (D_800B7DB0 == 3 && D_800B7DE4 >= 0x4C) {
-                    D_800B7DB0 = 4;
-                    D_800B7DE4 = 0;
-                    func_80036190(0x36);
-                    func_80068DD4(0, 0xD80, 0x100);
-                    func_80068DD4(1, 1, 4);
+            if (plr_stage == 3) {
+                if (plr_stage_time == 0x1E)
+                    hud_banner_play(3);
+                if (plr_stage == 3 && plr_stage_time >= 0x4C) {
+                    plr_stage = 4;
+                    plr_stage_time = 0;
+                    hud_msg_post(USA_FRG(0x36, 0x35));
+                    cdq_stream_ctl(0, 0xD80, 0x100);
+                    cdq_stream_ctl(1, 1, 4);
                 }
             }
         }
-        if (D_800B7DB0 == 7 && D_800B7DE4 == 1) {
+        if (plr_stage == 7 && plr_stage_time == 1) {
             if (D_800B7E18 & 0x10000000) {
-                func_80036D58(0x12);
-                func_80036190(0x37);
+                hud_banner_play(0x12);
+                hud_msg_post(USA_FRG(0x37, 0x36));
             } else {
-                func_80036D58(0x12);
+                hud_banner_play(0x12);
             }
-            func_80068DD4(0, 0xD00, 0x40);
-            func_80068DD4(1, 0, 5);
+            cdq_stream_ctl(0, 0xD00, 0x40);
+            cdq_stream_ctl(1, 0, 5);
         }
         break;
     }
 
-    if (D_800B7968 != 0) {
-        if ((D_800B8074->f0 & 0x20) && (D_800B8698 & 0x100)) {
-            func_80037204(D_800B7968 >= 5, D_800B7968 < 6 ? D_800B7968 * 20 : 0x80, D_800B796C, D_800B7970);
+    if (hud_msg_timer != 0) {
+        if ((hud_data->flags & 0x20) && (flt_options & 0x100)) {
+            hud_msg_draw_box(hud_msg_timer >= 5, hud_msg_timer < 6 ? hud_msg_timer * 20 : 0x80, hud_msg_style, D_800B7970);
         }
         if (D_800B84D4 == 0) {
-            if (--D_800B7968 == 0)
-                D_800B8218 &= ~0x8000000;
+            if (--hud_msg_timer == 0)
+                hud_flags &= ~0x8000000;
         }
     }
 
-    if (D_800B7974 != 0) {
-        for (i = 0; i < D_800B7974; i++) {
-            if (D_800BD354[i].tag == D_800B8230) {
-                t = D_800BD350[i].tag;
-                for (j = i + 1; j < D_800B7974; j++) {
-                    D_800BD350[j - 1].tag = D_800BD350[j].tag;
-                    D_800BD354[j - 1].tag = D_800BD354[j].tag;
+    if (hud_msg_queued != 0) {
+        for (i = 0; i < hud_msg_queued; i++) {
+            if (hud_msg_queue_at[i].tag == flt_phase_time) {
+                t = hud_msg_queue_id[i].tag;
+                for (j = i + 1; j < hud_msg_queued; j++) {
+                    hud_msg_queue_id[j - 1].tag = hud_msg_queue_id[j].tag;
+                    hud_msg_queue_at[j - 1].tag = hud_msg_queue_at[j].tag;
                 }
                 i--;
-                D_800B7974--;
-                func_80036190(t);
+                hud_msg_queued--;
+                hud_msg_post(t);
             }
         }
     }
 
-    if (D_800B7984 != 0 && --D_800B7984 == 0)
-        D_800B7980 = 0;
-    if (D_800B795C != 0 && --D_800B795C == 0)
-        func_80062984(D_800B7958, 0x7F, 0x7F);
-    if (D_800B7964 != 0 && --D_800B7964 == 0)
-        D_800B7960 = 0;
+    if (hud_msg_hold != 0 && --hud_msg_hold == 0)
+        hud_msg_prio = 0;
+    if (hud_alarm_delay != 0 && --hud_alarm_delay == 0)
+        snd_play(hud_alarm_snd2, 0x7F, 0x7F);
+    if (hud_alarm_hold != 0 && --hud_alarm_hold == 0)
+        hud_alarm_prio = 0;
 }
 #undef W
 
-/* Per-frame status update: picks the clut and colour (D_800B81F0,
+/* Per-frame HUD update: picks the clut and colour (D_800B81F0,
    D_800B807C) from the height band in D_800B7F64, counts down the f24 timer
-   and the D_800B794C shake, gets the target from func_800436D8 and stores it
-   with its range class in D_800B8074 f94..fA0, scans the D_800B8790 entries
+   and the hud_shake shake, gets the target from hud_update_targets and stores it
+   with its range class in hud_data radar_mode..radar_sel, scans the D_800B8790 entries
    for the lock state D_800B7954 and its cue, runs the warning tone states
-   D_800B7940..D_800B7948 and the random f84 countdown, and handles the
+   hud_tone_mode..hud_tone_timer and the random f84 countdown, and handles the
    events of stages 0x18, 0x19 and 0x21. */
-void func_80039260(void)
+void hud_update(void)
 {
     int sp10;
     int sp14;
@@ -1205,9 +1225,9 @@ void func_80039260(void)
     int f;
 
     o = D_800BC790[0];
-    D_800B8074->n = 0;
+    hud_data->n = 0;
     D_800B7954 = 0;
-    if (o[10] < ((Gfx8074 *)D_800B7F64)->f30 && ((Gfx8074 *)D_800B7F64)->f34 < o[10]) {
+    if (o[10] < ((HudData *)D_800B7F64)->f30 && ((HudData *)D_800B7F64)->f34 < o[10]) {
         s4 = 0;
         x = 0x60;
         y = 0x1E4;
@@ -1215,7 +1235,7 @@ void func_80039260(void)
         g = 0x80;
         b = 0;
         D_800B7F5C = 0;
-        D_800B8218 |= 0x20000000;
+        hud_flags |= 0x20000000;
     } else {
         s4 = 0;
         x = 0;
@@ -1224,53 +1244,53 @@ void func_80039260(void)
         g = 0x80;
         b = 0;
         D_800B7F5C = 1;
-        D_800B8218 &= ~0x20000000;
+        hud_flags &= ~0x20000000;
     }
 
-    if (D_800B84D4 == 0 && D_800B820C == 1) {
+    if (D_800B84D4 == 0 && flt_phase == 1) {
         int t = D_800B84E0 + 0x5A;
-        D_800B8074->f24 = ((D_800B8074->f38 - t) << 12) / (D_800B8074->f38 - 0x5A);
-        if (D_800B8074->f24 < 0) {
-            D_800B8074->f24 = 0;
+        hud_data->f24 = ((hud_data->f38 - t) << 12) / (hud_data->f38 - 0x5A);
+        if (hud_data->f24 < 0) {
+            hud_data->f24 = 0;
         }
-        if (D_800B8074->f38 < D_800B84E0 && (D_800B820C & 1)) {
+        if (hud_data->f38 < D_800B84E0 && (flt_phase & 1)) {
             D_800B839C = 1;
-            D_800B820C = 0x10;
-            D_800B7DE4 = 0;
-            D_800B7DB0 = 0;
-            D_800B8230 = 0;
-            D_800B8074->f4 |= 4;
+            flt_phase = 0x10;
+            plr_stage_time = 0;
+            plr_stage = 0;
+            flt_phase_time = 0;
+            hud_data->f4 |= 4;
         }
     }
-    D_800B8074->f3C = (o[6] << 12) / D_800B8074->f40;
-    s3 = func_80059DE4(&sp10);
-    if ((D_800B820C & 1) && (D_800B83B4 & 0x1000)
+    hud_data->hp = (o[6] << 12) / hud_data->hp_max;
+    s3 = tgt_player_threat(&sp10);
+    if ((flt_phase & 1) && (D_800B83B4 & 0x1000)
         && ((D_800B8690 == 6 && D_800BC790[0][10] < (int)0xFF830000)
             || (D_800B8690 == 0x10 && D_800BC790[0][10] < (int)0xFFA24000))) {
         s3 = 0;
     }
     if (s3 == 0 || (D_800BC790[0][0] & 0x3000)) {
-        if (D_800B8218 & 0x20000000) {
+        if (hud_flags & 0x20000000) {
             D_800B81F0 = 0x7907;
         } else {
             D_800B81F0 = 0x78C0;
         }
         D_800B807C = 0x80;
-        D_800B8218 |= 0x10000000;
+        hud_flags |= 0x10000000;
     } else {
         D_800B81F0 = (y << 6) | (x >> 4);
         D_800B807C = r | (g << 8) | (b << 16);
-        D_800B8218 &= ~0x10000000;
+        hud_flags &= ~0x10000000;
     }
 
-    if ((D_800BC790[0][0] & 0x1000) && D_800B794C == 0) {
-        D_800B794C = 5;
+    if ((D_800BC790[0][0] & 0x1000) && hud_shake == 0) {
+        hud_shake = 5;
     }
-    if (D_800B794C != 0) {
+    if (hud_shake != 0) {
         if (D_800B84D4 == 0) {
-            D_800B794C--;
-            D_800B8720 += D_800AAFB4[D_800B794C].x;
-            D_800B8728 += D_800AAFB4[D_800B794C].y;
+            hud_shake--;
+            D_800B8720 += D_800AAFB4[hud_shake].x;
+            D_800B8728 += D_800AAFB4[hud_shake].y;
         }
         D_800B81F0 = 0x78C0;
         D_800B807C = 0x80;
@@ -1278,19 +1298,19 @@ void func_80039260(void)
 
     k = 0;
     if (D_800B84D4 == 0) {
-        k = ((unsigned int)D_800B7D78 >> 8) & 2;
-        if (D_800B7D78 & 0x100) {
+        k = ((unsigned int)pad_pressed >> 8) & 2;
+        if (pad_pressed & 0x100) {
             k = 1;
         }
     }
-    func_8005AE18();
-    s2 = func_800436D8(k, &sp14, &sp18);
+    tgt_clear_player_target();
+    s2 = hud_update_targets(k, &sp14, &sp18);
     if (o[10] >> 11 < -0x2EE0) {
         sp18 = 1;
     }
     if (s2 >= 0) {
-        func_8005AD50(s2);
-        func_8005B3B4();
+        tgt_set_player_target(s2);
+        tgt_update_player();
     }
 
     if (o[5] != D_800B7950) {
@@ -1298,9 +1318,9 @@ void func_80039260(void)
         int i;
         if (D_800B7950 < o[5]) {
             if (o[5] == 0xF) {
-                func_80036460(9);
+                hud_alarm(9);
             } else if (o[5] == 0) {
-                func_80036460(10);
+                hud_alarm(10);
             }
             for (i = D_800B7950; i < o[5]; i++) {
                 D_800B8790[i] = o[8];
@@ -1357,10 +1377,10 @@ void func_80039260(void)
                         a = t2.w[n];
                     }
                     if (D_800B7954 == 3) {
-                        func_80036D58(a);
+                        hud_banner_play(a);
                     }
                 }
-                func_80036190(s);
+                hud_msg_post(s);
             }
         }
     }
@@ -1377,209 +1397,210 @@ void func_80039260(void)
     if (s3 == 0) {
         s4 = 2;
     }
-    if (D_800B820C == 0x100) {
-        s4 = func_80041FF4(D_800B8074->f60);
+    if (flt_phase == 0x100) {
+        s4 = func_80041FF4(hud_data->f60);
     }
     if (s3 == 0) {
-        D_800B7940 = 2;
+        hud_tone_mode = 2;
     } else if (s3 == 1) {
-        D_800B7940 = s3;
+        hud_tone_mode = s3;
     } else {
-        D_800B7940 = 0;
+        hud_tone_mode = 0;
     }
-    if (D_800B820C != 1) {
-        D_800B7940 = 0;
+    if (flt_phase != 1) {
+        hud_tone_mode = 0;
     }
-    switch ((unsigned int)D_800B7940) {
+    switch ((unsigned int)hud_tone_mode) {
     case 0:
-        if (D_800B7944 != 0) {
-            func_80062DD0(0x22);
+        if (hud_tone_prev != 0) {
+            snd_stop(0x22);
         }
         break;
     case 1:
-        if (D_800B7944 != D_800B7940) {
-            D_800B7948 = (sp10 >> 10) + 5;
+        if (hud_tone_prev != hud_tone_mode) {
+            hud_tone_timer = (sp10 >> 10) + 5;
         }
-        if (D_800B7948 == D_800B7940) {
+        if (hud_tone_timer == hud_tone_mode) {
             int v = 0x5F - (sp10 >> 10) * 4;
             if (v < 0) {
                 v = 0;
             }
             v += 0x10;
-            func_80062984(0x22, v, v);
+            snd_play(0x22, v, v);
         }
-        if (D_800B7948 == 0) {
-            func_80062DD0(0x22);
+        if (hud_tone_timer == 0) {
+            snd_stop(0x22);
         }
         if (D_800B84D4 == 0) {
-            if (--D_800B7948 < 0) {
-                D_800B7948 = (sp10 >> 10) + 5;
+            if (--hud_tone_timer < 0) {
+                hud_tone_timer = (sp10 >> 10) + 5;
             }
         }
         break;
     case 2:
-        if (D_800B7944 != D_800B7940) {
-            func_80062984(0x22, 0x7F, 0x7F);
+        if (hud_tone_prev != hud_tone_mode) {
+            snd_play(0x22, 0x7F, 0x7F);
         }
         break;
     }
-    D_800B7944 = D_800B7940;
-    D_800B8074->f94 = s4;
-    D_800B8074->f98 = s2;
+    hud_tone_prev = hud_tone_mode;
+    hud_data->radar_mode = s4;
+    hud_data->radar_tgt = s2;
     if (s2 < 0) {
-        D_800B8074->f9C = sp14;
+        hud_data->radar_lock = sp14;
     } else {
-        D_800B8074->f9C = -1;
+        hud_data->radar_lock = -1;
     }
-    D_800B8074->fA0 = -1;
-    func_80037360(s3);
-    if (D_800B8074->f0 & 0x40) {
-        func_8003DD50();
+    hud_data->radar_sel = -1;
+    hud_update_alerts(s3);
+    if (hud_data->flags & 0x40) {
+        hud_draw_alerts();
     }
-    if (D_800B8074->f0 & 4) {
-        if (D_800B80C0 == 0) {
-            func_80045710();
+    if (hud_data->flags & 4) {
+        if (cam_target == 0) {
+            hud_draw_gauges();
         }
-        if (D_800B868C != 2) {
-            func_8003B700();
-            func_8003F118(s2, sp18);
+        if (cam_mode != 2) {
+            hud_draw_main();
+            hud_draw_gunsight(s2, sp18);
         }
     }
-    func_80037110();
+    hud_flush_small_text();
 
-    if (D_800B8074->f7C == 0 && D_800B84D4 == 0) {
-        if (D_800B8074->f84 == 0) {
+    if (hud_data->f7C == 0 && D_800B84D4 == 0) {
+        if (hud_data->f84 == 0) {
             Blk12 t1 = D_8001820C;
             Blk12 t2 = D_80018218;
-            if ((D_800B8074->f80 = (D_800B8074->f80 == 0)) != 0) {
-                D_800B8074->f84 = rand() / (0x8000 / t1.w[D_800B8398]) % t1.w[D_800B8398];
+            if ((hud_data->f80 = (hud_data->f80 == 0)) != 0) {
+                hud_data->f84 = rand() / (0x8000 / t1.w[D_800B8398]) % t1.w[D_800B8398];
             } else {
-                D_800B8074->f84 = rand() / (0x8000 / t2.w[D_800B8398]) % t2.w[D_800B8398];
+                hud_data->f84 = rand() / (0x8000 / t2.w[D_800B8398]) % t2.w[D_800B8398];
             }
         } else {
-            D_800B8074->f84 = D_800B8074->f84 - 1;
+            hud_data->f84 = hud_data->f84 - 1;
         }
-        D_800B8074->f88 = 1;
+        hud_data->f88 = 1;
         if (D_800B8690 == 0x17 && D_800BC790[0][10] < (int)0xFC568000) {
-            D_800B8074->f88 = 0;
-            D_800B8074->f80 = 1;
+            hud_data->f88 = 0;
+            hud_data->f80 = 1;
         }
     }
 
-    if (D_800B8690 == 0x18 && ((f = D_800B8074->f4) & 1)) {
+    if (D_800B8690 == 0x18 && ((f = hud_data->f4) & 1)) {
         int *q = D_800BC798[0];
         if (q[3] <= 0x1116F) {
-            D_800B8074->f4 = f & ~1;
+            hud_data->f4 = f & ~1;
             ((void (*)(int *))func_8005ED0C)(q);
-            func_80036190(0x41);
-            func_80036D58(0x17);
-            D_800B8074->f90 = 0x80000000;
-            func_8005E17C();
+            hud_msg_post(USA_FRG(0x41, 0x3F));
+            hud_banner_play(0x17);
+            hud_data->f90 = 0x80000000;
+            evt_switch_music();
         } else if ((q = D_800BC790[0])[10] < (int)0xFFC18000) {
-            D_800B8074->f4 = f & ~1;
+            hud_data->f4 = f & ~1;
             ((void (*)(int *))func_8005ED58)(q);
-            func_80036190(0x45);
-            func_80036460(11);
-            func_80036D58(0x18);
-            D_800B8074->f90 = 0x80000000;
-            func_8005E17C();
+            hud_msg_post(USA_FRG(0x45, 0x42));
+            hud_alarm(11);
+            hud_banner_play(0x18);
+            hud_data->f90 = 0x80000000;
+            evt_switch_music();
         }
-    } else if (D_800B8690 == 0x19 && (D_800B820C & 1)) {
-        if (D_800B84E0 == 0x14DC) {
-            func_80036190(0x5A);
-            func_8005E17C();
+    } else if (D_800B8690 == 0x19 && (flt_phase & 1)) {
+        if (D_800B84E0 == NTSC_PAL(0x14DC, 0x1162)) {
+            hud_msg_post(USA_FRG(0x5A, 0x54));
+            evt_switch_music();
         }
-        if (D_800B84E0 == 0x1554) {
-            func_80036D58(0xF);
-            D_800B8074->f4 |= 8;
+        if (D_800B84E0 == NTSC_PAL(0x1554, 0x11C6)) {
+            hud_banner_play(0xF);
+            hud_data->f4 |= 8;
         }
-        if (D_800B84E0 == 0x1C20) {
-            func_80036D58(8);
+        if (D_800B84E0 == NTSC_PAL(0x1C20, 0x1770)) {
+            hud_banner_play(8);
         }
-        if (D_800B84E0 == 0x1FA4) {
-            func_80036190(0x5D);
-            func_80036D58(0xA);
+        if (D_800B84E0 == NTSC_PAL(0x1FA4, 0x1A5E)) {
+            hud_msg_post(USA_FRG(0x5D, 0x57));
+            hud_banner_play(0xA);
         }
     } else if (D_800B8690 == 0x21 && (D_800BC798[0][0] & 0x100)) {
-        D_800B8074->f4 |= 8;
+        hud_data->f4 |= 8;
     }
 }
 
-/* Fills fields of D_800B8074 from the object p (scaled p[1] and p[12],
-   counters from D_800B84E0), updates the D_800B8218 bits, and when
-   D_800B7DB0 is 3 or 4 sets a point (f64) between D_800BEBB8..C4 and the
-   results of func_800265A4/func_80027040 for it (f58-f60). */
-void func_8003A158(int *arg) {
+/* HUD readouts: altitude and speed (feet or metres by hud_flags sign),
+   time left, fills fields of hud_data from the object p (scaled p[1] and p[12],
+   counters from D_800B84E0), updates the hud_flags bits, and when
+   plr_stage is 3 or 4 sets a point (f64) between D_800BEBB8..C4 and the
+   results of vec_distance/vec_local_angles for it (f58-f60). */
+void hud_update_readouts(int *arg) {
     short sv[2];
     int *o = D_800BC790[0];
     int *p = arg;
     int *q = p + 4;
     int v, d, k, a, s0, s1, s2, s3;
 
-    if (D_800B8218 >= 0) {
-        D_800B8074->f10 = (-p[1] >> 11) * 100;
+    if (hud_flags >= 0) {
+        hud_data->f10 = (-p[1] >> 11) * 100;
     } else {
-        D_800B8074->f10 = (-p[1] >> 9) * 3281 / 40;
+        hud_data->f10 = (-p[1] >> 9) * 3281 / 40;
     }
-    if (D_800B8074->f10 < 0) {
-        D_800B8074->f10 = 0;
+    if (hud_data->f10 < 0) {
+        hud_data->f10 = 0;
     }
-    D_800B8074->f2C = (D_800B8074->f34 - D_800B84E0 + 29) / 30;
-    D_800B8074->f28 = (D_800B8074->f30 + D_800B84E0 + 29) / 1800;
+    hud_data->f2C = (hud_data->f34 - D_800B84E0 + NTSC_PAL(29, 24)) / NTSC_PAL(30, 25);
+    hud_data->f28 = (hud_data->f30 + D_800B84E0 + NTSC_PAL(29, 24)) / NTSC_PAL(1800, 1500);
     if (*(int *)(D_800B7F64 + 0x28) != 0
-        && *(int *)(D_800B7F64 + 0x24) - D_800B8074->f2C >= *(int *)(D_800B7F64 + 0x28)) {
+        && *(int *)(D_800B7F64 + 0x24) - hud_data->f2C >= *(int *)(D_800B7F64 + 0x28)) {
         if (D_800B7F64[0x41] == 1) {
-            D_800B8218 = (D_800B8218 & ~0x40000) | 0x20000;
+            hud_flags = (hud_flags & ~0x40000) | 0x20000;
         } else if (D_800B7F64[0x41] == 2) {
-            D_800B8218 &= ~0x40000;
-            D_800B8218 &= ~0x20000;
+            hud_flags &= ~0x40000;
+            hud_flags &= ~0x20000;
         } else {
-            D_800B8218 |= 0x40000;
+            hud_flags |= 0x40000;
         }
     }
-    if (D_800B8218 >= 0) {
-        D_800B8074->f14 = arg[12] * 527 / 100;
+    if (hud_flags >= 0) {
+        hud_data->f14 = arg[12] * 527 / 100;
     } else {
-        D_800B8074->f14 = arg[12] * 327 / 100;
+        hud_data->f14 = arg[12] * 327 / 100;
     }
-    D_800B8074->f18 = q[1];
-    D_800B8074->f1C = q[0];
-    D_800B8074->f20 = q[2];
-    v = func_80026EA8(arg);
+    hud_data->f18 = q[1];
+    hud_data->f1C = q[0];
+    hud_data->f20 = q[2];
+    v = map_ground_height(arg);
     D_800B8568 = p;
-    D_800B7998 = p[1] - v;
+    hud_alt_agl = p[1] - v;
     D_800B8754 = q[1];
-    if (D_800B820C != 0x100) {
-        D_800B8074->fB0 = o[0x134 / 4] - o[5];
-        if (D_800B8074->fB0 < 0) {
-            D_800B8074->fB0 = 0;
+    if (flt_phase != 0x100) {
+        hud_data->fB0 = o[0x134 / 4] - o[5];
+        if (hud_data->fB0 < 0) {
+            hud_data->fB0 = 0;
         }
-        if (o[0x138 / 4] < D_800B8074->fB0) {
-            D_800B8074->fB0 = o[0x138 / 4];
+        if (o[0x138 / 4] < hud_data->fB0) {
+            hud_data->fB0 = o[0x138 / 4];
         }
     } else {
-        D_800B8074->fB0 = 0;
+        hud_data->fB0 = 0;
     }
-    if (D_800B820C & 0x100) {
-        if (D_800B7DB0 == 1 && D_800B7DE4 < 3) {
-            func_80035F40();
+    if (flt_phase & 0x100) {
+        if (plr_stage == 1 && plr_stage_time < 3) {
+            hud_reset_state();
             func_8005ECA4();
-            func_80036190(0);
+            hud_msg_post(0);
         }
-        if (D_800B7DB0 == 3 || D_800B7DB0 == 4) {
-            if (D_800B7DB0 == 3) {
-                D_800B8074->f34 = D_800B84E0 + 0x960;
-                if (D_800B7DE4 < 3) {
+        if (plr_stage == 3 || plr_stage == 4) {
+            if (plr_stage == 3) {
+                hud_data->f34 = D_800B84E0 + 0x960;
+                if (plr_stage_time < 3) {
                     int d, h, m;
-                    func_80035F40();
-                    D_800B8218 = (D_800B8218 & 0xFFD9FFFF) | 0x188000;
+                    hud_reset_state();
+                    hud_flags = (hud_flags & 0xFFD9FFFF) | 0x188000;
                     d = D_800BEBB8 - D_800BEBC0;
                     h = (d < 0 ? D_800BEBC0 - D_800BEBB8 : d) / 2;
-                    D_800B8074->f64 = (D_800BEBB8 < D_800BEBC0 ? D_800BEBB8 : D_800BEBC0) + h;
+                    hud_data->f64 = (D_800BEBB8 < D_800BEBC0 ? D_800BEBB8 : D_800BEBC0) + h;
                     if (D_800B7E18 & 0x10000000) {
-                        D_800B8074->f64 += 0x42000;
+                        hud_data->f64 += 0x42000;
                     }
-                    D_800B8074->f68 = func_80026EA8(&D_800B8074->f64);
+                    hud_data->f68 = map_ground_height(&hud_data->f64);
                 }
             }
             d = D_800BEBBC - D_800BEBC4;
@@ -1589,36 +1610,36 @@ void func_8003A158(int *arg) {
                 k = (D_800BEBC4 - D_800BEBBC) * 98 / 100;
             }
             if ((D_800BEBBC + D_800BEBC4) >> 1 < p[2] || (D_800B7E18 & 0x10000000)) {
-                Gfx8074 *g = D_800B8074;
+                HudData *g = hud_data;
                 int m = D_800BEBBC;
                 if (m < D_800BEBC4) {
                     m = D_800BEBC4;
                 }
                 g->f6C = m - k;
                 if (g->f6C < o[11]) {
-                    s1 = func_800265A4(o + 9, &g->f64);
-                    s2 = (D_800B8074->f64 - o[9]) >> 11;
+                    s1 = vec_distance(o + 9, &g->f64);
+                    s2 = (hud_data->f64 - o[9]) >> 11;
                     s0 = s1 * 9715 / 100000 + (o[10] >> 11);
-                    func_80027040(o + 13, o + 9, &D_800B8074->f64, sv);
+                    vec_local_angles(o + 13, o + 9, &hud_data->f64, sv);
                     s3 = sv[1];
                 } else {
-                    s1 = func_800265A4(o + 9, &g->f64); s0 = 0; s2 = 0; s3 = 0;
+                    s1 = vec_distance(o + 9, &g->f64); s0 = 0; s2 = 0; s3 = 0;
                 }
             } else {
-                Gfx8074 *g = D_800B8074;
+                HudData *g = hud_data;
                 int m = D_800BEBBC;
                 if (D_800BEBC4 < m) {
                     m = D_800BEBC4;
                 }
                 g->f6C = m + k;
                 if (o[11] < g->f6C) {
-                    func_80027040(o + 13, o + 9, &g->f64, sv);
+                    vec_local_angles(o + 13, o + 9, &g->f64, sv);
                     s3 = sv[1];
-                    s1 = func_800265A4(o + 9, &D_800B8074->f64);
-                    s2 = (o[9] - D_800B8074->f64) >> 11;
+                    s1 = vec_distance(o + 9, &hud_data->f64);
+                    s2 = (o[9] - hud_data->f64) >> 11;
                     s0 = s1 * 9715 / 100000 + (o[10] >> 11);
                 } else {
-                    s1 = func_800265A4(o + 9, &g->f64); s0 = 0; s2 = 0; s3 = 0;
+                    s1 = vec_distance(o + 9, &g->f64); s0 = 0; s2 = 0; s3 = 0;
                 }
             }
             if (abs(o[15]) >= 0x4E3) {
@@ -1631,9 +1652,9 @@ void func_8003A158(int *arg) {
             } else {
                 v = -a + 0x400;
             }
-            D_800B8074->f5C = s0;
-            D_800B8074->f60 = s1;
-            D_800B8074->f58 = s2 * v >> 10;
+            hud_data->f5C = s0;
+            hud_data->f60 = s1;
+            hud_data->f58 = s2 * v >> 10;
         }
     }
 }

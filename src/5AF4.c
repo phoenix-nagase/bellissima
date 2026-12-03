@@ -1,4 +1,5 @@
 #include "common.h"
+#include "structs.h"
 #include "variables.h"
 
 /* The file tables, reached through $gp: the entry counts and the entry
@@ -7,7 +8,7 @@
    from the second. */
 int *filetab_count;
 int *filetab_entries;
-extern void func_801CF7FC(void);
+extern void cdq_update(void);
 extern int CdReady(int mode, unsigned char *result);
 extern char D_801CA82C[];
 extern char D_801CA838[];
@@ -24,15 +25,6 @@ typedef struct {
     int a;
     int sector;
 } SectorEnt;
-typedef struct {
-    int a;
-    int b;
-    int c;
-} Triple;
-typedef struct {
-    unsigned int len : 28;
-    unsigned int type : 3;
-} FileEnt;
 
 /* Points the file tables (counts, then entry arrays) at p, as filetab_read
    does. Same as dat00's filetab_set. */
@@ -48,7 +40,7 @@ extern int CdSyncCallback(int value);
 extern void cdvol_mute(int a);
 extern int CdGetSector(int a, int b);
 extern int CdPosToInt(int a);
-extern void func_801CD520(int a);
+extern void snd_cd_enable(int a);
 extern int CdMix(unsigned char *p);
 extern int abs(int);
 extern int CdControl(unsigned char com, unsigned char *param, unsigned char *result);
@@ -61,8 +53,8 @@ extern void VSyncCallback(int callback);
 extern void cdld_vsync(void);
 void cdvol_set_mono(short value);
 void cdld_ready_cb(unsigned char mode);
-extern int cdld_start(void *p);
-extern unsigned char cdld_request[];
+extern int cdld_start(CdldRequest *q);
+extern CdldRequest cdld_request;
 void cdvol_set_start(short level);
 
 /* Finds three files on the disc, reads the headers of the first two into buf
@@ -223,7 +215,7 @@ void cdld_sync_cb(unsigned char ev) {
                 CdSyncCallback(0);
             } else {
                 cdld_stage = 0;
-                cdld_start(cdld_request);
+                cdld_start(&cdld_request);
             }
             break;
         }
@@ -260,7 +252,7 @@ void cdld_sync_cb(unsigned char ev) {
 
 /* The VSyncCallback (installed by cdld_init): disc-error recovery every 8
    frames (dat00's func_8006810C inlined), else records CdReady, runs
-   func_801CF7FC and handles the timeouts and the stream's frame budget; the
+   cdq_update and handles the timeouts and the stream's frame budget; the
    stream timeout is 0x97 frames where dat00 has 0xB5. */
 void cdld_vsync(void)
 {
@@ -315,7 +307,7 @@ void cdld_vsync(void)
             D_801DEC40 = 0;
             cdld_stage = 0;
             cdld_error = cdld_error & -2;
-            cdld_start(cdld_request);
+            cdld_start(&cdld_request);
         }
         return;
     }
@@ -328,7 +320,7 @@ void cdld_vsync(void)
         D_801DEC40 = 1;
     }
 
-    func_801CF7FC();
+    cdq_update();
 
     if (cdld_stage == 0) {
         return;
@@ -370,7 +362,7 @@ void cdld_vsync(void)
         }
         CdSyncCallback(0);
         cdld_stage = 0;
-        cdld_start(cdld_request);
+        cdld_start(&cdld_request);
         return;
 
     case 2:
@@ -385,8 +377,7 @@ void cdld_vsync(void)
    cdvol_mute(1). It then copies the request to cdld_request, installs
    cdld_sync_cb as the sync callback and sends CdlSetloc with the entry's
    position. Returns 1 if started, 0 if busy. */
-int cdld_start(void *p) {
-    Triple *q = p;
+int cdld_start(CdldRequest *q) {
     int n;
     int pos;
     unsigned int len;
@@ -394,19 +385,19 @@ int cdld_start(void *p) {
     if (cdld_stage != 0 || CdSync(1, 0) != 2) {
         return 0;
     }
-    n = q->b;
+    n = q->mode;
     if (n != 1) {
         if (n == 0) {
-            cdld_dest = q->c;
-            len = ((((unsigned int)((FileEnt *)q->a)->len << 2) - 1) >> 11) + 1;
+            cdld_dest = q->dest;
+            len = ((((unsigned int)((FileEnt *)q->entry)->len << 2) - 1) >> 11) + 1;
             cdld_remaining = len;
             cdld_stage = 1;
         }
     } else {
-        len = ((FileEnt *)q->a)->len * 48 / 15;
+        len = ((FileEnt *)q->entry)->len * 48 / 15;
         len = len * 50 / 60;
         cdld_remaining = len;
-        cdld_filter_channel = ((FileEnt *)q->a)->type;
+        cdld_filter_channel = ((FileEnt *)q->entry)->type;
         cdvol_mute(1);
         cdvol_level = cdvol_start_level;
         cdld_stage = n;
@@ -414,9 +405,9 @@ int cdld_start(void *p) {
     cdld_ready_result1 = 0;
     cdld_ready_result0 = cdld_ready_result1;
     D_801DEC40 = -1;
-    *(Triple *)cdld_request = *q;
-    cdld_mode = q->b;
-    pos = ((int *)q->a)[1];
+    cdld_request = *q;
+    cdld_mode = q->mode;
+    pos = q->entry[1];
     cdld_start_sector = CdPosToInt((int)&pos);
     CdSyncCallback((int)cdld_sync_cb);
     CdControlF(2, (unsigned char *)&pos);
@@ -426,20 +417,15 @@ int cdld_start(void *p) {
 /* Converts the 28-bit value a request points to into a count, by its mode:
    mode 0 scales by 4 and divides by 2048, rounding up; mode 1 scales by 48/15
    then 50/60. Any other mode gives -1. */
-typedef struct {
-    int *value;
-    int mode;
-} PosRequest;
-
 /* The count cdld_start sets for request r, including its 50/60 scaling. */
-int cdld_request_count(PosRequest *r) {
+int cdld_request_count(CdldRequest *r) {
     int v = -1;
-    switch (r->mode) {
+    switch (r->mode) { /* FAKE(expr): the entry word is read as int here (signed divide), unlike cdld_start */
     case 0:
-        v = ((unsigned)((*r->value & 0xFFFFFFF) << 2) - 1 >> 11) + 1;
+        v = ((unsigned)((*(int *)r->entry & 0xFFFFFFF) << 2) - 1 >> 11) + 1;
         break;
     case 1:
-        v = (*r->value & 0xFFFFFFF) * 48 / 15;
+        v = (*(int *)r->entry & 0xFFFFFFF) * 48 / 15;
         v = v * 50 / 60;
         break;
     }
@@ -509,18 +495,11 @@ int cdld_poll(void) {
     return 2;
 }
 
-/* A three-word request; the first word points to another word. */
-typedef struct {
-    u32 *p;
-    int b;
-    int c;
-} Request;
-
 /* Starts a request in mode 1 when the loader is at stage 5: copies it to
    cdld_request, moves to stage 4 and issues command 13 with bits 28-30 of the
    word the request points to as its parameter. Returns 0 when the hardware status is not 2 or the stage is
    not 5, 1 otherwise. */
-int cdld_set_channel(Request *r) {
+int cdld_set_channel(CdldRequest *r) {
     if (cdld_stage != 0) {
         if (CdSync(1, 0) != 2) {
             return 0;
@@ -530,8 +509,8 @@ int cdld_set_channel(Request *r) {
                 return 0;
             }
             cdld_stage = 4;
-            *(Request *)cdld_request = *r;
-            cdld_filter_channel = (*r->p >> 28) & 7;
+            cdld_request = *r;
+            cdld_filter_channel = (*r->entry >> 28) & 7;
             CdControlF(13, (unsigned char *)&cdld_filter_file);
         }
     }
@@ -622,7 +601,7 @@ void cdvol_mute(int a) {
         c[1] = 0;
         c[2] = 0;
         c[3] = 0;
-        func_801CD520(0);
+        snd_cd_enable(0);
         CdMix(c);
     } else {
         short lvl = cdvol_level;
@@ -659,7 +638,7 @@ void cdvol_mute(int a) {
             d[3] = 0;
         }
         CdMix(d);
-        func_801CD520(1);
+        snd_cd_enable(1);
     }
 }
 

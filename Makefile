@@ -3,12 +3,17 @@
 # Bring your own disc dump:  make setup DISC=/path/to/"Ace Combat 2 (USA).bin"
 # Then:                      make            # build and verify
 #
+# Release to build: usa (the default) or another with a config/<region>/
+# (docs/regions.md). Its boot file name, entry points and header region string
+# are in config/<region>/region.mk.
 REGION      ?= usa
-VERSION     := SLUS_004.04
-ENTRY       := 0x801CB614
+include config/$(REGION)/region.mk
 LOAD_ADDR   := 0x801C8000
 SP_ADDR     := 0x801FFFF0
-REGION_TAG  := SLUS
+# The release as a macro for #if in C: REGION_USA, REGION_EUR, ... The C
+# written for USA is the default branch, so tools that compile a candidate
+# without it get the USA code.
+REGION_DEF  := -DREGION_$(shell echo $(REGION) | tr a-z A-Z)
 
 PYTHON      := ./.venv/bin/python
 CROSS       := mipsel-linux-gnu-
@@ -36,13 +41,13 @@ SDATA_G     ?= 0
 MASPSXFLAGS = --aspsx-version=$(ASPSX_VER) --dont-expand-li --use-comm-section \
               --max-comm-alignment=4 -G$(SDATA_G)
 CC1FLAGS    = -quiet -O2 -G$(SDATA_G)
-CPPFLAGS    := -lang-c -undef -D__GNUC__=2 -Iinclude
+CPPFLAGS    := -lang-c -undef -D__GNUC__=2 -Iinclude $(REGION_DEF)
 # A syntax-only pass with the host compiler before the period one. cc1 2.7.2
 # segfaults on an undeclared variable, a call with no prototype in scope or a
 # conflicting declaration, naming a line but not the cause; clang names it.
 # Set SYNTAX_CHECK= to skip. (Not LINT: make predefines that as `lint`.)
 SYNTAX_CHECK = clang --target=mipsel-unknown-none-elf -std=gnu89 -fsyntax-only \
-               -Iinclude -D__GNUC__=2 -Wno-everything \
+               -Iinclude -D__GNUC__=2 $(REGION_DEF) -Wno-everything \
                -Werror=implicit-function-declaration -Werror=implicit-int \
                -Werror=incompatible-pointer-types -Werror=int-conversion
 AS          := $(CROSS)as
@@ -72,8 +77,12 @@ GP_LD       := config/$(REGION)/gp.ld
 # INCLUDE_ASM from the C files that replace it. The programs in ACE2.DAT have
 # their own trees beside main/ and in src/<program>/, and their own links,
 # below.
-S_FILES     := $(shell find asm/$(REGION)/main -name '*.s' -not -path '*/nonmatchings/*' 2>/dev/null | sort)
 C_FILES     := $(shell find src -maxdepth 1 -name '*.c' 2>/dev/null | sort)
+# Another release's split disassembles every function (tools/regionmap.py),
+# which also writes out the read-only data a C unit owns: the C supplies that.
+OWNED_RODATA = $(foreach c,$(2),asm/$(REGION)/$(1)/data/$(basename $(notdir $(c))).rodata.s)
+S_FILES     := $(filter-out $(call OWNED_RODATA,main,$(C_FILES)),\
+               $(shell find asm/$(REGION)/main -name '*.s' -not -path '*/nonmatchings/*' 2>/dev/null | sort))
 O_FILES     := $(addprefix $(BUILD)/,$(addsuffix .o,$(S_FILES) $(C_FILES)))
 
 # A C object also depends on every project header and on the assembly its
@@ -138,6 +147,9 @@ $(BUILD)/%.c.o: %.c
 	@mkdir -p $(dir $@)
 	@$(if $(SYNTAX_CHECK),$(SYNTAX_CHECK) $<)
 	$(CPP) $(CPPFLAGS) $< $(BUILD)/$*.i
+	@# The stubs name one release's assembly (asm/usa/... or asm/eur/...);
+	@# another release includes its own split of the same function.
+	@$(if $(filter-out usa,$(REGION)),sed -i.bak 's#"asm/[a-z0-9]*/#"asm/$(REGION)/#g' $(BUILD)/$*.i && rm -f $(BUILD)/$*.i.bak)
 	$(CC1) $(CC1FLAGS) $(BUILD)/$*.i -o $(BUILD)/$*.s
 	@# With a non-zero -G the compiler appends every function body to the end of
 	@# its output, after the assembly stubs; put them back where they belong.
@@ -147,7 +159,10 @@ $(BUILD)/%.c.o: %.c
 	$(MASPSX) $(MASPSXFLAGS) < $(BUILD)/$*.s > $(BUILD)/$*.masm
 	$(AS) $(ASFLAGS) -o $@ $(BUILD)/$*.masm
 
-$(UNDEF_LD): config/$(REGION)/undefined_funcs_auto.txt config/$(REGION)/undefined_syms_auto.txt
+# Another release adds code_labels*.txt: USA names of labels inside functions
+# at their addresses there (tools/regionmap.py).
+$(UNDEF_LD): config/$(REGION)/undefined_funcs_auto.txt config/$(REGION)/undefined_syms_auto.txt \
+             $(wildcard config/$(REGION)/code_labels.txt)
 	@mkdir -p $(dir $@)
 	cat $^ > $@
 
@@ -167,19 +182,19 @@ $(EXE): $(IMAGE)
 # src/dat00/ and src/dat01/, built as the boot module's is. They are built once `make setup` has extracted them, so an
 # older extraction still builds the resident module on its own.
 PROGRAMS    := $(foreach p,dat00 dat01,$(if $(wildcard disc/$(REGION)/$(p).text),$(p)))
-dat00_ENTRY := 0x8001BF2C
 dat00_ADDR  := 0x80018000
-dat01_ENTRY := 0x80160CC4
 dat01_ADDR  := 0x80160000
 
 define PROGRAM
 $(1)_C := $$(shell find src/$(1) -name '*.c' 2>/dev/null | sort)
-$(1)_O := $$(addprefix $(BUILD)/,$$(addsuffix .o,$$(shell find asm/$(REGION)/$(1) -name '*.s' \
-              -not -path '*/nonmatchings/*' 2>/dev/null | sort) $$($(1)_C)))
+$(1)_O := $$(addprefix $(BUILD)/,$$(addsuffix .o,$$(filter-out $$(call OWNED_RODATA,$(1),$$($(1)_C)),\
+              $$(shell find asm/$(REGION)/$(1) -name '*.s' -not -path '*/nonmatchings/*' 2>/dev/null | sort)) \
+              $$($(1)_C)))
 $$(addprefix $(BUILD)/,$$(addsuffix .o,$$($(1)_C))): $(HEADERS) \
     $$(shell find asm/$(REGION)/$(1) -path '*/nonmatchings/*' -name '*.s' 2>/dev/null)
 
-$(BUILD)/undefined.$(1).ld: config/$(REGION)/undefined_funcs_auto.$(1).txt config/$(REGION)/undefined_syms_auto.$(1).txt
+$(BUILD)/undefined.$(1).ld: config/$(REGION)/undefined_funcs_auto.$(1).txt config/$(REGION)/undefined_syms_auto.$(1).txt \
+                           $(wildcard config/$(REGION)/code_labels.$(1).txt)
 	@mkdir -p $$(dir $$@)
 	cat $$^ > $$@
 

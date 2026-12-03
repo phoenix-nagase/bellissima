@@ -1,5 +1,7 @@
 #include "common.h"
 #include "psyq/kernel.h"
+#include "psyq/libcd.h"
+#include "psyq/libetc.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
 #include "variables.h"
@@ -112,9 +114,6 @@ extern char D_801E1510[];
 extern char D_801CB51C[];
 extern void puts(char *s);
 extern void ChangeClearRCnt(int, int);
-typedef struct {
-    unsigned char b[4];
-} B4;
 extern unsigned char D_801E3138[];
 extern unsigned char D_801E31C4[];
 extern char D_801CB378[];
@@ -131,11 +130,6 @@ extern char D_801CB5C4[];
 extern char D_801CB5E4[];
 extern char D_801CB5F8[];
 
-struct CdfileRec {
-    int pos;
-    int size;
-    char name[16];
-};
 extern char D_801CB2EC[];
 extern char D_801CB308[];
 extern char D_801CB320[];
@@ -192,14 +186,6 @@ extern char D_801CB1E8[];
 extern char D_801CB560[];
 extern char D_801CB57C[];
 
-/* libetc's interrupt state (INTR.OBJ), at D_801DD328. */
-typedef struct {
-    unsigned short started;
-    unsigned short inInterrupt;
-    void (*handlers[11])(void);
-    unsigned short enMask;
-    unsigned short saveMask;
-} IntrEnv;
 #define intrEnv (*(IntrEnv *)D_801DD328)
 extern void func_801DB778(int *p, int n);
 extern void _96_remove(void *);
@@ -550,7 +536,7 @@ void *CdSearchFile(void *fpp, unsigned char *name)
     unsigned char *q;
     unsigned char *np;
     unsigned char *base;
-    struct CdfileRec *dp;
+    CdlFILE *dp;
     int i;
     int lv;
     int off;
@@ -607,7 +593,7 @@ void *CdSearchFile(void *fpp, unsigned char *name)
 
     i = 0;
     base = D_801E1540;
-    dp = (struct CdfileRec *)(base - 8);
+    dp = (CdlFILE *)(base - 8);
     np = base;
     off = 0;
 
@@ -617,7 +603,7 @@ void *CdSearchFile(void *fpp, unsigned char *name)
         if (_cmp((int)np, (int)dir) != 0) {
             if (D_801DCFCC >= 2)
                 printf(D_801CB35C, dir);
-            *(struct CdfileRec *)fpp = *dp;
+            *(CdlFILE *)fpp = *dp;
             return dp;
         }
         dp++;
@@ -702,7 +688,7 @@ int CD_newmedia(void)
 
             i++;
             if (i >= 0x80)
-                goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+                break;
             if (p >= (unsigned char *)&D_801E3938)
                 break;
         }
@@ -711,7 +697,6 @@ int CD_newmedia(void)
     if (i < 0x80)
         *(int *)((unsigned char *)D_801E1B3C + i * 44) = 0;
 
-done:
     D_801DD2CC = 0;
     if (D_801DCFCC >= 2)
         printf(D_801CB434, i);
@@ -801,6 +786,7 @@ int cd_read(int a, int b, int c) {
 }
 
 /* Copies n bytes from src to dst, forward, no overlap handling. */
+// name?: libcd's own byte copy (an SDK helper; its PsyQ name is not certain)
 void func_801DA304(unsigned char *dst, unsigned char *src, int n) {
     while (n--) {
         *dst++ = *src++;
@@ -1085,7 +1071,7 @@ int _IsVSync(void) {
 
     if (p[1] & 1) {
         if (p[0] & 1)
-            goto pending; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+            goto pending; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; both-tests-return and r-variable forms become a store-flag) */
     }
     return 0;
 pending:
@@ -1372,6 +1358,7 @@ unsigned short *restartIntr(void) {
 /* Clears n words forward from p. Three identical copies of this helper exist
    in the module (also at 0x801DB970 and 0x801DBC18), which is what a static
    function compiled into several objects looks like once linked. */
+// name?: memclr (libetc's static, one copy per object; the copies cannot share the name)
 void func_801DB778(int *p, int n) {
     while (n--) {
         *p++ = 0;
@@ -1418,6 +1405,8 @@ void setIntrVSync(int i, unsigned int v) {
     }
 }
 
+/* Clears n words forward from p: intr_vb's copy of the memclr static. */
+// name?: memclr (libetc's static, one copy per object; the copies cannot share the name)
 void func_801DB970(int *p, int n) {
     while (n--) {
         *p++ = 0;
@@ -1475,24 +1464,26 @@ void *setIntrDMA(int index, void *func)
     return prev;
 }
 
+/* Clears n words forward from p: intr_dma's copy of the memclr static. */
+// name?: memclr (libetc's static, one copy per object; the copies cannot share the name)
 void func_801DBC18(int *p, int n) {
     while (n--) {
         *p++ = 0;
     }
 }
 
-int func_801DBC44(int value) {
+int SetVideoMode(int value) {
     int previous = D_801DE414;
 
     D_801DE414 = value;
     return previous;
 }
 
-int func_801DBC5C(void) {
+int GetVideoMode(void) {
     return D_801DE414;
 }
 
-void func_801DBC6C(void) {
+void SpuInit(void) {
     _SpuInit(0);
 }
 
@@ -1591,7 +1582,7 @@ lp:
     *q = 0;
     i++;
     q++;
-    if (i < 10) goto lp; /* FAKE(goto): goto shapes the control flow; kept from the matched draft */
+    if (i < 10) goto lp; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; do-while over the ten clears is 4 bytes shorter (loop-optimised)) */
 
     if (arg0 == 0) {
         D_801DE8AC = 0x200;
@@ -1632,7 +1623,7 @@ lp:
 
     D_801DE8C8 = 1;
     D_801DE894[0xD5] = 0xC000;
-    D_801DE8CC = 0;
+    _spu_transferCallback = 0;
     D_801DE8D0 = 0;
     return 0;
 }
@@ -1700,7 +1691,7 @@ int _spu_writeByIO(unsigned short *src, unsigned int size)
     }
 }
 
-/* Sound-chip interrupt handler: waits for the status bits to clear, then calls the D_801DE8CC callback or DeliverEvent. */
+/* Sound-chip interrupt handler: waits for the status bits to clear, then calls the _spu_transferCallback callback or DeliverEvent. */
 void _spu_FiDMA(void) {
     unsigned n;
     volatile unsigned short *r;
@@ -1717,8 +1708,8 @@ void _spu_FiDMA(void) {
             n++;
         } while (n < 0xF01 && (r[0xD5] & 0x30));
     }
-    if (D_801DE8CC) {
-        ((void (*)(void)) D_801DE8CC)();
+    if (_spu_transferCallback) {
+        ((void (*)(void)) _spu_transferCallback)();
     } else {
         DeliverEvent(0xF0000009, 0x20);
     }
@@ -1906,7 +1897,7 @@ void SpuQuit(void) {
     if (D_801DE890 == 1) {
         D_801DE890 = 0;
         EnterCriticalSection();
-        D_801DE8CC = 0;
+        _spu_transferCallback = 0;
         D_801DE8D0 = 0;
         _SpuDataCallback(0);
         CloseEvent(D_801DE428);
@@ -1917,13 +1908,13 @@ void SpuQuit(void) {
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/10818", DisableEvent);
 
-/* Clamps size to 0x7EFF0 and passes it on; D_801DE8C8 is cleared when D_801DE8CC is 0. */
-unsigned int func_801DCA5C(int a, unsigned int size) {
+/* Clamps size to 0x7EFF0 and passes it on; D_801DE8C8 is cleared when _spu_transferCallback is 0. */
+unsigned int SpuWrite(int a, unsigned int size) {
     if (size > 0x7EFF0) {
         size = 0x7EFF0;
     }
     _spu_write(a, size);
-    if (D_801DE8CC == 0) {
+    if (_spu_transferCallback == 0) {
         D_801DE8C8 = 0;
     }
     return size;
@@ -1938,8 +1929,11 @@ unsigned int SpuSetTransferStartAddr(unsigned int addr) {
     return D_801DE8AC << D_801DE8BC;
 }
 
-void func_801DCB14(int value) {
-    if (value != D_801DE8CC) {
-        D_801DE8CC = value;
+/* Sets the callback _spu_FiDMA calls when an SPU transfer completes (it
+   delivers an event when there is none), as libspu's SpuSetTransferCallback;
+   a library signature agrees. */
+void SpuSetTransferCallback(int value) {
+    if (value != _spu_transferCallback) {
+        _spu_transferCallback = value;
     }
 }
