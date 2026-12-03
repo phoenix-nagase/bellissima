@@ -1,0 +1,28 @@
+# Uploads the progress reports in progress/ to decmp.dev on every push to
+# main. The reports are written from a local build (tools/objdiff_report.py),
+# because building needs a disc image that CI does not have; see
+# progress/README.md.
+name: progress
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write        # lets decmp.dev verify this run belongs to this repository
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [SLUS_004.04, SCES_006.99, SCES_009.01, SCES_009.02]
+    steps:
+      - uses: actions/checkout@v5
+
+      - if: hashFiles(format('progress/{0}.json', matrix.version)) != ''
+        uses: decmp/upload-action@ef3c6d68fd96100709612900f6ec6d26c602feb2  # v1.1.0
+        with:
+          report: progress/${{ matrix.version }}.json
+          version: ${{ matrix.version }}
