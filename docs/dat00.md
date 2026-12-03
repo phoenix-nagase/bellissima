@@ -313,14 +313,14 @@ The units share three headers: `include/dat00/structs.h` (typedefs),
 after `common.h`; its own file declares nothing. New work adds to the headers.
 
 One declaration per symbol is enough because a declaration's form only matters
-for the small-data units: an unsized `extern T X[]` is reached with `lui`, a
-sized one with `$gp` (see `docs/toolchain.md`), and since `sym+N` goes through
-`lui` by itself no symbol needed both forms. If one ever does, leave it out of
-the header and keep a commented per-file declaration. None does today.
-`D_800B8104` and `D_800B8580` were the one case (`func_8006A290` reaches them
-with `lui` and `func_8006B6B0` with `$gp`); `51B54` is split at `0x8006B6B0`
-for it and the two names are listed in `plain_externs.txt` for `dat00/51B54`
-only (`docs/toolchain.md`).
+for the small-data units: a small common (`int X;`) is reached with `$gp`, an
+`extern` with `lui` (see `docs/toolchain.md`, "Small data and $gp"), and
+since `sym+N` of a common goes through `lui` by itself few symbols need both
+forms. Where one does, the header has the `extern` and the unit that uses
+`$gp` a commented common: `D_800B8104` and `D_800B8580` (`func_8006A290`
+reaches them with `lui`, `func_8006B6B0` with `$gp`; `51B54` is split at
+`0x8006B6B0` for it, and `536B0.c` declares the two commons), and
+`D_800B83E8` (common in the units that read it through `$gp`).
 
 Where units had declared a symbol differently, the header holds one type and
 the uses carry the casts: `D_800B71A8` is `char *` (`Work71A8` fields are

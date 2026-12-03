@@ -9,16 +9,16 @@
 
 /* Declared per unit: other units reach D_800B83E8 as a scalar with $gp; this
    one indexes it with lui. */
-extern unsigned char D_800B83E8[];
+/* ALIAS: D_800B83E8 indexed; as D_800B83E8+0 maspsx does not take an indexed
+   access of this file's small common (b83e8 below) for a $gp one and put a nop
+   before it */
+extern unsigned char D_800B83E8[] __asm__("D_800B83E8+0");
 
 /* Declared per unit: 5BD60.c reaches D_800BD1FC and D_800BD200 as scalars
-   with lui at each access (plain_externs.txt), this unit as arrays. */
+   with lui at each access (extern there, not a common), this unit as arrays. */
 extern int D_800BD1FC[];
 extern int D_800BD200[];
 
-/* Declared per unit: 62720.c reaches D_800B8040 as a scalar with $gp and its
-   second word with lui; this unit indexes it. */
-extern int D_800B8040[];
 /* Corner fields of a quad from its top-left and size (func_8009BE7C).
    SETBOX assigns the caller's x0 and y0. */
 #define SETBOX(p, X0, Y0, W, H) \
@@ -186,9 +186,9 @@ void func_8008958C(void) {
 
 void func_8008962C(void) { D_800B7E48 = 1; D_800B7DE0 = 0; D_800B7D20 = 0; func_8008A1F4(); func_8008B184(); }
 
-/* ALIAS: D_800B83E8 is seen sized ($gp) in two functions of this unit and unsized
-   elsewhere in it. */
-extern unsigned char b83e8 __asm__("D_800B83E8");
+/* ALIAS: the common D_800B83E8, reached through $gp as a scalar in two
+   functions of this unit and indexed elsewhere in it. */
+unsigned char b83e8 __asm__("D_800B83E8");
 extern unsigned char D_800B83E9[];
 
 /* Initialises the two entries E 4 and 5 (box geometry, flags), then points
@@ -5173,6 +5173,10 @@ void func_8009529C(void)
     }
 }
 
+/* ALIAS: the common D_800B86C0, reached through $gp by func_800953D4; the
+   header's view is unsized. */
+short b86c0[4] __asm__("D_800B86C0");
+
 /* Draws the two 64-point trails of D_800B7CA8 as a strip of 63 quads and a
    two-triangle marker at D_800BD208. Unless D_800B82FC asks for a reset, it
    first shifts the trails when the position has moved more than 0x40 and
@@ -5194,8 +5198,6 @@ void func_800953D4(void)
     struct { int w[19]; } *sv;
     struct { int w[19]; } *rs;
     POLY_F3 *t2;
-    /* ALIAS: D_800B86C0 seen sized here (reached through $gp); the header's is unsized. */
-    extern short b86c0[4] __asm__("D_800B86C0");
     POLY_F4 *pr;
     POLY_F3 *tr;
 

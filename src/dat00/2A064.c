@@ -646,7 +646,555 @@ set:
     }
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/2A064", func_800436D8);
+#define ABS(x) ((x) < 0 ? -(x) : (x))
+#define W8074(o) (*(int *)((char *)D_800B8074 + (o)))
+
+/* Builds the list of on-screen targets sorted by distance, picks or cycles
+   the selected target (mode 1 next, 2 previous), fills the HUD marker
+   records, runs the lock-on test and the related voice and tone cues.
+   Returns the selected object index. */
+int func_800436D8(int mode, int *outIdx, int *outFlag)
+{
+    short ang[3];
+    int pad20[4];  /* FAKE(pad): frame size; retail leaves sp+0x20..0x2F unused */
+    int mat[8];
+    Vec436D8 a;
+    Vec436D8 b;
+    short sv[3];
+    short sxy[2];
+    int pf[2];
+    short r[2];
+    Tab436D8 tbl;
+    int nOther;
+    int lock;
+    int minD;
+    int best;
+    int alt;
+    int found;
+    int side;
+    int side2;
+    int n118;
+    int n120;
+    int n128;
+    int best2;
+    int dx;
+    int dy;
+    int min2;
+    int n;
+    int i;
+    int *o;
+    Node436D8 *sel;
+    Node436D8 *nd;
+    Node436D8 *pv;
+    Node436D8 *nx;
+    Rec43088 *out;
+    SPRT *p;
+    int x, y, z;
+
+    n = 0;
+    minD = 0x7FFFFFFF;
+    best = -1;
+    alt = -1;
+    side = 1;
+    side2 = 1;
+    sel = D_800B70F8;
+    nOther = 0;
+    lock = 0;
+    found = 0;
+    n118 = 0;
+    n120 = 0;
+    n128 = 0;
+    best2 = -1;
+    dx = 0;
+    dy = 0;
+    min2 = 0x7FFFFFFF;
+    D_800B79EC = 0;
+    /* FAKE(expr): plain int stores; as member stores they let the D_800B79EC store sink below them */
+    ((int *)sel)[0] = (int)sel;
+    ((int *)sel)[1] = (int)sel;
+    ((int *)sel)[2] = 0;
+    ((int *)sel)[3] = -1;
+    ang[2] = -D_800BC148[0];
+    ang[0] = -D_800BC140[0];
+    ang[1] = -D_800BC144[0];
+    func_8004BB4C(ang, (Blk32 *)mat);
+    SetRotMatrix(mat);
+    nd = sel + 1;
+    SetTransMatrix(D_800AB3A4);
+
+    for (i = 2; i < D_800B80AC + 1; i++) {
+        int f;
+        int d;
+        int rr;
+        if (n + nOther >= 0xE)
+            break;
+        o = D_800BC790[i];
+        f = o[0];
+        if ((f & 0x180) != 0x180)
+            continue;
+        if (o[6] <= 0)
+            continue;
+        if ((f & 0x10020) == 0x20 && o[3] > D_800B8590)
+            continue;
+        if ((f & 0x40) && (f & 0x60000)) {
+            if (o[3] < minD && !(f & 0x20)) {
+                if (f & 0x10) {
+                    minD = o[3];
+                    best = i;
+                    side2 = f & 1;
+                } else {
+                    alt = i;
+                }
+            }
+            if (o[3] <= 0xFFFF && (o[0] & 0x20021) == 0x20001)
+                n118++;
+        }
+        d = o[3];
+        if (d > 0x88B8)
+            continue;
+        x = (o[9] - D_800BC130[0]) >> 11;
+        y = (o[10] - D_800BC134[0]) >> 11;
+        z = (o[11] - D_800BC138[0]) >> 11;
+        if (D_800B868C == 1 || D_800B868C == 5)
+            rr = d;
+        else if (abs(x) + abs(y) + abs(z) <= 0xAFFF)
+            rr = SquareRoot0(x * x + y * y + z * z);
+        else
+            rr = 0x100000;
+        if (rr > 0x7FFF) {
+            sv[0] = x >> 2;
+            sv[1] = y >> 2;
+            sv[2] = z >> 2;
+        } else {
+            sv[0] = x;
+            sv[1] = y;
+            sv[2] = z;
+        }
+        if (RotTransPers(sv, sxy, &pf[0], &pf[1]) <= 0)
+            continue;
+        if (ABS(sxy[0] - 0xA0) >= 0x91)
+            continue;
+        if (ABS(sxy[1] - 0x78) >= 0x69)
+            continue;
+        f = o[0];
+        if (f & 0x10) {
+            int k;
+            if ((f & 0x20040) == 0x20040)
+                lock = 1;
+            if (i == D_800B79D8) {
+                found = 1;
+                sel = nd;
+                D_800B79D4 = 0;
+            }
+            pv = D_800B70F8;
+            nx = pv->next;
+            for (k = 0; k < n; k++) {
+                if (nx->key >= o[3])
+                    break;
+                pv = nx;
+                nx = nx->next;
+            }
+            nd->prev = pv;
+            nd->next = nx;
+            pv->next = nd;
+            nx->prev = nd;
+            nd->key = o[3];
+            nd->idx = i;
+            nd->sx = sxy[0] - 7;
+            nd->sy = sxy[1] - 7;
+            nd++;
+            n++;
+        } else {
+            nd->key = o[3];
+            nd->idx = i;
+            nd->sx = sxy[0] - 7;
+            nd->sy = sxy[1] - 7;
+            nd++;
+            nOther++;
+        }
+        if (o[0] & 0x20000) {
+            int ex = sxy[0] - 0xA0;
+            int ey = sxy[1] - 0x78;
+            int s = abs(dx) + abs(dy);
+            if (s < min2) {
+                min2 = s;
+                best2 = i;
+                dx = ex;
+                dy = ey;
+            }
+            n120++;
+            if (o[0] & 1)
+                n128++;
+        }
+    }
+
+    if (mode == 0 && D_800B79D8 >= 0 && found == 0) {
+        int *t = D_800BC790[D_800B79D8];
+        int f = t[0];
+        if ((f & 0x1D0) == 0x1D0 && (f & 0x60000) && t[6] > 0) {
+            sel = D_800B70F8;
+            sel->key = t[3];
+            sel->idx = D_800B79D8;
+            if (lock != 0 && D_800B84D4 == 0)
+                D_800B79D4++;
+            if (D_800B79D4 >= 0x1F) {
+                D_800B79D8 = -1;
+                D_800B79DC = -1;
+                D_800B79D0 = 0;
+                D_800B79D2 = 0;
+                D_800B79D4 = 0;
+            }
+        } else {
+            D_800B79D8 = -1;
+            D_800B79DC = -1;
+            D_800B79D0 = 0;
+            D_800B79D2 = 0;
+        }
+    }
+
+    if (n != 0) {
+        Node436D8 *h = D_800B70F8;
+        if (h->idx < 0) {
+            nx = h->next;
+            pv = h->prev;
+            nx->prev = pv;
+            pv->next = nx;
+        }
+        if (mode == 0 && D_800B79D8 < 0 && lock != 0)
+            mode = 1;
+        switch (mode) {
+        case 1:
+            nx = sel->next;
+            D_800B79D8 = nx->idx;
+            found = 1;
+            ((S58 *)D_800B7F24)->f[0] &= ~1;
+            if (D_800B79D8 != D_800B79DC)
+                D_800B79DC = -1;
+            break;
+        case 2:
+            pv = sel->prev;
+            D_800B79D8 = pv->idx;
+            found = 1;
+            ((S58 *)D_800B7F24)->f[0] &= ~1;
+            if (D_800B79D8 != D_800B79DC)
+                D_800B79DC = -1;
+            break;
+        }
+        if (n >= 2 && mode != 0) {
+            D_800B79D0 = 0;
+            D_800B79D2 = 0;
+        }
+    } else if (D_800B79D8 >= 0 && D_800B79D8 != best && mode == 1) {
+        D_800B79D8 = best;
+        D_800B79D0 = 0;
+        D_800B79D2 = 0;
+    }
+    if (D_800B79D8 >= 0)
+        side = D_800BC790[D_800B79D8][0] & 1;
+
+    out = D_800B70FC;
+    /* FAKE(var): nx reused as the node cursor; its use here keeps nx, not pv, the register read by nx->next in the insertion loop */
+    nx = D_800B70F8 + 1;
+    for (i = 0; i < n + nOther; i++, out++, nx++) {
+        int k = nx->idx;
+        int *t = D_800BC790[k];
+        out->x = nx->sx;
+        out->y = nx->sy;
+        out->type = *(short *)((char *)t + 0x90);
+        out->icon = t[2];
+        out->flags = 0;
+        if (t[0] & 0x10000)
+            out->flags = 0x40;
+        if (t[0] & 4) {
+            int g = out->flags;
+            out->flags = g | 0x20;
+            if (W8074(0xA4) * 0x6E / 100 >= t[3])
+                out->flags = g | 0x28;
+        } else {
+            int v;
+            if (t[0] & 2) {
+                out->flags |= 0x10;
+                v = W8074(0xAC);
+            } else {
+                v = W8074(0xA8);
+            }
+            if (v * 0x78 / 100 >= t[3])
+                out->flags |= 8;
+        }
+        if (k == D_800B79DC)
+            out->flags |= 1;
+        if (t[0] & 0x800)
+            out->flags |= 4;
+        if (k == D_800B79D8) {
+            out->flags |= 2;
+            out->num = t[3];
+        }
+    }
+    func_80043088(D_800B70FC, n + nOther);
+
+    if (D_800B79D8 >= 0) {
+        int *pl = D_800BC790[0];
+        int *t = D_800BC790[D_800B79D8];
+        int lim;
+        int *q;
+        if (side != 0)
+            lim = W8074(0xA8);
+        else
+            lim = W8074(0xAC);
+        /* FAKE(expr): D_800BC790[D_800B79D8] as a shifted integer sum, so no table-address register is shared with the [0] read below (frame size) */
+        q = *(int **)((int)D_800BC790 + (D_800B79D8 << 2)) + 9;
+        func_8004BBE8(D_800BC790[0] + 9, q, &a);
+        if (D_800B868C == 1 || D_800B868C == 5)
+            b = a;
+        else
+            func_8004BBE8(D_800BC130, q, &b);
+        if (side != 0 && (D_800B868C == 1 || D_800B868C == 5)) {
+            int dd = t[3];
+            if (dd <= 0xFFFF && (W8074(0) & 2) && (((S58 *)D_800B7F24)->f[0] & 1) && (!(t[0] & 0x20) || dd < D_800B8590))
+                func_80042B18(((S58 *)D_800B7F24)->f[5]);
+        }
+        if (found == 0 && side != 0) {
+            int dd = t[3];
+            if (dd <= 0xFFFE && (W8074(0) & 2) && (!(t[0] & 0x20) || dd < D_800B8590))
+                func_80042768(b.w);
+        }
+        if (D_800B79DC < 0) {
+            int lm = W8074(0x74);
+            int ok = a.w[4] >= 0xB && a.w[4] < lim && abs(a.w[0]) < lm && abs(a.w[1]) < lm;
+            if (ok != 0 && pl[0x138 / 4] != 0 && !(t[0] & 4)) {
+                int rng = W8074(0x78); /* FAKE(var): loaded before the fifth argument is stored, which leaves that store for the delay slot */
+                if (func_80042D9C(D_800B79D8, a.w, (int)(b.w), rng, side) != 0) {
+                    D_800B79E8 = 0x14;
+                    D_800B79DC = D_800B79D8;
+                }
+            } else {
+                D_800B79D0 = 0;
+                D_800B79D2 = 0;
+            }
+        } else {
+            D_800B79D0 = 0;
+            D_800B79D2 = 0;
+        }
+        if (D_800B79DC >= 0) {
+            int ok = a.w[4] >= 0xB && a.w[4] < lim && abs(a.w[0]) < 0xF0 && abs(a.w[1]) < 0xF0;
+            if (ok == 0) {
+                D_800B79DC = -1;
+                D_800B79D0 = 0;
+                D_800B79D2 = 0;
+            } else {
+                r[0] = a.w[1] * 0x26A / 1000;
+                r[1] = -a.w[0] * 0x26A / 1000;
+                D_800B79D0 = r[0] * 16;
+                D_800B79D2 = r[1] * 16;
+            }
+        }
+    } else if (best >= 0 && n == 0 && side2 != 0) {
+        /* FAKE(expr): D_800BC790[best] as a shifted integer sum, as above */
+        int *t = *(int **)((int)D_800BC790 + (best << 2));
+        int *q;
+        if (t[3] <= 0xFFFE) {
+            q = t + 9;
+            func_8004BBE8(D_800BC790[0] + 9, q, &a);
+            if (D_800B868C == 1 || D_800B868C == 5)
+                b = a;
+            else
+                func_8004BBE8(D_800BC130, q, &b);
+            if (W8074(0) & 2)
+                func_80042768(b.w);
+        }
+    }
+
+    D_800B803C[8] = D_800B79DC;
+    if (best >= 0) {
+        *outIdx = best;
+        *outFlag = side;
+    } else {
+        *outIdx = alt;
+        *outFlag = D_800BC790[i][0] & 1;
+    }
+
+    if (D_800B868C != 2 && (W8074(0) & 2)) {
+        char *s = D_800B79E0[D_800B7E14];
+        if (D_800B8704 & 0x400) {
+            p = (SPRT *)(s + 0x3D4);
+            p->clut = 0x7900;
+            *(int *)(s + 0x3DC) = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x49) << 16);
+            addPrim(D_800B7F20, p);
+        } else if (D_800B8704 & 0x800) {
+            p = (SPRT *)(s + 0x3E8);
+            p->clut = 0x7900;
+            *(int *)(s + 0x3F0) = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x49) << 16);
+            addPrim(D_800B7F20, p);
+        } else if (D_800B79DC >= 0 && (D_800BC790[D_800B79DC][0] & 0x20000) && (D_800B84E0 & 2)) {
+            int c = 0x78C0;
+            *(int *)(s + 0x3C8) = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x49) << 16);
+            p = (SPRT *)(s + 0x3C0);
+            if (D_800B8218 & 0x20000000)
+                c = 0x7907;
+            *(short *)(s + 0x3CE) = c;
+            addPrim(D_800B7F20, p);
+        }
+        if (found != 0 && D_800B79D8 >= 0) {
+            int *t = D_800BC790[D_800B79D8];
+            if (func_8005B5C4(t[3]) < 2 && !(t[0] & 4)) {
+                int c;
+                p = (SPRT *)(s + 0x3FC);
+                *(int *)(s + 0x404) = ((D_800B8720 + 0x29) & 0xFFFF) | ((D_800B8728 + 0x41) << 16);
+                c = 0x7900;
+                if (D_800B8218 & 0x20000000)
+                    c = 0x7908;
+                *(short *)(s + 0x40A) = c;
+                addPrim(D_800B7F20, p);
+            }
+        }
+    }
+
+    if (D_800B84D4 == 0) {
+        if (D_800B79EC == 1) {
+            if (D_800BC790[0][5] == 0) {
+                if (*(short *)((char *)D_800BC790[D_800B79D8] + 0x90) == 3) {
+                    if (D_800BC89C[0] == 5)
+                        func_80036170(0xB);
+                } else {
+                    if (D_800BC89C[0] == 0x14 && D_800BC8A0[0] != D_800B79D8) {
+                        func_80036190(0xB);
+                        D_800BC89C[1] = D_800B79D8;
+                    }
+                    if (D_800BC89C[0] == 0x6E && (D_800BC790[D_800B79D8][0] & 1))
+                        func_80036190(0xC);
+                }
+            }
+            D_800BC89C[0]++;
+        } else {
+            D_800BC89C[0] = 0;
+            if (D_800BC8A8[0] == 0) {
+                if (side != 0 && found == 0 && D_800B79D8 >= 0) {
+                    int *t = D_800BC790[D_800B79D8];
+                    int dd = t[3];
+                    int bits = 0;
+                    if (!(t[0] & 0x20) && dd <= 0xD2EF) {
+                        int ra = abs(D_800BC790[0][15]);
+                        int p1 = ((S58 *)D_800B7F24)->f[7];
+                        int p2 = ((S58 *)D_800B7F24)->f[8];
+                        int rb;
+                        if (ra < 0xE3 && ra < 0xAA) {
+                            if (p1 >= 0x2AA)
+                                bits = 0x20;
+                            else if (p1 < -0x2A9)
+                                bits = 0x40;
+                        }
+                        rb = abs(p2);
+                        if (rb < 0xAB) {
+                            if (dd >= 0x7530)
+                                bits |= 2;
+                            else
+                                bits |= 1;
+                        } else if ((unsigned)(rb - 0x355) < 0x156) {
+                            if (p2 > 0)
+                                bits |= 8;
+                            else
+                                bits |= 4;
+                        } else if (rb >= 0x755) {
+                            bits |= 0x10;
+                        }
+                        if (bits != 0 && D_800BC8A4[0] != bits) {
+                            int snd = 0;
+                            int m;
+                            tbl = D_80018314;
+                            for (i = 0; i < 7; i++) {
+                                m = 1 << i;
+                                if (bits & m) {
+                                    snd = tbl.w[i];
+                                    break;
+                                }
+                            }
+                            func_80036190(snd);
+                            D_800BC8A4[0] = bits;
+                            D_800BC8A8[0] = 0x32;
+                        }
+                    }
+                }
+                if (D_800BC8A8[0] == 0)
+                    goto done8;  /* FAKE(goto): leaves the nested loops for the common exit done8 */
+            }
+            if (--D_800BC8A8[0] == 0 && (D_800BC8A4[0] & 0x1F)) {
+                if (D_800BC8A4[0] & 0x20)
+                    func_80036190(0x1C);
+                if (D_800BC8A0[1] & 0x40)
+                    func_80036190(0x1D);
+            }
+        done8:;
+        }
+        if (n118 == 0) {
+            D_800BC8AC[0]++;
+        } else {
+            if (D_800BC8AC[0] >= 0x1C3)
+                func_80036190(7);
+            D_800BC8AC[0] = 0;
+        }
+        if (n120 == 0) {
+            D_800BC8B4[0] = 0;
+            D_800BC8B0[0]++;
+        } else {
+            if (D_800BC8B0[0] >= 0x97)
+                func_80036190(8);
+            D_800BC8B0[0] = 0;
+            if ((W8074(4) & 2) && D_800B8230 >= 0x3D) {
+                func_80036170(4);
+                W8074(4) &= ~2;
+            }
+            if (n128 != 0 && abs(((S58 *)D_800B7F24)->f[5]) < 0x31C) {
+                if (++D_800BC8B4[0] == 0x5A)
+                    func_80036190(9);
+                if (D_800BC8B4[0] == 0xD2)
+                    func_80036190(0xA);
+            }
+        }
+    }
+
+    if (D_800B820C != 1)
+        D_800B79EC = 0;
+    switch ((unsigned int)D_800B79EC) {
+    case 0:
+        if (D_800B79F0 != 0)
+            func_80062DD0(0x23);
+        break;
+    case 1:
+        if (D_800B79F0 != 1)
+            func_80062984(0x23, 0x5C, 0x5C);
+        break;
+    case 2:
+        if (D_800B79F0 != 2)
+            D_800B79F4 = 1;
+        if (D_800B79F4 == 1)
+            func_80062984(0x23, 0x48, 0x48);
+        if (D_800B79F4 == 0)
+            func_80062DD0(0x23);
+        if (D_800B84D4 == 0) {
+            if (--D_800B79F4 < 0)
+                D_800B79F4 = 1;
+        }
+        break;
+    case 3:
+        if (D_800B79F0 != 3)
+            D_800B79F4 = 4;
+        if (D_800B79F4 == 4)
+            func_80062984(0x23, 0x30, 0x30);
+        if (D_800B79F4 == 2)
+            func_80062DD0(0x23);
+        if (D_800B84D4 == 0) {
+            if (--D_800B79F4 < 0)
+                D_800B79F4 = 4;
+        }
+        break;
+    }
+    D_800B79F0 = D_800B79EC;
+    if (best2 >= 0)
+        D_800B82B8 = SquareRoot0(dx * dx + dy * dy);
+    else
+        D_800B82B8 = 0x400;
+    return D_800B79D8;
+}
 
 /* Allocates the two 0x3C0-byte HUD panel prim blocks (D_800B79F8 and
    D_800B79FC) and initialises the primitives of both: two F3 lines, an F4
@@ -654,8 +1202,6 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/2A064", func_800436D8);
    readouts (each a pair of fixed sprites and a chain of digit sprites), four
    marker sprites placed from D_80018330, a G4 quad and three tpage words. */
 void func_80044F84(void) {
-    /* ALIAS: sized here: this function reaches both block pointers directly. */
-    extern char *D_800B79F8[2];
     int i;
     u8 c0;
     u8 c1;
@@ -934,8 +1480,6 @@ static inline int Fade(int v, int m, int half)
    from D_800B8074->f24 and f3C. */
 void func_80045710(void)
 {
-    /* ALIAS: unsized here: this function indexes the pair of block pointers. */
-    extern char *D_800B79F8[];
     int *e = D_800BC790[0];
     char *base = D_800B79F8[D_800B7E14];
     char *p;

@@ -15,7 +15,11 @@ CROSS       := mipsel-linux-gnu-
 TOOLCHAIN   := tools/toolchain/gcc-2.7.2-psx
 CPP         := $(TOOLCHAIN)/cpp
 CC1         := $(TOOLCHAIN)/cc1
-MASPSX      := $(PYTHON) tools/maspsx/maspsx.py
+# The maspsx checkout, unmodified at the commit tools/get_toolchain.sh pins.
+# tools/trycc.py and the tools built on it read the same variable from the
+# environment, so MASPSX_DIR=... points the build and the tools at another copy.
+MASPSX_DIR  ?= tools/maspsx
+MASPSX      := $(PYTHON) $(MASPSX_DIR)/maspsx.py
 
 # Namco shipped AC2 built by Psy-Q; ASPSX 2.34 matches the Dec 1996 libraries.
 ASPSX_VER   := 2.34
@@ -24,7 +28,13 @@ ASPSX_VER   := 2.34
 SDATA_G     ?= 0
 # AC2 was assembled with li left for the assembler to expand: retail uses the
 # addiu form, where maspsx's own expansion would emit ori.
-MASPSXFLAGS = --aspsx-version=$(ASPSX_VER) --dont-expand-li -G$(SDATA_G)
+# --use-comm-section keeps a common a common (`.comm`), so the linker resolves
+# it to the variable's address in the split data or undefined_syms_auto; without
+# it maspsx gives each unit a private copy in its own .sbss, which the link
+# discards. Word alignment, as the split data defines these variables, keeps ld
+# from warning that an 8-byte common wants 8. See docs/toolchain.md.
+MASPSXFLAGS = --aspsx-version=$(ASPSX_VER) --dont-expand-li --use-comm-section \
+              --max-comm-alignment=4 -G$(SDATA_G)
 CC1FLAGS    = -quiet -O2 -G$(SDATA_G)
 CPPFLAGS    := -lang-c -undef -D__GNUC__=2 -Iinclude
 # A syntax-only pass with the host compiler before the period one. cc1 2.7.2
@@ -41,12 +51,12 @@ OBJCOPY     := $(CROSS)objcopy
 
 # -no-pad-sections keeps gas from rounding section sizes, which would shift
 # everything after the first object and break the byte match.
-# The threshold has to reach the assembler too: the compiler emits
-# `sw $reg,symbol` with a `.extern symbol, size` and lets the assembler decide
-# whether the symbol is small enough for $gp-relative addressing. At -G0 it
-# expands to lui+sw instead. This is per-file for the same reason as
-# CC1FLAGS — a non-zero -G applied to the split data sections reorganises them.
-ASFLAGS      = -EL -march=r3000 -mabi=32 -I. -Iinclude -no-pad-sections -O0 -G$(SDATA_G)
+# gas is always at -G0, as maspsx intends: maspsx alone decides which accesses
+# are $gp-relative and writes them out as %gp_rel, by ASPSX's rule (small data
+# defined or common in the same file; docs/toolchain.md). A non-zero -G here
+# would let gas reach every small `.extern` through $gp, which ASPSX never did,
+# and applied to the split data sections it reorganises them.
+ASFLAGS      = -EL -march=r3000 -mabi=32 -I. -Iinclude -no-pad-sections -O0 -G0
 
 CONFIG      := config/$(REGION)/main.yaml
 LD_SCRIPT   := config/$(REGION)/main.ld
@@ -124,7 +134,7 @@ $(BUILD)/%.s.o: %.s
 # maspsx stands in for Sony's ASPSX: a nop after each branch cc1 left unfilled
 # (modern gas would move an instruction in), its load-delay nops and its macro
 # expansions; without it the output cannot match retail.
-$(BUILD)/%.c.o: %.c $(wildcard config/$(REGION)/plain_externs.txt)
+$(BUILD)/%.c.o: %.c
 	@mkdir -p $(dir $@)
 	@$(if $(SYNTAX_CHECK),$(SYNTAX_CHECK) $<)
 	$(CPP) $(CPPFLAGS) $< $(BUILD)/$*.i
@@ -132,8 +142,7 @@ $(BUILD)/%.c.o: %.c $(wildcard config/$(REGION)/plain_externs.txt)
 	@# With a non-zero -G the compiler appends every function body to the end of
 	@# its output, after the assembly stubs; put them back where they belong.
 	@if [ "$(SDATA_G)" != 0 ]; then \
-	    $(PYTHON) tools/ungpopt.py $(BUILD)/$*.s $(BUILD)/$*.s.tmp \
-	        $(wildcard config/$(REGION)/plain_externs.txt) $* && \
+	    $(PYTHON) tools/ungpopt.py $(BUILD)/$*.s $(BUILD)/$*.s.tmp && \
 	    mv $(BUILD)/$*.s.tmp $(BUILD)/$*.s; fi
 	$(MASPSX) $(MASPSXFLAGS) < $(BUILD)/$*.s > $(BUILD)/$*.masm
 	$(AS) $(ASFLAGS) -o $@ $(BUILD)/$*.masm

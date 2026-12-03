@@ -5,8 +5,8 @@
    arrays of ACE2.DAT (type 0) and ACE2.STH (type 1). filetab_entry
    bounds-checks an index against the first and returns an entry address
    from the second. */
-extern int *filetab_count;
-extern int *filetab_entries;
+int *filetab_count;
+int *filetab_entries;
 extern void func_801CF7FC(void);
 extern int CdReady(int mode, unsigned char *result);
 extern char D_801CA82C[];

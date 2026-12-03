@@ -14,7 +14,7 @@ The reference target is the USA release, `SLUS-00404`.
 | Target | Size | Rebuilds byte-exact | In C | Named |
 |---|---|---|---|---|
 | `SLUS_004.04` resident module | 94 KB | ✅ | 326 / 387 functions, 68,912 / 70,712 bytes | 303 / 387 functions |
-| `ACE2.DAT` entry 0, `dat00` (the game) | 640 KB | ✅ | 1,217 / 1,311 functions, 554,480 / 583,656 bytes | 348 / 1,311 functions |
+| `ACE2.DAT` entry 0, `dat00` (the game) | 640 KB | ✅ | 1,219 / 1,311 functions, 566,724 / 583,656 bytes | 348 / 1,311 functions |
 | `ACE2.DAT` entry 1, `dat01` (runs first) | 140 KB | ✅ | 312 / 351 functions, 58,520 / 60,364 bytes | 305 / 351 functions |
 
 `make` ends by comparing each rebuilt file with the one extracted from your
@@ -145,7 +145,7 @@ local that sizes the stack frame, an empty `do { } while (0)`, a `goto` that
 shapes a loop. Every such form is marked with a searchable comment tag
 (`FAKE(..)`, `ALIAS`, `PROTO`), described in
 [`tools/docs/tags.md`](tools/docs/tags.md); `tools/tags.py --count` lists
-them, 305 at the time of writing, and `tools/tags.py --lint` fails
+them, 313 at the time of writing, and `tools/tags.py --lint` fails
 on an untagged one. They are the places to revisit as more of the game is
 understood.
 
@@ -154,7 +154,7 @@ understood.
 1. All three programs rebuild byte-identical. Done.
 2. Each program is split into its translation units, with its read-only data
    and jump tables owned by the right unit. Done, apart from a few ranges.
-3. Every function is in C. In progress: 194 functions are still
+3. Every function is in C. In progress: 192 functions are still
    assembly. Some of them are BIOS call stubs and Sony's hand-written library
    routines, which were never C and stay assembly; the rest are compiled
    functions not yet matched.
@@ -173,9 +173,8 @@ Ace Combat 2 is © Namco. No copyrighted game code or assets are distributed
 here; every byte the build consumes comes from a disc you supply.
 
 The tools in `tools/` are under the MIT licence ([`tools/LICENSE`](tools/LICENSE)): use
-them for another decompilation. Two files there are changes to other projects
-and follow those projects' terms instead: `tools/patches/maspsx-extern-sdata.patch`
-(a patch to [maspsx](https://github.com/mkst/maspsx), MIT) and
+them for another decompilation. One file there is a change to another project
+and follows that project's terms instead:
 `tools/patches/gcc-2.6.3-psx-macos.sh` (adapted from
 [old-gcc](https://github.com/decompals/old-gcc)'s build script). The tools
 that `tools/get_toolchain.sh` downloads (maspsx, decomp-permuter, the

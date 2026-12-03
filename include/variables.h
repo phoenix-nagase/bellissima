@@ -375,43 +375,43 @@ extern unsigned char *D_801DCD14;
    D_801DEC80 volatile too breaks one of them. The evidence in the output is no
    reuse of a loaded value, no forwarding of a stored one, and no folding of an
    unsigned halfword load into a signed one. */
-extern volatile unsigned short cdvol_mono;
-extern volatile int D_801DEBF8;
-extern volatile int D_801DEBFC;
-extern int D_801DEC04;
-extern unsigned D_801DEC0C;
-extern int D_801DEC10;
-extern volatile int cdld_mode;
-extern volatile int cdld_stage;
-extern volatile int cdld_error;
-extern volatile int cdld_remaining;
-extern int cdld_start_sector;
-extern volatile int cdld_frames;
-extern volatile int cdld_ready_count;
-extern volatile int cdld_ready_result0;
-extern volatile int cdld_ready_result1;
-extern volatile int D_801DEC40;
-extern volatile int cdld_last_sector;
-extern int cdld_dest;
-extern unsigned char cdld_filter_file;
-extern volatile unsigned char cdld_filter_channel;
-extern volatile unsigned short cdvol_level;
-extern unsigned short cdvol_start_level;
-extern int D_801DEC58;
-extern int D_801DEC64;
-extern volatile int D_801DEC6C;
-extern int D_801DEC70;
-extern int D_801DEC74;
-extern int D_801DEC78;
-extern int D_801DEC7C;
-extern int D_801DEC80;
-extern volatile int D_801DEC84;
+volatile unsigned short cdvol_mono;
+volatile int D_801DEBF8;
+volatile int D_801DEBFC;
+int D_801DEC04;
+unsigned D_801DEC0C;
+int D_801DEC10;
+volatile int cdld_mode;
+volatile int cdld_stage;
+volatile int cdld_error;
+volatile int cdld_remaining;
+int cdld_start_sector;
+volatile int cdld_frames;
+volatile int cdld_ready_count;
+volatile int cdld_ready_result0;
+volatile int cdld_ready_result1;
+volatile int D_801DEC40;
+volatile int cdld_last_sector;
+int cdld_dest;
+unsigned char cdld_filter_file;
+volatile unsigned char cdld_filter_channel;
+volatile unsigned short cdvol_level;
+unsigned short cdvol_start_level;
+int D_801DEC58;
+int D_801DEC64;
+volatile int D_801DEC6C;
+int D_801DEC70;
+int D_801DEC74;
+int D_801DEC78;
+int D_801DEC7C;
+int D_801DEC80;
+volatile int D_801DEC84;
 
 /* Written as words, and read as a signed halfword — the low half — only by
    func_801CF7FC. Declared by the storage width; that reader will need a union,
    as D_801DCFD0 did, when it is converted. */
-extern int D_801DEC00;
-extern int D_801DEC08;
-extern int D_801DEC60;
+int D_801DEC00;
+int D_801DEC08;
+int D_801DEC60;
 
 #endif /* VARIABLES_H */

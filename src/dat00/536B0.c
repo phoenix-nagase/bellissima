@@ -6,6 +6,12 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Commons of this file: func_8006B6B0 reaches them through $gp, while
+   51B54.c, which only declares them extern (dat00/variables.h), reaches them
+   with lui (docs/toolchain.md). */
+int D_800B8104;
+int D_800B8580;
+
 /* Builds the text items for the 21 missions ("1ST MISSION" .. "FINAL
    MISSION") and three further entries, then copies fields of the header at
    D_800BC124[0] into globals and sets up the display. */

@@ -7,17 +7,17 @@
 #include "dat00/functions.h"
 
 /* Declared per unit: other units reach D_800B83E8 as a scalar with $gp; this
-   one indexes it with lui and reads element 0 with $gp, so it is sized. */
-extern unsigned char D_800B83E8[1];
+   one indexes it with lui and reads element 0 with $gp. */
+/* ALIAS: the common D_800B83E8, read through $gp as a scalar */
+unsigned char b83e8 __asm__("D_800B83E8");
+/* ALIAS: D_800B83E8 indexed; as D_800B83E8+0 maspsx does not take an indexed
+   access of this file's small common for a $gp one and put a nop before it */
+extern unsigned char D_800B83E8[] __asm__("D_800B83E8+0");
 
 /* Declared per unit: 5BD60.c reaches D_800BD1FC and D_800BD200 as scalars
-   with lui at each access (plain_externs.txt), this unit as arrays. */
+   with lui at each access (extern there, not a common), this unit as arrays. */
 extern int D_800BD1FC[];
 extern int D_800BD200[];
-
-/* Declared per unit: 62720.c reaches D_800B8040 as a scalar with $gp and its
-   second word with lui; this unit indexes it. */
-extern int D_800B8040[];
 
 /* FAKE(block): state change for func_80087D18.  The do-while(0) doubles the weight of
  * arg's references, which orders the saved registers as in the original. */
@@ -2545,7 +2545,7 @@ void func_800889A0(int arg0, int arg1, int arg2)
                 func_80080428((int)D_8001A42C, 0x10, 0x1A0);
                 func_80080428(((int *)D_800B8404)[c], 0x20, 0x1B8);
             } else {
-                func_80080428(((int *)D_800B8404)[D_800B83E8[0]], 0x10, 0x1A0);
+                func_80080428(((int *)D_800B8404)[b83e8], 0x10, 0x1A0);
             }
         } else {
             if (*(int *)(s + 0x1BC) == 0)

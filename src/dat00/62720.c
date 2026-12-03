@@ -7,13 +7,13 @@
 #include "dat00/functions.h"
 
 /* Declared per unit: 5BD60.c reaches D_800BD1FC and D_800BD200 as scalars with
-   lui at each access (plain_externs.txt), this unit as arrays. */
+   lui at each access (extern there, not a common), this unit as arrays. */
 extern int D_800BD1FC[];
 extern int D_800BD200[];
 
 /* Declared per unit: other units index D_800B83E8 with lui; this function
    reaches it as a scalar with $gp and its second byte with lui. */
-extern unsigned char D_800B83E8;
+unsigned char D_800B83E8;
 extern unsigned char D_800B83E9[];
 
 int func_8007A720(int port, int slot) {
@@ -749,8 +749,6 @@ void func_8007C188(void) {
 
 void func_8007C260(void)
 {
-    /* ALIAS: unsized here: this function indexes the pair of pointers. */
-    extern char *D_800B7BA8[];
     int buf[28];
     int i, j, k, m, a;
     short *p;
@@ -956,10 +954,6 @@ void func_8007C48C(void)
    then calls func_8007C188. */
 int func_8007C7A4(void)
 {
-    /* ALIAS: sized here: this function reaches the two pointers directly; the
-       second one under its own name */
-    extern char *D_800B7BA8[2];
-    extern char *D_800B7BAC[1];
     char buf[8];
     short *s5, *s6, *r;
     u32 *ot;
@@ -1941,16 +1935,13 @@ void func_8007EF68(void) {
    into the game state, look up the record's entries with func_8009D0A8 and set bit 0
    of each listed byte of D_800B8670. */
 void func_8007F014(void) {
-    /* ALIAS: sized as one word here: the first of the pair is reached through $gp,
-       the second is not. */
-    extern int D_800B8040;
     int v[3];
     unsigned char *p;
     int i;
 
     D_800B8478 = D_800BC0F8[0];
-    D_800B8040 = (int)D_800BC0F8[1];
-    (&D_800B8040)[1] = (int)D_800BC0F8[2];
+    D_800B8040[0] = (int)D_800BC0F8[1];
+    D_800B8040[1] = (int)D_800BC0F8[2];
     p = (unsigned char *)D_800B863C;
     ((Work71A8 *)D_800B71A8)->w[0x28 / 4] = p[2];
     ((Work71A8 *)D_800B71A8)->w[0x2C / 4] = ((int *)p)[1];

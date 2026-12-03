@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Declared per unit: this unit reaches D_800BD1FC and D_800BD200 as scalars,
-   with lui at each access (plain_externs.txt); the other units index them. */
+   with lui at each access (extern, not a common); the other units index them. */
 extern int D_800BD1FC;
 extern int D_800BD200;
 

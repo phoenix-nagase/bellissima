@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Declared per unit: 5BD60.c reaches D_800BD1FC and D_800BD200 as scalars
-   with lui at each access (plain_externs.txt), this unit as arrays. */
+   with lui at each access (extern there, not a common), this unit as arrays. */
 extern int D_800BD1FC[];
 extern int D_800BD200[];
 

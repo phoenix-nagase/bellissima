@@ -25,18 +25,15 @@ void func_8003A8B0(void)
     int i;
     int j;
     int k;
-    /* ALIAS: sized as one pointer here: the first of the pair is reached through
-       $gp, the second is not. */
-    extern char *D_800B8190;
 
     base = func_8006452C(0x2074);
     __asm__(""); /* FAKE(asm): emits nothing; keeps the stores below the constants that follow the call */
-    D_800B8190 = base;
-    (&D_800B8190)[1] = base + 0xFD8;
+    D_800B8190[0] = base;
+    D_800B8190[1] = base + 0xFD8;
     D_800B8000 = (Pair2 *)(base + 0x1FB0);
 
     for (i = 0; i < 2; i++) {
-        p = (&D_800B8190)[i];
+        p = D_800B8190[i];
 
         SetSprt((SPRT *)p);
         SetSemiTrans(p, 1);
@@ -499,12 +496,11 @@ void func_8003DD50(void)
     u32 *p;
     u32 *p2;
     int i;
-    extern char *D_800B8190; /* ALIAS: block-scope extern, sized as one pointer for this function too (see func_8003A8B0) */
 
     if (D_800B8704 == 0)
         return;
 
-    base = (int)(&D_800B8190)[D_800B7E14];
+    base = (int)D_800B8190[D_800B7E14];
 
     if ((*(int *)D_800B8074 & 4) && D_800B868C != 2) {
         SPRT *q;

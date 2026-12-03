@@ -66,7 +66,503 @@ void func_8002B970(void)
     }
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/13970", func_8002BB48);
+#define S16(a) (*(short *)(a))
+#define S32(a) (*(int *)(a))
+
+/* Per-frame game update: steps bullets and missiles, runs the player
+   state for the current game mode, moves two stage-specific models and
+   records visible objects. */
+int func_8002BB48(void)
+{
+    int i;
+    int cnt;
+    int k;
+    int r;
+    int *o;
+    int *m;
+    int *q;
+    short sp[2];
+    int pad[7]; /* FAKE(pad): frame size */
+
+    cnt = 0;
+    for (i = 0; i < 0x40; i++) {
+        o = D_800BC790[i];
+        if (o[0] & 0x3000)
+            o[0] &= ~0x3000;
+        if (D_800B820C == 1 && (o[0] & 0x200100) == 0x200000 && D_800B84E0 - o[0xB4 / 4] > 0x64) {
+            if ((rand() / 0x4000) & 1)
+                *(int *)0x1F800080 = 0xF9A01000;
+            else
+                *(int *)0x1F800080 = 0xFAE1B000;
+            *(int *)0x1F800084 = 0xFFBBE000;
+            *(int *)0x1F800088 = 0x6665000;
+            func_800471DC((char *)o, (char *)0x1F800080, -0x800);
+        }
+    }
+
+    func_8002B970();
+    {
+        int *c = D_800B7C94;
+        if (c[0] & 0x100) {
+            c[5] += c[7];
+            if (c[6] != 0 && c[5] >= c[6])
+                c[0] = 0;
+        }
+    }
+    func_8003203C();
+    func_80031AD8();
+
+    for (i = 0; i < 0x40; i++) {
+        if (!(*(int *)(D_800B8494 + i * 0x60) & 0x100))
+            continue;
+        m = (int *)(D_800B8494 + i * 0x60);
+        if (D_800B7EA4 != 0) {
+            int n = D_800B85AC;
+            if (n < 0x30) {
+                Rec24 *q = D_800B7F60 + n;
+                q->w0 = 0x504;
+                q->x = m[1];
+                q->y = m[2];
+                q->z = m[3];
+                q->a = m[9];
+                q->b = m[10];
+                q->c = m[11];
+                D_800B85AC = n + 1;
+            }
+        }
+        if (m[0xD] < m[0xE]) {
+            m[1] += m[5];
+            m[2] += m[6];
+            m[3] += m[7];
+            m[0xD]++;
+            if (m[0xD] < m[0xF] && (k = func_80026214(m, (int *)0x1F800080)) >= 0) {
+                int dead;
+                int *t = D_800BC790[k];
+                t[0] |= 0x2000;
+                dead = t[6] < 1;
+                if (m[0] & 0x40)
+                    D_800BC790[k][6] -= 10;
+                else
+                    D_800BC790[k][6] -= 7;
+                if (!dead && !(m[0] & 0x3F)) {
+                    func_80032FEC(k);
+                    if (D_800BC790[k][0] & 0x800)
+                        D_800B8688 = k;
+                }
+                if ((D_800B8698 & 8) && k == 0)
+                    func_8005F220(2, 4);
+                func_80027280(0x21, 0x40, m + 1);
+                if (k == 0) {
+                    int t;
+                    *(int *)0x1F800080 = D_800BC790[k][9] + ((rand() / 512 % 64 - 0x20) << 11);
+                    t = D_800BC790[k][10] + ((rand() / 512 % 64 - 0x20) << 11);
+                    *(int *)0x1F800084 = t;
+                    t = D_800BC790[k][11] + ((rand() / 512 % 64 - 0x20) << 11);
+                    *(int *)0x1F800088 = t;
+                    func_80031C9C((int *)0x1F800080, 0, 0, 0x10000118);
+                }
+            } else {
+                int *v = m + 1;
+                k = func_800266B4(m[0], v, 0);
+                if (k == 0)
+                    continue;
+                func_80027280(0x21, 0x40, v);
+                if (k == 1)
+                    func_800327F4(v, 0x1E, 0x80, 4);
+                else if (k == 2)
+                    func_800327F4(v, 0x14, 0x80, 5);
+                else
+                    func_800327F4(v, 0x14, 0x80, 0x30);
+            }
+        }
+        m[0] = 0;
+    }
+
+    for (i = 0; i < 0x10; i++) {
+        char *b;
+        int s;
+        int kk;
+        if (!(S32(D_800B8760 + i * 0x60 + 0x48) & 0x100))
+            continue;
+        b = D_800B8760 + i * 0x60;
+        if (S16(b + 0x50) < S16(b + 0x52)) {
+            s = -1;
+            if (D_800B7EA4 != 0) {
+                int n = D_800B85AC;
+                if (n < 0x30) {
+                    Rec24 *rec = D_800B7F60 + n;
+                    rec->w0 = 0x503;
+                    rec->x = S32(b + 0);
+                    rec->y = S32(b + 4);
+                    rec->z = S32(b + 8);
+                    rec->a = S32(b + 0x10);
+                    rec->b = S32(b + 0x14);
+                    rec->c = S32(b + 0x18);
+                    D_800B85AC = n + 1;
+                }
+            }
+            func_80032394((int *)b, 0x1E, 0x2B, 1);
+            kk = S32(b + 0x54);
+            if (kk >= 0 && D_800BC790[kk][6] > 0 && S16(b + 0x50) >= S16(b + 0x5C) && S16(b + 0x50) < S16(b + 0x5E)) {
+                int v;
+                r = func_80027040((int *)(b + 0x10), (int *)b, D_800BC790[kk] + 9, sp);
+                v = sp[0];
+                S32(b + 0x20) = v;
+                if (v > 7)
+                    S32(b + 0x20) = 7;
+                else if (v < -7)
+                    S32(b + 0x20) = -7;
+                v = sp[1];
+                S32(b + 0x24) = v;
+                if (v > 7)
+                    S32(b + 0x24) = 7;
+                else if (v < -7)
+                    S32(b + 0x24) = -7;
+                S32(b + 0x28) = 0;
+                func_800602DC((int *)(b + 0x10), (int *)(b + 0x20));
+                if (r < (S32(b + 0x30) >> 11) && abs(S32(b + 0x20)) < 0x24 && abs(S32(b + 0x24)) < 0x24)
+                    s = S32(b + 0x54);
+                func_8006059C(b);
+                func_80060690((int *)b);
+            } else {
+                func_8006059C(b);
+                S32(b + 0) += S32(b + 0x34);
+                S32(b + 4) += S32(b + 0x38);
+                S32(b + 8) += S32(b + 0x3C);
+            }
+            S32(b + 0x30) += 0xB2A;
+            if (S32(b + 0x58) < S32(b + 0x30))
+                S32(b + 0x30) = S32(b + 0x58);
+            S16(b + 0x50)++;
+            if (s < 0)
+                s = func_800260F4((int *)b);
+            if (s >= 0) {
+                if (D_800B820C & 1) {
+                    int **e = &D_800BC790[s];
+                    int hp;
+                    int *t = *e;
+                    t[0] |= 0x1000;
+                    hp = t[6];
+                    (*e)[6] -= S32(b + 0x4C) & 0x7F;
+                    if (hp > 0 && !(S32(b + 0x48) & 0x3F)) {
+                        func_80032FEC(s);
+                        if ((*e)[0] & 0x800)
+                            D_800B8688 = s;
+                    }
+                }
+                if ((D_800B8698 & 8) && s == 0)
+                    func_8005F220(1, 4);
+                func_80027280(0x26, 0x40, b);
+                func_800327F4(D_800BC790[s] + 9, 0x32, 0x80, 0x10);
+            } else {
+                s = func_800266B4(S32(b + 0x48), (int *)b, 1);
+                if (s == 0)
+                    continue;
+                func_80027280(0x26, 0x40, b);
+                if (s == 1)
+                    func_800327F4((int *)b, 0x46, 0x80, 4);
+                else
+                    func_800327F4((int *)b, 0x32, 0x80, 0x10);
+            }
+        }
+        (*(int **)(b + 0x44))[5]--;
+        S32(b + 0x48) = 0;
+    }
+
+    if (D_800B820C == 2) {
+        func_8002F608((Actor *)D_800B803C, (u8 *)(D_800B803C + 9));
+    } else if (D_800B820C & 0x100) {
+        func_800336EC(D_800B803C);
+        return;
+    } else if (D_800B820C & 0x14) {
+        if (D_800B8690 == 0x1F && D_800B820C == 4 && !(((Work71A8 *)D_800B71A8)->w[0x58 / 4] & 1)) {
+            D_800B839C = 1;
+            D_800B8174 = 1;
+        }
+        if ((D_800B820C & 4) && !(D_800B83B4 & 0x400) && D_800B8230 < 0x3C) {
+            func_8002D3DC((PS *)D_800B803C);
+            func_8002D270((PS *)D_800B803C);
+            func_8002F608((Actor *)D_800B803C, (u8 *)(D_800B803C + 9));
+        }
+        func_80030898((PS *)D_800B803C);
+    } else if (!(D_800B820C & 8)) {
+        int *p = D_800B803C;
+        q = p + 9;
+        if (D_800B84D4 == 0 && (D_800B7D78 & 0x20000)) {
+            if (D_800B868C == 1)
+                D_800B868C = 2;
+            else
+                D_800B868C = 1;
+            D_800B80C0 = 0;
+        }
+        func_8002D3DC((PS *)p);
+        func_8002D270((PS *)p);
+        if (D_800B7FB0 & 0x400) {
+            if ((D_800B7D78 & 0x400) || (D_800B820C == 1 && D_800B8230 == 0))
+                func_80062984(0x1D, 0x60, 0x60);
+            if (p[0x110 / 4] & 0x10)
+                p[0x130 / 4] += 0x6E;
+            else
+                p[0x130 / 4] += 0x50;
+            p[0x12C / 4] -= 0x180;
+            if (p[0x12C / 4] < 0) {
+                p[0x12C / 4] = 0;
+                p[0x130 / 4] = 0;
+            }
+            if (D_800B868C == 1) {
+                int *c = D_800B7C94;
+                if (!(c[0] & 0x100)) {
+                    c[0] = 0x100;
+                    c[5] = 0;
+                }
+            }
+        } else {
+            func_80062DD0(0x1D);
+            p[0x130 / 4] = 0xFF;
+        }
+        if (p[0x130 / 4] >= 0x100 || ((D_800B7D78 & 0x800) && p[5] < 4)) {
+            *(short *)0x1F800090 = S32((char *)q + 0x10);
+            *(short *)0x1F800092 = S32((char *)q + 0x14);
+            *(short *)0x1F800094 = S32((char *)q + 0x18);
+            RotMatrixYXZ((short *)0x1F800090, (int *)0x1F800098);
+            SetRotMatrix((void *)0x1F800098);
+            *(int *)0x1F8000B4 = 0;
+            *(int *)0x1F8000B0 = 0;
+            *(int *)0x1F8000AC = 0;
+            SetTransMatrix((void *)0x1F800098);
+        }
+        if (p[0x130 / 4] >= 0x100) {
+            if (D_800B868C == 1) {
+                *(short *)0x1F800090 = -0x3C;
+                *(short *)0x1F800092 = 0x3C;
+            } else {
+                *(short *)0x1F800090 = -0xA;
+                *(short *)0x1F800092 = 0xA;
+            }
+            *(short *)0x1F800094 = (p[0x54 / 4] >> 11) + 0x180;
+            switch (p[0x114 / 4] & 0x30000000) {
+            case 0x10000000:
+                *(short *)0x1F800090 = -*(short *)0x1F800090;
+                break;
+            case 0x20000000:
+                if (p[0x110 / 4] & 8)
+                    *(short *)0x1F800090 = -*(short *)0x1F800090;
+                p[0x110 / 4] = (p[0x110 / 4] | 0x10) ^ 8;
+                break;
+            case 0x30000000:
+                *(short *)0x1F800090 = 0;
+                break;
+            }
+            RotTrans((short *)0x1F800090, (int *)0x1F800080, (int *)0x1F8000D8);
+            {
+                int *o = (int *)0x1F800080;
+                o[0] = q[0] + (o[0] << 11);
+                o[1] = q[1] + (o[1] << 11);
+                o[2] = q[2] + (o[2] << 11);
+            }
+            func_80032DD0((char *)p, (char *)q, (char *)0x1F800080, 0);
+            p[0x130 / 4] &= 0xFF;
+        }
+        func_8002F608((Actor *)p, (u8 *)q);
+        if (p[0x134 / 4] >= 5)
+            p[0x134 / 4] = 2;
+        if (D_800B7D78 & 0x800) {
+            if (D_800B868C != 3 && p[0x138 / 4] > 0 && p[5] < p[0x134 / 4]) {
+                func_80062984(0x1F, 0x60, 0x60);
+                switch ((p[0x138 / 4] + 3) & (p[0x134 / 4] - 1)) {
+                case 0:
+                    *(short *)0x1F800090 = 0x1E;
+                    break;
+                case 1:
+                    *(short *)0x1F800090 = -0x1E;
+                    break;
+                case 2:
+                    *(short *)0x1F800090 = 0x3C;
+                    break;
+                case 3:
+                    *(short *)0x1F800090 = -0x3C;
+                    break;
+                }
+                *(short *)0x1F800092 = 0x14;
+                *(short *)0x1F800094 = 0;
+                RotTrans((short *)0x1F800090, (int *)0x1F800080, (int *)0x1F8000D8);
+                {
+                    int *o = (int *)0x1F800080;
+                    o[0] = q[0] + (o[0] << 11);
+                    o[1] = q[1] + (o[1] << 11);
+                    o[2] = q[2] + (o[2] << 11);
+                }
+                func_80032B00((char *)p, q, (void *)0x1F800080, (p[0x114 / 4] & 0xF0F00) | *(u8 *)(p + 8));
+                p[0x138 / 4]--;
+            }
+        }
+    }
+
+    if (D_800B868C == 3) {
+        if ((D_800BC790[D_800B80C0][0] & 0x4000100) != 0x100)
+            D_800B82C8++;
+        if ((D_800B7D78 & 0x1F00) || D_800B82C8 > 0x5A) {
+            D_800B80C0 = 0;
+            D_800B868C = D_800B7FD0;
+        }
+    }
+    if (D_800B803C[6] <= 0 && D_800B820C != 8) {
+        D_800B820C = 8;
+        D_800B7DE4 = 0;
+        D_800B7DB0 = 0;
+        D_800B8230 = 0;
+    }
+    if (D_800B820C & 8) {
+        if (D_800B8690 == 0x20 && (((Work71A8 *)D_800B71A8)->w[0x58 / 4] & 2)) {
+            D_800B839C = 1;
+            D_800B8174 = 1;
+        }
+        func_8002FCB4((PS *)D_800B803C);
+    }
+    if (D_800B8690 == 0x21) {
+        int *t = (int *)D_800B828C;
+        if (t[0x374 / 4] != t[0x414 / 4] && (D_800BC798[0][0] & 0x100) && (S32(D_800B7DF4 + 0x48) & 0x400))
+            t[0x374 / 4] = t[0x414 / 4];
+        if (D_800B8690 == 0x21 && (D_800BC798[0][0] & 0x100)) {
+            short *a = D_800B828C[S32(D_800B7DF4 + 0x14)];
+            short *c;
+            /* FAKE(asm): a hard-register v keeps its load below the count shift; as a pseudo the load is scheduled first and the D_800B839C constant lands above c */
+            register int v __asm__("$2");
+            if (D_800B7D10 < -0x40)
+                D_800B7D10++;
+            else
+                D_800B7D10 = -0x40;
+            c = a + 8;
+            D_800B839C = 1;
+            c += *(u8 *)(a + 4) * 4;
+            v = D_800B7D10;
+            a[0x19] = a[0x1D] = a[0x21] = a[0x25] = v;
+            c[0x11] = c[0x15] = c[0x19] = c[0x1D] = v * 4;
+            /* FAKE(var): stands in for retail's reload after the vertex stores */
+            S32(D_800B7DF4 + 0x2C) = S32(D_800B7DF4 + 0x28) + (*(volatile int *)&D_800B7D10 << 12);
+        }
+    }
+    if (D_800B8690 == 0x19) {
+        if (D_800B820C & 4) {
+            int *d = (int *)D_800B7DF4;
+            d[0] &= ~0x100;
+            d[0x12] &= ~0x100;
+        } else if ((u32)(D_800B84E0 - 0x1518) < 0xA8D) {
+            short *a;
+            VecS *c;
+            int v;
+            D_800B839C = 1;
+            a = D_800B828C[S32(D_800B7DF4 + 0x14)];
+            if (D_800B84E0 < 0x1549)
+                D_800B7D10 = (0x1548 - D_800B84E0) * 16 + 0x80;
+            else if (D_800B84E0 >= 0x1F74)
+                D_800B7D10 = (D_800B84E0 - 0x1F74) * 16 + 0x80;
+            else
+                D_800B7D10 = 0x80;
+            c = (VecS *)(a + 8);
+            /* FAKE(var): v set in two steps is not raised onto its stores, so the pointer bump stays below it */
+            v = D_800B7D10 >> 1;
+            v = -v;
+            c[4].vy = c[5].vy = c[6].vy = c[7].vy = v;
+            c += *(u8 *)(a + 4);
+            c[4].vy = c[5].vy = c[6].vy = c[7].vy = v * 4;
+            for (i = 0; i < D_800B8470; i++) {
+                int *e = (int *)(D_800B7DF4 + i * 0x48);
+                if ((e[0] & 0x2000100) == 0x2000100)
+                    e[0xB] = e[0xA] - (D_800B7D10 << 11);
+            }
+        }
+    }
+    if (D_800B820C == 0x40)
+        return;
+
+    func_8005C320();
+    for (i = 1; i < 0x40; i++) {
+        int f;
+        o = D_800BC790[i];
+        f = o[0];
+        if (f & 0x100) {
+            q = o + 9;
+            if (f & 0x200) {
+                o[7] = func_80026DDC(q);
+                o[3] = func_800265A4(D_800B803C + 9, q);
+                func_8004B634((char *)o);
+            }
+            if (D_800B7EA4 != 0) {
+                int n = D_800B85AC;
+                if (n < 0x30 && (f & 0x400) && o[3] <= 0x8000) {
+                    Rec24 *rec = D_800B7F60 + n;
+                    rec->w0 = o[0] & ~0xF;
+                    rec->x = o[9];
+                    rec->y = o[10];
+                    rec->z = o[11];
+                    rec->a = o[13];
+                    rec->b = o[14];
+                    rec->c = o[15];
+                    rec->d = o[1];
+                    D_800B85AC = n + 1;
+                }
+            }
+            if (f & 0x800)
+                cnt++;
+        }
+    }
+    if (D_800B84AC != 0)
+        func_800273A0(0x60, D_800BC790[D_800B84AC] + 9);
+    else
+        func_80062C84(0x1C, 1, 1);
+
+    for (i = 0; i < D_800B8470; i++) {
+        int *t = (int *)(D_800B7DF4 + i * 0x48);
+        int f = t[0];
+        if (f & 0x100) {
+            if (f & 0xFF) {
+                int *a;
+                int d;
+                int k = f & 0x3F;
+                a = D_800BC790[k];
+                t[1] = a[9] + t[0xE];
+                t[2] = a[10] + t[0xF];
+                t[0x3] = a[11] + t[0x10];
+                t[0x6] = ((t[1] >> 11) + 0x80000) >> 12;
+                d = t[0xB] - t[0xA];
+                t[0xA] = t[2];
+                t[0xB] = t[2] + d;
+                t[0x7] = (0x81000 - (t[0x3] >> 11)) >> 12;
+                ((short *)t)[0x19] = D_800BC790[k][14];
+            }
+            if (D_800B7EA4 != 0) {
+                if (!(t[0] & 0x4000000)) {
+                    int n = D_800B85AC;
+                    if (n < 0x30 && abs(t[1] - D_800B803C[9]) <= 0x7FFFFFF && abs(t[0x3] - D_800B803C[11]) <= 0x7FFFFFF) {
+                        Rec24 *rec = D_800B7F60 + n;
+                        rec->w0 = (t[0] & ~0xF) | 8;
+                        rec->x = t[1];
+                        rec->y = t[2];
+                        rec->z = t[0x3];
+                        rec->a = ((short *)t)[0x18];
+                        rec->b = ((short *)t)[0x19];
+                        rec->c = ((short *)t)[0x1A];
+                        rec->d = t[0x5];
+                        D_800B85AC = n + 1;
+                    }
+                }
+            }
+        }
+    }
+    if (D_800B8690 == 0x21 && D_800B820C == 1 && D_800BC798[0][6] <= 0) {
+        D_800B820C = 4;
+        D_800B7DE4 = 0;
+        D_800B7DB0 = 0;
+        D_800B8230 = 0;
+    }
+    if (cnt == 0 && D_800B820C == 1) {
+        D_800B820C = 4;
+        D_800B7DE4 = 0;
+        D_800B7DB0 = 0;
+        D_800B8230 = 0;
+    }
+}
 
 void func_8002D270(PS *p)
 {
