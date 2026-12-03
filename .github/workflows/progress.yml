@@ -21,8 +21,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # decmp.dev's uploader as a plain script (the upload action's own
+      # action.yml does not load): a fixed release, checked against its
+      # SHA-256 from https://api.decmp.dev/action/manifest.json.
       - if: hashFiles(format('progress/{0}.json', matrix.version)) != ''
-        uses: decmp/upload-action@ef3c6d68fd96100709612900f6ec6d26c602feb2  # v1.1.0
-        with:
-          report: progress/${{ matrix.version }}.json
-          version: ${{ matrix.version }}
+        name: Upload to decmp.dev
+        run: |
+          curl -fsSL https://api.decmp.dev/action/v1.1.0.mjs -o "$RUNNER_TEMP/decmp.mjs"
+          echo "10fb0039a067b4ffe67510959356a691efa6efbb0aae16450c04f8c64da0a5f8  $RUNNER_TEMP/decmp.mjs" | sha256sum -c
+          node "$RUNNER_TEMP/decmp.mjs"
+        env:
+          DECMP_REPORT: progress/${{ matrix.version }}.json
+          DECMP_VERSION: ${{ matrix.version }}
