@@ -986,7 +986,7 @@ void PadStop(void) {
     StopPAD();
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", PAD_dr);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", PAD_dr); /* HASM: hand-written assembly */
 
 /* Sets the flag ReadInitPadFlag returns. */
 void SetInitPadFlag(int value) {
@@ -1078,23 +1078,23 @@ pending:
     return 1;
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", InitPAD2);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", InitPAD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", StartPAD2);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", StartPAD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", StopPAD2);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", StopPAD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", PAD_init2);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", PAD_init2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", SysEnqIntRP);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", SysEnqIntRP); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", SysDeqIntRP);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", SysDeqIntRP); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", EnablePAD);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", EnablePAD); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", DesablePAD);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", DesablePAD); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", _patch_pad);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", _patch_pad); /* HASM: hand-written assembly */
 
 /* Waits for vertical blank: a < 0 returns the vertical-blank count, 1
    returns the time since the last call, 0 waits for the next blank and n > 1
@@ -1151,7 +1151,7 @@ void v_wait(int a0, int a1) {
     }
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", ChangeClearRCnt);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", ChangeClearRCnt); /* HASM: hand-written assembly */
 
 void ResetCallback(void) {
     D_801DE3B0[3]();
@@ -1365,19 +1365,19 @@ void func_801DB778(int *p, int n) {
     }
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", func_801DB7A4);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", func_801DB7A4); /* HASM: data in the code, not a function */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", _96_remove);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", _96_remove); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", ReturnFromException);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", ReturnFromException); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", ResetEntryInt);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", ResetEntryInt); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", HookEntryInt);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", HookEntryInt); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", setjmp);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", setjmp); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", longjmp);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", longjmp); /* HASM: hand-written assembly */
 
 /* Sets the timer-1 mode word, clears the D_801DE3C4 table, registers trapIntrVSync for
    slot 0, and returns setIntrVSync. */
@@ -1906,7 +1906,7 @@ void SpuQuit(void) {
     }
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/10818", DisableEvent);
+INCLUDE_ASM("asm/usa/main/nonmatchings/10818", DisableEvent); /* HASM: hand-written assembly */
 
 /* Clamps size to 0x7EFF0 and passes it on; D_801DE8C8 is cleared when _spu_transferCallback is 0. */
 unsigned int SpuWrite(int a, unsigned int size) {

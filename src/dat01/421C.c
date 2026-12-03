@@ -6,19 +6,19 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", InitHeap);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", InitHeap); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", Exec);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", Exec); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", FlushCache);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", FlushCache); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", SystemError);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", SystemError); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", ChangeTh);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", ChangeTh); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", EnterCriticalSection);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", EnterCriticalSection); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", ChangeClearPAD);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", ChangeClearPAD); /* HASM: hand-written assembly */
 
 int SetRCnt(int a0, short a1, int a2) {
     int a3;
@@ -188,25 +188,25 @@ pending:
     return 1;
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", InitPAD2);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", InitPAD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", StartPAD2);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", StartPAD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", StopPAD2);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", StopPAD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", PAD_init2);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", PAD_init2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", ExitCriticalSection);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", ExitCriticalSection); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", SysEnqIntRP);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", SysEnqIntRP); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", SysDeqIntRP);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", SysDeqIntRP); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", EnablePAD);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", EnablePAD); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", DesablePAD);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", DesablePAD); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", _patch_pad);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", _patch_pad); /* HASM: hand-written assembly */
 
 /* Runs _send_pad, then _SendPAD with the same four arguments. */
 void SendPAD(void *a, int b, void *c, int d)
@@ -220,8 +220,8 @@ void SendPAD(void *a, int b, void *c, int d)
     _SendPAD(p, n, q, m);
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", _SendPAD);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", _SendPAD); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", _send_pad);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", _send_pad); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", func_80164900);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/421C", func_80164900); /* HASM: data in the code, not a function */

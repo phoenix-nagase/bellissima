@@ -841,7 +841,7 @@ void v_wait(int a0, int a1) {
     }
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", ChangeClearRCnt);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", ChangeClearRCnt); /* HASM: hand-written assembly */
 
 void ResetCallback(void) {
     D_800B66C0[3]();
@@ -1055,19 +1055,19 @@ void func_800A83C0(int *p, int n) {
 }
 
 // name?: none (8 bytes before _96_remove that do not decode as a function)
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", func_800A83EC);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", func_800A83EC); /* HASM: data in the code, not a function */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", _96_remove);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", _96_remove); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", ReturnFromException);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", ReturnFromException); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", ResetEntryInt);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", ResetEntryInt); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", HookEntryInt);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", HookEntryInt); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", setjmp);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", setjmp); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", longjmp);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", longjmp); /* HASM: hand-written assembly */
 
 /* Sets the timer-1 mode word, clears the D_800B66D4 table, registers trapIntrVSync for
    slot 0, and returns setIntrVSync. */
@@ -1595,7 +1595,7 @@ void SpuQuit(void) {
     }
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", DisableEvent);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/8D8F0", DisableEvent); /* HASM: hand-written assembly */
 
 int SpuReadDecodedData(u8 *ptr, int mode)
 {

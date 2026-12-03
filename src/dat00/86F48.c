@@ -37,20 +37,20 @@ void puts(char *s)
         putchar(c);
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", exit);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", exit); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _card_info);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _card_info); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _card_load);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _card_load); /* HASM: hand-written assembly */
 
 void _card_clear(int value) {
     _new_card();
     _card_write(value, 0x3F, 0);
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _card_write);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _card_write); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _new_card);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _new_card); /* HASM: hand-written assembly */
 
 /* ResetGraph: runs the reset steps with interrupts masked. */
 void InitCARD(int mode) {
@@ -76,23 +76,23 @@ void StopCARD(void) {
     _ExitCard();
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", InitCARD2);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", InitCARD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", StartCARD2);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", StartCARD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", StopCARD2);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", StopCARD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_8009F178);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_8009F178); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _patch_card);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _patch_card); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_8009F258);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_8009F258); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _patch_card2);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _patch_card2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_8009F2F4);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_8009F2F4); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _ExitCard);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _ExitCard); /* HASM: hand-written assembly */
 
 unsigned short LoadTPage(u32 *data, int mode, int arg2, int arg3,
                              int arg4, int arg5, int arg6)
@@ -1444,7 +1444,7 @@ void memset(unsigned char *p, int v, int n) {
     }
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", GPU_cw);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", GPU_cw); /* HASM: hand-written assembly */
 
 /* memcpy-like: copies n bytes and returns dst (0 if dst is null). */
 unsigned char *func_800A2FF0(unsigned char *d, unsigned char *s, int n) {
@@ -1527,29 +1527,29 @@ int catan(int arg0) {
     return Z[12];
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_800A3264);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_800A3264); /* HASM: data in the code, not a function */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_800A326C);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_800A326C); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SquareRoot0);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SquareRoot0); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", InvSquareRoot);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", InvSquareRoot); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", VectorNormalS);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", VectorNormalS); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", VectorNormal);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", VectorNormal); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", VectorNormalSS);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", VectorNormalSS); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_800A3480);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_800A3480); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", MatrixNormal);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", MatrixNormal); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", MulMatrix0);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", MulMatrix0); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", ApplyMatrixLV);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", ApplyMatrixLV); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", ApplyRotMatrix);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", ApplyRotMatrix); /* HASM: hand-written assembly */
 
 void *SetMulMatrix(void *a0, void *a1)
 {
@@ -1621,19 +1621,19 @@ void *SetMulMatrix(void *a0, void *a1)
           "addu $v0, $a0, $zero");
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetMulRotMatrix);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetMulRotMatrix); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", MulMatrix);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", MulMatrix); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", MulMatrix2);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", MulMatrix2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetRotMatrix);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetRotMatrix); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetLightMatrix);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetLightMatrix); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetColorMatrix);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetColorMatrix); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetTransMatrix);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetTransMatrix); /* HASM: hand-written assembly */
 
 void SetBackColor(int a0, int a1, int a2)
 {
@@ -1643,27 +1643,27 @@ void SetBackColor(int a0, int a1, int a2)
     CTC2_3(a0, a1, a2);
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetGeomOffset);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", SetGeomOffset); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_800A3DD4);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_800A3DD4); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotTransPers);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotTransPers); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotTrans);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotTrans); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", NormalClip);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", NormalClip); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", TransposeMatrix);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", TransposeMatrix); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotMatrix);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotMatrix); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotMatrixYXZ);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotMatrixYXZ); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotMatrixX);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotMatrixX); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotMatrixY);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotMatrixY); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotMatrixZ);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", RotMatrixZ); /* HASM: hand-written assembly */
 
 /* libgte ratan2: the angle of (x, y) in 4096ths of a turn, from a table
    of the arctangent over one octant. */
@@ -1691,9 +1691,9 @@ long ratan2(long y, long x)
     return c;
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _patch_gte);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", _patch_gte); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_800A4AB4);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", func_800A4AB4); /* HASM: hand-written assembly */
 
 /* Resets the drive, retrying up to five times, and installs the default
    callbacks; returns 1, or 0 when every reset failed. */
@@ -1729,7 +1729,7 @@ void def_cbread(void) {
     DeliverEvent(0xF0000003, 0x40);
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", DeliverEvent);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/86F48", DeliverEvent); /* HASM: hand-written assembly */
 
 unsigned char CdStatus(void) {
     return D_800B52EC.byte;

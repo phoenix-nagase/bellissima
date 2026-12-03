@@ -1361,7 +1361,7 @@ void memset(unsigned char *p, int v, int n) {
     }
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/5CDC", GPU_cw);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/5CDC", GPU_cw); /* HASM: hand-written assembly */
 
 /* Copies n bytes; returns dst, or 0 when dst is null. */
 char *memcpy(char *dst, char *src, int n) {
@@ -1417,7 +1417,7 @@ void def_cbread(void) {
     DeliverEvent(0xF0000003, 0x40);
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/5CDC", DeliverEvent);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/5CDC", DeliverEvent); /* HASM: hand-written assembly */
 
 /* Returns the drive status byte of the last command. */
 unsigned char CdStatus(void) {

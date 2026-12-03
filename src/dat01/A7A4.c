@@ -1261,7 +1261,7 @@ void v_wait(int a0, int a1) {
     }
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", ChangeClearRCnt);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", ChangeClearRCnt); /* HASM: hand-written assembly */
 
 void ResetCallback(void) {
     D_801821FC[3]();
@@ -1474,19 +1474,19 @@ void func_8016E290(int *p, int n) {
     }
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", func_8016E2BC);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", func_8016E2BC); /* HASM: data in the code, not a function */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", _96_remove);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", _96_remove); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", ReturnFromException);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", ReturnFromException); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", ResetEntryInt);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", ResetEntryInt); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", HookEntryInt);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", HookEntryInt); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", setjmp);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", setjmp); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", longjmp);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", longjmp); /* HASM: hand-written assembly */
 
 /* Sets the timer-1 mode word, clears the D_80182210 table, registers trapIntrVSync for
    slot 0, and returns setIntrVSync. */
@@ -1641,9 +1641,9 @@ void SpuStart(void) {
     }
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", OpenEvent);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", OpenEvent); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", EnableEvent);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", EnableEvent); /* HASM: hand-written assembly */
 
 /* Resets the SPU and the library's state; with mode 0 also clears the
    voices, the reverb work area and the volumes. */
@@ -2015,7 +2015,7 @@ void SpuQuit(void) {
     }
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", CloseEvent);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", CloseEvent); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", DisableEvent);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/A7A4", DisableEvent); /* HASM: hand-written assembly */
 

@@ -323,7 +323,7 @@ void putchar(unsigned char c) {
     write(1, &c, 1);
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/491C", write);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/491C", write); /* HASM: hand-written assembly */
 
 /* strlen */
 int strlen(char *s) {
@@ -349,7 +349,7 @@ void puts(char *s)
         putchar(c);
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/491C", exit);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/491C", exit); /* HASM: hand-written assembly */
 
 void DecDCTReset(int arg)
 {
@@ -576,6 +576,6 @@ int timeout(char *name)
     return 0;
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/491C", func_80165944);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/491C", func_80165944); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/491C", DecDCTvlc);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/491C", DecDCTvlc); /* HASM: hand-written assembly */

@@ -37,10 +37,13 @@ disc:
 Because the build is byte-identical whether or not a function has been
 converted, progress is measured by counting the functions that are still
 included as assembly: `make progress` prints the numbers in the table, and
-`tools/progress.py --readme` writes them into it. The same measure, in
-objdiff's report format, is in [`progress/`](progress/README.md), on
+`tools/progress.py --readme` writes them into it. The progress reports in
+[`progress/`](progress/README.md), on
 [decmp.dev](https://decmp.dev/phoenix-nagase/bellissima) and on
-[ByteMatch](https://bytematch.dev/phoenix-nagase/bellissima).
+[ByteMatch](https://bytematch.dev/phoenix-nagase/bellissima) count the way
+other splat and objdiff projects do: Sony's hand-written assembly, which was
+never C, counts as matched (so code reaches 100% when the last compiled
+function is converted), and data counts as matched once a C file owns it.
 
 A function is named when it has a real name in place of its address
 (`func_8009DE6C`). The library half of each program is Sony's PsyQ SDK 3.7,
@@ -163,17 +166,19 @@ understood.
 2. Each program is split into its translation units, with its read-only data
    and jump tables owned by the right unit. Done, apart from a few ranges.
 3. Every function is in C. In progress: 192 functions are still
-   assembly. Some of them are BIOS call stubs and Sony's hand-written library
-   routines, which were never C and stay assembly; the rest are compiled
-   functions not yet matched.
+   assembly. Nearly all of them are BIOS call stubs, Sony's hand-written
+   library routines and data islands, which were never C and stay assembly
+   (each marked `HASM` in its C file); the rest are compiled functions not yet
+   matched.
+4. Every function and the globals it owns are named. Done apart from the
+   functions whose role is unclear (each carries a `// name?:` guess).
+5. Records are structs instead of raw offsets. Mostly done; `make progress`
+   counts the raw offsets left.
+6. The other releases build from the same source. Europe, France and Germany
+   done; the two Japanese releases next.
 
-After that:
-
-- naming the game's own functions; until then a name is given only where a
-  conversion has made a function's purpose certain;
-- the Japanese and European releases;
-- typing the data and describing how the game works beyond what conversion
-  needs.
+After that: the data still in splat's raw splits moved into the C files that
+use it, and describing how the game works beyond what conversion needs.
 
 ## Licensing
 

@@ -195,20 +195,20 @@ void puts(char *s)
         putchar(c);
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", exit);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", exit); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _card_info);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _card_info); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _card_load);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _card_load); /* HASM: hand-written assembly */
 
 void _card_clear(int value) {
     _new_card();
     _card_write(value, 0x3F, 0);
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _card_write);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _card_write); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _new_card);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _new_card); /* HASM: hand-written assembly */
 
 /* ResetGraph: runs the reset steps with interrupts masked. */
 void InitCARD(int mode) {
@@ -234,23 +234,23 @@ void StopCARD(void) {
     _ExitCard();
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", InitCARD2);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", InitCARD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", StartCARD2);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", StartCARD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", StopCARD2);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", StopCARD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D2244);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D2244); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _patch_card);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _patch_card); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D2324);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D2324); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _patch_card2);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _patch_card2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D23C0);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D23C0); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _ExitCard);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _ExitCard); /* HASM: hand-written assembly */
 
 /* Psy-Q LoadTPage: loads a 4, 8 or 16-bit texture image at (x, y) and returns its texture page word. */
 unsigned short LoadTPage(unsigned int *pix, int tp, int abr, int x, int y, int w, int h) {
@@ -1597,7 +1597,7 @@ void func_801D6080(unsigned char *p, int v, int n) {
     }
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", GPU_cw);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", GPU_cw); /* HASM: hand-written assembly */
 
 /* memcpy-like: copies n bytes and returns dst (0 if dst is null). */
 unsigned char *memcpy(unsigned char *d, unsigned char *s, int n) {
@@ -2134,15 +2134,15 @@ void *memset(unsigned char *s, int c, int n) {
     return r;
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D78BC);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D78BC); /* HASM: data in the code, not a function */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D78C4);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D78C4); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", SetGeomOffset);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", SetGeomOffset); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _patch_gte);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", _patch_gte); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D79DC);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", func_801D79DC); /* HASM: hand-written assembly */
 
 extern int CdReset(int mode);
 extern void def_cbsync(void);
@@ -2187,7 +2187,7 @@ void def_cbread(void) {
     DeliverEvent(0xF0000003, 0x40);
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/A014", DeliverEvent);
+INCLUDE_ASM("asm/usa/main/nonmatchings/A014", DeliverEvent); /* HASM: hand-written assembly */
 
 unsigned char CdStatus(void) {
     return D_801DCFD0.byte;

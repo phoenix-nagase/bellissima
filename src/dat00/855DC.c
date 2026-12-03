@@ -11,47 +11,47 @@
 /* Binary to BCD, as in src/A014.c. */
 #define itob(v) ((v) / 10 * 16 + (v) % 10)
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", InitHeap);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", InitHeap); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", Exec);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", Exec); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", FlushCache);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", FlushCache); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _bu_init);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _bu_init); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", SystemError);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", SystemError); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", OpenEvent);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", OpenEvent); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", CloseEvent);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", CloseEvent); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", TestEvent);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", TestEvent); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", EnableEvent);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", EnableEvent); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", ChangeTh);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", ChangeTh); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", EnterCriticalSection);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", EnterCriticalSection); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", ExitCriticalSection);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", ExitCriticalSection); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", open);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", open); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", read);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", read); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", write);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", write); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", close);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", close); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", format);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", format); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", firstfile);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", firstfile); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", nextfile);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", nextfile); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", Krom2RawAdd);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", Krom2RawAdd); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", ChangeClearPAD);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", ChangeClearPAD); /* HASM: hand-written assembly */
 
 int SetRCnt(int a0, short a1, int a2) {
     int a3;
@@ -218,23 +218,23 @@ pending:
     return 1;
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", InitPAD2);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", InitPAD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", StartPAD2);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", StartPAD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", StopPAD2);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", StopPAD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", PAD_init2);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", PAD_init2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", SysEnqIntRP);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", SysEnqIntRP); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", SysDeqIntRP);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", SysDeqIntRP); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", EnablePAD);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", EnablePAD); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", DesablePAD);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", DesablePAD); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _patch_pad);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _patch_pad); /* HASM: hand-written assembly */
 
 void SendPAD(void *a, int b, void *c, int d)
 {
@@ -247,11 +247,11 @@ void SendPAD(void *a, int b, void *c, int d)
     _SendPAD(p, n, q, m);
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _SendPAD);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _SendPAD); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _send_pad);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", _send_pad); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", func_8009DD90);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/855DC", func_8009DD90); /* HASM: data in the code, not a function */
 
 int rand(void)
 {

@@ -11,7 +11,7 @@
 void __main(void) {
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/CBC", _start);
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/CBC", _start); /* HASM: hand-written assembly */
 
 /* Sets CD audio mixing, stereo (a0 = 0) or both channels to both sides
    (a0 != 0) from snd_cd_atv, then turns CD audio on at volume a1 with the

@@ -21,7 +21,7 @@
 void __main(void) {
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/3F24", _start);
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/3F24", _start); /* HASM: hand-written assembly */
 
 /* Takes n bytes from the POLY_FT3 packet pointer prim_ft3_next. */
 static inline unsigned char *GetPrimFT3(int n)

@@ -600,47 +600,47 @@ int card_check(int port, int slot) {
 }
 #endif
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", InitHeap);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", InitHeap); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", Exec);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", Exec); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", FlushCache);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", FlushCache); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", _bu_init);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", _bu_init); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", SystemError);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", SystemError); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", OpenEvent);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", OpenEvent); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", CloseEvent);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", CloseEvent); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", TestEvent);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", TestEvent); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", EnableEvent);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", EnableEvent); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", ChangeTh);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", ChangeTh); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", EnterCriticalSection);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", EnterCriticalSection); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", ExitCriticalSection);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", ExitCriticalSection); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", open);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", open); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", read);
-
-#ifndef REGION_EUROPE
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", write);
-#endif
-
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", close);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", read); /* HASM: hand-written assembly */
 
 #ifndef REGION_EUROPE
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", format);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", write); /* HASM: hand-written assembly */
 #endif
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", firstfile);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", close); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", nextfile);
+#ifndef REGION_EUROPE
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", format); /* HASM: hand-written assembly */
+#endif
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", ChangeClearPAD);
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", firstfile); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", nextfile); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/main/nonmatchings/7C00", ChangeClearPAD); /* HASM: hand-written assembly */
 

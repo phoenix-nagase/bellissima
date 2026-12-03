@@ -100,7 +100,7 @@ extern void SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
 void __main(void) {
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/3610", _start);
+INCLUDE_ASM("asm/usa/main/nonmatchings/3610", _start); /* HASM: hand-written assembly */
 
 /* End of frame: set the clear colour of the buffer being drawn, then put up
    the display and drawing environments of the one just finished. The unused

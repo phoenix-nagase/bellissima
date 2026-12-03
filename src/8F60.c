@@ -374,7 +374,7 @@ void putchar(unsigned char c) {
 #ifdef REGION_EUROPE
 /* The BIOS stub write: this release links it after putchar, the first
    function to call it, instead of among the stubs in 7C00.c. */
-INCLUDE_REGION_ASM("asm/eur/main/nonmatchings/8F60", write);
+INCLUDE_REGION_ASM("asm/eur/main/nonmatchings/8F60", write); /* HASM: hand-written assembly */
 #endif
 
 /* strlen */
