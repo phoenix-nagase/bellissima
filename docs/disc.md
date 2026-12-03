@@ -95,7 +95,7 @@ dat01  0x80160000 rodata   0x80160CBC code  0x8016F938 data  0x80182A60 zeros
    `EXEC[2]` (`0x80160FAC`); at `0x80161484`-`0x801614B4` it gives that the
    same stack and calls `Exec`: entry 0 runs. Entry 1 links the MDEC
    (movie decoding) library, which the other two do not.
-5. Entry 0 holds a way back: `func_80063A70` copies `EXEC[1]` to `EXEC[2]`,
+5. Entry 0 holds a way back: `sys_exec_load_and_run` copies `EXEC[1]` to `EXEC[2]`,
    stops the loader, reads entry 1 again to the record's `t_addr`,
    `0x80160000` (`cdq_load_entry(1, EXEC[2], func_80063A60)` at `0x80063BF4`,
    the twin of the boot module's `cdq_load_entry`; `FAIL REQCOMP` is what it
@@ -170,17 +170,17 @@ Both archive programs are split (`config/usa/dat00.yaml`,
 `config/usa/dat01.yaml`) and rebuild byte-identical, header included.
 `dat00` is pure assembly. `dat01` has four C units over its twins of the boot
 executable's code: the CD-ROM loader as the two `-G8` units of the boot
-executable (`src/dat01/1CA4.c`, `2FDC.c`) and two `-G0` units over the twins
-of `src/A014.c` and `src/10818.c` (`5CDC.c`, `A7A4.c`).
+executable (`src/dat01/cd_loader.c`, `cd_queue.c`) and two `-G0` units over the twins
+of `src/libgpu.c` and `src/libcd.c` (`libgpu.c`, `libcd.c`).
 
-`A7A4.c` ends at `0x8016F5A4`, where `F5A4.c` holds the program's last
+`libcd.c` ends at `0x8016F5A4`, where `libspu_common_attr.c` holds the program's last
 function alone, with its two jump tables (`0x80160C7C`-`0x80160CBC`, the last
 read-only data) as the file's own. It is an object of its own: two BIOS call
 stubs precede it, and the tables are 8-aligned from their own start (4 mod 8)
-but not from `0x801608B8`, where `A7A4.c`'s strings begin. It is the twin of
+but not from `0x801608B8`, where `libcd.c`'s strings begin. It is the twin of
 dat00's `SpuSetCommonAttr`, which the boot module does not link, and its C came
 from there (`tools/twins.py dat01 --source dat00 --transplant
-src/dat01/F5A4.c`). The program's other two switch functions are in its
+src/dat01/libspu_common_attr.c`). The program's other two switch functions are in its
 assembly segments.
 
 The four units share three headers, as dat00's do: `include/dat01/structs.h`

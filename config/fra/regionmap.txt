@@ -1,7 +1,7 @@
 # tools/regionmap.py --write reads this (see region_config there).
 # subsegment <program> <USA offset> <offset here>: a start it would map wrongly.
 #
-# The strings after 68428.c's jump tables: this release adds its own before
+# The strings after menu_widgets.c's jump tables: this release adds its own before
 # USA's first ("Best Rank"), reached from .data, not from code.
 subsegment dat00 0x22C0 0x327C
 #

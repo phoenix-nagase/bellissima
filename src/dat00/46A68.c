@@ -76,7 +76,7 @@ int ai_script_step(Actor *p, int i)
 }
 
 // name?: obj_clear_marked_active (clears the active flag 0x100 of placed objects with 0x20001 set, at the start of the landing; what 0x20001 marks is unknown)
-void func_8005ECA4(void) {
+void obj_deactivate_marked(void) {
     unsigned i;
     unsigned n = flt_placement_count;
     for (i = 2; i < n + 1; i++) {

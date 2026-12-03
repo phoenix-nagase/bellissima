@@ -45,7 +45,7 @@ void obj_map_offset(int *p) {
     char *t;
     int id = ((Actor *)p)->map_obj;
     if (id >= 0) {
-        t = D_800B7ED0 + ((Actor *)p)->f160 * 12;
+        t = flt_map_obj_kinds + ((Actor *)p)->f160 * 12;
         e = map_objs + id * 72;
         a[0] = *(short *)(t + 8);
         a[1] = *(short *)(t + 0xA);
@@ -64,7 +64,7 @@ static inline void tail(int *p, int *pos) {
     char *t;
     int id = ((Actor *)p)->map_obj;
     if (id >= 0) {
-        t = D_800B7ED0 + ((Actor *)p)->f160 * 12;
+        t = flt_map_obj_kinds + ((Actor *)p)->f160 * 12;
         e = map_objs + id * 72;
         a[0] = *(short *)(t + 8);
         a[1] = *(short *)(t + 0xA);
@@ -135,6 +135,9 @@ int death_pick_fall(Actor *p, int a)
 /* Like death_pick_fall: when state a[a] of p is 0, picks death_blowup,
    death_roll or (flag 0x2000, or by model 0x26-0x2F) death_chain_blasts
    from flt_phase_time, then runs it. Returns 1 for a state without one. */
+#ifdef REGION_JPN
+INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/2FC60", death_pick_blast);
+#else
 int death_pick_blast(Actor *p, int a) {
     int i;
 
@@ -187,3 +190,4 @@ int death_pick_blast(Actor *p, int a) {
         return 1;
     }
 }
+#endif

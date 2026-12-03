@@ -28,6 +28,13 @@
 #define REGION_FRA_GER 1
 #endif
 
+/* REGION_JAPAN: the two Japanese releases, the first (REGION_JPN) and Rev 1
+   (REGION_JPN1). They share dat01 with USA; the first differs from Rev 1 in
+   nineteen pieces of dat00 and in where crt0 is linked (docs/regions.md). */
+#if defined(REGION_JPN) || defined(REGION_JPN1)
+#define REGION_JAPAN 1
+#endif
+
 /* The European releases are PAL, 50 fields a second, where USA's is NTSC,
    60; timings counted in frames differ between them. NTSC_PAL(n, p) is the
    constant of the release being built. */
@@ -46,6 +53,14 @@
 #define USA_EUR(u, e) (u)
 #endif
 
+/* USA_EUR_JPN(u, e): a constant the European and the Japanese releases
+   share against USA's (the buttons that confirm and cancel, for one). */
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
+#define USA_EUR_JPN(u, e) (e)
+#else
+#define USA_EUR_JPN(u, e) (u)
+#endif
+
 /* USA_FRG(u, f): a constant that France and Germany change, u in the
    other releases and f in those two. */
 #if defined(REGION_FRA_GER)
@@ -61,6 +76,24 @@
 #define USA_FRA_GER(u, f, g) (g)
 #else
 #define USA_FRA_GER(u, f, g) (u)
+#endif
+
+/* USA_JPN(u, j): a constant that differs between USA and the Japanese
+   releases. */
+#if defined(REGION_JAPAN)
+#define USA_JPN(u, j) (j)
+#else
+#define USA_JPN(u, j) (u)
+#endif
+
+/* USA_JPN_JPN1(u, j, r): a constant the Japanese releases change apart:
+   j in the first (jpn), r in Rev 1 (jpn1), u elsewhere. */
+#if defined(REGION_JPN)
+#define USA_JPN_JPN1(u, j, r) (j)
+#elif defined(REGION_JPN1)
+#define USA_JPN_JPN1(u, j, r) (r)
+#else
+#define USA_JPN_JPN1(u, j, r) (u)
 #endif
 
 #endif /* COMMON_H */

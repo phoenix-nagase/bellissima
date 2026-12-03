@@ -16,7 +16,7 @@ void font_put_kanji(int a0, u8 *a1_) {
     int v;
     int x, y, z, w;
 
-    pr = (unsigned char *)(*(int *)(D_800B7FF8 + 0x14) + D_800B85A8);
+    pr = (unsigned char *)(*(int *)(sys_draw_ctx + 0x14) + D_800B85A8);
     arr = *(int **)(*(int *)(scratch_save_buf + 0x14) + 0x14);
 
     fn = font_kanji_glyph16;
@@ -98,7 +98,7 @@ void font_put_kana(unsigned id, u8 *ot)
     SPRT *p;
     unsigned k;
 
-    base = *(int **)(D_800B7FF8 + 0x14);
+    base = *(int **)(sys_draw_ctx + 0x14);
     ptr = *(int **)(scratch_save_buf + 0x14);
     cond = *(int *)((char *)ptr + 0x10);
     p = (SPRT *)((u8 *)base + D_800B85A8);
@@ -155,7 +155,7 @@ void font_put_char(int id, u8 *arg)
     if ((unsigned int)(id - 0x21) < 0x5E) {
         id = (id - 0x21) * *(int *)0x1F800034;
 
-        p = (char *)(*(int *)(D_800B7FF8 + 0x14) + D_800B85A8);
+        p = (char *)(*(int *)(sys_draw_ctx + 0x14) + D_800B85A8);
 
         p[0xC] = *(int *)0x1F80002C + id % *(int *)0x1F800028;
         p[0xD] = *(int *)0x1F800030 +
@@ -218,13 +218,13 @@ void font_put_kana_alt(int a0, unsigned int a1)
     if (x < 0x53) {
         flag = 1;
         a1 = x * *(int *)0x1F800048;
-        p = (SPRT *)(*(int *)((char *)D_800B7FF8 + 0x14) + D_800B85A8);
+        p = (SPRT *)(*(int *)((char *)sys_draw_ctx + 0x14) + D_800B85A8);
         p->u0 = *(int *)0x1F800040 + a1;
         p->v0 = *(int *)0x1F800044 + (a1 >> 8) * *(int *)0x1F800020 + 0x40;
     } else {
         y = a1 - 0x8340;
         if (y < 0x54) {
-            p = (SPRT *)(*(int *)((char *)D_800B7FF8 + 0x14) + D_800B85A8);
+            p = (SPRT *)(*(int *)((char *)sys_draw_ctx + 0x14) + D_800B85A8);
             flag = 1;
             if (a1 <= 0x837E)
                 a1 = y * *(int *)0x1F800048;
@@ -286,7 +286,7 @@ void font_put_char_alt(int id)
 
         n = *(int *)0x1F800038;
         base = *(FontTextList **)(D_800B8008 + disp_buf * 4 + 0x180);
-        p = (char *)(*(int *)(D_800B7FF8 + 0x14) + D_800B85A8);
+        p = (char *)(*(int *)(sys_draw_ctx + 0x14) + D_800B85A8);
 
         p[0xC] = *(int *)0x1F80002C + id;
         p[0xD] = *(int *)0x1F800030 + (id >> 8) * *(int *)0x1F800020;
@@ -358,7 +358,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
     while (c != 0) {
         if (c >= 0x21) {
             c = (c - 0x21) * step;
-            p = (SPRT *)(*(int *)(D_800B7FF8 + 0x14) + D_800B85A8);
+            p = (SPRT *)(*(int *)(sys_draw_ctx + 0x14) + D_800B85A8);
             p->u0 = *(int *)0x1F80002C + c;
             p->v0 = *(int *)0x1F800030 + (c >> 8) * *(int *)0x1F800020;
             p->x0 = cur;
@@ -752,7 +752,7 @@ void snd_stop_all_and_stream(void) {
 void sys_init(void) { sys_init_hw(); sys_init_globals(); sys_init_files(); font_init(); sys_init_timer_light(); sys_heap_mark = sys_heap_used; }
 
 /* Resets callbacks (Europe: then sets the PAL video mode), CD (retrying
-   CdInit until it succeeds) and the GPU, calls func_800A326C, SpuInit,
+   CdInit until it succeeds) and the GPU, calls InitGeom, SpuInit,
    pad_init and save_init, and waits three frames. */
 void sys_init_hw(void) {
     ResetCallback();
@@ -761,7 +761,7 @@ void sys_init_hw(void) {
 #endif
     while (CdInit() == 0) {
     }
-    func_800A326C();
+    InitGeom();
     SpuInit();
     ResetGraph(0);
     pad_init();
@@ -1008,7 +1008,7 @@ void sys_reset_state(void)
     s[2] = (unsigned short)GetTPage(0, 0, 0x140, 0x100) - 0x15;
     s[4] = 0xA0;
 
-    D_800B7FF8 = (int)D_800BC250;
+    sys_draw_ctx = (int)D_800BC250;
     one = 1;
     s[3] = 0;
     dbg_cursor_y = 0;

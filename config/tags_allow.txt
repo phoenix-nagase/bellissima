@@ -1,6 +1,6 @@
 # Lines tools/tags.py --lint accepts without a tag: path-glob:regex  # reason
 # The regex is searched in the line's text.  See docs/tags.md.
 include/include_asm.h:^__asm__\(".include  # INCLUDE_ASM support: feeds the macro files to the assembler, not a function body
-src/dat00/855DC.c:\(volatile (unsigned short|u32) \*\)  # libapi root-counter functions: the registers are hardware, volatile as in the SDK
-src/dat01/421C.c:\(volatile (unsigned short|u32) \*\)  # same libapi root-counter functions in dat01
+src/dat00/libapi.c:\(volatile (unsigned short|u32) \*\)  # libapi root-counter functions: the registers are hardware, volatile as in the SDK
+src/dat01/libapi.c:\(volatile (unsigned short|u32) \*\)  # same libapi root-counter functions in dat01
 src/dat00/62720.c:\(volatile int \*\)&menu_load_done  # real: a flag set by a callback and polled in a loop

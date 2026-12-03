@@ -1,8 +1,10 @@
 # Progress reports
 
 One report per release, named after its boot file: `SLUS_004.04.json` (USA),
-`SCES_006.99.json` (Europe), `SCES_009.01.json` (France) and
-`SCES_009.02.json` (Germany). They are in objdiff's report format, which
+`SCES_006.99.json` (Europe), `SCES_009.01.json` (France),
+`SCES_009.02.json` (Germany), `SLPS_008.30.json` (Japan) and
+`SLPS_008.30_rev1.json` (Japan, Rev 1, whose boot file has the same name).
+They are in objdiff's report format, which
 progress trackers read; `.github/workflows/progress.yml` uploads them to
 [decmp.dev](https://decmp.dev/phoenix-nagase/bellissima) on every push and
 keeps each as an artifact named `<boot file>_report`, which

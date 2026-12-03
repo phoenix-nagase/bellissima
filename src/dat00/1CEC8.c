@@ -30,7 +30,7 @@ void demo_replay_camera(void)
         cam_obj.m.vel = s1->m.pos;
         cam_circle_radius = 0x400;
         cam_circle_height = 0xC8 - (s1->m.pos.vy >> 11);
-        if (D_800B7F70 == D_800B7FC4 || demo_replay_view_prev != demo_replay_view ||
+        if (demo_replay_frame == replay_start || demo_replay_view_prev != demo_replay_view ||
             (pad_pressed & 0xC00))
             cam_circle((int)&cam_obj, (int)(D_800BC790[0] + 9));
         else
@@ -39,7 +39,7 @@ void demo_replay_camera(void)
         cam_obj.m.pos.vx = s1->m.pos.vx + 0x2EE000;
         cam_obj.m.pos.vy = s1->m.pos.vy - 0x2EE000;
         cam_obj.m.pos.vz = s1->m.pos.vz;
-        if (D_800B7F70 == D_800B7FC4 || (pad_pressed & 0xC00) ||
+        if (demo_replay_frame == replay_start || (pad_pressed & 0xC00) ||
             demo_replay_view_prev != a1 || demo_replay_view_prev >= 2) {
             *(int *)0x1F800088 = 0;
             *(int *)0x1F800084 = 0;
@@ -94,7 +94,7 @@ void demo_replay_clear(void)
     int k;
     char *p, *p2, *p3, *p5, *p6;
 
-    D_800B7F70 = D_800B7FC4;
+    demo_replay_frame = replay_start;
     if (sys_mode != 5) {
         if ((pad_held & 0x1000) == 0)
             demo_replay_view = (demo_replay_view + 1) & 3;
@@ -150,6 +150,9 @@ void demo_replay_clear(void)
 /* Flight HUD set-up: allocates hud_data, links the message strings and
    glyphs of the D_800BC114 block, takes the record for the player's aircraft
    and runs hud_init_state and hud_init_packets. */
+#ifdef REGION_JAPAN
+INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/1CEC8", hud_init);
+#else
 void hud_init(int arg0)
 {
     HudBlock *p;
@@ -207,6 +210,7 @@ void hud_init(int arg0)
     hud_init_state(&args, rec->unk10);
     hud_init_packets();
 }
+#endif
 
 /* Per-frame HUD: builds the flag word at hud_data from the button state
    flt_phase and other globals, then runs the per-frame calls, two of them only when flags
@@ -263,7 +267,7 @@ void hud_frame(int *arg)
 }
 
 /* Sets up the block at hud_data and the flag word hud_flags from the
-   record a, the count b (times 30) and settings in D_800B7F64 and
+   record a, the count b (times 30) and settings in flt_mission_info and
    game_state, clears hud_alert_counts[0..19] and allocates two buffers. */
 void hud_init_state(HudInitArgs *a, int b)
 {
@@ -283,7 +287,7 @@ void hud_init_state(HudInitArgs *a, int b)
 
     t4 = D_800BC790[0];
     g = hud_data;
-    c = D_800B7F64;
+    c = flt_mission_info;
     D_800B8720 = 0xA0;
     D_800B8728 = 0x78;
     g->f4 = 3;
@@ -366,7 +370,7 @@ void hud_init_state(HudInitArgs *a, int b)
     D_800B807C = 0x8000;
     h->f58 = 0;
     h->f5C = 0;
-    D_800B7F5C = 1;
+    hud_blend_mode = 1;
     h->hp_max = v18;
     if (f48)
         hud_flags |= 0x80000000;
@@ -398,6 +402,9 @@ void hud_init_state(HudInitArgs *a, int b)
 /* Initialises the packets of hud_data: 200 sprites, 120 semi-transparent
    POLY_GT4s alternating two texture pages and CLUTs, the two draw-mode
    entries and two tile/sprite pairs; then calls seven set-up functions. */
+#ifdef REGION_JAPAN
+INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/1CEC8", hud_init_packets);
+#else
 void hud_init_packets(void)
 {
     int i;
@@ -464,3 +471,4 @@ void hud_init_packets(void)
     hud_init_gauges();
     hud_reset_state();
 }
+#endif

@@ -9,7 +9,9 @@
 #define OTP ((u32 *)(*(int *)(disp_buf * 4 + D_800B8008 + 0x178) + 8))
 
 /* Switches the title to screen 0, the top menu, as a new screen. */
+#ifndef REGION_JAPAN
 void title_goto_top(void) { title_screen_new = 1; title_screen = 0; }
+#endif
 
 /* Clears the frame buffer area (0, 0, disp_w x 480) to black and waits. Not called. */
 void disp_clear_frame(void) { RECT r; r.y = 0; r.x = 0; r.h = 0x1E0; r.w = disp_w; ClearImage(&r, 0, 0, 0); DrawSync(0); }
@@ -26,7 +28,7 @@ void title_wipe_init(void) {
 }
 
 /* Boot-time check of the game-state block game_state, which keeps its
-   contents while its 32-byte signature is intact: checks the header against D_800AD93C. On a
+   contents while its 32-byte signature is intact: checks the header against game_state_sig. On a
    match only save_sys_rec and save_slot_rec are set and save_apply_settings is called
    (returns 0); otherwise the header is rewritten, the block's fields are reset
    and the setup calls run. */
@@ -40,7 +42,7 @@ int sys_init_state_block(int pad)
     h = game_state;
     p = (char *)h;
     for (i = 0; i < 0x20; i++, p++) {
-        if (*p != D_800AD93C[i])
+        if (*p != game_state_sig[i])
             break;
     }
     if (i == 0x20) {
@@ -50,7 +52,7 @@ int sys_init_state_block(int pad)
         return 0;
     }
     for (i = 0; i < 0x20; i++)
-        game_state->sig[i] = D_800AD93C[i];
+        game_state->sig[i] = game_state_sig[i];
 
     s = game_state;
     s->level = 1;
@@ -171,7 +173,7 @@ void title_free_mission_step(void)
         game_state->alt_route = 0;
 
     game_state->mission = i - 1;
-    game_state->stage = D_800AD960[i] - 1;
+    game_state->stage = mission_stage_tbl[i] - 1;
 }
 
 /* Allocates the two 64x96 POLY_FT4 of the FREE MISSION picture
@@ -284,9 +286,13 @@ void title_draw_mission_pic(int a1)
     }
 }
 
+#ifdef REGION_JAPAN
+INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/5AF00", func_80074610);
+#endif
+
 /* Allocates the title's pointer tables and fills them with the offsets of
    the data pack at D_800BC0F0[0] (D_800B8144, D_800B8150, D_800B8340,
-   D_800B8254, D_800B81A4, title_shapes, then D_800B7FA4 from the last
+   D_800B8254, D_800B81A4, title_shapes, then mmdl_badge_models from the last
    entry's own table). */
 void title_link_data(void)
 {
@@ -301,7 +307,7 @@ void title_link_data(void)
     D_800B8254 = (int *)sys_heap_alloc(0x14);
     D_800B81A4 = (int *)sys_heap_alloc(0x2c);
     *(int **)&title_shapes = (int *)sys_heap_alloc(8);
-    D_800B7FA4 = (int *)sys_heap_alloc(0x58);
+    mmdl_badge_models = (int *)sys_heap_alloc(0x58);
 
     src = (int *)D_800BC0F0[0];
     n = src[0];
@@ -324,7 +330,7 @@ void title_link_data(void)
 
     n = s0[0];
     for (i = 0; i < n; i++)
-        D_800B7FA4[i] = (int)s0 + s0[i + 1];
+        mmdl_badge_models[i] = (int)s0 + s0[i + 1];
 }
 
 /* Writes a primitive's first two words whole: length with a null link, then
@@ -333,7 +339,7 @@ void title_link_data(void)
 
 /* Options screen prims: calls gamecfg_init_bars, then allocates with sys_heap_alloc, for each of the
    two frame buffers, the screen's primitive pools (4 POLY_F3 in D_800B85D8,
-   2 POLY_F4 in D_800B7E90, 4 POLY_G4 in D_800B80F8, 8 POLY_G3 each in
+   2 POLY_F4 in opt_bg_quads, 4 POLY_G4 in D_800B80F8, 8 POLY_G3 each in
    D_800B7E50 and D_800B7E00) and fills in their fixed parts: four vertical
    gradient bars 16 wide from x 0xF0 (red, green, blue, white at the top,
    black at the bottom), a full-screen and an inset flat quad, and two sets
@@ -351,7 +357,7 @@ void opt_init_prims(void)
 
     for (i = 0; i < 2; i++) {
         D_800B85D8[i] = (POLY_F3 *)sys_heap_alloc(0x50);
-        D_800B7E90[i] = sys_heap_alloc(0x30);
+        opt_bg_quads[i] = sys_heap_alloc(0x30);
         D_800B80F8[i] = (POLY_G4 *)sys_heap_alloc(0x90);
         D_800B7E50[i] = (POLY_G3 *)sys_heap_alloc(0xE0);
         D_800B7E00[i] = (POLY_G3 *)sys_heap_alloc(0xE0);
@@ -387,7 +393,7 @@ void opt_init_prims(void)
         }
 
         for (j = 0; j < 2; j++) {
-            f4 = &((POLY_F4 *)D_800B7E90[i])[j];
+            f4 = &((POLY_F4 *)opt_bg_quads[i])[j];
             INIT_PRIM(f4, 5, 0x28808080);
             if (j == 0) {
                 setXYWH(f4, 0, 2, 0x140, 0x1DE);

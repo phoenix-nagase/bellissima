@@ -18,9 +18,9 @@ The reference target is the USA release, `SLUS-00404`.
 
 | Target | Size | Rebuilds byte-exact | In C | Named |
 |---|---|---|---|---|
-| `SLUS_004.04` resident module | 94 KB | ✅ | 326 / 387 functions, 68,912 / 70,712 bytes | 374 / 387 functions |
-| `ACE2.DAT` entry 0, `dat00` (the game) | 640 KB | ✅ | 1,219 / 1,311 functions, 566,724 / 583,656 bytes | 1,244 / 1,311 functions |
-| `ACE2.DAT` entry 1, `dat01` (runs first) | 140 KB | ✅ | 312 / 351 functions, 58,520 / 60,364 bytes | 343 / 351 functions |
+| `SLUS_004.04` resident module | 94 KB | ✅ | 326 / 387 functions, 68,912 / 70,712 bytes | 380 / 387 functions |
+| `ACE2.DAT` entry 0, `dat00` (the game) | 640 KB | ✅ | 1,219 / 1,311 functions, 566,724 / 583,656 bytes | 1,271 / 1,311 functions |
+| `ACE2.DAT` entry 1, `dat01` (runs first) | 140 KB | ✅ | 312 / 351 functions, 58,520 / 60,364 bytes | 347 / 351 functions |
 
 `make` ends by comparing each rebuilt file with the one extracted from your
 disc:
@@ -156,7 +156,7 @@ local that sizes the stack frame, an empty `do { } while (0)`, a `goto` that
 shapes a loop. Every such form is marked with a searchable comment tag
 (`FAKE(..)`, `ALIAS`, `PROTO`), described in
 [`tools/docs/tags.md`](tools/docs/tags.md); `tools/tags.py --count` lists
-them, 331 at the time of writing, and `tools/tags.py --lint` fails
+them, 335 at the time of writing, and `tools/tags.py --lint` fails
 on an untagged one. They are the places to revisit as more of the game is
 understood.
 
@@ -174,11 +174,15 @@ understood.
    functions whose role is unclear (each carries a `// name?:` guess).
 5. Records are structs instead of raw offsets. Mostly done; `make progress`
    counts the raw offsets left.
-6. The other releases build from the same source. Europe, France and Germany
-   done; the two Japanese releases next.
+6. The other releases build from the same source. Europe, France, Germany
+   and both Japanese releases rebuild byte-identical; the functions Japan
+   rewrote are still its own assembly.
+7. The data is C: what is still in splat's raw splits moves into the C file
+   that owns it, and each declaration moves out of `variables.h` into that
+   file or a shared header (`tools/decls.py` measures how many are left).
+   This is the current finish line.
 
-After that: the data still in splat's raw splits moved into the C files that
-use it, and describing how the game works beyond what conversion needs.
+After that: describing how the game works beyond what the code needs.
 
 ## Licensing
 

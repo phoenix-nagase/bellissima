@@ -42,17 +42,17 @@ void plr_m21_accomplished(PS *s2)
         }
     case 1:
         demo_replay_clear();
-        D_800B7F70 = D_800B7FC4 + 0x5A;
-        if (D_800B7F70 >= D_800B835C) {
-            D_800B7F70 -= D_800B835C;
+        demo_replay_frame = replay_start + 0x5A;
+        if (demo_replay_frame >= D_800B835C) {
+            demo_replay_frame -= D_800B835C;
         }
         cam_obj.m.pos.vx = 0xFA39E000;
         cam_obj.m.pos.vy = 0xFFFE0000;
         cam_obj.m.pos.vz = 0x61A8000;
         plr_stage++;
     case 2:
-        func_80034968();
-        D_800B7F70++;
+        demo_replay_load_frame();
+        demo_replay_frame++;
         if (plr_stage_time < 0x78) {
             *(int *)0x1F800088 = 0;
             *(int *)0x1F800084 = 0;
@@ -159,7 +159,7 @@ void plr_m21_accomplished(PS *s2)
         cam_obj.m.vel.vy = s2->m.pos.vy;
         cam_mode = 0;
         cam_target = 0;
-        D_800B7938 = 0x3E8;
+        plr_m21_cam_height = 0x3E8;
         cam_obj.m.vel.vz = s2->m.pos.vz;
         cam_circle_radius = 0x2000;
         cam_circle_height = 0x3E8 - (s2->m.pos.vy >> 11);
@@ -176,18 +176,18 @@ void plr_m21_accomplished(PS *s2)
     case 6:
         if (plr_stage_time < 0x70) {
             cam_circle_radius -= 0x40;
-            D_800B7938 -= 0x10;
-            cam_circle_height = D_800B7938 - (s2->m.pos.vy >> 11);
+            plr_m21_cam_height -= 0x10;
+            cam_circle_height = plr_m21_cam_height - (s2->m.pos.vy >> 11);
             cam_circle((int)&cam_obj, (int)(&s2->m.pos.vx));
             return;
         }
-        if (D_800B7938 >= 0xC8) {
+        if (plr_m21_cam_height >= 0xC8) {
             if (cam_circle_radius >= 0x400) {
                 goto stop; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; the stop block written in this arm is laid out in place, not after the case's return; the two goto next became copies) */
             }
         } else {
-            D_800B7938 += 8;
-            cam_circle_height = D_800B7938 - (s2->m.pos.vy >> 11);
+            plr_m21_cam_height += 8;
+            cam_circle_height = plr_m21_cam_height - (s2->m.pos.vy >> 11);
         }
         if (cam_circle_radius < 0x400) {
             cam_circle_radius += 0x20;
@@ -488,7 +488,7 @@ void fx_sprite_update(void)
    gun fires in cam_mode 1): a screen quad at the bottom left (n 0), right
    (n 1) or centre (n 2), by the aircraft's gun mount. Initialises the record
    p for variant n: fixed words, the entry n of the
-   48-byte table D_800AAA50, and two 0x28-byte packet entries whose four
+   48-byte table plr_muzzle_flash_tbl, and two 0x28-byte packet entries whose four
    coordinate words depend on n (0, 1, or 2 and above). */
 void plr_muzzle_flash_init(char *p, int n)
 {
@@ -499,7 +499,7 @@ void plr_muzzle_flash_init(char *p, int n)
     *(int *)(p + 0x1C) = 0x100;
     *(int *)(p + 0x0) = 0;
     *(int *)(p + 0x14) = 0;
-    *(char **)(p + 0xC8) = D_800AAA50 + n * 48;
+    *(char **)(p + 0xC8) = plr_muzzle_flash_tbl + n * 48;
     for (i = 0; i < 2; i++) {
         char *q = p + i * 0x28;
 
@@ -590,9 +590,9 @@ void *fx_spawn_smoke(int *v, int a, int b, int c)
     }
 
     if ((c & 0xF) == 1)
-        t0->cb = D_800AAAE0;
+        t0->cb = fx_smoke_frames_1;
     else
-        t0->cb = D_800AAB20;
+        t0->cb = fx_smoke_frames;
 
     t0->f20 = 0x2E000000;
     t0->f24 = 0x8000;
@@ -725,36 +725,36 @@ void *fx_spawn_explosion(int *v, int a, int b, int c)
 
     switch (c) {
     case 1:
-        t0->cb = (int *)D_800AACE0;
+        t0->cb = (int *)fx_expl_frames_1;
         t0->f2C = 8;
         break;
     case 2:
-        t0->cb = (int *)D_800AAB60;
+        t0->cb = (int *)fx_expl_frames_2;
         t0->f2C = 0xC;
         break;
     case 3:
-        t0->cb = (int *)D_800AAEE0;
+        t0->cb = (int *)fx_expl_frames_3;
         t0->f2C = 8;
         break;
     case 4:
-        t0->cb = (int *)D_800AAE20;
+        t0->cb = (int *)fx_expl_frames_4;
         t0->f2C = 6;
         break;
     case 5:
-        t0->cb = (int *)D_800AAE80;
+        t0->cb = (int *)fx_expl_frames_5;
         t0->f2C = 6;
         break;
     case 16:
-        t0->cb = (int *)D_800AAD60;
+        t0->cb = (int *)fx_expl_frames_16;
         t0->f2C = 8;
         break;
     case 32:
-        t0->cb = (int *)D_800AAC20;
+        t0->cb = (int *)fx_expl_frames_32;
         t0->f2C = 0xC;
         break;
     case 48:
     default:
-        t0->cb = (int *)D_800AADE0;
+        t0->cb = (int *)fx_expl_frames_default;
         t0->f2C = 4;
         break;
     }
@@ -1172,7 +1172,7 @@ extern Blk16 BEBB8_blk __asm__("D_800BEBB8");
    with cam_circle around it: stage 2 sets up the approach to the runway
    rectangle D_800BEBB8..C4; stage 4 steers it, a touchdown inside the
    rectangle starts the roll-out (stages 5, 6, tyre smoke and braking) and
-   anything else crashes (flt_phase 8); stage 7 ends the flight. Stage 2 picks the Blk16 of D_800AAF74 whose id in D_800AAF60 equals D_800B8690. */
+   anything else crashes (flt_phase 8); stage 7 ends the flight. Stage 2 picks the Blk16 of plr_land_runways whose id in plr_land_mission_ids equals D_800B8690. */
 int plr_land(PS *s2)
 {
     short h[2];
@@ -1255,7 +1255,7 @@ int plr_land(PS *s2)
             snd_play(0x1A, 0x30, 0x30);
             {
                 int i;
-                Blk16 *t = D_800AAF74;
+                Blk16 *t = plr_land_runways;
                 BEBB8_blk = *t;
                 /* FAKE(var): v shared by the constants, the table guard and the rand() results keeps the guard load below the stores and in v0 */
                 v = 1;
@@ -1264,8 +1264,8 @@ int plr_land(PS *s2)
                 D_800B80B4 = v;
                 cam_target = 0;
                 q = &s2->m.pos.vx;
-                for (i = 0; (v = D_800AAF60[i]) != 0; i++, t++) {
-                    if (D_800B8690 == D_800AAF60[i]) {
+                for (i = 0; (v = plr_land_mission_ids[i]) != 0; i++, t++) {
+                    if (D_800B8690 == plr_land_mission_ids[i]) {
                         BEBB8_blk = *t;
                         if (D_800B83B4 & 0x200) {
                             D_800B7E18 |= 0x10000000;

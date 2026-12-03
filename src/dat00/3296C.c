@@ -305,7 +305,7 @@ static inline void rec_offset(int *p, int *pos) {
     char *t;
     int id = ((Actor *)p)->map_obj;
     if (id >= 0) {
-        t = D_800B7ED0 + ((Actor *)p)->f160 * 12;
+        t = flt_map_obj_kinds + ((Actor *)p)->f160 * 12;
         e = map_objs + id * 72;
         a[0] = *(short *)(t + 8);
         a[1] = *(short *)(t + 0xA);

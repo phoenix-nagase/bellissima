@@ -1,0 +1,1987 @@
+#include "common.h"
+#include "structs.h"
+#include "psyq/libgpu.h"
+#include "psyq/kernel.h"
+#include "dat00/structs.h"
+#include "dat00/variables.h"
+#include "dat00/functions.h"
+
+/* Moves the sky_rain_count rain records (three streaks each, set up when
+   the stage has thunder) with the view: each point is kept in a 0x4000 cube
+   around the word at 0x58 of actor D_800BC790[cam_target] (view modes 1
+   and 2 in flight phases 1-3) or a fixed point, and a streak whose point
+   jumped across the cube is flagged not to be drawn. */
+void sky_rain_update(void)
+{
+    int pos[3];
+    int i;
+    int j;
+    int *pp;
+    u8 *rec;
+    s16 *src;
+    s16 *dst;
+    int *flag;
+    int cv;
+    int cv3;
+
+    if (sky_rain_count == 0)
+        return;
+
+    pp = pos;
+    if ((flt_phase & 3) == 0) {
+        pos[2] = 0;
+        pos[0] = 0;
+        pos[1] = 0xFFFE0000;
+    } else if (cam_mode == 1 || cam_mode == 2) {
+        pp = (int *)((u8 *)D_800BC790[cam_target] + 0x58);
+    } else {
+        pos[2] = 0;
+        pos[0] = 0;
+        pos[1] = 0xFFFE0000;
+    }
+
+    for (i = 0; i < sky_rain_count; i++) {
+        rec = sky_rain + i * 0x9C;
+        for (j = 0; j < 3; j++) {
+            src = (s16 *)(rec + 0xC + j * 0x10);
+            dst = (s16 *)(rec + 0x14 + j * 0x10);
+            flag = (int *)(rec + j * 4);
+
+            dst[0] = src[0];
+            dst[1] = src[1];
+            dst[2] = src[2];
+
+            cv = (pp[0] >> 9) - 0x2000;
+            src[0] = ((src[0] - cv) & 0x3FFF) - 0x2000;
+            cv = (pp[1] >> 9) - 0x2000;
+            src[1] = ((src[1] - cv) & 0x3FFF) - 0x2000;
+            cv3 = (pp[2] >> 9) - 0x2000;
+            src[2] = ((src[2] - cv3) & 0x3FFF) - 0x2000;
+
+            if (abs(src[0] - dst[0]) >= 0xFA1 ||
+                abs(src[1] - dst[1]) >= 0xFA1 ||
+                abs(src[2] - dst[2]) >= 0xFA1)
+                *flag = 0;
+            else
+                *flag = 1;
+        }
+    }
+}
+
+#define S16(a) (*(short *)(a))
+#define S32(a) (*(int *)(a))
+
+/* Per-frame game update: steps bullets and missiles, runs the player
+   state for the current game mode, moves two stage-specific models and
+   records visible objects. */
+int flt_update(void)
+{
+    int i;
+    int cnt;
+    int k;
+    int r;
+    int *o;
+    int *m;
+    int *q;
+    short sp[2];
+    int pad[7]; /* FAKE(pad): frame size */
+
+    cnt = 0;
+    for (i = 0; i < 0x40; i++) {
+        o = D_800BC790[i];
+        if (o[0] & 0x3000)
+            o[0] &= ~0x3000;
+        if (flt_phase == 1 && (o[0] & 0x200100) == 0x200000 && D_800B84E0 - o[0xB4 / 4] > 0x64) {
+            if ((rand() / 0x4000) & 1)
+                *(int *)0x1F800080 = 0xF9A01000;
+            else
+                *(int *)0x1F800080 = 0xFAE1B000;
+            *(int *)0x1F800084 = 0xFFBBE000;
+            *(int *)0x1F800088 = 0x6665000;
+            obj_respawn((Actor *)o, (char *)0x1F800080, -0x800);
+        }
+    }
+
+    sky_rain_update();
+    {
+        int *c = plr_muzzle_flash;
+        if (c[0] & 0x100) {
+            c[5] += c[7];
+            if (c[6] != 0 && c[5] >= c[6])
+                c[0] = 0;
+        }
+    }
+    fx_sprite_update();
+    fx_debris_update();
+
+    for (i = 0; i < 0x40; i++) {
+        if (!(*(int *)(wpn_bullets + i * 0x60) & 0x100))
+            continue;
+        m = (int *)(wpn_bullets + i * 0x60);
+        if (D_800B7EA4 != 0) {
+            int n = D_800B85AC;
+            if (n < 0x30) {
+                Rec24 *q = D_800B7F60 + n;
+                q->w0 = 0x504;
+                q->x = m[1];
+                q->y = m[2];
+                q->z = m[3];
+                q->a = m[9];
+                q->b = m[10];
+                q->c = m[11];
+                D_800B85AC = n + 1;
+            }
+        }
+        if (m[0xD] < m[0xE]) {
+            m[1] += m[5];
+            m[2] += m[6];
+            m[3] += m[7];
+            m[0xD]++;
+            if (m[0xD] < m[0xF] && (k = col_find_obj_swept(m, (int *)0x1F800080)) >= 0) {
+                int dead;
+                int *t = D_800BC790[k];
+                t[0] |= 0x2000;
+                dead = t[6] < 1;
+                if (m[0] & 0x40)
+                    ((Actor *)(D_800BC790[k]))->hp -= 10;
+                else
+                    ((Actor *)(D_800BC790[k]))->hp -= 7;
+                if (!dead && !(m[0] & 0x3F)) {
+                    cam_start_kill_view(k);
+                    if (((Actor *)(D_800BC790[k]))->flags & 0x800)
+                        D_800B8688 = k;
+                }
+                if ((flt_options & 8) && k == 0)
+                    pad_vib_start(2, 4);
+                snd_play_at(0x21, 0x40, m + 1);
+                if (k == 0) {
+                    int t;
+                    *(int *)0x1F800080 = ((Actor *)(D_800BC790[k]))->m.pos.vx + ((rand() / 512 % 64 - 0x20) << 11);
+                    t = ((Actor *)(D_800BC790[k]))->m.pos.vy + ((rand() / 512 % 64 - 0x20) << 11);
+                    *(int *)0x1F800084 = t;
+                    t = ((Actor *)(D_800BC790[k]))->m.pos.vz + ((rand() / 512 % 64 - 0x20) << 11);
+                    *(int *)0x1F800088 = t;
+                    fx_spawn_debris((int *)0x1F800080, 0, 0, 0x10000118);
+                }
+            } else {
+                int *v = m + 1;
+                k = col_test_world(m[0], v, 0);
+                if (k == 0)
+                    continue;
+                snd_play_at(0x21, 0x40, v);
+                if (k == 1)
+                    fx_spawn_explosion(v, 0x1E, 0x80, 4);
+                else if (k == 2)
+                    fx_spawn_explosion(v, 0x14, 0x80, 5);
+                else
+                    fx_spawn_explosion(v, 0x14, 0x80, 0x30);
+            }
+        }
+        m[0] = 0;
+    }
+
+    for (i = 0; i < 0x10; i++) {
+        char *b;
+        int s;
+        int kk;
+        if (!(S32(wpn_missiles + i * 0x60 + 0x48) & 0x100))
+            continue;
+        b = wpn_missiles + i * 0x60;
+        if (S16(b + 0x50) < S16(b + 0x52)) {
+            s = -1;
+            if (D_800B7EA4 != 0) {
+                int n = D_800B85AC;
+                if (n < 0x30) {
+                    Rec24 *rec = D_800B7F60 + n;
+                    rec->w0 = 0x503;
+                    rec->x = S32(b + 0);
+                    rec->y = S32(b + 4);
+                    rec->z = S32(b + 8);
+                    rec->a = S32(b + 0x10);
+                    rec->b = S32(b + 0x14);
+                    rec->c = S32(b + 0x18);
+                    D_800B85AC = n + 1;
+                }
+            }
+            fx_spawn_smoke((int *)b, 0x1E, 0x2B, 1);
+            kk = S32(b + 0x54);
+            if (kk >= 0 && ((Actor *)(D_800BC790[kk]))->hp > 0 && S16(b + 0x50) >= S16(b + 0x5C) && S16(b + 0x50) < S16(b + 0x5E)) {
+                int v;
+                r = vec_local_angles((int *)(b + 0x10), (int *)b, D_800BC790[kk] + 9, sp);
+                v = sp[0];
+                S32(b + 0x20) = v;
+                if (v > 7)
+                    S32(b + 0x20) = 7;
+                else if (v < -7)
+                    S32(b + 0x20) = -7;
+                v = sp[1];
+                S32(b + 0x24) = v;
+                if (v > 7)
+                    S32(b + 0x24) = 7;
+                else if (v < -7)
+                    S32(b + 0x24) = -7;
+                S32(b + 0x28) = 0;
+                obj_turn((int *)(b + 0x10), (int *)(b + 0x20));
+                if (r < (S32(b + 0x30) >> 11) && abs(S32(b + 0x20)) < 0x24 && abs(S32(b + 0x24)) < 0x24)
+                    s = S32(b + 0x54);
+                obj_velocity_from_angles(b);
+                obj_move((int *)b);
+            } else {
+                obj_velocity_from_angles(b);
+                S32(b + 0) += S32(b + 0x34);
+                S32(b + 4) += S32(b + 0x38);
+                S32(b + 8) += S32(b + 0x3C);
+            }
+            S32(b + 0x30) += 0xB2A;
+            if (S32(b + 0x58) < S32(b + 0x30))
+                S32(b + 0x30) = S32(b + 0x58);
+            S16(b + 0x50)++;
+            if (s < 0)
+                s = col_find_obj((int *)b);
+            if (s >= 0) {
+                if (flt_phase & 1) {
+                    int **e = &D_800BC790[s];
+                    int hp;
+                    int *t = *e;
+                    t[0] |= 0x1000;
+                    hp = t[6];
+                    (*e)[6] -= S32(b + 0x4C) & 0x7F;
+                    if (hp > 0 && !(S32(b + 0x48) & 0x3F)) {
+                        cam_start_kill_view(s);
+                        if ((*e)[0] & 0x800)
+                            D_800B8688 = s;
+                    }
+                }
+                if ((flt_options & 8) && s == 0)
+                    pad_vib_start(1, 4);
+                snd_play_at(0x26, 0x40, b);
+                fx_spawn_explosion(D_800BC790[s] + 9, 0x32, 0x80, 0x10);
+            } else {
+                s = col_test_world(S32(b + 0x48), (int *)b, 1);
+                if (s == 0)
+                    continue;
+                snd_play_at(0x26, 0x40, b);
+                if (s == 1)
+                    fx_spawn_explosion((int *)b, 0x46, 0x80, 4);
+                else
+                    fx_spawn_explosion((int *)b, 0x32, 0x80, 0x10);
+            }
+        }
+        (*(int **)(b + 0x44))[5]--;
+        S32(b + 0x48) = 0;
+    }
+
+    if (flt_phase == 2) {
+        plr_update_ground((Actor *)plr_actor, &plr_actor->m);
+    } else if (flt_phase & 0x100) {
+        plr_land(plr_actor);
+        return;
+    } else if (flt_phase & 0x14) {
+        if (D_800B8690 == 0x1F && flt_phase == 4 && !(game_state->events & 1)) {
+            D_800B839C = 1;
+            D_800B8174 = 1;
+        }
+        if ((flt_phase & 4) && !(D_800B83B4 & 0x400) && flt_phase_time < 0x3C) {
+            plr_update_attitude(plr_actor);
+            plr_update_matrices(plr_actor);
+            plr_update_ground((Actor *)plr_actor, &plr_actor->m);
+        }
+        plr_orbit_view(plr_actor);
+    } else if (!(flt_phase & 8)) {
+        PS *p = plr_actor;
+        q = &p->m.pos.vx;
+        if (D_800B84D4 == 0 && (pad_pressed & 0x20000)) {
+            if (cam_mode == 1)
+                cam_mode = 2;
+            else
+                cam_mode = 1;
+            cam_target = 0;
+        }
+        plr_update_attitude(p);
+        plr_update_matrices(p);
+        if (pad_held & 0x400) {
+            if ((pad_pressed & 0x400) || (flt_phase == 1 && flt_phase_time == 0))
+                snd_play(0x1D, 0x60, 0x60);
+            if (p->plr_flags & 0x10)
+                p->f130 += 0x6E;
+            else
+                p->f130 += 0x50;
+            p->f12C -= 0x180;
+            if (p->f12C < 0) {
+                p->f12C = 0;
+                p->f130 = 0;
+            }
+            if (cam_mode == 1) {
+                int *c = plr_muzzle_flash;
+                if (!(c[0] & 0x100)) {
+                    c[0] = 0x100;
+                    c[5] = 0;
+                }
+            }
+        } else {
+            snd_stop(0x1D);
+            p->f130 = 0xFF;
+        }
+        if (p->f130 >= 0x100 || ((pad_pressed & 0x800) && p->f14 < 4)) {
+            *(short *)0x1F800090 = S32((char *)q + 0x10);
+            *(short *)0x1F800092 = S32((char *)q + 0x14);
+            *(short *)0x1F800094 = S32((char *)q + 0x18);
+            RotMatrixYXZ((short *)0x1F800090, (int *)0x1F800098);
+            SetRotMatrix((void *)0x1F800098);
+            *(int *)0x1F8000B4 = 0;
+            *(int *)0x1F8000B0 = 0;
+            *(int *)0x1F8000AC = 0;
+            SetTransMatrix((void *)0x1F800098);
+        }
+        if (p->f130 >= 0x100) {
+            if (cam_mode == 1) {
+                *(short *)0x1F800090 = -0x3C;
+                *(short *)0x1F800092 = 0x3C;
+            } else {
+                *(short *)0x1F800090 = -0xA;
+                *(short *)0x1F800092 = 0xA;
+            }
+            *(short *)0x1F800094 = (p->m.speed >> 11) + 0x180;
+            switch (p->ac_flags & 0x30000000) {
+            case 0x10000000:
+                *(short *)0x1F800090 = -*(short *)0x1F800090;
+                break;
+            case 0x20000000:
+                if (p->plr_flags & 8)
+                    *(short *)0x1F800090 = -*(short *)0x1F800090;
+                p->plr_flags = (p->plr_flags | 0x10) ^ 8;
+                break;
+            case 0x30000000:
+                *(short *)0x1F800090 = 0;
+                break;
+            }
+            RotTrans((short *)0x1F800090, (int *)0x1F800080, (int *)0x1F8000D8);
+            {
+                int *o = (int *)0x1F800080;
+                o[0] = q[0] + (o[0] << 11);
+                o[1] = q[1] + (o[1] << 11);
+                o[2] = q[2] + (o[2] << 11);
+            }
+            wpn_spawn_bullet((char *)p, (char *)q, (char *)0x1F800080, 0);
+            p->f130 &= 0xFF;
+        }
+        plr_update_ground((Actor *)p, (Motion *)q);
+        if (p->f134 >= 5)
+            p->f134 = 2;
+        if (pad_pressed & 0x800) {
+            if (cam_mode != 3 && p->f138 > 0 && p->f14 < p->f134) {
+                snd_play(0x1F, 0x60, 0x60);
+                switch ((p->f138 + 3) & (p->f134 - 1)) {
+                case 0:
+                    *(short *)0x1F800090 = 0x1E;
+                    break;
+                case 1:
+                    *(short *)0x1F800090 = -0x1E;
+                    break;
+                case 2:
+                    *(short *)0x1F800090 = 0x3C;
+                    break;
+                case 3:
+                    *(short *)0x1F800090 = -0x3C;
+                    break;
+                }
+                *(short *)0x1F800092 = 0x14;
+                *(short *)0x1F800094 = 0;
+                RotTrans((short *)0x1F800090, (int *)0x1F800080, (int *)0x1F8000D8);
+                {
+                    int *o = (int *)0x1F800080;
+                    o[0] = q[0] + (o[0] << 11);
+                    o[1] = q[1] + (o[1] << 11);
+                    o[2] = q[2] + (o[2] << 11);
+                }
+                wpn_spawn_missile((char *)p, q, (void *)0x1F800080, (p->ac_flags & 0xF0F00) | *(u8 *)&p->target);
+                p->f138--;
+            }
+        }
+    }
+
+    if (cam_mode == 3) {
+        if ((((Actor *)(D_800BC790[cam_target]))->flags & 0x4000100) != 0x100)
+            cam_kill_time++;
+        if ((pad_pressed & 0x1F00) || cam_kill_time > 0x5A) {
+            cam_target = 0;
+            cam_mode = cam_mode_saved;
+        }
+    }
+    if (plr_actor->hp <= 0 && flt_phase != 8) {
+        flt_phase = 8;
+        plr_stage_time = 0;
+        plr_stage = 0;
+        flt_phase_time = 0;
+    }
+    if (flt_phase & 8) {
+        if (D_800B8690 == 0x20 && (game_state->events & 2)) {
+            D_800B839C = 1;
+            D_800B8174 = 1;
+        }
+        plr_crash(plr_actor);
+    }
+    if (D_800B8690 == 0x21) {
+        int *t = (int *)map_models;
+        if (t[0x374 / 4] != t[0x414 / 4] && (((Actor *)(D_800BC798[0]))->flags & 0x100) && (S32(map_objs + 0x48) & 0x400))
+            t[0x374 / 4] = t[0x414 / 4];
+        if (D_800B8690 == 0x21 && (((Actor *)(D_800BC798[0]))->flags & 0x100)) {
+            short *a = map_models[S32(map_objs + 0x14)];
+            short *c;
+            /* FAKE(asm): a hard-register v keeps its load below the count shift; as a pseudo the load is scheduled first and the D_800B839C constant lands above c */
+            register int v __asm__("$2");
+            if (D_800B7D10 < -0x40)
+                D_800B7D10++;
+            else
+                D_800B7D10 = -0x40;
+            c = a + 8;
+            D_800B839C = 1;
+            c += *(u8 *)(a + 4) * 4;
+            v = D_800B7D10;
+            a[0x19] = a[0x1D] = a[0x21] = a[0x25] = v;
+            c[0x11] = c[0x15] = c[0x19] = c[0x1D] = v * 4;
+            /* FAKE(var): stands in for retail's reload after the vertex stores */
+            S32(map_objs + 0x2C) = S32(map_objs + 0x28) + (*(volatile int *)&D_800B7D10 << 12);
+        }
+    }
+    if (D_800B8690 == 0x19) {
+        if (flt_phase & 4) {
+            int *d = (int *)map_objs;
+            d[0] &= ~0x100;
+            d[0x12] &= ~0x100;
+        } else if ((u32)(D_800B84E0 - NTSC_PAL(0x1518, 0x1194)) < NTSC_PAL(0xA8D, 0x8CB)) {
+            short *a;
+            SVECTOR *c;
+            int v;
+            D_800B839C = 1;
+            a = map_models[S32(map_objs + 0x14)];
+            if (D_800B84E0 < NTSC_PAL(0x1549, 0x11C5))
+                D_800B7D10 = (NTSC_PAL(0x1548, 0x11C4) - D_800B84E0) * 16 + 0x80;
+            else if (D_800B84E0 >= NTSC_PAL(0x1F74, 0x1A2E))
+                D_800B7D10 = (D_800B84E0 - NTSC_PAL(0x1F74, 0x1A2E)) * 16 + 0x80;
+            else
+                D_800B7D10 = 0x80;
+            c = (SVECTOR *)(a + 8);
+            /* FAKE(var): v set in two steps is not raised onto its stores, so the pointer bump stays below it */
+            v = D_800B7D10 >> 1;
+            v = -v;
+            c[4].vy = c[5].vy = c[6].vy = c[7].vy = v;
+            c += *(u8 *)(a + 4);
+            c[4].vy = c[5].vy = c[6].vy = c[7].vy = v * 4;
+            for (i = 0; i < map_obj_count; i++) {
+                int *e = (int *)(map_objs + i * 0x48);
+                if ((e[0] & 0x2000100) == 0x2000100)
+                    e[0xB] = e[0xA] - (D_800B7D10 << 11);
+            }
+        }
+    }
+    if (flt_phase == 0x40)
+        return;
+
+    tgt_frame();
+    for (i = 1; i < 0x40; i++) {
+        int f;
+        o = D_800BC790[i];
+        f = o[0];
+        if (f & 0x100) {
+            q = o + 9;
+            if (f & 0x200) {
+                o[7] = map_tile_height(q);
+                o[3] = vec_distance(&plr_actor->m.pos.vx, q);
+                ai_update((char *)o);
+            }
+            if (D_800B7EA4 != 0) {
+                int n = D_800B85AC;
+                if (n < 0x30 && (f & 0x400) && o[3] <= 0x8000) {
+                    Rec24 *rec = D_800B7F60 + n;
+                    rec->w0 = o[0] & ~0xF;
+                    rec->x = o[9];
+                    rec->y = o[10];
+                    rec->z = o[11];
+                    rec->a = o[13];
+                    rec->b = o[14];
+                    rec->c = o[15];
+                    rec->d = o[1];
+                    D_800B85AC = n + 1;
+                }
+            }
+            if (f & 0x800)
+                cnt++;
+        }
+    }
+    if (tgt_flyby_obj != 0)
+        snd_pan_1c_at(0x60, D_800BC790[tgt_flyby_obj] + 9);
+    else
+        snd_set_volume(0x1C, 1, 1);
+
+    for (i = 0; i < map_obj_count; i++) {
+        int *t = (int *)(map_objs + i * 0x48);
+        int f = t[0];
+        if (f & 0x100) {
+            if (f & 0xFF) {
+                int *a;
+                int d;
+                int k = f & 0x3F;
+                a = D_800BC790[k];
+                t[1] = a[9] + t[0xE];
+                t[2] = a[10] + t[0xF];
+                t[0x3] = a[11] + t[0x10];
+                t[0x6] = ((t[1] >> 11) + 0x80000) >> 12;
+                d = t[0xB] - t[0xA];
+                t[0xA] = t[2];
+                t[0xB] = t[2] + d;
+                t[0x7] = (0x81000 - (t[0x3] >> 11)) >> 12;
+                ((short *)t)[0x19] = ((Actor *)(D_800BC790[k]))->m.rot.yaw;
+            }
+            if (D_800B7EA4 != 0) {
+                if (!(t[0] & 0x4000000)) {
+                    int n = D_800B85AC;
+                    if (n < 0x30 && abs(t[1] - plr_actor->m.pos.vx) <= 0x7FFFFFF && abs(t[0x3] - plr_actor->m.pos.vz) <= 0x7FFFFFF) {
+                        Rec24 *rec = D_800B7F60 + n;
+                        rec->w0 = (t[0] & ~0xF) | 8;
+                        rec->x = t[1];
+                        rec->y = t[2];
+                        rec->z = t[0x3];
+                        rec->a = ((short *)t)[0x18];
+                        rec->b = ((short *)t)[0x19];
+                        rec->c = ((short *)t)[0x1A];
+                        rec->d = t[0x5];
+                        D_800B85AC = n + 1;
+                    }
+                }
+            }
+        }
+    }
+    if (D_800B8690 == 0x21 && flt_phase == 1 && ((Actor *)(D_800BC798[0]))->hp <= 0) {
+        flt_phase = 4;
+        plr_stage_time = 0;
+        plr_stage = 0;
+        flt_phase_time = 0;
+    }
+    if (cnt == 0 && flt_phase == 1) {
+        flt_phase = 4;
+        plr_stage_time = 0;
+        plr_stage = 0;
+        flt_phase_time = 0;
+    }
+}
+
+/* Rebuilds the player's matrices: from the angles at 0x34 and 0x68 when
+   word 0x60 of game_state is 1 or bit 0 of 0x110 is set, otherwise by
+   turning the 0x68 matrix locally with mat_rotate_local; then the velocity
+   from the matrix and the speed at 0x54. */
+void plr_update_matrices(PS *p)
+{
+    Motion *q = &p->m;
+
+    if (game_state->f60 == 1 || (p->plr_flags & 1)) {
+        mat_from_angles((int *)(&p->m.rot), (int *)(&p->imat), (short *)(&p->mat));
+        mat_from_angles((int *)(&p->m.path), (int *)(&p->path_imat), (short *)(&p->path_mat));
+        obj_velocity_from_matrix((int)(&p->path_mat), &p->m.vel.vx, p->m.speed);
+    } else {
+        mat_rotate_local((int *)&p->m.path_rate, (int *)(&p->path_imat), (short *)(&p->path_mat), (int)(&p->m.path));
+        obj_velocity_from_matrix((int)(&p->path_mat), &p->m.vel.vx, p->m.speed);
+        p->imat = p->path_imat;
+        p->mat = p->path_mat;
+        q->rot = q->path;
+    }
+}
+
+/* Adds half a turn to a 12-bit angle. */
+#define WRAP12(x) \
+    { \
+        int u = (x) + 0x800; \
+        (x) = u; \
+        if (u >= 0x1000) \
+            (x) = u & 0xFFF; \
+    }
+/* lim = D_800B8140 interpolated at x (4-bit index, 8-bit fraction). */
+#define INTERP8(x) \
+    { \
+        int t = (x); \
+        idx = t >> 8 & 0xF; \
+        n = t & 0xFF; \
+        if (n != 0) { \
+            lim = D_800B8140[idx + 1] - D_800B8140[idx]; \
+            lim = lim * n / 256; \
+            lim += D_800B8140[idx]; \
+        } else \
+            lim = D_800B8140[idx]; \
+    }
+
+/* Per-frame attitude update of the player record: decays or integrates the
+   three angular rates (0x11C, 0x120, 0x124), applies them to the angles at
+   0x68..0x70 with wrap-around, updates the speed word 0x118 from the pitch
+   table D_800B8140 and sets or clears bit 0 of 0x110 when the speed falls
+   under a limit taken from the height table D_800B8738. */
+void plr_update_attitude(PS *p)
+{
+    Motion *q;
+    int k;
+    int lim;
+    int extra;
+    int n;
+    int idx;
+
+    extra = 0;
+    k = p->model;
+    q = &p->m;
+    if (p->plr_flags & 1) {
+        {
+            int t = p->m.path.pitch;
+
+            if (t >= -0x3C9) {
+                if (t >= 0)
+                    p->m.path.pitch = t - 0x20;
+                else {
+                    lim = (t + 0x400) >> 5;
+                    if (lim > 0x20)
+                        lim = 0x20;
+                    else if (lim <= 0)
+                        lim = 1;
+                    q->path.pitch -= lim;
+                }
+            }
+        }
+        q->rot.pitch = q->path.pitch;
+        {
+            int t = p->ctl_roll;
+
+            if (t > 0) {
+                p->ctl_roll = t - plr_ac_specs[k].roll_ret;
+                if (p->ctl_roll < 0)
+                    p->ctl_roll = 0;
+            } else if (t < 0) {
+                p->ctl_roll = t + plr_ac_specs[k].roll_ret;
+                if (p->ctl_roll > 0)
+                    p->ctl_roll = 0;
+            }
+        }
+        {
+            int t = p->ctl_pitch;
+
+            if (t > 0) {
+                p->ctl_pitch = t - plr_ac_specs[k].pitch_ret;
+                if (p->ctl_pitch < 0)
+                    p->ctl_pitch = 0;
+            } else if (t < 0) {
+                p->ctl_pitch = t + plr_ac_specs[k].pitch_ret;
+                if (p->ctl_pitch > 0)
+                    p->ctl_pitch = 0;
+            }
+        }
+        {
+            int t = p->ctl_yaw;
+
+            if (t > 0) {
+                p->ctl_yaw = t - plr_ac_specs[k].yaw_step;
+                if (p->ctl_yaw < 0)
+                    p->ctl_yaw = 0;
+            } else if (t < 0) {
+                p->ctl_yaw = t + plr_ac_specs[k].yaw_step;
+                if (p->ctl_yaw > 0)
+                    p->ctl_yaw = 0;
+            }
+        }
+        p->yaw_hold = 0;
+    } else if (D_80010060[0] == 1)
+        plr_steer_2axis(p);
+    else
+        extra = plr_steer_3axis(p);
+    if (p->flags & 0x1000) {
+        int v;
+
+        idx = ((q->rot.roll + 0x880) >> 8) + 1 & 0xF;
+        v = game_state->level;
+        n = (unsigned)p->ac_flags >> 20 & 0xF;
+        if (v != 0)
+            n -= v;
+        if (n < 0)
+            n = 0;
+        switch (n) {
+        case 0:
+            n = 0xF;
+            break;
+        case 1:
+            n = 0xD;
+            break;
+        case 2:
+            n = 0xA;
+            break;
+        case 3:
+            n = 8;
+            break;
+        default:
+            n = 4;
+            break;
+        }
+        p->ctl_yaw += D_800B7E40[idx] * n;
+        p->ctl_pitch += D_800B8260[idx] * n;
+    }
+    if (D_80010060[0] == 1) {
+        if (abs(q->path.roll) > 0x400) {
+            q->path.pitch -= p->ctl_pitch >> 8;
+            q->path.roll -= p->ctl_roll >> 8;
+            q->path.yaw -= p->ctl_yaw >> 8;
+        } else {
+            q->path.pitch += p->ctl_pitch >> 8;
+            q->path.roll += p->ctl_roll >> 8;
+            q->path.yaw += p->ctl_yaw >> 8;
+        }
+        {
+            int t = q->path.pitch;
+
+            if (t > 0x400) {
+                q->path.pitch = 0x800 - t;
+                WRAP12(q->path.yaw);
+                WRAP12(q->path.roll);
+            } else if (t < -0x400) {
+                q->path.pitch = -0x800 - t;
+                WRAP12(q->path.yaw);
+                WRAP12(q->path.roll);
+            }
+        }
+        {
+            int t = q->path.yaw;
+
+            if (t > 0x800)
+                q->path.yaw = t - 0x1000;
+            else if (t < -0x800)
+                q->path.yaw = t + 0x1000;
+        }
+        {
+            int t = q->path.roll;
+
+            if (t > 0x800)
+                q->path.roll = t - 0x1000;
+            else if (t < -0x800)
+                q->path.roll = t + 0x1000;
+        }
+        p->f238 = p->ctl_pitch >> 6;
+        p->f234 = p->ctl_yaw >> 4;
+        p->f23C = p->ctl_yaw >> 7;
+        q->rot.pitch = q->path.pitch;
+        q->rot.yaw = q->path.yaw;
+        q->rot.roll = q->path.roll + p->f234;
+    } else {
+        int t;
+
+        p->f238 = p->ctl_pitch / 64;
+        p->f234 = p->ctl_roll / 64;
+        p->f23C = p->ctl_yaw / 32;
+        q->path_rate.pitch = p->ctl_pitch >> 8;
+        q->path_rate.roll = (p->ctl_roll + extra) >> 8;
+        t = p->ctl_yaw / 256;
+        q->path_rate.yaw = t;
+        idx = (q->path.roll + 0x800) >> 8 & 0xF;
+        q->path_rate.yaw = t + D_800B85F8[idx];
+        q->path_rate.pitch += D_800B7F3C[idx];
+    }
+    {
+        int t = p->throttle;
+
+        snd_set_note(0x18, ((t >> 24) + 0x1E) << 8 | (t >> 17 & 0x7F));
+    }
+    if (flt_phase == 1) {
+        int t;
+
+        plr_throttle(p);
+        if (abs(q->rot.roll) < 0x400) {
+            INTERP8(q->rot.pitch + 0x400);
+        } else {
+            INTERP8(-q->rot.pitch + 0xC00);
+        }
+        p->throttle += lim << 5;
+        q->speed = p->throttle >> 9;
+        if (q->pos.vy < (int)0xF8AD0000)
+            lim = 0x08190000;
+        else {
+            int v = abs(q->pos.vy);
+
+            idx = v >> 22;
+            n = v >> 11 & 0x7FF;
+            if (idx == 0)
+                lim = 0x9600;
+            else if (idx >= 0x1C)
+                lim = 0x08190000;
+            else if (n != 0) {
+                lim = D_800B8738[idx + 1] - D_800B8738[idx];
+                lim = lim * n >> 11;
+                lim += D_800B8738[idx];
+            }
+            else
+                lim = D_800B8738[idx];
+            lim = (lim >> 8) * (0x200 - plr_ac_specs[k].spd_loss);
+            if (lim < 0x9600)
+                lim = 0x9600;
+            if (p->plr_flags & 1)
+                lim += 0x9600;
+        }
+        if ((D_800B83B4 & 0x400) && q->speed < 0x18000) {
+            q->speed = 0x18000;
+            p->throttle = 0x03000000;
+        }
+        if (q->speed < lim && !(flt_phase & 0x100))
+            p->plr_flags |= 1;
+        else
+            p->plr_flags &= ~1;
+    }
+}
+
+/* Moves the control values at 0x120 and 0x124 toward the current input
+   (the bits of pad_held, or the analog values pad_axis_pitch and pad_axis_roll
+   when pad_axis_mask selects them) at rates from the plr_ac_specs entry o[2],
+   then decays the word at 0x70 and keeps bit 1 of the flags at 0x110. */
+void plr_steer_2axis(PS *o)
+{
+    int idx = o->model;
+    Motion *q = &o->m;
+    int k;
+    int a, b;
+
+    if (o->m.pos.vy > (int)0xFFE0C000)
+        k = o->roll_ret[2];
+    else if (o->m.pos.vy < (int)0xFC568000)
+        k = o->roll_ret[0];
+    else
+        k = o->roll_ret[1];
+
+    if (D_800B82B8 < 0x100) {
+        a = plr_ac_specs[idx].pitch_max * (D_800B82B8 + 0x300) >> 10;
+        b = plr_ac_specs[idx].pitch_acc * (D_800B82B8 + 0x300) >> 10;
+    } else {
+        a = plr_ac_specs[idx].pitch_max;
+        b = plr_ac_specs[idx].pitch_acc;
+    }
+
+    if ((pad_held & 2) || ((pad_axis_mask & 2) && pad_axis_pitch < 0)) {
+        if (pad_axis_mask & 2) {
+            plr_approach(&o->ctl_pitch, a * pad_axis_pitch >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret);
+        } else {
+            { int t = o->ctl_pitch;
+            o->ctl_pitch = t - ((t <= 0) ? (b >> 3) : plr_ac_specs[idx].pitch_ret);
+            if (o->ctl_pitch < -a)
+                o->ctl_pitch = -a; }
+        }
+    } else if ((pad_held & 1) || ((pad_axis_mask & 2) && pad_axis_pitch > 0)) {
+        int w = o->throttle;
+        a = 0;
+        if (w > 0x3000000 && w < 0x6000000) {
+            a = 0x600 - abs((w >> 14) - 0x1200);
+            if (a < 0)
+                a = 0;
+        }
+        if (pad_axis_mask & 2) {
+            plr_approach(&o->ctl_pitch, (b + a) * pad_axis_pitch >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret);
+        } else {
+            { int t = o->ctl_pitch;
+            o->ctl_pitch = t + ((t > 0) ? (b >> 3) : plr_ac_specs[idx].pitch_ret);
+            if (b + a < o->ctl_pitch)
+                o->ctl_pitch = b + a; }
+        }
+    } else {
+        int t = o->ctl_pitch;
+        if (t > 0) {
+            o->ctl_pitch = t - plr_ac_specs[idx].pitch_ret;
+            if (o->ctl_pitch < 0)
+                o->ctl_pitch = 0;
+        } else if (t < 0) {
+            o->ctl_pitch = t + plr_ac_specs[idx].pitch_ret;
+            if (o->ctl_pitch > 0)
+                o->ctl_pitch = 0;
+        }
+    }
+
+    if (!(o->plr_flags & 2)) {
+        int e;
+        if (D_800B82B8 < 0x100)
+            e = plr_ac_specs[idx].roll_max * (D_800B82B8 + 0x300) >> 10;
+        else
+            e = plr_ac_specs[idx].roll_max;
+        if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axis_roll < 0)) {
+            if (pad_axis_mask & 4) {
+                plr_approach(&o->ctl_yaw, e * pad_axis_roll >> 14, plr_ac_specs[idx].roll_max >> 7, k >> 3);
+            } else {
+                { int t = o->ctl_yaw;
+                o->ctl_yaw = t - ((t <= 0) ? (e >> 7) : (k >> 3));
+                if (o->ctl_yaw < -(e >> 2))
+                    o->ctl_yaw = -(e >> 2); }
+            }
+        } else if ((pad_held & 8) || ((pad_axis_mask & 4) && pad_axis_roll > 0)) {
+            if (pad_axis_mask & 4) {
+                plr_approach(&o->ctl_yaw, e * pad_axis_roll >> 14, plr_ac_specs[idx].roll_max >> 7, k >> 3);
+            } else {
+                { int t = o->ctl_yaw;
+                o->ctl_yaw = t + ((t > 0) ? (e >> 7) : (k >> 3));
+                if (e >> 2 < o->ctl_yaw)
+                    o->ctl_yaw = e >> 2; }
+            }
+        } else {
+            int t = o->ctl_yaw;
+            if (t > 0) {
+                o->ctl_yaw = t - (k >> 3);
+                if (o->ctl_yaw < 0)
+                    o->ctl_yaw = 0;
+            } else if (t < 0) {
+                o->ctl_yaw = t + (k >> 3);
+                if (o->ctl_yaw > 0)
+                    o->ctl_yaw = 0;
+            }
+        }
+        if (abs(q->path.pitch) < 0x200) {
+            int in;
+            if (pad_axis_mask & 2)
+                in = pad_axis_pitch;
+            else
+                in = pad_held & 3;
+            if (in == 0)
+                o->plr_flags |= 2;
+        }
+    }
+    if ((o->plr_flags & 2) || (!(pad_axis_mask & 2) && !(pad_held & 3)) || ((pad_axis_mask & 2) && pad_axis_pitch == 0)) {
+        int v = q->path.roll;
+        if (v > 0) {
+            if (abs(v) < 0x21)
+                q->path.roll = 0;
+            else
+                q->path.roll = v - 0x21;
+        } else if (v < 0) {
+            if (abs(v) < 0x21)
+                q->path.roll = 0;
+            else
+                q->path.roll = v + 0x21;
+        }
+    }
+    if (q->path.roll == 0)
+        o->plr_flags &= ~2;
+}
+
+/* Steps *a toward lim by up while it is positive, by down otherwise (the
+   other way round when moving down), without passing lim. */
+void plr_approach(int *a, int lim, int up, int down) {
+    int v = *a;
+    if (v < lim) {
+        if (v > 0) {
+            *a = v + up;
+        } else {
+            *a = v + down;
+        }
+        if (lim < *a) {
+            *a = lim;
+        }
+    } else if (lim < v) {
+        if (v > 0) {
+            *a = v - down;
+        } else {
+            *a = v - up;
+        }
+        if (*a < lim) {
+            *a = lim;
+        }
+    }
+}
+
+/* The step of plr_approach on *P, written out in place. */
+#define APPROACH(P, LIM, UP, DOWN) { int _l = (LIM); int _u = (UP); int *_p = (P); int _d = (DOWN); int _v = *_p; \
+    if (_v < _l) { if (_v > 0) *_p = _v + _u; else *_p = _v + _d; if (_l < *_p) *_p = _l; } \
+    else if (_l < _v) { if (_v <= 0) *_p = _v - _u; else *_p = _v - _d; if (*_p < _l) *_p = _l; } }
+
+/* Moves the values at 0x120, 0x11C and 0x124 toward the current input (the
+   bits of pad_held, or the analog values pad_axis_pitch, pad_axis_roll and
+   pad_axis_yaw[0] when pad_axis_mask selects them) at rates from the plr_ac_specs
+   entry o[2]. Each frame 0x124 is at its limit (within 0x1C2 of it for
+   analog input) advances the count at 0x128; once that reaches 0x10 with
+   o[15] in range it returns -0x100 or 0x100, otherwise 0. */
+int plr_steer_3axis(PS *o)
+{
+    int idx = o->model;
+    int k;
+    int r = 0;
+
+    if (o->m.pos.vy > (int)0xFFE0C000)
+        k = o->roll_ret[2];
+    else if (o->m.pos.vy < (int)0xFC568000)
+        k = o->roll_ret[0];
+    else
+        k = o->roll_ret[1];
+
+    if ((pad_held & 2) || ((pad_axis_mask & 2) && pad_axis_pitch < 0)) {
+        if (pad_axis_mask & 2) {
+            APPROACH(&o->ctl_pitch, plr_ac_specs[idx].pitch_max * pad_axis_pitch >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret)
+        } else {
+            { int t = o->ctl_pitch;
+            o->ctl_pitch = t - ((t <= 0) ? (plr_ac_specs[idx].pitch_acc >> 3) : plr_ac_specs[idx].pitch_ret);
+            if (o->ctl_pitch < -plr_ac_specs[idx].pitch_max)
+                o->ctl_pitch = -plr_ac_specs[idx].pitch_max; }
+        }
+    } else if ((pad_held & 1) || ((pad_axis_mask & 2) && pad_axis_pitch > 0)) {
+        int w = o->throttle;
+        int a = 0;
+        if (w > 0x3000000 && w < 0x6000000) {
+            a = 0x600 - abs((w >> 14) - 0x1200);
+            if (a < 0)
+                a = 0;
+        }
+        if (pad_axis_mask & 2) {
+            APPROACH(&o->ctl_pitch, (plr_ac_specs[idx].pitch_acc + a) * pad_axis_pitch >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret)
+        } else {
+            { int t = o->ctl_pitch;
+            o->ctl_pitch = t + ((t > 0) ? (plr_ac_specs[idx].pitch_acc >> 3) : plr_ac_specs[idx].pitch_ret);
+            if (plr_ac_specs[idx].pitch_acc + a < o->ctl_pitch)
+                o->ctl_pitch = plr_ac_specs[idx].pitch_acc + a; }
+        }
+    } else {
+        int t = o->ctl_pitch;
+        if (t > 0) {
+            o->ctl_pitch = t - plr_ac_specs[idx].pitch_ret;
+            if (o->ctl_pitch < 0)
+                o->ctl_pitch = 0;
+        } else if (t < 0) {
+            o->ctl_pitch = t + plr_ac_specs[idx].pitch_ret;
+            if (o->ctl_pitch > 0)
+                o->ctl_pitch = 0;
+        }
+    }
+
+    if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axis_roll < 0)) {
+        if (pad_axis_mask & 4) {
+            APPROACH(&o->ctl_roll, plr_ac_specs[idx].roll_max * pad_axis_roll >> 12, plr_ac_specs[idx].roll_max >> 3, k)
+        } else {
+            { int t = o->ctl_roll;
+            o->ctl_roll = t - ((t <= 0) ? (plr_ac_specs[idx].roll_max >> 3) : k);
+            if (o->ctl_roll < -plr_ac_specs[idx].roll_max)
+                o->ctl_roll = -plr_ac_specs[idx].roll_max; }
+        }
+    } else if ((pad_held & 8) || ((pad_axis_mask & 4) && pad_axis_roll > 0)) {
+        if (pad_axis_mask & 4) {
+            APPROACH(&o->ctl_roll, plr_ac_specs[idx].roll_max * pad_axis_roll >> 12, plr_ac_specs[idx].roll_max >> 3, k)
+        } else {
+            { int t = o->ctl_roll;
+            o->ctl_roll = t + ((t > 0) ? (plr_ac_specs[idx].roll_max >> 3) : k);
+            if (o->ctl_roll > plr_ac_specs[idx].roll_max)
+                o->ctl_roll = plr_ac_specs[idx].roll_max; }
+        }
+    } else {
+        int t = o->ctl_roll;
+        if (t > 0) {
+            o->ctl_roll = t - k;
+            if (o->ctl_roll < 0)
+                o->ctl_roll = 0;
+        } else if (t < 0) {
+            o->ctl_roll = t + k;
+            if (o->ctl_roll > 0)
+                o->ctl_roll = 0;
+        }
+    }
+
+    if ((pad_held & 0x80) || ((pad_axis_mask & 8) && pad_axis_yaw[0] < 0)) {
+        if (pad_axis_mask & 8) {
+            int lim = plr_ac_specs[idx].yaw_max * pad_axis_yaw[0] >> 12;
+            if (o->ctl_yaw < lim) {
+                o->ctl_yaw += plr_ac_specs[idx].yaw_step;
+                if (lim < o->ctl_yaw)
+                    o->ctl_yaw = lim;
+            }
+            if (lim < o->ctl_yaw) {
+                o->ctl_yaw -= plr_ac_specs[idx].yaw_step;
+                if (o->ctl_yaw < lim)
+                    o->ctl_yaw = lim;
+            }
+            if (o->ctl_yaw <= 0x1C2 - plr_ac_specs[idx].yaw_max) {
+                o->yaw_hold = (o->yaw_hold + 1) | 0x10000000;
+                if (o->yaw_hold > 0x1000000F && o->m.rot.roll >= -0x2A)
+                    r = -0x100;
+            }
+        } else {
+            o->ctl_yaw -= plr_ac_specs[idx].yaw_step;
+            if (o->ctl_yaw < -plr_ac_specs[idx].yaw_max) {
+                o->ctl_yaw = -plr_ac_specs[idx].yaw_max;
+                o->yaw_hold = (o->yaw_hold + 1) | 0x10000000;
+                if (o->yaw_hold > 0x1000000F && o->m.rot.roll >= -0x2A)
+                    r = -0x100;
+            }
+        }
+    } else if ((pad_held & 0x40) || ((pad_axis_mask & 8) && pad_axis_yaw[0] > 0)) {
+        if (pad_axis_mask & 8) {
+            int lim = plr_ac_specs[idx].yaw_max * pad_axis_yaw[0] >> 12;
+            if (lim < o->ctl_yaw) {
+                o->ctl_yaw -= plr_ac_specs[idx].yaw_step;
+                if (o->ctl_yaw < lim)
+                    o->ctl_yaw = lim;
+            }
+            if (o->ctl_yaw < lim) {
+                o->ctl_yaw += plr_ac_specs[idx].yaw_step;
+                if (lim < o->ctl_yaw)
+                    o->ctl_yaw = lim;
+            }
+            if (o->ctl_yaw >= plr_ac_specs[idx].yaw_max - 0x1C2) {
+                o->yaw_hold = (o->yaw_hold + 1) & 0x0FFFFFFF;
+                if (o->yaw_hold >= 0x10 && o->m.rot.roll < 0x2B)
+                    r = 0x100;
+            }
+        } else {
+            o->ctl_yaw += plr_ac_specs[idx].yaw_step;
+            if (plr_ac_specs[idx].yaw_max < o->ctl_yaw) {
+                o->ctl_yaw = plr_ac_specs[idx].yaw_max;
+                o->yaw_hold = (o->yaw_hold + 1) & 0x0FFFFFFF;
+                if (o->yaw_hold >= 0x10 && o->m.rot.roll < 0x2B)
+                    r = 0x100;
+            }
+        }
+    } else {
+        int t = o->ctl_yaw;
+        if (t > 0) {
+            o->ctl_yaw = t - plr_ac_specs[idx].yaw_step;
+            if (o->ctl_yaw < 0)
+                o->ctl_yaw = 0;
+        } else if (t < 0) {
+            o->ctl_yaw = t + plr_ac_specs[idx].yaw_step;
+            if (o->ctl_yaw > 0)
+                o->ctl_yaw = 0;
+        }
+        o->yaw_hold = 0;
+    }
+    return r;
+}
+#undef APPROACH
+
+/* Raises the speed word at 0x118 by a step interpolated from plr_accel_tab
+   at its top bits, scaled by the accel of the aircraft's plr_ac_specs
+   entry and clamped, up to 0x12000000. */
+void plr_speed_up(PS *a0) {
+    int v;
+    int idx;
+    int frac;
+    int result;
+
+    v = a0->throttle;
+    idx = v >> 22;
+    frac = (v >> 12) & 0x3FF;
+
+    if (idx <= 0) {
+        result = plr_accel_tab[0];
+    } else if (idx >= 0x22) {
+        result = plr_accel_tab[0x22];
+    } else if (frac != 0) {
+        int b = plr_accel_tab[idx + 1];
+        int a = plr_accel_tab[idx];
+        result = b - a;
+        result = result * frac / 1024;
+        result += a;
+    } else {
+        result = plr_accel_tab[idx];
+    }
+
+    result = (result * plr_ac_specs[a0->model].accel) >> 8;
+
+    if (result <= 0x191AF)
+        result = 0x191B0;
+    else if (result > 0x1B2B50)
+        result = 0x1B2B50;
+
+    v = a0->throttle + result;
+    a0->throttle = v;
+    if (v > 0x12000000)
+        a0->throttle = 0x12000000;
+}
+
+/* Interpolates a table step from plr_brake_tab for the position word at 0x118 and adds it, clamping at zero. */
+inline void plr_speed_down(PS *o) {
+    int a = o->throttle >> 22;
+    int f = (o->throttle >> 12) & 0x3FF;
+    int d;
+    if (a <= 0 || (o->plr_flags & 1)) {
+        d = -0xA280;
+    } else if (a >= 0x22) {
+        d = -0x190180;
+    } else if (f != 0) {
+        d = (plr_brake_tab[a + 1] - plr_brake_tab[a]) * f / 1024;
+        d += plr_brake_tab[a];
+    } else {
+        d = plr_brake_tab[a];
+    }
+    o->throttle += d;
+    if (o->throttle < 0) {
+        o->throttle = 0;
+    }
+}
+
+/* Adds to the word at 0x118 a step looked up (with interpolation) in the table plr_drift_tab, indexed by its top bits. */
+inline void plr_speed_drift(PS *o) {
+    int a = o->throttle >> 22;
+    int f = (o->throttle >> 12) & 0x3FF;
+    int d;
+    if (a <= 0) {
+        d = 0x93740;
+    } else if (a >= 0x22) {
+        d = -0xEBED0;
+    } else if (f != 0) {
+        d = (plr_drift_tab[a + 1] - plr_drift_tab[a]) * f / 1024;
+        d += plr_drift_tab[a];
+    } else {
+        d = plr_drift_tab[a];
+    }
+    o->throttle += d;
+}
+
+/* Steps the speed word at 0x118 toward a target from the analog input
+   (pad_axes) or the pad_held buttons, then calls one of three
+   follow-up updates by the resulting mode. plr_speed_down and plr_speed_drift
+   expand inline here. */
+void plr_throttle(PS *o) {
+    int mode = 0;
+    int a2;
+    int s0;
+    int x;
+    if (pad_axis_mask & 1) {
+        int g = pad_axes[0];
+        a2 = (g < 0 ? -g * (o->f2B4 - 0x30) + 0x30000 : (0x1000 - g) * 3 * 16) >> 1;
+        if (pad_axes[0] == 0) {
+            if (o->throttle != a2 << 9) {
+                plr_speed_drift(o);
+            }
+        } else {
+            s0 = a2 << 9;
+            x = o->throttle;
+            if (x < s0) {
+                plr_speed_up(o);
+                if (s0 < o->throttle) {
+                    o->throttle = s0;
+                }
+                if (pad_axes[0] < 0) {
+                    mode = 1;
+                }
+            } else if (!(o->plr_flags & 1) && s0 < x) {
+                plr_speed_down(o);
+                if (o->throttle < a2 << 9) {
+                    o->throttle = a2 << 9;
+                }
+                if (pad_axes[0] > 0) {
+                    mode = 2;
+                }
+            }
+        }
+    } else if (!(o->plr_flags & 1) && (pad_held & 0x20)) {
+        plr_speed_down(o);
+        mode = 2;
+    } else if (pad_held & 0x10) {
+        plr_speed_up(o);
+        x = o->f2B4 << 20;
+        mode = 1;
+        if (x < o->throttle) {
+            o->throttle = x;
+        }
+    } else {
+        plr_speed_drift(o);
+    }
+    if (mode == 0) {
+        plr_thrust_idle(o);
+    } else if (mode == 1) {
+        plr_thrust_accel(o);
+    } else {
+        plr_thrust_brake(o);
+    }
+}
+
+/* Throttle levels while accelerating: 0x13C down, 0x240 and 0x140 up. */
+void plr_thrust_accel(PS *p) {
+    int *a = &p->brake;
+    int *b = &p->burner;
+    int *c = &p->f140;
+    *a -= 0x10;
+    if (*a < 0) {
+        *a = 0;
+    }
+    *b += 0x40;
+    if (*b > 0x200) {
+        *b = 0x200;
+    }
+    *c += 0x10;
+    if (*c > 0x200) {
+        *c = 0x200;
+    }
+}
+
+/* Throttle levels while braking: 0x13C up, 0x240 down, 0x140 down to a
+   floor taken from the speed. */
+void plr_thrust_brake(PS *p) {
+    int *a = &p->brake;
+    int *b = &p->burner;
+    int *c = &p->f140;
+    int lim;
+    int v;
+    *a += 0x40;
+    if (*a > 0x200) {
+        *a = 0x200;
+    }
+    *b -= 0x10;
+    if (*b < 0) {
+        *b = 0;
+    }
+    lim = (p->throttle >> 18) - 0xC0;
+    *c -= 0x10;
+    v = *c;
+    if (lim < 0) {
+        lim = 0;
+    }
+    if (v < lim) {
+        *c = lim;
+    }
+}
+
+/* Throttle levels with neither input: 0x13C and 0x240 down, 0x140 down to
+   a floor taken from the speed. */
+void plr_thrust_idle(PS *p) {
+    int *a = &p->brake;
+    int *b = &p->burner;
+    int *c = &p->f140;
+    int lim;
+    int v;
+    *a -= 0x10;
+    if (*a < 0) {
+        *a = 0;
+    }
+    *b -= 0x10;
+    if (*b < 0) {
+        *b = 0;
+    }
+    lim = (p->throttle >> 18) - 0xC0;
+    *c -= 0x10;
+    v = *c;
+    if (lim < 0) {
+        lim = 0;
+    }
+    if (v < lim) {
+        *c = lim;
+    }
+}
+
+/* Per-frame update for an actor: ground height, altitude-dependent
+   values for snd_set_volume, ground contact, and in mode 0x19 a colour
+   matrix fade by z position. */
+void plr_update_ground(Actor *arg0, Motion *arg1)
+{
+    int r;
+    int d1;
+    int x1;
+    int st;
+    int v;
+    int b2;
+    int m;
+    int n;
+    int t;
+    int d2;
+    int k;
+
+    obj_move(&arg1->pos.vx);
+
+    r = map_ground_height(&arg0->m.pos.vx);
+    d1 = arg0->m.pos.vy - r;
+    arg0->ground_y = r;
+
+    if (d1 < (int)0xFFC18000) {
+        snd_set_volume(0x1A, 0x24, 0x24);
+    } else {
+        x1 = ((d1 + 0x400000) >> 16) + 0x24;
+        if (x1 >= 0x61)
+            x1 = 0x60;
+        snd_set_volume(0x1A, x1, x1);
+    }
+
+    st = flt_phase;
+    if ((st & 0x14) == 0) {
+        if (D_800B83B4 & 0x400) {
+            if (arg1->pos.vy < (D_800B7ED4 << 11)) {
+                arg0->hp = -1;
+                snd_play(0x24, 0x60, 0x60);
+                pad_vib_start(1, 4);
+            } else if (D_800B8690 == 0x10 && st == 1 &&
+                       arg1->pos.vz < (int)0xE0430000) {
+                flt_phase = D_800B8690;
+                plr_stage_time = 0;
+                plr_stage = 0;
+                flt_phase_time = 0;
+            }
+        }
+
+        if (col_test_world(arg0->flags, &arg0->m.pos.vx, 0)) {
+            arg0->hp = -1;
+            v = arg0->f110;
+            b2 = flt_phase;
+            arg0->f110 = v | 4;
+            if (b2 != 0x100) {
+                m = arg0->m.pos.vy;
+                n = arg0->ground_y;
+                if (n < m)
+                    arg0->m.pos.vy = n + 0x20000;
+            }
+        }
+    }
+
+    if (D_800B8690 == 0x19) {
+        k = 0xD7D4;
+        t = (arg0->m.pos.vz >> 11) + k;
+        if (t < 0)
+            t = -t;
+        t >>= 1;
+        k = 0x800;
+        d2 = k - t;
+
+        if (d2 > 0 && arg0->m.pos.vy > (int)0xFFDDA000) {
+            D_800BCEB0[0] = D_800BCEB2[0] = D_800BCEAA[0] = D_800BCEAC[0] = d2;
+        } else {
+            D_800BCEB0[0] = D_800BCEB2[0] = D_800BCEAA[0] = D_800BCEAC[0] = 0;
+        }
+
+        SetColorMatrix((short *)&gte_color_matrix);
+    }
+
+    if (arg1->pos.vy < (int)0xF4674000)
+        arg1->pos.vy = (int)0xF4674000;
+}
+
+// No caller; moves record s or sets its rates from pad_raw and copies its speed to plr_actor.
+void plr_debug_fly(Motion *s, int *m, short *o)
+{
+    int temp;
+
+    s->path_rate.roll = 0;
+    s->path_rate.yaw = 0;
+    s->path_rate.pitch = 0;
+
+    if (pad_raw & 0x80) {
+        if (pad_raw & 0x1000) {
+            temp = s->speed * D_800B8360;
+            s->pos.vz += temp;
+        }
+        if (pad_raw & 0x4000) {
+            temp = s->speed * D_800B8360;
+            s->pos.vz -= temp;
+        }
+        if (pad_raw & 0x8000) {
+            temp = s->speed * D_800B8360;
+            s->pos.vx -= temp;
+        }
+        if (pad_raw & 0x2000) {
+            temp = s->speed * D_800B8360;
+            s->pos.vx += temp;
+        }
+
+        if (pad_raw & 0x8)
+            s->pos.vy -= s->speed;
+        else if (pad_raw & 0x4)
+            s->pos.vy += s->speed;
+
+        if (pad_raw & 0x1) {
+            s->rot.pitch = -0x400;
+            s->rot.yaw = 0;
+            s->rot.roll = 0;
+            mat_from_angles((int *)&s->rot.pitch, m, o);
+        } else if (pad_raw & 0x2) {
+            s->rot.pitch = 0;
+            s->rot.yaw = 0;
+            s->rot.roll = 0;
+            mat_from_angles((int *)&s->rot.pitch, m, o);
+        }
+    } else {
+        if (pad_raw & 0x1000)
+            s->path_rate.pitch = -(D_800B8360 * 6);
+        if (pad_raw & 0x4000)
+            s->path_rate.pitch = D_800B8360 * 6;
+        if (pad_raw & 0x8000)
+            s->path_rate.roll = -(D_800B8360 * 6);
+        if (pad_raw & 0x2000)
+            s->path_rate.roll = D_800B8360 * 6;
+
+        if (pad_raw & 0x8) {
+            s->speed += 0x800;
+            if (s->speed > 0x90000)
+                s->speed = 0x90000;
+        } else if (pad_raw & 0x4) {
+            s->speed -= 0x800;
+            if (s->speed < 0)
+                s->speed = 0;
+        }
+
+        if (pad_raw & 0x1)
+            s->path_rate.yaw = -(D_800B8360 * 6);
+        else if (pad_raw & 0x2)
+            s->path_rate.yaw = D_800B8360 * 6;
+    }
+
+    if (cam_mode)
+        plr_actor->throttle = s->speed << 9;
+}
+
+// name?: plr_debug_walk (no caller; moves p with obj_move or obj_move_back by pad_raw and keeps p[1] no greater than the ground height)
+void plr_debug_move(int *p) {
+    int flags = pad_raw;
+    int r;
+    int a0v;
+    int a1v;
+    unsigned char b;
+
+    if (flags & 0x10) {
+        obj_move(p);
+    } else if (flags & 0x40) {
+        obj_move_back(p);
+    }
+
+    r = map_ground_height(p);
+
+    a0v = ((p[0] >> 11) + 0x80000) >> 12;
+    a1v = (0x81000 - (p[2] >> 11)) >> 12;
+
+    if (a0v < 0) {
+        a0v = a0v & 7;
+    } else if (a0v >= 0x100) {
+        a0v = (a0v & 7) + 0xF8;
+    }
+
+    if (a1v < 0) {
+        a1v = a1v & 7;
+    } else if (a1v >= 0x100) {
+        a1v = (a1v & 7) + 0xF8;
+    }
+
+    b = map_cells[(a1v << 8) + a0v];
+    plr_debug_ground_y = r;
+    plr_debug_cell = b;
+
+    if (cam_mode && !cam_target) {
+        plr_actor->ground_y = r;
+    }
+
+    if (r < p[1]) {
+        p[1] = r;
+        D_800B82E8 = D_800B82E8 + 1;
+    }
+
+    if (p[1] < (int)0xF4674000) {
+        p[1] = (int)0xF4674000;
+    }
+}
+
+/* Runs the state machine in plr_stage for the object at p. State 0 picks
+   the next state (6, 5, 3 or 1) from the ground test and the height at 0x28
+   and sets up the view words at cam_obj; states 1, 3 and 5 then update
+   the view each frame, and state 5 also emits particles through
+   fx_spawn_debris and fx_spawn_explosion. */
+int plr_crash(PS *p)
+{
+    int *q;
+    int r;
+    int n;
+    int *e;
+    int i;
+    int x;
+    int y;
+    short ang[2];
+    int v[3];
+
+    if (plr_stage == 0) {
+        snd_stop_all();
+        plr_stage_time = 0;
+        cam_mode = 0;
+        cam_target = 0;
+        r = col_test_world(p->flags, &p->m.pos.vx, 0);
+        if (r != 0 || p->m.pos.vy < (int)0xFC568000) {
+            p->flags &= ~0x400;
+            snd_play(0x24, 0x60, 0x60);
+            pad_vib_start(1, 4);
+            cam_obj.m.vel.vx = p->m.pos.vx;
+            q = cam_obj_w;
+            cam_obj.m.vel.vy = p->m.pos.vy;
+            cam_obj.m.vel.vz = p->m.pos.vz;
+            if (p->m.pos.vy < (int)0xFC568000) {
+                plr_stage = 6;
+                p->plr_flags |= 0x1000000;
+                fx_spawn_explosion(&plr_actor->m.pos.vx, 0xC8, 0x50, 0x10);
+            } else if (r == 1 || ((D_800B7E18 & 0x10000000) && p->m.pos.vy > (int)0xFFFE0000)) {
+                plr_stage = 5;
+                p->plr_flags |= 0x4000000;
+                fx_spawn_explosion(&p->m.pos.vx, 0x32, 0x40, 3);
+            } else {
+                plr_stage = 3;
+                p->plr_flags |= 0x1000000;
+                fx_spawn_smoke(&plr_actor->m.pos.vx, 0xC8, 3, 0x700);
+            }
+            if (D_800B83B4 & 0x400) {
+                n = 0x40 - (p->m.speed >> 12);
+                if (n <= 0)
+                    n = 1;
+                if (n > 0x3C)
+                    n = 0x3C;
+                n = demo_replay_frame - n;
+                if (n < 0)
+                    n += D_800B835C;
+                e = (int *)(D_800B8540 + n * 0x480);
+                q[0] = e[1];
+                q[1] = e[2];
+                q[2] = e[3];
+            } else if (plr_stage == 6) {
+                cam_circle_radius = 0x2000;
+                cam_circle_height = 0x3E8 - (p->m.pos.vy >> 11);
+            } else if (!(D_800B7E18 & 0x2000000)) {
+                cam_circle_height = 0x1770;
+                cam_circle_radius = 0x1000;
+            }
+            q[6] = 0;
+            q[5] = 0;
+            q[4] = 0;
+            vec_local_angles(q + 4, q, D_800BC790[0] + 9, ang);
+            q[4] = ang[0];
+            q[5] = ang[1];
+            q[6] = 0;
+            mat_from_angles(q + 4, cam_obj.imat.f, (short *)&cam_obj.mat);
+            if (D_800B83B4 & 0x400) {
+                q[0xC] = 0x1800;
+                obj_velocity_from_matrix((int)&cam_obj.mat, q + 0xD, q[0xC]);
+            } else
+                cam_circle((int)&cam_obj, (int)(D_800BC790[0] + 9));
+        } else {
+            q = &p->m.pos.vx;
+            plr_stage = 1;
+            p->plr_flags |= 0x8000000;
+            if (D_800B83B4 & 0x400) {
+                p->m.rot.pitch = -0x400;
+                p->m.rot.yaw = 0;
+                p->m.rot.roll = 0;
+                mat_from_angles(&p->m.rot.pitch, p->imat.f, (short *)&p->mat);
+                p->m.path = p->m.rot;
+                p->path_imat = p->imat;
+                p->path_mat = p->mat;
+                q[0xC] = 0xC800;
+                obj_velocity_from_matrix((int)&p->path_mat, q + 0xD, q[0xC]);
+                q = &cam_obj.m.pos.vx;
+                q[0] = p->m.pos.vx + 0x1F4000;
+                cam_obj.m.pos.vy = p->m.pos.vy - 0x1F4000;
+                cam_obj.m.pos.vz = p->m.pos.vz + 0x1F4000;
+                cam_obj.m.rot.roll = 0;
+                cam_obj.m.rot.yaw = 0;
+                D_800BC140[0] = 0;
+                vec_local_angles(q + 4, q, &p->m.pos.vx, ang);
+                q[4] = ang[0];
+                cam_obj.m.rot.roll = 0;
+                cam_obj.m.rot.yaw = ang[1];
+                mat_from_angles(q + 4, q + 0x19, (short *)(q + 0x2B));
+                *(Blk36 *)(q + 0x22) = *(Blk36 *)(q + 0x19);
+                cam_obj.path_mat = cam_obj.mat;
+            } else {
+                if (p->m.rot.pitch > 0x100) {
+                    p->m.rot.pitch = 0x100;
+                    mat_from_angles(&p->m.rot.pitch, p->imat.f, (short *)&p->mat);
+                }
+                if (p->m.path.pitch > 0x100) {
+                    p->m.path.pitch = 0x100;
+                    mat_from_angles(&p->m.path.pitch, p->path_imat.f, (short *)&p->path_mat);
+                    obj_velocity_from_matrix((int)&p->path_mat, q + 0xD, q[0xC]);
+                }
+                cam_obj.m = *(Motion *)q;
+                q = &cam_obj.m.pos.vx;
+                q[0] += 0x800000;
+                cam_obj.m.pos.vy = (p->ground_y + cam_obj.m.pos.vy) / 2;
+                if (cam_obj.m.pos.vy > (int)0xFF448000)
+                    cam_obj.m.pos.vy = (int)0xFF448000;
+            }
+        }
+    }
+
+    switch (plr_stage) {
+    case 1:
+        flt_check_end(0);
+        if (col_test_world(p->flags, &p->m.pos.vx, 0) != 0) {
+            plr_stage = 0;
+            plr_stage_time = 0;
+            return;
+        }
+        obj_move(&p->m.pos.vx);
+        if (D_800B84E0 & 1)
+            fx_spawn_smoke(&plr_actor->m.pos.vx, 0x50, 0x20, 0x200);
+        if (D_800B83B4 & 0x400) {
+            p->m.rot.roll += 0x10;
+            mat_from_angles(&p->m.rot.pitch, p->imat.f, (short *)&p->mat);
+            cam_obj.m.pos.vx = p->m.pos.vx + 0x1F4000;
+            cam_obj.m.pos.vy = p->m.pos.vy - 0x1F4000;
+            cam_obj.m.pos.vz = p->m.pos.vz + 0x1F4000;
+            return;
+        }
+        q = &cam_obj.m.pos.vx;
+        p->m.vel.vy += 0xD11;
+        cam_obj.m.rot.roll = 0;
+        cam_obj.m.rot.yaw = 0;
+        D_800BC140[0] = 0;
+        vec_local_angles(q + 4, q, D_800BC790[0] + 9, ang);
+        {
+            int a = ang[0];
+            int b = ang[1];
+            cam_obj.m.rot.roll = 0;
+            q[4] = a;
+            cam_obj.m.rot.yaw = b;
+        }
+        mat_from_angles(q + 4, q + 0x19, (short *)(q + 0x2B));
+        break;
+    case 3:
+        flt_check_end(1);
+        if (flt_phase_time % 9 == 0)
+            fx_spawn_explosion(&plr_actor->m.pos.vx, 0x64, 0x80, 1);
+        if (!(flt_phase_time & 7))
+            fx_spawn_smoke(&plr_actor->m.pos.vx, 0xC8, 3, 0x700);
+        if (D_800B83B4 & 0x400) {
+            mat_from_angles(D_800BC140, D_800BC140 + 0x15, (short *)(D_800BC140 + 0x27));
+            obj_move_back(D_800BC140 - 4);
+        } else
+            cam_circle((int)&cam_obj, 0);
+        break;
+    case 5:
+        flt_check_end(1);
+        if (D_800B83B4 & 0x400)
+            obj_move_back(&cam_obj.m.pos.vx);
+        else
+            cam_circle((int)&cam_obj, 0);
+        if (plr_stage_time >= 2 && plr_stage_time < 6) {
+            for (i = 8; i > 0; i--) {
+                x = rand() / 128 % 256 + 0x300;
+                y = rand() / 2048 % 16 + 8;
+                fx_spawn_debris(&p->m.pos.vx, x, y, ((rand() / 10922 % 3 + 2) << 8) | 0x3000078);
+            }
+        }
+        if (plr_stage_time >= 0xC) {
+            v[1] = p->m.pos.vy;
+            if (flt_phase_time % 3 == 0) {
+                v[0] = p->m.pos.vx + ((rand() / 256 % 64 * 2 - 0x40) << 11);
+                v[2] = p->m.pos.vz + ((rand() / 256 % 64 * 2 - 0x40) << 11);
+                fx_spawn_explosion(v, 0x14, 0x50, 3);
+            }
+            if (flt_phase_time % 9 == 0) {
+                v[0] = p->m.pos.vx + ((rand() / 512 % 64 - 0x20) << 11);
+                v[2] = p->m.pos.vz + ((rand() / 512 % 64 - 0x20) << 11);
+                fx_spawn_explosion(v, 0x28, 0x40, 3);
+            }
+        }
+        break;
+    case 6:
+        flt_check_end(1);
+        break;
+    }
+}
+
+/* Per-frame update of an object with an orbiting view: eases f54 towards
+   0x18000 and the values at 0x34 and 0x68 towards rest, then, unless a target
+   view is set up from D_800BC790[D_800B8688], places the camera words at
+   cam_obj on a circle around the object driven by flt_phase_time. */
+void plr_orbit_view(PS *p)
+{
+    Motion *q;
+    int v;
+    int s;
+    int a;
+    short r[2];
+
+    if (flt_phase_time < 2)
+        snd_stop_all();
+    flt_check_end(1);
+    a = p->m.speed;
+    q = &p->m;
+    if (a < 0x18000) {
+        if (abs(0x18000 - a) < 0x800)
+            p->m.speed = 0x18000;
+        else
+            p->m.speed = a + 0x800;
+    } else if (a > 0x18000) {
+        if (abs(0x18000 - a) < 0x800)
+            p->m.speed = 0x18000;
+        else
+            p->m.speed = a - 0x800;
+    }
+    if (D_800B83B4 & 0x4000) {
+        q->rot.pitch = 0;
+        if (abs(q->rot.yaw) < 0x400)
+            q->rot.yaw = 0;
+        else
+            q->rot.yaw = 0x800;
+        {
+            int t, d;
+
+            t = q->rot.roll;
+            if (t != 0) {
+                d = 0x21;
+                if (abs(t) < 0x21)
+                    q->rot.roll = 0;
+                else {
+                    if (t > 0)
+                        d = -0x21;
+                    q->rot.roll = t + d;
+                }
+            }
+        }
+        mat_from_angles(&q->rot.pitch, (int *)&p->imat, (short *)&p->mat);
+        q->path = q->rot;
+        p->path_imat = p->imat;
+        p->path_mat = p->mat;
+    } else {
+        if (!(D_800B83B4 & 0x400) && col_test_world(p->flags, &p->m.pos.vx, 0) != 0) {
+            p->hp = 0xFFFF0000;
+            flt_phase = 8;
+            plr_stage_time = 0;
+            plr_stage = 0;
+            flt_phase_time = 0;
+            p->plr_flags &= 0xF0FFFFFF;
+            return;
+        }
+        if ((flt_phase & 0x10) || flt_phase_time > 0x3C) {
+            {
+                int t, d;
+
+                t = q->rot.roll;
+                if (t != 0) {
+                    d = 0x21;
+                    if (abs(t) < 0x21)
+                        q->rot.roll = 0;
+                    else {
+                        if (t > 0)
+                            d = -0x21;
+                        q->rot.roll = t + d;
+                    }
+                } else if (q->pos.vy < -0x1388000) {
+                    if (q->rot.pitch != 0) {
+                        s = abs(q->rot.pitch) * 16 >> 10;
+                        if (s < 8)
+                            s = 8;
+                        else if (s > 16)
+                            s = 16;
+                        v = q->rot.pitch;
+                        if (abs(v) < s)
+                            q->rot.pitch = 0;
+                        else {
+                            if (v > 0)
+                                s = ~s + 1;
+                            q->rot.pitch = v + s;
+                        }
+                    }
+                } else if (q->rot.pitch != 0x40) {
+                    s = abs(0x40 - q->rot.pitch) * 16 >> 10;
+                    if (s < 8)
+                        s = 8;
+                    else if (s > 16)
+                        s = 16;
+                    v = q->rot.pitch;
+                    if (abs(0x40 - v) < s)
+                        q->rot.pitch = 0x40;
+                    else {
+                        if (v > 0x40)
+                            s = ~s + 1;
+                        q->rot.pitch = v + s;
+                    }
+                }
+            }
+            mat_from_angles(&q->rot.pitch, (int *)&p->imat, (short *)&p->mat);
+            {
+                int t, d;
+
+                t = q->path.roll;
+                if (t != 0) {
+                    d = 0x21;
+                    if (abs(t) < 0x21)
+                        q->path.roll = 0;
+                    else {
+                        if (t > 0)
+                            d = -0x21;
+                        q->path.roll = t + d;
+                    }
+                } else if (q->pos.vy < -0x1388000) {
+                    if (q->path.pitch != 0) {
+                        s = abs(q->path.pitch) * 16 >> 10;
+                        if (s < 8)
+                            s = 8;
+                        else if (s > 16)
+                            s = 16;
+                        v = q->path.pitch;
+                        if (abs(v) < s)
+                            q->path.pitch = 0;
+                        else {
+                            if (v > 0)
+                                s = ~s + 1;
+                            q->path.pitch = v + s;
+                        }
+                    }
+                } else if (q->path.pitch != 0x40) {
+                    s = abs(0x40 - q->path.pitch) * 16 >> 10;
+                    if (s < 8)
+                        s = 8;
+                    else if (s > 16)
+                        s = 16;
+                    v = q->path.pitch;
+                    if (abs(0x40 - v) < s)
+                        q->path.pitch = 0x40;
+                    else {
+                        if (v > 0x40)
+                            s = ~s + 1;
+                        q->path.pitch = v + s;
+                    }
+                }
+            }
+            mat_from_angles(&q->path.pitch, (int *)&p->path_imat, (short *)&p->path_mat);
+        }
+    }
+    if (!(D_800B83B4 & 0x400)) {
+        if (!(flt_phase & 4) || flt_phase_time >= 0x3C) {
+            obj_velocity_from_matrix((int)&p->path_mat, &q->vel.vx, q->speed);
+            obj_move(&p->m.pos.vx);
+        }
+    } else if (flt_phase == 0x10) {
+        obj_velocity_from_matrix((int)&p->path_mat, &q->vel.vx, q->speed);
+        obj_move(&p->m.pos.vx);
+    }
+    cam_mode = 0;
+    if ((D_800B83B4 & 0x400) && (flt_phase & 4)) {
+        int *e;
+
+        p->flags &= ~0x400;
+        e = D_800BC790[D_800B8688];
+        cam_circle_height = 0xBB8;
+        D_800BC164[0] = e[9];
+        cam_circle_radius = 0x800;
+        cam_obj.m.vel.vy = e[10];
+        cam_obj.m.vel.vz = e[11];
+        q = (Motion *)(e + 9);
+        if (flt_phase_time < 2)
+            cam_circle((int)(D_800BC164 - 13), (int)q);
+        else
+            cam_circle((int)(D_800BC164 - 13), 0);
+        return;
+    }
+    {
+        int ang;
+        int w;
+        int c;
+        int *e;
+
+        cam_target = 0;
+        q = (Motion *)&cam_obj.m.pos.vx;
+        ang = flt_phase_time;
+        ang <<= 3;
+        ang &= 0xFFF;
+        c = rcos(ang) << 8;
+        s = rsin(ang);
+        q->pos.vx = p->m.pos.vx + c;
+        cam_obj.m.pos.vy = p->m.pos.vy - 0x64000;
+        cam_obj.m.pos.vz = p->m.pos.vz + (s << 8);
+        w = ang;
+        if (w < 0x400)
+            w += 0x1000;
+        cam_obj.m.rot.yaw = 0xC00 - w;
+        cam_obj.m.path.roll = 0;
+        cam_obj.m.path.yaw = 0;
+        D_800BC174[0] = 0;
+        if ((flt_phase & 4) && flt_phase_time < NTSC_PAL(0x78, 0x64) && D_800B8688 != 0
+            && ((e = D_800BC790[D_800B8688])[0] & 0x100)) {
+            vec_local_angles(&q->path.pitch, &q->pos.vx, e + 9, r);
+            cam_obj.m.rot.yaw = r[1];
+        } else
+            vec_local_angles(&q->path.pitch, &q->pos.vx, D_800BC790[0] + 9, r);
+        q->rot.pitch = r[0];
+        q->rot.roll = 0;
+        mat_from_angles(&q->rot.pitch, cam_obj.imat.f, (short *)&cam_obj.mat);
+    }
+}

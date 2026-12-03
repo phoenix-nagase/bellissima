@@ -6,13 +6,13 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* GAME CONFIG row a at y d: prints its label from D_800AE958 (highlighted
+/* GAME CONFIG row a at y d: prints its label from gamecfg_labels (highlighted
    when gamecfg_cursor is a) and the two choices e and f, lighting e when
    the setting b equals c, else f. */
 void gamecfg_draw_choice(int a, int b, int c, int d, int e, int f) {
     menu_font_clut = 7;
     if (gamecfg_cursor == a) menu_font_clut = 0;
-    menu_print(D_800AE958[a], 0x20, d);
+    menu_print(gamecfg_labels[a], 0x20, d);
     if (b == c) {
         menu_font_clut = 0;
         menu_print(e, 0x80, d);
@@ -42,7 +42,7 @@ void gamecfg_init_bars(void) {
 #define OT(i) (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + (i))
 
 /* GAME CONFIG volume row (7: sound effects, 8: CD music, from the callers):
-   passes row a0's entry of D_800AE958 to menu_print at (0x20, a2) and
+   passes row a0's entry of gamecfg_labels to menu_print at (0x20, a2) and
    adds five flat quads to this frame's list: a box a1 wide from x 0x80 with
    a slanted top face, a second box from there to x 0xFF with its top face,
    and an end face. The greens are brighter when a0 is gamecfg_cursor, which
@@ -62,7 +62,7 @@ void gamecfg_draw_volume(int a0, int a1, int a2)
     w2 = 0x7F - w;
     if (gamecfg_cursor == a0)
         menu_font_clut = 0;
-    menu_print(D_800AE958[a0], 0x20, a2);
+    menu_print(gamecfg_labels[a0], 0x20, a2);
     p = gamecfg_bar_quads[disp_buf] + idx;
 
     setXYWH(p, x, y2, w, 8);
@@ -166,7 +166,7 @@ void opt_adjust_screen(void)
         D_800B854C = 0;
         menu_title_hide();
     }
-#ifdef REGION_EUROPE
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
     if (pad_pressed & 0x0E000000) {
 #else
     if (pad_raw_pressed & 0x8F0) {
@@ -195,8 +195,8 @@ void opt_adjust_screen(void)
     if (m)
         snd_play(0, 0x54, 0x54);
 
-    addPrim(OT(2), D_800B7E90[disp_buf] + 0x18);
-    addPrim(OT(2), D_800B7E90[disp_buf]);
+    addPrim(OT(2), opt_bg_quads[disp_buf] + 0x18);
+    addPrim(OT(2), opt_bg_quads[disp_buf]);
     for (i = 0; i < 4; i++) {
         cx = 0xA0;
         cy = 0xF0;

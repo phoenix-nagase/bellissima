@@ -256,7 +256,7 @@ int win_draw(char *p)
                 menu_font_clut = 3;
             s->text_mode = menu_print_typed(s->text, s->x + s->text_dx,
                                    s->y + s->text_dy, s->text_pos);
-            if (D_800B7FA8 & 1) {
+            if (frame_counter & 1) {
                 if (*(u8 *)(s->text + s->text_pos) != 0x20)
                     snd_play(6, 0x54, 0x54);
                 s->text_pos = (s16)(*(u16 *)&s->text_pos + 1);
@@ -266,7 +266,7 @@ int win_draw(char *p)
                 menu_font_clut = 3;
             s->text_mode = menu_print_nth_char(s->text, s->x + s->text_dx,
                                    s->y + s->text_dy, s->text_pos);
-            if (D_800B7FA8 & 1) {
+            if (frame_counter & 1) {
                 if (*(u8 *)(s->text + s->text_pos) != 0x20)
                     snd_play(6, 0x54, 0x54);
                 s->text_pos = (s16)(*(u16 *)&s->text_pos + 1);
@@ -595,6 +595,7 @@ void fmt_mission_time(int frames, u8 *out) {
 /* Write n right-aligned in width - 1 characters: the sign (space or minus) in
    buf[0], digits ending at buf[width - 2], spaces before them, a terminating
    zero; 0 shows as a single 0. */
+#ifndef REGION_JAPAN
 void fmt_int_right(int n, char *buf, int width) {
     int start;
 
@@ -619,6 +620,11 @@ void fmt_int_right(int n, char *buf, int width) {
         }
     }
 }
+#endif
+
+#ifdef REGION_JAPAN
+INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/6991C", func_800840C0);
+#endif
 
 /* Mission select start: resets its state and the heap to the menu's level,
    sets up the tab windows, lines, map and panel and calls
@@ -639,20 +645,20 @@ void msel_init(void) {
     menu_lines_init();
     msel_map_init();
     msel_panel_init(0);
-    D_800B7CD8 = D_800B7CD8 & 1;
-    if (D_800B7CCC == 1) {
-        D_800B7CD8 = 0;
+    msel_choice = msel_choice & 1;
+    if (msel_choice_count == 1) {
+        msel_choice = 0;
     }
     cdq_stream_ctl(1, 1, 0);
     if (game_state->flags & 0x400) {
         D_800B8620 = 1;
         menu_page_step = 1;
-        if (D_800B7CCC == 2 && game_state->mission == D_800B83E8[1]) {
-            D_800B7CD8 = 1;
+        if (msel_choice_count == 2 && game_state->mission == D_800B83E8[1]) {
+            msel_choice = 1;
         } else {
-            D_800B7CD8 = 0;
+            msel_choice = 0;
         }
-        D_800B7FAC = D_800B83E8[D_800B7CD8];
+        menu_mission = D_800B83E8[msel_choice];
     }
 }
 
@@ -759,12 +765,12 @@ void msel_choice_pic_init(void) {
 }
 
 /* Fills this frame's POLY_FT4 at msel_choice_pics (texture half chosen by
-   D_800B7CD8) and links it into the ordering table. */
+   msel_choice) and links it into the ordering table. */
 void msel_choice_pic_draw(void)
 {
     POLY_FT4 *p = &msel_choice_pics[disp_buf];
 
-    if (D_800B7CD8 == 0) {
+    if (msel_choice == 0) {
         p->clut = 0x7850;
         p->u0 = 0;
         p->v0 = 0;

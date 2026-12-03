@@ -46,12 +46,12 @@
  * alternate frames. */
 void death_blast_puff(Actor *p, int a, int idx)
 {
-    Four t0 = D_800185FC[0];
-    Four t1 = D_8001860C[0];
-    Four t2 = D_8001861C[0];
-    Four t3 = D_8001862C[0];
-    Four t4 = D_8001863C[0];
-    Four t5 = D_8001864C[0];
+    Four t0 = death_puff_arg1_start[0];
+    Four t1 = death_puff_arg1_end[0];
+    Four t2 = death_puff_arg2_start[0];
+    Four t3 = death_puff_arg2_end[0];
+    Four t4 = death_puff_spread[0];
+    Four t5 = death_puff_flags[0];
     Four t6 = D_8001865C[0];
     int pos[3];
     int s0, s1, s2, s3, s4;
@@ -97,8 +97,8 @@ void death_blast_puff(Actor *p, int a, int idx)
 void death_final_puffs(Actor *p, int a, int b)
 {
     int ta[2] = { 0xF, 0x17 };
-    V4 tn = D_8001866C;
-    V4 tf = D_8001867C;
+    V4 tn = death_final_spread;
+    V4 tf = death_final_flags;
     V4 tg = D_8001868C;
     int pos[3];
     int i;
@@ -138,7 +138,7 @@ void death_final_puffs(Actor *p, int a, int b)
 
 /* Six particles at random offsets around an object hit this frame (flag
    0x1000 of its flags, set where shots land), from the per-frame update in
-   30230.c. */
+   ai_air.c. */
 void hit_puffs(Actor *p)
 {
     int arr[3];
@@ -339,7 +339,7 @@ int death_spin_dive(Actor *p)
         p->m.path_rate.yaw = t / 10922 % 3 - 1;
         break;
     case 1:
-        func_80050488((u8 *)p);
+        obj_shed_debris((u8 *)p);
         p->m.rot_rate.pitch = 0;
         if (p->m.path.pitch >= -0x31B)
             p->m.path.pitch -= p->f134;
@@ -402,7 +402,7 @@ int death_glide(Actor *p)
         }
         break;
     case 1:
-        func_80050488((u8 *)p);
+        obj_shed_debris((u8 *)p);
         p->m.rot_rate.pitch = 0;
         if (p->m.rot.pitch >= -0x5A)
             p->m.rot.pitch -= (p->f134 + p->fF4) * 2;
@@ -485,7 +485,7 @@ int death_spiral(Actor *p)
         break;
 
     case 1:
-        func_80050488((u8 *)p);
+        obj_shed_debris((u8 *)p);
 
         p->m.rot_rate.pitch = 0;
         if (p->m.rot.pitch >= -0x2C)
@@ -591,7 +591,7 @@ int death_roll(Actor *p)
         p->st[lv] = 1;
         break;
     case 1:
-        func_80050488((u8 *)p);
+        obj_shed_debris((u8 *)p);
         e = p->fEC;
         t = (e < 0x4B) ? 7 : 0xF;
         if ((e & t) == 0 && e < 100) {
@@ -648,13 +648,13 @@ int death_roll(Actor *p)
 int death_chain_blasts(Actor *p, int x)
 {
     int k = 0;
-    V16x4 a0 = D_8001869C;
-    V16x2 b0 = D_800186DC;
-    V16x4 a1 = D_800186FC;
-    V16x2 b1 = D_8001873C;
-    V16x4 a2 = D_8001875C;
-    V16x2 b2 = D_8001879C;
-    Cnt6 cnt = D_800187BC;
+    V16x4 a0 = chain_blast_points_0;
+    V16x2 b0 = chain_blast_points_1;
+    V16x4 a1 = chain_blast_points_2;
+    V16x2 b1 = chain_blast_points_3;
+    V16x4 a2 = chain_blast_points_4;
+    V16x2 b2 = chain_blast_points_5;
+    Cnt6 cnt = chain_blast_point_counts;
     V16 *tab[6] = { a0.v, b0.v, a1.v, b1.v, a2.v, b2.v };
     int s;
     int m;
@@ -700,7 +700,7 @@ int death_chain_blasts(Actor *p, int x)
             p->st[k] = 0;
             return 1;
         }
-        func_80050488((u8 *)p);
+        obj_shed_debris((u8 *)p);
         dir = *(V16 *)D_800187D4;
         i = 0xB8 - p->fEC;
         base = tab[x];
@@ -1257,7 +1257,7 @@ int mnv_level_out(Actor *p) {
 /* Keeps the actor near the point v: when it is more than 10000 away or off
    its height it turns toward the point and climbs or dives (states 2 and
    3); when there, it levels and flies on for 120 frames (4 and 5) and sets
-   bit 2 of fF0, returning 1 from then on. Also the idle step of 30230.c,
+   bit 2 of fF0, returning 1 from then on. Also the idle step of ai_air.c,
    toward the point at +0xF8. */
 int ai_loiter_at(char *p, int v)
 {
@@ -1347,7 +1347,7 @@ int ai_loiter_at(char *p, int v)
     return 0;
 }
 
-/* Active step of class 5 actors (c8B, from 30230.c): turns to face the
+/* Active step of class 5 actors (c8B, from ai_air.c): turns to face the
    object named in its tgt_records record and moves to that object's height
    (no lower than the ground, inside the height band) with mnv_rise_turn,
    then waits 120 frames and returns 1. */
@@ -2091,7 +2091,7 @@ int mnv_op7(Actor *p, int a, int b)
     int st;
     int c;
 
-    *(V16 *)&tbl[0] = *(V16 *)D_800187E4;
+    *(V16 *)&tbl[0] = *(V16 *)mnv_op7_pitch_tbl;
     *(V16 *)&tbl[4] = *(V16 *)D_800187F4;
     *(V16 *)&tbl[8] = *(V16 *)D_80018804;
     s1 = D_800B8138 + p->spec;
@@ -3570,8 +3570,8 @@ int ai_vtol_takeoff_step(int arg)
         break;
     case 1:
         if (((AP->tgt + D_800B84E0) & 1) == 0) {
-            m0 = D_80018874[0];
-            m1 = D_80018884[0];
+            m0 = vtol_exhaust_ofs_0[0];
+            m1 = vtol_exhaust_ofs_1[0];
             m2 = D_800187D4[0];
             pv = &AP->m.pos.vx;
             obj_place_relative(pv, m0.v, m2.v, d);
@@ -3691,7 +3691,7 @@ int ai_vertical_launch_step(int *p)
     case 1:
         if (!((a->tgt + D_800B84E0) & 1)) {
             int *b;
-            va = *(V16 *)D_80018894;
+            va = *(V16 *)vlaunch_exhaust_ofs;
             vb = *(V16 *)D_800187D4;
             b = (int *)buf;
             obj_place_relative(&a->m.pos.vx, (int *)&va, (int *)&vb, b);
@@ -3725,7 +3725,7 @@ int ai_vertical_launch(int *p) {
 /* Maneuver op 12: levels the wings, takes the target index from its
    tgt_records record into +0x20, flies on for arg1 frames and then launches a
    missile at it with wpn_spawn_missile (the wpn_missiles table, as the player's
-   missiles in 13970.c); returns 1. */
+   missiles in plr_flight.c); returns 1. */
 int mnv_fire_missile(Actor *act, int arg1)
 {
     char *s0 = (char *)act;

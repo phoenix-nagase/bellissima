@@ -61,7 +61,7 @@ Jump tables for `switch` statements are a special case of this, and are
 handled by marking the range as the owning C file's own read-only data. The
 module's first unit ends its slice with the tables of its two switch functions,
 contiguous and in function order, at `0x801CA7C0`-`0x801CA82C`. With that range
-marked as belonging to `src/3610.c`, splat attaches each table to its
+marked as belonging to `src/boot.c`, splat attaches each table to its
 function's assembly and the linker places the file's read-only section there, so
 a converted switch's compiler-generated table lands where the original was.
 
@@ -71,11 +71,11 @@ objects can begin and end, since an object's read-only data must be contiguous,
 but it does not locate the boundaries — every gap between two functions' runs is
 a candidate. Units are therefore split where other evidence supports it:
 
-- `0x801D0F60`-`0x801D17B8` (`8F60.c`): a function with the shape of `printf`
+- `0x801D0F60`-`0x801D17B8` (`libc_printf.c`): a function with the shape of `printf`
   calls the formatter after it with what look like a stream, a format and an
   argument pointer; the formatter has a 121-way switch. Its read-only data is
   `0x801CA948`-`0x801CAB5C`: three strings, then the table.
-- `0x801D17B8`-`0x801D2014` (`97B8.c`): `sprintf` alone, a second
+- `0x801D17B8`-`0x801D2014` (`libc_sprintf.c`): `sprintf` alone, a second
   formatter with a 45-way switch, `0x801CAB5C`-`0x801CAC38`. It was one unit
   with the first until its table had to be placed. Three things separate them:
   the compiler aligns a jump table to 8 bytes from the start of its object's
@@ -87,10 +87,10 @@ a candidate. Units are therefore split where other evidence supports it:
   `sprintf` directly after that of `putchar`; dat01 has the
   string length after a BIOS call stub and no twin of `sprintf` at all.
   So `0x801D1788` and `0x801D17B8` both start objects.
-- `0x801D8290` alone (`10290.c`) is an isolation, not a recovered boundary: it
+- `0x801D8290` alone (`libcd_getintr.c`) is an isolation, not a recovered boundary: it
   lets its jump table be placed, since its read-only data is contiguous and its
   own even though `CD_sync`'s data sits on both sides of it. The object
-  it belongs to probably starts here and runs on into `10818.c`: its table,
+  it belongs to probably starts here and runs on into `libcd.c`: its table,
   `0x801CB24C`, is 8-aligned from `0x801CB09C`, where the command and
   interrupt names begin (strings of a table in the writable data, emitted
   where the table is defined), and the two strings before the function's own
@@ -98,9 +98,9 @@ a candidate. Units are therefore split where other evidence supports it:
   The isolated slice starts at `0x801CB204`, the same 4 modulo 8, so the
   placement is the same either way.
 
-So the units that hold a jump table are `3610.c`, `5AF4.c`, `6E80.c`,
-`8F60.c`, `97B8.c` and `10290.c`, and each owns the slice its tables are in.
-`A014.c` and `10818.c` have none: the five functions splat labels `jtbl_`
+So the units that hold a jump table are `boot.c`, `cd_loader.c`, `cd_queue.c`,
+`libc_printf.c`, `libc_sprintf.c` and `libcd_getintr.c`, and each owns the slice its tables are in.
+`libgpu.c` and `libcd.c` have none: the five functions splat labels `jtbl_`
 there are hand-written (below).
 
 Code ends at `0x801DCB38`, where the last function returns, and writable data
@@ -196,8 +196,8 @@ These are hand-written library assembly. Converting them to C would be wrong,
 and they are excluded from the decompilation.
 
 **Kernel patches.** Five more functions are hand-written and stay assembly:
-`StopCARD2` and `_patch_card` in `A014.c`, and `EnablePAD`,
-`DesablePAD` and `_patch_pad` in `10818.c`. The two installers save
+`StopCARD2` and `_patch_card` in `libgpu.c`, and `EnablePAD`,
+`DesablePAD` and `_patch_pad` in `libcd.c`. The two installers save
 `$ra` in a variable, enter a critical section, fetch a kernel table with an
 inline BIOS call (`jalr $t2` with the function number in the delay slot) and
 store addresses inside the kernel in `.sbss`; one copies its neighbour's code

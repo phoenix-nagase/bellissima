@@ -288,8 +288,8 @@ int mnv_run_op(Actor *p) {
 
 /* Returns res[i] for the first of the n thresholds that the low byte of
    D_800B84E0 does not exceed, or res[n] when none. */
-// name?: mnv_pick_by_frame (no caller; the same pick as kind-2 mnv_nodes entries, on its own struct)
-int func_8005CABC(S8005CABC *p) {
+// No caller; the same pick as kind-2 mnv_nodes entries, on its own struct.
+int mnv_pick_by_frame(S8005CABC *p) {
     int i;
     int t = *(unsigned char *)&D_800B84E0;
     for (i = 0; i < p->n; i++) {
@@ -741,7 +741,7 @@ inline void evt_obj_damage(int i, int n) {
 
 /* Event kinds 4 (side 0) and 3 (side 1): adds the object bits m to
    evt_fail_mask or evt_goal_mask; when the bits set reach the mission's
-   limit (D_800B7F64 words 0x47, 0x46) the mission ends failed (0x10) or
+   limit (flt_mission_info words 0x47, 0x46) the mission ends failed (0x10) or
    accomplished (4, as when no target objects remain). */
 inline void evt_count_objs(int side, unsigned m) {
     int n;
@@ -752,7 +752,7 @@ inline void evt_count_objs(int side, unsigned m) {
         for (i = 0; i < 32; i++) {
             if (m & (1 << i)) n++;
         }
-        if (n >= D_800B7F64[0x47]) {
+        if (n >= flt_mission_info[0x47]) {
             D_800B839C = 1;
             flt_phase = 0x10;
             plr_stage_time = 0;
@@ -766,7 +766,7 @@ inline void evt_count_objs(int side, unsigned m) {
         for (i = 0; i < 32; i++) {
             if (m & (1 << i)) n++;
         }
-        if (n >= D_800B7F64[0x46]) {
+        if (n >= flt_mission_info[0x46]) {
             flt_phase = 4;
             plr_stage_time = 0;
             plr_stage = 0;
@@ -807,7 +807,7 @@ inline void evt_obj_clear_target(int i) {
 
 /* Copies entry j of the rectangle table (flags, extents, offsets) into record i. */
 void evt_set_map_obj(int i, int j) {
-    MapObjKind *p = (MapObjKind *)(D_800B7ED0 + j * 12);
+    MapObjKind *p = (MapObjKind *)(flt_map_obj_kinds + j * 12);
     int *q = (int *)(map_objs + i * 72);
     int f;
     if (p->f0 == 0) {
@@ -883,7 +883,7 @@ void evt_run(int a)
         evt_end_mission(0);
         break;
     case 7:
-        hud_msg_post(USA_FRA_GER(0x3C, 0x3B, 0x3A));
+        hud_msg_post(USA_JPN(USA_FRA_GER(0x3C, 0x3B, 0x3A), 0x3B));
         hud_data->f7C = 1;
         break;
     case 8:
@@ -894,7 +894,7 @@ void evt_run(int a)
     MapObjKind *p;
     int *q;
     int f;
-    p = (MapObjKind *)(D_800B7ED0 + ((int *)e)[2] * 12);
+    p = (MapObjKind *)(flt_map_obj_kinds + ((int *)e)[2] * 12);
     f = p->f0;
     q = (int *)(map_objs + ((int *)e)[1] * 72);
     if (f == 0) {

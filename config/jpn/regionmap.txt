@@ -1,0 +1,21 @@
+# tools/regionmap.py --write reads this (see region_config there).
+# subsegment <program> <USA offset> <offset here>: a start it would map wrongly.
+#
+# Game code starts straight after the read-only data: crt0 (__main and
+# _start, at the start of flt_main.c in USA, and InitHeap, the first
+# function of libapi.c) is linked inside libcd.c's range (see libcd.c).
+subsegment dat00 0x3F24 0x4B24
+subsegment dat00 0x855DC 0x86FF4
+#
+# 5AF00.c starts at disp_clear_frame, as in Rev 1.
+subsegment dat00 0x5AF00 0x5BDB0
+#
+# The strings after menu_widgets.c's and 70DCC.c's jump tables, and after
+# 536B0.c's: this release's own come first, as in Rev 1.
+subsegment dat00 0x22C0 0x2B64
+subsegment dat00 0x3240 0x3DDC
+subsegment dat00 0x11C4 0x11C4
+#
+# Data Rev 1 has and USA lacks: named as Rev 1's split does, as the C of the
+# two is one.
+names-from jpn1

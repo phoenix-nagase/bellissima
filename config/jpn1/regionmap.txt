@@ -1,0 +1,15 @@
+# tools/regionmap.py --write reads this (see region_config there).
+# subsegment <program> <USA offset> <offset here>: a start it would map wrongly.
+#
+# 5AF00.c starts at disp_clear_frame: title_goto_top, its first function in
+# USA, is linked at the end of title_screens.c here (docs/regions.md, "Link
+# order").
+subsegment dat00 0x5AF00 0x5BE6C
+#
+# The strings after menu_widgets.c's and 70DCC.c's jump tables: this release
+# has its own before USA's first, so the mapped start falls among them.
+subsegment dat00 0x22C0 0x2B84
+subsegment dat00 0x3240 0x3DFC
+#
+# The strings after 536B0.c's jump tables: this release's own come first.
+subsegment dat00 0x11C4 0x11C4

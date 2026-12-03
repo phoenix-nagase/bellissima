@@ -256,7 +256,7 @@ void fog_clut_fade(int a, int b, int c, int d, int e, int f, int g)
 
 /* Vertical-blank callback: counts the blank in the frame and other counters,
    restarts root counter 1 (horizontal blanks) and runs the CD loader's per-blank step. */
-void sys_vsync_cb(void) { sys_frame_vblanks++; ResetRCnt(0xF2000001); D_800B7FA8++; D_800B82D4++; cdld_vsync(); }
+void sys_vsync_cb(void) { sys_frame_vblanks++; ResetRCnt(0xF2000001); frame_counter++; D_800B82D4++; cdld_vsync(); }
 
 /* Draw-end callback: records root counter 1 and the blanks counted when the
    GPU finished the frame (shown by the debug page), then removes itself. */

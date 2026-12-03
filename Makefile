@@ -114,25 +114,25 @@ split: $(CONFIG)
 	    rm -rf asm/$(REGION)/$(p) config/$(REGION)/$(p).ld && \
 	    $(PYTHON) -m splat split config/$(REGION)/$(p).yaml >/dev/null &&) true
 
-# src/5AF4.c and src/6E80.c are the two translation units that use
+# src/cd_loader.c and src/cd_queue.c are the two translation units that use
 # $gp-relative addressing, so they alone were built with a non-zero small-data
 # threshold. Not global: the
 # threshold applied to the split data sections makes the assembler reorganise
 # them.
-$(BUILD)/src/5AF4.c.o $(BUILD)/src/6E80.c.o: SDATA_G := 8
+$(BUILD)/src/cd_loader.c.o $(BUILD)/src/cd_queue.c.o: SDATA_G := 8
 # Their twins in entry 1 of ACE2.DAT; its other units are -G0 (docs/dat01.md).
-$(BUILD)/src/dat01/1CA4.c.o $(BUILD)/src/dat01/2FDC.c.o: SDATA_G := 8
+$(BUILD)/src/dat01/cd_loader.c.o $(BUILD)/src/dat01/cd_queue.c.o: SDATA_G := 8
 # The game code of entry 0, all of it: every unit of dat00 but the ones named
-# here, which are its SDK (-G0), from src/dat00/855DC.c on. Named this way round so that splitting a game
+# here, which are its SDK (-G0), from src/dat00/libapi.c on. Named this way round so that splitting a game
 # unit needs no change here. See docs/dat00.md; tools/batch.py reads this line.
-DAT00_G0 := 855DC 85EC4 866EC 86F48 8D368 8D8F0 91AA4 91E38
+DAT00_G0 := libapi libc_printf libc_sprintf libgpu libcd_getintr libcd libspu_common_attr libspu_voice
 $(patsubst %.c,$(BUILD)/%.c.o,$(filter-out $(DAT00_G0:%=src/dat00/%.c),$(wildcard src/dat00/*.c))): SDATA_G := 8
 
 # Units whose C was assembled with the divide-by-zero check (bnez, break 7)
 # after each divide: the ones holding the SDK's console formatter, and the CD/SPU
-# units whose _spu_FsetRXXa divides, and dat00 86F48.c for libgte ratan2. tools/trycc.py takes --expand-div for a
+# units whose _spu_FsetRXXa divides, and dat00 libgpu.c for libgte ratan2. tools/trycc.py takes --expand-div for a
 # candidate from one of them.
-EXPAND_DIV := src/8F60.c src/10818.c src/dat00/85EC4.c src/dat00/86F48.c src/dat00/8D8F0.c src/dat00/91E38.c src/dat01/491C.c src/dat01/A7A4.c
+EXPAND_DIV := src/libc_printf.c src/libcd.c src/dat00/libc_printf.c src/dat00/libgpu.c src/dat00/libcd.c src/dat00/libspu_voice.c src/dat01/libc_printf.c src/dat01/libcd.c
 $(EXPAND_DIV:%.c=$(BUILD)/%.c.o): MASPSXFLAGS += --expand-div
 
 $(BUILD)/%.s.o: %.s

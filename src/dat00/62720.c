@@ -446,12 +446,20 @@ int save_write_file(char *p) {
     return 6;
 }
 
+#ifdef REGION_JAPAN
+INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/62720", func_8007C76C);
+#endif
+
 /* Prints the message for save status i (save_status_msgs) at 60, 180;
    France and Germany first show its caption (func_8008BFE8). */
+#ifdef REGION_JAPAN
+INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/62720", save_draw_status);
+#else
 void save_draw_status(int i) {
     FRG_CAPTION(D_800B0E54[i]);
     menu_print(save_status_msgs[i], 0x3C, 0xB4);
 }
+#endif
 
 /* LZSS decompression; returns the end of the output. The stream starts with
    the number of bits of each back-reference that are the distance — the rest
@@ -743,7 +751,7 @@ void viewer_view_update(void) {
 }
 
 /* Links this frame's viewer_bg quad at ordering-table entry 0x7FF, sets the
-   projection (func_800A3DD4(0x180), offset 160,240), resets the cam_view
+   projection (SetGeomScreen(0x180), offset 160,240), resets the cam_view
    matrix, applies the viewer_rot rotation with a zero vector and draws the
    viewer_mdl model. */
 void viewer_draw_model(void) {
@@ -771,7 +779,7 @@ void viewer_draw_model(void) {
     do { /* FAKE(block): keeps the store and the call's argument below the link; purpose unknown */
         v[1] = 0;
     } while (0);
-    func_800A3DD4(0x180);
+    SetGeomScreen(0x180);
     SetGeomOffset(0xA0, 0xF0);
     cam_apply(&cam_view, (int)&cam_view.eye);
     v[2] = 0;
@@ -1066,7 +1074,7 @@ int sndtest_draw(void)
         k = w[1];
         v = w[0];
         if (k < v) {
-            if (D_800B7FA8 & 1) {
+            if (frame_counter & 1) {
                 w[1] = v - 1;
                 c0 = v - 1;
             } else {
@@ -1079,7 +1087,7 @@ int sndtest_draw(void)
         k = w[1];
         v = w[0];
         if (k < v) {
-            if (D_800B7FA8 & 1) {
+            if (frame_counter & 1) {
                 w[1] = v - 1;
                 c1 = v - 1;
             } else {
@@ -1242,14 +1250,14 @@ void menu_frame(void) {
     font_kanji_upload((KanjiCache *)font_kanji_cache);
     font_kanji_upload((KanjiCache *)(font_kanji_cache + 0x41C));
 
-    if (*(int *)(D_800B7EC0 + 0x1AA4) & 2) {
+    if (*(int *)(disp_slots + 0x1AA4) & 2) {
         dbg_info_draw();
     }
 
     DrawSync(0);
 
     if (s1) {
-        func_80065CFC(s1);
+        disp_slot_set_envs(s1);
     }
 
     D_800B8770 = D_800B8770 + 1;
@@ -1265,27 +1273,27 @@ void menu_frame(void) {
         SetDefDispEnv((DISPENV *)s0, D_800B833C >> 8, D_800B8348 >> 8, 0x140, 0xF0);
         PutDispEnv((DISPENV *)s0);
     } else {
-        PutDispEnv((DISPENV *)D_800B7FF8);
+        PutDispEnv((DISPENV *)sys_draw_ctx);
     }
 
-    if (*(int *)(D_800B7EC0 + 0x6AC) & 2) {
-        func_800659DC(D_800B7EC0 + 0x6A8);
+    if (*(int *)(disp_slots + 0x6AC) & 2) {
+        disp_slot_draw(disp_slots + 0x6A8);
     }
-    if (*(int *)(D_800B7EC0 + 0x13FC) & 2) {
-        func_800659DC(D_800B7EC0 + 0x13F8);
+    if (*(int *)(disp_slots + 0x13FC) & 2) {
+        disp_slot_draw(disp_slots + 0x13F8);
     }
-    if (*(int *)(D_800B7EC0 + 0xD54) & 2) {
-        func_800659DC(D_800B7EC0 + 0xD50);
+    if (*(int *)(disp_slots + 0xD54) & 2) {
+        disp_slot_draw(disp_slots + 0xD50);
     }
 
     for (s0 = dbg_win_count - 1; s0 >= 0; s0--) {
         if (*(int *)((u8 *)dbg_win_list[s0] + 4) & 2) {
-            func_800659DC((void *)dbg_win_list[s0]);
+            disp_slot_draw((void *)dbg_win_list[s0]);
         }
     }
 
-    if (*(int *)(D_800B7EC0 + 4) & 2) {
-        func_800659DC(D_800B7EC0);
+    if (*(int *)(disp_slots + 4) & 2) {
+        disp_slot_draw(disp_slots);
     }
 
     s4 = 0;
@@ -1298,7 +1306,7 @@ void menu_frame(void) {
     D_800B8360 = v1;
 
     do {
-        s1 = D_800B7EC0 + s3;
+        s1 = disp_slots + s3;
 
         if (*(int *)(s1 + 4) & 0x102) {
             ClearOTagR((void *)*(u32 *)(s1 + disp_buf * 4 + 0x178),
@@ -1368,7 +1376,7 @@ void menu_frame(void) {
 
     j = disp_buf;
 
-    D_800B7FF8 = (int)(D_800BC250 + j * 24);
+    sys_draw_ctx = (int)(D_800BC250 + j * 24);
     *(char **)prim_ft3_next = prim_ft3_buf[j];
     prim_ft4_next = prim_ft4_buf[j];
     prim_gt3_next = prim_gt3_buf[j];
@@ -1416,7 +1424,7 @@ void func_8007D594(void) {
 void menu_update_slots(void) {
     SP_SAVE();
     {
-        int *src = *(int **)(D_800B7EC0 + 0x6A8 + 0x3C);
+        int *src = *(int **)(disp_slots + 0x6A8 + 0x3C);
 
         SPW(0) = src[0];
         SPW(1) = src[1];
@@ -1431,7 +1439,7 @@ void menu_update_slots(void) {
         SPW(10) = src[10];
         SPW(11) = src[11];
         SPW(12) = src[12];
-        D_800B8008 = (int)(D_800B7EC0 + 0x6A8);
+        D_800B8008 = (int)(disp_slots + 0x6A8);
         scratch_save_buf = (int)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
@@ -1442,10 +1450,10 @@ void menu_update_slots(void) {
     }
     SP_SAVE();
     {
-        int *src = *(int **)(D_800B7EC0 + 0x13F8 + 0x3C);
+        int *src = *(int **)(disp_slots + 0x13F8 + 0x3C);
 
         SPW(0) = src[0];
-        D_800B8008 = (int)(D_800B7EC0 + 0x13F8);
+        D_800B8008 = (int)(disp_slots + 0x13F8);
         scratch_save_buf = (int)src;
         SPW(1) = src[1];
         SPW(2) = src[2];
@@ -1469,7 +1477,7 @@ void menu_update_slots(void) {
     menu_update();
     SP_SAVE();
     {
-        int *src = *(int **)(D_800B7EC0 + 0xD50 + 0x3C);
+        int *src = *(int **)(disp_slots + 0xD50 + 0x3C);
 
         SPW(0) = src[0];
         SPW(1) = src[1];
@@ -1484,7 +1492,7 @@ void menu_update_slots(void) {
         SPW(10) = src[10];
         SPW(11) = src[11];
         SPW(12) = src[12];
-        D_800B8008 = (int)(D_800B7EC0 + 0xD50);
+        D_800B8008 = (int)(disp_slots + 0xD50);
         scratch_save_buf = (int)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
@@ -1500,7 +1508,7 @@ void menu_update_slots(void) {
    globals, allocates the 0x9000-byte buffer D_800B83D0, then, by the previous
    state (sys_prev_mode) and the game state's flags, loads the scene in the
    foreground (menu_init_sync) or the background (menu_init_async), records a
-   result for missions 0x12-0x14 and calls func_80063A70, or ends the state at
+   result for missions 0x12-0x14 and calls sys_exec_load_and_run, or ends the state at
    once (next state 2); then puts the draw and display environments. */
 void menu_init(void)
 {
@@ -1515,7 +1523,7 @@ void menu_init(void)
             if (game_state->stage == 0x13 && (game_state->events & 2)) {
                 debrief_add_time();
                 game_state->ending = 1;
-                func_80063A70();
+                sys_exec_load_and_run();
             } else if (game_state->flags & 0x400) {
                 sys_mode_done = 1;
                 sys_next_mode = 2;
@@ -1528,11 +1536,11 @@ void menu_init(void)
         } else if (game_state->stage == 0x12 && !(game_state->events & 1)) {
             debrief_tally_log();
             game_state->ending = 2;
-            func_80063A70();
+            sys_exec_load_and_run();
         } else if (game_state->stage == 0x14) {
             debrief_tally_log();
             game_state->ending = 3;
-            func_80063A70();
+            sys_exec_load_and_run();
         } else {
             menu_init_async();
         }
@@ -1542,7 +1550,7 @@ void menu_init(void)
 
     off = disp_buf * 0x5C + 0x40;
     PutDrawEnv(D_800B8008 + off);
-    PutDispEnv((DISPENV *)D_800B7FF8);
+    PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }
 
@@ -1573,9 +1581,9 @@ void menu_init_sync(void) {
     sys_load_mode();
     sys_reset_state();
     func_8007E6AC();
-    func_80065034(disp_w, disp_h, 8, 0);
+    disp_init_slots(disp_w, disp_h, 8, 0);
     menu_init_slots();
-    func_80065834();
+    disp_slots_setup();
     menu_init_state();
     menu_init_music();
 }
@@ -1591,9 +1599,9 @@ void menu_init_async(void) {
     menu_init_common();
     sys_reset_state();
     func_8007E6AC();
-    func_80065034(disp_w, disp_h, 8, 0);
+    disp_init_slots(disp_w, disp_h, 8, 0);
     menu_init_slots();
-    func_80065834();
+    disp_slots_setup();
     menu_load_done = 0;
     menu_heap_mark = sys_heap_used;
     cdq_set_load_area(sys_heap_used + (int)sys_heap, 0, 0x100000, 0);
@@ -1620,7 +1628,7 @@ void menu_async_done(void) { sys_heap_used = menu_heap_mark; menu_link_parts(); 
    offset tables of both into D_800BC0F0[0..8] and moves sys_heap_used by the
    part of the first buffer before D_800BC10C[0]. */
 // name?: menu_link_parts_ids (never referenced; menu_link_parts on the entry numbers menu_entry_ids returns, read as addresses)
-void func_8007E144(void)
+void menu_link_parts_by_ids(void)
 {
     int o1, o2;
     int i;
@@ -1694,7 +1702,7 @@ void menu_init_gfx(void) {
     }
     opt_apply_screen_offset();
     SetGeomOffset(disp_w / 2, disp_h / 2);
-    func_800A3DD4(0x180);
+    SetGeomScreen(0x180);
 }
 
 /* Allocates the two 0x6000-byte packet areas (D_800BC250 + 0x14) and, per
@@ -1812,7 +1820,7 @@ void func_8007E6AC(void) {
         *(int *)0x1F800044 = r->f44; \
         *(int *)0x1F800048 = r->f48;
 
-/* Sets up the positions, sizes and flags of slots 0 to 5 at D_800B7EC0,
+/* Sets up the positions, sizes and flags of slots 0 to 5 at disp_slots,
    fills the records of slots 3, 2 and 5 and copies each to the scratchpad,
    and clears the colour of the tile packets of slots 4 and 5. */
 void menu_init_slots(void)
@@ -1821,7 +1829,7 @@ void menu_init_slots(void)
     Rec4C *r;
     int i;
 
-    s = (Slot6A8 *)D_800B7EC0;
+    s = (Slot6A8 *)disp_slots;
     D_800B8008 = (int)s;
     s->flags = 7;
     s->x = 0;
@@ -1831,7 +1839,7 @@ void menu_init_slots(void)
     r = s->rec;
     scratch_save_buf = (int)r;
 
-    s = (Slot6A8 *)D_800B7EC0 + 1;
+    s = (Slot6A8 *)disp_slots + 1;
     D_800B8008 = (int)s;
     s->flags = 3;
     s->x = 0;
@@ -1842,7 +1850,7 @@ void menu_init_slots(void)
     scratch_save_buf = (int)r;
     *(int *)0x1F80001C = 0x7A88;
 
-    s = (Slot6A8 *)D_800B7EC0 + 3;
+    s = (Slot6A8 *)disp_slots + 3;
     D_800B8008 = (int)s;
     s->flags = 7;
     s->x = 0;
@@ -1858,7 +1866,7 @@ void menu_init_slots(void)
     *(int *)0x1F800010 = 0;
     *(int *)0x1F80001C = 0x7A88;
 
-    s = (Slot6A8 *)D_800B7EC0 + 2;
+    s = (Slot6A8 *)disp_slots + 2;
     D_800B8008 = (int)s;
     s->flags = 7;
     s->x = 0;
@@ -1871,7 +1879,7 @@ void menu_init_slots(void)
     r->f18 = 3;
     FILLREC(r)
     TOSCR(r)
-    s = (Slot6A8 *)D_800B7EC0 + 4;
+    s = (Slot6A8 *)disp_slots + 4;
     D_800B8008 = (int)s;
     *(int *)0x1F80001C = 0x7A88;
     *(int *)0x1F800010 = 1;
@@ -1892,7 +1900,7 @@ void menu_init_slots(void)
         SetSemiTrans(s->tile[i], 1);
     }
 
-    s = (Slot6A8 *)D_800B7EC0 + 5;
+    s = (Slot6A8 *)disp_slots + 5;
     D_800B8008 = (int)s;
     s->flags = 0xC;
     s->x = 0xA0;
@@ -1934,8 +1942,15 @@ void func_8007EE0C(void) {
 // name?: menu_set_continue (sets msel_state to 1 and the state's +0x5C, with which menu_init_async asks for the next mission; called before state 3 is entered from the title menus; what +0x5C stands for is not pinned)
 void func_8007EE14(void) { GameState *p = game_state; msel_state = 1; p->ok = 1; }
 
+#ifdef REGION_JAPAN
+INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/62720", func_8007FEA8);
+#endif
+
 /* Typed int with no return value: retail keeps $v0 live to the end. */
 /* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+#ifdef REGION_JAPAN
+INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/62720", menu_init_data);
+#else
 int menu_init_data(void) {
     GameState *p;
     int v;
@@ -1944,6 +1959,7 @@ int menu_init_data(void) {
     v = p->flags;
     if (v & 0x800) p->flags = (v & ~3) | 4;
 }
+#endif
 
 /* Starts the menus on page 3 (msel_frame): resets the page state, sets up
    the shared graphics and tables, notes the heap in D_800B84CC and clamps a
@@ -2018,10 +2034,10 @@ void menu_init_mission(void) {
     game_state->alt_route = p->alt_route;
     msel_branch = p->branch;
     msel_stage_missions(p->stage, v);
-    D_800B7CCC = v[0];
+    msel_choice_count = v[0];
     D_800B83E8 = v[1];
     D_800B83E9[0] = v[2];
-    for (i = 0; i < D_800B7CCC; i++) {
+    for (i = 0; i < msel_choice_count; i++) {
         SaveSys *b = save_sys_rec;
 
         b->missions[(&D_800B83E8)[i]] |= 1;
@@ -2414,7 +2430,7 @@ void save_sys_init(SaveSys *a)
     a->f211 = 1;
     a->f212 = 1;
     a->f213 = 1;
-    a->opt_units = USA_FRG(1, 0);
+    a->opt_units = USA_JPN(USA_FRG(1, 0), 0);
     a->opt_hud_dir = 0;
 
     keycfg_record_defaults((u8 *)a);
@@ -2424,11 +2440,15 @@ void save_sys_init(SaveSys *a)
 
 /* Sets up the menu background (menu_bg_init) and the parts menu_text_init and
    win_init set up. */
+#ifdef REGION_JAPAN
+INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/62720", menu_init_common);
+#else
 void menu_init_common(void) {
     menu_bg_init();
     menu_text_init();
     win_init();
 }
+#endif
 
 /* Sets up the graphics of the menu pages' modules (mission select, briefing,
    sup_, wipe, arrows, ranking, hangar floor and others). */

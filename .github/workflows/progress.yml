@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [SLUS_004.04, SCES_006.99, SCES_009.01, SCES_009.02]
+        version: [SLUS_004.04, SCES_006.99, SCES_009.01, SCES_009.02, SLPS_008.30_rev1, SLPS_008.30]
     steps:
       - uses: actions/checkout@v5
 

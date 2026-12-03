@@ -117,7 +117,7 @@ typedef struct {
    the memory card file image. Stores through it do not hold back loads of
    other globals, as stores through a plain pointer would. */
 typedef struct {
-    char sig[0x20];                 /* D_800AD93C */
+    char sig[0x20];                 /* game_state_sig */
     int level;                      /* 0x20 difficulty, 0-2 */
     int ac_set;                     /* 0x24 aircraft line-up (menu_set_ac_types) */
     int stage;                      /* 0x28 campaign stage, 0-20 */
@@ -150,7 +150,7 @@ typedef struct {
 
 typedef struct { int f[9]; } S36;
 
-/* A map object kind (the table D_800B7ED0, 12 bytes each, indexed by
+/* A map object kind (the table flt_map_obj_kinds, 12 bytes each, indexed by
    MapObjPlace.kind), copied into a map object by flt_init_map_objs and
    evt_set_map_obj: half-extents across and a height (each plus 0x14 in the
    object), and two halfwords for the object's h30 and h32. */
@@ -369,7 +369,7 @@ typedef struct {
     MATRIX mat;         /* attitude matrix from m.rot */
     MATRIX path_mat;    /* matrix from m.path, giving the velocity */
     int plr_flags;      /* bit 0 stalled, bit 1 levelling off */
-    int ac_flags;       /* D_800AA954 for the aircraft */
+    int ac_flags;       /* plr_ac_flags_tbl for the aircraft */
     int throttle;       /* speed << 9, stepped by plr_throttle */
     int ctl_roll;       /* control rates, from the pad (plr_steer_*) */
     int ctl_pitch;
@@ -549,7 +549,7 @@ typedef struct {
     int accel;              /* speed step */
     unsigned int alt_max;
     unsigned int alt_min;
-    int missile;            /* index in D_800AB414 */
+    int missile;            /* index in ai_missile_kind_tbl */
 } AiAcSpec;
 
 /* The flight record of a player aircraft (0x34 bytes; plr_ac_specs, by the
@@ -810,7 +810,7 @@ typedef struct {
     int pad;
 } Mode1C;
 
-/* One of the 0x6A8-byte slots at D_800B7EC0 (func_80065034). */
+/* One of the 0x6A8-byte slots at disp_slots (disp_init_slots). */
 typedef struct {
     int id, flags, f8, depth;
     int x, y, w, h;
@@ -1069,7 +1069,7 @@ typedef struct { short v[34]; } FltMissionTracks;
 typedef struct { int v[9]; } FltStreamList;
 
 /* Views used by dbg_menu_update: the record scratch_save_buf points to, the table
-   entry at its 0x14, and the block at D_800B7EC0. */
+   entry at its 0x14, and the block at disp_slots. */
 /* name?: a record reached through the dbg entries' fC and f10; dbg_menu_update
    reads its words 3 and 4. */
 typedef struct { int w[8]; } Sub66A4;
@@ -1206,7 +1206,7 @@ typedef struct {
     unsigned int t : 5;
 } DebriefLogEntry;
 
-/* name?: func_8005CABC's threshold table: n thresholds thr and the results
+/* name?: mnv_pick_by_frame's threshold table: n thresholds thr and the results
    res picked by them. */
 typedef struct { unsigned char a, n, res[13], thr[1]; } S8005CABC;
 
@@ -1249,7 +1249,7 @@ typedef struct {
     void *buf;
 } DispBuf;
 
-/* The block D_800B7EFC points to, as sup_init reads it. */
+/* The block brief_data points to, as sup_init reads it. */
 typedef struct { char pad[USA_FRG(0xC28, 0x1208)]; int wC28; } Blk7EFC_C28; /* France and Germany: at 0x1208 */
 
 /* Texture corners of one quad, in primitive layout (clut and tpage beside
@@ -1514,11 +1514,11 @@ typedef struct {
     unsigned char f13;
 } Placement;
 
-/* A map object placement (D_800B7EC8, 12 bytes each), read by
+/* A map object placement (flt_map_obj_places, 12 bytes each), read by
    flt_init_map_objs. */
 typedef struct {
     unsigned char flags;
-    unsigned char kind;         /* index into the MapObjKind table D_800B7ED0 */
+    unsigned char kind;         /* index into the MapObjKind table flt_map_obj_kinds */
     unsigned char f2, f3;
     short x, y, z;
     short parent;               /* actor index, or 0 */

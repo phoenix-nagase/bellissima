@@ -2,10 +2,10 @@
 
 A first survey of the five releases besides the USA one: what each disc
 holds, which files they share, how far each program's code is from the USA
-build, and what supporting each would take. The USA release and the
-European, French and German ones are built ("Building the European
-release" and "Building France and Germany" below); the two Japanese ones are
-not configured.
+build, and what supporting each would take. All six are built: the USA
+release, the European, French and German ones ("Building the European
+release" and "Building France and Germany" below) and the two Japanese ones
+("Building the Japanese releases").
 
 The numbers come from `tools/analysis/regions.py` (`ident`, `headers`,
 `table`, `funcs`, `dat`), run on the files `tools/extract.py --region <tag>`
@@ -22,8 +22,8 @@ writes to `disc/<tag>/`.
 
 Every dump is one `MODE2/2352` data track, volume id `ACECOMBAT2`, holding the
 same five files as the USA disc (`docs/disc.md`). Rev 1 keeps the boot file
-name of the first Japanese release, so `tools/extract.py` cannot tell the two
-apart: extract it with `--region jpn1`.
+name of the first Japanese release; `tools/extract.py` tells the two apart by
+the volume's date (`--region jpn1` forces it).
 
 ## Identity
 
@@ -237,7 +237,8 @@ game code:
 1. **crt0 in the first Japanese `dat00`.** `_start` (168 bytes here, 172 in
    USA) and the `InitHeap` stub are at `0x800AA300` and `0x800AA480`, among
    the SDK at the end of the code, instead of at the start (no 8-byte empty
-   function precedes it there, so USA's `__main` has no counterpart); the game code then begins
+   function precedes it there: its `__main` is a 112-byte function after
+   `_start`, which runs a table of functions); the game code then begins
    directly after the read-only data. Rev 1 has USA's order. The startup
    object went to a different place on the link line; nothing else moved.
 2. **The `write` BIOS stub in the boot module.** USA has it among the other
@@ -246,15 +247,15 @@ game code:
    from the library in order of first reference, so this is library order,
    not a game object.
 3. **Two changes inside game files, both releases of Japan:**
-   - At the end of `588E8.c`: USA has `func_80072E48` (empty),
-     `func_80072E50`, then `title_goto_top`, the first function of the
+   - At the end of `title_screens.c`: USA has `title_screen5_init` (empty),
+     `title_screen5_update`, then `title_goto_top`, the first function of the
      *between* file `5AF00.c`. Japan has a 32-byte function of its own, the
-     twin of `func_80072E50`, a 44-byte function, then the empty function,
+     twin of `title_screen5_update`, a 44-byte function, then the empty function,
      then the twin of `disp_clear_frame`. The 44-byte function is the ancestor
-     of `title_goto_top`: `func_80072E50`'s twin calls it where USA's calls
+     of `title_goto_top`: `title_screen5_update`'s twin calls it where USA's calls
      `title_goto_top`, and like it, it sets two byte flags (and calls the empty
      function). In Japan it lies between two functions that USA puts in
-     `588E8.c`.
+     `title_screens.c`.
    - `fmt_int_right` (number to text, in the *between* file `6991C.c`) is,
      in Japan, between the twins of `debrief_draw_amount` and `debrief_sum_credit`,
      inside USA's `70DCC.c`; its USA place holds an unrelated 80-byte
@@ -263,9 +264,9 @@ game code:
 What it implies for the between ranges:
 
 - `5AF00.c` (`0x80072F00`-`0x80073D60`): a lead, not proof. If
-  `func_80072E48` and `func_80072E50` were in one object in Japan, as they
+  `title_screen5_init` and `title_screen5_update` were in one object in Japan, as they
   are in USA, `title_goto_top`'s ancestor was in that object too, which puts
-  `title_goto_top` in `588E8.c` and moves the start of the between file to
+  `title_goto_top` in `title_screens.c` and moves the start of the between file to
   `0x80072F14`. That assumes the source file that held them did not change
   its membership between April and July 1997, and the empty function did move
   inside it. The build allows either placement.
@@ -346,8 +347,8 @@ follow from the library.
 | eur | 15 | 37 | 6 | 58 | `dat00` the same size as USA's; boot and `dat01` shared with fra and ger |
 | fra | 15 | 89 | 6 | 110 | boot and `dat01` as eur; `dat00` 7 pieces from ger |
 | ger | 15 | 89 | 6 | 110 | as fra |
-| jpn1 | 27 | 105 | 0 | 132 | `dat01` is USA's image |
-| jpn | 14 | 116 | 0 | 130 | plus crt0's place in the `dat00` link; 19 pieces from jpn1 in `dat00` |
+| jpn1 | 27 | 105 | 0 | 132 | `dat01` is USA's image; built, "Building the Japanese releases" |
+| jpn | 14 | 116 | 0 | 130 | plus crt0's place in the `dat00` link; 19 pieces from jpn1 in `dat00`; built |
 
 Recommended order:
 
@@ -357,8 +358,9 @@ Recommended order:
    they differ from each other in seven pieces.
 3. **Japan Rev 1.** `dat01` needs nothing but configuration; `dat00` has the
    most added code and the boot module the most rewritten.
-4. **Japan.** Rev 1 plus 19 pieces and a link order with crt0 late, which
-   needs its own link script but no source change.
+4. **Japan.** Rev 1 plus 19 pieces and a link order with crt0 late (in the
+   end it took three `#if`s as well as configuration: crt0 lies inside
+   `libcd.c`'s range).
 
 The work does not block the USA decompilation and is best started once the
 functions the other releases change are in C, so each `#if` is written once.
@@ -396,10 +398,10 @@ What is shared and what is not:
   release ---` across rewrites; Europe's own functions go there.
   `--pieces` lists the pieces that differ, `--lookup` maps one address.
 
-Of the 58 differing pieces, everything is C but three functions:
-`boot_init_prims` (boot module; the best draft is two words off), the BIOS
-stub `write` (assembly, as in USA), and `dat01`'s `main` (the draft differs
-in registers only). Europe adds one function, `func_8008A1C4` (`dat00`, a caption under
+Of the 58 differing pieces, everything is C but two functions:
+`boot_init_prims` (boot module; the best draft is two words off) and the BIOS
+stub `write` (assembly, as in USA). `dat01`'s `main` is C (the permuter found
+`limit = limit * 50 / 60; mov_vblank_limit = limit;`). Europe adds one function, `func_8008A1C4` (`dat00`, a caption under
 the aircraft-select gauges at difficulty 0).
 
 What changed for Europe, in short: 50 Hz timing (frame counts, the movie and
@@ -429,17 +431,18 @@ HUD message queue's delays, and the key-configuration types.
   `func_80082514`); `FRG_CAPTION(s)` in `dat00/functions.h` is that call
   there and nothing elsewhere. Their captions are tables of their own
   (`D_800B0A98` and on, in `dat00/variables.h` under `REGION_FRA_GER`).
-- **The briefing block** (`D_800B7EFC`) is laid out differently, its texts
+- **The briefing block** (`brief_data`) is laid out differently, its texts
   being longer: its offsets are `USA_FRG(...)` in the C, and the `pad` of
   `Blk7EFC_C28` and `N12F8`.
 - **Functions of their own.** Three USA functions rewritten by more than
   half keep their USA names in the two symbol files (`keycfg_response_update`,
   `gamecfg_set_defaults`, `menu_text_init`: the callers are the same). Their
   own: `func_80082514`, `func_800825B0`, `func_8008BFE8` and the C library's
-  `strcpy` (in C, `855DC.c`).
+  `strcpy` (in C, `libapi.c`).
 - **One name in both.** The C is shared, but France and Germany lay out
   `dat00` differently. Germany's own functions take France's `func_`
-  names, and `config/ger/regionmap.txt` says `names-from fra`: the data
+  names, and `config/ger/regionmap.txt` says `names-from fra` (so split fra
+  with `make split REGION=fra` before `regionmap.py ger --write`): the data
   splat names `D_<address>` in France's split (and USA lacks) is written to
   Germany's symbol file under France's name, mapped through the code of the
   two. Cleared data cannot be named that way (splat names every address
@@ -448,17 +451,18 @@ HUD message queue's delays, and the key-configuration types.
   (`caption_modes`, `caption_sprts`, `caption_count`,
   `title_story_captions`); `regionmap.py` reports the rest as collisions.
 - **`config/<tag>/regionmap.txt`** also fixes subsegment starts the mapping
-  gets wrong: the read-only data after `536B0.c`, `68428.c` and `70DCC.c`,
+  gets wrong: the read-only data after `536B0.c`, `menu_widgets.c` and `70DCC.c`,
   where translated strings come before USA's first.
 - **Tools.** `trycc.py --region` and `asmdiff.py --region` resolve `$gp`
   against the release's value; `make progress` counts a release's
   `INCLUDE_REGION_ASM` lines by evaluating the `REGION_` conditions.
 
 Of the 110 differing pieces each, everything is C but six functions:
-Europe's three (`boot_init_prims`, the stub `write` and `dat01`'s `main`)
-and three in `dat00`, each with a near-miss draft: `keycfg_calib_update`
-(4 words, a compare's operand order), `sup_order_layout` (one word short, a
-load delay retail leaves empty) and `save_menu_run` (registers only, two pseudos swapped). The
+Europe's two (`boot_init_prims` and the stub `write`) and one in `dat00`,
+`keycfg_calib_update` (a near-miss draft, 4 words, a compare's operand
+order). `sup_order_layout` (FAKE(var): a copy of `rec`), `save_menu_run`
+(FAKE(block): identical `if (mode)` arms) and `dat01`'s `main` were matched
+with the permuter's form. The
 same C builds both releases; where they differ it is constants
 (`USA_FRA_GER`) and caption tables, not code.
 
@@ -470,3 +474,92 @@ the briefing block's offsets (above), the wingman order records shrink
 from 0x28 bytes to 8 (`sup_order_layout`, `sup_order_frame`), the title
 labels are cut differently (`title_init_label_prims`), and the story
 sequences carry captions (`title_story_text_init`).
+
+## Building the Japanese releases
+
+`config/jpn1/` and `config/jpn/` configure Japan's Rev 1 and first release
+(both `SLPS_008.30`), and `make REGION=jpn1`, `make REGION=jpn` (after
+`tools/extract.py` and `make split REGION=<tag>`) end "rebuilds
+byte-identical" for all three programs. Configure and split jpn1 before jpn,
+whose names come from Rev 1's split.
+
+- **Macros.** `include/common.h` defines `REGION_JAPAN` for both, besides
+  `REGION_JPN1` and `REGION_JPN` from the Makefile. `USA_JPN(u, j)` is a
+  constant both change, `USA_JPN_JPN1(u, j, r)` one they change apart, and
+  `USA_EUR_JPN(u, e)` one they share with Europe (the button masks in
+  `pad_read`, `menu_draw_confirm`). Where Japan reads the buttons as Europe
+  does, the Europe conditions inside the function take Japan too
+  (`opt_adjust_screen`, `msel_map_frame`, `debrief_frame`, `rank_frame`,
+  `boot_logo_fade`; `boot_show_image` in Rev 1 only).
+- **What is shared.** `dat01` is USA's image: `tools/regionmap.py` maps
+  equal images through the identity, and the C needs nothing. The boot
+  module's `boot_init_prims` is Europe's replacement (one `#if`), the
+  BIOS stub `write` is after `putchar` as in Europe, and the memory card
+  helpers USA alone has are missing. `strcpy` is linked where France and
+  Germany link it, from the same C.
+- **Rev 1 and the first release.** One C for both: a function both change is
+  `#ifdef REGION_JAPAN`, and the Makefile reads its `INCLUDE_REGION_ASM`
+  from the release being built. The first release takes Rev 1's names for
+  their own functions (`config/jpn/`'s own-symbols section gives each
+  `func_` its address there) and `names-from jpn1` for data. Where they
+  differ: the first release's boot module has USA's CD loader and queue
+  (`cdld_sync_cb`, `cdvol_fade`, `cdvol_mute`, `cdq_sort`, `cdld_ready_cb`
+  in USA's place; Rev 1's are `#ifdef REGION_JPN1`) and a `cdld_init` of its
+  own; its `dat00` changes eight more functions (`REGION_JPN`: `flt_frame`,
+  `flt_init_gfx` constants only, `flt_init_light`, `death_pick_blast`,
+  `hud_draw_gauges`, `keycfg_draw_label`, `msel_choice_input`) and has
+  USA's `title_init_label_prims` and Rev 1's `title_top_update` constants.
+- **crt0 in the first release** is linked inside `libcd.c`'s range, between
+  `GetVideoMode` and `_SpuInit`: `_start`, a 112-byte `__main` that runs a
+  table of functions (main calls it), a second such runner and the
+  `InitHeap` stub, which the others link first in `libapi.c`. So
+  `flt_main.c`'s `__main` and `_start` and `libapi.c`'s `InitHeap` are
+  `#ifndef REGION_JPN`, and `libcd.c` includes the four there.
+- **Link order of title_screens.c.** `title_goto_top`'s ancestor is the
+  last function but one of `title_screens.c`, after `title_screen5_update`
+  (see "Link order"); 5AF00.c starts at `disp_clear_frame`
+  (`config/<tag>/regionmap.txt`). Japan's `title_screen5_init` is a
+  32-byte function in USA's place and the empty one follows
+  `title_goto_top`.
+- **Names.** USA functions rewritten by more than half keep their USA names
+  in the own-symbols sections, being called from the same places:
+  `boot_init_prims`, `cdvol_fade`, `cdvol_mute`, `cdq_sort` (Rev 1),
+  `hud_msg_draw_box`, `keycfg_response_update`, `keycfg_calib_draw_twist`,
+  `gamecfg_set_defaults`, `rec_times_init`, `title_goto_top`,
+  `title_screen5_init`. `tools/regionmap.py` lets an own symbol win over a
+  generated one of the same name, and gives the linker a name the C uses
+  that lost its address to another variable (USA's `rsin_tbl_minus_c00`
+  lands on `keycfg_rows_negcon` in Rev 1).
+- **Read-only data.** As in France and Germany, the strings after the jump
+  tables of `536B0.c`, `menu_widgets.c` and `70DCC.c` start with Japan's
+  own (`regionmap.txt`).
+
+Of the differing pieces, these are C: in Rev 1's `dat00` 15 of the 62 USA
+functions it changes, in the first release's 16 of 67 (`brief_init_prims`,
+`debrief_frame`, `evt_run`, `flt_draw`, `hud_update`, `hud_update_alerts`,
+`keycfg_select_pad`, `menu_draw_confirm`, `menu_text_init`,
+`msel_map_frame`, `opt_adjust_screen`, `pad_read`, `rank_frame`,
+`save_sys_init`, with `title_top_update` in Rev 1, `flt_init_gfx` and
+`map_draw_tris` in the first release, whose piece differed only by crt0's
+data words); in the boot module 2 of 6 (Rev 1) and 1 of 7. The rest are
+still the release's own assembly, as are Japan's own functions: in `dat00`
+46 rewritten functions (51 in the first release), 7 rewritten under USA
+names, `fmt_int_right` (moved to `70DCC.c`) and 25 of its own, with crt0's
+four in the first release; in the boot module 4 rewritten (6), 4 under USA
+names (Rev 1), `cdld_ready_cb` (moved, Rev 1) and 6 of its own (Rev 1), with
+`write`. They are not converted: the brief for this setup kept rewritten
+functions as assembly.
+
+What changed for Japan, as far as the shapes show: the HUD message box
+(three USA functions replaced by one, `hud_msg_draw_box` and `hud_msg_post`
+rewritten), a caption under the menus as in France and Germany (Japan's
+`keycfg_exit_store`, `keycfg_mode_update`, `keycfg_type_update`,
+`keycfg_vibration_update`, `keycfg_yaw_update`, `keycfg_custom_update`,
+`gamecfg_update`, `save_draw_status`, `msel_arsenal_frame`,
+`msel_data_frame`, `msel_system_frame` and `acsel_draw_gauges` have the
+shape of France's, calling a caption printer of Japan's own,
+`func_8008B15C`, where France calls `func_8008BFE8`), Europe's confirm and
+cancel buttons, other HUD message numbers, and, in Rev 1, a rewritten CD
+loader and queue in the boot module. Sharing France's caption C with Japan
+(an `FRG_CAPTION` that calls `func_8008B15C`, and Japan's caption tables
+named) would bring those twelve to C.

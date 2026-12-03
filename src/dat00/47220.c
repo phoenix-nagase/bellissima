@@ -174,8 +174,8 @@ void pad_read(void)
         if (s3 & 0x80) s0 |= 0x800000;
         if (s3 & 0x20) s0 |= 0x1000000;
         if (s3 & 8) s0 |= 0x2000000;
-        if (s3 & USA_EUR(0x4000, 0x2000)) s0 |= 0x4000000;
-        if (s3 & USA_EUR(0x1000, 0xD000)) s0 |= 0x8000000;
+        if (s3 & USA_EUR_JPN(0x4000, 0x2000)) s0 |= 0x4000000;
+        if (s3 & USA_EUR_JPN(0x1000, 0xD000)) s0 |= 0x8000000;
         if (s3 & 0x500) s0 |= 0x10000000;
         if (s3 & 0xA00) s0 |= 0x20000000;
         if (s3 & 1) s0 |= 0x40000000;
@@ -194,7 +194,7 @@ void pad_read(void)
         if (s3 & 0x20) s0 |= 0x1000000;
         if (s3 & 8) s0 |= 0x2000000;
         if (s3 & 0x2000) s0 |= 0x4000000;
-        if (s3 & USA_EUR(0x1000, 0xD000)) s0 |= 0x8000000;
+        if (s3 & USA_EUR_JPN(0x1000, 0xD000)) s0 |= 0x8000000;
         if (s3 & 0x500) s0 |= 0x10000000;
         if (s3 & 0xA00) s0 |= 0x20000000;
         break;
@@ -210,8 +210,8 @@ void pad_read(void)
         if ((s3 & 0x80) || buf[1] < -th) s0 |= 0x800000;
         if ((s3 & 0x20) || buf[1] > th) s0 |= 0x1000000;
         if (s3 & 8) s0 |= 0x2000000;
-        if (s3 & USA_EUR(0xC000, 0xA000)) s0 |= 0x4000000;
-        if (s3 & USA_EUR(0x1000, 0x5000)) s0 |= 0x8000000;
+        if (s3 & USA_EUR_JPN(0xC000, 0xA000)) s0 |= 0x4000000;
+        if (s3 & USA_EUR_JPN(0x1000, 0x5000)) s0 |= 0x8000000;
         if (s3 & 0x500) s0 |= 0x10000000;
         if (s3 & 0xA00) s0 |= 0x20000000;
         if (s3 & 1) s0 |= 0x40000000;
@@ -226,8 +226,8 @@ void pad_read(void)
         if ((s3 & 0x80) || buf[1] < -th || buf[3] < -th) s0 |= 0x800000;
         if ((s3 & 0x20) || buf[1] > th || buf[3] > th) s0 |= 0x1000000;
         if (s3 & 8) s0 |= 0x2000000;
-        if (s3 & USA_EUR(0x4000, 0x2000)) s0 |= 0x4000000;
-        if (s3 & USA_EUR(0x1000, 0xD000)) s0 |= 0x8000000;
+        if (s3 & USA_EUR_JPN(0x4000, 0x2000)) s0 |= 0x4000000;
+        if (s3 & USA_EUR_JPN(0x1000, 0xD000)) s0 |= 0x8000000;
         if (s3 & 0x500) s0 |= 0x10000000;
         if (s3 & 0xA00) s0 |= 0x20000000;
         if (s3 & 1) s0 |= 0x40000000;
@@ -481,7 +481,7 @@ void mat_to_short(int *m, short *o) { int i, j; for (i = 0; i < 3; i++) { int *q
    0x3FE8 plus the index of the last of 48 table entries a reaches. */
 int vec_len_near_unit(int a) {
     int i = 47;
-    int *p = D_800AB520;
+    int *p = vec_len_sq_tbl_last;
 
     while (i >= 0) {
         if (a >= *p) {
@@ -578,11 +578,11 @@ int mat_sin(int a) {
     a -= (a / 4096) * 4096;
     if (a < 0) a += 0x1000;
     if (a >= 0x800) {
-        if (a >= 0xC00) return -D_800AB524[0x1000 - a];
+        if (a >= 0xC00) return -mat_sin_tbl[0x1000 - a];
         return -D_800A9524[a];
     }
-    if (a >= 0x400) return D_800AB524[0x800 - a];
-    return D_800AB524[a];
+    if (a >= 0x400) return mat_sin_tbl[0x800 - a];
+    return mat_sin_tbl[a];
 }
 
 /* Multiplies the matrix at b by a rotation of a about X, on the left. */

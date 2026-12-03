@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Commons of this file: demo_init reaches them through $gp, while
-   51B54.c, which only declares them extern (dat00/variables.h), reaches them
+   demo_main.c, which only declares them extern (dat00/variables.h), reaches them
    with lui (docs/toolchain.md). */
 int D_800B8104;
 int D_800B8580;
@@ -29,7 +29,7 @@ void demo_init(void)
     {
         int m = ((u8 *)D_800BC110[0])[3];
         D_800B8690 = m;
-        D_800B83B4 = D_800AA9B4[m];
+        D_800B83B4 = mission_flags_tbl[m];
     }
     demo_init_gfx();
     sys_reset_state();
@@ -38,11 +38,11 @@ void demo_init(void)
     for (i = 7; i >= 0; i--)
         depth[i] = 3;
     depth[3] = 0x880;
-    func_80065034(disp_w, disp_h, 8, (int)depth);
+    disp_init_slots(disp_w, disp_h, 8, (int)depth);
     flt_init_slots();
-    func_80065834();
+    disp_slots_setup();
     flt_load_env();
-    func_800288BC();
+    cam_init();
     demo_link_data();
     sky_init();
     flt_init_fog_cluts();
@@ -238,27 +238,27 @@ void demo_init(void)
         D_800B80F4 = (t & 0x3F) % 49;
     }
     D_800B8580 = H[7];
-    D_800B7E6C = *(unsigned short *)H;
+    replay_capacity = *(unsigned short *)H;
     D_800B7F60 = (Rec24 *)(H + 8);
     D_800B8540 = (char *)(H + 8);
     D_800B835C = *(unsigned short *)H;
-    if (D_800B7E6C < D_800B835C) {
-        D_800B835C = D_800B7E6C;
+    if (replay_capacity < D_800B835C) {
+        D_800B835C = replay_capacity;
         D_800B81C0 = 0x50;
     }
     D_800B839C = 0;
     D_800B8104 = 0;
-    D_800B7C64 = 0;
+    replay_rec_total = 0;
     D_800B85AC = 0;
-    D_800B7EA0 = 0;
+    flt_phase_before_replay = 0;
     demo_replay_view = 0;
-    D_800B7F70 = D_800B7FC4 = ((Hdr *)H)->f4;
+    demo_replay_frame = replay_start = ((Hdr *)H)->f4;
     VSyncCallback((int)sys_vsync_cb);
     {
         int off = disp_buf * 0x5C + 0x40;
         PutDrawEnv(D_800B8008 + off);
     }
-    PutDispEnv((DISPENV *)D_800B7FF8);
+    PutDispEnv((DISPENV *)sys_draw_ctx);
     cam_mode = 0;
     cam_target = 0;
     SetDispMask(1);
@@ -286,7 +286,7 @@ void demo_init_gfx(void)
     SetDefDispEnv((DISPENV *)D_800BC250, 0, disp_h, disp_w, disp_h);
     opt_apply_screen_offset();
     SetGeomOffset(disp_w / 2, disp_h / 2);
-    func_800A3DD4(0x180);
+    SetGeomScreen(0x180);
     D_800B85A8 = 0;
     for (i = 0, p = D_800BC250; i < 2; i++) {
         *(void **)(p + 0x14) = sys_heap_alloc(0x4000);
@@ -370,7 +370,7 @@ top:
 }
 
 /* Clears six flight state words (D_800B7E18 among them) for the replay. */
-void demo_reset_vars(void) { D_800B8258 = 0; D_800B7DD0 = 0; D_800B7D8C = 0; D_800B82E8 = 0; D_800B8688 = 0; D_800B7E18 = 0; }
+void demo_reset_vars(void) { D_800B8258 = 0; plr_debug_ground_y = 0; plr_debug_cell = 0; D_800B82E8 = 0; D_800B8688 = 0; D_800B7E18 = 0; }
 
 /* Not called: a copy of flt_init_light without its matrix clears. Sets the
    three halfwords at gte_light_matrix and the first of each triple at
@@ -1059,7 +1059,7 @@ void loadscr_load(void *a0, int a1, char *a2)
             px = 0x20;
             py = 0x20;
         } else if (mode == 4) {
-            __builtin_memcpy(name, D_800190C0, 13);
+            __builtin_memcpy(name, loadscr_str_flight_prefix, 13);
             px = 0x30;
             strcat(name, ((char **)D_800B8288)[game_state->mission]);
             str = name;
@@ -1068,15 +1068,15 @@ void loadscr_load(void *a0, int a1, char *a2)
             if (game_state->ending == 1) {
                 str = D_800B7200;
             } else {
-                str = D_800AD53C;
+                str = loadscr_str_title;
                 px = 0x64;
                 py = 0x60;
             }
         } else if (mode == 5) {
             if (game_state->flags & 0x1000)
-                str = D_800AD568;
+                str = loadscr_str_bonus;
             else
-                str = D_800AD558;
+                str = loadscr_str_demo;
             px = 0x6C;
             py = 0x60;
         } else {

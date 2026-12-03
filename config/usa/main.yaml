@@ -53,9 +53,9 @@ segments:
       # by the $gp unit and 0x801CA8F4 by the unit from 0x801CFC00.
       - [0x0, rodata, rodata_3610]
       # The jump tables of the unit's two switch functions, contiguous and in
-      # the same order as the functions. Marked as 3610.c's own read-only data,
+      # the same order as the functions. Marked as boot.c's own read-only data,
       # so a converted switch's table lands here rather than after the code.
-      - [0x27C0, .rodata, 3610]
+      - [0x27C0, .rodata, boot]
       # The two $gp units' slices. Each ends in its unit's one jump table,
       # marked as the C file's own so a converted switch's table lands there;
       # the strings before it stay assembly data. Each table follows four bytes
@@ -63,31 +63,31 @@ segments:
       # tables measured from the start of its object's slice: 0x801CA82C and
       # 0x801CA898.
       - [0x282C, rodata, rodata_5AF4]
-      - [0x2884, .rodata, 5AF4]
+      - [0x2884, .rodata, cd_loader]
       - [0x2898, rodata, rodata_6E80]
-      - [0x28E0, .rodata, 6E80]
+      - [0x28E0, .rodata, cd_queue]
       # The save file's title and name and the card path formats, all of it
-      # 7C00.c's own: strings in the order of the functions that use them.
-      - [0x28F4, .rodata, 7C00]
+      # save_card.c's own: strings in the order of the functions that use them.
+      - [0x28F4, .rodata, save_card]
       # Read-only data of printf's formatter, func_801D0F9C: its digit
       # strings and its 121-way jump table.
-      - [0x2948, .rodata, 8F60]
+      - [0x2948, .rodata, libc_printf]
       # Read-only data of func_801D17B8, a second formatter with digit strings
       # of its own and a 45-way jump table. Its table is at 0x801CAB84, which
       # is 8-aligned from 0x801CAB5C but not from 0x801CA948, so the two
       # formatters are two objects; see the code units below.
-      - [0x2B5C, .rodata, 97B8]
+      - [0x2B5C, .rodata, libc_sprintf]
       - [0x2C38, rodata, rodata_A014]
       # Read-only data of func_801D8290 alone, including its jump table. It is
       # contiguous and nothing else's, although func_801D8818's data sits on
       # both sides of it.
-      - [0x3204, .rodata, 10290]
+      - [0x3204, .rodata, libcd_getintr]
       - [0x3260, rodata, rodata_10818]
 
       # Code. It starts at 0x801CB60C with an empty function — the `jr $ra`
       # once taken for the last word of the read-only data — that main calls
       # first; crt0 and the entry point (0x801CB614) follow it.
-      - [0x360C, c, 3610]
+      - [0x360C, c, boot]
       # 0x801CDAF4-0x801CFC00: the only code in the module that uses
       # $gp-relative addressing, so it was built with a non-zero small-data
       # threshold. The function before it ends exactly at the start and the one
@@ -99,27 +99,27 @@ segments:
       # sets, those used before 0x801CEE80 and those used from there on, with
       # no function using both. (The compiler defers function bodies under a
       # non-zero -G; the build undoes that with tools/ungpopt.py.)
-      - [0x5AF4, c, 5AF4]
-      - [0x6E80, c, 6E80]
-      - [0x7C00, c, 7C00]
+      - [0x5AF4, c, cd_loader]
+      - [0x6E80, c, cd_queue]
+      - [0x7C00, c, save_card]
       # 0x801D0F60-0x801D17B8. A printf-shaped wrapper, the formatter it calls
       # with its 121-way switch, character-class helpers, a byte search, a
       # character output and a string length. Several library objects: dat00
       # links the string length (func_801D1788) before the wrapper and dat01
       # after a BIOS call stub. Only the formatter has read-only data.
-      - [0x8F60, c, 8F60]
+      - [0x8F60, c, libc_printf]
       # 0x801D17B8-0x801D2014: func_801D17B8 alone, an object of its own. It
       # has the digit strings a second time, which one object would have
       # emitted once; its jump table's padding only works from the start of
       # its own strings (above); and in dat00 its twin follows the twin of
       # func_801D16D4 directly while func_801D1788's is linked elsewhere, and
       # dat01 does not link it at all. See docs/executable.md.
-      - [0x97B8, c, 97B8]
-      - [0xA014, c, A014]
+      - [0x97B8, c, libc_sprintf]
+      - [0xA014, c, libgpu]
       # func_801D8290 on its own, so its jump table can be placed. This one is
       # an isolation for placement, not a recovered object boundary.
-      - [0x10290, c, 10290]
-      - [0x10818, c, 10818]
+      - [0x10290, c, libcd_getintr]
+      - [0x10818, c, libcd]
 
       # Writable data: font/glyph and pointer tables, small data, padding.
       # Starts at 0x801DCB38, where the last function ends. The two words from
