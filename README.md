@@ -2,8 +2,8 @@
 
 [![decmp.dev: code](https://api.decmp.dev/badge/phoenix-nagase/bellissima.svg?label=code&measure=matched_code_percent)](https://decmp.dev/phoenix-nagase/bellissima)
 [![decmp.dev: functions](https://api.decmp.dev/badge/phoenix-nagase/bellissima.svg?label=functions&measure=functions)](https://decmp.dev/phoenix-nagase/bellissima)
-[![ByteMatch: code](https://bytematch.dev/phoenix-nagase/bellissima.svg?label=code&measure=matched_code_percent)](https://bytematch.dev/phoenix-nagase/bellissima)
-[![ByteMatch: functions](https://bytematch.dev/phoenix-nagase/bellissima.svg?label=functions&measure=matched_functions)](https://bytematch.dev/phoenix-nagase/bellissima)
+[![ByteMatch: code](https://bytematch.dev/phoenix-nagase/bellissima.svg?label=code&measure=matched_code_percent&version=SLUS_004.04)](https://bytematch.dev/phoenix-nagase/bellissima)
+[![ByteMatch: functions](https://bytematch.dev/phoenix-nagase/bellissima.svg?label=functions&measure=matched_functions&version=SLUS_004.04)](https://bytematch.dev/phoenix-nagase/bellissima)
 
 A matching decompilation of *Ace Combat 2* for the PlayStation: C source that
 recompiles, with the compiler and assembler the game was built with, to an
