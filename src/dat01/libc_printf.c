@@ -7,7 +7,7 @@
 #include "dat01/functions.h"
 
 /* libc_printf's .data, 0x8016F970-0x8016FB40. */
-unsigned char D_8016F970[129] = {
+unsigned char ctype_tbl[129] = {
     0, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
     0x20, 0x20, 8, 8, 8, 8, 8, 0x20,
     0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
@@ -27,32 +27,32 @@ unsigned char D_8016F970[129] = {
     0x20,
 };
 unsigned int D_8016F9F4[2] = { 0x0C027350, 0x003798DA }; /* no symbol: nothing refers to these bytes */
-u32 D_8016F9FC[1] = { 0x40000001 };
-u32 D_8016FA00[16] = {
+u32 mdec_qtab_cmd[1] = { 0x40000001 };
+u32 mdec_qtab_luma[16] = {
     0x13101002, 0x16161310, 0x16161616, 0x1B1A181A, 0x1A1A1B1B, 0x1B1B1A1A, 0x1D1D1D1B, 0x1D222222,
     0x1B1B1D1D, 0x20201D1D, 0x26252222, 0x22232325, 0x28262623, 0x30302828, 0x38382E2E, 0x5345453A,
 };
-u32 D_8016FA40[16] = {
+u32 mdec_qtab_chroma[16] = {
     0x13101002, 0x16161310, 0x16161616, 0x1B1A181A, 0x1A1A1B1B, 0x1B1B1A1A, 0x1D1D1D1B, 0x1D222222,
     0x1B1B1D1D, 0x20201D1D, 0x26252222, 0x22232325, 0x28262623, 0x30302828, 0x38382E2E, 0x5345453A,
 };
-u32 D_8016FA80[1] = { 0x60000000 };
-u32 D_8016FA84[32] = {
+u32 mdec_scale_cmd[1] = { 0x60000000 };
+u32 mdec_scale_tbl[32] = {
     0x5A825A82, 0x5A825A82, 0x5A825A82, 0x5A825A82, 0x6A6D7D8A, 0x18F8471C, 0xB8E3E707, 0x82759592,
     0x30FB7641, 0x89BECF04, 0xCF0489BE, 0x764130FB, 0xE7076A6D, 0xB8E38275, 0x7D8A471C, 0x959218F8,
     0xA57D5A82, 0x5A82A57D, 0xA57D5A82, 0x5A82A57D, 0x8275471C, 0x6A6D18F8, 0xE7079592, 0xB8E37D8A,
     0x89BE30FB, 0xCF047641, 0x7641CF04, 0x30FB89BE, 0xB8E318F8, 0x82756A6D, 0x95927D8A, 0xE707471C,
 };
-u32 *D_8016FB04 = (u32 *)0x1F801080;
-u32 *D_8016FB08 = (u32 *)0x1F801084;
-volatile unsigned int *D_8016FB0C = (volatile unsigned int *)0x1F801088;
-u32 *D_8016FB10 = (u32 *)0x1F801090;
-u32 *D_8016FB14 = (u32 *)0x1F801094;
-volatile unsigned int *D_8016FB18 = (volatile unsigned int *)0x1F801098;
+u32 *mdec_dma0_madr_reg = (u32 *)0x1F801080;
+u32 *mdec_dma0_bcr_reg = (u32 *)0x1F801084;
+volatile unsigned int *mdec_dma0_chcr_reg = (volatile unsigned int *)0x1F801088;
+u32 *mdec_dma1_madr_reg = (u32 *)0x1F801090;
+u32 *mdec_dma1_bcr_reg = (u32 *)0x1F801094;
+volatile unsigned int *mdec_dma1_chcr_reg = (volatile unsigned int *)0x1F801098;
 unsigned int D_8016FB1C[6] = { 0x1F8010A0, 0x1F8010A4, 0x1F8010A8, 0x1F8010B0, 0x1F8010B4, 0x1F8010B8 }; /* no symbol: nothing refers to these bytes */
-u32 *D_8016FB34 = (u32 *)0x1F801820;
-volatile unsigned int *D_8016FB38 = (volatile unsigned int *)0x1F801824;
-u32 *D_8016FB3C = (u32 *)0x1F8010F0;
+u32 *mdec_cmd_reg = (u32 *)0x1F801820;
+volatile unsigned int *mdec_ctrl_reg = (volatile unsigned int *)0x1F801824;
+u32 *mdec_dpcr_reg = (u32 *)0x1F8010F0;
 
 /* printf: formats to the console through the formatter at prnt.
    An old-style definition, so that it gives no prototype: callers pass one
@@ -140,7 +140,7 @@ int prnt(int fd, char *fmt0, int *argp) {
                 n = (argp += 1)[-1];
             } else {
                 n = 0;
-                while (*fmt < 0x80 && ((D_8016F970 + 1)[*fmt] & 4)) {
+                while (*fmt < 0x80 && ((ctype_tbl + 1)[*fmt] & 4)) {
                     n = 10 * n + (*fmt++ - '0');
                 }
                 --fmt;
@@ -162,7 +162,7 @@ int prnt(int fd, char *fmt0, int *argp) {
             n = 0;
             do {
                 n = 10 * n + (*fmt - '0');
-            } while (*++fmt < 0x80 && ((D_8016F970 + 1)[*fmt] & 4));
+            } while (*++fmt < 0x80 && ((ctype_tbl + 1)[*fmt] & 4));
             width = n;
             --fmt;
             goto rflag;
@@ -317,7 +317,7 @@ int prnt(int fd, char *fmt0, int *argp) {
 /* toupper */
 int toupper(int c) {
     unsigned char t = c;
-    if ((D_8016F970 + 1)[t] & 2) {
+    if ((ctype_tbl + 1)[t] & 2) {
         t = c - 0x20;
     }
     return t;
@@ -326,7 +326,7 @@ int toupper(int c) {
 /* tolower */
 int tolower(int c) {
     unsigned char t = c;
-    if ((D_8016F970 + 1)[t] & 1) {
+    if ((ctype_tbl + 1)[t] & 1) {
         t = c + 0x20;
     }
     return t;
@@ -363,7 +363,7 @@ void putchar(unsigned char c) {
         } while (D_801E90B8 & 7);
         return;
     default:
-        if ((D_8016F970 + 1)[c] & 0x97) {
+        if ((ctype_tbl + 1)[c] & 0x97) {
             D_801E90B8 = D_801E90B8 + 1;
         }
         break;
@@ -413,17 +413,17 @@ u32 *DecDCTGetEnv(u32 *arg0) {
     u32 *src;
 
     dst = arg0;
-    src = D_8016FA00;
+    src = mdec_qtab_luma;
     for (i = 15; i != -1; i--) {
         *dst++ = *src++;
     }
     dst = arg0 + 16;
-    src = D_8016FA40;
+    src = mdec_qtab_chroma;
     for (i = 15; i != -1; i--) {
         *dst++ = *src++;
     }
     dst = arg0 + 32;
-    src = D_8016FA84;
+    src = mdec_scale_tbl;
     for (i = 31; i != -1; i--) {
         *dst++ = *src++;
     }
@@ -439,7 +439,7 @@ u32 *DecDCTPutEnv(u32 *a0)
 
     s0 = a0;
 
-    dst = D_8016FA00;
+    dst = mdec_qtab_luma;
     src = a0;
     i = 15;
     do {
@@ -448,7 +448,7 @@ u32 *DecDCTPutEnv(u32 *a0)
         dst++;
     } while (--i != -1);
 
-    dst = D_8016FA40;
+    dst = mdec_qtab_chroma;
     src = s0 + 16;
     i = 15;
     do {
@@ -457,8 +457,8 @@ u32 *DecDCTPutEnv(u32 *a0)
         dst++;
     } while (--i != -1);
 
-    MDEC_in(D_8016F9FC, 0x20);
-    MDEC_in(D_8016FA80, 0x20);
+    MDEC_in(mdec_qtab_cmd, 0x20);
+    MDEC_in(mdec_scale_cmd, 0x20);
     return s0;
 }
 
@@ -518,19 +518,19 @@ void MDEC_reset(int option)
 {
     switch (option) {
     case 0:
-        *D_8016FB38 = 0x80000000;
-        *D_8016FB0C = 0;
-        *D_8016FB18 = 0;
-        *D_8016FB38 = 0x60000000;
-        MDEC_in(D_8016F9FC, 0x20);
-        MDEC_in(D_8016FA80, 0x20);
+        *mdec_ctrl_reg = 0x80000000;
+        *mdec_dma0_chcr_reg = 0;
+        *mdec_dma1_chcr_reg = 0;
+        *mdec_ctrl_reg = 0x60000000;
+        MDEC_in(mdec_qtab_cmd, 0x20);
+        MDEC_in(mdec_scale_cmd, 0x20);
         break;
     case 1:
-        *D_8016FB38 = 0x80000000;
-        *D_8016FB0C = 0;
-        *D_8016FB18 = 0;
-        (void)*D_8016FB18;   /* FAKE(expr): discarded volatile read kept by the compiler */
-        *D_8016FB38 = 0x60000000;
+        *mdec_ctrl_reg = 0x80000000;
+        *mdec_dma0_chcr_reg = 0;
+        *mdec_dma1_chcr_reg = 0;
+        (void)*mdec_dma1_chcr_reg;   /* FAKE(expr): discarded volatile read kept by the compiler */
+        *mdec_ctrl_reg = 0x60000000;
         break;
     default:
         printf("MDEC_rest:bad option(%d)\n", option);
@@ -540,21 +540,21 @@ void MDEC_reset(int option)
 
 void MDEC_in(u32 *p, u32 x) {
     MDEC_in_sync(p, x);
-    *D_8016FB3C |= 0x88;
-    *D_8016FB04 = (u32)p + 4;
-    *D_8016FB08 = (x >> 5 << 16) | 0x20;
-    *D_8016FB34 = *p;
-    *D_8016FB0C = 0x1000201;
+    *mdec_dpcr_reg |= 0x88;
+    *mdec_dma0_madr_reg = (u32)p + 4;
+    *mdec_dma0_bcr_reg = (x >> 5 << 16) | 0x20;
+    *mdec_cmd_reg = *p;
+    *mdec_dma0_chcr_reg = 0x1000201;
 }
 
 void MDEC_out(int pad, u32 val)
 {
     MDEC_out_sync();
-    *D_8016FB3C |= 0x88;
-    *D_8016FB18 = 0;
-    *D_8016FB10 = pad;
-    *D_8016FB14 = (val >> 5 << 16) | 0x20;
-    *D_8016FB18 = 0x1000200;
+    *mdec_dpcr_reg |= 0x88;
+    *mdec_dma1_chcr_reg = 0;
+    *mdec_dma1_madr_reg = pad;
+    *mdec_dma1_bcr_reg = (val >> 5 << 16) | 0x20;
+    *mdec_dma1_chcr_reg = 0x1000200;
 }
 
 int MDEC_in_sync(void)
@@ -562,7 +562,7 @@ int MDEC_in_sync(void)
     volatile int count;
 
     count = 0x100000;
-    while (*D_8016FB38 & 0x20000000) {
+    while (*mdec_ctrl_reg & 0x20000000) {
         count = count - 1;
         if (count == -1) {
             timeout("MDEC_in_sync");
@@ -577,20 +577,20 @@ int MDEC_out_sync(void)
     volatile int count;
 
     count = 0x100000;
-    if (*D_8016FB18 & 0x01000000) {
+    if (*mdec_dma1_chcr_reg & 0x01000000) {
         do {
             count = count - 1;
             if (count == -1) {
                 timeout("MDEC_out_sync");
                 return -1;
             }
-        } while (*D_8016FB18 & 0x01000000);
+        } while (*mdec_dma1_chcr_reg & 0x01000000);
     }
     return 0;
 }
 
 int MDEC_status(void) {
-    return *D_8016FB38;
+    return *mdec_ctrl_reg;
 }
 
 int timeout(char *name)
@@ -599,12 +599,12 @@ int timeout(char *name)
 
     printf(fmt_mdec_timeout, (int)name);
 
-    s0 = *D_8016FB38;
+    s0 = *mdec_ctrl_reg;
     printf(fmt_mdec_timeout_dma,
-        (*D_8016FB0C >> 24) & 1,
-        (*D_8016FB18 >> 24) & 1,
-        *D_8016FB04,
-        *D_8016FB10);
+        (*mdec_dma0_chcr_reg >> 24) & 1,
+        (*mdec_dma1_chcr_reg >> 24) & 1,
+        *mdec_dma0_madr_reg,
+        *mdec_dma1_madr_reg);
 
     printf(fmt_mdec_timeout_status,
         (~s0) >> 31,
@@ -615,11 +615,11 @@ int timeout(char *name)
         (s0 >> 25) & 1,
         (s0 >> 23) & 1);
 
-    *D_8016FB38 = 0x80000000;
-    *D_8016FB0C = 0;
-    *D_8016FB18 = 0;
-    (void)*D_8016FB18; /* FAKE(expr): discarded volatile read, as above */
-    *D_8016FB38 = 0x60000000;
+    *mdec_ctrl_reg = 0x80000000;
+    *mdec_dma0_chcr_reg = 0;
+    *mdec_dma1_chcr_reg = 0;
+    (void)*mdec_dma1_chcr_reg; /* FAKE(expr): discarded volatile read, as above */
+    *mdec_ctrl_reg = 0x60000000;
 
     return 0;
 }

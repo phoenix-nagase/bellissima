@@ -68,7 +68,7 @@ int SetRCnt(int a0, short a1, int a2) {
         return 0;
     }
 
-    p = (RCntRegs *)((t << 4) + (int)D_800AFCBC);
+    p = (RCntRegs *)((t << 4) + (int)rcnt_reg_base);
     c = (unsigned)t < 2;
 
     p->mode = 0;
@@ -91,7 +91,7 @@ int SetRCnt(int a0, short a1, int a2) {
         a3 |= 0x10;
     }
 
-    ((RCntRegs *)((t << 4) + (int)D_800AFCBC))->mode = a3;
+    ((RCntRegs *)((t << 4) + (int)rcnt_reg_base))->mode = a3;
     return 1;
 }
 
@@ -102,20 +102,20 @@ int GetRCnt(int spec)
 
     if (i >= 3)
         return 0;
-    return *(volatile unsigned short *)((i << 4) + (int)D_800AFCBC);
+    return *(volatile unsigned short *)((i << 4) + (int)rcnt_reg_base);
 }
 
 int StartRCnt(int a0)
 {
     int t = a0 & 0xFFFF;
-    u32 *p = D_800AFCB8;
-    *(volatile u32 *)&p[1] = p[1] | D_800AFCC0[t];
+    u32 *p = rcnt_intr_reg_base;
+    *(volatile u32 *)&p[1] = p[1] | rcnt_intr_mask_tbl[t];
     return t < 3;
 }
 
 int StopRCnt(unsigned short idx)
 {
-    *(volatile u32 *)&D_800AFCB8[1] &= ~D_800AFCC0[idx];
+    *(volatile u32 *)&rcnt_intr_reg_base[1] &= ~rcnt_intr_mask_tbl[idx];
     return 1;
 }
 
@@ -126,16 +126,16 @@ int ResetRCnt(int spec)
 
     if (i >= 3)
         return 0;
-    *(volatile unsigned short *)((i << 4) + (int)D_800AFCBC) = 0;
+    *(volatile unsigned short *)((i << 4) + (int)rcnt_reg_base) = 0;
     return 1;
 }
 
 void SetInitPadFlag(int value) {
-    D_800AFCD0 = value;
+    pad_init_flag = value;
 }
 
 int ReadInitPadFlag(void) {
-    return D_800AFCD0;
+    return pad_init_flag;
 }
 
 /* Brackets its setup in a critical section, then hands its four arguments to
@@ -147,7 +147,7 @@ void PAD_init(int a, int b, int c, int d) {
     ChangeClearPAD(0);
     SetPatchPad();
     PAD_init2(a, b, c, d);
-    D_800AFCD0 = 1;
+    pad_init_flag = 1;
 }
 
 /* Brackets its setup in a critical section, then hands its four arguments to
@@ -159,7 +159,7 @@ void InitPAD(int a, int b, int c, int d) {
     ChangeClearPAD(0);
     SetPatchPad();
     InitPAD2(a, b, c, d);
-    D_800AFCD0 = 1;
+    pad_init_flag = 1;
 }
 
 void StartPAD(void) {
@@ -201,7 +201,7 @@ int _Pad1(void) {
     volatile int i;
     int pad[2]; /* FAKE(pad): frame size */
 
-    D_800AFCD4[5] = 0;
+    pad1_port_regs[5] = 0;
     i = 10;
     while (--i != -1) {
     }
@@ -210,7 +210,7 @@ int _Pad1(void) {
 
 /* Returns 1 when the vertical-blank interrupt is both enabled and pending. */
 int _IsVSync(void) {
-    volatile unsigned int *p = D_800AFCD8;
+    volatile unsigned int *p = isvsync_intr_regs;
 
     if (p[1] & 1) {
         if (p[0] & 1)

@@ -62,7 +62,7 @@ int getintr(void) {
     *cd_reg0 = 1;
     *cd_reg3 = 7;
     *cd_reg2 = 7;
-    if (intr != 3 || D_800B54A0[CD_com] != 0) {
+    if (intr != 3 || cd_com_ack_status_tbl[CD_com] != 0) {
         if (!(CD_status.word & 0x10) && (res[0] & 0x10)) {
             CD_nopen++;
         }
@@ -86,7 +86,7 @@ int getintr(void) {
             COPY8(D_800B9A98, res);
             return 2;
         }
-        if (D_800B53A0[CD_com]) {
+        if (cd_com_complete_tbl[CD_com]) {
             cd_intr_status[0] = 3;
             COPY8(D_800B9A98, res);
             return 1;

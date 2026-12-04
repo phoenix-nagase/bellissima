@@ -1797,8 +1797,8 @@ void func_8007E6AC(void) {
 #define FILLREC(r) \
         r->f1C = ((int *)r->src->d)[6]; \
         r->f20 = r->src->c; \
-        r->f24 = ((int *)r->src->d)[5]; \
-        r->f38 = ((int *)r->src->e)[5]; \
+        r->glyph_set = ((int *)r->src->d)[5]; \
+        r->alt_glyph_set = ((int *)r->src->e)[5]; \
         r->f28 = ((int *)r->src->d)[2]; \
         r->f3C = ((int *)r->src->e)[2]; \
         r->f2C = ((int *)r->src->d)[3]; \
@@ -1809,15 +1809,15 @@ void func_8007E6AC(void) {
         r->f48 = r->src->b;
 #define TOSCR(r) \
         *(Ent24 **)0x1F800014 = r->src; \
-        *(int *)0x1F800018 = r->f18; \
+        *(int *)0x1F800018 = r->font_no; \
         *(int *)0x1F80001C = r->f1C; \
-        *(int *)0x1F800024 = r->f24; \
+        *(int *)0x1F800024 = r->glyph_set; \
         *(int *)0x1F800028 = r->f28; \
         *(int *)0x1F800020 = r->f20; \
         *(int *)0x1F80002C = r->f2C; \
         *(int *)0x1F800030 = r->f30; \
         *(int *)0x1F800034 = r->f34; \
-        *(int *)0x1F800038 = r->f38; \
+        *(int *)0x1F800038 = r->alt_glyph_set; \
         *(int *)0x1F80003C = r->f3C; \
         *(int *)0x1F800040 = r->f40; \
         *(int *)0x1F800044 = r->f44; \
@@ -1863,7 +1863,7 @@ void menu_init_slots(void)
     r = s->rec;
     scratch_save_buf = (int)r;
     r->src = font_table + 3;
-    r->f18 = 3;
+    r->font_no = 3;
     FILLREC(r)
     TOSCR(r)
     *(int *)0x1F800010 = 0;
@@ -1879,7 +1879,7 @@ void menu_init_slots(void)
     r = s->rec;
     scratch_save_buf = (int)r;
     r->src = font_table + 3;
-    r->f18 = 3;
+    r->font_no = 3;
     FILLREC(r)
     TOSCR(r)
     s = (Slot6A8 *)disp_slots + 4;
@@ -1894,7 +1894,7 @@ void menu_init_slots(void)
     s->h = 0x60;
     s->x = 2;
     s->y = 4;
-    s->f34 = (int)dbg_info_toggle_format;
+    s->draw_fn = (int)dbg_info_toggle_format;
     s->flags |= 0x40;
     for (i = 0; i < 2; i++) {
         ((u8 *)s->tile[i])[4] = 0;
@@ -1913,7 +1913,7 @@ void menu_init_slots(void)
     r = s->rec;
     scratch_save_buf = (int)r;
     r->src = font_table + 1;
-    r->f18 = 1;
+    r->font_no = 1;
     FILLREC(r)
     TOSCR(r)
     *(int *)0x1F80001C = 0x7A88;
@@ -2444,7 +2444,7 @@ void save_sys_init(SaveSys *a)
     a->opt_mono = 0;
     a->f211 = 1;
     a->f212 = 1;
-    a->f213 = 1;
+    a->opt_per_mission = 1;
     a->opt_units = USA_JPN(USA_FRG(1, 0), 0);
     a->opt_hud_dir = 0;
 

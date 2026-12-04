@@ -80,7 +80,7 @@ void SpuStart(void);
 extern void _spu_FsetRXX(int i, unsigned int v, int shr);
 extern int _spu_init(int);
 extern char str_spu_wait_reset[];
-extern char D_801DE8D4[];
+extern char spu_init_blank_block[];
 extern unsigned short D_801F7CB0[];
 extern int cd_read_retry(int);
 extern unsigned char CdStatus(void);
@@ -1594,7 +1594,7 @@ lp:
         _spu_RXX[0xD9] = 0;
         _spu_RXX[0xDA] = 0;
         _spu_RXX[0xDB] = 0;
-        _spu_writeByIO((unsigned short *)D_801DE8D4, 0x10);
+        _spu_writeByIO((unsigned short *)spu_init_blank_block, 0x10);
 
         p = _spu_RXX;
         for (i = 0; i < 0x18; i++) {

@@ -28,24 +28,24 @@ void ai_update_speed(Actor *self)
     s5 = 0;
     switch ((unsigned char)self->c8A) {
     case 0:
-        s0 = self->f10C;
+        s0 = self->base_speed;
         s5 = 0;
         break;
     case 1:
         s0 = sp->spd_cruise;
-        self->f110 = s1 >> 1;
+        self->accel = s1 >> 1;
         break;
     case 2:
         s0 = sp->spd_min;
-        self->f110 = s1 >> 2;
+        self->accel = s1 >> 2;
         break;
     case 3:
         s0 = sp->spd_max;
-        self->f110 = s1 >> 1;
+        self->accel = s1 >> 1;
         break;
     case 4:
         s0 = sp->spd_cruise;
-        self->f110 = s1;
+        self->accel = s1;
         break;
     case 5:
         t = tgt_records + self->tgt;
@@ -81,20 +81,20 @@ void ai_update_speed(Actor *self)
             if (t->target == 0) {
                 switch (tgt_range_band(t->to_tgt.dist)) {
                 case 2:
-                    self->f110 = s1 * 75 / 100;
+                    self->accel = s1 * 75 / 100;
                     break;
                 case 1:
-                    self->f110 = s1 * 40 / 100;
+                    self->accel = s1 * 40 / 100;
                     break;
                 case 0:
                     if (t->to_tgt.dist < 0x898) {
-                        self->f110 = s1 >> 3;
+                        self->accel = s1 >> 3;
                     } else {
-                        self->f110 = s1;
+                        self->accel = s1;
                     }
                     break;
                 default:
-                    self->f110 = s1;
+                    self->accel = s1;
                     break;
                 }
             }
@@ -138,19 +138,19 @@ void ai_update_speed(Actor *self)
             s0 = sp->spd_cruise;
         }
         }
-        self->f110 = s1;
+        self->accel = s1;
         if (sp->spd_cruise * 140 / 100 < s0) {
             s0 = sp->spd_cruise * 140 / 100;
         }
         break;
     case 7:
-        self->f110 = s1;
+        self->accel = s1;
         t = tgt_records + self->tgt;
         s0 = sp->spd_cruise;
         if (t->pursuer >= 0) {
-            self->f110 = s1 >> 5;
-            if (self->f110 < 0x20) {
-                self->f110 = 0x20;
+            self->accel = s1 >> 5;
+            if (self->accel < 0x20) {
+                self->accel = 0x20;
             }
             t = tgt_records + t->pursuer;
             switch (t->grade) {
@@ -193,14 +193,14 @@ void ai_update_speed(Actor *self)
                 break;
             }
         }
-        self->f110 = s1;
+        self->accel = s1;
         break;
     case 9:
-        s0 = self->f158;
+        s0 = self->set_speed;
         s5 = 1;
         break;
     }
-    s0 = s0 * (self->f108 >> 4);
+    s0 = s0 * (self->speed_scale_fx >> 4);
     s0 = s0 >> 8;
     if ((unsigned char)self->c8A != 9) {
         if (s0 < sp->spd_min) {
@@ -209,8 +209,8 @@ void ai_update_speed(Actor *self)
             s0 = sp->spd_max;
         }
     }
-    v = self->f10C;
-    step = self->f110;
+    v = self->base_speed;
+    step = self->accel;
     d = v - s0;
     if (abs(d) < step) {
         v = s0;
@@ -241,11 +241,11 @@ void ai_update_speed(Actor *self)
         if (step <= 0) step = 1;
         v = v + step;
     }
-    self->f10C = v;
+    self->base_speed = v;
     if (s5 != 0) {
         v = v * (self->m.rot.pitch + 0x1000) / 4096;
     }
-    if (d != 0 || self->f10C != v) {
+    if (d != 0 || self->base_speed != v) {
         self->m.speed = v;
         self->flags2 |= 0x10000;
     }

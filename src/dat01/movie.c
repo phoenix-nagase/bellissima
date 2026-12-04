@@ -9,7 +9,7 @@
 #define B00_R (((int *)&mov_vblanks)[2])
 
 /* movie's .data, 0x8016F938-0x8016F94C. */
-unsigned char *D_8016F938 = (unsigned char *)0x80010000;
+unsigned char *mov_game_data = (unsigned char *)0x80010000;
 int mov_last_frame = 0x7FFFFFFF;
 volatile int mov_start_vblank = 0;
 int mov_width = 0;
@@ -190,31 +190,31 @@ void main(void) {
 
     ids = mov_file_ids;
     mask = 8;
-    t = *(unsigned int *)(D_8016F938 + 0x8A4);
+    t = *(unsigned int *)(mov_game_data + 0x8A4);
     mode = t < 4 ? t : 0;
-    x = *(short *)(D_8016F938 + 0xAB8);
+    x = *(short *)(mov_game_data + 0xAB8);
     if (x != 0) {
         mov_screen_x = x;
     } else {
         mov_screen_x = 0;
     }
-    y = *(short *)(D_8016F938 + 0xABA);
+    y = *(short *)(mov_game_data + 0xABA);
     if (y != 0) {
         mov_screen_y = y;
     } else {
         mov_screen_y = 0;
     }
-    if (mode - 2 < 2 && !(*(int *)(D_8016F938 + 0x4C) & 0x400)) {
+    if (mode - 2 < 2 && !(*(int *)(mov_game_data + 0x4C) & 0x400)) {
         mask = 0x2F80;
     }
     mov_vblanks = 0;
     mov_frame_no = 0;
     sys_init_hw();
-    vol = *(short *)(D_8016F938 + 0xABE);
+    vol = *(short *)(mov_game_data + 0xABE);
     if (mode != 0 && vol < 0x4FFF) {
         vol = 0x4FFF;
     }
-    snd_cd_setup(*(unsigned char *)(D_8016F938 + 0xAC4), vol);
+    snd_cd_setup(*(unsigned char *)(mov_game_data + 0xAC4), vol);
     mov_vram_save(0);
     e = filetab_entry(1, ids.v[mode]);
     len = ((FileEnt *)e)->len;
@@ -416,10 +416,10 @@ int mov_next(unsigned char *s1)
     return 0;
 
 ready:
-    if (loc.b->f8 >= mov_end_frame)
+    if (loc.b->frame_count >= mov_end_frame)
         mov_end = 1;
-    mov_frame_no = loc.b->f8;
-    if (mov_width != loc.b->f16 || mov_height != loc.b->f18) {
+    mov_frame_no = loc.b->frame_count;
+    if (mov_width != loc.b->width || mov_height != loc.b->height) {
         int f16, f18, px, py, py2;
 
         loc.rect[0] = 0x200;
@@ -428,8 +428,8 @@ ready:
         loc.rect[3] = 0x1E0;
         ClearImage((RECT *)(loc.rect), 0, 0, 0);
 
-        f16 = loc.b->f16;
-        f18 = loc.b->f18;
+        f16 = loc.b->width;
+        f18 = loc.b->height;
         px = (0x140 - f16) / 2 + 0x200;
         mov_width = f16;
         py = (0xF0 - f18) / 2;

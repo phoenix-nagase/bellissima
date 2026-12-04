@@ -175,14 +175,14 @@ void font_put_char(int id, u8 *arg)
         *(short *)(p + 0x12) = f;
 
         node = (FontTextList *)arg;
-        if (node->f0 == 0) {
-            node->f0 = 1;
-            node->f18 = (int)p;
+        if (node->used == 0) {
+            node->used = 1;
+            node->first = (int)p;
         }
         *(int *)&((SPRT *)p)->tag.r0 = 0x64808080;
         /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
         *(volatile int *)p = 0x04000000;
-        addPrim(&node->f10, p);
+        addPrim(&node->ot, p);
         D_800B85A8 = D_800B85A8 + 0x14;
         *(int *)0x1F800000 =
             *(int *)0x1F800000 + *(int *)0x1F800034;
@@ -255,15 +255,15 @@ void font_put_kana_alt(int a0, unsigned int a1)
     node = node0 + k;
 
 
-    if (node->f0 == 0) {
-        node->f0 = flag;
-        node->f18 = (int)p;
+    if (node->used == 0) {
+        node->used = flag;
+        node->first = (int)p;
     }
 
     *(int *)&p->tag.r0 = 0x64808080;
     /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
     *(volatile int *)p = 0x04000000;
-    addPrim(&node->f10, p);
+    addPrim(&node->ot, p);
 
 
     D_800B85A8 = D_800B85A8 + 0x14;
@@ -305,14 +305,14 @@ void font_put_char_alt(int id)
         node = base + n;
         *(short *)(p + 0x12) = f;
 
-        if (node->f0 == 0) {
-            node->f0 = 1;
-            node->f18 = (int)p;
+        if (node->used == 0) {
+            node->used = 1;
+            node->first = (int)p;
         }
         *(int *)&((SPRT *)p)->tag.r0 = 0x64808080;
         /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
         *(volatile int *)p = 0x04000000;
-        addPrim(&node->f10, p);
+        addPrim(&node->ot, p);
         D_800B85A8 = D_800B85A8 + 0x14;
         *(int *)0x1F800000 =
             *(int *)0x1F800000 + *(int *)0x1F800034;
@@ -367,14 +367,14 @@ void font_print_ascii(unsigned char *str, int x, int y)
             h = *(int *)0x1F800020;
             p->clut = w;
             p->h = h;
-            if (node->f0 == 0) {
-                node->f0 = 1;
-                node->f18 = (int)p;
+            if (node->used == 0) {
+                node->used = 1;
+                node->first = (int)p;
             }
             /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
             *(volatile int *)p = 0x04000000;
             *(int *)&p->tag.r0 = 0x64808080;
-            addPrim(&node->f10, p);
+            addPrim(&node->ot, p);
             D_800B85A8 = D_800B85A8 + 0x14;
             cur += step;
         } else {
@@ -926,15 +926,15 @@ void sys_init_timer_light(void)
     ExitCriticalSection();
     for (i = 0; i < 2; i++) {
         p = (struct SprtTagW *)D_800BC578 + i;
-        p->f0 = 0x4000000;
-        p->f4 = 0x64808080;
-        p->f8 = 0xA0;
-        p->fA = 0x78;
-        p->fC = 0;
-        p->fD = 0xE0;
-        p->f10 = 8;
-        p->f12 = 8;
-        p->fE = 0x7841;
+        p->tag = 0x4000000;
+        p->rgb_code = 0x64808080;
+        p->x0 = 0xA0;
+        p->y0 = 0x78;
+        p->u0 = 0;
+        p->v0 = 0xE0;
+        p->w = 8;
+        p->h = 8;
+        p->clut = 0x7841;
     }
     dbg_cursor_y = 0;
     dbg_cursor_x = 0;

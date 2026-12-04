@@ -167,40 +167,40 @@ void hud_init(int arg0)
 
     p = D_800BC114[0];
 
-    if (p->unk0 == 0) {
-        p->unk0 = 1;
-        p->unk4 = (int)p + p->unk4;
-        p->unk8 = (int)p + p->unk8;
-        p->unkC = (int)p + p->unkC;
+    if (p->relocated == 0) {
+        p->relocated = 1;
+        p->banner_strings = (int)p + p->banner_strings;
+        p->msg_strings = (int)p + p->msg_strings;
+        p->msg_table = (int)p + p->msg_table;
         p->unk10 = (int)p + p->unk10;
-        p->unk14 = (int)p + p->unk14;
+        p->glyphs = (int)p + p->glyphs;
     }
 
     base = p->unk10;
-    g4 = p->unk4;
-    g8 = p->unk8;
-    gC = p->unkC;
+    g4 = p->banner_strings;
+    g8 = p->msg_strings;
+    gC = p->msg_table;
     idx = D_800BC790[0][2];
-    g14 = p->unk14;
+    g14 = p->glyphs;
 
     rec = (HudBlock *)(base + idx * 20);
 
-    rC = rec->unkC;
-    r0 = rec->unk0;
-    args.f1 = 0x1199;
-    args.f0 = r0;
-    r4 = rec->unk4;
+    rC = rec->msg_table;
+    r0 = rec->relocated;
+    args.gun_range = 0x1199;
+    args.flags = r0;
+    r4 = rec->banner_strings;
     hud_banner_strings = (char *)g4;
     hud_msg_strings = g8;
     hud_msg_table = gC;
     hud_msg_glyphs = (Glyph *)g14;
     args.f2 = r4;
-    r8 = rec->unk8;
+    r8 = rec->msg_strings;
 
     args.f4 = rC;
     x = rC / 2 + 7;
     t = (0x4D - x) / 2 + 0xE;
-    args.f6 = x;
+    args.circle_r = x;
     y = x + t;
     args.f5 = arg0;
     args.f7 = y;
@@ -237,7 +237,7 @@ void hud_frame(int *arg)
         if ((unsigned)(plr_stage - 3) < 2)
             hud_data->flags = t | 0x6C;
     } else {
-        if (((c & 0x10) && D_800BC8C0[0] != 0 && !(hud_data->f4 & 4))
+        if (((c & 0x10) && D_800BC8C0[0] != 0 && !(hud_data->event_flags & 4))
             || ((flt_phase & 4) && D_800BC8BC[0] != 0))
             hud_data->flags |= 0x20;
     }
@@ -290,93 +290,93 @@ void hud_init_state(HudInitArgs *a, int b)
     c = flt_mission_info;
     D_800B8720 = 0xA0;
     D_800B8728 = 0x78;
-    g->f4 = 3;
+    g->event_flags = 3;
     s = game_state;
     hud_flags = 0;
     g->flags = -1;
     g->n = 0;
-    g->f10 = 0;
-    g->f14 = 0;
+    g->alt_readout = 0;
+    g->speed_readout = 0;
     g->f18 = 0;
     f49 = s->hud_dir != 0;
     f48 = s->units != 0;
     t = *(int *)(c + 0x20);
-    g->f28 = t;
-    g->f2C = *(int *)(c + 0x24);
-    g->f30 = *(int *)(c + 0x20) * NTSC_PAL(1800, 1500);
-    g->f34 = *(int *)(c + 0x24) * NTSC_PAL(30, 25);
+    g->clock_min = t;
+    g->time_left_sec = *(int *)(c + 0x24);
+    g->clock_base_frames = *(int *)(c + 0x20) * NTSC_PAL(1800, 1500);
+    g->time_end_frames = *(int *)(c + 0x24) * NTSC_PAL(30, 25);
     t2 = c[0x40];
     v48 = c[0x48];
     g->radar_mode = 0;
     g->radar_tgt = -1;
     g->radar_lock = -1;
     g->radar_sel = -1;
-    g->f80 = 0;
-    g->f84 = 0;
-    g->f88 = 0;
-    g->f7C = v48;
+    g->radar_visible = 0;
+    g->jam_timer = 0;
+    g->jam_noise = 0;
+    g->radar_clear = v48;
     if (D_800B83B4 & 0x1000) {
         int av = D_800B7ED4;
         int m = D_800B8690;
-        g->f8C = 0xFFE70000;
-        g->f90 = (av + 0x384) << 11;
+        g->alt_warn_low = 0xFFE70000;
+        g->alt_warn_high = (av + 0x384) << 11;
         if (m == 6 || m == 0x10) {
-            g->f90 = (av + 0x3E8) << 11;
-            g->f8C = 0xFFEA2000;
+            g->alt_warn_high = (av + 0x3E8) << 11;
+            g->alt_warn_low = 0xFFEA2000;
         }
     } else {
-        g->f90 = 0x80000000;
-        g->f8C = 0xFFDA8000;
+        g->alt_warn_high = 0x80000000;
+        g->alt_warn_low = 0xFFDA8000;
     }
 
     h = hud_data;
-    h->gun_range = a->f1;
+    h->gun_range = a->gun_range;
     h->fA8 = a->f2;
     h->fAC = a->f3;
-    h->f74 = a->f4;
+    h->seeker_half = a->f4;
     h->f78 = a->f5;
-    h->circle_r = a->f6;
+    h->circle_r = a->circle_r;
     h->f48 = a->f8;
     h->f46 = -a->f8;
     h->f44 = -a->f7;
-    h->f4A = a->f8 - 8;
+    h->range_bar_dx = a->f8 - 8;
     h->f4C = (a->f8 - 2) * 2;
     h->f4E = (a->f7 - 0x12) * 2;
     h->f52 = (a->f8 + 0x10) / 2;
     h->f54 = (a->f8 + 0x10) / 2;
-    h->f38 = b * 30;
-    if (a->f0 & 1)
+    h->fuel_frames = b * 30;
+    if (a->flags & 1)
         hud_flags |= 1;
-    if (a->f0 & 2)
+    if (a->flags & 2)
         hud_flags |= 2;
-    if (a->f0 & 4)
+    if (a->flags & 4)
         hud_flags |= 4;
-    if (a->f0 & 8)
+    if (a->flags & 8)
         hud_flags |= 0x400;
-    if (a->f0 & 0x10)
+    if (a->flags & 0x10)
         hud_flags |= 0x800;
-    if (a->f0 & 0x20)
+    if (a->flags & 0x20)
         hud_flags |= 0x1000;
-    if (a->f0 & 0x40)
+    if (a->flags & 0x40)
         hud_flags |= 0x2000;
-    if (a->f0 & 0x80)
+    if (a->flags & 0x80)
         hud_flags |= 0x8000;
-    if (a->f0 & 0x100)
+    if (a->flags & 0x100)
         hud_flags |= 0x4000;
     v18 = t4[6];
-    h->f24 = 0x1000;
+    h->fuel = 0x1000;
     h->hp = 0x1000;
     D_800B81F0 = 0x7880;
     D_800B807C = 0x8000;
-    h->f58 = 0;
-    h->f5C = 0;
+    h->ils_lateral = 0;
+    h->ils_vertical = 0;
     hud_blend_mode = 1;
     h->hp_max = v18;
     if (f48)
         hud_flags |= 0x80000000;
     if (!f49)
         hud_flags |= 0x40000100;
-    else if (a->f0 & 1)
+    else if (a->flags & 1)
         hud_flags |= 0x100;
     if (D_800B8690 != 0x19)
         t2 = 0;

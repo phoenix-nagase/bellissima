@@ -128,9 +128,9 @@ extern int gpu_exeque_intr_mask;
 extern int gpu_reset_intr_mask;
 extern int D_801DCF28;
 extern int CD_nopen;
-extern int D_801DD084[];
+extern int cd_com_complete_tbl[];
 extern int cd_com_ready_reset_tbl[];
-extern int D_801DD184[];
+extern int cd_com_ack_status_tbl[];
 extern int cd_com_parm_num_tbl[];
 /* The CD-ROM library's three status bytes, one array: the interrupt handler
    stores to [0] through its address and to [1] and [2] directly, and reads

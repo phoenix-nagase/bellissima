@@ -967,7 +967,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
                 hud_draw_target_arrow(b.w);
         }
         if (hud_lock_target < 0) {
-            int lm = hud_data->f74;
+            int lm = hud_data->seeker_half;
             int ok = a.w[4] >= 0xB && a.w[4] < lim && abs(a.w[0]) < lm && abs(a.w[1]) < lm;
             if (ok != 0 && pl[0x138 / 4] != 0 && !(t[0] & 4)) {
                 int rng = hud_data->f78; /* FAKE(var): loaded before the fifth argument is stored, which leaves that store for the delay slot */
@@ -1147,9 +1147,9 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             if (D_800BC8B0[0] >= 0x97)
                 hud_msg_post(8);
             D_800BC8B0[0] = 0;
-            if ((hud_data->f4 & 2) && flt_phase_time >= 0x3D) {
+            if ((hud_data->event_flags & 2) && flt_phase_time >= 0x3D) {
                 hud_banner_post(4);
-                hud_data->f4 &= ~2;
+                hud_data->event_flags &= ~2;
             }
             if (n128 != 0 && abs(tgt_records->hdg_diff) < 0x31C) {
                 if (++D_800BC8B4[0] == 0x5A)
@@ -1514,7 +1514,7 @@ void hud_draw_gauges(void)
     ((SPRT *)p)->clut = D_800B81F0;
     addPrim(hud_ot, p);
     p = &base->s[2];
-    hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 7, 0xE0041, hud_data->f24 * 100 / 4096);
+    hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 7, 0xE0041, hud_data->fuel * 100 / 4096);
     LINK2(p, &base->s[5]);
 
     if (cam_mode == 2) {
@@ -1524,7 +1524,7 @@ void hud_draw_gauges(void)
         ((SPRT *)p)->clut = D_800B81F0;
         addPrim(hud_ot, p);
         p = &base->t[2];
-        hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 1, 0x780100, hud_data->f10 / 1000);
+        hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 1, 0x780100, hud_data->alt_readout / 1000);
         LINK2(p, &base->t[6]);
         p = &base->t[7];
         if (hud_flags & 0x20000000)
@@ -1532,7 +1532,7 @@ void hud_draw_gauges(void)
         ((SPRT *)p)->clut = D_800B81F0;
         addPrim(hud_ot, p);
         p = &base->t[9];
-        hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 1, 0x780030, hud_data->f14 / 1000);
+        hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 1, 0x780030, hud_data->speed_readout / 1000);
         LINK2(p, &base->t[13]);
     }
 
@@ -1560,10 +1560,10 @@ void hud_draw_gauges(void)
                 addPrim(hud_ot, p);
             }
             p = &base->s[13];
-            hud_fill_readout((NumSprt *)p, clut << 16 | 6, 0x1100E5, hud_data->f28);
+            hud_fill_readout((NumSprt *)p, clut << 16 | 6, 0x1100E5, hud_data->clock_min);
             LINK2(p, &base->s[16]);
         } else {
-            v = hud_data->f2C;
+            v = hud_data->time_left_sec;
             if (v < 11) {
                 if (hud_flags & 0x20000000)
                     clut = 0x7907;
@@ -1577,8 +1577,8 @@ void hud_draw_gauges(void)
             }
             ((SPRT *)p)->clut = clut;
             p++;
-            hud_fill_readout((NumSprt *)p, clut << 16 | 6, 0x1100E5, abs(hud_data->f2C));
-            if (!((((u32)(hud_data->f2C - 1) < 20 && !(D_800B84E0 & 4)) || (hud_flags & 0x40000))
+            hud_fill_readout((NumSprt *)p, clut << 16 | 6, 0x1100E5, abs(hud_data->time_left_sec));
+            if (!((((u32)(hud_data->time_left_sec - 1) < 20 && !(D_800B84E0 & 4)) || (hud_flags & 0x40000))
                   && (hud_flags & 0x200000))) {
                 addPrim(hud_ot, p - 1);
                 LINK2(p, p + 3);
@@ -1596,12 +1596,12 @@ void hud_draw_gauges(void)
     addPrim(hud_ot, d);
     d++;
     p = &base->s[21];
-    for (i = 0; i < hud_data->fB0; i++) {
+    for (i = 0; i < hud_data->msl_icon_n; i++) {
         addPrim(hud_ot, p);
         p++;
     }
 
-    i = hud_data->f24;
+    i = hud_data->fuel;
     if (i > 0x1000)
         i = 0x1000;
     if (i < 0)
@@ -1611,10 +1611,10 @@ void hud_draw_gauges(void)
     *(short *)&base->g.xy3 = h;
 
     q = &base->g;
-    i = Fade(hud_data->f24, 0xFF, 0x800);
+    i = Fade(hud_data->fuel, 0xFF, 0x800);
     *(int *)&q->rgbc1 = i; /* FAKE(expr): through an int pointer; a member store compiles shorter */
     *(int *)&q->rgbc3 = i; /* FAKE(expr): as above */
-    if (hud_data->f24 >= 0x334 || (D_800B84E0 & 1))
+    if (hud_data->fuel >= 0x334 || (D_800B84E0 & 1))
         addPrim(hud_ot, q);
     addPrim(hud_ot, d);
     d++;
@@ -1747,7 +1747,7 @@ void flt_init_map_objs(void)
     MapObjKind *t;
     Actor *s0;
 
-    tmp = D_80018340;
+    tmp = vec16_zero;
 
     out = (MapObj *)map_objs;
     in = (MapObjPlace *)flt_map_obj_places;
@@ -1787,14 +1787,14 @@ void flt_init_map_objs(void)
             out->h34 = 0;
             s0 = (Actor *)D_800BC790[in->parent];
             s0->map_obj = i;
-            s0->f160 = in->kind;
-            s0->f164 = in->x << 11;
-            s0->f168 = in->y << 11;
-            s0->f16C = in->z << 11;
+            s0->map_obj_kind = in->kind;
+            s0->map_ofs_x = in->x << 11;
+            s0->map_ofs_y = in->y << 11;
+            s0->map_ofs_z = in->z << 11;
             arg[0] = t->h30;
             arg[1] = t->h32;
             arg[2] = 0;
-            obj_place_relative(&s0->m.pos.vx, &s0->f164, arg, res);
+            obj_place_relative(&s0->m.pos.vx, &s0->map_ofs_x, arg, res);
             out->ofs.w[0] = res[0] - s0->m.pos.vx;
             out->ofs.w[1] = res[1] - s0->m.pos.vy;
             out->ofs.w[2] = res[2] - s0->m.pos.vz;
@@ -1856,7 +1856,7 @@ void obj_reset(int *arg0)
 {
     struct Unk_80046844 { int w[4]; } a, b;
     Actor *p = (Actor *)arg0;
-    int *pa = (int *)&D_80018340;
+    int *pa = (int *)&vec16_zero;
     int *pb = (int *)D_80018350;
     PS *r;
     int *q;
@@ -1867,7 +1867,7 @@ void obj_reset(int *arg0)
 
     r = plr_actor;
     q = &p->m.pos.vx;
-    p->f14 = 0;
+    p->missiles_out = 0;
     p->plr_dist = vec_distance(&r->m.pos.vx, q);
     p->ground_y = 0;
     p->target = -1;
@@ -1877,8 +1877,8 @@ void obj_reset(int *arg0)
 
     p->m.speed = 0;
     p->c8A = 1;
-    p->f10C = 0;
-    p->fA4 = 0;
+    p->base_speed = 0;
+    p->bank_yaw_rate = 0;
     p->mode = 0;
 
     for (i = 5; i >= 0; i--)
@@ -1886,33 +1886,33 @@ void obj_reset(int *arg0)
     for (i = 3; i >= 0; i--)
         (&p->st[0])[i] = 0;
 
-    p->fB4 = 0;
+    p->state_timer = 0;
     p->flags2 = 0;
-    p->fC8 = 0;
+    p->tailed_time = 0;
     p->gun_timer = 0;
     p->reload = 0;
 
-    *(struct Unk_80046844 *)&p->fF8[0] = b;
+    *(struct Unk_80046844 *)&p->home_pos[0] = b;
 
-    p->f108 = 0x1000;
-    p->f110 = 0x800;
-    p->fEC = 0;
-    p->fF0 = 0;
+    p->speed_scale_fx = 0x1000;
+    p->accel = 0x800;
+    p->step_timer = 0;
+    p->step_flags = 0;
     p->fF4 = 0;
-    p->fD8 = 0;
+    p->mnv_node = 0;
     p->script = 0;
 
-    *(struct Unk_80046844 *)&p->f114 = a;
+    *(struct Unk_80046844 *)&p->turned_pitch = a;
     *(struct Unk_80046844 *)&p->f124 = a;
-    *(struct Unk_80046844 *)&p->f134 = a;
-    *(struct Unk_80046844 *)&p->f144 = a;
+    *(struct Unk_80046844 *)&p->goal_pitch = a;
+    *(struct Unk_80046844 *)&p->goal_dx = a;
 
-    p->f158 = 0x18000;
-    p->f154 = 0;
+    p->set_speed = 0x18000;
+    p->hold_count = 0;
     p->map_obj = -1;
-    p->f160 = 0;
+    p->map_obj_kind = 0;
 
-    *(struct Unk_80046844 *)&p->f164 = a;
+    *(struct Unk_80046844 *)&p->map_ofs_x = a;
 }
 
 /* The aircraft part of obj_init_placed (flag bit 0): the class byte (+0x8B)
@@ -1960,15 +1960,15 @@ void obj_init_aircraft(Actor *p, Placement *q) {
     if ((unsigned char)p->ai_kind == 5 || (unsigned char)p->ai_kind == 8) {
         p->c8A = 9;
         p->m.speed = 0;
-        p->f10C = 0;
-        p->f110 = 0x200;
-        p->f158 = 0;
+        p->base_speed = 0;
+        p->accel = 0x200;
+        p->set_speed = 0;
     } else {
         p->m.speed = e->spd_cruise;
-        p->f10C = e->spd_cruise;
+        p->base_speed = e->spd_cruise;
     }
     p->reload = *(unsigned short *)(f + 0x12);
-    flt_get_point(q->fA, &p->fF8[0], &p->m.rot.pitch);
+    flt_get_point(q->fA, &p->home_pos[0], &p->m.rot.pitch);
 }
 
 /* The surface part of obj_init_placed (flag bit 1): the type q->weapon (0xFF
@@ -1992,10 +1992,10 @@ void obj_init_surface(Actor *p, Placement *q) {
         p->reload = 0;
     }
     p->m.speed = 0;
-    p->f10C = 0;
-    p->fF8[0] = 0;
-    p->fF8[1] = 0;
-    p->fF8[2] = 0;
+    p->base_speed = 0;
+    p->home_pos[0] = 0;
+    p->home_pos[1] = 0;
+    p->home_pos[2] = 0;
 }
 
 /* Fills in an actor from its 20-byte placement record q: the flag word from
@@ -2045,7 +2045,7 @@ void obj_init_placed(Actor *p, Placement *q, int i)
     p->s9C = ((Placement *)q)->fD;
     p->parent = ((Placement *)q)->parent;
     if ((p->flags & 2) && ((Placement *)q)->parent != 0) {
-        V16 v = D_80018340; /* FAKE(pad): unused local; purpose unknown */
+        V16 v = vec16_zero; /* FAKE(pad): unused local; purpose unknown */
         flt_get_point(((Placement *)q)->point, &p->m.pos.vx, &p->m.rot.pitch);
         p->m.path = p->m.rot;
         p->m.vel = p->m.pos;

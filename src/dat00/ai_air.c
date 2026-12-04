@@ -10,7 +10,7 @@
    words at 0x114. */
 #define RESETA(d) { int j; for (j = (d) + 1; j < 6; j++) self->a[j] = 0; \
     for (j = 3; j >= 0; j--) self->st[j] = 0; \
-    self->f114 = 0; self->f118 = 0; self->f11C = 0; }
+    self->turned_pitch = 0; self->turned_yaw = 0; self->turned_roll = 0; }
 
 /* Destruction sequence of an actor in mode 1 (the short at 0xA8): state 0
    does the one-time setup, then each of states 1 to 3 runs the death_ step
@@ -143,14 +143,14 @@ int death_update(Actor *self)
         if (self->flags2 & 8)
             break;
         if (self->flags & 0x200000)
-            self->fB4 = D_800B84E0;
+            self->state_timer = D_800B84E0;
         else
-            self->fB4 = 0x7FFFFFFF;
+            self->state_timer = 0x7FFFFFFF;
         self->flags &= ~0x300;
         return 1;
     }
-    if (self->f154 != 0 && D_800B84D4 == 0) {
-        if (--self->f154 <= 0)
+    if (self->hold_count != 0 && D_800B84D4 == 0) {
+        if (--self->hold_count <= 0)
             self->flags |= 0x4000000;
     }
     return 0;
@@ -283,7 +283,7 @@ int ai_pick_attack_state(Actor *self)
     switch (st) {
     case 0: {
         int s;
-        self->fB4 = tbl[11];
+        self->state_timer = tbl[11];
         tgt_set_target((char *)self, r);
         s = 3;
         if (self->a[0] == s)
@@ -294,7 +294,7 @@ int ai_pick_attack_state(Actor *self)
     }
     case 1: {
         int s;
-        self->fB4 = tbl[12];
+        self->state_timer = tbl[12];
         tgt_set_target((char *)self, r);
         s = 2;
         if (self->a[0] == s)
@@ -305,11 +305,11 @@ int ai_pick_attack_state(Actor *self)
     }
     case 2: {
         int s = 7;
-        self->fB4 = 0x5A;
+        self->state_timer = 0x5A;
         if (self->a[0] == s)
             return 0;
         self->c8A = 1;
-        self->f108 = 0x1000;
+        self->speed_scale_fx = 0x1000;
         self->a[0] = s;
         RESETA(0);
         break;
@@ -364,7 +364,7 @@ void ai_fighter_step(Actor *self)
                 self->target = -1;
                 v = tbl[1];
                 self->a[0] = s;
-                self->fB4 = v;
+                self->state_timer = v;
                 RESETA(0);
             }
             break;
@@ -376,9 +376,9 @@ void ai_fighter_step(Actor *self)
         if ((unsigned short)(self->a[i] - 2) < 2)
             tgt_clear_target((char *)self);
         self->target = -1;
-        self->fB4 = 0x5A;
+        self->state_timer = 0x5A;
         self->c8A = 1;
-        self->f108 = 0x1000;
+        self->speed_scale_fx = 0x1000;
         self->a[0] = 7;
         RESETA(0);
         goto dec;
@@ -387,22 +387,22 @@ void ai_fighter_step(Actor *self)
         unsigned short st = self->a[i];
         if ((unsigned short)(st - 4) >= 2 && st != 0 && !(self->flags2 & 0x40000000)) {
             if (tgt_tailer(self) >= 0) {
-                if (++self->fC8 > tbl[3]) {
+                if (++self->tailed_time > tbl[3]) {
                     if ((unsigned short)(self->a[i] - 2) < 2)
                         tgt_clear_target((char *)self);
                     self->target = -1;
-                    self->fB4 = tbl[4];
+                    self->state_timer = tbl[4];
                     self->a[i] = 4;
                     RESETA(i);
                 }
             } else {
-                self->fC8 = 0;
+                self->tailed_time = 0;
             }
         }
     }
 dec:
-    if (self->fB4 != 0)
-        self->fB4--;
+    if (self->state_timer != 0)
+        self->state_timer--;
     switch (self->a[i]) {
     case 0:
         { int s = 1; self->a[i] = s; }
@@ -414,14 +414,14 @@ dec:
         r = ai_fire_gun((char *)self);
         if (r == 0 || (D_800B84E0 & 0xF) == 0)
             r = ai_fire_missile(self, 1);
-        if (r != 0 && self->fD4 != 0)
-            self->fD4--;
+        if (r != 0 && self->missiles_left != 0)
+            self->missiles_left--;
         ai_attack_maneuvers((char *)self, i + 1, f);
-        if (self->fB4 % 10 == 0)
+        if (self->state_timer % 10 == 0)
             tgt_update((char *)self, 10, 1);
         if (self->flags2 & 1)
             break;
-        if (self->fB4 == 0)
+        if (self->state_timer == 0)
             goto next;
         if (tgt_alive(f) == 0)
             goto next;
@@ -433,11 +433,11 @@ dec:
     case 2:
         ai_attack_maneuvers((char *)self, i + 1, f);
         ai_fire_gun((char *)self);
-        if (self->fB4 % 20 == 0)
+        if (self->state_timer % 20 == 0)
             tgt_update((char *)self, 20, 1);
         if (self->flags2 & 1)
             break;
-        if (self->fB4 == 0)
+        if (self->state_timer == 0)
             goto next;
         if (tgt_alive(f) == 0)
             goto next;
@@ -452,7 +452,7 @@ dec:
         ai_evade_tail((char *)self, i + 1);
         if (self->flags2 & 1)
             break;
-        if (self->fB4 != 0) {
+        if (self->state_timer != 0) {
             if (!(self->flags & 0x20000))
                 break;
             if (t->pursuer != 0)
@@ -462,11 +462,11 @@ dec:
             if (t->to_plr.dist <= 0)
                 break;
         }
-        self->fC8 = 0;
+        self->tailed_time = 0;
         goto next;
     case 6:
         ai_evade((char *)self, i + 1, 0);
-        if (self->fB4 != 0)
+        if (self->state_timer != 0)
             break;
     chk:
         if (self->flags2 & 1)
@@ -477,10 +477,10 @@ dec:
             break;
         goto chk;
     case 7:
-        ai_loiter_at((char *)self, (int)self->fF8);
+        ai_loiter_at((char *)self, (int)self->home_pos);
         if (self->flags2 & 1)
             break;
-        if (self->fB4 != 0) {
+        if (self->state_timer != 0) {
             if (!(self->flags & 0x20000))
                 break;
             if (tgt_attacker_rank((char *)self) == 0)
@@ -527,7 +527,7 @@ void ai_evasive_step(Actor *self)
                 int t = tbl[1];
                 self->target = -1;
                 self->a[0] = s;
-                self->fB4 = t;
+                self->state_timer = t;
                 RESETA(0);
             }
             break;
@@ -539,28 +539,28 @@ void ai_evasive_step(Actor *self)
 state6:
         if (self->flags2 < 0) {
             self->target = -1;
-            self->fB4 = 0x5A;
+            self->state_timer = 0x5A;
             self->c8A = 1;
-            self->f108 = 0x1000;
+            self->speed_scale_fx = 0x1000;
             self->a[0] = 7;
             RESETA(0);
         }
     }
 
-    if (self->fB4 != 0)
-        self->fB4 = self->fB4 - 1;
+    if (self->state_timer != 0)
+        self->state_timer = self->state_timer - 1;
 
     switch (self->a[i]) {
     case 0:
-        self->fB4 = 0x5A;
+        self->state_timer = 0x5A;
         self->c8A = 1;
-        self->f108 = 0x1000;
+        self->speed_scale_fx = 0x1000;
         self->a[i] = 7;
         RESETA(i);
         break;
     case 6:
         ai_evade((char *)self, i + 1, 0);
-        if (self->fB4 != 0) break;
+        if (self->state_timer != 0) break;
         if (self->flags2 & 1) break;
         self->a[i] = 0;
         RESETA(i);
@@ -572,8 +572,8 @@ state6:
         RESETA(i);
         break;
     case 7:
-        ai_loiter_at((char *)self, (int)self->fF8);
-        if (self->fB4 != 0) break;
+        ai_loiter_at((char *)self, (int)self->home_pos);
+        if (self->state_timer != 0) break;
         self->a[i] = 0;
         RESETA(i);
         break;
@@ -636,7 +636,7 @@ int ai_scripted_step(Actor *self)
                     f = -1;
                 }
                 self->target = -1;
-                self->fB4 = tbl[1];
+                self->state_timer = tbl[1];
                 self->a[0] = s;
                 self->flags2 |= 0x10;
                 RESETA(0);
@@ -652,8 +652,8 @@ state3:
                 tgt_clear_target((char *)self);
             self->target = -1;
             self->c8A = 1;
-            self->f108 = 0x1000;
-            self->fB4 = 0;
+            self->speed_scale_fx = 0x1000;
+            self->state_timer = 0;
             self->script_time = 0;
             self->a[0] = 4;
             RESETA(0);
@@ -666,24 +666,24 @@ state3:
         unsigned short st = self->a[i];
         if ((unsigned short)(st - 1) >= 2 && st != 0 && !(self->flags2 & 0x40000000)) {
             if (tgt_tailer(self) >= 0) {
-                if (++self->fC8 > tbl[3]) {
+                if (++self->tailed_time > tbl[3]) {
                 if (f >= 0)
                     tgt_clear_target((char *)self);
                 self->target = -1;
-                self->fB4 = tbl[4];
+                self->state_timer = tbl[4];
                 self->flags2 |= 0x10;
                 self->a[i] = c;
                 RESETA(i);
                 }
             } else {
-                self->fC8 = 0;
+                self->tailed_time = 0;
             }
         }
         }
     }
 dec:
-    if (self->fB4 != 0)
-        self->fB4--;
+    if (self->state_timer != 0)
+        self->state_timer--;
     switch (self->a[i]) {
     case 0:
         self->script_time = 0;
@@ -695,7 +695,7 @@ dec:
         ai_evade_tail((char *)self, k);
         if (self->flags2 & 1)
             return 0;
-        if (self->fB4 != 0) {
+        if (self->state_timer != 0) {
             if (!(self->flags & 0x20000))
                 return 0;
             if (t->pursuer != 0)
@@ -705,11 +705,11 @@ dec:
             if (t->to_plr.dist <= 0)
                 return 0;
         }
-        self->fC8 = 0;
+        self->tailed_time = 0;
         { int four = 4; self->a[i] = four; }
         { int j; for (j = k; j < 6; j++) self->a[j] = 0;
     for (j = 3; j >= 0; j--) self->st[j] = 0;
-    self->f114 = 0; self->f118 = 0; self->f11C = 0; }
+    self->turned_pitch = 0; self->turned_yaw = 0; self->turned_roll = 0; }
         break;
     }
     case 3: {
@@ -717,12 +717,12 @@ dec:
         int r = ai_evade((char *)self, k, 0);
         if (self->flags2 & 1)
             break;
-        if (self->fB4 != 0 && r == 0)
+        if (self->state_timer != 0 && r == 0)
             return 0;
         { int four = 4; self->a[i] = four; }
         { int j; for (j = k; j < 6; j++) self->a[j] = 0;
     for (j = 3; j >= 0; j--) self->st[j] = 0;
-    self->f114 = 0; self->f118 = 0; self->f11C = 0; }
+    self->turned_pitch = 0; self->turned_yaw = 0; self->turned_roll = 0; }
         break;
     }
     case 2: {
@@ -734,7 +734,7 @@ dec:
         do { int four = 4; self->a[i] = four; } while (0); /* FAKE(block): the last constant 4 store sits in this do-while (0), which gives i the register order of the original */
         { int j; for (j = k; j < 6; j++) self->a[j] = 0;
     for (j = 3; j >= 0; j--) self->st[j] = 0;
-    self->f114 = 0; self->f118 = 0; self->f11C = 0; }
+    self->turned_pitch = 0; self->turned_yaw = 0; self->turned_roll = 0; }
         break;
     }
     case 4:
@@ -763,11 +763,11 @@ int ai_scripted_update(Actor *p, int r) {
     case 3:
     case 4:
         if (((Actor *)p)->ai_kind == 4) {
-            V16 v = *(V16 *)D_800184FC;
+            V16 v = *(V16 *)ai_mounted_gun_ofs;
             v.w[0] += (D_800B84E0 + ((Actor *)p)->tgt) % 6 < 3 ? 0x96 : -0x96;
             ai_fire_mounted_gun(p, &v);
         } else {
-            V16 v = *(V16 *)D_800184FC;
+            V16 v = *(V16 *)ai_mounted_gun_ofs;
             ai_fire_mounted_gun(p, &v);
         }
         r = ai_scripted_step(p);
@@ -847,11 +847,11 @@ void ai_air_update(void *arg)
         case 3:
         case 4:
             if (self->ai_kind == 4) {
-                V16 v = *(V16 *)D_800184FC;
+                V16 v = *(V16 *)ai_mounted_gun_ofs;
                 v.w[0] += (D_800B84E0 + self->tgt) % 6 < 3 ? 0x96 : -0x96;
                 ai_fire_mounted_gun(self, &v);
             } else {
-                V16 v = *(V16 *)D_800184FC;
+                V16 v = *(V16 *)ai_mounted_gun_ofs;
                 ai_fire_mounted_gun(self, &v);
             }
         case 2:
@@ -882,26 +882,26 @@ void ai_air_update(void *arg)
         obj_velocity_from_angles(&self->m.pos.vx);
         self->m.rot = save;
         obj_turn(&self->m.rot.pitch, &self->m.rot_rate.pitch);
-        self->fA4 = 0;
+        self->bank_yaw_rate = 0;
         self->flags2 = (self->flags2 | 2) & ~0x70000;
     } else {
         self->flags2 &= ~2;
     }
 
     if (self->flags2 & 0x40000) {
-        self->m.rot.yaw += self->fA4;
+        self->m.rot.yaw += self->bank_yaw_rate;
         if (self->m.rot.yaw < -0x800)
             self->m.rot.yaw += 0x1000;
         else if (self->m.rot.yaw >= 0x800)
             self->m.rot.yaw -= 0x1000;
     } else if (D_800B84E0 & 1) {
-        int v = self->fA4;
+        int v = self->bank_yaw_rate;
         if (v != 0) {
             if (v < 0)
                 v++;
             else
                 v--;
-            self->fA4 = v;
+            self->bank_yaw_rate = v;
             self->m.rot.yaw += v;
         }
     }

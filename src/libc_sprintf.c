@@ -52,7 +52,7 @@ extern void StopPAD(void);
 
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
 
-extern FmtSpec D_801DCD9C;
+extern FmtSpec sprintf_spec_default;
 extern unsigned char *memchr(unsigned char *s, int c, int n);
 extern int strlen(char *s);
 extern unsigned char *memmove(unsigned char *d, unsigned char *s, int n);
@@ -79,7 +79,7 @@ int sprintf(char *buf, char *fmt, ...) {
             buf[n++] = c;
             continue;
         }
-        spec = D_801DCD9C;
+        spec = sprintf_spec_default;
         for (;;) {
             c = *(unsigned char *)++fmt;
             if (c == '-') {

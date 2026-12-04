@@ -205,13 +205,13 @@ at `0x800AF014` of `rec_menu_frame`).
 | `3296C.c` | none; with `--data`, `vec_bearing_noroll`-`vec_bearing` share `0x800AB3F4` | 1 / 1 / 4 / 16, most from `38640.c`; `ai_air.c`: `death_update`, `ai_air_update` | the state halfwords at `+0xE4` as in `mnv_steps.c` | still open |
 | `obj_debris.c` | none | 0 / 1 / 0 / 0 | | still open |
 | `tgt.c` | none; with `--data`, `ai_fire_missile_at`-`ai_fire_missile` share `0x800AB414` | 0 / 0 / 2 / 24 | | still open |
-| `46A68.c` | `.bss` statics `0x800B8BC0`-`0x800B8C2D` make `pad_init`-`pad_set_act` one object (known before) | 0 / 2 (`pad_decode_all`, `pad_set_act`) / 1 / 6; `441E4.c`: `ai_run_op` | dat01's `pad.c` holds twins of `pad_init` to `pad_set_act`, in the same order, after the twin of `func_80069B54` (`demo_main.c`) and before the SDK; the first four functions have none | still open; the twins suggest a split at `0x8005EDB4`, which data tying or separating `func_8005ED58` and `pad_init` would settle |
+| `46A68.c` | `.bss` statics `0x800B8BC0`-`0x800B8C2D` make `pad_init`-`pad_set_act` one object (known before) | 0 / 2 (`pad_decode_all`, `pad_set_act`) / 1 / 6; `441E4.c`: `ai_run_op` | dat01's `pad.c` holds twins of `pad_init` to `pad_set_act`, in the same order, after the twin of `cdld_file_frames` (`demo_main.c`) and before the SDK; the first four functions have none | still open; the twins suggest a split at `0x8005EDB4`, which data tying or separating `func_8005ED58` and `pad_init` would settle |
 | `497F0.c` | none; with `--data`, `snd_voice_assign` and `snd_voice_alloc` share `0x800AC62C` | 4 / 1 / 20 / 14; `47220.c`: `pad_reset` | `sys_shutdown` is the twin of the boot module's `sys_shutdown` (`boot.c`); that unit's twins are spread over five game files | still open |
 | `4BCA0.c` | none | 0 / 0 / 1 / 11 (`sys_heap_alloc`, the heap allocator, from 14 files) | `sys_load_tim`, `sys_load_tim_block`: twins of `boot.c`, as above | still open |
 | `disp_slot.c` | none | 0 / 0 / 0 / 4; `disp_slot_close` is taken by `disp_slots_init.c` and called by `debug_menu.c` | | still open |
 | `title_main.c` | none | 1 / 1 / 19 / 4; `title_screens.c`: `title_screen_update` | | still open; most of its functions are called only from inside it |
 | `5AF00.c` | none | 3 / 1 / 1 / 7, mostly from `title_main.c`; `keycfg.c`: `keycfg_load_record`, `gamecfg_set_defaults` | | still open |
-| `616E4.c` | none; with `--data`, `gamecfg_draw_choice`-`gamecfg_draw_volume` share `0x800AE958` | 3 / 6 / 1 / 3; the six are `card_init`-`card_clear_hw_events` but `card_stop` | `card_init`-`card_clear_hw_events` are `$gp` twins of the boot module's `0x801D0424`-`0x801D0880` (`save_card.c`), which there run on into the twin of `card_dir_count`, the next unit's first; dat00 orders `save_card.c`'s other twins differently (`func_80069B54`, `save_open`, `save_sys_check_sum`) | still open; calls and twins suggest a split at `0x8007A31C`, the rest to the unit after |
+| `616E4.c` | none; with `--data`, `gamecfg_draw_choice`-`gamecfg_draw_volume` share `0x800AE958` | 3 / 6 / 1 / 3; the six are `card_init`-`card_clear_hw_events` but `card_stop` | `card_init`-`card_clear_hw_events` are `$gp` twins of the boot module's `0x801D0424`-`0x801D0880` (`save_card.c`), which there run on into the twin of `card_dir_count`, the next unit's first; dat00 orders `save_card.c`'s other twins differently (`cdld_file_frames`, `save_open`, `save_sys_check_sum`) | still open; calls and twins suggest a split at `0x8007A31C`, the rest to the unit after |
 | `menu_text.c` | none; with `--data`, `menu_snd_reset` and `menu_snd_update` share `0x800AEC74` | 3 / 0 / 0 / 6 | | still open |
 | `6991C.c` | `.sbss` `menu_title_fade` (`menu_title_draw`) and `.sdata` `Data`, `System` (`msel_tabs_init`) lie between `62720.c`'s and `menu_select.c`'s, as either side allows | 6 / 3 / 10 / 8; the six include the five handlers `win_update` (`menu_widgets.c`) dispatches to; `menu_widgets.c`: `menu_print_nth_char` | `menu_title_fade` is followed by a 4-byte hole before `menu_select.c`'s statics; if a hole ends an object (unproven, below) the boundary is after `menu_title_draw` | still open |
 
@@ -337,7 +337,7 @@ arguments the definitions do not name or omit one.
 of them twins of functions in C. 151 of those are carried over. Kept as
 assembly:
 
-- `func_80069B54`, `card_write_file`: use string literals, which are in their
+- `cdld_file_frames`, `card_write_file`: use string literals, which are in their
   units' read-only data, still assembly.
 - `card_dir_count`, `card_read_file`, `card_format`, `save_read_file`: from the
   `-G0` `save_card.c` and reach data, so need checking at `-G8`.

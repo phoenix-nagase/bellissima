@@ -22,14 +22,14 @@
     t = entry->alt_max; \
     if ((unsigned int)t < (unsigned int)dy) { \
         k = 0x1F4000; \
-        p->f148 = t - (dy + k); \
+        p->goal_dy = t - (dy + k); \
     } else { \
         t = entry->alt_min; \
         if ((unsigned int)dy < (unsigned int)t) { \
             k = 0xFFE0C000; \
-            p->f148 = t - (dy + k); \
+            p->goal_dy = t - (dy + k); \
         } else \
-            p->f148 = 0; \
+            p->goal_dy = 0; \
     } \
     p->m.rot_rate.pitch = 0; \
     p->m.rot_rate.roll = 0; \
@@ -213,31 +213,31 @@ void death_fall_init(Actor *p, int b, int unused, int d)
         p->m.path.pad = p->m.rot.pad;
     }
 
-    p->fEC = b;
+    p->step_timer = b;
 
     q = &p->m.pos.vx;
     fx_spawn_explosion(q, 0x50, 0xF0, 0x20);
     snd_play_at(0x26, 0x41, q);
 
-    p->fF0 = (rand() / 0x4000) % 2;
+    p->step_flags = (rand() / 0x4000) % 2;
     a = D_800B84E0 & 3;
     w = (flt_phase_time & 3) + 1;
-    p->f134 = a;
+    p->goal_pitch = a;
     c = p->m.rot_rate.roll;
-    p->f13C = w;
+    p->goal_roll = w;
     if (c < 0)
-        p->f13C = -w;
+        p->goal_roll = -w;
 
     p->c8A = 9;
-    p->f108 = 0x1000;
-    p->f110 = d;
-    p->f158 = 0xA000;
+    p->speed_scale_fx = 0x1000;
+    p->accel = d;
+    p->set_speed = 0xA000;
 
     if (p->m.rot.pitch >= 0x1C8) {
         p->m.speed = 0x14000;
-        p->f10C = 0x14000;
+        p->base_speed = 0x14000;
         p->m.rot_rate.pitch = -0x78;
-        p->f13C = 1;
+        p->goal_roll = 1;
         p->fF4 = 6;
     } else {
         p->m.rot_rate.pitch = 0;
@@ -250,8 +250,8 @@ void death_fall_init(Actor *p, int b, int unused, int d)
     p->m.path_rate.yaw = 0;
     p->m.path_rate.roll = 0;
     p->f124 = 0;
-    p->f128 = 0;
-    p->f12C = 0;
+    p->climbed = 0;
+    p->spin_rate = 0;
 }
 
 /* Death sequence (one of the variants death_pick_fall and death_pick_blast pick):
@@ -272,10 +272,10 @@ int death_blowup(Actor *p, int a)
         p->st[0] = 1;
         break;
     case 1:
-        if (p->fEC < 7)
-            death_final_puffs(p, (p->fEC << 12) >> 3, a);
+        if (p->step_timer < 7)
+            death_final_puffs(p, (p->step_timer << 12) >> 3, a);
         p->m.rot_rate.pitch = 0;
-        if (--p->fEC < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
+        if (--p->step_timer < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
             if (a)
                 s3 = 0xF0;
             else
@@ -311,7 +311,7 @@ int death_blowup(Actor *p, int a)
         r = rand();
         v = (r / base) % s2;
         pos.w[2] += (v - half) << 11;
-        if (p->fEC & 1)
+        if (p->step_timer & 1)
             fx_spawn_explosion(pos.w, s3, 0xF8, 0x20);
         else
             fx_spawn_explosion(pos.w, s3, 0xF8, 2);
@@ -342,28 +342,28 @@ int death_spin_dive(Actor *p)
         obj_shed_debris((u8 *)p);
         p->m.rot_rate.pitch = 0;
         if (p->m.path.pitch >= -0x31B)
-            p->m.path.pitch -= p->f134;
+            p->m.path.pitch -= p->goal_pitch;
         if (p->m.rot.pitch >= -0x31B)
-            p->m.rot.pitch -= (p->f134 + p->fF4) * 2;
-        p->m.rot_rate.roll = p->f12C += p->f13C * 2;
+            p->m.rot.pitch -= (p->goal_pitch + p->fF4) * 2;
+        p->m.rot_rate.roll = p->spin_rate += p->goal_roll * 2;
         if (p->m.rot_rate.roll > 200)
             p->m.rot_rate.roll = 200;
         if (p->m.rot_rate.roll < -200)
             p->m.rot_rate.roll = -200;
-        if (p->fEC < 7)
-            death_final_puffs(p, (p->fEC << 12) >> 3, 0);
-        if (--p->fEC < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
+        if (p->step_timer < 7)
+            death_final_puffs(p, (p->step_timer << 12) >> 3, 0);
+        if (--p->step_timer < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
             fx_spawn_explosion(&p->m.pos.vx, 0xB4, 0xC8, 0x20);
             fx_spawn_smoke(&p->m.pos.vx, 0x78, 0x9, 0x100);
             snd_play_at(0x26, 0x4D, &p->m.pos.vx);
             p->st[0] = 0;
             return 1;
         }
-        if ((p->fEC & 3) != 0)
+        if ((p->step_timer & 3) != 0)
             return 0;
         if (D_800B84E0 & 8)
             snd_play_at(0x25, 0x35, &p->m.pos.vx);
-        if (p->fF0 == 0) {
+        if (p->step_flags == 0) {
             off = rand() / 1638 % 20 + 0x14;
             if (rand() / 5461 % 6 == 0)
                 fx_spawn_explosion(&p->m.pos.vx, off, 0xC6, 0x10);
@@ -405,9 +405,9 @@ int death_glide(Actor *p)
         obj_shed_debris((u8 *)p);
         p->m.rot_rate.pitch = 0;
         if (p->m.rot.pitch >= -0x5A)
-            p->m.rot.pitch -= (p->f134 + p->fF4) * 2;
+            p->m.rot.pitch -= (p->goal_pitch + p->fF4) * 2;
         if (abs(p->m.rot.roll) < 0x182) {
-            p->m.rot_rate.roll = p->f12C += p->f13C;
+            p->m.rot_rate.roll = p->spin_rate += p->goal_roll;
             if (p->m.rot_rate.roll > 0x10)
                 p->m.rot_rate.roll = 0x10;
             if (p->m.rot_rate.roll < -0x10)
@@ -425,30 +425,30 @@ int death_glide(Actor *p)
             p->m.path_rate.yaw = 2;
         if (p->m.rot_rate.roll < 0)
             p->m.path_rate.yaw = -2;
-        if (p->fEC < 7)
-            death_final_puffs(p, (p->fEC << 12) >> 3, 0);
-        if (--p->fEC < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
+        if (p->step_timer < 7)
+            death_final_puffs(p, (p->step_timer << 12) >> 3, 0);
+        if (--p->step_timer < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
             fx_spawn_explosion(&p->m.pos.vx, 0xA0, 0xC8, 0x20);
             fx_spawn_smoke(&p->m.pos.vx, 0x64, 0x9, 0x100);
             snd_play_at(0x26, 0x4D, &p->m.pos.vx);
             p->st[i] = 0;
             return 1;
         }
-        if ((p->fEC & 3) != 0)
+        if ((p->step_timer & 3) != 0)
             return 0;
-        if (p->fEC > 0x50) {
+        if (p->step_timer > 0x50) {
             fx_spawn_smoke(&p->m.pos.vx, rand() / 4681 % 7 + 7, 0x18, 0);
-        } else if (p->fEC > 0x28) {
+        } else if (p->step_timer > 0x28) {
             if (D_800B84E0 & 8)
                 snd_play_at(0x25, 0x35, &p->m.pos.vx);
             t = rand() / 2340 % 14 + 0xE;
-            if (p->fEC & 4)
+            if (p->step_timer & 4)
                 fx_spawn_explosion(&p->m.pos.vx, t, 0xC6, 1);
             else
                 fx_spawn_smoke(&p->m.pos.vx, t, 0x12, 0);
         } else {
             t = rand() / 1170 % 28 + 0x1C;
-            if (p->fEC & 4)
+            if (p->step_timer & 4)
                 fx_spawn_explosion(&p->m.pos.vx, t, 0xC6, 0x10);
             else
                 fx_spawn_smoke(&p->m.pos.vx, t, 0xC, 0);
@@ -489,11 +489,11 @@ int death_spiral(Actor *p)
 
         p->m.rot_rate.pitch = 0;
         if (p->m.rot.pitch >= -0x2C)
-            p->m.rot.pitch = p->m.rot.pitch - (p->f134 + p->fF4) * 2;
+            p->m.rot.pitch = p->m.rot.pitch - (p->goal_pitch + p->fF4) * 2;
 
         if (abs(p->m.rot.roll) < 0x182) {
-            p->f12C = p->f12C + p->f13C;
-            p->m.rot_rate.roll = p->f12C;
+            p->spin_rate = p->spin_rate + p->goal_roll;
+            p->m.rot_rate.roll = p->spin_rate;
             if (p->m.rot_rate.roll > 0x10)
                 p->m.rot_rate.roll = 0x10;
             if (p->m.rot_rate.roll < -0x10)
@@ -514,11 +514,11 @@ int death_spiral(Actor *p)
         if (p->m.rot_rate.roll < 0)
             p->m.path_rate.yaw = -2;
 
-        if (p->fEC < 7)
-            death_final_puffs(p, (p->fEC << 12) >> 3, 0);
+        if (p->step_timer < 7)
+            death_final_puffs(p, (p->step_timer << 12) >> 3, 0);
 
-        p->fEC = p->fEC - 1;
-        if (p->fEC < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
+        p->step_timer = p->step_timer - 1;
+        if (p->step_timer < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
             fx_spawn_explosion(&p->m.pos.vx, 0xA0, 0xC8, 0x20);
             fx_spawn_smoke(&p->m.pos.vx, 0x64, 0x9, 0x100);
             snd_play_at(0x26, 0x4D, &p->m.pos.vx);
@@ -526,7 +526,7 @@ int death_spiral(Actor *p)
             return 1;
         }
 
-        if (p->fEC & 3)
+        if (p->step_timer & 3)
             return 0;
 
         if (D_800B84E0 & 8)
@@ -538,7 +538,7 @@ int death_spiral(Actor *p)
         deg = q % 24 + 0x18;
         do {} while (0); /* FAKE(block): kept from the matched draft; purpose unknown; without it the function grows by 2 words */
         pv = (int *)&v;
-        if (p->fEC & 4)
+        if (p->step_timer & 4)
             fx_spawn_explosion(pv, deg, 0xC6, 0x10);
         else
             fx_spawn_explosion(pv, deg, 0xC6, 1);
@@ -565,10 +565,10 @@ int death_roll(Actor *p)
         for (t = lv + 1; t < 4; t++)
             p->st[t] = 0;
         p->c8A = 9;
-        p->f110 = 0x80;
-        p->f108 = 0x1000;
-        p->f158 = 0xA000;
-        p->f128 = 0;
+        p->accel = 0x80;
+        p->speed_scale_fx = 0x1000;
+        p->set_speed = 0xA000;
+        p->climbed = 0;
         if (p->m.rot_rate.roll != 0) {
             if (p->m.rot_rate.roll < 0)
                 p->fF4 = -1;
@@ -581,9 +581,9 @@ int death_roll(Actor *p)
                 p->fF4 = 1;
         }
         pos = &p->m.pos.vx;
-        p->fEC = 0x96;
-        p->fF0 = 0;
-        p->f134 = -0x155 - p->m.rot.pitch;
+        p->step_timer = 0x96;
+        p->step_flags = 0;
+        p->goal_pitch = -0x155 - p->m.rot.pitch;
         fx_spawn_explosion(pos, 0x50, 0xF0, 0x20);
         fx_spawn_smoke(pos, 0x78, 0x15, 0x100);
         fx_spawn_smoke(pos, 0x78, 3, 0);
@@ -592,20 +592,20 @@ int death_roll(Actor *p)
         break;
     case 1:
         obj_shed_debris((u8 *)p);
-        e = p->fEC;
+        e = p->step_timer;
         t = (e < 0x4B) ? 7 : 0xF;
         if ((e & t) == 0 && e < 100) {
             fx_spawn_smoke(&p->m.pos.vx, (0x96 - e) >> 1, 4, 0);
         } else if (rand() / 3276 % 10 == 0) {
-            if (p->fEC < 100)
-                fx_spawn_smoke(&p->m.pos.vx, (0x96 - p->fEC) >> 1, 4, 0);
+            if (p->step_timer < 100)
+                fx_spawn_smoke(&p->m.pos.vx, (0x96 - p->step_timer) >> 1, 4, 0);
             snd_play_at(0x26, 0x23, &p->m.pos.vx);
         }
-        if ((p->fF0 & 1) == 0) {
+        if ((p->step_flags & 1) == 0) {
             if (mnv_pitch_by(p, 1, 0x38E, 1))
-                p->fF0 |= 1;
+                p->step_flags |= 1;
         }
-        if ((p->fEC & 3) == 0) {
+        if ((p->step_timer & 3) == 0) {
             p->m.rot_rate.roll += p->fF4;
             if (p->m.rot_rate.roll > 4)
                 p->m.rot_rate.roll = 4;
@@ -618,9 +618,9 @@ int death_roll(Actor *p)
             p->m.rot.roll = t + 0x1000;
         else if (t >= 0x800)
             p->m.rot.roll = t - 0x1000;
-        if (p->fEC < 7)
-            death_final_puffs(p, (p->fEC << 12) >> 3, 1);
-        if (--p->fEC < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
+        if (p->step_timer < 7)
+            death_final_puffs(p, (p->step_timer << 12) >> 3, 1);
+        if (--p->step_timer < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
             pos = &p->m.pos.vx;
             fx_spawn_explosion(pos, 0xC8, 0x78, 0x20);
             fx_spawn_smoke(pos, 0x78, 0x10, 0x100);
@@ -628,7 +628,7 @@ int death_roll(Actor *p)
             p->st[lv] = 0;
             return 1;
         }
-        if (p->fEC & 1) {
+        if (p->step_timer & 1) {
             v = p->m.pos;
             v.vx += (rand() / 218 % 150 - 75) << 11;
             v.vy += (rand() / 218 % 150 - 75) << 11;
@@ -666,18 +666,18 @@ int death_chain_blasts(Actor *p, int x)
         for (i = k + 1; i < 4; i++)
             p->st[i] = 0;
         p->c8A = 9;
-        p->f110 = 0x80;
-        p->f108 = 0x1000;
-        p->f158 = 0xA000;
-        p->f128 = 0;
+        p->accel = 0x80;
+        p->speed_scale_fx = 0x1000;
+        p->set_speed = 0xA000;
+        p->climbed = 0;
         if (p->m.rot_rate.roll != 0) {
             p->fF4 = p->m.rot_rate.roll < 0 ? -1 : 1;
         } else {
             if (p->m.rot.roll < 0) p->fF4 = -1; else p->fF4 = 1;
         }
-        p->fEC = 0xD2;
-        p->f134 = -0xAA - p->m.rot.pitch;
-        p->fF0 = (flt_phase_time & 0xF) << 4;
+        p->step_timer = 0xD2;
+        p->goal_pitch = -0xAA - p->m.rot.pitch;
+        p->step_flags = (flt_phase_time & 0xF) << 4;
         fx_spawn_explosion(&p->m.pos.vx, 0x50, 0xF0, 0x20);
         fx_spawn_smoke(&p->m.pos.vx, 0x78, 0x15, 0x100);
         fx_spawn_smoke(&p->m.pos.vx, 0x78, 3, 0);
@@ -691,9 +691,9 @@ int death_chain_blasts(Actor *p, int x)
         int old, step;
         V16 *base;
 
-        if (p->fEC < 7)
-            death_final_puffs(p, (p->fEC << 12) >> 3, 1);
-        if (--p->fEC < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
+        if (p->step_timer < 7)
+            death_final_puffs(p, (p->step_timer << 12) >> 3, 1);
+        if (--p->step_timer < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
             fx_spawn_explosion(&p->m.pos.vx, 0xC8, 0x78, 0x20);
             fx_spawn_smoke(&p->m.pos.vx, 0x78, 0x10, 0x100);
             snd_play_at(0x25, 0x4D, &p->m.pos.vx);
@@ -702,16 +702,16 @@ int death_chain_blasts(Actor *p, int x)
         }
         obj_shed_debris((u8 *)p);
         dir = *(V16 *)D_800187D4;
-        i = 0xB8 - p->fEC;
+        i = 0xB8 - p->step_timer;
         base = tab[x];
         step = 0x69 / cnt.n[x];
         if (i >= 0) {
             i = i / step;
             if (i >= 8)
                 i = 7;
-            old = p->fF0;
-            p->fF0 = old | (s << i);
-            if (old != p->fF0) {
+            old = p->step_flags;
+            p->step_flags = old | (s << i);
+            if (old != p->step_flags) {
                 obj_place_relative(&p->m.pos.vx, base[i & (cnt.n[x] - 1)].w, dir.w, pos);
                 fx_spawn_explosion(pos, 0x19, 0xFF, 0x20);
                 for (i = 0; i < 3; i++) {
@@ -726,27 +726,27 @@ int death_chain_blasts(Actor *p, int x)
         old = (cnt.n[x] - 2) + i;
         for (; i < old; i++) {
             m = 1 << i;
-            if (p->fF0 & m) {
+            if (p->step_flags & m) {
                 obj_place_relative(&p->m.pos.vx, base[i].w, dir.w, pos);
-                if (p->fF0 & (0x10 << i))
+                if (p->step_flags & (0x10 << i))
                     fx_spawn_smoke(pos, 0xF, 0x40, 0);
                 else
                     fx_spawn_explosion(pos, 0x14, 0x200, 1);
             }
         }
         i = 7;
-        if (p->fEC < 0x69)
+        if (p->step_timer < 0x69)
             i = 3;
-        if (!(p->fEC & i) && p->fEC < 0xA0) {
+        if (!(p->step_timer & i) && p->step_timer < 0xA0) {
             snd_play_at(0x26, 0x23, &p->m.pos.vx);
             if (rand() / 6553 % 5 != 0)
-                fx_spawn_smoke(&p->m.pos.vx, ((0xD2 - p->fEC) >> 2) + 0xA, 0x18, 0);
+                fx_spawn_smoke(&p->m.pos.vx, ((0xD2 - p->step_timer) >> 2) + 0xA, 0x18, 0);
             else
-                fx_spawn_explosion(&p->m.pos.vx, (0xD2 - p->fEC) >> 2, 0x200, 0x20);
+                fx_spawn_explosion(&p->m.pos.vx, (0xD2 - p->step_timer) >> 2, 0x200, 0x20);
         }
-        if (!(p->fF0 & 0x100) && mnv_pitch_by(p, 1, 0x155, 1) != 0)
-            p->fF0 |= 0x100;
-        if (!(p->fEC & 3)) {
+        if (!(p->step_flags & 0x100) && mnv_pitch_by(p, 1, 0x155, 1) != 0)
+            p->step_flags |= 0x100;
+        if (!(p->step_timer & 3)) {
             p->m.rot_rate.roll += p->fF4;
             if (p->m.rot_rate.roll > 2)
                 p->m.rot_rate.roll = 2;
@@ -785,15 +785,15 @@ int death_spin_drop(Actor *p)
             j++;
         } while (j < 4);
         pv = &p->m.pos.vx;
-        p->f128 = 0;
-        p->fEC = 0x96;
-        p->fF0 = 0;
+        p->climbed = 0;
+        p->step_timer = 0x96;
+        p->step_flags = 0;
         fx_spawn_explosion(pv, 0x50, 0xF0, 0x20);
         fx_spawn_smoke(pv, 0x78, 0x15, 0x100);
         snd_play_at(0x26, 0x41, pv);
         p->m.rot_rate.yaw = 8;
-        p->f148 = 0x5000;
-        p->f138 = ((D_800B84E0 & 7) + 1) << 4;
+        p->goal_dy = 0x5000;
+        p->goal_yaw = ((D_800B84E0 & 7) + 1) << 4;
         p->st[i] = 1;
         break;
     }
@@ -803,10 +803,10 @@ int death_spin_drop(Actor *p)
         p->m.rot.yaw += 0x1000;
     else if (p->m.rot.yaw >= 0x800)
         p->m.rot.yaw -= 0x1000;
-    if (p->m.rot_rate.yaw < p->f138)
+    if (p->m.rot_rate.yaw < p->goal_yaw)
         p->m.rot_rate.yaw += 8;
-    p->m.pos.vy += p->f148;
-    if (--p->fEC < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
+    p->m.pos.vy += p->goal_dy;
+    if (--p->step_timer < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
         int *pv = &p->m.pos.vx;
         fx_spawn_explosion(pv, 0x5A, 0x78, 0x20);
         fx_spawn_smoke(pv, 0x78, 0x10, 0x100);
@@ -814,7 +814,7 @@ int death_spin_drop(Actor *p)
         p->st[i] = 0;
         return 1;
     }
-    if (p->fEC & 7)
+    if (p->step_timer & 7)
         return 0;
     v = *(V16 *)&p->m.pos;
     v.w[0] += ((rand() / 409) % 80 - 40) << 11;
@@ -851,16 +851,16 @@ int death_toss(Actor *a0)
         {
             char *sub = self + 0x24;
 
-            ((Actor *)self)->f128 = 0;
+            ((Actor *)self)->climbed = 0;
             ((Actor *)self)->m.rot_rate.yaw = 0;
-            ((Actor *)self)->fEC = 0x1E;
-            ((Actor *)self)->fF0 = 0;
+            ((Actor *)self)->step_timer = 0x1E;
+            ((Actor *)self)->step_flags = 0;
 
             fx_spawn_explosion((int *)sub, 0x28, 0xF0, 0x20);
             fx_spawn_smoke((int *)sub, 0x3C, 0x15, 0x100);
             snd_play_at(0x26, 0x41, sub);
 
-            ((Actor *)self)->f148 = ((Actor *)self)->m.pos.vy;
+            ((Actor *)self)->goal_dy = ((Actor *)self)->m.pos.vy;
             *(Angles *)(self + 0x134) = *(Angles *)(self + 0x34);
 
             ((Actor *)self)->st[idx] = 1;
@@ -876,21 +876,21 @@ int death_toss(Actor *a0)
             ((Actor *)self)->m.rot.yaw = v - 0x1000;
 
         v = ((Actor *)self)->m.rot_rate.yaw;
-        if (v < ((Actor *)self)->f138)
+        if (v < ((Actor *)self)->goal_yaw)
             ((Actor *)self)->m.rot_rate.yaw = v + 8;
 
         k = -0x38400;
-        t = ((Actor *)self)->fEC - 0xF;
+        t = ((Actor *)self)->step_timer - 0xF;
         at = abs(t);
         w = (0xF - at) << 5;
 
-        ((Actor *)self)->m.rot.pitch = ((Actor *)self)->f134 + w;
+        ((Actor *)self)->m.rot.pitch = ((Actor *)self)->goal_pitch + w;
 
-        newEC = ((Actor *)self)->fEC - 1;
-        ((Actor *)self)->fEC = newEC;
+        newEC = ((Actor *)self)->step_timer - 1;
+        ((Actor *)self)->step_timer = newEC;
 
-        ((Actor *)self)->m.rot.roll = ((Actor *)self)->f13C + w;
-        ((Actor *)self)->m.pos.vy = ((Actor *)self)->f148 + ((at * at) << 10) + k;
+        ((Actor *)self)->m.rot.roll = ((Actor *)self)->goal_roll + w;
+        ((Actor *)self)->m.pos.vy = ((Actor *)self)->goal_dy + ((at * at) << 10) + k;
 
         if (newEC < 0) {
             char *sub = self + 0x24;
@@ -899,7 +899,7 @@ int death_toss(Actor *a0)
             fx_spawn_smoke((int *)sub, 0x3C, 0x10, 0x100);
             snd_play_at(0x25, 0x4D, sub);
 
-            ((Actor *)self)->m.pos.vy = ((Actor *)self)->f148;
+            ((Actor *)self)->m.pos.vy = ((Actor *)self)->goal_dy;
             *(Angles *)(self + 0x34) = *(Angles *)(self + 0x134);
 
             ((Actor *)self)->st[idx] = 0;
@@ -938,7 +938,7 @@ int death_burn(char *p, int arg1, int arg2, int arg3)
             for (i = 1; i < 4; i++)
                 ((Actor *)p)->st[i] = 0;
         }
-        ((Actor *)p)->fEC = arg1;
+        ((Actor *)p)->step_timer = arg1;
         ((Actor *)p)->st[k] = 1;
         break;
     case 1:
@@ -947,8 +947,8 @@ int death_burn(char *p, int arg1, int arg2, int arg3)
             int range;
             int r;
 
-            c = ((Actor *)p)->fEC - 1;
-            ((Actor *)p)->fEC = c;
+            c = ((Actor *)p)->step_timer - 1;
+            ((Actor *)p)->step_timer = c;
             if (c < 0) {
                 ((Actor *)p)->st[0] = 0;
                 return 1;
@@ -964,14 +964,14 @@ int death_burn(char *p, int arg1, int arg2, int arg3)
             }
 
             if (arg3 & 2) {
-                if (((Actor *)p)->fEC % (0x30 >> shift) == 0) {
+                if (((Actor *)p)->step_timer % (0x30 >> shift) == 0) {
                     fx_spawn_smoke((int *)(p + 0x24), 0xF0 >> shift,
                                   1 << shift, 0x301);
                 }
             }
 
             if (arg3 & 4) {
-                if (((Actor *)p)->fEC % ((4 >> shift) + 9) != 0)
+                if (((Actor *)p)->step_timer % ((4 >> shift) + 9) != 0)
                     return 0;
 
                 range = (0x190 >> shift) + 0xC8;
@@ -1017,7 +1017,7 @@ int death_blast_spread(Actor *p, int a)
     case 0:
         for (i = 1; i < 4; i++)
             p->st[i] = 0;
-        p->fEC = 0x1E;
+        p->step_timer = 0x1E;
         fx_spawn_explosion(&p->m.pos.vx, (a + 1) * 40, 0xF0, 0x20);
         fx_spawn_smoke(&p->m.pos.vx, (a + 1) * 50, 5, 0x300);
         snd_play_at(0x26, 0x41, &p->m.pos.vx);
@@ -1025,15 +1025,15 @@ int death_blast_spread(Actor *p, int a)
         break;
 
     case 1:
-        death_blast_puff(p, (p->fEC << 12) / 30, a);
-        p->fEC = p->fEC - 1;
-        if (p->fEC < 0) {
+        death_blast_puff(p, (p->step_timer << 12) / 30, a);
+        p->step_timer = p->step_timer - 1;
+        if (p->step_timer < 0) {
             snd_play_at(0x26, 0x35, &p->m.pos.vx);
             p->st[0] = 0;
             return 1;
         }
 
-        n = (0x1E - p->fEC) / (4 - a) + 1;
+        n = (0x1E - p->step_timer) / (4 - a) + 1;
         span = n << 7;
         rem1 = (rand() / (0x8000 / span)) % span;
         rem2 = (rand() / (0x8000 / span)) % span;
@@ -1046,7 +1046,7 @@ int death_blast_spread(Actor *p, int a)
 
         if (D_800B84E0 & 1) {
             scale = 0x20;
-        } else if (a < 3 || p->fEC < 15) {
+        } else if (a < 3 || p->step_timer < 15) {
             scale = 1;
         } else {
             scale = 0x10;
@@ -1055,7 +1055,7 @@ int death_blast_spread(Actor *p, int a)
         vec[0] += rem1 << 11;
         vec[2] += rem2 << 11;
 
-        n = (p->fEC + 3) / (4 - a) + 1;
+        n = (p->step_timer + 3) / (4 - a) + 1;
         fx_spawn_explosion(vec,
                        (rand() / (0x8000 / (n << 2))) % (n << 2) + (n << 3),
                        0xC6, scale);
@@ -1087,7 +1087,7 @@ int death_blast_column(Actor *p, int idx)
         } while (j < 4);
 
         pv = &p->m.pos.vx;
-        p->fEC = 0x11;
+        p->step_timer = 0x11;
         fx_spawn_explosion(pv, 45 * (idx + 1), 0xF0, 0x20);
         fx_spawn_smoke(pv, 55 * (idx + 1), 5, 0x300);
         snd_play_at(0x26, 0x41, pv);
@@ -1095,8 +1095,8 @@ int death_blast_column(Actor *p, int idx)
         break;
 
     case 1:
-        death_blast_puff(p, (p->fEC << 12) / 17, idx);
-        if (--p->fEC < 0) {
+        death_blast_puff(p, (p->step_timer << 12) / 17, idx);
+        if (--p->step_timer < 0) {
             snd_play_at(0x26, 0x35, &p->m.pos.vx);
             p->st[0] = 0;
             return 1;
@@ -1119,7 +1119,7 @@ int death_blast_column(Actor *p, int idx)
             flag = 1;
 
         period = 10 * idx + 15;
-        t = (p->fEC - 17) * period;
+        t = (p->step_timer - 17) * period;
         period = 120 / (4 - idx);
         v.w[1] += t << 11;
         t = rand();
@@ -1151,7 +1151,7 @@ int death_blast_scatter(Actor *p, int idx)
         } while (j < 4);
         pv = &p->m.pos.vx;
         n = idx + 1;
-        p->fEC = 10;
+        p->step_timer = 10;
         fx_spawn_explosion(pv, 55 * n, 0xF0, 0x20);
         fx_spawn_smoke(pv, 45 * n, 5, 0x100);
         if (D_800B84E0 >= 0x15)
@@ -1160,8 +1160,8 @@ int death_blast_scatter(Actor *p, int idx)
         break;
 
     case 1:
-        death_blast_puff(p, (p->fEC << 12) / 10, idx);
-        if (--p->fEC < 0) {
+        death_blast_puff(p, (p->step_timer << 12) / 10, idx);
+        if (--p->step_timer < 0) {
             int *q = &p->m.pos.vx;
             fx_spawn_explosion(q, 60 * (idx + 1), 0x96, 0x20);
             if (D_800B84E0 >= 0x15)
@@ -1210,15 +1210,15 @@ int death_blast_quick(Actor *p, int a)
             p->st[i] = 0;
         v = &p->m.pos.vx;
         k = (a + 1) * 25;
-        p->fEC = 7;
+        p->step_timer = 7;
         fx_spawn_explosion(v, k, 0xF0, 0x20);
         fx_spawn_smoke(v, k, 5, 0x100);
         snd_play_at(0x26, 0x41, v);
         p->st[n] = 1;
         break;
     case 1:
-        death_blast_puff(p, (p->fEC << 12) / 7, a);
-        if (--p->fEC < 0) {
+        death_blast_puff(p, (p->step_timer << 12) / 7, a);
+        if (--p->step_timer < 0) {
             p->st[0] = 0;
             return 1;
         }
@@ -1281,12 +1281,12 @@ int ai_loiter_at(char *p, int v)
     case 0:
         for (j = i + 1; j < 4; j++)
             ((Actor *)p)->st[j] = 0;
-        ((Actor *)p)->fF0 = 0;
+        ((Actor *)p)->step_flags = 0;
         ((Actor *)p)->st[i] = 1;
         break;
     case 1:
-        ((Actor *)p)->fF0 = 0;
-        ((Actor *)p)->fEC = 0x78;
+        ((Actor *)p)->step_flags = 0;
+        ((Actor *)p)->step_timer = 0x78;
         if (abs(((Actor *)p)->m.pos.vy - t0) <= 0x63FFF) {
             if (vec_distance((int *)(p + 0x24), (int *)v) < 0x2710) {
                 ((Actor *)p)->m.rot_rate.pitch = 0;
@@ -1298,33 +1298,33 @@ int ai_loiter_at(char *p, int v)
         ((Actor *)p)->st[i] = 2;
         break;
     case 2:
-        A->f144 = ((int *)v)[0] - A->m.pos.vx;
-        A->f148 = ((int *)v)[1] - A->m.pos.vy;
+        A->goal_dx = ((int *)v)[0] - A->m.pos.vx;
+        A->goal_dy = ((int *)v)[1] - A->m.pos.vy;
         z = A->m.pos.vz;
-        ((Actor *)p)->f14C = ((int *)v)[2] - z;
-        A->f148 = t0 - A->m.pos.vy;
+        ((Actor *)p)->goal_dz = ((int *)v)[2] - z;
+        A->goal_dy = t0 - A->m.pos.vy;
         ((void (*)(void *, void *, void *, int))vec_bearing_noroll)(p + 0x24, (void *)v, &out, z);
         *(V16 *)(p + 0x134) = out;
-        if (abs(((Actor *)p)->f138) < 0x2D)
-            ((Actor *)p)->fF0 |= 2;
-        if (abs(((Actor *)p)->f148) <= 0x63FFF)
-            ((Actor *)p)->fF0 |= 1;
+        if (abs(((Actor *)p)->goal_yaw) < 0x2D)
+            ((Actor *)p)->step_flags |= 2;
+        if (abs(((Actor *)p)->goal_dy) <= 0x63FFF)
+            ((Actor *)p)->step_flags |= 1;
         ((Actor *)p)->st[i] = 3;
         break;
     case 3:
-        if (!(((Actor *)p)->fF0 & 2)) {
+        if (!(((Actor *)p)->step_flags & 2)) {
             if (mnv_turn_by((Actor *)p, 1, rec->yaw_rate, rec->bank_max, rec->roll_rate)) {
                 ((Actor *)p)->m.rot_rate.pitch = 0;
                 ((Actor *)p)->m.rot_rate.roll = 0;
-                ((Actor *)p)->fF0 |= 2;
+                ((Actor *)p)->step_flags |= 2;
             }
         }
-        if (!(((Actor *)p)->fF0 & 1)) {
+        if (!(((Actor *)p)->step_flags & 1)) {
             if (mnv_climb_by(p, 2, rec->climb_max, rec->pitch_rate)) {
-                ((Actor *)p)->fF0 |= 1;
+                ((Actor *)p)->step_flags |= 1;
             }
         }
-        if ((((Actor *)p)->fF0 & 3) == 3) {
+        if ((((Actor *)p)->step_flags & 3) == 3) {
             ((Actor *)p)->m.rot_rate.pitch = 0;
             ((Actor *)p)->m.rot_rate.roll = 0;
             ((Actor *)p)->st[i] = 4;
@@ -1335,14 +1335,14 @@ int ai_loiter_at(char *p, int v)
             ((Actor *)p)->st[i] = 5;
         break;
     case 5:
-        if (((Actor *)p)->fEC <= 0) {
+        if (((Actor *)p)->step_timer <= 0) {
             ((Actor *)p)->st[i] = 1;
-            ((Actor *)p)->fF0 |= 4;
+            ((Actor *)p)->step_flags |= 4;
         } else
-            ((Actor *)p)->fEC = ((Actor *)p)->fEC - 1;
+            ((Actor *)p)->step_timer = ((Actor *)p)->step_timer - 1;
         break;
     }
-    if (A->fF0 & 4)
+    if (A->step_flags & 4)
         return 1;
     return 0;
 }
@@ -1373,14 +1373,14 @@ int ai_face_target(int pad)
     case 0:
         for (i = 1; i < 4; i++)
             p->st[i] = 0;
-        p->fF0 = 0;
-        p->fEC = 0x78;
+        p->step_flags = 0;
+        p->step_timer = 0x78;
         i = q->target;
         if (i < 0)
             i = 0;
         s1 = D_800BC790[i];
         vec_bearing_noroll((Motion *)&p->m.pos.vx, (VECTOR *)((char *)s1 + 0x24), (Bearing *)buf);
-        p->f138 = buf[1];
+        p->goal_yaw = buf[1];
         val = map_ground_height(&p->m.pos.vx);
         tmp = ((Actor *)s1)->m.pos.vy;
         if (tmp < val)
@@ -1392,9 +1392,9 @@ int ai_face_target(int pad)
         if ((unsigned)val < (unsigned)tmp)
             val = tmp;
         p->c8A = 9;
-        p->f110 = 0x200;
-        p->f158 = 0;
-        p->f148 = val - p->m.pos.vy;
+        p->accel = 0x200;
+        p->set_speed = 0;
+        p->goal_dy = val - p->m.pos.vy;
         p->st[s4] = 1;
         break;
     case 1:
@@ -1402,8 +1402,8 @@ int ai_face_target(int pad)
             p->st[0] = 2;
         break;
     case 2:
-        if (p->fEC > 0) {
-            p->fEC = p->fEC - 1;
+        if (p->step_timer > 0) {
+            p->step_timer = p->step_timer - 1;
         } else {
             p->st[0] = 0;
             return 1;
@@ -1450,12 +1450,12 @@ short ai_fly_to_obj(char *p, int k)
         if ((unsigned int)w.b < s1->alt_min)
             w.b = s1->alt_min;
 
-        A->f144 = w.a - A->m.pos.vx;
-        A->f148 = w.b - A->m.pos.vy;
-        ((Actor *)p)->f14C = w.c - A->m.pos.vz;
-        A->fEC = 2;
+        A->goal_dx = w.a - A->m.pos.vx;
+        A->goal_dy = w.b - A->m.pos.vy;
+        ((Actor *)p)->goal_dz = w.c - A->m.pos.vz;
+        A->step_timer = 2;
 
-        if (abs(A->f148) > 0x64000) {
+        if (abs(A->goal_dy) > 0x64000) {
             A->m.rot_rate.roll = 0;
             A->st[i] = 2;
         } else {
@@ -1473,9 +1473,9 @@ short ai_fly_to_obj(char *p, int k)
     case 3:
         vec_bearing_noroll((Motion *)(p + 0x24), (VECTOR *)(tbl + 0x24), (Bearing *)r);
 
-        *(struct W *)&A->f134 = *(struct W *)r;
+        *(struct W *)&A->goal_pitch = *(struct W *)r;
 
-        if (abs(A->f138) < 0x2E)
+        if (abs(A->goal_yaw) < 0x2E)
             A->st[i] = 5;
         else
             A->st[i] = 4;
@@ -1488,10 +1488,10 @@ short ai_fly_to_obj(char *p, int k)
         break;
 
     case 5:
-        if (A->fEC <= 0)
+        if (A->step_timer <= 0)
             A->st[i] = 1;
         else
-            A->fEC--;
+            A->step_timer--;
         break;
     }
 
@@ -1551,10 +1551,10 @@ int mnv_keep_alt_band(char *p) {
         if (s1->alt_max < v) {
             /* FAKE(var): the constant in a local of its own keeps v + k as an addition */
             k = 0x1F4000;
-            self->f148 = s1->alt_max - (v + k);
+            self->goal_dy = s1->alt_max - (v + k);
         } else {
             d = v + 0xFFE0C000;
-            self->f148 = s1->alt_min - d;
+            self->goal_dy = s1->alt_min - d;
         }
         self->m.rot_rate.pitch = 0;
         self->m.rot_rate.roll = 0;
@@ -1606,7 +1606,7 @@ int mnv_level(Actor *p, int v)
     case 0:
         for (i = 1; i < 4; i++)
             p->st[i] = 0;
-        p->fEC = v;
+        p->step_timer = v;
         p->m.rot_rate.pitch = 0;
         p->m.rot_rate.roll = 0;
         p->st[idx] = 1;
@@ -1619,11 +1619,11 @@ int mnv_level(Actor *p, int v)
             mnv_level_pitch((int)p, r->pitch_rate);
         break;
     case 2:
-        if (p->fEC <= 0) {
+        if (p->step_timer <= 0) {
             p->st[0] = 0;
             ret = 1;
         } else {
-            p->fEC = p->fEC - 1;
+            p->step_timer = p->step_timer - 1;
         }
         break;
     }
@@ -1669,9 +1669,9 @@ int mnv_bank_turn(Actor *p, int a, int b, int c, int d, int e)
             e = 0x50;
             SETST(2);
         }
-        p->f13C = a;
-        p->f134 = b;
-        p->f154 = e;
+        p->goal_roll = a;
+        p->goal_pitch = b;
+        p->hold_count = e;
         break;
     case 1:
         if ((int)0xFF92A000 < diff) {
@@ -1736,7 +1736,7 @@ int mnv_roll(u8 *s0, int a1, int a2)
             ((Actor *)s0)->st[i] = 0;
             i++;
         } while (i < 4);
-        ((Actor *)s0)->fEC = 0x1E;
+        ((Actor *)s0)->step_timer = 0x1E;
         ((Actor *)s0)->m.rot_rate.pitch = 0;
         ((Actor *)s0)->st[z] = 1;
         break;
@@ -1751,11 +1751,11 @@ int mnv_roll(u8 *s0, int a1, int a2)
         }
         break;
     case 2:
-        t = ((Actor *)s0)->fEC;
+        t = ((Actor *)s0)->step_timer;
         if (t != 0)
-            ((Actor *)s0)->fEC = t - 1;
+            ((Actor *)s0)->step_timer = t - 1;
         mnv_level_roll((int)s0, s1->roll_rate);
-        if (((Actor *)s0)->fEC == 0) {
+        if (((Actor *)s0)->step_timer == 0) {
             ((Actor *)s0)->st[0] = 0;
             flag = 1;
         }
@@ -1786,7 +1786,7 @@ int mnv_match_player_alt(Actor *p, int a1)
     case 0:
         for (i = 1; i < 4; i++)
             p->st[i] = 0;
-        p->fEC = 0x2D;
+        p->step_timer = 0x2D;
         p->m.rot_rate.pitch = 0;
         p->m.rot_rate.roll = 0;
         p->st[idx] = 1;
@@ -1811,7 +1811,7 @@ int mnv_match_player_alt(Actor *p, int a1)
                 ns = 3;
             } else {
                 ns = 2;
-                p->f148 = b;
+                p->goal_dy = b;
             }
             p->st[0] = ns;
         }
@@ -1831,11 +1831,11 @@ int mnv_match_player_alt(Actor *p, int a1)
         break;
     }
     case 3:
-        if (p->fEC <= 0) {
+        if (p->step_timer <= 0) {
             p->st[0] = 0;
             ret = 1;
         } else {
-            p->fEC = p->fEC - 1;
+            p->step_timer = p->step_timer - 1;
         }
         break;
     }
@@ -1869,18 +1869,18 @@ int mnv_loop(Actor *p, int flag, int timer)
         if (mnv_level_attitude((int)p, s2->pitch_rate, s2->roll_rate)) {
             if (timer == 0)
                 timer = 0xF;
-            p->f13C = 0;
+            p->goal_roll = 0;
             if (flag) {
-                p->f134 = 0x3C7;
-                p->f154 = timer;
+                p->goal_pitch = 0x3C7;
+                p->hold_count = timer;
             } else {
-                p->f134 = 0xEAA;
-                p->f154 = 0;
+                p->goal_pitch = 0xEAA;
+                p->hold_count = 0;
             }
             p->c8A = 9;
-            p->f110 = 0x800;
-            p->f108 = 0x1000;
-            p->f158 = s2->spd_cruise;
+            p->accel = 0x800;
+            p->speed_scale_fx = 0x1000;
+            p->set_speed = s2->spd_cruise;
             p->st[i] = 2;
         }
         break;
@@ -1899,9 +1899,9 @@ int mnv_loop(Actor *p, int flag, int timer)
         c = 0x800 - c;
         j = (int)s2->spd_min - 0x9000;
         r = (c * j) >> 11;
-        p->f158 = r;
+        p->set_speed = r;
         if (r < 0x3000)
-            p->f158 = 0x3000;
+            p->set_speed = 0x3000;
         break;
     }
     case 3:
@@ -1957,35 +1957,35 @@ int mnv_op6(Actor *p, int a1)
         if (mnv_level_pitch((int)p, s1->pitch_rate) != 0) {
             switch (a1) {
             case 0:
-                p->f134 = 0x4E3;
-                p->f13C = -0x38E;
-                p->f154 = 0xA;
+                p->goal_pitch = 0x4E3;
+                p->goal_roll = -0x38E;
+                p->hold_count = 0xA;
                 break;
             case 1:
-                p->f134 = 0x671;
-                p->f13C = -0x3C7;
-                p->f154 = 0x14;
+                p->goal_pitch = 0x671;
+                p->goal_roll = -0x3C7;
+                p->hold_count = 0x14;
                 break;
             case 2:
-                p->f134 = 0x800;
-                p->f13C = -0x400;
-                p->f154 = 0x1E;
+                p->goal_pitch = 0x800;
+                p->goal_roll = -0x400;
+                p->hold_count = 0x1E;
                 break;
             case 3:
-                p->f134 = 0x4E3;
-                p->f13C = 0x38E;
-                p->f154 = 0xA;
+                p->goal_pitch = 0x4E3;
+                p->goal_roll = 0x38E;
+                p->hold_count = 0xA;
                 break;
             case 4:
-                p->f134 = 0x671;
-                p->f13C = 0x3C7;
-                p->f154 = 0x14;
+                p->goal_pitch = 0x671;
+                p->goal_roll = 0x3C7;
+                p->hold_count = 0x14;
                 break;
             case 5:
             default:
-                p->f134 = 0x800;
-                p->f13C = 0x400;
-                p->f154 = 0x1E;
+                p->goal_pitch = 0x800;
+                p->goal_roll = 0x400;
+                p->hold_count = 0x1E;
                 break;
             }
             t = p->m.rot.roll;
@@ -2092,8 +2092,8 @@ int mnv_op7(Actor *p, int a, int b)
     int c;
 
     *(V16 *)&tbl[0] = *(V16 *)mnv_op7_pitch_tbl;
-    *(V16 *)&tbl[4] = *(V16 *)D_800187F4;
-    *(V16 *)&tbl[8] = *(V16 *)D_80018804;
+    *(V16 *)&tbl[4] = *(V16 *)mnv_op7_alt_min_tbl;
+    *(V16 *)&tbl[8] = *(V16 *)mnv_op7_alt_ofs_tbl;
     s1 = D_800B8138 + p->spec;
     st = p->st[i];
 
@@ -2112,32 +2112,32 @@ int mnv_op7(Actor *p, int a, int b)
         t = (y - t) + tbl[8 + b];
         if (-0x6D6000 < t) {
             u = -0x6D6000 - t;
-            p->f148 = u;
+            p->goal_dy = u;
             p->st[i] = 2;
             break;
         }
         t = s1->alt_max - tbl[8 + b];
         if ((unsigned)t < (unsigned)y) {
             u = t - y;
-            p->f148 = u;
+            p->goal_dy = u;
             p->st[i] = 2;
             break;
         }
         c = s1->alt_min;
         if ((unsigned)y < (unsigned)(c + tbl[4 + b])) {
-            p->f148 = c + tbl[8] - y;
+            p->goal_dy = c + tbl[8] - y;
             p->st[i] = 2;
             break;
         }
-        p->f13C = a;
-        p->f134 = tbl[b];
+        p->goal_roll = a;
+        p->goal_pitch = tbl[b];
         p->flags2 |= 1;
         p->st[i] = 3;
         break;
     case 2:
         if (mnv_climb_by(p, 1, s1->climb_max, s1->pitch_rate)) {
-            p->f13C = a;
-            p->f134 = tbl[b];
+            p->goal_roll = a;
+            p->goal_pitch = tbl[b];
             p->flags2 |= 1;
             p->st[i] = 3;
         }
@@ -2178,7 +2178,7 @@ int mnv_op8(char *p, int a1, int a2)
             ((Actor *)p)->st[i] = 0;
 
         ((Actor *)p)->m.rot_rate.roll = 0;
-        ((Actor *)p)->f13C = a1;
+        ((Actor *)p)->goal_roll = a1;
 
         {
             unsigned int t = s1->alt_min;
@@ -2186,14 +2186,14 @@ int mnv_op8(char *p, int a1, int a2)
             unsigned int diff;
             if (*(unsigned int *)(p + 0x28) < t + 0x5DC000) {
                 diff = *(unsigned int *)(p + 0x28) - 0x5DC000;
-                ((Actor *)p)->f148 = t - diff;
+                ((Actor *)p)->goal_dy = t - diff;
                 ((Actor *)p)->st[idx] = 1;
             } else {
                 unsigned int k = -0x1F4000;
                 t = s1->alt_max;
                 if (t + k < *(unsigned int *)(p + 0x28)) {
                     diff = *(unsigned int *)(p + 0x28) + 0x1F4000;
-                    ((Actor *)p)->f148 = t - diff;
+                    ((Actor *)p)->goal_dy = t - diff;
                     ((Actor *)p)->st[idx] = 1;
                 } else {
                     ((Actor *)p)->st[idx] = 2;
@@ -2242,7 +2242,7 @@ int mnv_op9(Actor *p, int arg1, int arg2)
     int st;
 
     *(Tri *)tbl1 = *(Tri *)D_8001882C;
-    *(Tri *)tbl2 = *(Tri *)D_80018838;
+    *(Tri *)tbl2 = *(Tri *)mnv_op9_alt_ofs_tbl;
     s2 = D_800B8138 + p->spec;
     st = p->st[idx];
     switch (st) {
@@ -2257,7 +2257,7 @@ int mnv_op9(Actor *p, int arg1, int arg2)
         if (mnv_level_attitude((int)p, s2->pitch_rate, s2->roll_rate) == 0)
             break;
         s3v = p->m.pos.vy;
-        p->f13C = arg1;
+        p->goal_roll = arg1;
         p->st[idx] = 3;
         p->flags2 |= 1;
         do { /* FAKE(block): kept from the matched draft; purpose unknown */
@@ -2284,7 +2284,7 @@ int mnv_op9(Actor *p, int arg1, int arg2)
                 return ret;
             res = t - d;
         }
-        p->f148 = res;
+        p->goal_dy = res;
         } while (0);
         p->flags2 &= ~1;
         p->st[idx] = 2;
@@ -2334,12 +2334,12 @@ int mnv_op10(Actor *p, int a1, int a2)
         for (i = 1; i < 4; i++)
             p->st[i] = 0;
         p->m.rot_rate.roll = 0;
-        p->f13C = a1;
+        p->goal_roll = a1;
         {
             unsigned int t = s1->alt_min;
             unsigned int k = 0x802000;
             if ((unsigned)p->m.pos.vy < t + k) {
-                p->f148 = t - (p->m.pos.vy - k);
+                p->goal_dy = t - (p->m.pos.vy - k);
                 p->st[idx] = 1;
             } else {
                 p->st[idx] = 2;
@@ -2442,8 +2442,8 @@ int ai_track_point(char *p, int v)
         if (s1->alt_max < t) t = s1->alt_max;
         if (t < s1->alt_min) t = s1->alt_min;
         t -= A->m.pos.vy;
-        A->f138 = s2->to_tgt.yaw;
-        A->f148 = t;
+        A->goal_yaw = s2->to_tgt.yaw;
+        A->goal_dy = t;
         A->st[idx] = 1;
         break;
     case 1:
@@ -2459,11 +2459,11 @@ int ai_track_point(char *p, int v)
             A->c8A = 1;
         else
             A->c8A = 2;
-        if (A->f148 != 0 && mnv_climb_by(p, 2, s1->climb_max, s1->pitch_rate) != 0)
-            A->f148 = 0;
-        if (A->f138 != 0) {
+        if (A->goal_dy != 0 && mnv_climb_by(p, 2, s1->climb_max, s1->pitch_rate) != 0)
+            A->goal_dy = 0;
+        if (A->goal_yaw != 0) {
             if (mnv_turn_by((Actor *)p, 1, s6, s7, s5) != 0)
-                A->f138 = 0;
+                A->goal_yaw = 0;
             return 0;
         }
         A->c8A = 1;
@@ -2633,11 +2633,11 @@ int ai_carpet_bomb(char *arg, int v)
             AP->st[j] = 0;
         }
         AP->c8A = 2;
-        AP->fEC = v;
+        AP->step_timer = v;
         AP->st[i] = 1;
         break;
     case 1:
-        if (AP->fEC != 0) {
+        if (AP->step_timer != 0) {
         if (((AP->tgt + D_800B84E0) & 3) == 0) {
             pos[0] = AP->m.pos.vx - (AP->m.vel.vx << 4);
             pos[2] = AP->m.pos.vz - (AP->m.vel.vz << 4);
@@ -2652,7 +2652,7 @@ int ai_carpet_bomb(char *arg, int v)
             }
             fx_spawn_smoke(pos, 0xFA, 0x10, 0x100);
         }
-        AP->fEC--;
+        AP->step_timer--;
         } else {
             AP->st[0] = 2;
         }
@@ -2700,10 +2700,10 @@ int ai_engage(void *arg, int idx, int mode)
         }
         tgt_set_target((char *)arg, mode);
         if (flag == 0) {
-            AP->fB4 = *(unsigned short *)(s5 + 0x16);
+            AP->state_timer = *(unsigned short *)(s5 + 0x16);
             ai_set_state(arg, idx, 1);
         } else {
-            AP->fB4 = *(unsigned short *)(s5 + 0x18);
+            AP->state_timer = *(unsigned short *)(s5 + 0x18);
             ai_set_state(arg, idx, 2);
         }
         break;
@@ -2712,13 +2712,13 @@ int ai_engage(void *arg, int idx, int mode)
         if (flag == 0 || (D_800B84E0 & 0xF) == 0)
             flag = ai_fire_missile(arg, 1);
         if (flag != 0) {
-            if (AP->fD4 != 0)
-                AP->fD4 -= 1;
+            if (AP->missiles_left != 0)
+                AP->missiles_left -= 1;
         }
         ai_attack_maneuvers((char *)arg, idx + 1, s2);
-        if (AP->fB4 % 10 == 0)
+        if (AP->state_timer % 10 == 0)
             tgt_update((char *)arg, 10, 1);
-        if (AP->fB4 != 0) {
+        if (AP->state_timer != 0) {
             if (tgt_alive(s2) != 0) {
                 if (s2 != 0)
                     return 0;
@@ -2731,9 +2731,9 @@ int ai_engage(void *arg, int idx, int mode)
     case 2:
         ai_attack_maneuvers((char *)arg, idx + 1, s2);
         ai_fire_gun((char *)arg);
-        if (AP->fB4 % 20 == 0)
+        if (AP->state_timer % 20 == 0)
             tgt_update((char *)arg, 20, 1);
-        if (AP->fB4 != 0) {
+        if (AP->state_timer != 0) {
             if (tgt_alive(s2) != 0) {
                 if (tgt_target_unclaimed((char *)arg) == 0) {
                     if (s2 != 0)
@@ -2898,9 +2898,9 @@ int ai_attack_obj(Actor *p, int n, int arg)
         }
     case 1:
         if (ai_fire_missile((Actor *)p, 0)) {
-            int x = ((Actor *)p)->fD4;
+            int x = ((Actor *)p)->missiles_left;
             if (x != 0)
-                ((Actor *)p)->fD4 = x - 1;
+                ((Actor *)p)->missiles_left = x - 1;
         }
         if (tgt_alive(v) == 0)
             ai_set_state(p, n, 0);
@@ -3004,7 +3004,7 @@ int ai_follow_obj(Actor *p, int a)
                 k = 0x400;
             else
                 k = c * 942 / 0x8000 + 0x52;
-            p->f110 = (unsigned)(r->accel * k) >> 12;
+            p->accel = (unsigned)(r->accel * k) >> 12;
         }
     }
 
@@ -3014,7 +3014,7 @@ int ai_follow_obj(Actor *p, int a)
         for (; v < 4; v++)
             p->st[v] = 0;
         p->c8A = 9;
-        p->f110 = (unsigned)r->accel >> 1;
+        p->accel = (unsigned)r->accel >> 1;
         p->st[i] = 1;
         break;
     }
@@ -3024,34 +3024,34 @@ int ai_follow_obj(Actor *p, int a)
             lim = r->alt_max;
         if (lim < r->alt_min)
             lim = r->alt_min;
-        p->f108 = 0x1000;
-        p->f158 = t[0x54 / 4];
+        p->speed_scale_fx = 0x1000;
+        p->set_speed = t[0x54 / 4];
         dd = lim - p->m.pos.vy;
         v = e->to_tgt.dist;
         if (v < 0x44C) {
             v = (0x640 - v) / 40;
-            p->f108 = ((v + 100) << 12) / 100;
+            p->speed_scale_fx = ((v + 100) << 12) / 100;
         } else if (v > 0x640) {
             if (v > 0x1F40)
                 v = 0x1F40;
             v = 0x32 - (0x2580 - v) / 160;
-            p->f108 = ((100 - v) << 12) / 100;
+            p->speed_scale_fx = ((100 - v) << 12) / 100;
         }
         {
-        unsigned s = p->f158 * p->f108 >> 12;
+        unsigned s = p->set_speed * p->speed_scale_fx >> 12;
         if (s < r->spd_min) {
-            p->f108 = 0x1000;
-            p->f158 = r->spd_min;
+            p->speed_scale_fx = 0x1000;
+            p->set_speed = r->spd_min;
         } else if (r->spd_max < s) {
-            p->f108 = 0x1000;
-            p->f158 = r->spd_max;
+            p->speed_scale_fx = 0x1000;
+            p->set_speed = r->spd_max;
         }
         }
         mnv_bank_steer(p, 1, &e->to_tgt, dd, r->climb_max, r->pitch_rate, r->yaw_rate, r->bank_max, r->roll_rate);
         if (e->to_tgt.dist >= 0)
             return 0;
         vec_bearing_noroll((Motion *)&p->m.pos.vx, (VECTOR *)(t + 9), &e->to_tgt);
-        p->f110 = (unsigned)r->accel >> 2;
+        p->accel = (unsigned)r->accel >> 2;
         p->st[i] = 2;
         break;
     case 2:
@@ -3060,20 +3060,20 @@ int ai_follow_obj(Actor *p, int a)
             lim = r->alt_max;
         if (lim < r->alt_min)
             lim = r->alt_min;
-        p->f158 = t[0x54 / 4];
+        p->set_speed = t[0x54 / 4];
         dd = lim - p->m.pos.vy;
         v = abs(e->to_tgt.dist);
         if (v > 0x8000)
             v = 0x8000;
-        p->f108 = (v << 12) / 0x8000 + 0x10CD;
+        p->speed_scale_fx = (v << 12) / 0x8000 + 0x10CD;
         {
-        unsigned s = p->f158 * p->f108 >> 12;
+        unsigned s = p->set_speed * p->speed_scale_fx >> 12;
         if (s < r->spd_min) {
-            p->f108 = 0x1000;
-            p->f158 = r->spd_min;
+            p->speed_scale_fx = 0x1000;
+            p->set_speed = r->spd_min;
         } else if (r->spd_max < s) {
-            p->f108 = 0x1000;
-            p->f158 = r->spd_max;
+            p->speed_scale_fx = 0x1000;
+            p->set_speed = r->spd_max;
         }
         }
         mnv_bank_steer(p, 1, &e->to_tgt, dd, r->climb_max, r->pitch_rate, r->yaw_rate, r->bank_max, r->roll_rate);
@@ -3145,15 +3145,15 @@ int ai_escort(Actor *s0, int s4, int s2)
         if (vec_distance((int *)((char *)D_800BC790[s2] + 0x24),
                           (int *)((char *)D_800BC790[s1] + 0x24)) > 0x9C3F)
             return 0;
-        s0->fC4 = s1;
+        s0->engage_target = s1;
         ai_set_state((Actor *)s0, s4, 1);
         break;
     case 1:
-        s3 = ai_engage(s0, s4 + 1, s0->fC4);
+        s3 = ai_engage(s0, s4 + 1, s0->engage_target);
         if (s1 >= 0)
             if (((D_800B84E0 + s0->tgt) & 0x1F) == 0)
                 if (vec_distance((int *)((char *)D_800BC790[s2] + 0x24),
-                                  (int *)((char *)D_800BC790[s0->fC4] + 0x24)) > 0xEA60)
+                                  (int *)((char *)D_800BC790[s0->engage_target] + 0x24)) > 0xEA60)
                     s3 = 1;
         if (s3 != 0) {
             TgtRecord *q = tgt_records + s0->tgt;
@@ -3185,18 +3185,18 @@ int ai_guard_point(Actor *p, int i, int *src)
     {
     case 0:
         *(unsigned char *)((char *)p + 0x8A) = 1;
-        ((Actor *)p)->f108 = 0x1000;
-        ((Actor *)p)->fB4 = 0x5A;
+        ((Actor *)p)->speed_scale_fx = 0x1000;
+        ((Actor *)p)->state_timer = 0x5A;
         ai_set_state(p, i, 1);
         break;
 
     case 1:
         ai_loiter_at((char *)p, (int)src);
 
-        if (((Actor *)p)->fB4 != 0)
+        if (((Actor *)p)->state_timer != 0)
             return 0;
 
-        ((Actor *)p)->fB4 = 0x5A;
+        ((Actor *)p)->state_timer = 0x5A;
 
         *(Copy24 *)work = *(Copy24 *)p;
         *(Copy16 *)(work + 0x24) = *(Copy16 *)src;
@@ -3230,18 +3230,18 @@ int ai_guard_point(Actor *p, int i, int *src)
 
         if (val >= 0)
         {
-            ((Actor *)p)->fC4 = val;
+            ((Actor *)p)->engage_target = val;
             ai_set_state(p, i, 2);
         }
         break;
 
     case 2:
-        found = ai_engage(p, i + 1, ((Actor *)p)->fC4);
+        found = ai_engage(p, i + 1, ((Actor *)p)->engage_target);
 
         if (((D_800B84E0 + ((Actor *)p)->tgt) & 0x1F) == 0)
         {
             if (vec_distance(src,
-                    (int *)((char *)D_800BC790[((Actor *)p)->fC4] + 0x24)) > 0x186A0)
+                    (int *)((char *)D_800BC790[((Actor *)p)->engage_target] + 0x24)) > 0x186A0)
                 found = 1;
         }
 
@@ -3266,7 +3266,7 @@ int ai_loiter(char *p, int i, int v) {
     switch (((Actor *)p)->a[i]) {
     case 0:
         ((Actor *)p)->c8A = 1;
-        ((Actor *)p)->f108 = 0x1000;
+        ((Actor *)p)->speed_scale_fx = 0x1000;
         ai_set_state((Actor *)p, i, 1);
         break;
     case 1:
@@ -3281,7 +3281,7 @@ int ai_loiter(char *p, int i, int v) {
 int ai_goto_point(char *p, int i, int v) {
     switch (((Actor *)p)->a[i]) {
     case 0:
-        ((Actor *)p)->f108 = 0x1000;
+        ((Actor *)p)->speed_scale_fx = 0x1000;
         ai_set_state((Actor *)p, i, 1);
         return 0;
     case 1:
@@ -3300,7 +3300,7 @@ int ai_goto_point(char *p, int i, int v) {
 int ai_goto_point_level(char *p, int i, int arg) {
     switch (((Actor *)p)->a[i]) {
     case 0:
-        ((Actor *)p)->f108 = 0x1000;
+        ((Actor *)p)->speed_scale_fx = 0x1000;
         ai_set_state((Actor *)p, i, 1);
         return 0;
     case 1:
@@ -3338,8 +3338,8 @@ int ai_head_to_step(Actor *p, int *q, int arg2, int arg3) {
         v[0] = q[0];
         v[1] = p->m.pos.vy;
         v[2] = q[2];
-        p->f13C = vec_local_angles(&p->m.rot.pitch, &p->m.pos.vx, v, out);
-        if ((p->f138 = out[1]) != 0) {
+        p->goal_roll = vec_local_angles(&p->m.rot.pitch, &p->m.pos.vx, v, out);
+        if ((p->goal_yaw = out[1]) != 0) {
             p->st[i] = 2;
         } else {
             p->st[i] = 3;
@@ -3352,7 +3352,7 @@ int ai_head_to_step(Actor *p, int *q, int arg2, int arg3) {
         break;
     case 3:
         if (((p->tgt + D_800B84E0) & 0xF) == 0) {
-            if (p->f13C < 1000) {
+            if (p->goal_roll < 1000) {
                 p->st[i] = 4;
             } else {
                 p->st[i] = 1;
@@ -3494,13 +3494,13 @@ int ai_lift_off_step(int pad)
         for (i = 1; i < 4; i++)
             ((Actor *)s)->st[i] = 0;
         ((Actor *)s)->c8A = 9;
-        ((Actor *)s)->f110 = 0x800;
+        ((Actor *)s)->accel = 0x800;
         ((Actor *)s)->m.vel.vx = 0;
         ((Actor *)s)->m.vel.vy = 0;
         ((Actor *)s)->m.vel.vz = 0;
         ((Actor *)s)->m.speed = 0;
-        ((Actor *)s)->f10C = 0;
-        ((Actor *)s)->f158 = 0;
+        ((Actor *)s)->base_speed = 0;
+        ((Actor *)s)->set_speed = 0;
         if (((Actor *)s)->flags & 0x10000) {
             i = tgt_find_nearest(s, 0x8000, 1, 0x40000);
         } else {
@@ -3513,8 +3513,8 @@ int ai_lift_off_step(int pad)
         if (i < 0)
             i = 0;
         vec_local_angles((int *)(s + 0x34), (int *)(s + 0x24), (int *)((char *)D_800BC790[i] + 0x24), buf);
-        ((Actor *)s)->f138 = buf[1];
-        ((Actor *)s)->f148 = 0xFFA24000;
+        ((Actor *)s)->goal_yaw = buf[1];
+        ((Actor *)s)->goal_dy = 0xFFA24000;
         ((Actor *)s)->st[j] = 1;
         break;
     case 1:
@@ -3557,15 +3557,15 @@ int ai_vtol_takeoff_step(int arg)
         for (r = 1; r < 4; r++)
             AP->st[r] = 0;
         AP->c8A = 9;
-        AP->f110 = 0x800;
-        AP->f148 = 0xFFA24000;
+        AP->accel = 0x800;
+        AP->goal_dy = 0xFFA24000;
         AP->m.vel.vx = 0;
         AP->m.vel.vy = 0;
         AP->m.vel.vz = 0;
         AP->m.speed = 0;
-        AP->f10C = 0;
-        AP->f158 = 0;
-        AP->f138 = 0;
+        AP->base_speed = 0;
+        AP->set_speed = 0;
+        AP->goal_yaw = 0;
         AP->st[i] = 1;
         break;
     case 1:
@@ -3588,20 +3588,20 @@ int ai_vtol_takeoff_step(int arg)
         if (r < 0)
             r = 0;
         vec_local_angles(&AP->m.rot.pitch, &AP->m.pos.vx, D_800BC790[r] + 9, res);
-        AP->f138 = res[1];
+        AP->goal_yaw = res[1];
         AP->st[i] = 2;
         break;
     case 2:
         if (mnv_yaw_by(AP, 1, 9)) {
             AP->c8A = 1;
-            AP->f110 = 0x140;
-            AP->f158 = 0;
+            AP->accel = 0x140;
+            AP->set_speed = 0;
             AP->st[i] = 3;
         }
         break;
     case 3:
         if (AP->m.speed > 0xEFFF) {
-            AP->f110 = 0x800;
+            AP->accel = 0x800;
             AP->ai_kind = 1;
             AP->st[0] = 0;
             AP->flags2 &= ~1;
@@ -3625,7 +3625,7 @@ void ai_vtol_takeoff(int pad) {
 int ai_turn_and_level(Actor *p, int i, int a, int b, int c, int d, int e) {
     switch (p->a[i]) {
     case 0:
-        p->f108 = 0x1000;
+        p->speed_scale_fx = 0x1000;
         p->c8A = 1;
         p->flags2 |= 1;
         ai_set_state((Actor *)p, i, 1);
@@ -3674,18 +3674,18 @@ int ai_vertical_launch_step(int *p)
         a->m.vel.vy = 0;
         a->m.vel.vz = 0;
         a->m.speed = 0;
-        a->f10C = 0;
-        a->f110 = 0x400;
-        a->f158 = 0x14000;
+        a->base_speed = 0;
+        a->accel = 0x400;
+        a->set_speed = 0x14000;
         t = D_800BC790[0][0x38 / 4];
         a->m.rot.roll = 0;
         a->m.rot.pitch = 0x3FF;
         a->m.rot.yaw = t;
         a->m.path = a->m.rot;
         obj_velocity_from_angles(&a->m.pos.vx);
-        a->f134 = 0;
-        a->f138 = 0;
-        a->f13C = 0;
+        a->goal_pitch = 0;
+        a->goal_yaw = 0;
+        a->goal_roll = 0;
         a->st[k] = 1;
         break;
     case 1:
@@ -3701,7 +3701,7 @@ int ai_vertical_launch_step(int *p)
             a->st[0] = 2;
         break;
     case 2:
-        a->f110 = 0x800;
+        a->accel = 0x800;
         a->c8A = 1;
         a->st[0] = 0;
         a->flags2 &= ~1;
@@ -3749,7 +3749,7 @@ int mnv_fire_missile(Actor *act, int arg1)
         ((Actor *)s0)->m.rot_rate.pitch = 0;
         ((Actor *)s0)->m.rot_rate.roll = 0;
         ((Actor *)s0)->target = p->pursuer;
-        ((Actor *)s0)->fEC = arg1;
+        ((Actor *)s0)->step_timer = arg1;
         ((Actor *)s0)->st[i] = 1;
         break;
     }
@@ -3766,7 +3766,7 @@ int mnv_fire_missile(Actor *act, int arg1)
         if (*(unsigned int *)(s0 + 0x28) > q->alt_max ||
             *(unsigned int *)(s0 + 0x28) < q->alt_min)
             mnv_level_pitch((int)s0, q->pitch_rate);
-        c = ((Actor *)s0)->fEC;
+        c = ((Actor *)s0)->step_timer;
         if (c <= 0) {
             ang = ((Actor *)s0)->m.rot.yaw;
             norm = ang + 0x800;
@@ -3787,7 +3787,7 @@ int mnv_fire_missile(Actor *act, int arg1)
             ret = 1;
             ((Actor *)s0)->st[i] = 0;
         } else {
-            ((Actor *)s0)->fEC = c - 1;
+            ((Actor *)s0)->step_timer = c - 1;
         }
         break;
     default:
@@ -3798,7 +3798,7 @@ int mnv_fire_missile(Actor *act, int arg1)
 
 /* Maneuver op 13: levels pitch and roll, then flies on for arg1 frames;
    every frame it runs the gun check ai_fire_mounted_gun from the offset in
-   D_800188A4. Returns 1 at the end. */
+   mnv_level_fire_gun_ofs. Returns 1 at the end. */
 int mnv_level_fire(Actor *obj, int arg1)
 {
     Tmp599 tmp;
@@ -3807,7 +3807,7 @@ int mnv_level_fire(Actor *obj, int arg1)
     int i;
     AiAcSpec *rec;
 
-    tmp = *(Tmp599 *)D_800188A4;
+    tmp = *(Tmp599 *)mnv_level_fire_gun_ofs;
     rec = D_800B8138 + obj->spec;
 
     switch (obj->st[0]) {
@@ -3820,16 +3820,16 @@ int mnv_level_fire(Actor *obj, int arg1)
         break;
     case 1:
         if (mnv_level_attitude((int)obj, rec->pitch_rate, rec->roll_rate)) {
-            obj->fEC = arg1;
+            obj->step_timer = arg1;
             obj->st[0] = 2;
         }
         break;
     case 2:
-        if (obj->fEC < 1) {
+        if (obj->step_timer < 1) {
             obj->st[0] = 0;
             ret = 1;
         } else {
-            obj->fEC = obj->fEC - 1;
+            obj->step_timer = obj->step_timer - 1;
         }
         break;
     }

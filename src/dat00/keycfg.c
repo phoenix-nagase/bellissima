@@ -53,7 +53,7 @@ int opt_menu_update(void)
         menu_font_clut = 0;
     else
         menu_font_clut = 7;
-    menu_print((int)D_800B73E0, 0x20, 0x20);
+    menu_print((int)opt_str_exit, 0x20, 0x20);
 
     if (opt_cursor == 1)
         menu_font_clut = 0;
@@ -837,7 +837,7 @@ void keycfg_exit_store(void) {
 }
 
 /* Draws the EXIT row. */
-void keycfg_exit_draw(void) { if (keycfg_item == 0) menu_font_clut = 0; else menu_font_clut = 7; menu_print((int)D_800B73E0, 0x20, keycfg_line_y); keycfg_line_y += 0x18; }
+void keycfg_exit_draw(void) { if (keycfg_item == 0) menu_font_clut = 0; else menu_font_clut = 7; menu_print((int)opt_str_exit, 0x20, keycfg_line_y); keycfg_line_y += 0x18; }
 
 /* MODE row: two values, starting at keycfg_mode. */
 void keycfg_mode_enter(void) { keycfg_val_count = 2; keycfg_val = keycfg_mode; }
@@ -1473,13 +1473,13 @@ void keycfg_custom_draw(void)
         menu_font_clut = 0;
         menu_font = 0;
         if (keycfg_custom_edit == 0) {
-            menu_print((int)D_80019C70, 0xA0, keycfg_line_y + 8);
+            menu_print((int)keycfg_custom_str_prompt, 0xA0, keycfg_line_y + 8);
         } else {
-            menu_print((int)D_80019C8C, 0xA0, keycfg_line_y + 8);
+            menu_print((int)keycfg_custom_str_editing, 0xA0, keycfg_line_y + 8);
             if (pad_type == 2)
-                menu_print((int)D_80019CA8, 0xA0, 0x184);
+                menu_print((int)keycfg_custom_str_help_negcon, 0xA0, 0x184);
             else
-                menu_print((int)D_80019CC4, 0xA0, 0x184);
+                menu_print((int)keycfg_custom_str_help, 0xA0, 0x184);
             t = menu_tile_prims[disp_buf] + menu_tile_count;
             t->x0 = 0xA0;
             t->y0 = 0x184;
@@ -2000,7 +2000,7 @@ int keycfg_calib_draw_sticks(int mode)
         }
     } else {
         if (frame_counter & 0x30)
-            menu_print((int)D_80019DFC, 0x20, 0xBC);
+            menu_print((int)keycfg_calib_str_sticks_done, 0x20, 0xBC);
         MENU_CAPTION(D_800B0AE0[mode]);
     }
     t = menu_tile_prims[disp_buf] + menu_tile_count;
@@ -2533,11 +2533,11 @@ void gamecfg_update(void)
         }
         break;
     case 5:
-        if (up && save_sys_rec->f213 == 1) {
-            save_sys_rec->f213 = 0;
+        if (up && save_sys_rec->opt_per_mission == 1) {
+            save_sys_rec->opt_per_mission = 0;
             changed = 1;
-        } else if (down && save_sys_rec->f213 == 0) {
-            save_sys_rec->f213 = 1;
+        } else if (down && save_sys_rec->opt_per_mission == 0) {
+            save_sys_rec->opt_per_mission = 1;
             changed = 1;
         }
         break;
@@ -2608,7 +2608,7 @@ void gamecfg_update(void)
     } else {
         game_state->flags &= ~0x200;
     }
-    if (save_sys_rec->f213 == 1) {
+    if (save_sys_rec->opt_per_mission == 1) {
         game_state->flags |= 0x800;
     } else {
         game_state->flags &= ~0x800;
@@ -2624,13 +2624,13 @@ void gamecfg_update(void)
     if (gamecfg_cursor == 0) {
         menu_font_clut = 0;
     }
-    menu_print((int)D_800B73E0, 0x20, 0x20);
+    menu_print((int)opt_str_exit, 0x20, 0x20);
     gamecfg_draw_choice(1, save_sys_rec->f212, 1, 0x40, (int)D_800B7464, (int)D_800B7460);
     gamecfg_draw_choice(3, save_sys_rec->opt_hud_dir, 0, 0x80, (int)D_800B7490, (int)D_800B7498);
     gamecfg_draw_choice(2, save_sys_rec->opt_units, 0, 0x60, (int)D_800B74A0, (int)D_800B74A8);
     gamecfg_draw_choice(4, save_sys_rec->f211, 1, 0xA0, (int)D_800B7464, (int)D_800B7460);
-    gamecfg_draw_choice(5, save_sys_rec->f213, 1, 0xC0, (int)D_80019E68, (int)D_800B74B0);
-    gamecfg_draw_choice(6, save_sys_rec->opt_mono, 0, 0x100, (int)D_800B74B4, (int)D_800B74BC);
+    gamecfg_draw_choice(5, save_sys_rec->opt_per_mission, 1, 0xC0, (int)D_80019E68, (int)D_800B74B0);
+    gamecfg_draw_choice(6, save_sys_rec->opt_mono, 0, 0x100, (int)gamecfg_str_stereo, (int)gamecfg_str_mono);
     gamecfg_draw_volume(7, snd_se_volume >> 7, 0x128);
     gamecfg_draw_volume(8, snd_cd_volume >> 8, 0x150);
     if (gamecfg_cursor == 8 && cdq_get_stream_index() == -1) {

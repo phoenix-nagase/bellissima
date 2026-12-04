@@ -49,7 +49,7 @@ typedef struct {
     unsigned char opt_mono;         /* 0x210 STEREO / MONO */
     unsigned char f211;             /* ON / OFF: flags 0x200 */
     unsigned char f212;             /* ON / OFF: flags 0x100 */
-    unsigned char f213;             /* PER MISSION / ALL: flags 0x800 */
+    unsigned char opt_per_mission;  /* PER MISSION / ALL: flags 0x800 */
     unsigned char opt_units;        /* 0x214 METERS / FEET */
     unsigned char opt_hud_dir;      /* 0x215 NESW / DEGREES */
     unsigned char menu_slot;        /* 0x216 save_menu_slot */
@@ -136,7 +136,7 @@ typedef struct {
     int end_hp;                     /* 0x54 hp at the end, -1 lost */
     int events;                     /* 0x58 mission event bits */
     int ok;                         /* 0x5C ? 1 at the start, 0 when failed */
-    int f60;                        /* 1 with bit 0 of pad_mode_flags */
+    int expert_ctrl;                /* 1 with bit 0 of pad_mode_flags */
     unsigned char log[0x800];       /* 0x64 debrief_log */
     unsigned char killers[0x40];    /* 0x864 debrief_log_killers */
     int ending;                     /* 0x8A4 1-3, set by menu_init */
@@ -168,28 +168,28 @@ typedef struct { unsigned int tag; unsigned int w; } Ent8;
    bytes from hud_init_state); the two-element arrays are per frame. */
 typedef struct {
     int flags;                  /* built each frame by hud_frame */
-    int f4;
+    int event_flags;
     POLY_GT4 *banner[2];        /* hud_banner_draw letters */
-    int f10, f14, f18, f1C, f20;
-    int f24;                    /* left of f38, 0x1000 full */
-    int f28, f2C, f30, f34;
-    int f38;                    /* frames: hud_init_state's count times 30 */
+    int alt_readout, speed_readout, f18, f1C, f20;
+    int fuel;                   /* left of fuel_frames, 0x1000 full */
+    int clock_min, time_left_sec, clock_base_frames, time_end_frames;
+    int fuel_frames;            /* frames: hud_init_state's count times 30 */
     int hp;                     /* player hp per hp_max, 0x1000 full */
     int hp_max;
-    short f44, f46, f48, f4A, f4C, f4E;
+    short f44, f46, f48, range_bar_dx, f4C, f4E;
     short circle_r;             /* radius of hud_circle */
     short f52, f54;
     short pad56;
-    int f58, f5C, f60, f64, f68, f6C;
+    int ils_lateral, ils_vertical, runway_dist, runway_x, runway_y, runway_z;
     char pad70[4];
-    int f74;                    /* seeker window half-size */
+    int seeker_half;            /* seeker window half-size */
     int f78;
-    int f7C, f80, f84, f88;
-    int f8C, f90;               /* altitude warning bounds against hud_alt_agl */
+    int radar_clear, radar_visible, jam_timer, jam_noise;
+    int alt_warn_low, alt_warn_high;     /* altitude warning bounds against hud_alt_agl */
     int radar_mode, radar_tgt, radar_lock, radar_sel;   /* hud_draw_radar's arguments */
     int gun_range;
     int fA8, fAC;               /* lock ranges for the two target classes */
-    int fB0;
+    int msl_icon_n;
     int n;                      /* small-text sprites used this frame */
     SPRT *text[2];              /* 100 small-text sprites each */
     TILE msg_bg[2];             /* radio message box */
@@ -282,7 +282,7 @@ typedef struct {
     int model;
     int plr_dist;       /* distance to the player */
     int slot;           /* own index in D_800BC790 */
-    int f14;
+    int missiles_out;
     int hp;
     int ground_y;       /* map_ground_height under the position */
     int target;         /* index in D_800BC790 of the target, -1 for none */
@@ -302,42 +302,42 @@ typedef struct {
     short s9C;
     short parent;       /* index in D_800BC790 of the actor it is attached to */
     int flags2;
-    int fA4;
+    int bank_yaw_rate;
     short a[6];         /* state stack */
-    int fB4;
+    int state_timer;
     int script;         /* index in ai_script_nodes */
     char padBC[4];
     unsigned int script_time; /* time in the current ai_script_nodes entry */
-    int fC4;
-    int fC8;
+    int engage_target;
+    int tailed_time;
     int gun_timer;
     int reload;
-    int fD4;
-    int fD8;
-    int fDC;
-    int fE0;
+    int missiles_left;
+    int mnv_node;
+    int mnv_seq_pos;
+    int mnv_delay;
     short st[4];        /* step words */
-    int fEC;
-    int fF0;
+    int step_timer;
+    int step_flags;
     int fF4;
-    int fF8[4];         /* a point (ai_loiter_at) */
-    int f108;
-    int f10C;
-    int f110;
-    int f114, f118, f11C;
+    int home_pos[4];    /* a point (ai_loiter_at) */
+    int speed_scale_fx;
+    int base_speed;
+    int accel;
+    int turned_pitch, turned_yaw, turned_roll;
     int f120, f124;
-    int f128;
-    int f12C, f130;
-    int f134;
-    int f138, f13C, f140, f144;
-    int f148;
-    int f14C;
+    int climbed;
+    int spin_rate, f130;
+    int goal_pitch;
+    int goal_yaw, goal_roll, f140, goal_dx;
+    int goal_dy;
+    int goal_dz;
     char pad150[4];
-    int f154;
-    int f158;
+    int hold_count;
+    int set_speed;
     int map_obj;        /* index in map_objs, -1 for none */
-    int f160;
-    int f164, f168, f16C;
+    int map_obj_kind;
+    int map_ofs_x, map_ofs_y, map_ofs_z;
     char pad170[4];
 } Actor;
 
@@ -355,7 +355,7 @@ typedef struct { int w[25]; } Blk100;
    the model's parts and the engine exhaust. flt_init_player sets it up. */
 typedef struct {
     int flags;
-    int f4;             /* its entry in D_800B808C */
+    int lod_slot;       /* its entry in D_800B808C */
     int model;          /* aircraft, index in plr_ac_specs */
     int plr_dist;
     int slot;
@@ -375,16 +375,16 @@ typedef struct {
     int ctl_pitch;
     int ctl_yaw;
     int yaw_hold;       /* frames the yaw control is at its limit */
-    int f12C;
-    int f130;
-    int f134;
-    int f138;
+    int gun_ammo;
+    int gun_accum;
+    int missile_rails;
+    int missiles;
     int brake;          /* ? up while braking (plr_thrust_*) */
     int f140;           /* ? */
     unsigned char *parts[12]; /* model parts, drawn by obj_draw_all */
     int part_ofs[12][3];      /* their offsets */
     int part_rot[4][3];       /* ? */
-    int f234, f238, f23C;     /* drawing angles, from the control rates */
+    int roll_defl, pitch_defl, yaw_defl; /* drawing angles, from the control rates */
     int burner;         /* ? up while accelerating; shortens the exhaust */
     int nozzle[2][2];   /* exhaust centre of each engine */
     int nozzle_pts[2][4][2]; /* exhaust corners of each engine */
@@ -393,7 +393,7 @@ typedef struct {
     int exhaust_rgb[2]; /* exhaust colours, alternating by frame */
     unsigned short shadow_u, shadow_v; /* ground shadow texture */
     int roll_ret[3];    /* roll return rate by height band */
-    int f2B4;
+    int throttle_max;
     POLY_F3 exhaust[2][2][4]; /* per frame buffer and engine */
 } PS;
 
@@ -485,22 +485,22 @@ typedef struct {
 typedef struct { int w[8]; } T20;
 
 typedef struct {
-    int unk0;
-    int unk4;
-    int unk8;
-    int unkC;
+    int relocated;
+    int banner_strings;
+    int msg_strings;
+    int msg_table;
     int unk10;
-    int unk14;
+    int glyphs;
 } HudBlock;
 
 typedef struct {
-    int f0;
-    int f1;
+    int flags;
+    int gun_range;
     int f2;
     int f3;
     int f4;
     int f5;
-    int f6;
+    int circle_r;
     int f7;
     int f8;
 } HudInitArgs;
@@ -787,7 +787,7 @@ typedef struct { int w[19]; } ScratchSave;
 typedef struct {
     int f0, f4, f8, fC, f10;
     Ent24 *src;
-    int f18, f1C, f20, f24, f28, f2C, f30, f34, f38, f3C, f40, f44, f48;
+    int font_no, f1C, f20, glyph_set, f28, f2C, f30, f34, alt_glyph_set, f3C, f40, f44, f48;
 } Rec4C;
 
 /* A textured quadrilateral packet written as words. */
@@ -816,7 +816,7 @@ typedef struct {
     int x, y, w, h;
     int r, g, b, f2C;
     void (*fn)();
-    int f34, f38;
+    int draw_fn, f38;
     Rec4C *rec;
     DRAWENV env[2];
     u32 drenv[2][16];
@@ -832,14 +832,14 @@ typedef struct {
 
 typedef struct {
     int flags;
-    int unk4;
-    int unk8;
-    int field_C;
-    int field_10;
-    int field_14;
-    int field_18;
-    short field_1C;
-    short field_1E;
+    int x;
+    int y;
+    int off_x;
+    int off_y;
+    int accel_x;
+    int accel_y;
+    short arrive_time;
+    short leave_time;
 } DemoText;
 
 typedef struct { int f0; int f4; } DK2;
@@ -849,8 +849,8 @@ typedef struct {
     int kind;
     int x, y;
     int fC, f10;
-    int f14, f18;
-    unsigned short f1C, f1E;
+    int vel_x, vel_y;
+    unsigned short start_time, end_time;
     char str[0x18];
 } Item38;
 
@@ -860,7 +860,7 @@ typedef struct {
     int x3, y3, f34, f38, f3C;
 } MisRow;
 
-typedef struct { unsigned short f0; unsigned char f2, f3; unsigned short f4; short f6; } Hdr;
+typedef struct { unsigned short f0; unsigned char f2, f3; unsigned short start_frame; short f6; } Hdr;
 
 typedef struct { int w[4]; } LBlk16;
 
@@ -873,7 +873,7 @@ typedef struct {
 } RecSortie;
 
 typedef struct {
-    u32 f0;
+    u32 flags;
     int pad0[3];
     int f10;
 } SA;
@@ -882,9 +882,9 @@ typedef struct {
     int pad0[4];
     int v[3];
     int pad1[6];
-    int f34;
-    int f38;
-    int f3C;
+    int pos_x;
+    int pos_y;
+    int pos_z;
 } SB;
 
 typedef struct {
@@ -892,9 +892,9 @@ typedef struct {
 } SC;
 
 typedef struct {
-    u32 f0;
+    u32 flags;
     int f4, f8, fC, f10;
-    int f14, f18, f1C;
+    int vel_x, vel_y, vel_z;
     int f20;
     int f24, f28, f2C;
     int f30;
@@ -983,24 +983,24 @@ typedef struct FxDebris {
     int x, y, z, f1C;
     int vx, vy, vz;
     u16 f2C, f2E;
-    s16 f30, f32;
-    u16 f34;
+    s16 v0_x, v0_y;
+    u16 v0_z;
     s16 f36;
-    u16 f38;
-    s16 f3A;
-    u16 f3C;
+    u16 v1_x;
+    s16 v1_y;
+    u16 v1_z;
     s16 f3E;
-    u16 f40;
-    s16 f42, f44, f46;
-    s16 f48, f4A, f4C, f4E;
-    s16 f50, f52, f54, f56;
-    s16 f58, f5A, f5C, f5E;
+    u16 v2_x;
+    s16 v2_y, v2_z, f46;
+    s16 big_v0_x, big_v0_y, big_v0_z, f4E;
+    s16 big_v1_x, big_v1_y, big_v1_z, f56;
+    s16 big_v2_x, big_v2_y, big_v2_z, f5E;
     s16 angle1;
     s16 angle2;
     s16 f64, f66;
-    u32 f68, f6C, f70, f74, f78, f7C;
-    u32 f80, f84, f88, f8C, f90;
-    u32 f94, f98, f9C, fA0, fA4;
+    u32 poly0_tag, poly0_rgbc, f70, f74, f78, poly1_tag;
+    u32 poly1_rgbc, f84, f88, f8C, dot0_tag;
+    u32 dot0_rgbc, f98, dot1_tag, dot1_rgbc, fA4;
 } FxDebris;
 
 typedef struct {
@@ -1011,7 +1011,7 @@ typedef struct {
     short dy;
     short dz;
     short duration;
-    short unkE;
+    short orbit_angle;
 } BriefPathKey;
 
 typedef struct {
@@ -1031,15 +1031,15 @@ typedef struct {
     int v1;         
     int v2;         
     int v3;         
-    int f14;        
-    int f18;        
-    int f1C;        
-    int f20;        
-    int f24;        
-    int f28;        
-    int f2C;        
-    int f30;        
-    volatile int f34;
+    int age;        
+    int lifetime;        
+    int age_step;        
+    int code_rgb;        
+    int fade;        
+    int fade_step;        
+    int frame_count;        
+    int mode;        
+    volatile int radius;
     char pad[0x50]; 
     SVECTOR v[8];  
     int *cb;        
@@ -1047,7 +1047,7 @@ typedef struct {
 
 typedef struct {
     unsigned char flag;
-    unsigned char unk1;
+    unsigned char cell;
     unsigned short x;
     unsigned short y;
     unsigned short z;
@@ -1084,17 +1084,17 @@ typedef struct {
 
 typedef struct {
     int w[5];
-    Ent66A4 *f14;
-    int f18;
+    Ent66A4 *font_entry;
+    int font_idx;
     int f1C, f20, f24, f28, f2C, f30, f34, f38, f3C, f40, f44, f48;
 } DbgScratchSave;
 
 typedef struct {
     char pad[0x214C];
-    int f214C;
+    int win_flags;
     int pad2150[2];
-    int f2158;
-    int f215C;
+    int win_x;
+    int win_y;
 } DbgBlock;
 
 typedef struct { int w[3]; } Blk12;
@@ -1165,7 +1165,7 @@ typedef struct {
     short v[2][3][4];
     short ang[3];
     short pad66;
-    POLY_F3 f3[2];
+    POLY_F3 tri[2];
     TILE_1 t1[2];
 } Obj8564;
 
@@ -1184,24 +1184,24 @@ typedef struct {
 } NumSprt;
 
 typedef struct {
-    int f0;
+    int used;
     int pad[3];
-    int f10;
+    int ot;
     int f14;
-    int f18;
+    int first;
 } FontTextList;
 
 typedef struct {
-    int f0;
-    int f4;
+    int page_count;
+    int caption_count;
 } BriefHead;
 
 /* One word of the record stream at debrief_log_end. */
 typedef struct {
     unsigned int x : 8;
     unsigned int z : 8;
-    unsigned int f16 : 1;
-    unsigned int f17 : 1;
+    unsigned int last : 1;
+    unsigned int kill : 1;
     int h : 9;
     unsigned int t : 5;
 } DebriefLogEntry;

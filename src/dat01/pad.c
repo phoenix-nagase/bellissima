@@ -11,7 +11,7 @@
    It is cdld_request_count's frame count for entry arg of file table 1,
    discarded; the same function is in the other two programs. */
 // name?: cdld_file_frames (the result is discarded and nothing calls it; purpose unknown)
-void func_80163D5C(int arg) {
+void cdld_file_frames(int arg) {
     int record[4]; /* FAKE(pad): wider than the two fields used; sizes the frame */
 
     record[0] = (int)filetab_entry(1, arg);

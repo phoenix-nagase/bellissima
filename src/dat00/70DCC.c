@@ -1173,8 +1173,8 @@ void brief_init(void)
     D_800B8014 = 0;
     brief_page_timer = 0;
     brief_caption_timer = 0;
-    brief_pages = ((BriefHead *)brief_data)->f0;
-    brief_caption_count = ((BriefHead *)brief_data)->f4;
+    brief_pages = ((BriefHead *)brief_data)->page_count;
+    brief_caption_count = ((BriefHead *)brief_data)->caption_count;
     if (game_state->flags & 0x400)
         brief_menu_count = 3;
     else
@@ -3183,8 +3183,8 @@ void acsel_draw(int k, int a1)
             acsel_saved_cams.c[1].from.w[0] += d;
             acsel_saved_cams.c[0].to.w[0] += d;
             acsel_saved_cams.c[1].to.w[0] += d;
-            D_800B7CE8 = D_800B819C;
-            D_800B7CF4 = D_800B81A0;
+            acsel_saved_proj_from = D_800B819C;
+            acsel_saved_proj_to = D_800B81A0;
             D_800B81A0 = D_800B8068;
             D_800B819C = D_800B8068;
         }
@@ -3194,8 +3194,8 @@ void acsel_draw(int k, int a1)
         if (acsel_slide_timer == lim) {
             acsel_slide_dir = 0;
             D_800BC5A0 = acsel_saved_cams;
-            D_800B819C = D_800B7CE8;
-            D_800B81A0 = D_800B7CF4;
+            D_800B819C = acsel_saved_proj_from;
+            D_800B81A0 = acsel_saved_proj_to;
         }
     }
     if (acsel_slide_dir == 0) {
@@ -5722,11 +5722,11 @@ int brief_path_step(BriefPathKey *base)
             cam_view.eye.vy = delta.vy;
             cam_view.eye.vz = delta.vz;
 
-            if (s1->unkE != 0) {
+            if (s1->orbit_angle != 0) {
                 temp = cam_distance_xz((CamView *)&cam_view_eye[-8]);
                 D_800BC5A4[0] = temp;
                 cam_orbit((CamView *)&cam_view_eye[-8],
-                              (s1->unkE * brief_path_tick) / s1->duration, temp);
+                              (s1->orbit_angle * brief_path_tick) / s1->duration, temp);
             }
         } else {
             ret = 1;
@@ -6578,7 +6578,7 @@ void brief_draw_sprites(void)
         }
 
         sp = &brief_sprites[disp_buf][j];
-        brief_sprite_set_cell((S97 *)sp, e->unk1);
+        brief_sprite_set_cell((S97 *)sp, e->cell);
         sp->x0 = L.b[0];
         sp->y0 = L.b[1];
         if (D_800B84E0 & 4) {
@@ -7064,7 +7064,7 @@ void caption_draw_glyph(int c, int x, int y)
    per-mission tables. */
 void menu_init_tables(void) {
     menu_obj_names = menu_obj_name_tbl;
-    D_800B7E64 = menu_target_name_tbl;
+    menu_target_names = menu_target_name_tbl;
     if (game_state->ac_set == 1) {
         menu_ac_types = menu_ac_order_1;
     } else {
@@ -7075,7 +7075,7 @@ void menu_init_tables(void) {
     menu_obj_values = menu_obj_value_tbl;
     D_800B8560 = debrief_mission_points_tbl;
     D_800B82CC = menu_mission_reward_tbl;
-    D_800B8410 = D_800AF788;
+    D_800B8410 = msel_mission_caption_tbl;
     D_800B8404 = msel_choice_name_tbl;
     D_800B8288 = msel_mission_name_tbl;
     menu_bonus_ac_names = bonus_ac_name_tbl;
@@ -7953,7 +7953,7 @@ void debrief_draw_table(int mode)
             win_recs[i].text_mode = 1;
             idx = *(unsigned char *)(menu_targets + id);
             if (idx >= 0x4B)
-                win_recs[i].text = ((int *)D_800B7E64)[idx - 0x4B];
+                win_recs[i].text = ((int *)menu_target_names)[idx - 0x4B];
             else
                 win_recs[i].text = ((int *)menu_obj_names)[idx];
         }
@@ -8018,7 +8018,7 @@ int debrief_draw_count(int type, int idx, int x, int y)
     out = &debrief_count_buf;
     D_800B7BFA = 0x30;
     D_800B7BFB = 0x30;
-    D_800B7BFC = 0;
+    debrief_count_buf_term = 0;
     if (type < 7) {
         PUT_NUM2(debrief_kills, idx);
     } else {
@@ -9358,7 +9358,7 @@ void dmgcost_frame(void)
         if (game_state->end_hp >= 0) {
             fmt_int_right(dmgcost_percent, buf, 7);
             menu_print((int)buf, 0xDC, 0x160);
-            menu_print((int)D_800B7928, 0x114, 0x160);
+            menu_print((int)str_percent, 0x114, 0x160);
         }
         {
         int k = dmgcost_tick;

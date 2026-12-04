@@ -9,8 +9,8 @@
 #define FILLREC(r) \
         r->f1C = ((int *)r->src->d)[6]; \
         r->f20 = r->src->c; \
-        r->f24 = ((int *)r->src->d)[5]; \
-        r->f38 = ((int *)r->src->e)[5]; \
+        r->glyph_set = ((int *)r->src->d)[5]; \
+        r->alt_glyph_set = ((int *)r->src->e)[5]; \
         r->f28 = ((int *)r->src->d)[2]; \
         r->f3C = ((int *)r->src->e)[2]; \
         r->f2C = ((int *)r->src->d)[3]; \
@@ -21,15 +21,15 @@
         r->f48 = r->src->b;
 #define TOSCR(r) \
         *(Ent24 **)0x1F800014 = r->src; \
-        *(int *)0x1F800018 = r->f18; \
+        *(int *)0x1F800018 = r->font_no; \
         *(int *)0x1F80001C = r->f1C; \
-        *(int *)0x1F800024 = r->f24; \
+        *(int *)0x1F800024 = r->glyph_set; \
         *(int *)0x1F800028 = r->f28; \
         *(int *)0x1F800020 = r->f20; \
         *(int *)0x1F80002C = r->f2C; \
         *(int *)0x1F800030 = r->f30; \
         *(int *)0x1F800034 = r->f34; \
-        *(int *)0x1F800038 = r->f38; \
+        *(int *)0x1F800038 = r->alt_glyph_set; \
         *(int *)0x1F80003C = r->f3C; \
         *(int *)0x1F800040 = r->f40; \
         *(int *)0x1F800044 = r->f44; \
@@ -313,7 +313,7 @@ void mat_to_angles(short *a, int b)
     int v8;
     int v5;
 
-    bufHigh = *(LBlk16 *)D_80018B58;
+    bufHigh = *(LBlk16 *)mat_to_angles_ref_vec;
     ((Mat *)0x1F800098)->s[0] = 0x1000;
     ((Mat *)0x1F800098)->s[1] = 0;
     ((Mat *)0x1F800098)->s[2] = 0;
@@ -790,7 +790,7 @@ void font_printf(char *fmt, ...)
 #define R ((Rec4C *)scratch_save_buf)
                     char *base;
                     R->src = font_table + n;
-                    R->f18 = n;
+                    R->font_no = n;
                     FILLREC(R)
                     TOSCR(R)
                     base = FONTS;

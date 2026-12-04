@@ -37,9 +37,9 @@ void debrief_log_init(void)
     tgt_player_tailing_next = -1;
     tgt_player_tailing_key = 0x80000000;
     r = (DebriefLogEntry *)debrief_log_end;
-    r->f17 = 0;
+    r->kill = 0;
     r->h = 0;
-    r->f16 = 1;
+    r->last = 1;
     for (i = 0; i < 4; i++) {
         tgt_tail_cands[i] = -1;
         tgt_near_cands[i] = -1;
@@ -73,7 +73,7 @@ void tgt_frame(void)
     }
     tgt_flyby_obj = best;
 
-    if ((flt_phase & 0x18) && !(D_800B7E18 & 0x1000000) && !D_800B8550)
+    if ((flt_phase & 0x18) && !(plr_land_flags & 0x1000000) && !D_800B8550)
         game_state->ok = 0;
 
     if (debrief_log_room && D_800B84E0 == D_800B84E0 / 120 * 120
@@ -161,13 +161,13 @@ void debrief_log_track(void)
 
     r = (DebriefLogEntry *)debrief_log_end;
     debrief_log_end = (char *)(r + 1);
-    r->f16 = 0;
+    r->last = 0;
     r[1].t = q % 32;
     r[1].x = x;
     ((DebriefLogEntry *)debrief_log_end)->z = z;
     n = (DebriefLogEntry *)debrief_log_end;
-    n->f16 = 1;
-    n->f17 = 0;
+    n->last = 1;
+    n->kill = 0;
     n->h = 0;
 }
 
@@ -228,14 +228,14 @@ void debrief_log_kill(Actor *p)
 
     r = (DebriefLogEntry *)debrief_log_end;
     debrief_log_end = (char *)(r + 1);
-    r->f16 = 0;
+    r->last = 0;
     r[1].t = q % 32;
     r[1].x = x;
     ((DebriefLogEntry *)debrief_log_end)->z = z;
     n = (DebriefLogEntry *)debrief_log_end;
-    n->f17 = 1;
+    n->kill = 1;
     n->h = p->s8E;
-    n->f16 = 1;
+    n->last = 1;
 }
 
 /* Runs maneuver op n[1] of p's current mnv_nodes entry (+0xD8) with the
@@ -244,7 +244,7 @@ int mnv_run_op(Actor *p) {
     int idx;
     char *rec;
 
-    idx = p->fD8;
+    idx = p->mnv_node;
     rec = (char *)mnv_nodes + idx * 28;
 
     switch (*(unsigned char *)(rec + 1)) {
@@ -456,7 +456,7 @@ int ai_evade_tail(char *p, int i)
 
     switch (((Actor *)p)->a[i]) {
     case 0:
-        ((Actor *)p)->fDC = 0;
+        ((Actor *)p)->mnv_seq_pos = 0;
         {TgtRecord *b = tgt_records + ((Actor *)p)->tgt;
         if (b->pursuer == 0) {
             ((Actor *)p)->mnv_seq = mnv_seq_by_range(p);
@@ -467,13 +467,13 @@ int ai_evade_tail(char *p, int i)
         break;
     case 1:
         ((Actor *)p)->c8A = 6;
-        s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->fDC);
+        s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->mnv_seq_pos);
         e = (unsigned short *)((char *)mnv_nodes + s2 * 28);
-        ((Actor *)p)->fD8 = s2;
-        ((Actor *)p)->f108 = e[1];
+        ((Actor *)p)->mnv_node = s2;
+        ((Actor *)p)->speed_scale_fx = e[1];
         s2 = e[3] + 1;
         s2 = rand() / (0x8000 / s2) % s2;
-        ((Actor *)p)->fE0 = e[2] + s2;
+        ((Actor *)p)->mnv_delay = e[2] + s2;
         ((Actor *)p)->m.rot_rate.pitch = 0;
         ((Actor *)p)->m.rot_rate.roll = 0;
         ai_set_state((Actor *)p, i, 2);
@@ -487,10 +487,10 @@ int ai_evade_tail(char *p, int i)
         if (v == 0)
             v = 1;
         mnv_level_attitude((int)p, u, v);
-        if (((Actor *)p)->fE0 == 0) {
+        if (((Actor *)p)->mnv_delay == 0) {
             ai_set_state((Actor *)p, i, 3);
         } else {
-            ((Actor *)p)->fE0 -= 1;
+            ((Actor *)p)->mnv_delay -= 1;
         }
         break;
     case 3:
@@ -502,7 +502,7 @@ int ai_evade_tail(char *p, int i)
             return 0;
         {
             int aa = ((Actor *)p)->mnv_seq;
-            int bb = ((Actor *)p)->fDC;
+            int bb = ((Actor *)p)->mnv_seq_pos;
             S2C *q2 = (S2C *)((char *)mnv_nodes + aa * 28);
             if (q2->a != 1) {
                 x = -1;
@@ -520,7 +520,7 @@ int ai_evade_tail(char *p, int i)
             ai_set_state((Actor *)p, i, 0);
             return 1;
         }
-        ((Actor *)p)->fDC += 1;
+        ((Actor *)p)->mnv_seq_pos += 1;
         ai_set_state((Actor *)p, i, 1);
         break;
     }
@@ -542,7 +542,7 @@ int ai_evade(char *p, int i, int k)
 
     switch (((Actor *)p)->a[i]) {
     case 0:
-        ((Actor *)p)->fDC = 0;
+        ((Actor *)p)->mnv_seq_pos = 0;
         {TgtRecord *b = tgt_records + ((Actor *)p)->tgt; /* FAKE(var): unused: the inlined helper reuses its loads */
         if (k) {
             ((Actor *)p)->mnv_seq = mnv_seq_evade_missile(p);
@@ -564,13 +564,13 @@ int ai_evade(char *p, int i, int k)
         break;
     case 2:
         ((Actor *)p)->c8A = 0;
-        s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->fDC);
+        s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->mnv_seq_pos);
         e = (unsigned short *)((char *)mnv_nodes + s2 * 28);
-        ((Actor *)p)->fD8 = s2;
-        ((Actor *)p)->f108 = e[1];
+        ((Actor *)p)->mnv_node = s2;
+        ((Actor *)p)->speed_scale_fx = e[1];
         s2 = e[3] + 1;
         s2 = rand() / (0x8000 / s2) % s2;
-        ((Actor *)p)->fE0 = e[2] + s2;
+        ((Actor *)p)->mnv_delay = e[2] + s2;
         ((Actor *)p)->m.rot_rate.pitch = 0;
         ((Actor *)p)->m.rot_rate.roll = 0;
         ai_set_state((Actor *)p, i, 3);
@@ -584,11 +584,11 @@ int ai_evade(char *p, int i, int k)
         if (v == 0)
             v = 1;
         mnv_level_attitude((int)p, u, v);
-        if (((Actor *)p)->fE0 == 0) {
+        if (((Actor *)p)->mnv_delay == 0) {
             ((Actor *)p)->c8A = k ? 8 : 7;
             ai_set_state((Actor *)p, i, 4);
         } else {
-            ((Actor *)p)->fE0 -= 1;
+            ((Actor *)p)->mnv_delay -= 1;
         }
         break;
     case 4:
@@ -600,7 +600,7 @@ int ai_evade(char *p, int i, int k)
             return 0;
         {
             int aa = ((Actor *)p)->mnv_seq;
-            int bb = ((Actor *)p)->fDC;
+            int bb = ((Actor *)p)->mnv_seq_pos;
             S2C *q2 = (S2C *)((char *)mnv_nodes + aa * 28);
             if (q2->a != 1) {
                 x = -1;
@@ -618,7 +618,7 @@ int ai_evade(char *p, int i, int k)
             ai_set_state((Actor *)p, i, 0);
             return 1;
         }
-        ((Actor *)p)->fDC += 1;
+        ((Actor *)p)->mnv_seq_pos += 1;
         ai_set_state((Actor *)p, i, 2);
         break;
     }
@@ -640,8 +640,8 @@ int ai_attack_maneuvers(char *p, int i, int k)
     switch (((Actor *)p)->a[i]) {
     case 0:
         ((Actor *)p)->c8A = 5;
-        ((Actor *)p)->f108 = 0x1000;
-        ((Actor *)p)->fD4 = s[0x11];
+        ((Actor *)p)->speed_scale_fx = 0x1000;
+        ((Actor *)p)->missiles_left = s[0x11];
         if (rand() / 128 % 255 + 1 > s[0x1A]) {
             ai_set_state((Actor *)p, i, 2);
         } else {
@@ -650,30 +650,30 @@ int ai_attack_maneuvers(char *p, int i, int k)
         break;
     case 2:
         ai_bank_to_target((Actor *)p);
-        if (((Actor *)p)->fD4 <= 0) {
+        if (((Actor *)p)->missiles_left <= 0) {
             ai_set_state((Actor *)p, i, 3);
         }
         break;
     case 1:
         ai_fly_to_obj(p, k);
-        if (((Actor *)p)->fD4 <= 0) {
+        if (((Actor *)p)->missiles_left <= 0) {
             ai_set_state((Actor *)p, i, 3);
         }
         break;
     case 3:
-        ((Actor *)p)->fDC = 0;
+        ((Actor *)p)->mnv_seq_pos = 0;
         ((Actor *)p)->mnv_seq = mnv_seq_pick(s[5]);
         ai_set_state((Actor *)p, i, 4);
         break;
     case 4:
         ((Actor *)p)->c8A = 5;
-        s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->fDC);
+        s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->mnv_seq_pos);
         e = (unsigned short *)((char *)mnv_nodes + s2 * 28);
-        ((Actor *)p)->fD8 = s2;
-        ((Actor *)p)->f108 = e[1];
+        ((Actor *)p)->mnv_node = s2;
+        ((Actor *)p)->speed_scale_fx = e[1];
         s2 = e[3] + 1;
         s2 = rand() / (0x8000 / s2) % s2;
-        ((Actor *)p)->fE0 = e[2] + s2;
+        ((Actor *)p)->mnv_delay = e[2] + s2;
         ((Actor *)p)->m.rot_rate.pitch = 0;
         ((Actor *)p)->m.rot_rate.roll = 0;
         ai_set_state((Actor *)p, i, 5);
@@ -687,10 +687,10 @@ int ai_attack_maneuvers(char *p, int i, int k)
         if (v == 0)
             v = 1;
         mnv_level_attitude((int)p, u, v);
-        if (((Actor *)p)->fE0 == 0) {
+        if (((Actor *)p)->mnv_delay == 0) {
             ai_set_state((Actor *)p, i, 6);
         } else {
-            ((Actor *)p)->fE0 -= 1;
+            ((Actor *)p)->mnv_delay -= 1;
         }
         break;
     case 6:
@@ -700,7 +700,7 @@ int ai_attack_maneuvers(char *p, int i, int k)
     case 7:
         if (mnv_keep_alt_band(p)) {
             int aa = ((Actor *)p)->mnv_seq;
-            int bb = ((Actor *)p)->fDC;
+            int bb = ((Actor *)p)->mnv_seq_pos;
             S2C *q2 = (S2C *)((char *)mnv_nodes + aa * 28);
             if (q2->a != 1) {
                 x = -1;
@@ -714,7 +714,7 @@ int ai_attack_maneuvers(char *p, int i, int k)
                 x = r;
             }
             if (x >= 0) {
-                ((Actor *)p)->fDC += 1;
+                ((Actor *)p)->mnv_seq_pos += 1;
                 ai_set_state((Actor *)p, i, 4);
             } else {
                 ai_set_state((Actor *)p, i, 0);
@@ -884,7 +884,7 @@ void evt_run(int a)
         break;
     case 7:
         hud_msg_post(USA_JPN(USA_FRA_GER(0x3C, 0x3B, 0x3A), 0x3B));
-        hud_data->f7C = 1;
+        hud_data->radar_clear = 1;
         break;
     case 8:
         evt_obj_clear_target(((int *)e)[1]);
@@ -1091,9 +1091,9 @@ int ai_run_op(Actor *pp, int arg1)
             p->m.vel.vy = 0;
             p->m.vel.vz = 0;
             p->m.speed = 0;
-            p->f10C = 0;
-            p->f110 = 0x800;
-            p->f158 = 0;
+            p->base_speed = 0;
+            p->accel = 0x800;
+            p->set_speed = 0;
         }
         break;
     case 17:

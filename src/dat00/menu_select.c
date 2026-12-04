@@ -1692,11 +1692,11 @@ void rec_log_layout(void)
                     do { *out = y; } while (0);
                     c = *s;
                     if ((unsigned)(c - 0x4B) < 0x11) {
-                        r->text = ((int *)D_800B7E64)[c - 0x4B];
+                        r->text = ((int *)menu_target_names)[c - 0x4B];
                     } else if (c < 0x37) {
                         r->text = ((int *)menu_obj_names)[c];
                     } else if ((unsigned)(c - 0x5D) < 3) {
-                        r->text = ((int *)D_800B7E64)[0x12];
+                        r->text = ((int *)menu_target_names)[0x12];
                     } else {
                         r->text_mode = -1;
                     }

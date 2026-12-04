@@ -64,12 +64,12 @@ void demo_init(void)
         it->y = r->y << 8;
         it->f10 = 0;
         it->fC = 0;
-        it->f14 = r->f8;
-        it->f18 = r->fC;
+        it->vel_x = r->f8;
+        it->vel_y = r->fC;
         {
             int t = r->f10;
-            it->f1C = t;
-            it->f1E = t + r->f14;
+            it->start_time = t;
+            it->end_time = t + r->f14;
         }
         n = i + 1;
         if (n < 10) {
@@ -121,12 +121,12 @@ void demo_init(void)
         it->y = f->y + (r->y2 << 8);
         it->f10 = 0;
         it->fC = 0;
-        it->f14 = r->f20;
-        it->f18 = r->f24;
+        it->vel_x = r->f20;
+        it->vel_y = r->f24;
         {
-            int t = f->f1C;
-            it->f1C = t;
-            it->f1E = t + r->f28;
+            int t = f->start_time;
+            it->start_time = t;
+            it->end_time = t + r->f28;
         }
         k = (char)game_state->slot.stage_mission[i]; /* FAKE(expr): retail loads the byte signed */
         if ((unsigned)k > 0x20)
@@ -151,12 +151,12 @@ void demo_init(void)
         it->y = f->y + (r->y3 << 8);
         it->f10 = 0;
         it->fC = 0;
-        it->f14 = r->f34;
-        it->f18 = r->f38;
+        it->vel_x = r->f34;
+        it->vel_y = r->f38;
         {
-            int t = f->f1C;
-            it->f1C = t;
-            it->f1E = t + r->f3C;
+            int t = f->start_time;
+            it->start_time = t;
+            it->end_time = t + r->f3C;
         }
         fmt_mission_time(game_state->slot.stage_time[i], (u8 *)it->str);
         if (it->str[0] == ' ')
@@ -172,12 +172,12 @@ void demo_init(void)
     it->kind = 0x107;
     it->x = 0x6000;
     it->y = 0x6400;
-    it->f14 = -0x80;
-    it->f1C = 0x852;
+    it->vel_x = -0x80;
+    it->start_time = 0x852;
     it->f10 = 0;
     it->fC = 0;
-    it->f18 = 0;
-    it->f1E = 0x960;
+    it->vel_y = 0;
+    it->end_time = 0x960;
     demo_end_texts = it;
     s = demo_end_strings[0];
     for (k = 0; s[k] != 0; k++)
@@ -187,12 +187,12 @@ void demo_init(void)
     demo_end_texts[1].kind = 0x107;
     demo_end_texts[1].x = 0x4C00;
     demo_end_texts[1].y = 0x6E00;
-    demo_end_texts[1].f14 = 0x80;
-    demo_end_texts[1].f1C = 0x852;
+    demo_end_texts[1].vel_x = 0x80;
+    demo_end_texts[1].start_time = 0x852;
     demo_end_texts[1].f10 = 0;
     demo_end_texts[1].fC = 0;
-    demo_end_texts[1].f18 = 0;
-    demo_end_texts[1].f1E = 0x960;
+    demo_end_texts[1].vel_y = 0;
+    demo_end_texts[1].end_time = 0x960;
     demo_text_count++;
     it = &demo_end_texts[1];
     s = demo_end_strings[1];
@@ -203,12 +203,12 @@ void demo_init(void)
     demo_end_texts[2].kind = 0x187;
     demo_end_texts[2].x = 0x4800;
     demo_end_texts[2].y = 0x8200;
-    demo_end_texts[2].f18 = 0x80;
-    demo_end_texts[2].f1C = 0x852;
+    demo_end_texts[2].vel_y = 0x80;
+    demo_end_texts[2].start_time = 0x852;
     demo_end_texts[2].f10 = 0;
     demo_end_texts[2].fC = 0;
-    demo_end_texts[2].f14 = 0;
-    demo_end_texts[2].f1E = 0x960;
+    demo_end_texts[2].vel_x = 0;
+    demo_end_texts[2].end_time = 0x960;
     demo_text_count++;
     it = &demo_end_texts[2];
     s = demo_end_strings[2];
@@ -223,8 +223,8 @@ void demo_init(void)
     if (!(f & 0x2000)) {
         demo_end_texts->kind = 0x187;
         demo_end_texts->y = 0x6E00;
-        demo_end_texts->f14 = 0;
-        demo_end_texts->f18 = -0x80;
+        demo_end_texts->vel_x = 0;
+        demo_end_texts->vel_y = -0x80;
         demo_end_texts[1].kind = 0;
     }
     }
@@ -239,7 +239,7 @@ void demo_init(void)
     }
     D_800B8580 = H[7];
     replay_capacity = *(unsigned short *)H;
-    D_800B7F60 = (Rec24 *)(H + 8);
+    replay_fx_events = (Rec24 *)(H + 8);
     D_800B8540 = (char *)(H + 8);
     D_800B835C = *(unsigned short *)H;
     if (replay_capacity < D_800B835C) {
@@ -252,7 +252,7 @@ void demo_init(void)
     D_800B85AC = 0;
     flt_phase_before_replay = 0;
     demo_replay_view = 0;
-    demo_replay_frame = replay_start = ((Hdr *)H)->f4;
+    demo_replay_frame = replay_start = ((Hdr *)H)->start_frame;
     VSyncCallback((int)sys_vsync_cb);
     {
         int off = disp_buf * 0x5C + 0x40;
@@ -369,8 +369,8 @@ top:
     prim_gt4_next = t5;
 }
 
-/* Clears six flight state words (D_800B7E18 among them) for the replay. */
-void demo_reset_vars(void) { D_800B8258 = 0; plr_debug_ground_y = 0; plr_debug_cell = 0; D_800B82E8 = 0; D_800B8688 = 0; D_800B7E18 = 0; }
+/* Clears six flight state words (plr_land_flags among them) for the replay. */
+void demo_reset_vars(void) { D_800B8258 = 0; plr_debug_ground_y = 0; plr_debug_cell = 0; D_800B82E8 = 0; D_800B8688 = 0; plr_land_flags = 0; }
 
 /* Not called: a copy of flt_init_light without its matrix clears. Sets the
    three halfwords at gte_light_matrix and the first of each triple at
@@ -458,10 +458,10 @@ void demo_init_objects(void)
     fx_debris_count = 0x40;
     for (i = 0; i < fx_debris_count; i++) {
         ((FxDebris *)fx_debris)[i].flags = 0;
-        ((FxDebris *)fx_debris)[i].f7C = 0x04000000;
-        ((FxDebris *)fx_debris)[i].f68 = 0x04000000;
-        ((FxDebris *)fx_debris)[i].f9C = 0x02000000;
-        ((FxDebris *)fx_debris)[i].f90 = 0x02000000;
+        ((FxDebris *)fx_debris)[i].poly1_tag = 0x04000000;
+        ((FxDebris *)fx_debris)[i].poly0_tag = 0x04000000;
+        ((FxDebris *)fx_debris)[i].dot1_tag = 0x02000000;
+        ((FxDebris *)fx_debris)[i].dot0_tag = 0x02000000;
     }
     sky_rain_count = 0;
     D_800B8730 = 0;
@@ -1055,7 +1055,7 @@ void loadscr_load(void *a0, int a1, char *a2)
             if (game_state->ok == 0)
                 str = D_800AD5A8;
             else
-                str = D_800AD578;
+                str = loadscr_str_menu;
             px = 0x20;
             py = 0x20;
         } else if (mode == 4) {

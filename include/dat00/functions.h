@@ -1011,7 +1011,7 @@ extern int get_alarm(void);
 extern int _version(int flags);
 extern void memset(unsigned char *p, int v, int n);
 extern void GPU_cw(unsigned int val);
-extern unsigned char *func_800A2FF0(unsigned char *d, unsigned char *s, int n);
+extern unsigned char *gpu_memcpy(unsigned char *d, unsigned char *s, int n);
 extern int rsin(int a);
 extern int sin_1(int a);
 extern int rcos(int a0);

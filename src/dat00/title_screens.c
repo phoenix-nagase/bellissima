@@ -28,9 +28,9 @@ void title_screen_update(void)
     case 1:
         menu_draw_bg(0);
         if (pad_mode_flags & 1)
-            game_state->f60 = 1;
+            game_state->expert_ctrl = 1;
         else
-            game_state->f60 = 0;
+            game_state->expert_ctrl = 0;
         if (title_game_update() != 1) {
             func_8007EE14();
             sys_mode_done = 1;
@@ -504,7 +504,7 @@ void title_rank_update(void)
         menu_font = 2;
 
         if (frame_counter & 0x20)
-            menu_print((int)D_80019214, 0xC8, 0x1A4);
+            menu_print((int)title_str_press_any_button, 0xC8, 0x1A4);
 
 #if defined(REGION_EUROPE) || defined(REGION_JAPAN)
         if (pad_pressed & 0x0E000000) {
@@ -585,7 +585,7 @@ void title_save_prompt(int a0)
         title_save_poll_card();
         save_draw_status(2);
         menu_font = 0;
-        menu_print((int)D_80019214, 0x60, 0x110);
+        menu_print((int)title_str_press_any_button, 0x60, 0x110);
         break;
 
     case -4:
@@ -670,7 +670,7 @@ void title_save_prompt(int a0)
 #endif
             pad_pressed |= 0x8000000;
         menu_font = 0;
-        menu_print((int)D_80019214, 0x60, 0x110);
+        menu_print((int)title_str_press_any_button, 0x60, 0x110);
     }
 
     if (title_save_state == -1) {
@@ -1275,7 +1275,7 @@ void title_screen5_update(void)
     if (title_wipe == 3) {
         title_goto_top();
     } else {
-        menu_print((int)D_80019214, 0xB4, 0x140);
+        menu_print((int)title_str_press_any_button, 0xB4, 0x140);
         sys_mode_done = 1;
         sys_next_mode = 5;
     }

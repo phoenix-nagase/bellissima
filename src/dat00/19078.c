@@ -261,7 +261,7 @@ void fx_debris_update(void) {
 }
 
 /* Spawns a debris piece in the first free 0xA8-byte slot of fx_debris at pos
-   (logging the call to D_800B7F60 while D_800B7EA4 is set), with a random
+   (logging the call to replay_fx_events while replay_recording is set), with a random
    angle, a velocity from angles a1/a2 and a size from bits 8-15 of flags;
    returns the slot, or 0 when the table is full. */
 int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
@@ -285,9 +285,9 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
     if (i == 0x40)
         return 0;
 
-    if (D_800B7EA4 != 0) {
+    if (replay_recording != 0) {
         if (D_800B85AC < 0x30) {
-            rec = (Rec24 *)((char *)D_800B7F60 + D_800B85AC * 0x18);
+            rec = (Rec24 *)((char *)replay_fx_events + D_800B85AC * 0x18);
             rec->w0 = 5;
             rec->x = pos[0];
             rec->y = pos[1];
@@ -346,37 +346,37 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
     }
 
     if ((flags & 0x0F000000) == 0x03000000) {
-        p->f80 = 0x20DDDDDD;
-        p->f6C = 0x20DDDDDD;
-        p->fA0 = 0x68DDDDDD;
-        p->f94 = 0x68DDDDDD;
+        p->poly1_rgbc = 0x20DDDDDD;
+        p->poly0_rgbc = 0x20DDDDDD;
+        p->dot1_rgbc = 0x68DDDDDD;
+        p->dot0_rgbc = 0x68DDDDDD;
     } else {
         cc = 0x111111;
         if (D_800B83B4 & 0x800)
             cc = 0x444444;
-        p->f80 = cc | 0x20000000;
-        p->f6C = cc | 0x20000000;
-        p->fA0 = cc | 0x68000000;
-        p->f94 = cc | 0x68000000;
+        p->poly1_rgbc = cc | 0x20000000;
+        p->poly0_rgbc = cc | 0x20000000;
+        p->dot1_rgbc = cc | 0x68000000;
+        p->dot0_rgbc = cc | 0x68000000;
     }
 
     q = p;
     i = ((int)flags >> 8) & 0xFF;
-    q->f34 = q->f38 = i * 2;
-    q->f40 = -i;
-    q->f3C = q->f44 = -i;
-    q->f5A = 0;
-    q->f52 = 0;
-    q->f4A = 0;
-    q->f48 = 0;
-    q->f42 = 0;
-    q->f3A = 0;
-    q->f32 = 0;
-    q->f30 = 0;
-    q->f4C = q->f34 * 4;
-    q->f50 = q->f38 * 4;
-    q->f58 = q->f40 * 4;
-    q->f54 = q->f5C = q->f3C * 4;
+    q->v0_z = q->v1_x = i * 2;
+    q->v2_x = -i;
+    q->v1_z = q->v2_z = -i;
+    q->big_v2_y = 0;
+    q->big_v1_y = 0;
+    q->big_v0_y = 0;
+    q->big_v0_x = 0;
+    q->v2_y = 0;
+    q->v1_y = 0;
+    q->v0_y = 0;
+    q->v0_x = 0;
+    q->big_v0_z = q->v0_z * 4;
+    q->big_v1_x = q->v1_x * 4;
+    q->big_v2_x = q->v2_x * 4;
+    q->big_v1_z = q->big_v2_z = q->v1_z * 4;
     return (int)p;
 }
 
@@ -398,42 +398,42 @@ void fx_sprite_update(void)
             continue;
         p = q;
 
-        p->f14 += p->f1C;
-        if (p->f18 != 0 && p->f14 >= p->f18) {
+        p->age += p->age_step;
+        if (p->lifetime != 0 && p->age >= p->lifetime) {
             p->flags = 0;
             continue;
         }
 
-        if (p->f28 != 0) {
-            p->f24 -= p->f28;
-            if (p->f24 < 0)
-                p->f24 = 0;
+        if (p->fade_step != 0) {
+            p->fade -= p->fade_step;
+            if (p->fade < 0)
+                p->fade = 0;
         }
 
         if ((p->flags & 0xF) != 1)
             continue;
 
         neg = -0x8000;
-        if (p->f30 & 0x100) {
+        if (p->mode & 0x100) {
             p->v0 += 0x2000;
             p->v1 += neg;
             p->v2 += 0x2000;
         }
 
-        if (p->f30 & 0x200) {
-            p->f34 += p->v3;
+        if (p->mode & 0x200) {
+            p->radius += p->v3;
         }
 
-        if (p->f30 & 0x400) {
+        if (p->mode & 0x400) {
             int s, t, co; short a, na, b, nb, e, ne, g, ng;
 
-            s = rcos(p->f14 << 4) * p->f34;
-            t = rsin(p->f14 << 4);
+            s = rcos(p->age << 4) * p->radius;
+            t = rsin(p->age << 4);
 
             a = s >> 20;
             na = -a;
             b = s >> 18;
-            co = t * p->f34;
+            co = t * p->radius;
             p->v[1].vy = na;
             p->v[0].vx = na;
             p->v[2].vy = a;
@@ -456,13 +456,13 @@ void fx_sprite_update(void)
             p->v[4].vy = ng;
             p->v[5].vx = g;
             p->v[7].vy = g;
-        } else if (p->f30 & 0x200) {
+        } else if (p->mode & 0x200) {
             short a, b, c, d;
 
-            a = -(p->f34 >> 8);
-            b = (unsigned)p->f34 >> 8;
-            c = (unsigned)p->f34 >> 6;
-            d = -(p->f34 >> 6);
+            a = -(p->radius >> 8);
+            b = (unsigned)p->radius >> 8;
+            c = (unsigned)p->radius >> 6;
+            d = -(p->radius >> 6);
 
             p->v[1].vy = a;
             p->v[0].vy = a;
@@ -528,7 +528,7 @@ void plr_muzzle_flash_init(char *p, int n)
    0x100, 0x200 and 0x400 of c; tyre smoke in plr_land) in the first free
    one of the 32 0xCC-byte slots at
    fx_sprites (flag 0x100 clear) at position v, size a, duration b and flags c,
-   logging it to D_800B7F60 when D_800B7EA4 is set; returns the slot or 0. */
+   logging it to replay_fx_events when replay_recording is set; returns the slot or 0. */
 void *fx_spawn_smoke(int *v, int a, int b, int c)
 {
     int i;
@@ -547,10 +547,10 @@ void *fx_spawn_smoke(int *v, int a, int b, int c)
     if (i == 0x20)
         return 0;
 
-    if (D_800B7EA4 != 0) {
+    if (replay_recording != 0) {
         n = D_800B85AC;
         if (n < 0x30) {
-            q = D_800B7F60 + n;
+            q = replay_fx_events + n;
             q->w0 = 1;
             q->x = v[0];
             q->y = v[1];
@@ -571,10 +571,10 @@ void *fx_spawn_smoke(int *v, int a, int b, int c)
 
     d = a * 0x40 / 100;
 
-    t0->f2C = 1;
-    t0->f14 = 0;
-    t0->f18 = 0x100;
-    t0->f1C = b;
+    t0->frame_count = 1;
+    t0->age = 0;
+    t0->lifetime = 0x100;
+    t0->age_step = b;
 
     t0->v[0].vz = t0->v[1].vz = t0->v[2].vz = t0->v[3].vz = 0;
 
@@ -594,15 +594,15 @@ void *fx_spawn_smoke(int *v, int a, int b, int c)
     else
         t0->cb = fx_smoke_frames;
 
-    t0->f20 = 0x2E000000;
-    t0->f24 = 0x8000;
-    t0->f30 = c;
-    t0->f28 = 0x8000 / (t0->f18 / t0->f1C + 1);
+    t0->code_rgb = 0x2E000000;
+    t0->fade = 0x8000;
+    t0->mode = c;
+    t0->fade_step = 0x8000 / (t0->lifetime / t0->age_step + 1);
 
     if (c & 0x600) {
-        t0->f34 = d << 8;
+        t0->radius = d << 8;
         if (c & 0x200)
-            t0->v3 = (d << 9) / (t0->f18 / t0->f1C + 1);
+            t0->v3 = (d << 9) / (t0->lifetime / t0->age_step + 1);
     }
 
     return t0;
@@ -639,10 +639,10 @@ int fx_spawn_shadow(int *v, int a, int b)
     t0 = base + i;
     t0->flags = 0x503;
     *(VECTOR *)&t0->v0 = *(VECTOR *)v;
-    t0->f2C = 1;
-    t0->f14 = 0;
-    t0->f18 = 0;
-    t0->f1C = 0;
+    t0->frame_count = 1;
+    t0->age = 0;
+    t0->lifetime = 0;
+    t0->age_step = 0;
 
     D_800B8780[0].clut = 0x7A84;
     D_800B8780[0].tpage = 0x1B;
@@ -671,15 +671,15 @@ int fx_spawn_shadow(int *v, int a, int b)
         t0->v[i + 4].vz = t0->v[i].vz * 4;
     }
 
-    t0->f20 = 0x2E808080;
-    t0->f28 = 0;
+    t0->code_rgb = 0x2E808080;
+    t0->fade_step = 0;
     return (int)t0;
 }
 
 /* Starts an animated explosion sprite (callers pair it with the blast
    sounds) in the first free one of the 32 0xCC-byte slots at
    fx_sprites at position v, size a, duration b and kind c (which picks the
-   animation table and frame count), logging it to D_800B7F60 when D_800B7EA4
+   animation table and frame count), logging it to replay_fx_events when replay_recording
    is set; returns the slot or 0. */
 void *fx_spawn_explosion(int *v, int a, int b, int c)
 {
@@ -700,10 +700,10 @@ void *fx_spawn_explosion(int *v, int a, int b, int c)
     if (i == 0x20)
         return 0;
 
-    if (D_800B7EA4 != 0) {
+    if (replay_recording != 0) {
         n = D_800B85AC;
         if (n < 0x30) {
-            q = D_800B7F60 + n;
+            q = replay_fx_events + n;
             q->w0 = 2;
             q->x = v[0];
             q->y = v[1];
@@ -721,46 +721,46 @@ void *fx_spawn_explosion(int *v, int a, int b, int c)
     t0 = (FxSprite *)fx_sprites + i;
     t0->flags = 0x10000502;
     *(VECTOR *)&t0->v0 = *(VECTOR *)v;
-    t0->f14 = 0;
+    t0->age = 0;
 
     switch (c) {
     case 1:
         t0->cb = (int *)fx_expl_frames_1;
-        t0->f2C = 8;
+        t0->frame_count = 8;
         break;
     case 2:
         t0->cb = (int *)fx_expl_frames_2;
-        t0->f2C = 0xC;
+        t0->frame_count = 0xC;
         break;
     case 3:
         t0->cb = (int *)fx_expl_frames_3;
-        t0->f2C = 8;
+        t0->frame_count = 8;
         break;
     case 4:
         t0->cb = (int *)fx_expl_frames_4;
-        t0->f2C = 6;
+        t0->frame_count = 6;
         break;
     case 5:
         t0->cb = (int *)fx_expl_frames_5;
-        t0->f2C = 6;
+        t0->frame_count = 6;
         break;
     case 16:
         t0->cb = (int *)fx_expl_frames_16;
-        t0->f2C = 8;
+        t0->frame_count = 8;
         break;
     case 32:
         t0->cb = (int *)fx_expl_frames_32;
-        t0->f2C = 0xC;
+        t0->frame_count = 0xC;
         break;
     case 48:
     default:
         t0->cb = (int *)fx_expl_frames_default;
-        t0->f2C = 4;
+        t0->frame_count = 4;
         break;
     }
 
-    t0->f1C = b;
-    t0->f18 = t0->f2C << 8;
+    t0->age_step = b;
+    t0->lifetime = t0->frame_count << 8;
 
     if ((unsigned)(c - 4) < 2) {
         e = a * 0x40 / 100;
@@ -785,8 +785,8 @@ void *fx_spawn_explosion(int *v, int a, int b, int c)
         t0->v[i + 4].vz = t0->v[i].vz * 4;
     }
 
-    t0->f20 = (c & 0xF) ? 0x2E808080 : 0x2C808080;
-    t0->f28 = 0;
+    t0->code_rgb = (c & 0xF) ? 0x2E808080 : 0x2C808080;
+    t0->fade_step = 0;
 
     return t0;
 }
@@ -822,7 +822,7 @@ out:
 
     p = &base[idx];
     p->p44 = a;
-    ((Actor *)a)->f14 = ((Actor *)a)->f14 + 1;
+    ((Actor *)a)->missiles_out = ((Actor *)a)->missiles_out + 1;
 
     sd = (signed char)d;
     p->w54 = sd;
@@ -906,7 +906,7 @@ int wpn_spawn_bullet(char *a, char *b, char *c, int d)
     bp = (int *)(b + 0x10);
 
     for (i = 0; i < 0x40; i++) {
-        if (!(((SP *)wpn_bullets)[i].f0 & 0x100))
+        if (!(((SP *)wpn_bullets)[i].flags & 0x100))
             break;
     }
     if (i == 0x40)
@@ -928,25 +928,25 @@ int wpn_spawn_bullet(char *a, char *b, char *c, int d)
     vec[1] = 0;
     vec[0] = 0;
     vec[2] = 0x1000;
-    RotTrans(vec, &p->f14, &i);
+    RotTrans(vec, &p->vel_x, &i);
 
     k = 0x500;
-    p->f24 = p->f14 >> 5;
-    p->f28 = p->f18 >> 5;
-    p->f2C = p->f1C >> 5;
-    p->f14 = p->f14 << 8;
-    p->f18 = p->f18 << 8;
-    p->f1C = p->f1C << 8;
-    p->f14 += ((SB *)b)->f34;
-    p->f18 += ((SB *)b)->f38;
-    p->f1C += ((SB *)b)->f3C;
+    p->f24 = p->vel_x >> 5;
+    p->f28 = p->vel_y >> 5;
+    p->f2C = p->vel_z >> 5;
+    p->vel_x = p->vel_x << 8;
+    p->vel_y = p->vel_y << 8;
+    p->vel_z = p->vel_z << 8;
+    p->vel_x += ((SB *)b)->pos_x;
+    p->vel_y += ((SB *)b)->pos_y;
+    p->vel_z += ((SB *)b)->pos_z;
 
-    x = ((SA *)a)->f0;
+    x = ((SA *)a)->flags;
     y = ((SA *)a)->f10;
     tmp = (x & 0xF0000) | ((y & 0x3F) | k);
-    p->f0 = tmp;
-    if (((SA *)a)->f0 & 0x10000000)
-        p->f0 = tmp | 0x40;
+    p->flags = tmp;
+    if (((SA *)a)->flags & 0x10000000)
+        p->flags = tmp | 0x40;
 
     *(SC *)&p->f4 = *(SC *)c;
 
@@ -1186,9 +1186,9 @@ int plr_land(PS *s2)
     switch (plr_stage) {
     case 0:
         q = &s2->m.pos.vx;
-        D_800B7E18 = 0x1000000;
+        plr_land_flags = 0x1000000;
         cam_circle_height = 0xBB8;
-        D_800B7C90 = 0;
+        plr_land_off_runway_frames = 0;
         D_800B84F8 = 0;
         cam_circle_radius = 0x800;
         q[12] = 0x18000;
@@ -1268,7 +1268,7 @@ int plr_land(PS *s2)
                     if (D_800B8690 == plr_land_mission_ids[i]) {
                         BEBB8_blk = *t;
                         if (D_800B83B4 & 0x200) {
-                            D_800B7E18 |= 0x10000000;
+                            plr_land_flags |= 0x10000000;
                         }
                         break;
                     }
@@ -1278,7 +1278,7 @@ int plr_land(PS *s2)
             D_800BC0D4[0] = D_800BEBBC + 0xFD8F0000;
             D_800BC0D8[0] = D_800BEBC0 + 0x2710000;
             D_800BC0DC[0] = D_800BEBC4 + 0x2710000;
-            if (D_800B7E18 & 0x10000000) {
+            if (plr_land_flags & 0x10000000) {
                 D_800B8700 = 0xFFF80000;
             } else {
                 D_800B8700 = 0xFFFE0000;
@@ -1404,7 +1404,7 @@ int plr_land(PS *s2)
                         snd_play(0x27, 0x40, 0x40);
                     }
                 }
-                if ((D_800B7E18 & 0x20000000) && plr_stage_time < 8) {
+                if ((plr_land_flags & 0x20000000) && plr_stage_time < 8) {
                     s4 += 0xC00;
                 }
                 if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axis_roll < 0)) {
@@ -1430,7 +1430,7 @@ int plr_land(PS *s2)
                     pad_vib_start(2, 4);
                 }
                 q[12] -= 0x200;
-                D_800B7C90++;
+                plr_land_off_runway_frames++;
             }
             if (q[12] < 0) {
                 do { /* FAKE(block): loop depth adds a ref to q so it outranks s2 in global-alloc */
@@ -1493,7 +1493,7 @@ int plr_land(PS *s2)
                 plr_stage_time = 0;
                 plr_stage++;
                 if (s3 != 0) {
-                    D_800B7E18 |= 0x8000000;
+                    plr_land_flags |= 0x8000000;
                 }
             }
             break;
@@ -1557,12 +1557,12 @@ int plr_land(PS *s2)
         if (h == D_800B8700 && abs(p[1] - h) < 0x5000 && abs(s2->m.rot.pitch) < ta && abs(s2->m.rot.roll) < tb
             && col_test_world(0, &s2->m.pos.vx, 0) != 1) {
             plr_stage = 5;
-            D_800B7E18 |= 0x2000000;
+            plr_land_flags |= 0x2000000;
             if (n != 0) {
-                D_800B7E18 |= 0x4000000;
+                plr_land_flags |= 0x4000000;
             }
-            if ((D_800B7E18 & 0x10000000) && abs(s2->m.rot.yaw) > 0x700 && abs(p[2] - D_800BEBC4) < 0x1F4000) {
-                D_800B7E18 |= 0x20000000;
+            if ((plr_land_flags & 0x10000000) && abs(s2->m.rot.yaw) > 0x700 && abs(p[2] - D_800BEBC4) < 0x1F4000) {
+                plr_land_flags |= 0x20000000;
             }
             return;
         }

@@ -2923,7 +2923,7 @@
 ],
 "functions": [
 {
-"name": "func_801CFC00",
+"name": "cdld_file_frames",
 "size": 56,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -9375,7 +9375,7 @@
 "sections": [],
 "functions": [
 {
-"name": "func_80069B54",
+"name": "cdld_file_frames",
 "size": 56,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -13141,7 +13141,7 @@
 }
 },
 {
-"name": "func_800A2FF0",
+"name": "gpu_memcpy",
 "size": 52,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -19544,7 +19544,7 @@
 "sections": [],
 "functions": [
 {
-"name": "func_80163D5C",
+"name": "cdld_file_frames",
 "size": 56,
 "fuzzy_match_percent": 100.0,
 "metadata": {

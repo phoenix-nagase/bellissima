@@ -1291,7 +1291,7 @@ lp:
         _spu_RXX[0xD9] = 0;
         _spu_RXX[0xDA] = 0;
         _spu_RXX[0xDB] = 0;
-        _spu_writeByIO((int)D_800B6BE4, 0x10);
+        _spu_writeByIO((int)spu_init_blank_block, 0x10);
 
         p = _spu_RXX;
         for (i = 0; i < 0x18; i++) {
@@ -1320,7 +1320,7 @@ lp:
 
     _spu_inTransfer = 1;
     _spu_RXX[0xD5] = 0xC000;
-    D_800B6BDC = 0;
+    spu_dma_callback = 0;
     _spu_IRQCallback = 0;
     return 0;
 }
@@ -1387,7 +1387,7 @@ int _spu_writeByIO(int src, int size)
     }
 }
 
-/* Sound-chip interrupt handler: waits for the status bits to clear, then calls the D_800B6BDC callback or DeliverEvent. */
+/* Sound-chip interrupt handler: waits for the status bits to clear, then calls the spu_dma_callback callback or DeliverEvent. */
 void _spu_FiDMA(void) {
     unsigned n;
     volatile unsigned short *r;
@@ -1404,8 +1404,8 @@ void _spu_FiDMA(void) {
             n++;
         } while (n < 0xF01 && (r[0xD5] & 0x30));
     }
-    if (D_800B6BDC) {
-        ((void (*)(void)) D_800B6BDC)();
+    if (spu_dma_callback) {
+        ((void (*)(void)) spu_dma_callback)();
     } else {
         DeliverEvent(0xF0000009, 0x20);
     }
@@ -1595,7 +1595,7 @@ void SpuQuit(void) {
     if (_spu_isCalled == 1) {
         _spu_isCalled = 0;
         EnterCriticalSection();
-        D_800B6BDC = 0;
+        spu_dma_callback = 0;
         _spu_IRQCallback = 0;
         _SpuDataCallback(0);
         CloseEvent(_spu_EVdma);
@@ -1686,13 +1686,13 @@ void SpuSetKeyOnWithAttr(void *arg)
 }
 
 /* libspu SpuWrite: clamps size to 0x7EFF0 and starts the transfer; _spu_inTransfer
-   (in transfer) is cleared when no transfer callback (D_800B6BDC) is set. */
+   (in transfer) is cleared when no transfer callback (spu_dma_callback) is set. */
 unsigned int SpuWrite(int a, unsigned int size) {
     if (size > 0x7EFF0) {
         size = 0x7EFF0;
     }
     _spu_write(a, size);
-    if (D_800B6BDC == 0) {
+    if (spu_dma_callback == 0) {
         _spu_inTransfer = 0;
     }
     return size;

@@ -752,7 +752,7 @@ void DrawOTagEnv(int a0, int a1)
 }
 
 int GetDrawEnv(int arg) {
-    func_800A2FF0((unsigned char *)arg, (unsigned char *)&gpu_env_drawenv, 0x5C);
+    gpu_memcpy((unsigned char *)arg, (unsigned char *)&gpu_env_drawenv, 0x5C);
     return arg;
 }
 
@@ -833,12 +833,12 @@ DISPENV *PutDispEnv(DISPENV *env)
         gpu_driver_ptr->call[3](flags);
     }
 
-    func_800A2FF0((unsigned char *)&gpu_env_dispenv, (unsigned char *)env, 0x14);
+    gpu_memcpy((unsigned char *)&gpu_env_dispenv, (unsigned char *)env, 0x14);
     return env;
 }
 
 int GetDispEnv(int arg) {
-    func_800A2FF0((unsigned char *)arg, (unsigned char *)&gpu_env_dispenv, 0x14);
+    gpu_memcpy((unsigned char *)arg, (unsigned char *)&gpu_env_dispenv, 0x14);
     return arg;
 }
 
@@ -1447,7 +1447,7 @@ void memset(unsigned char *p, int v, int n) {
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", GPU_cw); /* HASM: hand-written assembly */
 
 /* memcpy-like: copies n bytes and returns dst (0 if dst is null). */
-unsigned char *func_800A2FF0(unsigned char *d, unsigned char *s, int n) {
+unsigned char *gpu_memcpy(unsigned char *d, unsigned char *s, int n) {
     unsigned char *r;
     if (d == 0) {
         return 0;

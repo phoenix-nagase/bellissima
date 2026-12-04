@@ -423,8 +423,8 @@ volatile DISPENV gpu_env_dispenv = { 0 };
 int gpu_fb_w_tbl[5] = { 0x400, 0x400, 0x400, 0x400, 0x400 };
 int gpu_fb_h_tbl[7] = { 0x200, 0x400, 0x400, 0x200, 0x400, 0x04FFFFFF, 0x80000000 };
 int gpu_move_packet_args[1] = { 0 };
-unsigned int D_80180C44 = 0;
-unsigned int D_80180C48 = 0;
+unsigned int gpu_move_packet_dst = 0;
+unsigned int gpu_move_packet_size = 0;
 char gpu_ot_end_prim[20] = {
     -1, -1, -1, 4, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,

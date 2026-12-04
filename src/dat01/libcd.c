@@ -63,9 +63,9 @@ WordByte CD_status = { 0 };
 int CD_status1 = 0;
 int CD_nopen = 0;
 unsigned char CD_pos = 2;
-unsigned char D_80180D65 = 0; /* no symbol: nothing refers to these bytes */
-unsigned char D_80180D66 = 0; /* no symbol: nothing refers to these bytes */
-unsigned char D_80180D67 = 0; /* no symbol: nothing refers to these bytes */
+unsigned char cd_pos_second = 0; /* no symbol: nothing refers to these bytes */
+unsigned char cd_pos_sector = 0; /* no symbol: nothing refers to these bytes */
+unsigned char cd_pos_track = 0; /* no symbol: nothing refers to these bytes */
 unsigned char CD_mode = 0;
 unsigned char CD_com = 0;
 char *CD_comstr[32] = {
@@ -82,7 +82,7 @@ char *CD_intstr[8] = {
     str_NoIntr, str_DataReady, str_Complete, str_Acknowledge,
     str_DataEnd, str_DiskError, str_cd_unknown, str_cd_unknown,
 };
-int D_80180E0C[32] = {
+int cd_com_complete_tbl[32] = {
     0, 0, 0, 0, 0, 0, 0, 1,
     1, 1, 1, 0, 0, 0, 0, 0,
     0, 0, 1, 0, 0, 1, 1, 0,
@@ -94,7 +94,7 @@ int cd_com_ready_reset_tbl[32] = {
     0, 0, 0, 0, 0, 1, 1, 0,
     0, 0, 0, 1,
 };
-int D_80180F0C[32] = {
+int cd_com_ack_status_tbl[32] = {
     1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1,
     0, 0, 1, 1, 1, 1, 1, 1,
@@ -116,7 +116,7 @@ volatile unsigned short *cd_spu_regs = (volatile unsigned short *)0x1F801C00;
 volatile unsigned char cd_intr_status[1] = { 0 };
 volatile unsigned char D_80181025 = 0;
 volatile unsigned char D_80181026 = 0;
-int D_80181028[6] = {
+int cd_debug_addrs[6] = {
     (int)cd_intr_status, (int)D_801E9208, (int)&CD_com, (int)&CD_status,
     (int)&CD_pos, (int)str_cd_bios_id,
 };
@@ -130,23 +130,23 @@ int cd_search_nopen = -1;
 int cd_read_callback = 0;
 CdReadState cd_read_state = { 0 };
 unsigned int D_8018108C[4] = { 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803 }; /* no symbol: nothing refers to these bytes */
-char *D_8018109C = (char *)0x1F801800;
+char *st_ring_cd_reg0 = (char *)0x1F801800;
 unsigned int D_801810A0[2] = { 0x1F801801, 0x1F801802 }; /* no symbol: nothing refers to these bytes */
-char *D_801810A8 = (char *)0x1F801803;
+char *st_ring_cd_reg3 = (char *)0x1F801803;
 unsigned int D_801810AC[24] = {
     0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803, 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803,
     0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803, 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803,
     0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803, 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803,
 }; /* no symbol: nothing refers to these bytes */
 volatile unsigned char *st_cd_reg0 = (volatile unsigned char *)0x1F801800;
-unsigned int D_80181110 = 0x1F801801; /* no symbol: nothing refers to these bytes */
+unsigned int st_cd_reg1 = 0x1F801801; /* no symbol: nothing refers to these bytes */
 volatile unsigned char *st_cd_reg2 = (volatile unsigned char *)0x1F801802;
 volatile unsigned char *st_cd_reg3 = (volatile unsigned char *)0x1F801803;
 volatile unsigned int *st_cd_rom_delay_reg = (volatile unsigned int *)0x1F801018;
 volatile unsigned int *st_com_delay_reg = (volatile unsigned int *)0x1F801020;
 volatile unsigned long *st_dpcr_reg = (volatile unsigned long *)0x1F8010F0;
 volatile unsigned long *st_dicr_reg = (volatile unsigned long *)0x1F8010F4;
-volatile unsigned int *D_8018112C = (volatile unsigned int *)0x1F801098;
+volatile unsigned int *st_mdec_out_chcr_reg = (volatile unsigned int *)0x1F801098;
 unsigned int D_80181130[3] = { 0x1F801090, 0x1F8010A8, 0x1F8010A0 }; /* no symbol: nothing refers to these bytes */
 volatile unsigned int *st_cd_dma_chcr_reg = (volatile unsigned int *)0x1F8010B8;
 unsigned int D_80181140[5] = { 0x1F8010B0, 0x1F8010D8, 0x1F8010D0, 0x1F801070, 0x1F801074 }; /* no symbol: nothing refers to these bytes */
@@ -158,17 +158,17 @@ int vsync_last_hcount = 0;
 int vsync_last_vcount = 0;
 unsigned short intr_env[1] = { 0 };
 unsigned short D_80181176 = 0;
-unsigned int D_80181178[11] = { 0 };
-unsigned char D_801811A4[2] = { 0 };
+unsigned int intr_handlers[11] = { 0 };
+unsigned char intr_en_mask[2] = { 0 };
 unsigned short D_801811A6 = 0;
 int intr_env_saved_dpcr = 0;
-unsigned int D_801811AC = 0; /* no symbol: nothing refers to these bytes */
+unsigned int intr_jmpbuf = 0; /* no symbol: nothing refers to these bytes */
 unsigned char intr_stack[4140] = { 0 };
-unsigned int D_801821DC[8] = {
+unsigned int intr_callbacks[8] = {
     (int)str_intr_id, 0, (int)setIntr, (int)startIntr,
     (int)stopIntr, 0, (int)restartIntr, (int)intr_env,
 };
-void (**intr_callbacks_ptr)(void) = (void (**)(void))D_801821DC;
+void (**intr_callbacks_ptr)(void) = (void (**)(void))intr_callbacks;
 volatile unsigned short *intr_i_stat_reg = (volatile unsigned short *)0x1F801070;
 volatile unsigned short *intr_i_mask_reg = (volatile unsigned short *)0x1F801074;
 volatile unsigned int *intr_dpcr_reg = (volatile unsigned int *)0x1F8010F0;
@@ -187,7 +187,7 @@ int _spu_trans_mode = 0;
 int _spu_rev_flag = 0;
 int _spu_rev_reserve_wa = 0;
 int _spu_rev_offsetaddr = 0;
-unsigned int D_8018228C = 0; /* no symbol: nothing refers to these bytes */
+unsigned int _spu_rev_attr_mask = 0; /* no symbol: nothing refers to these bytes */
 int _spu_rev_attr_mode = 0;
 unsigned short _spu_rev_attr_depth_left = 0;
 unsigned short D_80182296 = 0;
@@ -195,7 +195,7 @@ int _spu_rev_attr_delay = 0;
 int _spu_rev_attr_feedback = 0;
 int _spu_RQvoice = 0;
 int _spu_RQmask = 0;
-unsigned int D_801822A8[268] = {
+unsigned int spu_voice_center_notes[268] = {
     0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000,
     0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000,
 }; /* no symbol: nothing refers to these bytes */
@@ -215,9 +215,9 @@ int _spu_mem_mode_plus = 3;
 int _spu_mem_mode_unit = 8;
 int _spu_mem_mode_unitM = 7;
 int _spu_inTransfer = 1;
-volatile int D_80182718 = 0;
+volatile int spu_dma_callback = 0;
 volatile int _spu_IRQCallback = 0;
-char D_80182720[16] = {
+char spu_init_blank_block[16] = {
     7, 7, 7, 7, 7, 7, 7, 7,
     7, 7, 7, 7, 7, 7, 7, 7,
 };
@@ -482,7 +482,7 @@ void CD_initintr(void) {
 int CD_init(void)
 {
     puts(str_cd_init);
-    printf(fmt_cd_init_addr, D_80181028);
+    printf(fmt_cd_init_addr, cd_debug_addrs);
     CD_com = 0;
     CD_mode = 0;
     CD_cbready = 0;
@@ -1061,9 +1061,9 @@ void StUnSetRing(void)
     EnterCriticalSection();
     CdDataCallback(0);
     CdReadyCallback(0);
-    *D_8018109C = 0;
+    *st_ring_cd_reg0 = 0;
     /* FAKE(expr): volatile keeps the store from being hoisted into the call's delay slot */
-    *(volatile char *)D_801810A8 = 0;
+    *(volatile char *)st_ring_cd_reg3 = 0;
     ExitCriticalSection();
 }
 
@@ -1207,7 +1207,7 @@ void StCdInterrupt(int pad)
     if (D_801EB6F0 == 1)
         return;
 
-    if (D_801EB648 != 0 && (*D_8018112C & 0x1000000)) {
+    if (D_801EB648 != 0 && (*st_mdec_out_chcr_reg & 0x1000000)) {
         StCdIntrFlag = 1;
         if (D_801ECF20 != 0)
             D_801EB6F8++;
@@ -1950,7 +1950,7 @@ lp:
         _spu_RXX[0xD9] = 0;
         _spu_RXX[0xDA] = 0;
         _spu_RXX[0xDB] = 0;
-        _spu_writeByIO((int)D_80182720, 0x10);
+        _spu_writeByIO((int)spu_init_blank_block, 0x10);
 
         p = _spu_RXX;
         for (i = 0; i < 0x18; i++) {
@@ -1979,7 +1979,7 @@ lp:
 
     _spu_inTransfer = 1;
     _spu_RXX[0xD5] = 0xC000;
-    D_80182718 = 0;
+    spu_dma_callback = 0;
     _spu_IRQCallback = 0;
     return 0;
 }
@@ -2046,7 +2046,7 @@ int _spu_writeByIO(int src, int size)
     }
 }
 
-/* Sound-chip interrupt handler: waits for the status bits to clear, then calls the D_80182718 callback or DeliverEvent. */
+/* Sound-chip interrupt handler: waits for the status bits to clear, then calls the spu_dma_callback callback or DeliverEvent. */
 void _spu_FiDMA(void) {
     unsigned n;
     volatile unsigned short *r;
@@ -2063,8 +2063,8 @@ void _spu_FiDMA(void) {
             n++;
         } while (n < 0xF01 && (r[0xD5] & 0x30));
     }
-    if (D_80182718) {
-        ((void (*)(void)) D_80182718)();
+    if (spu_dma_callback) {
+        ((void (*)(void)) spu_dma_callback)();
     } else {
         DeliverEvent(0xF0000009, 0x20);
     }
@@ -2249,7 +2249,7 @@ void SpuQuit(void) {
     if (_spu_isCalled == 1) {
         _spu_isCalled = 0;
         EnterCriticalSection();
-        D_80182718 = 0;
+        spu_dma_callback = 0;
         _spu_IRQCallback = 0;
         _SpuDataCallback(0);
         CloseEvent(_spu_EVdma);

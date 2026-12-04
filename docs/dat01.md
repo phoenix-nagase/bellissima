@@ -78,7 +78,7 @@ and is `libcd_getintr.c`'s own.
 `tools/twins.py dat01 --transplant` on the new files carried 19 functions from
 the boot module and, with `--source dat00`, three more (`StartRCnt`,
 `StopRCnt`, `SendPAD`) whose boot twins are not in C or do not
-exist. `func_80163D5C` was carried by hand: transplant attributes `save_card.c`'s
+exist. `cdld_file_frames` was carried by hand: transplant attributes `save_card.c`'s
 save title, a file-scope definition emitted before the first function, to that
 function and keeps it, though the function reaches no read-only data. Its
 dat01 callees are declared with other types than the boot module's, hence two

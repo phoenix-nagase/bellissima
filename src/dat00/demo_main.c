@@ -41,7 +41,7 @@
     SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
 
 // name?: demo_stream_frames (computes the frame count of file arg of table 1 with cdld_request_count and discards it; not called, purpose unknown)
-void func_80069B54(int arg) {
+void cdld_file_frames(int arg) {
     int record[4];
 
     record[0] = (int) filetab_entry(1, arg);
@@ -422,35 +422,35 @@ void demo_texts_update(void)
     for (i = 0; i < demo_text_count; i++) {
         p = demo_texts[i];
         if (p->flags & 0x100) {
-            if (D_800B84E0 < p->field_1C) {
-                int d = p->field_1C - D_800B84E0;
+            if (D_800B84E0 < p->arrive_time) {
+                int d = p->arrive_time - D_800B84E0;
 
-                if (p->field_14 != 0)
-                    p->field_C = p->field_14 * (d + 1) * (d / 2);
-                if (p->field_18 != 0)
-                    p->field_10 = p->field_18 * (d + 1) * (d / 2);
+                if (p->accel_x != 0)
+                    p->off_x = p->accel_x * (d + 1) * (d / 2);
+                if (p->accel_y != 0)
+                    p->off_y = p->accel_y * (d + 1) * (d / 2);
                 if (d & 1) {
-                    p->field_C += p->field_14 * ((d + 1) / 2);
-                    p->field_10 += p->field_18 * ((d + 1) / 2);
+                    p->off_x += p->accel_x * ((d + 1) / 2);
+                    p->off_y += p->accel_y * ((d + 1) / 2);
                 }
-            } else if (D_800B84E0 > p->field_1E) {
-                int e = D_800B84E0 - p->field_1E;
+            } else if (D_800B84E0 > p->leave_time) {
+                int e = D_800B84E0 - p->leave_time;
 
-                if (p->field_14 != 0)
-                    p->field_C = -(p->field_14 * (e + 1)) * (e / 2);
-                if (p->field_18 != 0)
-                    p->field_10 = -(p->field_18 * (e + 1)) * (e / 2);
+                if (p->accel_x != 0)
+                    p->off_x = -(p->accel_x * (e + 1)) * (e / 2);
+                if (p->accel_y != 0)
+                    p->off_y = -(p->accel_y * (e + 1)) * (e / 2);
                 if (e & 1) {
-                    p->field_C -= p->field_14 * ((e + 1) / 2);
-                    p->field_10 -= p->field_18 * ((e + 1) / 2);
+                    p->off_x -= p->accel_x * ((e + 1) / 2);
+                    p->off_y -= p->accel_y * ((e + 1) / 2);
                 }
                 if (p->flags & 0x80) {
-                    p->field_C = ~p->field_C + 1;
-                    p->field_10 = ~p->field_10 + 1;
+                    p->off_x = ~p->off_x + 1;
+                    p->off_y = ~p->off_y + 1;
                 }
             } else {
-                p->field_C = 0;
-                p->field_10 = 0;
+                p->off_x = 0;
+                p->off_y = 0;
             }
         }
     }
@@ -467,8 +467,8 @@ void demo_texts_draw(void)
 
     for (i = 0; i < demo_text_count; i++) {
         p = demo_texts[i];
-        x = (p->unk4 + p->field_C) >> 8;
-        y = (p->unk8 + p->field_10) >> 8;
+        x = (p->x + p->off_x) >> 8;
+        y = (p->y + p->off_y) >> 8;
         if ((p->flags & 0x100) && (unsigned int)(x + 0x9F) < 0x1DF
             && (unsigned int)(y + 7) < 0xF7) {
             *(int *)0x1F800010 = p->flags & 7;

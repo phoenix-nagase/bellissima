@@ -25,10 +25,10 @@ typedef struct {
 
 typedef struct {
     int pad0[2];
-    unsigned int f8;
+    unsigned int frame_count;
     int pad1;
-    unsigned short f16;
-    unsigned short f18;
+    unsigned short width;
+    unsigned short height;
 } CBCResult;
 
 typedef struct {

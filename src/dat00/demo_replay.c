@@ -22,13 +22,13 @@ void demo_replay_load_frame(void)
         demo_replay_frame = 0;
     if (demo_replay_frame == replay_start)
         demo_replay_clear();
-    D_800B7EA4 = 0;
+    replay_recording = 0;
     if (sky_rain_count != 0)
         sky_rain_update();
     fx_sprite_update();
     fx_debris_update();
-    D_800B7F60 = (Rec24 *)(D_800B8540 + demo_replay_frame * D_800B80F4 * 24);
-    r = D_800B7F60;
+    replay_fx_events = (Rec24 *)(D_800B8540 + demo_replay_frame * D_800B80F4 * 24);
+    r = replay_fx_events;
     a->flags = r->w0;
     a->m.rot.pitch = r->a;
     a->m.rot.yaw = r->b;
@@ -42,7 +42,7 @@ void demo_replay_load_frame(void)
         demo_replay_view = ((unsigned short)r->d >> 8) & 3;
     n = (unsigned short)r->d & 0x3F;
     for (i = 1; i < n; i++) {
-        r = &D_800B7F60[i];
+        r = &replay_fx_events[i];
         switch (r->w0 & 0xF) {
         case 0: {
             int *q = D_800BC790[n0];

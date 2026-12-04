@@ -171,7 +171,7 @@ void ai_surface_fire(char *p)
         } else {
             ((Actor *)p)->target = a1;
 
-            if (((Actor *)p)->f14 < 2) {
+            if (((Actor *)p)->missiles_out < 2) {
                 if (((Actor *)p)->reload != 0) {
                     ((Actor *)p)->reload = ((Actor *)p)->reload - 1;
                 } else {
@@ -258,11 +258,11 @@ void ai_fire_ahead(Actor *p) {
                 ai_fire_gun_lead(s0, a1, 0);
         } else {
             ((Actor *)s0)->target = a1;
-            if (((Actor *)s0)->fD4 != 0) {
+            if (((Actor *)s0)->missiles_left != 0) {
                 if (s3->to_tgt.dist < 0x3800) {
                     if (((Actor *)s0)->reload == 0) {
                         ai_fire_missile_at(s0, a1, s6->missile);
-                        ((Actor *)s0)->fD4 = ((Actor *)s0)->fD4 - 1;
+                        ((Actor *)s0)->missiles_left = ((Actor *)s0)->missiles_left - 1;
                         ((Actor *)s0)->reload = *(unsigned short *)(s4 + 0x14);
                     } else {
                         ((Actor *)s0)->reload = ((Actor *)s0)->reload - 1;
@@ -276,9 +276,9 @@ void ai_fire_ahead(Actor *p) {
         s3->target = -1;
     }
 
-    if (((Actor *)s0)->f14 == 0) {
+    if (((Actor *)s0)->missiles_out == 0) {
         ub = (unsigned char *)D_800B8208 + ((Actor *)s0)->weapon * 28;
-        ((Actor *)s0)->fD4 = ub[0x11];
+        ((Actor *)s0)->missiles_left = ub[0x11];
     }
 }
 
@@ -305,12 +305,12 @@ static inline void rec_offset(int *p, int *pos) {
     char *t;
     int id = ((Actor *)p)->map_obj;
     if (id >= 0) {
-        t = flt_map_obj_kinds + ((Actor *)p)->f160 * 12;
+        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind * 12;
         e = map_objs + id * 72;
         a[0] = *(short *)(t + 8);
         a[1] = *(short *)(t + 0xA);
         a[2] = 0;
-        obj_place_relative(pos, &((Actor *)p)->f164, a, b);
+        obj_place_relative(pos, &((Actor *)p)->map_ofs_x, a, b);
         *(int *)(e + 0x38) = b[0] - p[0x24 / 4];
         *(int *)(e + 0x3C) = b[1] - p[0x28 / 4];
         *(int *)(e + 0x40) = b[2] - p[0x2C / 4];
@@ -339,9 +339,9 @@ static inline void set_sub(Actor *p, int i, int v) {
     for (i = 3; i >= 0; i--) {
         p->st[i] = 0;
     }
-    p->f114 = 0;
-    p->f118 = 0;
-    p->f11C = 0;
+    p->turned_pitch = 0;
+    p->turned_yaw = 0;
+    p->turned_roll = 0;
 }
 
 /* Sub-state step of state 3: returns ai_script_step's result in sub-state 4. */
@@ -367,9 +367,9 @@ static inline void set_state(Actor *p, int s) {
         p->a[i] = 0;
     for (i = 3; i >= 0; i--)
         p->st[i] = 0;
-    p->f114 = 0;
-    p->f118 = 0;
-    p->f11C = 0;
+    p->turned_pitch = 0;
+    p->turned_yaw = 0;
+    p->turned_roll = 0;
 }
 
 /* Per-frame update of an object: state machine on byte 0x89, then either
@@ -395,8 +395,8 @@ void ai_surface_update(void *arg) {
         break;
     case 3:
         ai_surface_fire((char *)p);
-        if (p->fB4 != 0)
-            p->fB4 = p->fB4 - 1;
+        if (p->state_timer != 0)
+            p->state_timer = p->state_timer - 1;
 
         if (step(p)) {
             set_state(p, 2);
@@ -901,14 +901,14 @@ int mnv_pitch_by(Actor *p, int a, int b, int c)
     spd = c * t / 1024;
     if (spd == 0)
         spd = 1;
-    if (p->f134 < 0)
+    if (p->goal_pitch < 0)
         spd = -spd;
 
     stv = p->st[a];
     switch (stv) {
     case 0:
         p->m.rot_rate.pitch = 0;
-        p->f114 = 0;
+        p->turned_pitch = 0;
         p->st[a] = 1;
         break;
     case 1: {
@@ -924,17 +924,17 @@ int mnv_pitch_by(Actor *p, int a, int b, int c)
         p->m.rot.pitch = p->m.rot.pitch + p->m.rot_rate.pitch;
         obj_fold_pitch(&p->m.rot.pitch);
         p->flags2 |= 0x10000;
-        p->f114 = p->f114 + p->m.rot_rate.pitch;
+        p->turned_pitch = p->turned_pitch + p->m.rot_rate.pitch;
 
-        if (p->f134 > 0)
-            cond = p->f114 < p->f134 - spd * spd / 4;
+        if (p->goal_pitch > 0)
+            cond = p->turned_pitch < p->goal_pitch - spd * spd / 4;
         else
-            cond = p->f134 + spd * spd / 4 < p->f114;
+            cond = p->goal_pitch + spd * spd / 4 < p->turned_pitch;
 
         if (!cond) {
             p->st[a] = 2;
         } else if (abs(p->m.rot.pitch) > b - spd * spd / 4) {
-            p->f114 = p->f134;
+            p->turned_pitch = p->goal_pitch;
             p->st[a] = 2;
         }
         break;
@@ -965,13 +965,13 @@ int mnv_pitch_by(Actor *p, int a, int b, int c)
             d = e;
         }
 
-        if (p->f134 > 0) {
-            if (d == 0 && p->f114 >= p->f134) {
+        if (p->goal_pitch > 0) {
+            if (d == 0 && p->turned_pitch >= p->goal_pitch) {
                 p->st[a] = 0;
                 return 1;
             }
         } else {
-            if (d == 0 && p->f134 >= p->f114) {
+            if (d == 0 && p->goal_pitch >= p->turned_pitch) {
                 p->st[a] = 0;
                 return 1;
             }
@@ -979,7 +979,7 @@ int mnv_pitch_by(Actor *p, int a, int b, int c)
         p->m.rot.pitch = p->m.rot.pitch + p->m.rot_rate.pitch;
         obj_fold_pitch(&p->m.rot.pitch);
         p->flags2 |= 0x10000;
-        p->f114 = p->f114 + p->m.rot_rate.pitch;
+        p->turned_pitch = p->turned_pitch + p->m.rot_rate.pitch;
         break;
     }
     return 0;
@@ -1003,12 +1003,12 @@ int mnv_climb_by(Actor *p, int i, int sp, int rate)
     switch (p->st[i]) {
     case 0:
         p->m.rot_rate.pitch = 0;
-        p->f128 = 0;
-        if (p->f148 == 0)
+        p->climbed = 0;
+        if (p->goal_dy == 0)
             return 1;
         p->st[i] = 1;
     case 1:
-        d = p->f148 - p->f128;
+        d = p->goal_dy - p->climbed;
         if (d > 0)
             sp = -sp;
         ad = abs(d);
@@ -1028,16 +1028,16 @@ int mnv_climb_by(Actor *p, int i, int sp, int rate)
         else
             v = abs(p->m.vel.vy * t3);
         if (v != 0)
-            lim = (ABS(p->f148 - p->f128) << 7) / v;
+            lim = (ABS(p->goal_dy - p->climbed) << 7) / v;
         else
-            lim = ABS(p->f148 - p->f128) << 7;
+            lim = ABS(p->goal_dy - p->climbed) << 7;
         if (lim < 0)
             lim = 0x7FFFFFFF;
         v = abs((p->m.rot.pitch << 7) / rate);
         if (v >= lim && v != 0)
-            p->f134 = sp * lim / v;
+            p->goal_pitch = sp * lim / v;
         else
-            p->f134 = sp;
+            p->goal_pitch = sp;
         ang = abs(ang);
         if (ang > 0x400)
             ang = 0x800 - ang;
@@ -1045,7 +1045,7 @@ int mnv_climb_by(Actor *p, int i, int sp, int rate)
         rate = rate * ang / 1024;
         if (rate <= 0)
             rate = 1;
-        sp = p->f134;
+        sp = p->goal_pitch;
         if (t3 - sp > 0)
             rate = -rate;
         if (rate * rate / 2 < ABS(t3 - sp)) {
@@ -1064,21 +1064,21 @@ int mnv_climb_by(Actor *p, int i, int sp, int rate)
         else if (v >= 0x800)
             p->m.rot.pitch = v - 0x1000;
         p->flags2 |= 0x10000;
-        p->f128 = p->f128 + p->m.vel.vy;
-        if (p->f148 >= 0 && t3 <= 0) {
-            if (p->f148 - abs(p->m.vel.vy * p->m.rot.pitch / rate) < p->f128) {
+        p->climbed = p->climbed + p->m.vel.vy;
+        if (p->goal_dy >= 0 && t3 <= 0) {
+            if (p->goal_dy - abs(p->m.vel.vy * p->m.rot.pitch / rate) < p->climbed) {
                 p->m.rot_rate.pitch = 0;
                 p->st[i] = 2;
             }
-        } else if (p->f148 <= 0 && t3 >= 0) {
-            if (p->f128 < p->f148 + abs(p->m.vel.vy * p->m.rot.pitch / rate)) {
+        } else if (p->goal_dy <= 0 && t3 >= 0) {
+            if (p->climbed < p->goal_dy + abs(p->m.vel.vy * p->m.rot.pitch / rate)) {
                 p->m.rot_rate.pitch = 0;
                 p->st[i] = 2;
             }
         }
         break;
     case 2:
-        p->f128 = p->f128 + p->m.vel.vy;
+        p->climbed = p->climbed + p->m.vel.vy;
         if (mnv_level_pitch((int)p, rate)) {
             p->st[i] = 0;
             return 1;
@@ -1263,9 +1263,9 @@ int mnv_turn_by(Actor *p, int i, int sp, int tgt, int acc)
     switch (p->st[i]) {
     case 0:
         p->m.rot_rate.yaw = 0;
-        p->f118 = 0;
+        p->turned_yaw = 0;
         p->m.rot_rate.roll = 0;
-        p->f11C = 0;
+        p->turned_roll = 0;
         p->st[i] = 1;
         break;
 
@@ -1289,13 +1289,13 @@ int mnv_turn_by(Actor *p, int i, int sp, int tgt, int acc)
             p->m.rot.yaw = v - 0x1000;
 
         p->flags2 = p->flags2 | 0x10000;
-        p->f118 = p->f118 + p->m.rot_rate.yaw;
+        p->turned_yaw = p->turned_yaw + p->m.rot_rate.yaw;
 
-        if (p->f138 > 0) {
-            if (p->f118 >= p->f138 - sp * sp / 4)
+        if (p->goal_yaw > 0) {
+            if (p->turned_yaw >= p->goal_yaw - sp * sp / 4)
                 p->st[i] = 2;
         } else {
-            if (p->f138 + sp * sp / 4 >= p->f118)
+            if (p->goal_yaw + sp * sp / 4 >= p->turned_yaw)
                 p->st[i] = 2;
         }
         break;
@@ -1326,13 +1326,13 @@ int mnv_turn_by(Actor *p, int i, int sp, int tgt, int acc)
             dist = sp;
         }
 
-        if (p->f138 > 0) {
-            if (dist == 0 && p->f118 >= p->f138) {
+        if (p->goal_yaw > 0) {
+            if (dist == 0 && p->turned_yaw >= p->goal_yaw) {
                 p->st[i] = 0;
                 return 1;
             }
         } else {
-            if (dist == 0 && p->f138 >= p->f118) {
+            if (dist == 0 && p->goal_yaw >= p->turned_yaw) {
                 p->st[i] = 0;
                 return 1;
             }
@@ -1344,23 +1344,23 @@ int mnv_turn_by(Actor *p, int i, int sp, int tgt, int acc)
         else if (v >= 0x800)
             p->m.rot.yaw = v - 0x1000;
         p->flags2 = p->flags2 | 0x10000;
-        p->f118 = p->f118 + p->m.rot_rate.yaw;
+        p->turned_yaw = p->turned_yaw + p->m.rot_rate.yaw;
         break;
     }
 
-    if (((p->f138 - p->f118) >= 0 ? (p->f138 - p->f118) : -(p->f138 - p->f118)) >= 0x2AB) {
-        if (p->f138 < 0)
+    if (((p->goal_yaw - p->turned_yaw) >= 0 ? (p->goal_yaw - p->turned_yaw) : -(p->goal_yaw - p->turned_yaw)) >= 0x2AB) {
+        if (p->goal_yaw < 0)
             tgt = -tgt;
     } else {
-        tgt = tgt * (p->f138 - p->f118) / 682;
+        tgt = tgt * (p->goal_yaw - p->turned_yaw) / 682;
         if ((tgt >= 0 ? tgt : -tgt) < 0xAA) {
             tgt = 0xAA;
-            if (p->f138 < 0)
+            if (p->goal_yaw < 0)
                 tgt = -0xAA;
         }
     }
     v = tgt - p->m.rot.roll;
-    p->f13C = tgt;
+    p->goal_roll = tgt;
     if (v < 0)
         acc = -acc;
     v = (v >= 0 ? v : -v);
@@ -1381,7 +1381,7 @@ int mnv_turn_by(Actor *p, int i, int sp, int tgt, int acc)
             p->m.rot.roll = v + 0x1000;
         else if (v >= 0x800)
             p->m.rot.roll = v - 0x1000;
-        p->f11C = p->f11C + p->m.rot_rate.roll;
+        p->turned_roll = p->turned_roll + p->m.rot_rate.roll;
     } else {
         if (acc < 0) {
             k = -2;
@@ -1414,7 +1414,7 @@ int mnv_turn_by(Actor *p, int i, int sp, int tgt, int acc)
             p->m.rot.roll = v + 0x1000;
         else if (v >= 0x800)
             p->m.rot.roll = v - 0x1000;
-        p->f11C = p->f11C + p->m.rot_rate.roll;
+        p->turned_roll = p->turned_roll + p->m.rot_rate.roll;
     }
     return 0;
 }
@@ -1426,13 +1426,13 @@ int mnv_yaw_by(Actor *p, int idx, int dir)
 
     if (dir == 0)
         dir = 1;
-    if (p->f138 < 0)
+    if (p->goal_yaw < 0)
         dir = -dir;
 
     switch (p->st[idx]) {
     case 0:
         p->m.rot_rate.yaw = 0;
-        p->f118 = 0;
+        p->turned_yaw = 0;
         p->st[idx] = 1;
         break;
 
@@ -1457,10 +1457,10 @@ int mnv_yaw_by(Actor *p, int idx, int dir)
 
         p->flags2 |= 0x10000;
         {
-            int s = p->f118 + p->m.rot_rate.yaw;
+            int s = p->turned_yaw + p->m.rot_rate.yaw;
             int e;
-            p->f118 = s;
-            e = p->f138;
+            p->turned_yaw = s;
+            e = p->goal_yaw;
             if (e > 0 ? s < e - dir * dir / 4 : e + dir * dir / 4 < s)
                 return 0;
         }
@@ -1494,14 +1494,14 @@ int mnv_yaw_by(Actor *p, int idx, int dir)
         }
 
         t = x;
-        x = p->f138;
+        x = p->goal_yaw;
         if (x > 0) {
-            if (t == 0 && p->f118 >= x) {
+            if (t == 0 && p->turned_yaw >= x) {
                 p->st[idx] = 0;
                 return 1;
             }
         } else {
-            if (t == 0 && x >= p->f118) {
+            if (t == 0 && x >= p->turned_yaw) {
                 p->st[idx] = 0;
                 return 1;
             }
@@ -1514,7 +1514,7 @@ int mnv_yaw_by(Actor *p, int idx, int dir)
             p->m.rot.yaw = np - 0x1000;
 
         p->flags2 |= 0x10000;
-        p->f118 += p->m.rot_rate.yaw;
+        p->turned_yaw += p->m.rot_rate.yaw;
         break;
     }
 
@@ -1540,37 +1540,37 @@ int mnv_bank_turn_step(char *base, int index, int rate, int speed)
     p = (char *)(index * 2 + (u32)base);
     switch (*(short *)(p + 0xE4)) {
     case 0:
-        t = ((Actor *)base)->f13C - ((Actor *)base)->m.rot.roll;
+        t = ((Actor *)base)->goal_roll - ((Actor *)base)->m.rot.roll;
         ((Actor *)base)->m.rot_rate.pitch = 0;
         ((Actor *)base)->m.rot_rate.yaw = 0;
         ((Actor *)base)->m.rot_rate.roll = 0;
-        ((Actor *)base)->fA4 = 0;
-        ((Actor *)base)->f114 = 0;
-        ((Actor *)base)->f11C = 0;
-        ((Actor *)base)->f13C = t;
+        ((Actor *)base)->bank_yaw_rate = 0;
+        ((Actor *)base)->turned_pitch = 0;
+        ((Actor *)base)->turned_roll = 0;
+        ((Actor *)base)->goal_roll = t;
         if (t < -0x800)
-            ((Actor *)base)->f13C = t + 0x1000;
+            ((Actor *)base)->goal_roll = t + 0x1000;
         else if (t >= 0x800)
-            ((Actor *)base)->f13C = t - 0x1000;
-        t = ((Actor *)base)->f13C;
+            ((Actor *)base)->goal_roll = t - 0x1000;
+        t = ((Actor *)base)->goal_roll;
         if (abs(t) > 0x400) {
             if (t < 0)
-                ((Actor *)base)->f13C = -0x400;
+                ((Actor *)base)->goal_roll = -0x400;
             else
-                ((Actor *)base)->f13C = 0x400;
+                ((Actor *)base)->goal_roll = 0x400;
         }
         ((Actor *)base)->st[index] = 1;
         break;
 
     case 1:
         {
-        int t1 = ((Actor *)base)->f11C;
+        int t1 = ((Actor *)base)->turned_roll;
         if (t1 != 0) {
-            if (abs(t1) >= abs(((Actor *)base)->f13C) - speed * speed / 4)
+            if (abs(t1) >= abs(((Actor *)base)->goal_roll) - speed * speed / 4)
                 speed = 0;
         }
         }
-        if (((Actor *)base)->f13C < 0)
+        if (((Actor *)base)->goal_roll < 0)
             speed = -speed;
         {
         int d4C = ((Actor *)base)->m.rot_rate.roll - speed;
@@ -1582,10 +1582,10 @@ int mnv_bank_turn_step(char *base, int index, int rate, int speed)
             ((Actor *)base)->m.rot_rate.roll = ((Actor *)base)->m.rot_rate.roll - 2;
         }
         }
-        ((Actor *)base)->f11C += ((Actor *)base)->m.rot_rate.roll;
-        d = ((Actor *)base)->f13C - ((Actor *)base)->f11C;
+        ((Actor *)base)->turned_roll += ((Actor *)base)->m.rot_rate.roll;
+        d = ((Actor *)base)->goal_roll - ((Actor *)base)->turned_roll;
         if (d < 0)
-            d = ((Actor *)base)->f11C - ((Actor *)base)->f13C;
+            d = ((Actor *)base)->turned_roll - ((Actor *)base)->goal_roll;
         if (d < 0x200)
             k = (0x200 - d) * 8;
         else
@@ -1596,13 +1596,13 @@ int mnv_bank_turn_step(char *base, int index, int rate, int speed)
             rate = 1;
 
         {
-        int t2 = ((Actor *)base)->f114;
+        int t2 = ((Actor *)base)->turned_pitch;
         if (t2 != 0) {
-            if (abs(t2) >= abs(((Actor *)base)->f134) - rate * rate / 4)
+            if (abs(t2) >= abs(((Actor *)base)->goal_pitch) - rate * rate / 4)
                 rate = 0;
         }
         }
-        if (((Actor *)base)->f134 < 0)
+        if (((Actor *)base)->goal_pitch < 0)
             rate = -rate;
         {
         int d44 = ((Actor *)base)->m.rot_rate.pitch - rate;
@@ -1614,7 +1614,7 @@ int mnv_bank_turn_step(char *base, int index, int rate, int speed)
             ((Actor *)base)->m.rot_rate.pitch = ((Actor *)base)->m.rot_rate.pitch - 2;
         }
         }
-        ((Actor *)base)->f114 += ((Actor *)base)->m.rot_rate.pitch;
+        ((Actor *)base)->turned_pitch += ((Actor *)base)->m.rot_rate.pitch;
         w3C = ((Actor *)base)->m.rot.roll;
         a = abs(w3C);
         if (a > 0x400)
@@ -1629,16 +1629,16 @@ int mnv_bank_turn_step(char *base, int index, int rate, int speed)
             b = -b;
         }
         ((Actor *)base)->m.rot_rate.yaw = a / 256;
-        ((Actor *)base)->fA4 = b / 128;
+        ((Actor *)base)->bank_yaw_rate = b / 128;
         ((Actor *)base)->flags2 |= 0x70000;
         if (((Actor *)base)->m.rot_rate.pitch != 0)
             break;
         if (((Actor *)base)->m.rot_rate.roll != 0)
             return 0;
-        if (((Actor *)base)->f154 == 0)
+        if (((Actor *)base)->hold_count == 0)
             ((Actor *)base)->st[index] = 2;
         else
-            ((Actor *)base)->f154 = ((Actor *)base)->f154 - 1;
+            ((Actor *)base)->hold_count = ((Actor *)base)->hold_count - 1;
         break;
 
     case 2:
@@ -1658,14 +1658,14 @@ int mnv_roll_step(int base, int idx, int power, int dir)
     switch (((Actor *)base)->st[idx]) {
     case 0:
         ((Actor *)base)->m.rot_rate.roll = 0;
-        ((Actor *)base)->f11C = 0;
+        ((Actor *)base)->turned_roll = 0;
         ((Actor *)base)->st[idx] = 1;
         break;
 
     case 1:
         spd = power * power;
 
-        t = ((Actor *)base)->f11C;
+        t = ((Actor *)base)->turned_roll;
         vel = (t >= 0) ? t : -t;
 
         t = dir << 12;
@@ -1688,7 +1688,7 @@ int mnv_roll_step(int base, int idx, int power, int dir)
         else
             ((Actor *)base)->m.rot_rate.roll = accel + 2;
 
-        ((Actor *)base)->f11C = ((Actor *)base)->f11C + ((Actor *)base)->m.rot_rate.roll;
+        ((Actor *)base)->turned_roll = ((Actor *)base)->turned_roll + ((Actor *)base)->m.rot_rate.roll;
         angle = ((Actor *)base)->m.rot.roll + ((Actor *)base)->m.rot_rate.roll;
         ((Actor *)base)->m.rot.roll = angle;
         if (angle < -0x800)

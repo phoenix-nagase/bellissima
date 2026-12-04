@@ -94,7 +94,7 @@ int tgt_threat_state(char *a) {
     } else {
         q = D_800BC790[v];
         if (((Actor *)q)->target == id) {
-            r = ((Actor *)q)->f14 <= 0;
+            r = ((Actor *)q)->missiles_out <= 0;
         } else {
             r = 2;
         }
@@ -517,7 +517,7 @@ int ai_fire_missile(Actor *s, int a1)
         return 0;
 
     if (s1->grade >= 2) {
-        if (s->f14 == 0) {
+        if (s->missiles_out == 0) {
             if (a1)
                 s->reload = *(unsigned short *)(q + 0x12);
             else
@@ -531,7 +531,7 @@ int ai_fire_missile(Actor *s, int a1)
         return 0;
     }
 
-    if (s->f14 >= 2)
+    if (s->missiles_out >= 2)
         return 0;
 
     if (s->reload != 0) {
@@ -544,10 +544,10 @@ int ai_fire_missile(Actor *s, int a1)
     else
         s->reload = 0x2D;
 
-    if ((s1->target | s->f14) == 0)
+    if ((s1->target | s->missiles_out) == 0)
         hud_msg_post(2);
 
-    if (s->tgt == D_800B86DC && s->f14 == 0)
+    if (s->tgt == D_800B86DC && s->missiles_out == 0)
         hud_msg_post_wingman(0x1F);
 
     {
@@ -858,7 +858,7 @@ int ai_step_speed(Actor *p, int a1, int a2, int a3)
     int diff;
     int d;
 
-    n = p->f10C;
+    n = p->base_speed;
     diff = n - a1;
     d = abs(diff);
 
@@ -900,13 +900,13 @@ int ai_step_speed(Actor *p, int a1, int a2, int a3)
         n += a2;
     }
 
-    p->f10C = n;
+    p->base_speed = n;
 
     if (a3) {
         n = (n * (p->m.rot.pitch + 0x1000)) / 4096;
     }
 
-    if (diff != 0 || p->f10C != n) {
+    if (diff != 0 || p->base_speed != n) {
         p->m.speed = n;
         p->flags2 |= 0x10000;
     }

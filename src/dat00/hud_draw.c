@@ -777,7 +777,7 @@ int hud_gun_lead(int idx, unsigned short *v)
 
     gte_matrix_yxz(pos, (Blk32 *)mat);
     SetRotMatrix(mat);
-    SetTransMatrix(&D_800AB1BC);
+    SetTransMatrix(&hud_zero_trans_matrix);
 
     if (idx >= 0) {
         Actor *p;
@@ -808,7 +808,7 @@ int hud_gun_lead(int idx, unsigned short *v)
     rec = (int *)((char *)base + hud_lead_pos * 16);
     o = plr_actor;
     SetRotMatrix(&o->mat);
-    SetTransMatrix(&D_800AB1BC);
+    SetTransMatrix(&hud_zero_trans_matrix);
 
     rot[0] = 0;
     rot[1] = 0;
@@ -993,7 +993,7 @@ void hud_init_gunsight(void)
         r = (int *)(hud_lead_points + i * 0x10);
         q = (char *)plr_actor;
         SetRotMatrix(&((PS *)q)->mat);
-        SetTransMatrix((void *)D_800AB1BC);
+        SetTransMatrix((void *)hud_zero_trans_matrix);
         i++;
 
         v[0] = 0;
@@ -1024,7 +1024,7 @@ void hud_draw_range_bar(int xy, int flag, int idx)
     int n;
 
     g = hud_data;
-    x = *(unsigned short *)&D_800B8720 + *(unsigned short *)&g->f4A;
+    x = *(unsigned short *)&D_800B8720 + *(unsigned short *)&g->range_bar_dx;
     y = *(unsigned short *)&D_800B8728 - 0x11;
     if (idx < 0)
         return;
@@ -1565,7 +1565,7 @@ void hud_draw_map(void)
     *(int *)&p->north.x2 = *(int *)&s->north[2];
     *(int *)&p->north.x3 = *(int *)&s->north[3];
     addPrim(hud_ot, &p->north);
-    if (hud_data->f7C || hud_data->f80) {
+    if (hud_data->radar_clear || hud_data->radar_visible) {
         q = p->blip;
         v = (short *)s->blip;
         pt = D_800B8A90;
@@ -1941,7 +1941,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     addPrim(hud_ot, A);
     B = &p->ofs[1];
     A = &p->area[1];
-    if (hud_data->f7C == 0 && hud_data->f88 != 0) {
+    if (hud_data->radar_clear == 0 && hud_data->jam_noise != 0) {
         tile = p->noise;
         setaddr(&p->noise[0x22], getaddr(hud_ot)), setaddr(hud_ot, tile);
         if (D_800B84D4 != 0) {
@@ -1973,7 +1973,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
         pt[0].x = type;
         pt[1].x = type;
         pt[1].y = D_800BEBC4;
-        if (D_800B7E18 & 0x10000000) {
+        if (plr_land_flags & 0x10000000) {
             int t = type + 0x42000;
             pt[0].x = t;
             pt[1].x = t;
@@ -1991,7 +1991,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
         *(int *)&ln->x1 = (pt[1].y << 16) | pt[1].x;
         addPrim(hud_ot, ln);
     }
-    if (hud_data->f4 & 8) {
+    if (hud_data->event_flags & 8) {
         LINE_F2 *q = &p->lb;
         if (D_800B84E0 & 0x10) {
             ln3 = &p->lc;
@@ -2129,7 +2129,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     t8 = p->msl;
     addPrim(hud_ot, T);
     T++;
-    if (hud_data->f7C != 0 || hud_data->f80 != 0) {
+    if (hud_data->radar_clear != 0 || hud_data->radar_visible != 0) {
         for (i = 0; i < (int)n; i++, b++) {
             type = b->type;
             col = 0x80;

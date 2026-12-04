@@ -16,9 +16,9 @@ void ai_set_state(Actor *p, int i, int v) {
     for (i = 3; i >= 0; i--) {
         p->st[i] = 0;
     }
-    p->f114 = 0;
-    p->f118 = 0;
-    p->f11C = 0;
+    p->turned_pitch = 0;
+    p->turned_yaw = 0;
+    p->turned_roll = 0;
 }
 
 /* Moves the position at p by its x and z velocity, puts y on the ground when
@@ -45,12 +45,12 @@ void obj_map_offset(int *p) {
     char *t;
     int id = ((Actor *)p)->map_obj;
     if (id >= 0) {
-        t = flt_map_obj_kinds + ((Actor *)p)->f160 * 12;
+        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind * 12;
         e = map_objs + id * 72;
         a[0] = *(short *)(t + 8);
         a[1] = *(short *)(t + 0xA);
         a[2] = 0;
-        obj_place_relative(&((Actor *)p)->m.pos.vx, &((Actor *)p)->f164, a, b);
+        obj_place_relative(&((Actor *)p)->m.pos.vx, &((Actor *)p)->map_ofs_x, a, b);
         *(int *)(e + 0x38) = b[0] - p[0x24 / 4];
         *(int *)(e + 0x3C) = b[1] - p[0x28 / 4];
         *(int *)(e + 0x40) = b[2] - p[0x2C / 4];
@@ -64,12 +64,12 @@ static inline void tail(int *p, int *pos) {
     char *t;
     int id = ((Actor *)p)->map_obj;
     if (id >= 0) {
-        t = flt_map_obj_kinds + ((Actor *)p)->f160 * 12;
+        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind * 12;
         e = map_objs + id * 72;
         a[0] = *(short *)(t + 8);
         a[1] = *(short *)(t + 0xA);
         a[2] = 0;
-        obj_place_relative(pos, &((Actor *)p)->f164, a, b);
+        obj_place_relative(pos, &((Actor *)p)->map_ofs_x, a, b);
         *(int *)(e + 0x38) = b[0] - p[0x24 / 4];
         *(int *)(e + 0x3C) = b[1] - p[0x28 / 4];
         *(int *)(e + 0x40) = b[2] - p[0x2C / 4];
@@ -106,9 +106,9 @@ int death_pick_fall(Actor *p, int a)
         for (i = 3; i >= 0; i--)
             p->st[i] = 0;
 
-        p->f114 = 0;
-        p->f118 = 0;
-        p->f11C = 0;
+        p->turned_pitch = 0;
+        p->turned_yaw = 0;
+        p->turned_roll = 0;
 
         if (p->hp == 0)
             p->a[a] = 2;
@@ -150,9 +150,9 @@ int death_pick_blast(Actor *p, int a) {
         for (i = 3; i >= 0; i--)
             p->st[i] = 0;
 
-        p->f114 = 0;
-        p->f118 = 0;
-        p->f11C = 0;
+        p->turned_pitch = 0;
+        p->turned_yaw = 0;
+        p->turned_roll = 0;
 
         if (p->flags & 0x2000)
             p->a[a] = 3;
