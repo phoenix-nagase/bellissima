@@ -6,6 +6,54 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
+/* libc_printf's .data, 0x8016F970-0x8016FB40. */
+unsigned char D_8016F970[129] = {
+    0, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+    0x20, 0x20, 8, 8, 8, 8, 8, 0x20,
+    0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+    0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+    0x20, 0x18, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,
+    0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,
+    0x10, 4, 4, 4, 4, 4, 4, 4,
+    4, 4, 4, 0x10, 0x10, 0x10, 0x10, 0x10,
+    0x10, 0x10, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41,
+    1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 0x10, 0x10, 0x10, 0x10,
+    0x10, 0x10, 0x42, 0x42, 0x42, 0x42, 0x42, 0x42,
+    2, 2, 2, 2, 2, 2, 2, 2,
+    2, 2, 2, 2, 2, 2, 2, 2,
+    2, 2, 2, 2, 0x10, 0x10, 0x10, 0x10,
+    0x20,
+};
+unsigned int D_8016F9F4[2] = { 0x0C027350, 0x003798DA }; /* no symbol: nothing refers to these bytes */
+u32 D_8016F9FC[1] = { 0x40000001 };
+u32 D_8016FA00[16] = {
+    0x13101002, 0x16161310, 0x16161616, 0x1B1A181A, 0x1A1A1B1B, 0x1B1B1A1A, 0x1D1D1D1B, 0x1D222222,
+    0x1B1B1D1D, 0x20201D1D, 0x26252222, 0x22232325, 0x28262623, 0x30302828, 0x38382E2E, 0x5345453A,
+};
+u32 D_8016FA40[16] = {
+    0x13101002, 0x16161310, 0x16161616, 0x1B1A181A, 0x1A1A1B1B, 0x1B1B1A1A, 0x1D1D1D1B, 0x1D222222,
+    0x1B1B1D1D, 0x20201D1D, 0x26252222, 0x22232325, 0x28262623, 0x30302828, 0x38382E2E, 0x5345453A,
+};
+u32 D_8016FA80[1] = { 0x60000000 };
+u32 D_8016FA84[32] = {
+    0x5A825A82, 0x5A825A82, 0x5A825A82, 0x5A825A82, 0x6A6D7D8A, 0x18F8471C, 0xB8E3E707, 0x82759592,
+    0x30FB7641, 0x89BECF04, 0xCF0489BE, 0x764130FB, 0xE7076A6D, 0xB8E38275, 0x7D8A471C, 0x959218F8,
+    0xA57D5A82, 0x5A82A57D, 0xA57D5A82, 0x5A82A57D, 0x8275471C, 0x6A6D18F8, 0xE7079592, 0xB8E37D8A,
+    0x89BE30FB, 0xCF047641, 0x7641CF04, 0x30FB89BE, 0xB8E318F8, 0x82756A6D, 0x95927D8A, 0xE707471C,
+};
+u32 *D_8016FB04 = (u32 *)0x1F801080;
+u32 *D_8016FB08 = (u32 *)0x1F801084;
+volatile unsigned int *D_8016FB0C = (volatile unsigned int *)0x1F801088;
+u32 *D_8016FB10 = (u32 *)0x1F801090;
+u32 *D_8016FB14 = (u32 *)0x1F801094;
+volatile unsigned int *D_8016FB18 = (volatile unsigned int *)0x1F801098;
+unsigned int D_8016FB1C[6] = { 0x1F8010A0, 0x1F8010A4, 0x1F8010A8, 0x1F8010B0, 0x1F8010B4, 0x1F8010B8 }; /* no symbol: nothing refers to these bytes */
+u32 *D_8016FB34 = (u32 *)0x1F801820;
+volatile unsigned int *D_8016FB38 = (volatile unsigned int *)0x1F801824;
+u32 *D_8016FB3C = (u32 *)0x1F8010F0;
+
 /* printf: formats to the console through the formatter at prnt.
    An old-style definition, so that it gives no prototype: callers pass one
    to five arguments, and a definition with `...` spills the argument
@@ -92,7 +140,7 @@ int prnt(int fd, char *fmt0, int *argp) {
                 n = (argp += 1)[-1];
             } else {
                 n = 0;
-                while (*fmt < 0x80 && (D_8016F971[*fmt] & 4)) {
+                while (*fmt < 0x80 && ((D_8016F970 + 1)[*fmt] & 4)) {
                     n = 10 * n + (*fmt++ - '0');
                 }
                 --fmt;
@@ -114,7 +162,7 @@ int prnt(int fd, char *fmt0, int *argp) {
             n = 0;
             do {
                 n = 10 * n + (*fmt - '0');
-            } while (*++fmt < 0x80 && (D_8016F971[*fmt] & 4));
+            } while (*++fmt < 0x80 && ((D_8016F970 + 1)[*fmt] & 4));
             width = n;
             --fmt;
             goto rflag;
@@ -269,7 +317,7 @@ int prnt(int fd, char *fmt0, int *argp) {
 /* toupper */
 int toupper(int c) {
     unsigned char t = c;
-    if (D_8016F971[t] & 2) {
+    if ((D_8016F970 + 1)[t] & 2) {
         t = c - 0x20;
     }
     return t;
@@ -278,7 +326,7 @@ int toupper(int c) {
 /* tolower */
 int tolower(int c) {
     unsigned char t = c;
-    if (D_8016F971[t] & 1) {
+    if ((D_8016F970 + 1)[t] & 1) {
         t = c + 0x20;
     }
     return t;
@@ -315,7 +363,7 @@ void putchar(unsigned char c) {
         } while (D_801E90B8 & 7);
         return;
     default:
-        if (D_8016F971[c] & 0x97) {
+        if ((D_8016F970 + 1)[c] & 0x97) {
             D_801E90B8 = D_801E90B8 + 1;
         }
         break;
@@ -343,7 +391,7 @@ void puts(char *s)
     unsigned char c;
 
     if (p == 0)
-        p = (unsigned char *)str_puts_null;
+        p = (unsigned char *)"<NULL>";
 
     while ((c = *p++) != 0)
         putchar(c);
@@ -485,7 +533,7 @@ void MDEC_reset(int option)
         *D_8016FB38 = 0x60000000;
         break;
     default:
-        printf(fmt_mdec_reset_bad_option, option);
+        printf("MDEC_rest:bad option(%d)\n", option);
         break;
     }
 }
@@ -517,7 +565,7 @@ int MDEC_in_sync(void)
     while (*D_8016FB38 & 0x20000000) {
         count = count - 1;
         if (count == -1) {
-            timeout(str_mdec_in_sync);
+            timeout("MDEC_in_sync");
             return -1;
         }
     }
@@ -533,7 +581,7 @@ int MDEC_out_sync(void)
         do {
             count = count - 1;
             if (count == -1) {
-                timeout(str_mdec_out_sync);
+                timeout("MDEC_out_sync");
                 return -1;
             }
         } while (*D_8016FB18 & 0x01000000);

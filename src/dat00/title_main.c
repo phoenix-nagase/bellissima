@@ -1243,10 +1243,8 @@ void title_init_state_block(int pad) {
    flag bits 0x1000 and 0x2000 (calling save_slot_init) if 0x1000 was set,
    picks title_screen from bit 0x400 and the word at 0x8A4, runs the per-mode
    setup calls and, for mode 0 with title_phase == 2, two cdq_stream_ctl
-   calls. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_main", title_init_state);
-#else
+   calls. Japan also sets up the caption's glyph sprites and loads the
+   option captions' glyphs anew. */
 void title_init_state(void)
 {
     int tmp;
@@ -1287,10 +1285,17 @@ void title_init_state(void)
 
     title_wipe_init();
     title_init_prims();
+#ifdef REGION_JAPAN
+    caption_glyphs_clear();
+    caption_init_sprts();
+#endif
     menu_bg_init();
     title_link_data();
     keycfg_calib_reset();
     menu_init_tables();
+#ifdef REGION_JAPAN
+    opt_load_captions();
+#endif
     title_reset();
 
     if (title_screen == 0 && title_phase == 2) {
@@ -1299,10 +1304,14 @@ void title_init_state(void)
     }
     title_idle_timer = 0;
 }
-#endif
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_main", func_800711F8);
+/* Japan: loads the glyphs of the key and game configuration captions. */
+void opt_load_captions(void)
+{
+    keycfg_load_captions();
+    gamecfg_load_captions();
+}
 #endif
 
 /* Sets up the title scene's primitives: its background and label quads,

@@ -211,9 +211,6 @@ void msel_mission_init(void) {
 
 /* Mission tab: picks one of the two offered missions; confirming starts the
    briefing (brief_init) and the page change. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", msel_mission_frame);
-#else
 void msel_mission_frame(void)
 {
     int i;
@@ -241,7 +238,7 @@ void msel_mission_frame(void)
     if (msel_cam_mode == 0) {
         msel_choice_input();
         brief_data = D_800B8040[msel_choice];
-        FRG_CAPTION(((char **)D_800B8410)[menu_mission]);
+        MENU_CAPTION(((char **)D_800B8410)[menu_mission]);
         if (pad_pressed & 0x4000000) {
             D_800B8620 = 1;
             menu_page_step = 1;
@@ -267,7 +264,6 @@ void msel_mission_frame(void)
 
     win_count = msel_choice_count + 4;
 }
-#endif
 
 /* Moves the cursor of entries 4-5 on button bits and refreshes their state. */
 void msel_option_input(void) {
@@ -332,23 +328,19 @@ void msel_arsenal_layout(void) {
 }
 
 /* Arsenal tab: picks Buy or Sell; confirming opens the shop page (state 5). */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", msel_arsenal_frame);
-#else
 void msel_arsenal_frame(void) {
     if (D_800B865C == 1) {
         msel_arsenal_init();
     }
     win_count = 6;
     msel_option_input();
-    FRG_CAPTION(D_800B13AC[D_800B8521]);
+    MENU_CAPTION(D_800B13AC[D_800B8521]);
     if (pad_pressed & 0x6000000) {
         shop_pending = 1;
         msel_state = 5;
         menu_snd_queue |= 2;
     }
 }
-#endif
 
 /* Stores `mode` (5 or 6 into menu_title by whether it is zero), runs
    shop_list_init and shop_layout, then sets the two view vectors at
@@ -814,23 +806,19 @@ void msel_data_layout(void)
 }
 
 /* Data tab: picks Campaign Data or Personal Data; confirming opens it (state 6). */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", msel_data_frame);
-#else
 void msel_data_frame(void) {
     if (D_800B865C == 1) {
         msel_data_init();
     }
     msel_option_input();
     win_count = 6;
-    FRG_CAPTION(D_800B13B4[D_800B8521]);
+    MENU_CAPTION(D_800B13B4[D_800B8521]);
     if (pad_pressed & 0x6000000) {
         rec_open(D_800B8521);
         msel_state = 6;
         menu_snd_queue |= 2;
     }
 }
-#endif
 
 /* Enters state 7 or 9 by a, records the matching value in rec_rank and
    starts the screen. */
@@ -1532,10 +1520,8 @@ void rec_sorties_frame(void)
 }
 
 /* Mission log setup: the first mission in the flown list (save_slot_rec + 0x5C);
-   returns -1 and goes back to the menu when there is none. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", rec_log_start);
-#else
+   returns -1 and goes back to the menu when there is none. Japan loads the
+   mission captions' glyphs anew. */
 int rec_log_start(void) {
     int i;
     rec_log_stage = 0;
@@ -1554,9 +1540,12 @@ int rec_log_start(void) {
     rec_log_panel_init();
     rec_log_layout();
     msel_cam_to_point(rec_log_mission);
+#ifdef REGION_JAPAN
+    caption_glyphs_clear();
+    msel_load_mission_captions();
+#endif
     return 0;
 }
-#endif
 
 /* Sets up the first record at menu_boxes: type 6, enabled, and copies the
    halfwords at 8..0xE (with 0xA and 0xC cleared) to 0x1C..0x22. */
@@ -1736,10 +1725,8 @@ void rec_log_layout(void)
 
 /* Mission log page (campaign data): steps through the missions flown with
    left and right, shows the map at the mission, the targets destroyed with
-   their counts, the time and the best time. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", rec_log_frame);
-#else
+   their counts, the time and the best time. Japan loads the menus' captions'
+   glyphs anew on leaving. */
 void rec_log_frame(void)
 {
     char buf[0x18];
@@ -1849,9 +1836,13 @@ void rec_log_frame(void)
                 win_recs[i].state = 1;
             menu_boxes->state = 0;
         }
-        FRG_CAPTION(((char **)D_800B8410)[rec_log_mission]);
+        MENU_CAPTION(((char **)D_800B8410)[rec_log_mission]);
     } else if (state == 3) {
         menu_snd_queue |= 4;
+#ifdef REGION_JAPAN
+        caption_glyphs_clear();
+        menu_load_captions();
+#endif
         rec_back_to_menu();
     } else {
         rec_log_leave = state + 1;
@@ -1860,24 +1851,22 @@ void rec_log_frame(void)
     menu_draw_bg(0);
     menu_font_prop = 1;
 }
-#endif
 
-/* Empty; called where the Best Time page is set up. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", rec_times_init);
-#else
+/* Called where the Best Time page is set up: empty, but in Japan, which
+   loads the mission captions' glyphs anew. */
 void rec_times_init(void) {
-}
+#ifdef REGION_JAPAN
+    caption_glyphs_clear();
+    msel_load_mission_captions();
 #endif
+}
 
 /* Finds the first of 30 entries (in rec_times_order order) with a non-zero count
    in save_sys_rec, moves the first shown entry with the 0x400000/0x200000 bits
    of pad_repeat, then draws the headings, four marker tiles, up to four rows
    of a name and three counts, and two bar tiles offset by rec_times_bump.
-   France and Germany also caption the first shown entry. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", rec_times_frame);
-#else
+   France, Germany and Japan also caption the first shown entry; Japan loads
+   the menus' captions' glyphs anew on leaving. */
 void rec_times_frame(void)
 {
     char buf[20];
@@ -2024,19 +2013,22 @@ void rec_times_frame(void)
     if (rec_times_leave == 0) {
         if (pad_pressed & 0x0A000000)
             rec_times_leave = 1;
-#ifdef REGION_FRA_GER
+#ifdef HAS_CAPTION
         c = order.c[rec_times_top];
         if (save_sys_rec->best_time[0][c] > 0 || save_sys_rec->best_time[1][c] > 0 || save_sys_rec->best_time[2][c] > 0)
-            func_8008BFE8(((char **)D_800B8410)[c]);
+            MENU_CAPTION(((char **)D_800B8410)[c]);
 #endif
     } else if (rec_times_leave == 3) {
         menu_snd_queue |= 4;
+#ifdef REGION_JAPAN
+        caption_glyphs_clear();
+        menu_load_captions();
+#endif
         rec_back_to_menu();
     } else
         rec_times_leave++;
     menu_draw_bg(0);
 }
-#endif
 
 /* Back from a data sub-page to the data menu. */
 void rec_back_to_menu(void) { rec_panels_reset(); rec_menu_layout(0); rec_page = 0; if (D_800B8204) menu_title = 9; else menu_title = 7; }
@@ -2088,14 +2080,21 @@ void msel_system_layout(void)
 }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", func_80088BBC);
+/* Japan: loads the glyphs of the save screen's captions, D_8001ADDC's and
+   the save statuses'. */
+void save_load_captions(void)
+{
+    int i;
+
+    for (i = 0; i < 0xB; i++)
+        caption_glyphs_load(D_800B0D80[i]);
+    caption_glyphs_load(D_8001ADDC);
+    save_load_status_captions();
+}
 #endif
 
 /* System tab: Save opens the save screen (state 7); Title Screen goes back
    to the title (sys_next_mode = 2). */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", msel_system_frame);
-#else
 void msel_system_frame(void) {
     unsigned char c;
     int pad[22]; /* FAKE(pad): frame size */
@@ -2105,7 +2104,7 @@ void msel_system_frame(void) {
     }
     msel_option_input();
     win_count = 6;
-    FRG_CAPTION(D_800B13BC[D_800B8521]);
+    MENU_CAPTION(D_800B13BC[D_800B8521]);
     if (pad_pressed & 0x6000000) {
         c = D_800B8521;
         if (c == 0) {
@@ -2121,7 +2120,6 @@ void msel_system_frame(void) {
         }
     }
 }
-#endif
 
 /* Save screen setup: the slot cursor from the last slot used (byte 0x216 of
    save_sys_rec), state and counter cleared. */
@@ -2256,7 +2254,7 @@ int save_menu_run(int mode)
         break;
     case 1:
         if (save_menu_timer < 4) {
-            FRG_CAPTION(D_800B1468);
+            MENU_CAPTION(D_800B1468);
             menu_print((int)str_card_checking, 0x3C, 0xB4);
             menu_draw_bg(arg);
             save_menu_timer++;
@@ -2353,11 +2351,11 @@ int save_menu_run(int mode)
         menu_draw_confirm(mode);
         arg = -1;
         if (mode == 0) {
-            FRG_CAPTION(D_800B1464);
+            MENU_CAPTION(D_800B1464);
         } else if (*(int *)((char *)game_state + (v = save_menu_slot * 0x21C) + 0x154C) == 0) {
-            FRG_CAPTION(D_800B145C);
+            MENU_CAPTION(D_800B145C);
         } else {
-            FRG_CAPTION(D_800B1478);
+            MENU_CAPTION(D_800B1478);
         }
         if (pad_pressed & 0x8000000) {
             snd_play(2, 0x54, 0x54);
@@ -2373,7 +2371,7 @@ int save_menu_run(int mode)
         break;
     case 5:
         if (mode != 0)
-            FRG_CAPTION(D_800B1460);
+            MENU_CAPTION(D_800B1460);
         menu_draw_confirm(mode);
         arg = -1;
         if (save_menu_timer < 6) {
@@ -2407,7 +2405,7 @@ int save_menu_run(int mode)
         }
         menu_draw_confirm(mode);
         arg = -1;
-        FRG_CAPTION(D_800B146C);
+        MENU_CAPTION(D_800B146C);
         if (pad_pressed & 0x6000000) {
             ret = 1;
             snd_play(1, 0x54, 0x54);
@@ -2459,7 +2457,7 @@ int save_menu_run(int mode)
     case 8:
         menu_draw_confirm(mode);
         arg = -1;
-        FRG_CAPTION(D_800B147C);
+        MENU_CAPTION(D_800B147C);
         if (pad_pressed & 0x8000000) {
             snd_play(2, 0x54, 0x54);
             save_menu_state = 0xA;
@@ -2472,7 +2470,7 @@ int save_menu_run(int mode)
         break;
     case 9:
         arg = -1;
-        FRG_CAPTION(D_800B1480);
+        MENU_CAPTION(D_800B1480);
         menu_draw_confirm(mode);
         if (save_menu_timer < 4) {
             save_menu_timer++;

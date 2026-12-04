@@ -79,8 +79,9 @@ GP_LD       := config/$(REGION)/gp.ld
 # below.
 C_FILES     := $(shell find src -maxdepth 1 -name '*.c' 2>/dev/null | sort)
 # Another release's split disassembles every function (tools/regionmap.py),
-# which also writes out the read-only data a C unit owns: the C supplies that.
-OWNED_RODATA = $(foreach c,$(2),asm/$(REGION)/$(1)/data/$(basename $(notdir $(c))).rodata.s)
+# which also writes out the data a C unit owns (its `.rodata`, `.data` or
+# `.sdata` subsegment, as <unit>.<section>.s): the C supplies that.
+OWNED_RODATA = $(foreach c,$(2),$(foreach s,rodata data sdata,asm/$(REGION)/$(1)/data/$(basename $(notdir $(c))).$(s).s))
 S_FILES     := $(filter-out $(call OWNED_RODATA,main,$(C_FILES)),\
                $(shell find asm/$(REGION)/main -name '*.s' -not -path '*/nonmatchings/*' 2>/dev/null | sort))
 O_FILES     := $(addprefix $(BUILD)/,$(addsuffix .o,$(S_FILES) $(C_FILES)))

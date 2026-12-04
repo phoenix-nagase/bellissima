@@ -287,7 +287,20 @@ void title_draw_mission_pic(int a1)
 }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/5AF00", func_80074610);
+/* Japan: loads the glyphs of the key configuration's captions: its rows'
+   values (D_800B0A98 on, 17, and D_800B0488, 9) and the 24 button
+   actions. */
+void keycfg_load_captions(void)
+{
+    int i;
+
+    for (i = 0; i < 0x11; i++)
+        caption_glyphs_load((&D_800B0A98)[i]);
+    for (i = 0; i < 9; i++)
+        caption_glyphs_load(D_800B0488[i]);
+    for (i = 0; i < 0x18; i++)
+        caption_glyphs_load(D_800AFCF8[i]);
+}
 #endif
 
 /* Allocates the title's pointer tables and fills them with the offsets of

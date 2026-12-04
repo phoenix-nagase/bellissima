@@ -2162,9 +2162,6 @@ void obj_respawn(Actor *p, char *src, int arg) {
    D_800B8690, then passes a nine-word block (two words from tables indexed
    by D_800B8690) to cdq_set_stream_list and calls cdq_stream_ctl. France
    and Germany number the radio messages differently (see hud_msg_post). */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/2A064", flt_init_mission);
-#else
 void flt_init_mission(void)
 {
     FltMissionTracks a;
@@ -2294,19 +2291,19 @@ void flt_init_mission(void)
     }
     switch (s6) {
     case 9:
-        D_800BC8C4[0] = USA_FRG(0x48, 0x44);
+        D_800BC8C4[0] = USA_JPN(USA_FRG(0x48, 0x44), 0x44);
         D_800BC8C8[0] = 3;
-        D_800BC8C0[0] = USA_FRG(0x4B, 0x46);
-        D_800BC8BC[0] = USA_FRG(0x4D, 0x48);
+        D_800BC8C0[0] = USA_JPN(USA_FRG(0x4B, 0x46), 0x46);
+        D_800BC8BC[0] = USA_JPN(USA_FRG(0x4D, 0x48), 0x48);
         D_800BC8CC[0] = 0xC;
         D_800BC8D0[0] = 0xD;
         break;
     case 12:
-        D_800BC8C4[0] = USA_FRA_GER(0x3D, 0x3C, 0x3B);
+        D_800BC8C4[0] = USA_JPN(USA_FRA_GER(0x3D, 0x3C, 0x3B), 0x3C);
         D_800BC8C8[0] = 4;
         break;
     case 13:
-        D_800BC8C4[0] = USA_FRA_GER(0x3E, 0x3D, 0x3C);
+        D_800BC8C4[0] = USA_JPN(USA_FRA_GER(0x3E, 0x3D, 0x3C), 0x3D);
         D_800BC8C8[0] = 1;
         {
         int k = rand() / 1024 % 32 & 7;
@@ -2314,14 +2311,14 @@ void flt_init_mission(void)
         }
         break;
     case 17:
-        D_800BC8C4[0] = USA_FRG(0x40, 0x3E);
+        D_800BC8C4[0] = USA_JPN(USA_FRG(0x40, 0x3E), 0x3F);
         D_800BC8C8[0] = 4;
         break;
     case 22:
-        D_800BC8C4[0] = USA_FRG(0x51, 0x4B);
+        D_800BC8C4[0] = USA_JPN(USA_FRG(0x51, 0x4B), 0x4B);
         D_800BC8C8[0] = 2;
-        D_800BC8C0[0] = USA_FRG(0x54, 0x4E);
-        D_800BC8BC[0] = USA_FRG(0x57, 0x51);
+        D_800BC8C0[0] = USA_JPN(USA_FRG(0x54, 0x4E), 0x4E);
+        D_800BC8BC[0] = USA_JPN(USA_FRG(0x57, 0x51), 0x51);
         D_800BC8CC[0] = 0xC;
         D_800BC8D0[0] = 0xD;
         break;
@@ -2329,20 +2326,20 @@ void flt_init_mission(void)
         D_800BC790[2][0] |= 4;
         break;
     case 27:
-        D_800BC8C4[0] = USA_FRG(0x5F, 0x59);
+        D_800BC8C4[0] = USA_JPN(USA_FRG(0x5F, 0x59), 0x59);
         D_800BC8C8[0] = 4;
-        D_800BC8C0[0] = USA_FRG(0x62, 0x5C);
-        D_800BC8BC[0] = USA_FRG(0x65, 0x5F);
+        D_800BC8C0[0] = USA_JPN(USA_FRG(0x62, 0x5C), 0x5C);
+        D_800BC8BC[0] = USA_JPN(USA_FRG(0x65, 0x5F), 0x5F);
         D_800BC8CC[0] = 0xC;
         D_800BC8D0[0] = 0xD;
         break;
     case 31:
-        D_800BC8BC[0] = USA_FRA_GER(0x6F, 0x66, 0x69);
+        D_800BC8BC[0] = USA_JPN(USA_FRA_GER(0x6F, 0x66, 0x69), 0x68);
         break;
     case 32:
         {
         int *q = D_800BC790[2];
-        D_800BC8C4[0] = USA_FRG(0x68, 0x62);
+        D_800BC8C4[0] = USA_JPN(USA_FRG(0x68, 0x62), 0x62);
         D_800BC8C8[0] = 1;
         D_800BC8D0[0] = 0xE;
         q[13] = 0x3FF;
@@ -2359,7 +2356,7 @@ void flt_init_mission(void)
     case 33:
         D_800BC8C8[0] = 1;
         D_800BC8D0[0] = 0xF;
-        D_800BC8BC[0] = USA_FRA_GER(0x78, 0x6F, 0x74);
+        D_800BC8BC[0] = USA_JPN_JPN1(USA_FRA_GER(0x78, 0x6F, 0x74), 0x68, 0x70);
         for (i = 3; i < 8; i++) {
             *D_800BC790[i] |= 0x200000;
         }
@@ -2386,4 +2383,3 @@ void flt_init_mission(void)
         cdq_stream_ctl(1, 0, 4);
     }
 }
-#endif

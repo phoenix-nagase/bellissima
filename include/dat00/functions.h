@@ -1163,18 +1163,53 @@ extern int func_80082514(int c);
 extern int func_800825B0(int a0, int x, int y);
 extern void func_8008BFE8(char *s);
 #endif
+#ifdef REGION_JAPAN
+/* Japan only: its caption printer and the glyph cache and sprites it draws
+   with. */
+extern void caption_print(char *s);
+extern void caption_glyphs_clear(void);
+extern int caption_glyphs_load(unsigned char *s);
+extern int caption_glyph_load(int c);
+extern void caption_glyph_outline(u8 *buf);
+extern void caption_init_sprts(void);
+extern int caption_draw_str(unsigned char *s, int x, int y);
+extern void caption_draw_glyph(int c, int x, int y);
+/* Japan only: loaders of a screen's captions into the glyph cache. */
+extern void opt_load_captions(void);
+extern void keycfg_load_captions(void);
+extern void gamecfg_load_captions(void);
+extern void menu_load_captions(void);
+extern void msel_load_captions(void);
+extern void msel_load_mission_captions(void);
+extern void brief_load_captions(void);
+extern void sup_load_captions(void);
+extern void acsel_load_captions(void);
+extern void dmgcost_load_captions(void);
+extern void func_80073E64(int a);
+extern void title_game_load_captions(void);
+extern void title_prompt_load_captions(void);
+extern void title_story_load_captions(int a);
+extern void save_load_status_captions(void);
+extern void save_load_captions(void);
+extern void hud_msg_load_kanji(unsigned char *s, int style);
+#endif
 #if defined(REGION_FRA_GER) || defined(REGION_JAPAN)
 /* France, Germany and Japan only. */
 extern char *strcpy(char *dst, char *src);
 #endif
 
-/* France and Germany print a caption at the foot of many menu screens
-   (func_8008BFE8); the other releases have none, and FRG_CAPTION is
-   nothing there. */
-#ifdef REGION_FRA_GER
-#define FRG_CAPTION(s) func_8008BFE8(s)
+/* France, Germany and Japan print a caption at the foot of many menu screens
+   (func_8008BFE8 in France and Germany, caption_print in Japan); the other
+   releases have none, and MENU_CAPTION is nothing there. HAS_CAPTION is
+   defined where there is one. */
+#if defined(REGION_FRA_GER)
+#define HAS_CAPTION 1
+#define MENU_CAPTION(s) func_8008BFE8(s)
+#elif defined(REGION_JAPAN)
+#define HAS_CAPTION 1
+#define MENU_CAPTION(s) caption_print(s)
 #else
-#define FRG_CAPTION(s)
+#define MENU_CAPTION(s)
 #endif
 
 #endif /* DAT00_FUNCTIONS_H */

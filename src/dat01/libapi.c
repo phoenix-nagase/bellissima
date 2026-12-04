@@ -6,6 +6,14 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
+/* libapi's .data, 0x8016F94C-0x8016F970. */
+u32 *rcnt_intr_regs = (u32 *)0x1F801070;
+RCntRegs *rcnt_regs = (RCntRegs *)0x1F801100;
+u32 rcnt_intr_masks[4] = { 0x10, 0x20, 0x40, 1 };
+int init_pad_flag = 0;
+volatile unsigned short *pad_patch_port_regs = (volatile unsigned short *)0x1F801040;
+volatile unsigned int *pad_patch_intr_regs = (volatile unsigned int *)0x1F801070;
+
 INCLUDE_ASM("asm/usa/dat01/nonmatchings/libapi", InitHeap); /* HASM: hand-written assembly */
 
 INCLUDE_ASM("asm/usa/dat01/nonmatchings/libapi", Exec); /* HASM: hand-written assembly */

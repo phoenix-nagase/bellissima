@@ -428,9 +428,10 @@ HUD message queue's delays, and the key-configuration types.
 - **The caption.** France and Germany print a caption at the foot of most
   menu screens (`func_8008BFE8`, which calls the caption printer
   `func_800825B0`, which maps accented characters through
-  `func_80082514`); `FRG_CAPTION(s)` in `dat00/functions.h` is that call
-  there and nothing elsewhere. Their captions are tables of their own
-  (`D_800B0A98` and on, in `dat00/variables.h` under `REGION_FRA_GER`).
+  `func_80082514`); `MENU_CAPTION(s)` in `dat00/functions.h` is that call
+  there (Japan's printer in Japan, "Building the Japanese releases"). Their
+  captions are tables of their own (`D_800B0A98` and on, in
+  `dat00/variables.h`, which Japan shares).
 - **The briefing block** (`brief_data`) is laid out differently, its texts
   being longer: its offsets are `USA_FRG(...)` in the C, and the `pad` of
   `Blk7EFC_C28` and `N12F8`.
@@ -467,7 +468,7 @@ same C builds both releases; where they differ it is constants
 (`USA_FRA_GER`) and caption tables, not code.
 
 Most of the change is the caption: over twenty `dat00` functions gain a
-`FRG_CAPTION` call, and a few lose the `menu_print` lines the caption
+`MENU_CAPTION` call, and a few lose the `menu_print` lines the caption
 replaces (`save_menu_run`, `save_menu_draw_row`). Besides it: the radio
 messages are numbered differently (`hud_msg_post`, `flt_init_mission`),
 the briefing block's offsets (above), the wingman order records shrink
@@ -533,33 +534,73 @@ whose names come from Rev 1's split.
 - **Read-only data.** As in France and Germany, the strings after the jump
   tables of `536B0.c`, `menu_widgets.c` and `70DCC.c` start with Japan's
   own (`regionmap.txt`).
+- **The caption.** Japan prints a caption under the menus as France and
+  Germany do, with a printer of its own, `caption_print`: `MENU_CAPTION(s)`
+  in `dat00/functions.h` is that call in Japan, France's `func_8008BFE8`
+  there, and nothing elsewhere; `HAS_CAPTION` is defined where there is
+  one. Japan's caption tables take France's names (`D_800B0A98` and on) in
+  the own-symbols sections of both releases, as does `title_story_captions`.
+  The C of France's caption functions is Japan's too; where Japan differs,
+  `keycfg_yaw_update` shows the first TYPE caption (`D_800B0AA4[0]`) for
+  yaw 0, `brief_text_frame`'s captions are 0x28 bytes (`USA_JPN`),
+  `sup_order_frame` keeps USA's order records and prints the record's text,
+  `dmgcost_frame` has a caption of Japan's alone (`D_800B1A48`), and
+  `acsel_draw_gauges`, `gamecfg_set_defaults`, `flt_init_mission` and
+  `title_story_text_draw` take France's or Japan's constants (`USA_JPN`,
+  `USA_JPN_JPN1`).
 
-Of the differing pieces, these are C: in Rev 1's `dat00` 15 of the 62 USA
-functions it changes, in the first release's 16 of 67 (`brief_init_prims`,
-`debrief_frame`, `evt_run`, `flt_draw`, `hud_update`, `hud_update_alerts`,
-`keycfg_select_pad`, `menu_draw_confirm`, `menu_text_init`,
-`msel_map_frame`, `opt_adjust_screen`, `pad_read`, `rank_frame`,
-`save_sys_init`, with `title_top_update` in Rev 1, `flt_init_gfx` and
-`map_draw_tris` in the first release, whose piece differed only by crt0's
-data words); in the boot module 2 of 6 (Rev 1) and 1 of 7. The rest are
-still the release's own assembly, as are Japan's own functions: in `dat00`
-46 rewritten functions (51 in the first release), 7 rewritten under USA
-names, `fmt_int_right` (moved to `70DCC.c`) and 25 of its own, with crt0's
-four in the first release; in the boot module 4 rewritten (6), 4 under USA
-names (Rev 1), `cdld_ready_cb` (moved, Rev 1) and 6 of its own (Rev 1), with
-`write`. They are not converted: the brief for this setup kept rewritten
-functions as assembly.
+Of the differing pieces, these are C: in Rev 1's `dat00` 45 of the 62 USA
+functions it changes, in the first release's 46 of 67. Before the caption
+was shared: `brief_init_prims`, `debrief_frame`, `evt_run`, `flt_draw`,
+`hud_update`, `hud_update_alerts`, `keycfg_select_pad`,
+`menu_draw_confirm`, `menu_text_init`, `msel_map_frame`,
+`opt_adjust_screen`, `pad_read`, `rank_frame`, `save_sys_init`, with
+`title_top_update` in Rev 1, `flt_init_gfx` and `map_draw_tris` in the
+first release, whose piece differed only by crt0's data words. With France's
+caption C: `keycfg_exit_store`, `keycfg_mode_update`, `keycfg_type_update`,
+`keycfg_vibration_update`, `keycfg_yaw_update`, `keycfg_custom_update`,
+`gamecfg_update`, `save_draw_status`, `msel_arsenal_frame`,
+`msel_data_frame`, `msel_system_frame`, `msel_mission_frame`,
+`acsel_draw_gauges`, `brief_text_frame`, `sup_order_frame`,
+`dmgcost_frame`, `flt_init_mission`, `title_story_text_draw`, and
+`fmt_int_right` (6991C.c's C, linked in `70DCC.c` in Japan). With Japan's
+calls to its caption functions in `#ifdef REGION_JAPAN` blocks:
+`menu_init_common`, `menu_init_data`, `dmgcost_init`, `rec_log_start`,
+`rec_log_frame`, `rec_times_frame`, `title_ending_update`,
+`title_init_state`, `title_rank_init`, `title_rank_update` and
+`title_game_update`, and `rec_times_init`, `title_goto_top` and
+`title_screen5_init` of the functions rewritten under USA names. In the boot
+module, besides the CD functions below, 2 of Rev 1's 6 changed functions and
+1 of the first release's 7 are C.
+
+Japan's 25 own functions in `dat00` are C, under `#ifdef REGION_JAPAN`
+where it links them, named in the own-symbols sections of both releases:
+the caption printer `caption_print` (`MENU_CAPTION`) and what it draws
+with (a cache of 256 Kanji ROM glyphs in VRAM, `caption_glyphs_clear`,
+`caption_glyphs_load`, `caption_glyph_load`, `caption_glyph_outline`, and
+80 sprites a buffer, `caption_init_sprts`, `caption_draw_str`,
+`caption_draw_glyph`), a loader per screen of its captions' glyphs
+(`*_load_captions`), the uncalled `hud_msg_load_kanji` and the empty
+`func_80073E64`. Rev 1's caption tables of the title screens take France's
+names (`D_800AF7FC` and on).
+
+The rest are still the release's own assembly: in `dat00` 17 rewritten
+functions (22 in the first release), 2 rewritten under USA names
+(`hud_msg_draw_box`, `keycfg_calib_draw_twist`) and crt0's four in the
+first release; in the boot module the remaining rewritten functions and
+Rev 1's own, with `write`. Of those, the ones close to a release's C differ
+in code, not only in constants: statements added or dropped
+(`death_update`, `hud_reset_state`, `title_save_prompt` without
+`title_save_msg_busy2`), and, in the first release, `death_pick_blast`,
+`keycfg_draw_label` and `flt_init_light`. Rev 1's boot `cdvol_fade`, `cdvol_mute` and `cdld_ready_cb` are `dat00`'s
+C (`src/dat00/cd_loader.c`) rather than the boot module's, under
+`#ifdef REGION_JPN1` (`cdld_ready_cb` twice, once where Rev 1 links it); both
+Japanese releases' `cdld_request_count` is the boot module's C without the
+50/60 scaling. Own functions still assembly: 31 in Rev 1, 35 in the first
+release.
 
 What changed for Japan, as far as the shapes show: the HUD message box
 (three USA functions replaced by one, `hud_msg_draw_box` and `hud_msg_post`
-rewritten), a caption under the menus as in France and Germany (Japan's
-`keycfg_exit_store`, `keycfg_mode_update`, `keycfg_type_update`,
-`keycfg_vibration_update`, `keycfg_yaw_update`, `keycfg_custom_update`,
-`gamecfg_update`, `save_draw_status`, `msel_arsenal_frame`,
-`msel_data_frame`, `msel_system_frame` and `acsel_draw_gauges` have the
-shape of France's, calling a caption printer of Japan's own,
-`func_8008B15C`, where France calls `func_8008BFE8`), Europe's confirm and
-cancel buttons, other HUD message numbers, and, in Rev 1, a rewritten CD
-loader and queue in the boot module. Sharing France's caption C with Japan
-(an `FRG_CAPTION` that calls `func_8008B15C`, and Japan's caption tables
-named) would bring those twelve to C.
+rewritten), a caption under the menus as in France and Germany (above),
+Europe's confirm and cancel buttons, other HUD message numbers, and, in
+Rev 1, a rewritten CD loader and queue in the boot module.

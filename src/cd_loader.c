@@ -258,7 +258,37 @@ void cdld_sync_cb(unsigned char ev) {
 
 #ifdef REGION_JPN1
 INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", func_801CF57C);
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", cdld_ready_cb);
+/* Same as cdld_ready_cb below, which Japan Rev 1 links earlier. */
+void cdld_ready_cb(unsigned char mode) {
+    int s = 0;
+    int r;
+    char buf[16];
+    cdld_ready_count++;
+    if (mode == 1) {
+        CdGetSector((int) buf, 3);
+        r = CdPosToInt((int) buf);
+        if (cdld_last_sector == 0) {
+            s = cdld_start_sector != r;
+        } else if (r != cdld_last_sector + 1) {
+            s = 2;
+        }
+        cdld_last_sector = r;
+        CdGetSector(cdld_dest, 0x200);
+        cdld_remaining = cdld_remaining - 1;
+        cdld_dest += 0x800;
+        if (cdld_remaining == 0) {
+            CdReadyCallback(0);
+            CdControlF(9, 0);
+        }
+    } else {
+        s = 3;
+    }
+    if (s) {
+        cdld_remaining = -1;
+        CdReadyCallback(0);
+        CdControlF(9, 0);
+    }
+}
 INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", func_801CF734);
 INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", func_801CF830);
 INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", func_801CF8DC);
@@ -440,9 +470,6 @@ int cdld_start(CdldRequest *q) {
    mode 0 scales by 4 and divides by 2048, rounding up; mode 1 scales by 48/15
    then 50/60. Any other mode gives -1. */
 /* The count cdld_start sets for request r, including its 50/60 scaling. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", cdld_request_count);
-#else
 int cdld_request_count(CdldRequest *r) {
     int v = -1;
     switch (r->mode) { /* FAKE(expr): the entry word is read as int here (signed divide), unlike cdld_start */
@@ -451,12 +478,13 @@ int cdld_request_count(CdldRequest *r) {
         break;
     case 1:
         v = (*(int *)r->entry & 0xFFFFFFF) * 48 / 15;
+#ifndef REGION_JAPAN
         v = v * 50 / 60;
+#endif
         break;
     }
     return v;
 }
-#endif
 
 /* Completes the pending operation once the loader's state, the hardware
    status and the current stage agree: returns 1 when nothing is pending or
@@ -601,7 +629,19 @@ void cdvol_set(short lvl) {
 /* Moves the level cdvol_level towards a by at most b: returns 1 once it is
    within b and set to a, 0 after a partial step. */
 #ifdef REGION_JPN1
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", cdvol_fade);
+int cdvol_fade(short a, short b) {
+    short d = cdvol_level - a;
+    if (abs(d) <= b) {
+        cdvol_set(a);
+        return 1;
+    }
+    if (d > 0) {
+        cdvol_set(cdvol_level - b);
+    } else {
+        cdvol_set(cdvol_level + b);
+    }
+    return 0;
+}
 #else
 int cdvol_fade(short a, short b) {
     short d = cdvol_level - a;
@@ -624,7 +664,20 @@ int cdvol_fade(short a, short b) {
    0..255 (all four equal when cdvol_mono is 1, otherwise in the first and
    third place only). */
 #ifdef REGION_JPN1
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", cdvol_mute);
+void cdvol_mute(int a) {
+    char v[4];
+    if (a != 0) {
+        v[0] = 0;
+        v[1] = 0;
+        v[2] = 0;
+        v[3] = 0;
+        snd_cd_enable(0);
+        CdMix(v);
+    } else {
+        cdvol_set(cdvol_level);
+        snd_cd_enable(1);
+    }
+}
 #else
 void cdvol_mute(int a) {
     unsigned char c[4];

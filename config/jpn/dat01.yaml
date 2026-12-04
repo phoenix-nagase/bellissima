@@ -50,16 +50,16 @@ segments:
     vram: 0x80160000
     subsegments:
       - [0x0, rodata]
-      # The jump tables of the two $gp units, as in the boot module (main.yaml
-      # 0x2884 and 0x28E0): the twins' slices of read-only data start at
-      # 0x80160040 and 0x801600AC, and each ends in its unit's table, at the
-      # same offset from the slice's start as there. Marked as the C files'
-      # own so a converted switch's table lands here.
-      - [0x98, .rodata, cd_loader]
-      - [0xAC, rodata]
-      - [0xF4, .rodata, cd_queue]
+      # The read-only data of the two $gp units, as in the boot module
+      # (main.yaml 0x2884 and 0x28E0): each slice is the unit's strings, which
+      # the C writes as literals, and then its jump table (under -G a unit's
+      # tables come after its other read-only data).
+      - [0x40, .rodata, cd_loader]
+      - [0xAC, .rodata, cd_queue]
       - [0x108, .rodata, libc_printf]
-      - [0x31C, rodata]
+      - [0x360, rodata]
+      - [0x3D0, .rodata, libgpu]
+      - [0x6D4, rodata]
       # func_8016A21C's read-only data, its jump table included: contiguous and
       # nothing else's, between data of func_8016A7A4's unit on both sides, as
       # main.yaml 0x3204 for its twin.
@@ -121,6 +121,18 @@ segments:
       # Writable data from the end of the last function. crt0 clears from
       # 0x80182A60 upward, so the zeros from there to the end of the image are
       # the start of the uninitialised data, padded to a whole sector.
-      - [0xF938, data]
+      - [0xF938, .data, movie]
+      - [0xF94C, .data, libapi]
+      - [0xF970, .data, libc_printf]
+      # HASM(data): the three tables of the hand-written DecDCTvlc
+      # (0x8016FB40, 0x80170340 and 0x80180340; 70 KB, most of this program's
+      # data). Only that routine reads them, so they stay assembly with it;
+      # tools/datac.py writes them as C if that is ever wanted.
+      - [0xFB40, data, vlc_tables]
+      - [0x20B48, .data, libgpu]
+      - [0x20CB0, .data, libcd]
+      - {start: 0x22A40, type: .sdata, name: cd_loader, linker_section_order: .data}
+      - {start: 0x22A44, type: .sdata, name: cd_queue, linker_section_order: .data}
+      - [0x22A60, data]
 
   - [0x23000]

@@ -3455,3 +3455,62 @@ D_800AF194_jpn1 = 0x800AF194;
 D_800191C4_jpn1 = 0x800191C4;
 // The C library's strcpy, as France and Germany link it.
 strcpy = 0x8009F9D0; // type:func
+// Caption tables the C shares with France and Germany, under France's names
+// (include/dat00/variables.h); config/jpn names them too.
+D_800AFCF8 = 0x800AF6A4;
+D_800B0A98 = 0x800B0444;
+D_800B0A9C = 0x800B0448;
+D_800B0AA0 = 0x800B044C;
+D_800B0AA4 = 0x800B0450;
+D_800B0AAC = 0x800B0458;
+D_800B0ABC = 0x800B0468;
+D_800B0AC0 = 0x800B046C;
+D_800B0AC4 = 0x800B0470;
+D_800B0AD0 = 0x800B047C;
+D_800B0AD8 = 0x800B0484;
+D_800B0C90 = 0x800B0638;
+D_800B0E54 = 0x800B07FC;
+D_800B13AC = 0x800B0CD4;
+D_800B13B4 = 0x800B0CDC;
+D_800B13BC = 0x800B0CE4;
+D_800B16D4 = 0x800B0FDC;
+// The story screen's caption per tick (title_story_text_init fills it).
+title_story_captions = 0x800BBBC0; // segment:dat00
+// This release's own functions with names (config/jpn gives them their
+// addresses there): the caption printer, its glyph cache and the loaders
+// of a screen's captions into it.
+caption_print = 0x8008B15C; // type:func
+caption_glyphs_clear = 0x80099F4C; // type:func
+caption_glyphs_load = 0x80099F70; // type:func
+caption_glyph_load = 0x80099FDC; // type:func
+caption_glyph_outline = 0x8009A0B8; // type:func
+caption_init_sprts = 0x8009A1FC; // type:func
+caption_draw_str = 0x8009A2A4; // type:func
+caption_draw_glyph = 0x8009A350; // type:func
+opt_load_captions = 0x800711F8; // type:func
+keycfg_load_captions = 0x80074610; // type:func
+gamecfg_load_captions = 0x80079E58; // type:func
+menu_load_captions = 0x8007FEA8; // type:func
+msel_load_captions = 0x800840C0; // type:func
+msel_load_mission_captions = 0x8008A7D4; // type:func
+brief_load_captions = 0x8008CA28; // type:func
+sup_load_captions = 0x8008DEB0; // type:func
+acsel_load_captions = 0x800921AC; // type:func
+dmgcost_load_captions = 0x8009ECF4; // type:func
+title_game_load_captions = 0x800716D8; // type:func
+title_prompt_load_captions = 0x80071728; // type:func
+title_story_load_captions = 0x80072D64; // type:func
+save_load_status_captions = 0x8007C76C; // type:func
+save_load_captions = 0x80088BBC; // type:func
+hud_msg_load_kanji = 0x80036B88; // type:func
+// Data of this release's own: the caption's glyph sprites per buffer.
+caption_glyph_sprts = 0x800B9EB0; // segment:dat00
+// The glyphs hud_msg_load_kanji draws.
+hud_msg_kanji_pixels = 0x800BA550; // segment:dat00
+// Caption tables the C shares with France and Germany, under France's names
+// (include/dat00/variables.h), as above.
+D_800AF7FC = 0x800AF160;
+D_800AF81C = 0x800AF180;
+D_800AF808 = 0x800AF16C;
+D_800AF814 = 0x800AF178;
+D_800AF834 = 0x800AF198;

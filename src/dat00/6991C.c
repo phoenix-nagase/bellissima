@@ -594,7 +594,7 @@ void fmt_mission_time(int frames, u8 *out) {
 
 /* Write n right-aligned in width - 1 characters: the sign (space or minus) in
    buf[0], digits ending at buf[width - 2], spaces before them, a terminating
-   zero; 0 shows as a single 0. */
+   zero; 0 shows as a single 0. Japan links it in 70DCC.c. */
 #ifndef REGION_JAPAN
 void fmt_int_right(int n, char *buf, int width) {
     int start;
@@ -623,7 +623,15 @@ void fmt_int_right(int n, char *buf, int width) {
 #endif
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/6991C", func_800840C0);
+/* Japan: loads the glyphs of the mission select's six choice captions
+   (D_800B13AC) into the caption glyph cache. */
+void msel_load_captions(void)
+{
+    int i;
+
+    for (i = 0; i < 6; i++)
+        caption_glyphs_load(D_800B13AC[i]);
+}
 #endif
 
 /* Mission select start: resets its state and the heap to the menu's level,

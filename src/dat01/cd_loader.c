@@ -5,6 +5,28 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
+/* cd_loader's .sdata, 0x80182A40-0x80182A44. */
+volatile unsigned short cdvol_mono = 0;
+
+/* cd_loader's uninitialised data: commons, which the linker places. */
+volatile int cdld_mode;
+volatile int cdld_stage;
+volatile int cdld_error;
+volatile int cdld_remaining;
+int cdld_start_sector;
+volatile int cdld_frames;
+volatile int cdld_ready_count;
+volatile int cdld_ready_result0;
+volatile int cdld_ready_result1;
+volatile int cdld_read_state;
+volatile int cdld_last_sector;
+int cdld_dest;
+unsigned char cdld_filter_file;
+volatile unsigned short cdvol_level;
+unsigned short cdvol_start_level;
+int *filetab_count;
+int *filetab_entries;
+
 /* Points the file tables (counts, then entry arrays) at p, as filetab_read
    does. Same as dat00's filetab_set. */
 void filetab_set(int *p) {
@@ -35,10 +57,10 @@ int *filetab_read(int *tab, unsigned char *n0, unsigned char *n1, unsigned char 
     for (i = 0; i < 3;) {
         switch ((int)CdSearchFile(&file, names[i])) {
         case -1:
-            puts(str_filetab_search_retry);
+            puts("SearchFalut");
             break;
         case 0:
-            printf(fmt_filetab_file_not_found, names[i]);
+            printf("File not found %s\n", names[i]);
             SystemError(0x43, 2);
             ChangeTh(0);
             exit(0);
@@ -51,13 +73,13 @@ int *filetab_read(int *tab, unsigned char *n0, unsigned char *n1, unsigned char 
     n = 1;
     for (i = 0; i < 2;) {
         while (CdControlB(2, (unsigned char *)&pos[i], 0) == 0) {
-            puts(str_filetab_seek_retry);
+            puts("CdlSetloc Falut");
         }
         while (CdRead(n, (int)buf, 0x80) == 0) {
-            puts(str_filetab_read_retry);
+            puts("CdRead Falut");
         }
         if (CdReadSync(0, 0) != 0) {
-            puts(str_filetab_read_error);
+            puts("Read Error .. retry");
         } else {
             int k = ((unsigned int)(buf[1] << 3) >> 11) + 1;
             if (n < k) {

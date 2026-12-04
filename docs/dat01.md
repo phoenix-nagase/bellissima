@@ -89,7 +89,42 @@ Kept as assembly: the `syscall` wrappers
 `DesablePAD`, `_patch_pad` and `_send_pad`, and the data island
 `func_80164900`. The BIOS call stubs are left out by `tools/batch.py` itself.
 
+## Writable data
+
+The initialised data is C, defined in the unit that owns it (how:
+`docs/workflow.md`, "Moving data into C"):
+
+| Range | Section | Unit | Objects |
+|---|---|---|---|
+| `0x8016F938`-`0x8016F94C` | `.data` | `movie.c` | 5 |
+| `0x8016F94C`-`0x8016F970` | `.data` | `libapi.c` | 6 |
+| `0x8016F970`-`0x8016FB40` | `.data` | `libc_printf.c` | 15: the character-class table, the MDEC tables and register pointers |
+| `0x8016FB40`-`0x80180B48` | `.data` | assembly, `vlc_tables` | the three tables of the hand-written `DecDCTvlc`, 70 KB (`HASM(data)`) |
+| `0x80180B48`-`0x80180CB0` | `.data` | `libgpu.c` | 38, defined where sys.c's functions start |
+| `0x80180CB0`-`0x80182A40` | `.data` | `libcd.c` | 113: the CD-ROM, interrupt and sound libraries' |
+| `0x80182A40`-`0x80182A44` | `.sdata` | `cd_loader.c` | 1 |
+| `0x80182A44`-`0x80182A60` | `.sdata` | `cd_queue.c` | 7 |
+
+`0x80182A60` to the end of the image is the start of the cleared data
+(`.sbss`, then `.bss`, which goes on past the image) and is still a raw
+split: the commons of the two `$gp` units are declared in those files and
+placed by the linker.
+
+The CD-ROM library's first object (bios.c) has its code in three of these
+units (the end of `libgpu.c`, `libcd_getintr.c`, the start of `libcd.c`) and
+its data in `libcd.c`, which is why twenty of that data's declarations stay in
+`variables.h`. Words that no symbol names are defined as `D_<address>` with a
+comment; several are the eight-byte stamps that end each SDK object.
+
 ## Open
+
+- The read-only data left as raw splits: `movie.c`'s constants
+  (`0x80160000`-`0x80160040`), `MDEC_timeout`'s three formats, and the
+  CD-ROM, interrupt and sound libraries' strings (`0x801606D4`-`0x8016085C`,
+  `0x801608B8`-`0x80160C7C`). The last need the CD-ROM library's bios.c in one
+  unit first: its strings lie on both sides of `libcd_getintr.c`'s slice, and
+  the command names are reached from `libcd.c`'s tables.
+- The cleared data in C.
 
 - Divide `movie.c` and `libc_printf.c` where data or statics give evidence.
 - The formatter, `prnt`, needs its strings written as literals when

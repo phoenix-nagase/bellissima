@@ -19,6 +19,8 @@ extern int SetIntrMask(int arg);
 
 #define BCD(x) (((x) >> 4) * 10 + ((x) & 0xF))
 
+extern int (*GPU_printf)(); /* defined below, with the rest of sys.c's data */
+
 /* Uploads a w-wide image (w in pixels, converted to 16-bit words by the colour
    depth tp) to (x, y) and returns the texture-page id for tp, abr, x, y. */
 unsigned short LoadTPage(unsigned int *pix, int tp, int abr, int x, int y, int w, int h) {
@@ -132,13 +134,13 @@ int GetClut(int x, int y) {
 void DumpTPage(unsigned short tpage)
 {
     if (GetGraphType() == 1 || GetGraphType() == 2) {
-        GPU_printf(fmt_gpu_dump_tpage,
+        GPU_printf("tpage: (%d,%d,%d,%d)\n",
                    (tpage >> 9) & 3,
                    (tpage >> 7) & 3,
                    (tpage << 6) & 0x7C0,
                    (tpage << 3) & 0x300);
     } else {
-        GPU_printf(fmt_gpu_dump_tpage,
+        GPU_printf("tpage: (%d,%d,%d,%d)\n",
                    (tpage >> 7) & 3,
                    (tpage >> 5) & 3,
                    (tpage << 6) & 0x7C0,
@@ -147,7 +149,7 @@ void DumpTPage(unsigned short tpage)
 }
 
 void DumpClut(int value) {
-    GPU_printf(&fmt_gpu_dump_clut, (value & 0x3F) * 0x10,
+    GPU_printf(&"clut: (%d,%d)\n", (value & 0x3F) * 0x10,
                (unsigned int) (value & 0xFFFF) >> 6);
 }
 
@@ -361,30 +363,93 @@ void DumpDrawEnv(DRAWENV *p)
 {
     u16 v;
 
-    GPU_printf(fmt_gpu_dump_clip, p->clip.x, p->clip.y, p->clip.w, p->clip.h);
-    GPU_printf(fmt_gpu_dump_ofs, p->ofs[0], p->ofs[1]);
-    GPU_printf(fmt_gpu_dump_tw, p->tw.x, p->tw.y, p->tw.w, p->tw.h);
-    GPU_printf(fmt_gpu_dump_dtd, p->dtd);
-    GPU_printf(fmt_gpu_dump_dfe, p->dfe);
+    GPU_printf("clip (%3d,%3d)-(%d,%d)\n", p->clip.x, p->clip.y, p->clip.w, p->clip.h);
+    GPU_printf("ofs  (%3d,%3d)\n", p->ofs[0], p->ofs[1]);
+    GPU_printf("tw   (%d,%d)-(%d,%d)\n", p->tw.x, p->tw.y, p->tw.w, p->tw.h);
+    GPU_printf("dtd   %d\n", p->dtd);
+    GPU_printf("dfe   %d\n", p->dfe);
 
     if (GetGraphType() == 1 || GetGraphType() == 2) {
         v = p->tpage;
-        GPU_printf(fmt_gpu_dump_tpage, (v >> 9) & 3, (v >> 7) & 3,
+        GPU_printf("tpage: (%d,%d,%d,%d)\n", (v >> 9) & 3, (v >> 7) & 3,
                    (v << 6) & 0x7C0, (v << 3) & 0x300);
     } else {
         v = p->tpage;
-        GPU_printf(fmt_gpu_dump_tpage, (v >> 7) & 3, (v >> 5) & 3,
+        GPU_printf("tpage: (%d,%d,%d,%d)\n", (v >> 7) & 3, (v >> 5) & 3,
                    (v << 6) & 0x7C0,
                    ((v << 4) & 0x100) + ((v >> 2) & 0x200));
     }
 }
 
 void DumpDispEnv(DISPENV *p) {
-    GPU_printf(fmt_gpu_dump_disp, p->disp.x, p->disp.y, p->disp.w, p->disp.h);
-    GPU_printf(fmt_gpu_dump_screen, p->screen.x, p->screen.y, p->screen.w, p->screen.h);
-    GPU_printf(fmt_gpu_dump_isinter, p->isinter);
-    GPU_printf(fmt_gpu_dump_isrgb24, p->isrgb24);
+    GPU_printf("disp   (%3d,%3d)-(%d,%d)\n", p->disp.x, p->disp.y, p->disp.w, p->disp.h);
+    GPU_printf("screen (%3d,%3d)-(%d,%d)\n", p->screen.x, p->screen.y, p->screen.w, p->screen.h);
+    GPU_printf("isinter %d\n", p->isinter);
+    GPU_printf("isrgb24 %d\n", p->isrgb24);
 }
+
+/* libgpu's .data, 0x80180B48-0x80180CB0: sys.c's, defined where its
+   version string falls among the literals of the functions around it. */
+void _addque(int (*)(), unsigned long *, int);
+int _clr(RECT *, unsigned long);
+void _ctl(unsigned int);
+int _cwb(unsigned int *, int);
+int _drs(RectXY *, unsigned int *);
+int _dws(RECT *, unsigned long *);
+unsigned char _getctl(int);
+int _status(void);
+int _sync(int);
+GpuDriver gpu_driver_tbl = {
+    "$Id: sys.c,v 1.129 1996/12/25 03:36:20 noda Exp $",
+    {
+        (int (*)())_addque, (int (*)())_addque2, (int (*)())_clr, (int (*)())_ctl,
+        (int (*)())_cwb, (int (*)())_cwc, (int (*)())_drs, (int (*)())_dws,
+        (int (*)())_exeque, (int (*)())_getctl, (int (*)())_otc, (int (*)())_param,
+        (int (*)())_reset, (int (*)())_status, (int (*)())_sync,
+    },
+};
+GpuDriver *gpu_driver_ptr = &gpu_driver_tbl;
+int (*GPU_printf)() = (int (*)())printf;
+unsigned char gpu_env_type = 0;
+unsigned char D_80180B91 = 0;
+unsigned char D_80180B92 = 0;
+unsigned char D_80180B93 = 0;
+short gpu_env_w = 0;
+short D_80180B96 = 0;
+volatile int gpu_env_drawsync_pending = 0;
+int gpu_env_drawsync_cb = 0;
+unsigned char gpu_env_drawenv[92] = { 0 };
+volatile DISPENV gpu_env_dispenv = { 0 };
+int gpu_fb_w_tbl[5] = { 0x400, 0x400, 0x400, 0x400, 0x400 };
+int gpu_fb_h_tbl[7] = { 0x200, 0x400, 0x400, 0x200, 0x400, 0x04FFFFFF, 0x80000000 };
+int gpu_move_packet_args[1] = { 0 };
+unsigned int D_80180C44 = 0;
+unsigned int D_80180C48 = 0;
+char gpu_ot_end_prim[20] = {
+    -1, -1, -1, 4, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0,
+};
+volatile unsigned int *gpu_gp0_reg = (volatile unsigned int *)0x1F801810;
+volatile unsigned int *gpu_gp1_reg = (volatile unsigned int *)0x1F801814;
+volatile unsigned int *gpu_dma_madr_reg = (volatile unsigned int *)0x1F8010A0;
+volatile unsigned int *gpu_dma_bcr_reg = (volatile unsigned int *)0x1F8010A4;
+volatile unsigned int *gpu_dma_chcr_reg = (volatile unsigned int *)0x1F8010A8;
+volatile unsigned int *gpu_otc_madr_reg = (volatile unsigned int *)0x1F8010E0;
+volatile unsigned int *gpu_otc_bcr_reg = (volatile unsigned int *)0x1F8010E4;
+volatile unsigned int *gpu_otc_chcr_reg = (volatile unsigned int *)0x1F8010E8;
+volatile unsigned int *gpu_dma_dpcr_reg = (volatile unsigned int *)0x1F8010F0;
+volatile int gpu_last_func[1] = { 0 };
+volatile int gpu_last_param = 0;
+volatile int gpu_last_cbdata = 0;
+unsigned int D_80180C90 = 0; /* no symbol: nothing refers to these bytes */
+volatile int _qin = 0;
+volatile int _qout = 0;
+int gpu_addque_intr_mask = 0;
+int gpu_exeque_intr_mask = 0;
+int gpu_reset_intr_mask = 0;
+int gpu_alarm_vsync = 0;
+int gpu_alarm_count = 0;
 
 /* Resets the drawing system. Modes 0, 3 and 5 reinitialise the GPU and the
    library's state (0 and 3 print the library's banner first); any other mode
@@ -398,7 +463,7 @@ int ResetGraph(int mode)
     switch (mode & 7) {
     case 0:
     case 3:
-        printf(fmt_gpu_reset_graph_banner, gpu_driver_tbl, &gpu_env_type);
+        printf("ResetGraph:jtb=%08x,env=%08x\n", &gpu_driver_tbl, &gpu_env_type);
     case 5:
         p = &gpu_env_type;
         memset(p, 0, 0x80);
@@ -415,7 +480,7 @@ int ResetGraph(int mode)
         return *p;
     default:
         if (D_80180B92 >= 2)
-            GPU_printf(fmt_gpu_reset_graph, mode);
+            GPU_printf("ResetGraph(%d)...\n", mode);
         return gpu_driver_ptr->call[12](1);
     }
 }
@@ -429,7 +494,7 @@ int SetGraphReverse(int arg) {
     old = *p;
 
     if (D_80180B92 >= 2) {
-        GPU_printf(fmt_gpu_set_graph_reverse, arg);
+        GPU_printf("SetGraphReverse(%d)...\n", arg);
     }
 
     *p = arg;
@@ -457,7 +522,7 @@ int SetGraphDebug(int arg0) {
     old = *p;
     *p = arg0;
     if ((arg0 & 0xFF) != 0) {
-        GPU_printf(fmt_gpu_set_graph_debug, arg0 & 0xFF, gpu_env_type, D_80180B93);
+        GPU_printf("SetGraphDebug:level:%d,type:%d reverse:%d\n", arg0 & 0xFF, gpu_env_type, D_80180B93);
     }
     return old;
 }
@@ -469,7 +534,7 @@ int SetGraphQueue(int que)
 
     if (D_80180B92 >= 2)
     {
-        GPU_printf(fmt_gpu_set_graph_queue, que);
+        GPU_printf("SetGrapQue(%d)...\n", que);
     }
 
     if (que != *p)
@@ -495,7 +560,7 @@ int DrawSyncCallback(int arg)
     int old;
 
     if (D_80180B92 >= 2) {
-        GPU_printf(fmt_gpu_draw_sync_callback, arg);
+        GPU_printf("DrawSyncCallback(%08x)...\n", arg);
     }
 
     old = gpu_env_drawsync_cb;
@@ -510,7 +575,7 @@ void SetDispMask(int mask) {
     GpuDriver *g;
 
     if (p[0] >= 2) {
-        GPU_printf(fmt_gpu_set_disp_mask, mask);
+        GPU_printf("SetDispMask(%d)...\n", mask);
     }
     q = p + 0x6A;
     if (mask == 0) {
@@ -527,7 +592,7 @@ void SetDispMask(int mask) {
 
 void DrawSync(int arg) {
     if (D_80180B92 >= 2) {
-        GPU_printf(fmt_gpu_draw_sync, arg);
+        GPU_printf("DrawSync(%d)...\n", arg);
     }
     gpu_driver_ptr->call[14](arg);
 }
@@ -544,13 +609,13 @@ void checkRECT(const char *name, RECT *r)
             r->x < 0 ||
             r->y < 0 ||
             r->h <= 0) {
-            GPU_printf(fmt_gpu_bad_rect, name);
-            GPU_printf(fmt_gpu_rect_coords, r->x, r->y, r->w, r->h);
+            GPU_printf("%s:bad RECT", name);
+            GPU_printf("(%d,%d)-(%d,%d)\n", r->x, r->y, r->w, r->h);
         }
         break;
     case 2:
-        GPU_printf(fmt_gpu_rect_name, name);
-        GPU_printf(fmt_gpu_rect_coords, r->x, r->y, r->w, r->h);
+        GPU_printf("%s:", name);
+        GPU_printf("(%d,%d)-(%d,%d)\n", r->x, r->y, r->w, r->h);
         break;
     }
 }
@@ -558,7 +623,7 @@ void checkRECT(const char *name, RECT *r)
 /* Fills a rectangle of the frame buffer with a colour, through the GPU driver. */
 int ClearImage(RECT *r, u8 a1, u8 a2, u8 a3)
 {
-    checkRECT(str_gpu_clear_image, r);
+    checkRECT("ClearImage", r);
     return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], r, 8,
         (a3 << 16) | (a2 << 8) | a1);
 }
@@ -567,7 +632,7 @@ int ClearImage(RECT *r, u8 a1, u8 a2, u8 a3)
    command's top bit set. */
 int ClearImage2(int a0, u8 a1, u8 a2, u8 a3)
 {
-    checkRECT(str_gpu_clear_image, (RECT *)a0);
+    checkRECT("ClearImage", (RECT *)a0);
     return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], a0, 8,
         0x80000000 | (a3 << 16) | (a2 << 8) | a1);
 }
@@ -576,7 +641,7 @@ void LoadImage(RECT *r, int a)
 {
     GpuDriver *d;
 
-    checkRECT(str_gpu_load_image, r);
+    checkRECT("LoadImage", r);
     d = gpu_driver_ptr;
     d->call[1](d->call[7], r, 8, a);
 }
@@ -585,7 +650,7 @@ void StoreImage(int a0, int a1)
 {
     GpuDriver *drv;
 
-    checkRECT(str_gpu_store_image, (RECT *)a0);
+    checkRECT("StoreImage", (RECT *)a0);
     drv = gpu_driver_ptr;
     drv->call[1](drv->call[6], a0, 8, a1);
 }
@@ -594,7 +659,7 @@ void StoreImage(int a0, int a1)
    The move packet's last three words are gpu_move_packet_args[0..2]. */
 int MoveImage(RECT *rect, int x, int y)
 {
-    checkRECT(str_gpu_move_image, rect);
+    checkRECT("MoveImage", rect);
     if (rect->w == 0 || rect->h == 0)
         return -1;
     gpu_move_packet_args[0] = ((int *)rect)[0];
@@ -607,7 +672,7 @@ int MoveImage(RECT *rect, int x, int y)
 u32 *ClearOTag(u32 *ot, int n)
 {
     if (D_80180B92 >= 2)
-        GPU_printf(fmt_gpu_clear_otag, ot, n);
+        GPU_printf("ClearOTag(%08x,%d)...\n", ot, n);
 
     while (--n) {
         setlen(ot, 0);
@@ -622,7 +687,7 @@ u32 *ClearOTagR(u32 *ot, int n)
 {
     if (D_80180B92 >= 2)
     {
-        GPU_printf(fmt_gpu_clear_otag_r, ot, n);
+        GPU_printf("ClearOTagR(%08x,%d)...\n", ot, n);
     }
     gpu_driver_ptr->call[10](ot, n);
     *ot = (u32)gpu_ot_end_prim & 0xFFFFFF;
@@ -637,7 +702,7 @@ void DrawPrim(DR_MODE *p) {
 
 void DrawOTag(int a0) {
     if (D_80180B92 >= 2) {
-        GPU_printf(fmt_gpu_draw_otag, a0);
+        GPU_printf("DrawOTag(%08x)...\n", a0);
     }
     gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], a0, 0, 0);
 }
@@ -648,7 +713,7 @@ DrawEnvLocal *PutDrawEnv(DrawEnvLocal *env)
 
     base = &D_80180B92;
     if (base[0] >= 2)
-        GPU_printf(fmt_gpu_put_draw_env, env);
+        GPU_printf("PutDrawEnv(%08x)...\n", env);
     SetDrawEnv2(&env->tag, (DRAWENV *)env);
     env->tag |= 0xFFFFFF;
     gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], &env->tag, 0x40, 0);
@@ -665,7 +730,7 @@ void DrawOTagEnv(u32 ot, DRAWENV *env)
 
     base = (u8 *)&D_80180B92;
     if (base[0] >= 2)
-        GPU_printf(fmt_gpu_draw_otag_env, ot, env);
+        GPU_printf("DrawOTagEnv(%08x,&08x)...\n", ot, env);
 
     dr = (u8 *)env + 0x1C;
     SetDrawEnv2((u32 *)dr, (DRAWENV *)env);
@@ -700,7 +765,7 @@ DISPENV *PutDispEnv(DISPENV *env)
     flags = 0x8000000;
 
     if (D_80180B92 >= 2)
-        GPU_printf(fmt_gpu_put_disp_env, env);
+        GPU_printf("PutDispEnv(%08x)...\n", env);
 
     gpu_driver_ptr->call[3](((unsigned)(gpu_env_type - 1) < 2 ?
         ((env->disp.y & 0xFFF) << 12) | (get_dx((DRAWENV *)env) & 0xFFF) :
@@ -1317,12 +1382,12 @@ int get_alarm(void)
 
     if (gpu_alarm_vsync < VSync(-1) || gpu_alarm_count++ > 0xF0000) {
         *gpu_gp1_reg;
-        printf(fmt_gpu_timeout, (_qin - _qout) & 0x3F,
+        printf("GPU timeout:que=%d,stat=%08x,chcr=%08x,madr=%08x,", (_qin - _qout) & 0x3F,
                *gpu_gp1_reg, *gpu_dma_chcr_reg, *gpu_dma_madr_reg);
         func = gpu_last_func[0];
         param = gpu_last_param;
         cbdata = gpu_last_cbdata;
-        printf(fmt_gpu_timeout_func, func, param, cbdata);
+        printf("func=(%08x)(%08x,%08x)\n", func, param, cbdata);
 
         r = SetIntrMask(0);
         _qout = 0;

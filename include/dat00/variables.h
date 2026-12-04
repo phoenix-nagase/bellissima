@@ -1859,9 +1859,10 @@ extern struct SprtTagW {
 };
 extern struct S4 { char b[4]; };
 
-#ifdef REGION_FRA_GER
-/* France and Germany only, named after their addresses in the French
-   release (config/ger/regionmap.txt). */
+#if defined(REGION_FRA_GER) || defined(REGION_JAPAN)
+/* France, Germany and Japan only, named after their addresses in the French
+   release (config/ger/regionmap.txt; Japan's own-symbols sections give the
+   ones its C uses). */
 extern char *D_800AF7FC[]; /* captions of the new-game choices, */
 extern char *D_800AF808[]; /* of the levels, */
 extern char *D_800AF814[]; /* and of the aircraft sets (title_game_update) */
@@ -1892,9 +1893,11 @@ extern char *D_800B13BC[];
 extern char *D_800B0AF8;
 extern char *D_800B0AFC;
 extern char *D_800B0B00;
+#ifdef REGION_FRA_GER
 extern int caption_modes[]; /* the caption printer's (func_800825B0) draw-mode packets, */
 extern char *caption_sprts[]; /* sprites (per display buffer) */
 int caption_count; /* and count of sprites queued */
+#endif
 extern char *D_800B0AC4[];
 extern char *D_800B16D4[]; /* the caption per aircraft type (Europe: D_800AF698) */
 extern char *D_800B0C90[]; /* captions of the GAME CONFIG rows */
@@ -1908,6 +1911,19 @@ extern char *D_800B145C, *D_800B1460, *D_800B1464, *D_800B1468, *D_800B146C; /* 
 extern char *D_800B1478, *D_800B147C, *D_800B1480;
 extern char D_8001B59C[];
 extern char *D_800B15AC[]; /* captions of the wingman orders */
+#endif
+
+#ifdef REGION_JAPAN
+/* Japan only, under Rev 1's names. */
+extern char *D_800B0488[]; /* captions of key configuration values after D_800B0A98's 17 */
+extern char *D_800B0D80[]; /* captions of the save screen */
+extern char D_8001ADDC[];
+extern RECT D_800B8EAC; /* where hud_msg_load_kanji loads its glyphs in VRAM */
+short D_800B8EB2; /* ALIAS: D_800B8EAC's h, reached through $gp under its own name */
+extern u8 hud_msg_kanji_pixels[]; /* the glyphs hud_msg_load_kanji draws, 0x80 bytes each */
+extern char *D_800B1A48[]; /* captions of the damage costs screen, one per 64 ticks */
+extern POLY_FT4 *caption_glyph_sprts[]; /* the caption's 80 glyph sprites per display buffer (count D_800B8170) */
+extern int D_800BE668[]; /* the caption glyph cache: the character code in each of 256 VRAM cells */
 #endif
 
 #endif /* DAT00_VARIABLES_H */

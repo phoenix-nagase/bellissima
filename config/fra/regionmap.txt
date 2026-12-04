@@ -10,3 +10,9 @@ subsegment dat00 0x3240 0x4920
 #
 # The strings after 536B0.c's jump tables: translated ones come first.
 subsegment dat00 0x11C4 0x11C4
+#
+# dat01: the end of .sdata. USA's ends on a multiple of 8, where the cleared
+# data starts (0x80182A60, which crt0 names and the mapping follows); here it
+# ends at 0x80182B1C and four bytes of padding come before the cleared data.
+# The raw split after the C units' .sdata starts with that padding.
+subsegment dat01 0x22A60 0x22B1C

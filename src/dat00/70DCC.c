@@ -187,7 +187,14 @@ void msel_reenter(void) {
 void msel_map_init(void) { msel_cam_mode = 1; brief_mode = 0; msel_grid_reveal = 0; msel_grid_init(); msel_lines_init(); }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_8008A7D4);
+/* Japan: loads the glyphs of the 33 mission captions (D_800B8410). */
+void msel_load_mission_captions(void)
+{
+    int i;
+
+    for (i = 0; i < 0x21; i++)
+        caption_glyphs_load(((char **)D_800B8410)[i]);
+}
 #endif
 
 /* ALIAS: the common D_800B83E8, reached through $gp as a scalar in two
@@ -435,7 +442,33 @@ void msel_cam_to_point(int arg)
 }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_8008B15C);
+/* Japan: prints caption s at the foot of the screen (caption_draw_str) over
+   two translucent light-green boxes, 0x130 x 0x30 and 0x12C x 0x28. */
+void caption_print(char *s)
+{
+    TILE *t;
+
+    *(int *)0x1F800010 = 0;
+    caption_draw_str(s, 0x10, 0x1A0);
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
+    t->x0 = 8;
+    t->y0 = 0x198;
+    t->w = 0x130;
+    t->h = 0x30;
+    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
+    t->tag.code |= 2;
+    addPrim(OTP + 2, t);
+    menu_tile_count++;
+    t = menu_tile_prims[disp_buf] + menu_tile_count;
+    t->x0 = 0xA;
+    t->y0 = 0x19C;
+    t->w = 0x12C;
+    t->h = 0x28;
+    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
+    t->tag.code |= 2;
+    addPrim(OTP + 2, t);
+    menu_tile_count++;
+}
 #endif
 
 #ifdef REGION_EUR
@@ -1153,7 +1186,16 @@ void brief_init(void)
 }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_8008CA28);
+/* Japan: loads the glyphs of both briefing entries' captions: the count at
+   word 1, the 0x28-byte captions from 0x908. */
+void brief_load_captions(void)
+{
+    int i, j;
+
+    for (i = 0; i < 2; i++)
+        for (j = 0; j < *(int *)(D_800B8040[i] + 4); j++)
+            caption_glyphs_load((unsigned char *)(D_800B8040[i] + 0x908 + j * 0x28));
+}
 #endif
 
 /* Briefing screen (menu screen 4): sets up on entry, then runs the text
@@ -1233,11 +1275,9 @@ void brief_text_init(void)
    page). Steps the win_recs page: advances the brief_page_timer/brief_page and
    brief_caption_timer/D_800B8014 counters, runs brief_open_frame or brief_view_frame by
    brief_text_state and acts on the pad_pressed and pad_repeat bits.
-   France and Germany also print caption D_800B8014 (0x90 bytes each, from
-   brief_data + 0x908), and the pad steps through those instead. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", brief_text_frame);
-#else
+   France, Germany and Japan also print caption D_800B8014 (0x90 bytes each,
+   0x28 in Japan, from brief_data + 0x908), and the pad steps through those
+   instead. */
 void brief_text_frame(void)
 {
     int t;
@@ -1253,7 +1293,7 @@ void brief_text_frame(void)
     }
 
     win_count = 1;
-    FRG_CAPTION((char *)(brief_data + 0x908 + D_800B8014 * 0x90));
+    MENU_CAPTION((char *)(brief_data + 0x908 + D_800B8014 * USA_JPN(0x90, 0x28)));
     if (MB->text_mode == 1) {
         if (brief_page < brief_pages - 1) {
             brief_page_timer++;
@@ -1292,7 +1332,7 @@ void brief_text_frame(void)
 
         v = brief_text_state;
         if (v == 1) {
-#ifdef REGION_FRA_GER
+#ifdef HAS_CAPTION
             if ((pad_pressed & 0x4000000) ? D_800B8014 == brief_caption_count - 1
                                          : (pad_pressed & 0x2000000) != 0) {
 #else
@@ -1307,7 +1347,7 @@ void brief_text_frame(void)
                 } while (0);
             }
                 if (pad_repeat & 0x4000000) {
-#ifdef REGION_FRA_GER
+#ifdef HAS_CAPTION
                     if (D_800B8014 < brief_caption_count - 1) {
                         D_800B8014++;
                         brief_caption_timer = 0;
@@ -1345,7 +1385,6 @@ void brief_text_frame(void)
         menu_snd_queue |= 4;
     }
 }
-#endif
 
 /* Sets up the briefing menu: "Take Off", "Information" and "Exit"
    (str_take_off, str_information, str_exit). Entries 0-2 of the win_recs
@@ -1792,7 +1831,20 @@ void brief_info_frame(void) {
 void brief_info_exit(void) { D_800B864C = 1; brief_mode = 1; D_800B8521 = 0; brief_path = brief_data + USA_FRG(0x3900, 0x3B80); brief_path_start(); menu_snd_queue |= 4; }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_8008DEB0);
+/* Japan: loads the glyphs of both briefing entries' wingman order texts:
+   the count at 0xC28, the 0x28-byte records from 0xC2C, text at 4. */
+void sup_load_captions(void)
+{
+    int i, j, n;
+    unsigned char *p;
+
+    for (i = 0; i < 2; i++) {
+        n = *(int *)(D_800B8040[i] + 0xC28);
+        p = (unsigned char *)D_800B8040[i] + 0xC2C;
+        for (j = 0; j < n; j++)
+            caption_glyphs_load(p + j * 0x28 + 4);
+    }
+}
 #endif
 
 /* Allocates the textured quads of the support screen's four sprite sets, two buffers
@@ -2446,10 +2498,8 @@ void sup_order_init(void) {
    pad_pressed, refreshes the row entries in win_recs, passes the selected
    row's item to sup_draw_aircraft and stores the choice on two further bits.
    France and Germany: 8-byte order records (see sup_order_layout), and the
-   order's caption printed from D_800B15AC. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", sup_order_frame);
-#else
+   order's caption printed from D_800B15AC. Japan prints the order record's
+   text (at 4 in it) as the caption. */
 void sup_order_frame(void)
 {
     int n;
@@ -2527,6 +2577,12 @@ void sup_order_frame(void)
         win_count = sup_order_count + 2;
         func_8008BFE8(c);
     }
+#elif defined(REGION_JAPAN)
+    {
+        char *c = p + sup_order_cursor * 0x28 + 4;
+        win_count = sup_order_count + 2;
+        MENU_CAPTION(c);
+    }
 #else
     win_count = sup_order_count + 2;
 #endif
@@ -2555,7 +2611,6 @@ void sup_order_frame(void)
         menu_snd_queue = menu_snd_queue | 4;
     }
 }
-#endif
 
 /* Draws the wingman's aircraft (id entity) in the hangar view, loading it
    when it changes. Per-frame view step: on a new entity resets the counters, interpolates two
@@ -3617,7 +3672,14 @@ void acsel_init_gauges(void) {
 }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_800921AC);
+/* Japan: loads the glyphs of the 24 aircraft captions (D_800B16D4). */
+void acsel_load_captions(void)
+{
+    int i;
+
+    for (i = 0; i < 0x18; i++)
+        caption_glyphs_load(D_800B16D4[i]);
+}
 #endif
 
 /* Draws the selected aircraft's performance gauges (Power, Defense,
@@ -3629,10 +3691,8 @@ INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_800921AC);
    drawn as two flat quads in the colour acsel_gauge_colors[i] and a darker shade.
    Rows 9, 14, 15 and 23 get the extra label str_stealth_fighter. In Europe, at
    difficulty 0 the panel moves up 0x1C and a caption from D_800AF698 is
-   drawn below it (func_8008A1C4). */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", acsel_draw_gauges);
-#else
+   drawn below it (func_8008A1C4); in France, Germany and Japan it moves up
+   0x2C and the caption is D_800B16D4's (MENU_CAPTION). */
 void acsel_draw_gauges(int arg0)
 {
     int xs[7];
@@ -3642,17 +3702,17 @@ void acsel_draw_gauges(int arg0)
     int id;
     unsigned char b, r, g;
     POLY_F4 *p;
-#ifdef REGION_EUROPE
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
     int top;
 #endif
 
     *(Blk28 *)xs = *(Blk28 *)acsel_gauge_labels;
     id = *(unsigned char *)(menu_ac_types + arg0);
-#ifdef REGION_EUROPE
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
     if (save_slot_rec->level == 0) {
-#ifdef REGION_FRA_GER
+#ifdef HAS_CAPTION
         top = 0xEC;
-        func_8008BFE8(D_800B16D4[id]);
+        MENU_CAPTION(D_800B16D4[id]);
 #else
         top = 0xFC;
         func_8008A1C4(D_800AF698[id]);
@@ -3720,11 +3780,10 @@ void acsel_draw_gauges(int arg0)
         y += 0x14;
     }
     if (id == 9 || id == 0xE || id == 0xF || id == 0x17)
-        menu_print((int)str_stealth_fighter, 0x10, USA_EUR(0x104, top - 0x14));
+        menu_print((int)str_stealth_fighter, 0x10, USA_EUR_JPN(0x104, top - 0x14));
     menu_font = 1;
     menu_font_clut = 0;
 }
-#endif
 
 /* Makes the menu model tables absolute: D_800B8168 from the archive at
    D_800BC108, D_800B8164 from D_800BC104, and the sub-tables of models 12 and
@@ -6825,13 +6884,178 @@ void menu_draw_arrow(int i, int x, int y)
 }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_80099F4C);
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_80099F70);
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_80099FDC);
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_8009A0B8);
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_8009A1FC);
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_8009A2A4);
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_8009A350);
+/* Empties the caption glyph cache: the 256 character codes whose glyphs
+   are in VRAM. */
+void caption_glyphs_clear(void)
+{
+    int i;
+
+    for (i = 0xFF; i >= 0; i--)
+        D_800BE668[i] = 0;
+}
+
+/* Loads into the caption glyph cache the glyphs of a string's two-byte
+   characters (first byte 0x80 to 0x9F). */
+/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+int caption_glyphs_load(unsigned char *s)
+{
+    int c;
+
+    while ((c = *s) != 0) {
+        if (((c + 0x80) & 0xFF) < 0x20U) {
+            c = (c << 8) | s[1];
+            s++;
+            caption_glyph_load(c);
+        }
+        s++;
+    }
+}
+
+/* Loads the glyph of two-byte character c into the caption glyph cache,
+   unless it is there already: the first free cell takes it, its Kanji ROM
+   glyph outlined and copied to VRAM (4 x 16 at 0x2C0, 0x100 on, 16 cells a
+   row). Nothing when all 256 are taken. */
+/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+int caption_glyph_load(int c)
+{
+    u8 buf[0x80];
+    RECT rect;
+    int i;
+    int found = 0;
+
+    for (i = 0; i < 0x100; i++) {
+        if (c == D_800BE668[i])
+            return;
+        if ((D_800BE668[i] & 0xFFFF) == 0) {
+            found = 1;
+            break;
+        }
+    }
+    if (found) {
+        font_kanji_glyph16(buf, c);
+        D_800BE668[i] = c & 0xFFFF;
+        caption_glyph_outline(buf);
+        rect.x = (i & 0xF) * 4 + 0x2C0;
+        rect.y = (i & 0xF0) + 0x100;
+        rect.w = 4;
+        rect.h = 16;
+        LoadImage(&rect, (u32 *)buf);
+        DrawSync(0);
+    }
+}
+
+/* Outlines a 16 x 15 glyph of two pixels a byte (0x80 bytes, the last 8
+   cleared): each blank pixel beside an inked one (7) becomes 0xF. */
+void caption_glyph_outline(u8 *buf)
+{
+    int i;
+    int x, y;
+
+    for (i = 0x78; i < 0x80; i++)
+        buf[i] = 0;
+    for (y = 0; y < 15; y++) {
+        for (x = 0; x < 8; buf++, x++) {
+            if ((*buf & 0xF) == 7) {
+                if ((*buf & 0xF0) == 0)
+                    *buf |= 0xF0;
+                if (x > 0 && (buf[-1] & 0xF0) == 0)
+                    buf[-1] |= 0xF0;
+                if (y > 0 && (buf[-8] & 0xF) == 0)
+                    buf[-8] |= 0xF;
+                if ((buf[8] & 0xF) == 0)
+                    buf[8] |= 0xF;
+            }
+            if ((*buf & 0xF0) == 0x70) {
+                if ((*buf & 0xF) == 0)
+                    *buf |= 0xF;
+                if (x > 0 && (buf[1] & 0xF) == 0)
+                    buf[1] |= 0xF;
+                if (y > 0 && (buf[-8] & 0xF0) == 0)
+                    buf[-8] |= 0xF0;
+                if ((buf[8] & 0xF0) == 0)
+                    buf[8] |= 0xF0;
+            }
+        }
+    }
+}
+
+/* Allocates the caption's glyph sprites, 80 textured quads per display
+   buffer, and sets their code, colour and texture page. */
+void caption_init_sprts(void)
+{
+    int i, j;
+    POLY_FT4 *p;
+
+    for (i = 0; i < 2; i++)
+        caption_glyph_sprts[i] = (POLY_FT4 *)sys_heap_alloc(0xC80);
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 0x50; j++) {
+            p = caption_glyph_sprts[i] + j;
+            *(u32 *)&p->tag = 0x09000000;
+            *(u32 *)&p->tag.r0 = 0x2C808080;
+            p->tpage = 0x1B;
+        }
+    }
+}
+
+/* Queues the glyphs of string s from (x, y): 16 pixels a two-byte
+   character, 8 a space; other one-byte characters are skipped. */
+/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+int caption_draw_str(unsigned char *s, int x, int y)
+{
+    int c;
+
+    while ((c = *s) != 0) {
+        if (((c + 0x80) & 0xFF) < 0x20U) {
+            c = (c << 8) | s[1];
+            s++;
+            caption_draw_glyph(c, x, y);
+            x += 16;
+        } else if (c == ' ') {
+            x += 8;
+        }
+        s++;
+    }
+}
+
+/* Queues the glyph of two-byte character c at (x, y) as the next of the
+   80 caption sprites, textured from its cell of the caption glyph cache. */
+void caption_draw_glyph(int c, int x, int y)
+{
+    POLY_FT4 *p;
+    int i;
+
+    if (D_800B8170 >= 0x50)
+        return;
+    p = caption_glyph_sprts[disp_buf] + D_800B8170;
+    for (i = 0; i < 0x100; i++) {
+        if (c == D_800BE668[i]) {
+            p->u0 = i << 4;
+            p->v0 = i & ~0xF;
+            p->u1 = i * 16 + 15;
+            p->v1 = i & ~0xF;
+            p->u2 = i << 4;
+            p->v2 = (i & ~0xF) + 15;
+            p->u3 = i * 16 + 15;
+            p->v3 = (i & ~0xF) + 15;
+            break;
+        }
+        if ((D_800BE668[i] & 0xFFFF) == 0)
+            return;
+    }
+    p->x0 = x;
+    p->y0 = y;
+    p->x1 = x + 15;
+    p->y1 = y;
+    p->x2 = x;
+    p->y2 = y + 0x1F;
+    p->x3 = x + 15;
+    p->y3 = y + 0x1F;
+    p->clut = 0x791B;
+    addPrim(OTP, p);
+    D_800B8170++;
+}
+
 #endif
 
 /* Points the menu's table globals at their data: the object names
@@ -7836,7 +8060,31 @@ int debrief_draw_amount(int i, int x, int y) {
 }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", fmt_int_right);
+/* Japan links fmt_int_right here, not in 6991C.c: the same C as there. */
+void fmt_int_right(int n, char *buf, int width) {
+    int start;
+
+    if (n < 0) {
+        n = -n;
+        buf[0] = '-';
+    } else {
+        buf[0] = ' ';
+    }
+    buf[width - 1] = 0;
+    width -= 2;
+    for (start = width; width > 0; width--) {
+        if (n == 0) {
+            if (width == start) {
+                buf[width] = '0';
+            } else {
+                buf[width] = ' ';
+            }
+        } else {
+            buf[width] = n % 10 + '0';
+            n /= 10;
+        }
+    }
+}
 #endif
 
 /* Compacts the positive entries of debrief_slot_credit into debrief_row_credit, then adds
@@ -9014,10 +9262,8 @@ void msel_stage_missions(int a0, int *a1) {
 }
 
 /* Damage-cost screen setup: loads a 16-colour CLUT to (0x1B0, 0x1E4) and
-   resets the screen's counters. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", dmgcost_init);
-#else
+   resets the screen's counters; Japan also loads its captions' glyphs
+   anew. */
 void dmgcost_init(void) {
     RECT r;
     r.x = 0x1B0;
@@ -9026,16 +9272,26 @@ void dmgcost_init(void) {
     r.h = 1;
     LoadImage(&r, dmgcost_clut);
     DrawSync(0);
+#ifdef REGION_JAPAN
+    caption_glyphs_clear();
+    dmgcost_load_captions();
+#endif
     dmgcost_tick = 0;
     dmgcost_text_len = 0;
     dmgcost_text_done = 0;
     menu_title = -1;
     win_count = 0;
 }
-#endif
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_8009ECF4);
+/* Japan: loads the glyphs of the damage costs screen's four captions. */
+void dmgcost_load_captions(void)
+{
+    int i;
+
+    for (i = 0; i < 4; i++)
+        caption_glyphs_load(D_800B1A48[i]);
+}
 #endif
 
 /* Damage-cost screen (menu screen 0): on the first frame works out the
@@ -9043,10 +9299,8 @@ INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", func_8009ECF4);
    aircraft's value and word 0x20 of game_state, taken off the credits when
    word 0x5C is 0; types out the replacement text, then prints the aircraft
    name, "DAMAGE COSTS:" and the percentage, and after a button press moves
-   on to menu screen 3 or 1. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", dmgcost_frame);
-#else
+   on to menu screen 3 or 1. Japan also prints a caption, one per 64 ticks
+   (D_800B1A48), and reads the buttons as Europe does. */
 void dmgcost_frame(void)
 {
     char buf[8];
@@ -9091,6 +9345,9 @@ void dmgcost_frame(void)
         } else {
             menu_print((int)dmgcost_texts[0], USA_FRG(0x20, 0x28), 0x50);
         }
+#ifdef REGION_JAPAN
+        MENU_CAPTION(D_800B1A48[dmgcost_tick >> 6]);
+#endif
         menu_print(((int *)menu_obj_names)[game_state->aircraft], 0x78, 0x120);
         menu_font_clut = 5;
         menu_print((int)str_damage_costs, USA_FRA_GER(0x78, 0x58, 0x78), 0x140);
@@ -9113,7 +9370,7 @@ void dmgcost_frame(void)
                 menu_print((int)D_8001B304, 0xC8, 0x180);
         }
         }
-#ifdef REGION_EUROPE
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
         if ((pad_pressed & 0x0E000000) && *(volatile int *)&menu_load_done == 1) { /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
 #else
         if ((pad_raw_pressed & 0x8F0) && *(volatile int *)&menu_load_done == 1) { /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
@@ -9141,4 +9398,3 @@ void dmgcost_frame(void)
         }
     }
 }
-#endif

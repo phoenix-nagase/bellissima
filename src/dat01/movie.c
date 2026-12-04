@@ -8,6 +8,13 @@
 #define AFC_R (((int *)&mov_vblanks)[1])
 #define B00_R (((int *)&mov_vblanks)[2])
 
+/* movie's .data, 0x8016F938-0x8016F94C. */
+unsigned char *D_8016F938 = (unsigned char *)0x80010000;
+int mov_last_frame = 0x7FFFFFFF;
+volatile int mov_start_vblank = 0;
+int mov_width = 0;
+int mov_height = 0;
+
 void __main(void) {
 }
 

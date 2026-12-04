@@ -1,0 +1,8 @@
+# tools/regionmap.py --write reads this (see region_config there).
+# subsegment <program> <USA offset> <offset here>: a start it would map wrongly.
+#
+# dat01: the end of .sdata. USA's ends on a multiple of 8, where the cleared
+# data starts (0x80182A60, which crt0 names and the mapping follows); here it
+# ends at 0x80182B1C and four bytes of padding come before the cleared data.
+# The raw split after the C units' .sdata starts with that padding.
+subsegment dat01 0x22A60 0x22B1C

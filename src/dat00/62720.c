@@ -447,19 +447,22 @@ int save_write_file(char *p) {
 }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/62720", func_8007C76C);
+/* Japan: loads the glyphs of the eleven save status captions. */
+void save_load_status_captions(void)
+{
+    int i;
+
+    for (i = 0; i < 0xB; i++)
+        caption_glyphs_load(D_800B0E54[i]);
+}
 #endif
 
 /* Prints the message for save status i (save_status_msgs) at 60, 180;
    France and Germany first show its caption (func_8008BFE8). */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/62720", save_draw_status);
-#else
 void save_draw_status(int i) {
-    FRG_CAPTION(D_800B0E54[i]);
+    MENU_CAPTION(D_800B0E54[i]);
     menu_print(save_status_msgs[i], 0x3C, 0xB4);
 }
-#endif
 
 /* LZSS decompression; returns the end of the output. The stream starts with
    the number of bits of each back-reference that are the distance — the rest
@@ -1943,23 +1946,35 @@ void func_8007EE0C(void) {
 void func_8007EE14(void) { GameState *p = game_state; msel_state = 1; p->ok = 1; }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/62720", func_8007FEA8);
+/* Japan: loads the glyphs of the mission select's, the briefing's and the
+   aircraft select's captions. */
+void menu_load_captions(void)
+{
+    msel_load_captions();
+    brief_load_captions();
+    sup_load_captions();
+    acsel_load_captions();
+}
 #endif
 
 /* Typed int with no return value: retail keeps $v0 live to the end. */
 /* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/62720", menu_init_data);
-#else
+/* Japan also loads the menus' captions' glyphs anew. */
 int menu_init_data(void) {
     GameState *p;
     int v;
-    menu_init_tables(); mmdl_init_tables(); mmdl_init_aircraft_tables(); menu_init_mission(); menu_init_page_prims();
+    menu_init_tables(); mmdl_init_tables(); mmdl_init_aircraft_tables(); menu_init_mission();
+#ifdef REGION_JAPAN
+    caption_glyphs_clear();
+#endif
+    menu_init_page_prims();
+#ifdef REGION_JAPAN
+    menu_load_captions();
+#endif
     p = game_state;
     v = p->flags;
     if (v & 0x800) p->flags = (v & ~3) | 4;
 }
-#endif
 
 /* Starts the menus on page 3 (msel_frame): resets the page state, sets up
    the shared graphics and tables, notes the heap in D_800B84CC and clamps a
@@ -2439,16 +2454,15 @@ void save_sys_init(SaveSys *a)
 }
 
 /* Sets up the menu background (menu_bg_init) and the parts menu_text_init and
-   win_init set up. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/62720", menu_init_common);
-#else
+   win_init set up; Japan also the caption's glyph sprites. */
 void menu_init_common(void) {
     menu_bg_init();
     menu_text_init();
     win_init();
-}
+#ifdef REGION_JAPAN
+    caption_init_sprts();
 #endif
+}
 
 /* Sets up the graphics of the menu pages' modules (mission select, briefing,
    sup_, wipe, arrows, ranking, hangar floor and others). */

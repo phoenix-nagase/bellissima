@@ -12,6 +12,249 @@
 /* As in src/libcd.c. */
 #define intrEnv (*(IntrEnv *)intr_env)
 
+/* libcd's .data, 0x80180CB0-0x80182A40. */
+extern char str_Acknowledge[];
+extern char str_CdlBackword[];
+extern char str_CdlDemute[];
+extern char str_CdlForward[];
+extern char str_CdlGetTD[];
+extern char str_CdlGetTN[];
+extern char str_CdlGetlocL[];
+extern char str_CdlGetlocP[];
+extern char str_CdlMute[];
+extern char str_CdlNop[];
+extern char str_CdlPause[];
+extern char str_CdlPlay[];
+extern char str_CdlReadN[];
+extern char str_CdlReadS[];
+extern char str_CdlReset[];
+extern char str_CdlSeekL[];
+extern char str_CdlSeekP[];
+extern char str_CdlSetfilter[];
+extern char str_CdlSetloc[];
+extern char str_CdlSetmode[];
+extern char str_CdlStandby[];
+extern char str_CdlStop[];
+extern char str_CdlSync[];
+extern char str_Complete[];
+extern char str_DataEnd[];
+extern char str_DataReady[];
+extern char str_DiskError[];
+extern char str_NoIntr[];
+extern char str_cd_bios_id[];
+extern char str_cd_unknown[];
+extern char str_intr_id[];
+unsigned short *restartIntr(void);
+unsigned short *startIntr(void);
+unsigned short *stopIntr(void);
+unsigned int D_80180CB0[4] = { 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803 };
+int cd_com_setloc_tbl[34] = {
+    0, 0, 0, 1, 0, 0, 1, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 1, 1, 0,
+    0, 0, 0, 1, 0, 0, 0, 0,
+    0x0C047350, 0x003799DA,
+};
+int CD_cbsync = 0;
+int CD_cbready = 0;
+unsigned int D_80180D50 = 0; /* no symbol: nothing refers to these bytes */
+int CD_debug = 0;
+WordByte CD_status = { 0 };
+int CD_status1 = 0;
+int CD_nopen = 0;
+unsigned char CD_pos = 2;
+unsigned char D_80180D65 = 0; /* no symbol: nothing refers to these bytes */
+unsigned char D_80180D66 = 0; /* no symbol: nothing refers to these bytes */
+unsigned char D_80180D67 = 0; /* no symbol: nothing refers to these bytes */
+unsigned char CD_mode = 0;
+unsigned char CD_com = 0;
+char *CD_comstr[32] = {
+    str_CdlSync, str_CdlNop, str_CdlSetloc, str_CdlPlay,
+    str_CdlForward, str_CdlBackword, str_CdlReadN, str_CdlStandby,
+    str_CdlStop, str_CdlPause, str_CdlReset, str_CdlMute,
+    str_CdlDemute, str_CdlSetfilter, str_CdlSetmode, str_cd_unknown,
+    str_CdlGetlocL, str_CdlGetlocP, str_cd_unknown, str_CdlGetTN,
+    str_CdlGetTD, str_CdlSeekL, str_CdlSeekP, str_cd_unknown,
+    str_cd_unknown, str_cd_unknown, str_cd_unknown, str_CdlReadS,
+    str_cd_unknown, str_cd_unknown, str_cd_unknown, str_cd_unknown,
+};
+char *CD_intstr[8] = {
+    str_NoIntr, str_DataReady, str_Complete, str_Acknowledge,
+    str_DataEnd, str_DiskError, str_cd_unknown, str_cd_unknown,
+};
+int D_80180E0C[32] = {
+    0, 0, 0, 0, 0, 0, 0, 1,
+    1, 1, 1, 0, 0, 0, 0, 0,
+    0, 0, 1, 0, 0, 1, 1, 0,
+    0, 0, 1,
+};
+int cd_com_ready_reset_tbl[32] = {
+    0, 0, 0, 1, 1, 1, 1, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 1, 1, 0,
+    0, 0, 0, 1,
+};
+int D_80180F0C[32] = {
+    1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1,
+    0, 0, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1,
+};
+int cd_com_parm_num_tbl[25] = {
+    0, 0, 3, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 2, 1, 0,
+    0, 0, 1, 0, 1,
+};
+int cd_test_parmnum = 0;
+unsigned int D_80180FF4[6] = { 0 }; /* no symbol: nothing refers to these bytes */
+volatile unsigned char *cd_reg0 = (volatile unsigned char *)0x1F801800;
+volatile unsigned char *cd_reg1 = (volatile unsigned char *)0x1F801801;
+volatile unsigned char *cd_reg2 = (volatile unsigned char *)0x1F801802;
+volatile unsigned char *cd_reg3 = (volatile unsigned char *)0x1F801803;
+volatile unsigned int *cd_com_delay_reg = (volatile unsigned int *)0x1F801020;
+volatile unsigned short *cd_spu_regs = (volatile unsigned short *)0x1F801C00;
+volatile unsigned char cd_intr_status[1] = { 0 };
+volatile unsigned char D_80181025 = 0;
+volatile unsigned char D_80181026 = 0;
+int D_80181028[6] = {
+    (int)cd_intr_status, (int)D_801E9208, (int)&CD_com, (int)&CD_status,
+    (int)&CD_pos, (int)str_cd_bios_id,
+};
+volatile unsigned int *cd_rom_delay_reg = (volatile unsigned int *)0x1F801018;
+volatile unsigned int *cd_dpcr_reg = (volatile unsigned int *)0x1F8010F0;
+volatile unsigned int *cd_dma3_madr_reg = (volatile unsigned int *)0x1F8010B0;
+volatile unsigned int *cd_dma3_bcr_reg = (volatile unsigned int *)0x1F8010B4;
+volatile unsigned int *cd_dma3_chcr_reg = (volatile unsigned int *)0x1F8010B8;
+int cd_cached_dir = 0;
+int cd_search_nopen = -1;
+int cd_read_callback = 0;
+CdReadState cd_read_state = { 0 };
+unsigned int D_8018108C[4] = { 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803 }; /* no symbol: nothing refers to these bytes */
+char *D_8018109C = (char *)0x1F801800;
+unsigned int D_801810A0[2] = { 0x1F801801, 0x1F801802 }; /* no symbol: nothing refers to these bytes */
+char *D_801810A8 = (char *)0x1F801803;
+unsigned int D_801810AC[24] = {
+    0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803, 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803,
+    0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803, 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803,
+    0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803, 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803,
+}; /* no symbol: nothing refers to these bytes */
+volatile unsigned char *st_cd_reg0 = (volatile unsigned char *)0x1F801800;
+unsigned int D_80181110 = 0x1F801801; /* no symbol: nothing refers to these bytes */
+volatile unsigned char *st_cd_reg2 = (volatile unsigned char *)0x1F801802;
+volatile unsigned char *st_cd_reg3 = (volatile unsigned char *)0x1F801803;
+volatile unsigned int *st_cd_rom_delay_reg = (volatile unsigned int *)0x1F801018;
+volatile unsigned int *st_com_delay_reg = (volatile unsigned int *)0x1F801020;
+volatile unsigned long *st_dpcr_reg = (volatile unsigned long *)0x1F8010F0;
+volatile unsigned long *st_dicr_reg = (volatile unsigned long *)0x1F8010F4;
+volatile unsigned int *D_8018112C = (volatile unsigned int *)0x1F801098;
+unsigned int D_80181130[3] = { 0x1F801090, 0x1F8010A8, 0x1F8010A0 }; /* no symbol: nothing refers to these bytes */
+volatile unsigned int *st_cd_dma_chcr_reg = (volatile unsigned int *)0x1F8010B8;
+unsigned int D_80181140[5] = { 0x1F8010B0, 0x1F8010D8, 0x1F8010D0, 0x1F801070, 0x1F801074 }; /* no symbol: nothing refers to these bytes */
+int st_intr_exit_code = 0;
+unsigned int D_80181158[3] = { 0, 0x0C067350, 0x00379BDA }; /* no symbol: nothing refers to these bytes */
+volatile int *vsync_gpu_stat_reg = (volatile int *)0x1F801814;
+volatile int *vsync_hcount_reg = (volatile int *)0x1F801110;
+int vsync_last_hcount = 0;
+int vsync_last_vcount = 0;
+unsigned short intr_env[1] = { 0 };
+unsigned short D_80181176 = 0;
+unsigned int D_80181178[11] = { 0 };
+unsigned char D_801811A4[2] = { 0 };
+unsigned short D_801811A6 = 0;
+int intr_env_saved_dpcr = 0;
+unsigned int D_801811AC = 0; /* no symbol: nothing refers to these bytes */
+unsigned char intr_stack[4140] = { 0 };
+unsigned int D_801821DC[8] = {
+    (int)str_intr_id, 0, (int)setIntr, (int)startIntr,
+    (int)stopIntr, 0, (int)restartIntr, (int)intr_env,
+};
+void (**intr_callbacks_ptr)(void) = (void (**)(void))D_801821DC;
+volatile unsigned short *intr_i_stat_reg = (volatile unsigned short *)0x1F801070;
+volatile unsigned short *intr_i_mask_reg = (volatile unsigned short *)0x1F801074;
+volatile unsigned int *intr_dpcr_reg = (volatile unsigned int *)0x1F8010F0;
+int intr_stuck_count = 0;
+int intr_vsync_callbacks[8] = { 0 };
+volatile int Vcount = 0;
+volatile unsigned int *intr_vsync_rcnt_mode_reg = (volatile unsigned int *)0x1F801114;
+volatile unsigned int *intr_dicr_reg = (volatile unsigned int *)0x1F8010F4;
+int intr_dma_callbacks[8] = { 0 };
+volatile int *intr_dma_madr_regs = (volatile int *)0x1F801080;
+int video_mode = 0;
+unsigned int D_80182264[4] = { 0x8000, 0x00800000, 0x0C117350, 0x0037C5DA };
+int _spu_EVdma = 0;
+int _spu_keystat = 0;
+int _spu_trans_mode = 0;
+int _spu_rev_flag = 0;
+int _spu_rev_reserve_wa = 0;
+int _spu_rev_offsetaddr = 0;
+unsigned int D_8018228C = 0; /* no symbol: nothing refers to these bytes */
+int _spu_rev_attr_mode = 0;
+unsigned short _spu_rev_attr_depth_left = 0;
+unsigned short D_80182296 = 0;
+int _spu_rev_attr_delay = 0;
+int _spu_rev_attr_feedback = 0;
+int _spu_RQvoice = 0;
+int _spu_RQmask = 0;
+unsigned int D_801822A8[268] = {
+    0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000,
+    0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000,
+}; /* no symbol: nothing refers to these bytes */
+int _spu_env = 0;
+int _spu_isCalled = 0;
+volatile unsigned short *_spu_RXX = (volatile unsigned short *)0x1F801C00;
+volatile unsigned int *_spu_madr = (volatile unsigned int *)0x1F8010C0;
+volatile unsigned int *_spu_bcr = (volatile unsigned int *)0x1F8010C4;
+volatile unsigned int *_spu_chcr = (volatile unsigned int *)0x1F8010C8;
+volatile unsigned int *_spu_sys_pcr = (volatile unsigned int *)0x1F8010F0;
+volatile unsigned int *_spu_delay = (volatile unsigned int *)0x1F801014;
+unsigned short _spu_tsa = 0;
+int _spu_transMode = 0;
+int _spu_addrMode = 0;
+int _spu_mem_mode = 2;
+int _spu_mem_mode_plus = 3;
+int _spu_mem_mode_unit = 8;
+int _spu_mem_mode_unitM = 7;
+int _spu_inTransfer = 1;
+volatile int D_80182718 = 0;
+volatile int _spu_IRQCallback = 0;
+char D_80182720[16] = {
+    7, 7, 7, 7, 7, 7, 7, 7,
+    7, 7, 7, 7, 7, 7, 7, 7,
+};
+int _spu_dma_mode = 0;
+int _spu_transfer_startaddr = 0;
+volatile int _spu_transfer_time = 0;
+int _spu_AllocBlockNum = 0;
+int _spu_AllocLastNum = 0;
+int _spu_memList = 0;
+int _spu_rev_startaddr = 0xFFFE;
+unsigned int D_8018274C[189] = {
+    0xFB28, 0xFC18, 0xF6F8, 0xF204, 0xEA44, 0xE128, 0xCFF8, 0xCFF8,
+    0xF880, 2, 0x4D8, 0x3D8, 0x908, 0xDFC, 0x15BC, 0x1ED8,
+    0x3008, 0x3008, 0x780, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0x005B007D, 0x54B86D80, 0xBED0,
+    0xBA800000, 0x53005800, 0x033304D6, 0x022703F0, 0x01EF0374, 0x01B50334, 0, 0,
+    0, 0, 0x013601B4, 0x005C00B8, 0x80008000, 0, 0x00250033, 0x4FA870F0,
+    0x4410BCE0, 0x9C00C0F0, 0x4EC05280, 0x031B03E4, 0x02AF03A4, 0x02660372, 0x025D031C, 0x018E025C,
+    0x0135022F, 0x00B701D2, 0x00B5018F, 0x008000B4, 0x0026004C, 0x80008000, 0, 0x007F00B1,
+    0x4FA870F0, 0x4510BCE0, 0xB4C0BEF0, 0x4EC05280, 0x076B0904, 0x065F0824, 0x061607A2, 0x05ED076C,
+    0x042E05EC, 0x0305050F, 0x02B70462, 0x0265042F, 0x01B20264, 0x00800100, 0x80008000, 0,
+    0x00A900E3, 0x4FA86F60, 0x4510BCE0, 0xA680BEF0, 0x52C05680, 0x0B580DFB, 0x0A3C0D09, 0x09730BD9,
+    0x08DA0B59, 0x05E908D9, 0x04B007EC, 0x03D206EF, 0x031D05EA, 0x0238031C, 0x00AA0154, 0x80008000,
+    0, 0x013901A5, 0x50006000, 0xB8004C00, 0xC000BC00, 0x5C006000, 0x11BB15BA, 0x10BD14C2,
+    0x0DC111BC, 0x0DC311C0, 0x09C10DC0, 0x07C10BC4, 0x06CD0A00, 0x05C109C2, 0x041A05C0, 0x013A0274,
+    0x80008000, 0, 0x0231033D, 0x50007E00, 0xB000B400, 0xB0004C00, 0x54006000, 0x1A311ED6,
+    0x183B1D14, 0x16B21BC2, 0x15EF1A32, 0x105515EE, 0x0F2D1334, 0x0C5D11F6, 0x0AE11056, 0x07A20AE0,
+    0x02320464, 0x80008000, 0, 0x00010001, 0x7FFF7FFF, 0, 0x81000000, 0,
+    0x0FFF1FFF, 0x00051005, 0, 0x00051005, 0, 0, 0, 0,
+    0x10021004, 0x00020004, 0x80008000, 0, 0x00010001, 0x7FFF7FFF, 0, 0,
+    0, 0x0FFF1FFF, 0x00051005, 0, 0x00051005, 0, 0, 0,
+    0, 0x10021004, 0x00020004, 0x80008000, 0, 0x00130017, 0x4FA870F0, 0x4510BCE0,
+    0x8500BEF0, 0x54C05F80, 0x02AF0371, 0x01DF02E5, 0x01D702B0, 0x026A0358, 0x011E01D6, 0x00B1012D,
+    0x0059011F, 0x00E301A0, 0x00400058, 0x00140028, 0x80008000,
+}; /* no symbol: nothing refers to these bytes */
+
 /* libcd's timeout alarm, inlined where it is used: armed for 960 VSyncs,
    it reports the stalled command and resets the drive when it expires. */
 static __inline__ void cd_set_alarm(char *name)

@@ -114,7 +114,24 @@ void hud_msg_set_line(unsigned char *p, int a3)
 #endif
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/hud_msg", func_80036B88);
+/* Japan: draws the Kanji ROM glyphs of two-byte string s (at most 13
+   characters) into hud_msg_kanji_pixels, one below the other, and loads them
+   to VRAM at D_800B8EAC, 16 rows a character; sets hud_msg_dy from the
+   length and hud_msg_style from style. No caller found. */
+void hud_msg_load_kanji(unsigned char *s, int style)
+{
+    int n;
+
+    for (n = 0; s[n] != 0; n += 2) {
+        if (n >= 0x1A)
+            break;
+        font_kanji_glyph16(hud_msg_kanji_pixels + n * 0x40, (s[n] << 8) | s[n + 1]);
+    }
+    D_800B7970 = D_800B8EB2 = n * 8; /* FAKE(expr): one assignment of the other; two statements compute n * 8 after the LoadImage arguments */
+    LoadImage(&D_800B8EAC, (u32 *)hud_msg_kanji_pixels);
+    hud_msg_dy = n * 2 + 0x18;
+    hud_msg_style = ((style << 4) >> 4) | 0x7800;
+}
 #endif
 
 /* Plays banner sequence pad (hud_banner_play) for code in other units.

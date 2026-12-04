@@ -92,8 +92,25 @@ void title_back_to_top(void) { title_cursor = 0; title_wipe = 2; }
 void title_draw_heading(void) { menu_title_draw(menu_title); }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", func_800716D8);
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", func_80071728);
+/* Japan: loads the glyphs of the new-game, level and aircraft set captions
+   (eight from D_800AF7FC). */
+void title_game_load_captions(void)
+{
+    int i;
+
+    for (i = 0; i < 8; i++)
+        caption_glyphs_load(D_800AF7FC[i]);
+}
+
+/* Japan: loads the glyphs of the save prompt's and the free mission's
+   captions (seven from D_800AF81C). */
+void title_prompt_load_captions(void)
+{
+    int i;
+
+    for (i = 0; i < 7; i++)
+        caption_glyphs_load(D_800AF81C[i]);
+}
 #endif
 
 /* Game-start menu set-up: which of CONTINUE, NEW GAME and FREE MISSION are
@@ -134,11 +151,9 @@ void title_game_init(void) {
    screen (0 the CONTINUE / NEW GAME / FREE MISSION choice, 1 the free mission
    list, 2 "Play Level", 3 "Aircrafts", 4 start, 5 the save prompt), whose text is drawn through menu_print; the pad bits in pad_pressed move
    the cursor (0x400000, 0x200000), confirm (0x6000000) or cancel (0x8000000).
-   Returns 0 from state 4, 1 otherwise. France and Germany add a caption
-   to states 0 to 3. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", title_game_update);
-#else
+   Returns 0 from state 4, 1 otherwise. France, Germany and Japan add a
+   caption to states 0 to 3; Japan loads the captions' glyphs anew on
+   entering and the option captions' on leaving. */
 int title_game_update(void)
 {
     char num[16];
@@ -156,6 +171,13 @@ int title_game_update(void)
         return 1;
     }
     if (title_game_wait == 2) {
+#ifdef REGION_JAPAN
+        caption_glyphs_clear();
+        title_game_load_captions();
+        title_prompt_load_captions();
+        msel_load_mission_captions();
+        save_load_status_captions();
+#endif
         title_game_wait = 0;
     } else if (title_game_wait == 1) {
         title_game_wait = 2;
@@ -203,10 +225,14 @@ int title_game_update(void)
             snd_play(2, 0x54, 0x54);
         }
         if (title_wipe == 3) {
+#ifdef REGION_JAPAN
+            caption_glyphs_clear();
+            opt_load_captions();
+#endif
             title_screen = 0;
             title_screen_new = 1;
         }
-        FRG_CAPTION(D_800AF7FC[title_game_choice]);
+        MENU_CAPTION(D_800AF7FC[title_game_choice]);
         return 1;
 
     case 1:
@@ -222,10 +248,10 @@ int title_game_update(void)
         menu_print((int)title_str_save, 0x20, 0x168);
         if (title_free_choice == 0) {
             title_free_mission_step();
-            FRG_CAPTION(((char **)D_800B8410)[W->mission]);
+            MENU_CAPTION(((char **)D_800B8410)[W->mission]);
             menu_font_clut = 0;
         } else {
-            FRG_CAPTION(D_800AF834);
+            MENU_CAPTION(D_800AF834);
             menu_font_clut = 7;
         }
         title_draw_mission_pic(W->mission);
@@ -337,14 +363,19 @@ int title_game_update(void)
                 title_game_state = 1;
             else if (title_game_avail[1] == 1)
                 title_game_state = 0;
-            else
+            else {
+#ifdef REGION_JAPAN
+                caption_glyphs_clear();
+                opt_load_captions();
+#endif
                 title_wipe = 2;
+            }
         }
         if (title_wipe == 3) {
             title_screen = 0;
             title_screen_new = 1;
         }
-        FRG_CAPTION(D_800AF808[title_level_sel]);
+        MENU_CAPTION(D_800AF808[title_level_sel]);
         return 1;
 
     case 3:
@@ -368,7 +399,7 @@ int title_game_update(void)
             title_aircraft_sel = 0;
             snd_play(0, 0x54, 0x54);
         }
-#ifdef REGION_FRA_GER
+#ifdef HAS_CAPTION
         if (pad_pressed & 0x6000000) {
             snd_play(1, 0x54, 0x54);
             title_game_state = 4;
@@ -379,7 +410,7 @@ int title_game_update(void)
             snd_play(2, 0x54, 0x54);
             title_game_state = 2;
         }
-        func_8008BFE8(D_800AF814[title_aircraft_sel]);
+        MENU_CAPTION(D_800AF814[title_aircraft_sel]);
         return 1;
 #else
         if (pad_pressed & 0x6000000) {
@@ -428,23 +459,24 @@ int title_game_update(void)
     }
     return 1;
 }
-#endif
 
-/* Resets the rank screen and the save prompt. */
+/* Resets the rank screen and the save prompt; Japan first loads their
+   captions' glyphs anew. */
+void title_rank_init(void) {
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", title_rank_init);
-#else
-void title_rank_init(void) { title_rank_state = 0; title_rank_shown = 0; title_save_timer = 0; title_save_state = -1; }
+    caption_glyphs_clear();
+    title_prompt_load_captions();
+    save_load_status_captions();
 #endif
+    title_rank_state = 0; title_rank_shown = 0; title_save_timer = 0; title_save_state = -1;
+}
 
 /* Rank screen after the campaign ends ("Rank"): counts title_rank_shown up to
    the rank at 0x8B0 of the game_state block with its badge and name, then
    offers the save prompt. When the close wipe ends it either sets flag 0x1000
    (0x3000) and leaves for state 5, or clears both and returns to the top
-   menu. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", title_rank_update);
-#else
+   menu. Japan reads the buttons as Europe does and loads the option
+   captions' glyphs anew before the close wipe. */
 void title_rank_update(void)
 {
     if (title_screen_new == 1) {
@@ -474,7 +506,7 @@ void title_rank_update(void)
         if (frame_counter & 0x20)
             menu_print((int)D_80019214, 0xC8, 0x1A4);
 
-#ifdef REGION_EUROPE
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
         if (pad_pressed & 0x0E000000) {
 #else
         if (pad_raw_pressed & 0x8F0) {
@@ -490,6 +522,10 @@ void title_rank_update(void)
         if (pad_pressed & 0x8000000) {
             snd_play(2, 0x54, 0x54);
             if ((unsigned)(title_save_state + 1) < 2) {
+#ifdef REGION_JAPAN
+                caption_glyphs_clear();
+                opt_load_captions();
+#endif
                 title_cursor = 1;
                 title_wipe = 2;
             } else if (title_save_state > 0) {
@@ -527,7 +563,6 @@ void title_rank_update(void)
         }
     }
 }
-#endif
 
 /* Memory card save prompt ("Save"), stepped by title_save_state: checks the
    card, asks to format it ("Format Memory card ?"), writes the save and shows
@@ -562,7 +597,7 @@ void title_save_prompt(int a0)
         menu_print((int)D_800B723C, 0x60, 0x100);
         menu_draw_button(pad_type == 2 ? 9 : USA_EUR(5, 4), 1, 0x88, 0xFC);
         menu_print((int)D_800B7244, 0xA8, 0x100);
-        FRG_CAPTION(D_800AF828);
+        MENU_CAPTION(D_800AF828);
         break;
 
     case -3:
@@ -573,7 +608,7 @@ void title_save_prompt(int a0)
         } else {
             menu_print(title_save_msg_busy[0], 0x40, 0xA0);
             menu_print(title_save_msg_busy2[0], 0x40, 0xE0);
-            FRG_CAPTION(D_800AF830);
+            MENU_CAPTION(D_800AF830);
         }
         break;
 
@@ -583,7 +618,7 @@ void title_save_prompt(int a0)
         } else {
             menu_print(title_save_msg_busy[0], 0x40, 0xA0);
             menu_print(title_save_msg_busy2[0], 0x40, 0xE0);
-            FRG_CAPTION(D_800AF830);
+            MENU_CAPTION(D_800AF830);
         }
         if (title_save_state == 2) {
             title_save_state = -5;
@@ -601,7 +636,7 @@ void title_save_prompt(int a0)
         menu_print((int)D_800B723C, 0x60, 0x100);
         menu_draw_button(pad_type == 2 ? 9 : USA_EUR(5, 4), 1, 0x88, 0xFC);
         menu_print((int)D_800B7244, 0xA8, 0x100);
-        FRG_CAPTION(D_800AF81C[a0]);
+        MENU_CAPTION(D_800AF81C[a0]);
         break;
 
     case 0:
@@ -615,7 +650,7 @@ void title_save_prompt(int a0)
         }
         menu_print((int)title_str_no_card, 0x40, 0xA0);
         menu_print(title_save_msg_no_card[0], 0x40, 0xC0);
-        FRG_CAPTION(D_800AF824);
+        MENU_CAPTION(D_800AF824);
         break;
 
     case 0x63:
@@ -679,10 +714,7 @@ void title_save_poll_card(void) { int r; if (++title_save_timer >= 4) { r = save
    text over the camera path, then returns to the top menu. Steps
    title_ending_state, starting it when title_screen_new is 1.
    Returns nothing but is not void: with void the last branch's delay slot
-   is filled. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", title_ending_update);
-#else
+   is filled. Japan loads the option captions' glyphs anew at the end. */
 int title_ending_update(void) {
     if (title_screen_new == 1) {
         title_story_init(1);
@@ -694,6 +726,10 @@ int title_ending_update(void) {
         title_ending_state = title_story_frame(1);
     } else if (title_ending_state == 0) {
         title_ending_state = -1;
+#ifdef REGION_JAPAN
+        caption_glyphs_clear();
+        opt_load_captions();
+#endif
         title_cursor = 1;
         title_wipe = 2;
     }
@@ -702,7 +738,6 @@ int title_ending_update(void) {
         title_screen_new = 1;
     }
 }
-#endif
 
 /* Sets up a text-and-camera sequence, 0 the new-game prologue, 1 the ending:
    its text, its camera path and its music stream. */
@@ -721,7 +756,18 @@ void title_story_init(int a) {
 int title_story_frame(int a) { return title_story_text_draw(a, title_story_cam_step(a)); }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", func_80072D64);
+/* Japan: loads the glyphs of the story screen's captions: the first 0xB,
+   or 0x1B when a is 0. */
+void title_story_load_captions(int a)
+{
+    int i, n;
+
+    n = 0xB;
+    if (a == 0)
+        n = 0x1B;
+    for (i = 0; i < n; i++)
+        caption_glyphs_load(title_story_captions[i]);
+}
 #endif
 
 /* Selects the sequence's text: message pointers (title_story_msgs), seconds per
@@ -774,9 +820,6 @@ void title_story_text_init(int a) {
 /* Fade tile and text step: links a full-screen or panel TILE and the draw
  * mode into the ordering table, then steps the scrolling message string;
  * returns 0 once the message has finished and the state was advanced. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", title_story_text_draw);
-#else
 int title_story_text_draw(int a0, int a1)
 {
     int t1;
@@ -838,7 +881,7 @@ int title_story_text_draw(int a0, int a1)
             menu_font_prop = 1;
             menu_font_clut = 0;
 
-            if (title_story_line == 5) {
+            if (title_story_line == USA_JPN_JPN1(5, 5, 6)) {
                 menu_print(D_800B9778[0], 0x14, 0x30);
             } else {
                 if (menu_print_typed(title_story_msgs[title_story_line], 0x14, 0x30,
@@ -861,7 +904,7 @@ int title_story_text_draw(int a0, int a1)
                 }
             }
 
-            FRG_CAPTION(title_story_captions[title_story_tick]);
+            MENU_CAPTION(title_story_captions[title_story_tick]);
 
             title_story_frames = title_story_frames + 1;
 
@@ -887,7 +930,6 @@ int title_story_text_draw(int a0, int a1)
     }
     return 1;
 }
-#endif
 
 /* Points the camera at the sequence's eye, look-at and roll paths and loads
    the first segment. */
@@ -1202,7 +1244,8 @@ int title_wipe_open(void)
 }
 
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", title_screen5_init);
+/* Japan: calls the empty func_80073E64 with 0. */
+void title_screen5_init(void) { func_80073E64(0); }
 #else
 // Empty set-up of title_screen 5; that screen's role is unknown.
 void title_screen5_init(void) {
@@ -1241,6 +1284,8 @@ void title_screen5_update(void)
 /* Japan links title_goto_top (5AF00.c in USA) here, and an empty function
    after it. */
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", title_goto_top);
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", func_80073E64);
+void title_goto_top(void) { title_screen_new = 1; title_screen = 0; func_80073E64(1); }
+
+/* Japan: empty; title_screen5_init passes 0, title_goto_top 1. */
+void func_80073E64(int a) { }
 #endif

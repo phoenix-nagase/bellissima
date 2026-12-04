@@ -829,16 +829,12 @@ void keycfg_draw_labels_e(void)
 }
 
 /* EXIT row: one value; stores the settings into the options record each frame. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_exit_store);
-#else
 void keycfg_exit_store(void) {
     keycfg_val_count = 1;
     keycfg_val = 0;
     keycfg_save_record();
-    FRG_CAPTION(D_800B0A98);
+    MENU_CAPTION(D_800B0A98);
 }
-#endif
 
 /* Draws the EXIT row. */
 void keycfg_exit_draw(void) { if (keycfg_item == 0) menu_font_clut = 0; else menu_font_clut = 7; menu_print((int)D_800B73E0, 0x20, keycfg_line_y); keycfg_line_y += 0x18; }
@@ -847,9 +843,6 @@ void keycfg_exit_draw(void) { if (keycfg_item == 0) menu_font_clut = 0; else men
 void keycfg_mode_enter(void) { keycfg_val_count = 2; keycfg_val = keycfg_mode; }
 
 /* MODE row: takes the value as keycfg_mode (bit 0 of pad_mode_flags set for 0) and reapplies the bindings. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_mode_update);
-#else
 void keycfg_mode_update(void) {
     if (keycfg_row_moved == 1) {
         keycfg_mode_enter();
@@ -865,15 +858,14 @@ void keycfg_mode_update(void) {
     }
     if (keycfg_mode == 0) {
         pad_mode_flags |= 1;
-        FRG_CAPTION(D_800B0A9C);
+        MENU_CAPTION(D_800B0A9C);
     } else {
         pad_mode_flags &= ~1;
-        FRG_CAPTION(D_800B0AA0);
+        MENU_CAPTION(D_800B0AA0);
     }
     keycfg_apply_mode();
     keycfg_apply_type();
 }
-#endif
 
 /* Draws the MODE row with its two choices (keycfg_mode_names), the current one highlighted. */
 void keycfg_mode_draw(void) {
@@ -900,9 +892,6 @@ void keycfg_type_enter(void) { unsigned a = keycfg_type_count; keycfg_val_count 
    analog pad, saves the bindings on moving to TYPE E and restores them on
    moving back, and on moving between B and C swaps button bits 6-13 with
    their mirrors (0x13 - bit) in every binding. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_type_update);
-#else
 void keycfg_type_update(void)
 {
     int i;
@@ -953,13 +942,13 @@ void keycfg_type_update(void)
         }
     }
 
-#ifdef REGION_FRA_GER
+#ifdef HAS_CAPTION
     if (pad_type == 3 && keycfg_type >= 2)
-        func_8008BFE8(D_800B0AAC[keycfg_type]);
+        MENU_CAPTION(D_800B0AAC[keycfg_type]);
     else if (pad_type == 5)
-        func_8008BFE8(D_800B0ABC);
+        MENU_CAPTION(D_800B0ABC);
     else
-        func_8008BFE8(D_800B0AA4[keycfg_type]);
+        MENU_CAPTION(D_800B0AA4[keycfg_type]);
 #endif
 
     keycfg_type = keycfg_val;
@@ -972,7 +961,6 @@ void keycfg_type_update(void)
 
     keycfg_apply_type();
 }
-#endif
 
 /* Draws the list of entries, highlighting the current one. */
 void keycfg_type_draw(void) {
@@ -1003,9 +991,6 @@ void keycfg_response_enter(void) { keycfg_val_count = 3; keycfg_val = keycfg_res
 
 /* Latches keycfg_val into keycfg_response and sets bits 1 and 2 of pad_opt_flags
    from it. Returns nothing but is not void, as title_ending_update. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_response_update);
-#else
 int keycfg_response_update(void) {
     if (keycfg_row_moved == 1) {
         keycfg_response_enter();
@@ -1013,7 +998,7 @@ int keycfg_response_update(void) {
     }
     keycfg_response = keycfg_val;
     pad_opt_flags &= ~6;
-    FRG_CAPTION(D_800B0AC4[keycfg_response]);
+    MENU_CAPTION(D_800B0AC4[keycfg_response]);
     if (keycfg_response == 0) {
         pad_opt_flags &= ~4;
         pad_opt_flags |= 2;
@@ -1024,7 +1009,6 @@ int keycfg_response_update(void) {
         pad_opt_flags |= 4;
     }
 }
-#endif
 
 /* Draws the RESPONSE row (QUICK, NORMAL, SLOW), the current one highlighted. */
 void keycfg_response_draw(void)
@@ -1057,9 +1041,6 @@ void keycfg_vibration_enter(void) { keycfg_val_count = 2; keycfg_val = keycfg_vi
 /* VIBRATION row: takes the value as keycfg_vibration (ON 0, OFF 1; OFF sets
    bit 3 of pad_opt_flags and clears bit 3 of game_state's flags), and pulses the
    motor when switched back on. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_vibration_update);
-#else
 void keycfg_vibration_update(void) {
     if (keycfg_row_moved == 1) {
         keycfg_vibration_enter();
@@ -1069,7 +1050,7 @@ void keycfg_vibration_update(void) {
     if ((pad_pressed & 0x800000) && (pad_opt_flags & 8)) {
         pad_vib_start(1, 0x10);
     }
-    FRG_CAPTION(D_800B0AD0[keycfg_vibration]);
+    MENU_CAPTION(D_800B0AD0[keycfg_vibration]);
     if (keycfg_vibration == 0) {
         int *q = &game_state->flags;
         int t = *q;
@@ -1080,7 +1061,6 @@ void keycfg_vibration_update(void) {
         game_state->flags &= ~8;
     }
 }
-#endif
 
 /* Draws the label str_vibration and the two strings of keycfg_vibration_names, the one
  * selected by keycfg_vibration in colour 0 and the other in colour 7, then
@@ -1113,9 +1093,6 @@ void keycfg_vibration_draw(void)
 void keycfg_yaw_enter(void) { keycfg_val_count = 2; keycfg_val = keycfg_yaw_type; }
 
 /* YAW TYPE row: takes the value as keycfg_yaw_type (bit 0 of pad_opt_flags) and reapplies the preset. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_yaw_update);
-#else
 void keycfg_yaw_update(void) {
     if (keycfg_row_moved == 1) {
         keycfg_yaw_enter();
@@ -1124,14 +1101,18 @@ void keycfg_yaw_update(void) {
     keycfg_yaw_type = keycfg_val;
     if (keycfg_val == 0) {
         pad_opt_flags &= ~1;
-        FRG_CAPTION(D_800B0ADC);
+#ifdef REGION_JAPAN
+        /* Japan shows the first TYPE caption here. */
+        MENU_CAPTION(D_800B0AA4[0]);
+#else
+        MENU_CAPTION(D_800B0ADC);
+#endif
     } else {
         pad_opt_flags |= 1;
-        FRG_CAPTION(D_800B0AC0);
+        MENU_CAPTION(D_800B0AC0);
     }
     keycfg_apply_type();
 }
-#endif
 
 /* Draws the label str_yaw_type and the two strings of keycfg_yaw_names, the one
  * selected by keycfg_yaw_type in colour 0 and the other in colour 7, then
@@ -1378,9 +1359,6 @@ int keycfg_custom_enter(void) {
    masks; then keycfg_draw_label runs for each row, flagged for the current one.
    France and Germany also print a caption: the chosen action's, or
    D_800B0AD8 outside editing. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_custom_update);
-#else
 void keycfg_custom_update(void)
 {
     int i;
@@ -1397,7 +1375,7 @@ void keycfg_custom_update(void)
         keycfg_row_moved = 0;
     }
     if (keycfg_custom_edit == 0) {
-        FRG_CAPTION(D_800B0AD8);
+        MENU_CAPTION(D_800B0AD8);
         return;
     }
     if (pad_type == 1) {
@@ -1482,9 +1460,8 @@ void keycfg_custom_update(void)
         menu_font = 0;
         menu_font_clut = 0;
     }
-    FRG_CAPTION(D_800AFCF8[val]);
+    MENU_CAPTION(D_800AFCF8[val]);
 }
-#endif
 
 /* In mode 6, passes strings to menu_print (chosen by keycfg_custom_edit and
    pad_type) and adds a semi-transparent black tile; then one more
@@ -1955,11 +1932,11 @@ INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_calib_draw_twist
 void keycfg_calib_draw_twist(int a0) {
     if (a0 == 0) {
         if (keycfg_calib_max1[0] < 0xC0) {
-            FRG_CAPTION(D_800B0AF8);
+            MENU_CAPTION(D_800B0AF8);
             menu_print((int)D_80019D00, 0x40, 0x78);
             menu_print((int)D_80019D24, 0x68, 0x96);
         } else if (keycfg_calib_min1[0] >= 0x41) {
-            FRG_CAPTION(D_800B0AFC);
+            MENU_CAPTION(D_800B0AFC);
             menu_print((int)D_80019D3C, 0x40, 0x78);
             menu_print((int)D_80019D24, 0x68, 0x96);
         }
@@ -1968,7 +1945,7 @@ void keycfg_calib_draw_twist(int a0) {
             menu_print((int)D_80019D60, 0x50, 0x78);
             menu_print((int)D_80019D24, 0x78, 0x96);
         }
-        FRG_CAPTION(D_800B0B00);
+        MENU_CAPTION(D_800B0B00);
     }
     keycfg_draw_pad2();
 }
@@ -2009,22 +1986,22 @@ int keycfg_calib_draw_sticks(int mode)
     menu_font = 1;
     if (mode == 0) {
         if (lo < keycfg_calib_min[0] || lo < keycfg_calib_min2[0]) {
-            FRG_CAPTION(D_800B0AE8);
+            MENU_CAPTION(D_800B0AE8);
             menu_print((int)D_80019D78, 0x48, 0xBC);
         } else if (keycfg_calib_max[0] < 0x100 - hi || keycfg_calib_max2[0] < 0x100 - hi) {
-            FRG_CAPTION(D_800B0AEC);
+            MENU_CAPTION(D_800B0AEC);
             menu_print((int)D_80019D98, 0x48, 0xBC);
         } else if (lo < keycfg_calib_min1[0] || lo < keycfg_calib_min3[0]) {
-            FRG_CAPTION(D_800B0AF0);
+            MENU_CAPTION(D_800B0AF0);
             menu_print((int)D_80019DBC, 0x48, 0xBC);
         } else if (keycfg_calib_max1[0] < 0x100 - hi || keycfg_calib_max3[0] < 0x100 - hi) {
-            FRG_CAPTION(D_800B0AF4);
+            MENU_CAPTION(D_800B0AF4);
             menu_print((int)D_80019DDC, 0x48, 0xBC);
         }
     } else {
         if (frame_counter & 0x30)
             menu_print((int)D_80019DFC, 0x20, 0xBC);
-        FRG_CAPTION(D_800B0AE0[mode]);
+        MENU_CAPTION(D_800B0AE0[mode]);
     }
     t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 0x1C;
@@ -2455,19 +2432,25 @@ void keycfg_pan_view(int x, int y)
         cam_view.eye.vy = y - step;
 }
 
-/* Default GAME CONFIG settings in game_state: option flags 0xB0C at 0x4C,
-   0 at 0x49 (HUD_DIR) and 1 at 0x48 (distance unit; 0 in France and
-   Germany), the fields gamecfg_update copies from the options record. */
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", func_80079E58);
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", gamecfg_set_defaults);
-#else
+/* Japan: loads the glyphs of the nine GAME CONFIG row captions. */
+void gamecfg_load_captions(void)
+{
+    int i;
+
+    for (i = 0; i < 9; i++)
+        caption_glyphs_load(D_800B0C90[i]);
+}
+#endif
+
+/* Default GAME CONFIG settings in game_state: option flags 0xB0C at 0x4C,
+   0 at 0x49 (HUD_DIR) and 1 at 0x48 (distance unit; 0 in France, Germany
+   and Japan), the fields gamecfg_update copies from the options record. */
 void gamecfg_set_defaults(void) {
     game_state->flags = 0xB0C;
     game_state->hud_dir = 0;
-    game_state->units = USA_FRG(1, 0);
+    game_state->units = USA_JPN(USA_FRG(1, 0), 0);
 }
-#endif
 
 /* GAME CONFIG entry: sets menu_title and puts the cursor on EXIT. */
 void gamecfg_enter(void) { menu_title = 0x18; gamecfg_cursor = 0; }
@@ -2475,9 +2458,6 @@ void gamecfg_enter(void) { menu_title = 0x18; gamecfg_cursor = 0; }
 /* GAME CONFIG screen: moves the cursor (gamecfg_cursor, rows 0-8), toggles the byte
    options at 0x210-0x215 of save_sys_rec, steps the two levels at 0x208 and
    0x20A, copies them into game_state and draws the rows. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", gamecfg_update);
-#else
 void gamecfg_update(void)
 {
     int changed;
@@ -2657,6 +2637,5 @@ void gamecfg_update(void)
         cdq_stream_ctl(0, 0xB40, 0x400);
         cdq_stream_ctl(1, 0, 3);
     }
-    FRG_CAPTION(D_800B0C90[gamecfg_cursor]);
+    MENU_CAPTION(D_800B0C90[gamecfg_cursor]);
 }
-#endif
