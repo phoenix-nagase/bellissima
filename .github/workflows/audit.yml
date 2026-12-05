@@ -1,0 +1,22 @@
+# Checks the tracked files of this repository and of the tools submodule with
+# tools/audit.py: no disassembly, no game data or other binary files, no keys
+# and no private names. Needs only Python; nothing is built.
+name: audit
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python tools/audit.py . tools

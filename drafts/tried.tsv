@@ -1,0 +1,198 @@
+# Functions the cheap-model loop tried without a match: program, unit, function,
+# model, rounds, closest result. Written by tools/integrate.py; tools/batch.py
+# leaves these out unless --tried. The closest candidate is drafts/loop/<function>.c.
+dat00	hud_draw	sys_reset_state	deepseek/deepseek-v4.1-flash	8	3 word(s) differ, plus 69 relocated word(s)
+dat00	hud_draw	sys_reset_state	z-ai/glm-5.3-flash	8	size differs: retail 528, built 504
+dat00	hud_draw	snd_play	deepseek/deepseek-v4.1-flash	8	size differs: retail 372, built 360
+dat00	hud_draw	sys_init_timer_light	deepseek/deepseek-v4.1-flash	8	61 word(s) differ, plus 23 relocated word(s)
+dat00	hud_draw	sys_init_timer_light	z-ai/glm-5.3-flash	8	61 word(s) differ, plus 23 relocated word(s)
+dat00	70DCC	msel_choice_boxes_init	deepseek/deepseek-v4.1-flash	8	size differs: retail 280, built 276
+dat00	libapi	EnterCriticalSection	deepseek/deepseek-v4.1-flash	8	size differs: retail 16, built 32
+dat00	libapi	EnterCriticalSection	z-ai/glm-5.3-flash	8	size differs: retail 16, built 8
+dat00	libapi	GetRCnt	deepseek/deepseek-v4.1-flash	8	7 word(s) differ, plus 1 relocated word(s)
+dat00	libapi	GetRCnt	z-ai/glm-5.3-flash	8	7 word(s) differ, plus 1 relocated word(s)
+dat00	libapi	ResetRCnt	deepseek/deepseek-v4.1-flash	8	size differs: retail 56, built 44
+dat00	libapi	ResetRCnt	deepseek/deepseek-v4.1-flash-1017	8	size differs: retail 56, built 44
+dat00	libapi	ResetRCnt	z-ai/glm-5.3-flash	8	size differs: retail 56, built 44
+dat00	libapi	_IsVSync	deepseek/deepseek-v4.1-flash	8	size differs: retail 64, built 8
+dat00	libapi	_IsVSync	z-ai/glm-5.3-flash	8	size differs: retail 64, built 8
+dat00	libapi	_SendPAD	deepseek/deepseek-v4.1-flash	8	5 word(s) differ
+dat00	libapi	_SendPAD	moonshotai/kimi-k3.1-pro	5	5 word(s) differ
+dat00	libapi	_SendPAD	z-ai/glm-5.3-flash	8	5 word(s) differ
+dat00	libapi	_send_pad	deepseek/deepseek-v4.1-flash	8	25 word(s) differ, plus 2 relocated word(s)
+dat00	libapi	_send_pad	moonshotai/kimi-k3.1-pro	5	23 word(s) differ, plus 3 relocated word(s)
+dat00	libapi	func_8009F258	deepseek/deepseek-v4.1-flash	8	9 word(s) differ
+dat00	libapi	func_8009F258	z-ai/glm-5.3-flash	4	9 word(s) differ
+dat00	libapi	_patch_card2	deepseek/deepseek-v4.1-flash	8	out of tokens
+dat00	libapi	_patch_card2	z-ai/glm-5.3-flash	8	25 word(s) differ
+dat00	libapi	func_8009F2F4	deepseek/deepseek-v4.1-flash	8	size differs: retail 24, built 32
+dat00	libapi	func_8009F2F4	z-ai/glm-5.3-flash	8	size differs: retail 24, built 32
+dat00	libapi	_ExitCard	deepseek/deepseek-v4.1-flash	8	6 word(s) differ, plus 8 relocated word(s)
+dat00	libapi	_ExitCard	deepseek/deepseek-v4.1-flash-1017	8	out of tokens
+dat00	libapi	_ExitCard	z-ai/glm-5.3-flash	8	out of tokens
+dat00	libapi	GetTPage	deepseek/deepseek-v4.1-flash	8	6 word(s) differ, plus 3 relocated word(s)
+dat00	libapi	SetDrawTPage	deepseek/deepseek-v4.1-flash	8	size differs: retail 180, built 176
+dat00	libapi	ResetGraph	deepseek/deepseek-v4.1-flash	6	12 word(s) differ
+dat00	libapi	ClearImage2	deepseek/deepseek-v4.1-flash	7	12 word(s) differ, plus 5 relocated word(s)
+dat00	libapi	MoveImage	deepseek/deepseek-v4.1-flash	6	5 word(s) differ
+dat00	libapi	PutDispEnv	deepseek/deepseek-v4.1-flash	7	size differs: retail 1192, built 1172
+dat00	libapi	get_cs	deepseek/deepseek-v4.1-flash	8	33 word(s) differ, plus 6 relocated word(s)
+dat00	libapi	get_ce	deepseek/deepseek-v4.1-flash	8	size differs: retail 204, built 200
+dat00	libapi	get_dx	deepseek/deepseek-v4.1-flash	8	size differs: retail 176, built 180
+dat00	libapi	_clr	claude-haiku-5-5	7	size differs: retail 604, built 600
+dat00	libapi	_clr	claude-sonnet-5-5	6	size differs: retail 604, built 600
+dat00	libapi	_clr	deepseek/deepseek-v4.1-flash	8	75 word(s) differ, plus 25 relocated word(s)
+dat00	libapi	_clr	z-ai/glm-5.3-flash	8	108 word(s) differ, plus 25 relocated word(s)
+dat00	libapi	_dws	deepseek/deepseek-v4.1-flash	8	95 word(s) differ, plus 15 relocated word(s)
+dat00	libapi	_dws	z-ai/glm-5.3-flash	8	87 word(s) differ, plus 16 relocated word(s)
+dat00	libapi	_addque2	claude-haiku-5-5	5	size differs: retail 736, built 692
+dat00	libapi	_addque2	claude-sonnet-5-5	4	size differs: retail 736, built 644
+dat00	libapi	_exeque	deepseek/deepseek-v4.1-flash	5	size differs: retail 748, built 732
+dat00	libapi	get_alarm	deepseek/deepseek-v4.1-flash	6	size differs: retail 364, built 360
+dat00	libapi	SquareRoot0	deepseek/deepseek-v4.1-flash	8	size differs: retail 132, built 148
+dat00	libapi	SquareRoot0	z-ai/glm-5.3-flash	8	size differs: retail 132, built 140
+dat00	libapi	InvSquareRoot	deepseek/deepseek-v4.1-flash	8	size differs: retail 140, built 172
+dat00	libapi	InvSquareRoot	deepseek/deepseek-v4.1-flash-1017	8	out of tokens
+dat00	libapi	VectorNormalS	deepseek/deepseek-v4.1-flash	8	size differs: retail 20, built 48
+dat00	libapi	VectorNormalS	moonshotai/kimi-k3.1-pro	5	size differs: retail 20, built 52
+dat00	libapi	VectorNormalS	z-ai/glm-5.3-flash	8	size differs: retail 20, built 52
+dat00	libapi	VectorNormal	deepseek/deepseek-v4.1-flash	8	size differs: retail 44, built 88
+dat00	libapi	VectorNormal	z-ai/glm-5.3-flash	8	size differs: retail 44, built 88
+dat00	libapi	VectorNormalSS	deepseek/deepseek-v4.1-flash	8	size differs: retail 48, built 88
+dat00	libapi	VectorNormalSS	z-ai/glm-5.3-flash	8	size differs: retail 48, built 88
+dat00	libapi	func_800A3480	deepseek/deepseek-v4.1-flash	8	size differs: retail 188, built 192
+dat00	libapi	MatrixNormal	deepseek/deepseek-v4.1-flash	8	2 word(s) differ
+dat00	libapi	MatrixNormal	z-ai/glm-5.3-flash	1	compile error
+dat00	libapi	ApplyMatrixLV	deepseek/deepseek-v4.1-flash	8	2 word(s) differ
+dat00	libapi	ApplyRotMatrix	deepseek/deepseek-v4.1-flash	8	compile error
+dat00	libapi	ApplyRotMatrix	z-ai/glm-5.3-flash	8	size differs: retail 48, built 72
+dat00	libapi	SetMulRotMatrix	deepseek/deepseek-v4.1-flash	8	size differs: retail 236, built 512
+dat00	libapi	MulMatrix	deepseek/deepseek-v4.1-flash	8	size differs: retail 268, built 264
+dat00	libapi	SetRotMatrix	deepseek/deepseek-v4.1-flash	8	size differs: retail 48, built 68
+dat00	libapi	SetRotMatrix	z-ai/glm-5.3-flash	8	size differs: retail 48, built 28
+dat00	libapi	SetLightMatrix	deepseek/deepseek-v4.1-flash	8	size differs: retail 48, built 120
+dat00	libapi	SetLightMatrix	deepseek/deepseek-v4.1-flash-1017	8	out of tokens
+dat00	libapi	SetLightMatrix	z-ai/glm-5.3-flash	7	size differs: retail 48, built 28
+dat00	libapi	SetColorMatrix	moonshotai/kimi-k3.1-pro	5	size differs: retail 48, built 32
+dat00	libapi	SetColorMatrix	z-ai/glm-5.3-flash	5	size differs: retail 48, built 76
+dat00	libapi	SetTransMatrix	deepseek/deepseek-v4.1-flash	8	size differs: retail 32, built 44
+dat00	libapi	SetTransMatrix	z-ai/glm-5.3-flash	8	size differs: retail 32, built 20
+dat00	libapi	SetGeomOffset	z-ai/glm-5.3-flash	8	size differs: retail 24, built 28
+dat00	libapi	SetGeomScreen	z-ai/glm-5.3-flash	8	size differs: retail 12, built 8
+dat00	libapi	RotTransPers	deepseek/deepseek-v4.1-flash	8	out of tokens
+dat00	libapi	RotTransPers	z-ai/glm-5.3-flash	8	inline asm
+dat00	libapi	RotTrans	z-ai/glm-5.3-flash	8	size differs: retail 40, built 8
+dat00	libapi	NormalClip	deepseek/deepseek-v4.1-flash	8	compile error
+dat00	libapi	NormalClip	deepseek/deepseek-v4.1-flash-1017	8	out of tokens
+dat00	libapi	NormalClip	z-ai/glm-5.3-flash	8	size differs: retail 36, built 0
+dat00	libapi	TransposeMatrix	deepseek/deepseek-v4.1-flash	8	18 word(s) differ
+dat00	libapi	TransposeMatrix	moonshotai/kimi-k3.1-pro	5	18 word(s) differ
+dat00	libapi	TransposeMatrix	z-ai/glm-5.3-flash	8	18 word(s) differ
+dat00	libapi	RotMatrix	deepseek/deepseek-v4.1-flash	8	size differs: retail 652, built 640
+dat00	libapi	RotMatrixYXZ	deepseek/deepseek-v4.1-flash	8	153 word(s) differ, plus 1 relocated word(s)
+dat00	libapi	RotMatrixX	deepseek/deepseek-v4.1-flash	8	size differs: retail 408, built 376
+dat00	libapi	RotMatrixX	z-ai/glm-5.3-flash	8	size differs: retail 408, built 368
+dat00	libapi	RotMatrixY	deepseek/deepseek-v4.1-flash	8	size differs: retail 408, built 412
+dat00	libapi	RotMatrixY	z-ai/glm-5.3-flash	8	size differs: retail 408, built 376
+dat00	libapi	RotMatrixZ	deepseek/deepseek-v4.1-flash	8	size differs: retail 408, built 372
+dat00	libapi	RotMatrixZ	z-ai/glm-5.3-flash	8	size differs: retail 408, built 376
+dat00	libapi	ratan2	deepseek/deepseek-v4.1-flash	8	size differs: retail 384, built 244
+dat00	libapi	_patch_gte	deepseek/deepseek-v4.1-flash	8	out of tokens
+dat00	libapi	_patch_gte	z-ai/glm-5.3-flash	8	size differs: retail 104, built 120
+dat00	libapi	func_800A4AB4	deepseek/deepseek-v4.1-flash-1017	8	size differs: retail 44, built 32
+dat00	libapi	func_800A4AB4	z-ai/glm-5.3-flash	8	size differs: retail 44, built 48
+dat00	libapi	CdInit	deepseek/deepseek-v4.1-flash	7	18 word(s) differ, plus 4 relocated word(s)
+dat00	libapi	CdControl	deepseek/deepseek-v4.1-flash	8	29 word(s) differ, plus 9 relocated word(s)
+dat00	libapi	CdControlF	deepseek/deepseek-v4.1-flash	8	27 word(s) differ, plus 9 relocated word(s)
+dat00	libapi	CdControlB	deepseek/deepseek-v4.1-flash	8	11 word(s) differ, plus 13 relocated word(s)
+dat00	libapi	CD_sync	deepseek/deepseek-v4.1-flash	6	84 word(s) differ
+dat00	libapi	CD_ready	deepseek/deepseek-v4.1-flash	4	compile error
+dat00	libapi	CD_cw	deepseek/deepseek-v4.1-flash	7	14 word(s) differ
+dat00	libapi	CD_init	deepseek/deepseek-v4.1-flash	4	inline asm
+dat00	libapi	CD_datasync	deepseek/deepseek-v4.1-flash	5	22 word(s) differ
+dat00	libapi	CD_newmedia	deepseek/deepseek-v4.1-flash	4	175 word(s) differ
+dat00	libapi	CD_cachefile	deepseek/deepseek-v4.1-flash	4	size differs: retail 684, built 672
+dat00	libapi	cb_read	deepseek/deepseek-v4.1-flash	4	size differs: retail 532, built 528
+dat00	libapi	cd_read_retry	deepseek/deepseek-v4.1-flash	6	size differs: retail 460, built 428
+dat00	libapi	trapIntr	deepseek/deepseek-v4.1-flash	5	44 word(s) differ
+dat00	libapi	setjmp	deepseek/deepseek-v4.1-flash	8	size differs: retail 60, built 8
+dat00	libapi	setjmp	z-ai/glm-5.3-flash	8	size differs: retail 60, built 56
+dat00	libapi	longjmp	deepseek/deepseek-v4.1-flash	8	compile error
+dat00	libapi	longjmp	z-ai/glm-5.3-flash	8	size differs: retail 60, built 8
+dat00	libapi	trapIntrDMA	deepseek/deepseek-v4.1-flash	5	9 word(s) differ
+dat00	libapi	setIntrDMA	deepseek/deepseek-v4.1-flash	8	size differs: retail 168, built 164
+dat00	libapi	setIntrDMA	deepseek/deepseek-v4.1-flash-1017	8	out of tokens
+dat00	libapi	_spu_init	deepseek/deepseek-v4.1-flash	4	109 word(s) differ (3 of them relocations to the wrong address)
+dat00	libapi	_spu_t	deepseek/deepseek-v4.1-flash	8	size differs: retail 656, built 644
+dat00	libapi	_spu_FsetRXXa	deepseek/deepseek-v4.1-flash	8	size differs: retail 164, built 156
+dat00	libapi	_spu_FsetRXXa	z-ai/glm-5.3-flash	8	size differs: retail 164, built 156
+dat00	libapi	SpuSetKey	deepseek/deepseek-v4.1-flash	8	71 word(s) differ, plus 17 relocated word(s)
+dat00	libapi	SpuSetKey	z-ai/glm-5.3-flash	8	size differs: retail 508, built 444
+dat00	libapi	_spu_note2pitch	deepseek/deepseek-v4.1-flash	8	54 word(s) differ
+dat00	libapi	_spu_pitch2note	deepseek/deepseek-v4.1-flash	8	size differs: retail 348, built 276
+dat01	libapi	GetRCnt	deepseek/deepseek-v4.1-flash	6	7 word(s) differ
+dat01	libapi	ResetRCnt	deepseek/deepseek-v4.1-flash	5	size differs: retail 56, built 52
+dat01	libapi	_IsVSync	deepseek/deepseek-v4.1-flash	5	size differs: retail 64, built 8
+dat01	libapi	_SendPAD	deepseek/deepseek-v4.1-flash	4	5 word(s) differ
+dat01	libc_printf	DecDCTvlc	deepseek/deepseek-v4.1-flash	6	size differs: retail 832, built 884
+dat01	libgpu	ClearImage2	deepseek/deepseek-v4.1-flash	4	17 word(s) differ, plus 3 relocated word(s)
+dat01	libgpu	MoveImage	deepseek/deepseek-v4.1-flash	4	size differs: retail 196, built 188
+dat01	libgpu	PutDispEnv	deepseek/deepseek-v4.1-flash	7	size differs: retail 1192, built 1176
+dat01	libgpu	_clr	deepseek/deepseek-v4.1-flash-1017	8	109 word(s) differ, plus 25 relocated word(s)
+dat01	libgpu	_dws	deepseek/deepseek-v4.1-flash	8	size differs: retail 572, built 568
+dat01	libgpu	_dws	z-ai/glm-5.3-flash	8	size differs: retail 572, built 576
+dat01	libgpu	_addque2	deepseek/deepseek-v4.1-flash	8	size differs: retail 736, built 716
+dat01	libgpu	_exeque	moonshotai/kimi-k3.1-pro	8	size differs: retail 748, built 720
+dat01	libgpu	get_alarm	deepseek/deepseek-v4.1-flash	7	7 word(s) differ
+dat01	libcd_event	CdInit	deepseek/deepseek-v4.1-flash	7	18 word(s) differ, plus 4 relocated word(s)
+dat01	libcd_sys	CdControlB	moonshotai/kimi-k3.1-pro	8	24 word(s) differ, plus 11 relocated word(s)
+dat01	libcd_bios	CD_sync	deepseek/deepseek-v4.1-flash	7	14 word(s) differ
+dat01	libcd_bios	CD_ready	deepseek/deepseek-v4.1-flash	7	size differs: retail 716, built 720
+dat01	libcd_bios	CD_cw	deepseek/deepseek-v4.1-flash	7	27 word(s) differ
+dat01	libcd_bios	CD_init	deepseek/deepseek-v4.1-flash	4	inline asm
+dat01	libcd_bios	CD_datasync	deepseek/deepseek-v4.1-flash	4	compile error
+dat01	libcd_iso9660	CD_newmedia	deepseek/deepseek-v4.1-flash	7	size differs: retail 736, built 748
+dat01	libcd_iso9660	CD_cachefile	deepseek/deepseek-v4.1-flash	5	size differs: retail 684, built 668
+dat01	libcd_cdread	cb_read	deepseek/deepseek-v4.1-flash	4	66 word(s) differ
+dat01	libcd_cdread	cd_read_retry	deepseek/deepseek-v4.1-flash	7	size differs: retail 460, built 456
+dat01	libcd_stream	StFreeRing	qwen/qwen3.8-flash	8	size differs: retail 184, built 188
+dat01	libcd_stream	StCdInterrupt	deepseek/deepseek-v4.1-flash-1017	8	size differs: retail 2416, built 2332
+dat01	libetc	trapIntr	deepseek/deepseek-v4.1-flash	7	49 word(s) differ (1 of them relocations to the wrong address)
+dat01	libetc	setjmp	deepseek/deepseek-v4.1-flash-1017	8	13 word(s) differ
+dat01	libetc	longjmp	moonshotai/kimi-k3.1-pro	5	size differs: retail 60, built 32
+dat01	libetc	trapIntrDMA	deepseek/deepseek-v4.1-flash	7	25 word(s) differ
+dat01	libetc	setIntrDMA	deepseek/deepseek-v4.1-flash-1017	8	size differs: retail 168, built 200
+dat01	libspu	_spu_t	deepseek/deepseek-v4.1-flash-1017	8	size differs: retail 656, built 636
+dat01	libspu	_spu_FsetRXXa	deepseek/deepseek-v4.1-flash	8	size differs: retail 164, built 156
+main	libcd_bios	CD_sync	deepseek/deepseek-v4.1-flash	6	140 word(s) differ (1 of them relocations to the wrong address)
+main	libcd_bios	CD_ready	deepseek/deepseek-v4.1-flash	6	14 word(s) differ
+main	libcd_bios	CD_cw	deepseek/deepseek-v4.1-flash	6	41 word(s) differ
+main	libcd_bios	CD_init	deepseek/deepseek-v4.1-flash	4	inline asm
+main	libcd_bios	CD_datasync	deepseek/deepseek-v4.1-flash	6	80 word(s) differ (1 of them relocations to the wrong address)
+main	libcd_iso9660	CD_cachefile	deepseek/deepseek-v4.1-flash	5	size differs: retail 684, built 660
+main	libcd_cdread	cb_read	deepseek/deepseek-v4.1-flash	7	31 word(s) differ
+main	libcd_cdread	cd_read_retry	deepseek/deepseek-v4.1-flash	7	28 word(s) differ
+main	libetc	VSync	qwen/qwen3.8-flash	8	12 word(s) differ, plus 28 relocated word(s)
+main	libetc	trapIntr	deepseek/deepseek-v4.1-flash	5	20 word(s) differ (2 of them relocations to the wrong address)
+main	libetc	trapIntrDMA	deepseek/deepseek-v4.1-flash	5	25 word(s) differ
+main	libspu	_spu_init	deepseek/deepseek-v4.1-flash	4	size differs: retail 660, built 656
+main	libspu	_spu_t	deepseek/deepseek-v4.1-flash	8	size differs: retail 656, built 652
+main	libspu	_spu_t	z-ai/glm-5.3-flash	8	out of tokens
+main	libgpu	ResetGraph	deepseek/deepseek-v4.1-flash	5	12 word(s) differ
+main	libgpu	ClearImage2	deepseek/deepseek-v4.1-flash	4	17 word(s) differ, plus 3 relocated word(s)
+main	libgpu	MoveImage	deepseek/deepseek-v4.1-flash	5	5 word(s) differ, plus 10 relocated word(s)
+main	libgpu	PutDispEnv	deepseek/deepseek-v4.1-flash	4	size differs: retail 1192, built 1188
+main	libgpu	SetDrawEnv2	deepseek/deepseek-v4.1-flash	8	4 word(s) differ, plus 11 relocated word(s)
+main	libgpu	SetDrawEnv2	z-ai/glm-5.3-flash	8	out of tokens
+main	libgpu	_clr	deepseek/deepseek-v4.1-flash	8	size differs: retail 604, built 608
+main	libgpu	_dws	deepseek/deepseek-v4.1-flash	8	95 word(s) differ, plus 15 relocated word(s)
+main	libgpu	_dws	z-ai/glm-5.3-flash	8	size differs: retail 572, built 584
+main	libgpu	_addque2	deepseek/deepseek-v4.1-flash	8	size differs: retail 736, built 728
+main	libgpu	_addque2	z-ai/glm-5.3-flash	8	size differs: retail 736, built 760
+main	libgpu	_exeque	deepseek/deepseek-v4.1-flash-1017	8	size differs: retail 748, built 668
+main	libgpu	get_alarm	deepseek/deepseek-v4.1-flash	5	size differs: retail 364, built 360
+main	libcd_sys	CdControl	claude-opus-5.5	12	14 word(s) differ
+main	libcd_sys	CdControlF	claude-opus-5.5	2	14 word(s) differ
+main	libgpu	get_alarm	claude-opus-5.5	9	7 word(s) differ
+main	libcd_bios	CD_datasync	claude-opus-5.5	9	size differs: retail 364, built 376
+dat00	libspu_voice	_spu_note2pitch	claude-opus-5.5	14	3 word(s) differ
