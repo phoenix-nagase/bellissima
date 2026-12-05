@@ -14,7 +14,7 @@
 #define _CAT(a, b) a##b
 #define _EMIT(x) _CAT(__a,sm__) volatile (x)
 #define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
-/* Binary to BCD, as in src/libgpu.c. */
+/* Binary to BCD, as in src/libcd_sys.c. */
 #define itob(v) ((v) / 10 * 16 + (v) % 10)
 
 /* libc_sprintf's .data, 0x800AFD60-0x800AFD84. */

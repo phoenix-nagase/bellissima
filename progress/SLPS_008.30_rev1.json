@@ -3,19 +3,19 @@
 "total_code": 706532,
 "matched_code": 683720,
 "total_data": 184790,
-"matched_data": 119902,
+"matched_data": 134982,
 "total_functions": 2015,
 "matched_functions": 1985,
 "complete_code": 501444,
-"complete_data": 118526,
-"total_units": 109,
-"complete_units": 58,
+"complete_data": 133606,
+"total_units": 128,
+"complete_units": 75,
 "fuzzy_match_percent": 96.77127150645688,
 "matched_code_percent": 96.77127150645688,
-"matched_data_percent": 64.8855457546404,
+"matched_data_percent": 73.04616050652092,
 "matched_functions_percent": 98.51116625310173,
 "complete_code_percent": 70.97258156743078,
-"complete_data_percent": 64.14091671627253
+"complete_data_percent": 72.30153146815304
 },
 "units": [
 {
@@ -858,27 +858,46 @@
 }
 },
 {
-"name": "main/libcd",
+"name": "main/libcd_bios",
 "measures": {
 "fuzzy_match_percent": 100.0,
-"total_code": 12692,
-"matched_code": 12692,
+"total_code": 5864,
+"matched_code": 5864,
 "matched_code_percent": 100.0,
-"total_data": 0,
-"matched_data": 0,
+"total_data": 880,
+"matched_data": 880,
 "matched_data_percent": 100.0,
-"total_functions": 81,
-"matched_functions": 81,
+"total_functions": 13,
+"matched_functions": 13,
 "matched_functions_percent": 100.0,
-"complete_code": 12692,
+"complete_code": 5864,
 "complete_code_percent": 100.0,
-"complete_data": 0,
+"complete_data": 880,
 "complete_data_percent": 100.0,
 "total_units": 1,
 "complete_units": 1
 },
-"sections": [],
+"sections": [
+{
+"name": ".data",
+"size": 788,
+"fuzzy_match_percent": 100.0
+},
+{
+"name": ".rodata",
+"size": 92,
+"fuzzy_match_percent": 100.0
+}
+],
 "functions": [
+{
+"name": "getintr",
+"size": 1416,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149422084
+}
+},
 {
 "name": "CD_sync",
 "size": 640,
@@ -974,7 +993,203 @@
 "metadata": {
 "virtual_address": 2149427720
 }
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "main",
+"progress_categories": [
+"main"
+],
+"source_path": "src/libcd_bios.c"
+}
 },
+{
+"name": "main/libcd_cdread",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 1524,
+"matched_code": 1524,
+"matched_code_percent": 100.0,
+"total_data": 48,
+"matched_data": 48,
+"matched_data_percent": 100.0,
+"total_functions": 6,
+"matched_functions": 6,
+"matched_functions_percent": 100.0,
+"complete_code": 1524,
+"complete_code_percent": 100.0,
+"complete_data": 48,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 48,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
+{
+"name": "cb_read",
+"size": 532,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149430672
+}
+},
+{
+"name": "cd_read_retry",
+"size": 460,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149431204
+}
+},
+{
+"name": "CdReadBreak",
+"size": 80,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149431664
+}
+},
+{
+"name": "CdRead",
+"size": 224,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149431744
+}
+},
+{
+"name": "CdReadSync",
+"size": 204,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149431968
+}
+},
+{
+"name": "CdReadCallback",
+"size": 24,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149432172
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "main",
+"progress_categories": [
+"main"
+],
+"source_path": "src/libcd_cdread.c"
+}
+},
+{
+"name": "main/libcd_event",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 276,
+"matched_code": 276,
+"matched_code_percent": 100.0,
+"total_data": 0,
+"matched_data": 0,
+"matched_data_percent": 100.0,
+"total_functions": 5,
+"matched_functions": 5,
+"matched_functions_percent": 100.0,
+"complete_code": 276,
+"complete_code_percent": 100.0,
+"complete_data": 0,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [],
+"functions": [
+{
+"name": "CdInit",
+"size": 144,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149419904
+}
+},
+{
+"name": "def_cbsync",
+"size": 40,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420048
+}
+},
+{
+"name": "def_cbready",
+"size": 40,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420088
+}
+},
+{
+"name": "def_cbread",
+"size": 40,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420128
+}
+},
+{
+"name": "DeliverEvent",
+"size": 12,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420168
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "main",
+"progress_categories": [
+"main"
+],
+"source_path": "src/libcd_event.c"
+}
+},
+{
+"name": "main/libcd_iso9660",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 2724,
+"matched_code": 2724,
+"matched_code_percent": 100.0,
+"total_data": 8,
+"matched_data": 8,
+"matched_data_percent": 100.0,
+"total_functions": 9,
+"matched_functions": 9,
+"matched_functions_percent": 100.0,
+"complete_code": 2724,
+"complete_code_percent": 100.0,
+"complete_data": 8,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 8,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
 {
 "name": "CdSearchFile",
 "size": 716,
@@ -1046,55 +1261,259 @@
 "metadata": {
 "virtual_address": 2149430544
 }
-},
-{
-"name": "cb_read",
-"size": 532,
-"fuzzy_match_percent": 100.0,
+}
+],
 "metadata": {
-"virtual_address": 2149430672
+"complete": true,
+"module_name": "main",
+"progress_categories": [
+"main"
+],
+"source_path": "src/libcd_iso9660.c"
 }
 },
 {
-"name": "cd_read_retry",
-"size": 460,
+"name": "main/libcd_sys",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 1900,
+"matched_code": 1900,
+"matched_code_percent": 100.0,
+"total_data": 128,
+"matched_data": 128,
+"matched_data_percent": 100.0,
+"total_functions": 22,
+"matched_functions": 22,
+"matched_functions_percent": 100.0,
+"complete_code": 1900,
+"complete_code_percent": 100.0,
+"complete_data": 128,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 128,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
+{
+"name": "CdStatus",
+"size": 16,
 "fuzzy_match_percent": 100.0,
 "metadata": {
-"virtual_address": 2149431204
+"virtual_address": 2149420184
 }
 },
 {
-"name": "CdReadBreak",
-"size": 80,
+"name": "CdMode",
+"size": 16,
 "fuzzy_match_percent": 100.0,
 "metadata": {
-"virtual_address": 2149431664
+"virtual_address": 2149420200
 }
 },
 {
-"name": "CdRead",
-"size": 224,
+"name": "CdLastCom",
+"size": 16,
 "fuzzy_match_percent": 100.0,
 "metadata": {
-"virtual_address": 2149431744
+"virtual_address": 2149420216
 }
 },
 {
-"name": "CdReadSync",
-"size": 204,
+"name": "CdLastPos",
+"size": 16,
 "fuzzy_match_percent": 100.0,
 "metadata": {
-"virtual_address": 2149431968
+"virtual_address": 2149420232
 }
 },
 {
-"name": "CdReadCallback",
+"name": "CdReset",
+"size": 108,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420248
+}
+},
+{
+"name": "CdFlush",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420356
+}
+},
+{
+"name": "CdSetDebug",
 "size": 24,
 "fuzzy_match_percent": 100.0,
 "metadata": {
-"virtual_address": 2149432172
+"virtual_address": 2149420388
 }
 },
+{
+"name": "CdComstr",
+"size": 52,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420412
+}
+},
+{
+"name": "CdIntstr",
+"size": 52,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420464
+}
+},
+{
+"name": "CdSync",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420516
+}
+},
+{
+"name": "CdReady",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420548
+}
+},
+{
+"name": "CdSyncCallback",
+"size": 24,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420580
+}
+},
+{
+"name": "CdReadyCallback",
+"size": 24,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420604
+}
+},
+{
+"name": "CdControl",
+"size": 312,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420628
+}
+},
+{
+"name": "CdControlF",
+"size": 300,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149420940
+}
+},
+{
+"name": "CdControlB",
+"size": 324,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149421240
+}
+},
+{
+"name": "CdMix",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149421564
+}
+},
+{
+"name": "CdGetSector",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149421596
+}
+},
+{
+"name": "CdDataCallback",
+"size": 36,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149421628
+}
+},
+{
+"name": "CdDataSync",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149421664
+}
+},
+{
+"name": "CdIntToPos",
+"size": 260,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149421696
+}
+},
+{
+"name": "CdPosToInt",
+"size": 128,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2149421956
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "main",
+"progress_categories": [
+"main"
+],
+"source_path": "src/libcd_sys.c"
+}
+},
+{
+"name": "main/libetc",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 3996,
+"matched_code": 3996,
+"matched_code_percent": 100.0,
+"total_data": 4372,
+"matched_data": 4372,
+"matched_data_percent": 100.0,
+"total_functions": 54,
+"matched_functions": 54,
+"matched_functions_percent": 100.0,
+"complete_code": 3996,
+"complete_code_percent": 100.0,
+"complete_data": 4372,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 4372,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
 {
 "name": "PadInit",
 "size": 80,
@@ -1534,71 +1953,25 @@
 "progress_categories": [
 "main"
 ],
-"source_path": "src/libcd.c"
-}
-},
-{
-"name": "main/libcd_getintr",
-"measures": {
-"fuzzy_match_percent": 100.0,
-"total_code": 1416,
-"matched_code": 1416,
-"matched_code_percent": 100.0,
-"total_data": 92,
-"matched_data": 92,
-"matched_data_percent": 100.0,
-"total_functions": 1,
-"matched_functions": 1,
-"matched_functions_percent": 100.0,
-"complete_code": 1416,
-"complete_code_percent": 100.0,
-"complete_data": 92,
-"complete_data_percent": 100.0,
-"total_units": 1,
-"complete_units": 1
-},
-"sections": [
-{
-"name": ".rodata",
-"size": 92,
-"fuzzy_match_percent": 100.0
-}
-],
-"functions": [
-{
-"name": "getintr",
-"size": 1416,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149422084
-}
-}
-],
-"metadata": {
-"complete": true,
-"module_name": "main",
-"progress_categories": [
-"main"
-],
-"source_path": "src/libcd_getintr.c"
+"source_path": "src/libetc.c"
 }
 },
 {
 "name": "main/libgpu",
 "measures": {
 "fuzzy_match_percent": 100.0,
-"total_code": 25108,
-"matched_code": 25108,
+"total_code": 22932,
+"matched_code": 22932,
 "matched_code_percent": 100.0,
-"total_data": 360,
-"matched_data": 360,
+"total_data": 376,
+"matched_data": 376,
 "matched_data_percent": 100.0,
-"total_functions": 163,
-"matched_functions": 163,
+"total_functions": 136,
+"matched_functions": 136,
 "matched_functions_percent": 100.0,
-"complete_code": 25108,
+"complete_code": 22932,
 "complete_code_percent": 100.0,
-"complete_data": 360,
+"complete_data": 376,
 "complete_data_percent": 100.0,
 "total_units": 1,
 "complete_units": 1
@@ -1606,7 +1979,7 @@
 "sections": [
 {
 "name": ".data",
-"size": 360,
+"size": 376,
 "fuzzy_match_percent": 100.0
 }
 ],
@@ -2698,222 +3071,6 @@
 "metadata": {
 "virtual_address": 2149419856
 }
-},
-{
-"name": "CdInit",
-"size": 144,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149419904
-}
-},
-{
-"name": "def_cbsync",
-"size": 40,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420048
-}
-},
-{
-"name": "def_cbready",
-"size": 40,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420088
-}
-},
-{
-"name": "def_cbread",
-"size": 40,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420128
-}
-},
-{
-"name": "DeliverEvent",
-"size": 12,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420168
-}
-},
-{
-"name": "CdStatus",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420184
-}
-},
-{
-"name": "CdMode",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420200
-}
-},
-{
-"name": "CdLastCom",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420216
-}
-},
-{
-"name": "CdLastPos",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420232
-}
-},
-{
-"name": "CdReset",
-"size": 108,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420248
-}
-},
-{
-"name": "CdFlush",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420356
-}
-},
-{
-"name": "CdSetDebug",
-"size": 24,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420388
-}
-},
-{
-"name": "CdComstr",
-"size": 52,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420412
-}
-},
-{
-"name": "CdIntstr",
-"size": 52,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420464
-}
-},
-{
-"name": "CdSync",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420516
-}
-},
-{
-"name": "CdReady",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420548
-}
-},
-{
-"name": "CdSyncCallback",
-"size": 24,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420580
-}
-},
-{
-"name": "CdReadyCallback",
-"size": 24,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420604
-}
-},
-{
-"name": "CdControl",
-"size": 312,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420628
-}
-},
-{
-"name": "CdControlF",
-"size": 300,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149420940
-}
-},
-{
-"name": "CdControlB",
-"size": 324,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149421240
-}
-},
-{
-"name": "CdMix",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149421564
-}
-},
-{
-"name": "CdGetSector",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149421596
-}
-},
-{
-"name": "CdDataCallback",
-"size": 36,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149421628
-}
-},
-{
-"name": "CdDataSync",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149421664
-}
-},
-{
-"name": "CdIntToPos",
-"size": 260,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149421696
-}
-},
-{
-"name": "CdPosToInt",
-"size": 128,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2149421956
-}
 }
 ],
 "metadata": {
@@ -2923,6 +3080,43 @@
 "main"
 ],
 "source_path": "src/libgpu.c"
+}
+},
+{
+"name": "main/libspu",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 0,
+"matched_code": 0,
+"matched_code_percent": 100.0,
+"total_data": 2004,
+"matched_data": 2004,
+"matched_data_percent": 100.0,
+"total_functions": 0,
+"matched_functions": 0,
+"matched_functions_percent": 100.0,
+"complete_code": 0,
+"complete_code_percent": 100.0,
+"complete_data": 2004,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 2004,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [],
+"metadata": {
+"complete": true,
+"module_name": "main",
+"progress_categories": [
+"main"
+],
+"source_path": "src/libspu.c"
 }
 },
 {
@@ -3257,13 +3451,13 @@
 }
 },
 {
-"name": "main/data/1609C.data",
+"name": "main/data/1758C.data",
 "measures": {
 "fuzzy_match_percent": 100.0,
 "total_code": 0,
 "matched_code": 0,
 "matched_code_percent": 100.0,
-"total_data": 7372,
+"total_data": 8,
 "matched_data": 0,
 "matched_data_percent": 0.0,
 "total_functions": 0,
@@ -3279,7 +3473,7 @@
 "sections": [
 {
 "name": ".data",
-"size": 7372,
+"size": 8,
 "fuzzy_match_percent": 0.0
 }
 ],
@@ -11682,27 +11876,46 @@
 }
 },
 {
-"name": "dat00/libcd",
+"name": "dat00/libcd_bios",
 "measures": {
 "fuzzy_match_percent": 100.0,
-"total_code": 13684,
-"matched_code": 13684,
+"total_code": 5864,
+"matched_code": 5864,
 "matched_code_percent": 100.0,
-"total_data": 0,
-"matched_data": 0,
+"total_data": 880,
+"matched_data": 880,
 "matched_data_percent": 100.0,
-"total_functions": 67,
-"matched_functions": 67,
+"total_functions": 13,
+"matched_functions": 13,
 "matched_functions_percent": 100.0,
-"complete_code": 13684,
+"complete_code": 5864,
 "complete_code_percent": 100.0,
-"complete_data": 0,
+"complete_data": 880,
 "complete_data_percent": 100.0,
 "total_units": 1,
 "complete_units": 1
 },
-"sections": [],
+"sections": [
+{
+"name": ".data",
+"size": 788,
+"fuzzy_match_percent": 100.0
+},
+{
+"name": ".rodata",
+"size": 92,
+"fuzzy_match_percent": 100.0
+}
+],
 "functions": [
+{
+"name": "getintr",
+"size": 1416,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148167400
+}
+},
 {
 "name": "CD_sync",
 "size": 640,
@@ -11798,7 +12011,203 @@
 "metadata": {
 "virtual_address": 2148173036
 }
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat00",
+"progress_categories": [
+"dat00"
+],
+"source_path": "src/dat00/libcd_bios.c"
+}
 },
+{
+"name": "dat00/libcd_cdread",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 1524,
+"matched_code": 1524,
+"matched_code_percent": 100.0,
+"total_data": 48,
+"matched_data": 48,
+"matched_data_percent": 100.0,
+"total_functions": 6,
+"matched_functions": 6,
+"matched_functions_percent": 100.0,
+"complete_code": 1524,
+"complete_code_percent": 100.0,
+"complete_data": 48,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 48,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
+{
+"name": "cb_read",
+"size": 532,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148175988
+}
+},
+{
+"name": "cd_read_retry",
+"size": 460,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148176520
+}
+},
+{
+"name": "CdReadBreak",
+"size": 80,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148176980
+}
+},
+{
+"name": "CdRead",
+"size": 224,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148177060
+}
+},
+{
+"name": "CdReadSync",
+"size": 204,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148177284
+}
+},
+{
+"name": "CdReadCallback",
+"size": 24,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148177488
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat00",
+"progress_categories": [
+"dat00"
+],
+"source_path": "src/dat00/libcd_cdread.c"
+}
+},
+{
+"name": "dat00/libcd_event",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 276,
+"matched_code": 276,
+"matched_code_percent": 100.0,
+"total_data": 0,
+"matched_data": 0,
+"matched_data_percent": 100.0,
+"total_functions": 5,
+"matched_functions": 5,
+"matched_functions_percent": 100.0,
+"complete_code": 276,
+"complete_code_percent": 100.0,
+"complete_data": 0,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [],
+"functions": [
+{
+"name": "CdInit",
+"size": 144,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165220
+}
+},
+{
+"name": "def_cbsync",
+"size": 40,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165364
+}
+},
+{
+"name": "def_cbready",
+"size": 40,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165404
+}
+},
+{
+"name": "def_cbread",
+"size": 40,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165444
+}
+},
+{
+"name": "DeliverEvent",
+"size": 12,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165484
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat00",
+"progress_categories": [
+"dat00"
+],
+"source_path": "src/dat00/libcd_event.c"
+}
+},
+{
+"name": "dat00/libcd_iso9660",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 2724,
+"matched_code": 2724,
+"matched_code_percent": 100.0,
+"total_data": 8,
+"matched_data": 8,
+"matched_data_percent": 100.0,
+"total_functions": 9,
+"matched_functions": 9,
+"matched_functions_percent": 100.0,
+"complete_code": 2724,
+"complete_code_percent": 100.0,
+"complete_data": 8,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 8,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
 {
 "name": "CdSearchFile",
 "size": 716,
@@ -11870,55 +12279,259 @@
 "metadata": {
 "virtual_address": 2148175860
 }
-},
-{
-"name": "cb_read",
-"size": 532,
-"fuzzy_match_percent": 100.0,
+}
+],
 "metadata": {
-"virtual_address": 2148175988
+"complete": true,
+"module_name": "dat00",
+"progress_categories": [
+"dat00"
+],
+"source_path": "src/dat00/libcd_iso9660.c"
 }
 },
 {
-"name": "cd_read_retry",
-"size": 460,
+"name": "dat00/libcd_sys",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 1900,
+"matched_code": 1900,
+"matched_code_percent": 100.0,
+"total_data": 128,
+"matched_data": 128,
+"matched_data_percent": 100.0,
+"total_functions": 22,
+"matched_functions": 22,
+"matched_functions_percent": 100.0,
+"complete_code": 1900,
+"complete_code_percent": 100.0,
+"complete_data": 128,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 128,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
+{
+"name": "CdStatus",
+"size": 16,
 "fuzzy_match_percent": 100.0,
 "metadata": {
-"virtual_address": 2148176520
+"virtual_address": 2148165500
 }
 },
 {
-"name": "CdReadBreak",
-"size": 80,
+"name": "CdMode",
+"size": 16,
 "fuzzy_match_percent": 100.0,
 "metadata": {
-"virtual_address": 2148176980
+"virtual_address": 2148165516
 }
 },
 {
-"name": "CdRead",
-"size": 224,
+"name": "CdLastCom",
+"size": 16,
 "fuzzy_match_percent": 100.0,
 "metadata": {
-"virtual_address": 2148177060
+"virtual_address": 2148165532
 }
 },
 {
-"name": "CdReadSync",
-"size": 204,
+"name": "CdLastPos",
+"size": 16,
 "fuzzy_match_percent": 100.0,
 "metadata": {
-"virtual_address": 2148177284
+"virtual_address": 2148165548
 }
 },
 {
-"name": "CdReadCallback",
+"name": "CdReset",
+"size": 108,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165564
+}
+},
+{
+"name": "CdFlush",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165672
+}
+},
+{
+"name": "CdSetDebug",
 "size": 24,
 "fuzzy_match_percent": 100.0,
 "metadata": {
-"virtual_address": 2148177488
+"virtual_address": 2148165704
 }
 },
+{
+"name": "CdComstr",
+"size": 52,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165728
+}
+},
+{
+"name": "CdIntstr",
+"size": 52,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165780
+}
+},
+{
+"name": "CdSync",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165832
+}
+},
+{
+"name": "CdReady",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165864
+}
+},
+{
+"name": "CdSyncCallback",
+"size": 24,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165896
+}
+},
+{
+"name": "CdReadyCallback",
+"size": 24,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165920
+}
+},
+{
+"name": "CdControl",
+"size": 312,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148165944
+}
+},
+{
+"name": "CdControlF",
+"size": 300,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148166256
+}
+},
+{
+"name": "CdControlB",
+"size": 324,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148166556
+}
+},
+{
+"name": "CdMix",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148166880
+}
+},
+{
+"name": "CdGetSector",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148166912
+}
+},
+{
+"name": "CdDataCallback",
+"size": 36,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148166944
+}
+},
+{
+"name": "CdDataSync",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148166980
+}
+},
+{
+"name": "CdIntToPos",
+"size": 260,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148167012
+}
+},
+{
+"name": "CdPosToInt",
+"size": 128,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148167272
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat00",
+"progress_categories": [
+"dat00"
+],
+"source_path": "src/dat00/libcd_sys.c"
+}
+},
+{
+"name": "dat00/libetc",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 3496,
+"matched_code": 3496,
+"matched_code_percent": 100.0,
+"total_data": 4360,
+"matched_data": 4360,
+"matched_data_percent": 100.0,
+"total_functions": 36,
+"matched_functions": 36,
+"matched_functions_percent": 100.0,
+"complete_code": 3496,
+"complete_code_percent": 100.0,
+"complete_data": 4360,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 4360,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
 {
 "name": "VSync",
 "size": 328,
@@ -12206,38 +12819,6 @@
 "metadata": {
 "virtual_address": 2148181028
 }
-},
-{
-"name": "_SpuInit",
-"size": 248,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148181044
-}
-},
-{
-"name": "SpuStart",
-"size": 124,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148181292
-}
-},
-{
-"name": "_spu_init",
-"size": 660,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148181416
-}
-},
-{
-"name": "_spu_writeByIO",
-"size": 460,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148182076
-}
 }
 ],
 "metadata": {
@@ -12246,69 +12827,23 @@
 "progress_categories": [
 "dat00"
 ],
-"source_path": "src/dat00/libcd.c"
-}
-},
-{
-"name": "dat00/libcd_getintr",
-"measures": {
-"fuzzy_match_percent": 100.0,
-"total_code": 1416,
-"matched_code": 1416,
-"matched_code_percent": 100.0,
-"total_data": 92,
-"matched_data": 92,
-"matched_data_percent": 100.0,
-"total_functions": 1,
-"matched_functions": 1,
-"matched_functions_percent": 100.0,
-"complete_code": 1416,
-"complete_code_percent": 100.0,
-"complete_data": 92,
-"complete_data_percent": 100.0,
-"total_units": 1,
-"complete_units": 1
-},
-"sections": [
-{
-"name": ".rodata",
-"size": 92,
-"fuzzy_match_percent": 100.0
-}
-],
-"functions": [
-{
-"name": "getintr",
-"size": 1416,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148167400
-}
-}
-],
-"metadata": {
-"complete": true,
-"module_name": "dat00",
-"progress_categories": [
-"dat00"
-],
-"source_path": "src/dat00/libcd_getintr.c"
+"source_path": "src/dat00/libetc.c"
 }
 },
 {
 "name": "dat00/libgpu",
 "measures": {
 "fuzzy_match_percent": 100.0,
-"total_code": 25436,
-"matched_code": 25436,
+"total_code": 23260,
+"matched_code": 23260,
 "matched_code_percent": 100.0,
 "total_data": 21712,
 "matched_data": 21712,
 "matched_data_percent": 100.0,
-"total_functions": 189,
-"matched_functions": 189,
+"total_functions": 162,
+"matched_functions": 162,
 "matched_functions_percent": 100.0,
-"complete_code": 25436,
+"complete_code": 23260,
 "complete_code_percent": 100.0,
 "complete_data": 21712,
 "complete_data_percent": 100.0,
@@ -13618,222 +14153,6 @@
 "metadata": {
 "virtual_address": 2148165172
 }
-},
-{
-"name": "CdInit",
-"size": 144,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165220
-}
-},
-{
-"name": "def_cbsync",
-"size": 40,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165364
-}
-},
-{
-"name": "def_cbready",
-"size": 40,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165404
-}
-},
-{
-"name": "def_cbread",
-"size": 40,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165444
-}
-},
-{
-"name": "DeliverEvent",
-"size": 12,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165484
-}
-},
-{
-"name": "CdStatus",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165500
-}
-},
-{
-"name": "CdMode",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165516
-}
-},
-{
-"name": "CdLastCom",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165532
-}
-},
-{
-"name": "CdLastPos",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165548
-}
-},
-{
-"name": "CdReset",
-"size": 108,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165564
-}
-},
-{
-"name": "CdFlush",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165672
-}
-},
-{
-"name": "CdSetDebug",
-"size": 24,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165704
-}
-},
-{
-"name": "CdComstr",
-"size": 52,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165728
-}
-},
-{
-"name": "CdIntstr",
-"size": 52,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165780
-}
-},
-{
-"name": "CdSync",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165832
-}
-},
-{
-"name": "CdReady",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165864
-}
-},
-{
-"name": "CdSyncCallback",
-"size": 24,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165896
-}
-},
-{
-"name": "CdReadyCallback",
-"size": 24,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165920
-}
-},
-{
-"name": "CdControl",
-"size": 312,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148165944
-}
-},
-{
-"name": "CdControlF",
-"size": 300,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148166256
-}
-},
-{
-"name": "CdControlB",
-"size": 324,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148166556
-}
-},
-{
-"name": "CdMix",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148166880
-}
-},
-{
-"name": "CdGetSector",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148166912
-}
-},
-{
-"name": "CdDataCallback",
-"size": 36,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148166944
-}
-},
-{
-"name": "CdDataSync",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148166980
-}
-},
-{
-"name": "CdIntToPos",
-"size": 260,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148167012
-}
-},
-{
-"name": "CdPosToInt",
-"size": 128,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148167272
-}
 }
 ],
 "metadata": {
@@ -13843,6 +14162,76 @@
 "dat00"
 ],
 "source_path": "src/dat00/libgpu.c"
+}
+},
+{
+"name": "dat00/libspu",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 1492,
+"matched_code": 1492,
+"matched_code_percent": 100.0,
+"total_data": 2004,
+"matched_data": 2004,
+"matched_data_percent": 100.0,
+"total_functions": 4,
+"matched_functions": 4,
+"matched_functions_percent": 100.0,
+"complete_code": 1492,
+"complete_code_percent": 100.0,
+"complete_data": 2004,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 2004,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
+{
+"name": "_SpuInit",
+"size": 248,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148181044
+}
+},
+{
+"name": "SpuStart",
+"size": 124,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148181292
+}
+},
+{
+"name": "_spu_init",
+"size": 660,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148181416
+}
+},
+{
+"name": "_spu_writeByIO",
+"size": 460,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148182076
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat00",
+"progress_categories": [
+"dat00"
+],
+"source_path": "src/dat00/libspu.c"
 }
 },
 {
@@ -13889,20 +14278,25 @@
 "total_code": 0,
 "matched_code": 0,
 "matched_code_percent": 100.0,
-"total_data": 64,
-"matched_data": 64,
+"total_data": 452,
+"matched_data": 452,
 "matched_data_percent": 100.0,
 "total_functions": 0,
 "matched_functions": 0,
 "matched_functions_percent": 100.0,
 "complete_code": 0,
 "complete_code_percent": 100.0,
-"complete_data": 64,
+"complete_data": 452,
 "complete_data_percent": 100.0,
 "total_units": 1,
 "complete_units": 1
 },
 "sections": [
+{
+"name": ".data",
+"size": 388,
+"fuzzy_match_percent": 100.0
+},
 {
 "name": ".rodata",
 "size": 64,
@@ -16576,13 +16970,13 @@
 }
 },
 {
-"name": "dat00/data/9F018.data",
+"name": "dat00/data/A04EC.data",
 "measures": {
 "fuzzy_match_percent": 100.0,
 "total_code": 0,
 "matched_code": 0,
 "matched_code_percent": 100.0,
-"total_data": 10216,
+"total_data": 8,
 "matched_data": 0,
 "matched_data_percent": 0.0,
 "total_functions": 0,
@@ -16598,7 +16992,44 @@
 "sections": [
 {
 "name": ".data",
-"size": 10216,
+"size": 8,
+"fuzzy_match_percent": 0.0
+}
+],
+"functions": [],
+"metadata": {
+"complete": false,
+"module_name": "dat00",
+"progress_categories": [
+"dat00"
+],
+"auto_generated": true
+}
+},
+{
+"name": "dat00/data/A0E4C.data",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 0,
+"matched_code": 0,
+"matched_code_percent": 100.0,
+"total_data": 2484,
+"matched_data": 0,
+"matched_data_percent": 0.0,
+"total_functions": 0,
+"matched_functions": 0,
+"matched_functions_percent": 100.0,
+"complete_code": 0,
+"complete_code_percent": 100.0,
+"complete_data": 0,
+"complete_data_percent": 0.0,
+"total_units": 1,
+"complete_units": 0
+},
+"sections": [
+{
+"name": ".data",
+"size": 2484,
 "fuzzy_match_percent": 0.0
 }
 ],
@@ -17746,21 +18177,21 @@
 }
 },
 {
-"name": "dat01/libcd",
+"name": "dat01/libcd_bios",
 "measures": {
 "fuzzy_match_percent": 100.0,
-"total_code": 19916,
-"matched_code": 19916,
+"total_code": 5864,
+"matched_code": 5864,
 "matched_code_percent": 100.0,
-"total_data": 7568,
-"matched_data": 7568,
+"total_data": 880,
+"matched_data": 880,
 "matched_data_percent": 100.0,
-"total_functions": 100,
-"matched_functions": 100,
+"total_functions": 13,
+"matched_functions": 13,
 "matched_functions_percent": 100.0,
-"complete_code": 19916,
+"complete_code": 5864,
 "complete_code_percent": 100.0,
-"complete_data": 7568,
+"complete_data": 880,
 "complete_data_percent": 100.0,
 "total_units": 1,
 "complete_units": 1
@@ -17768,11 +18199,24 @@
 "sections": [
 {
 "name": ".data",
-"size": 7568,
+"size": 788,
+"fuzzy_match_percent": 100.0
+},
+{
+"name": ".rodata",
+"size": 92,
 "fuzzy_match_percent": 100.0
 }
 ],
 "functions": [
+{
+"name": "getintr",
+"size": 1416,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148966940
+}
+},
 {
 "name": "CD_sync",
 "size": 640,
@@ -17868,7 +18312,249 @@
 "metadata": {
 "virtual_address": 2148972576
 }
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat01",
+"progress_categories": [
+"dat01"
+],
+"source_path": "src/dat01/libcd_bios.c"
+}
 },
+{
+"name": "dat01/libcd_cdread",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 1524,
+"matched_code": 1524,
+"matched_code_percent": 100.0,
+"total_data": 48,
+"matched_data": 48,
+"matched_data_percent": 100.0,
+"total_functions": 6,
+"matched_functions": 6,
+"matched_functions_percent": 100.0,
+"complete_code": 1524,
+"complete_code_percent": 100.0,
+"complete_data": 48,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 48,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
+{
+"name": "cb_read",
+"size": 532,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148975528
+}
+},
+{
+"name": "cd_read_retry",
+"size": 460,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148976060
+}
+},
+{
+"name": "CdReadBreak",
+"size": 80,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148976520
+}
+},
+{
+"name": "CdRead",
+"size": 224,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148976600
+}
+},
+{
+"name": "CdReadSync",
+"size": 204,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148976824
+}
+},
+{
+"name": "CdReadCallback",
+"size": 24,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148977028
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat01",
+"progress_categories": [
+"dat01"
+],
+"source_path": "src/dat01/libcd_cdread.c"
+}
+},
+{
+"name": "dat01/libcd_cdrom",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 48,
+"matched_code": 48,
+"matched_code_percent": 100.0,
+"total_data": 16,
+"matched_data": 16,
+"matched_data_percent": 100.0,
+"total_functions": 1,
+"matched_functions": 1,
+"matched_functions_percent": 100.0,
+"complete_code": 48,
+"complete_code_percent": 100.0,
+"complete_data": 16,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 16,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
+{
+"name": "StSetRing",
+"size": 48,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148964712
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat01",
+"progress_categories": [
+"dat01"
+],
+"source_path": "src/dat01/libcd_cdrom.c"
+}
+},
+{
+"name": "dat01/libcd_event",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 276,
+"matched_code": 276,
+"matched_code_percent": 100.0,
+"total_data": 0,
+"matched_data": 0,
+"matched_data_percent": 100.0,
+"total_functions": 5,
+"matched_functions": 5,
+"matched_functions_percent": 100.0,
+"complete_code": 276,
+"complete_code_percent": 100.0,
+"complete_data": 0,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [],
+"functions": [
+{
+"name": "CdInit",
+"size": 144,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148964760
+}
+},
+{
+"name": "def_cbsync",
+"size": 40,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148964904
+}
+},
+{
+"name": "def_cbready",
+"size": 40,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148964944
+}
+},
+{
+"name": "def_cbread",
+"size": 40,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148964984
+}
+},
+{
+"name": "DeliverEvent",
+"size": 12,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965024
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat01",
+"progress_categories": [
+"dat01"
+],
+"source_path": "src/dat01/libcd_event.c"
+}
+},
+{
+"name": "dat01/libcd_iso9660",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 2724,
+"matched_code": 2724,
+"matched_code_percent": 100.0,
+"total_data": 8,
+"matched_data": 8,
+"matched_data_percent": 100.0,
+"total_functions": 9,
+"matched_functions": 9,
+"matched_functions_percent": 100.0,
+"complete_code": 2724,
+"complete_code_percent": 100.0,
+"complete_data": 8,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 8,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
 {
 "name": "CdSearchFile",
 "size": 716,
@@ -17940,55 +18626,45 @@
 "metadata": {
 "virtual_address": 2148975400
 }
-},
-{
-"name": "cb_read",
-"size": 532,
-"fuzzy_match_percent": 100.0,
+}
+],
 "metadata": {
-"virtual_address": 2148975528
+"complete": true,
+"module_name": "dat01",
+"progress_categories": [
+"dat01"
+],
+"source_path": "src/dat01/libcd_iso9660.c"
 }
 },
 {
-"name": "cd_read_retry",
-"size": 460,
+"name": "dat01/libcd_stream",
+"measures": {
 "fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148976060
-}
+"total_code": 4124,
+"matched_code": 4124,
+"matched_code_percent": 100.0,
+"total_data": 208,
+"matched_data": 208,
+"matched_data_percent": 100.0,
+"total_functions": 14,
+"matched_functions": 14,
+"matched_functions_percent": 100.0,
+"complete_code": 4124,
+"complete_code_percent": 100.0,
+"complete_data": 208,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
 },
+"sections": [
 {
-"name": "CdReadBreak",
-"size": 80,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148976520
+"name": ".data",
+"size": 208,
+"fuzzy_match_percent": 100.0
 }
-},
-{
-"name": "CdRead",
-"size": 224,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148976600
-}
-},
-{
-"name": "CdReadSync",
-"size": 204,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148976824
-}
-},
-{
-"name": "CdReadCallback",
-"size": 24,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148977028
-}
-},
+],
+"functions": [
 {
 "name": "CdRead2",
 "size": 148,
@@ -18100,7 +18776,259 @@
 "metadata": {
 "virtual_address": 2148980732
 }
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat01",
+"progress_categories": [
+"dat01"
+],
+"source_path": "src/dat01/libcd_stream.c"
+}
 },
+{
+"name": "dat01/libcd_sys",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 1900,
+"matched_code": 1900,
+"matched_code_percent": 100.0,
+"total_data": 128,
+"matched_data": 128,
+"matched_data_percent": 100.0,
+"total_functions": 22,
+"matched_functions": 22,
+"matched_functions_percent": 100.0,
+"complete_code": 1900,
+"complete_code_percent": 100.0,
+"complete_data": 128,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 128,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
+{
+"name": "CdStatus",
+"size": 16,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965040
+}
+},
+{
+"name": "CdMode",
+"size": 16,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965056
+}
+},
+{
+"name": "CdLastCom",
+"size": 16,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965072
+}
+},
+{
+"name": "CdLastPos",
+"size": 16,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965088
+}
+},
+{
+"name": "CdReset",
+"size": 108,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965104
+}
+},
+{
+"name": "CdFlush",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965212
+}
+},
+{
+"name": "CdSetDebug",
+"size": 24,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965244
+}
+},
+{
+"name": "CdComstr",
+"size": 52,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965268
+}
+},
+{
+"name": "CdIntstr",
+"size": 52,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965320
+}
+},
+{
+"name": "CdSync",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965372
+}
+},
+{
+"name": "CdReady",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965404
+}
+},
+{
+"name": "CdSyncCallback",
+"size": 24,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965436
+}
+},
+{
+"name": "CdReadyCallback",
+"size": 24,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965460
+}
+},
+{
+"name": "CdControl",
+"size": 312,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965484
+}
+},
+{
+"name": "CdControlF",
+"size": 300,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148965796
+}
+},
+{
+"name": "CdControlB",
+"size": 324,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148966096
+}
+},
+{
+"name": "CdMix",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148966420
+}
+},
+{
+"name": "CdGetSector",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148966452
+}
+},
+{
+"name": "CdDataCallback",
+"size": 36,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148966484
+}
+},
+{
+"name": "CdDataSync",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148966520
+}
+},
+{
+"name": "CdIntToPos",
+"size": 260,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148966552
+}
+},
+{
+"name": "CdPosToInt",
+"size": 128,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148966812
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat01",
+"progress_categories": [
+"dat01"
+],
+"source_path": "src/dat01/libcd_sys.c"
+}
+},
+{
+"name": "dat01/libetc",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 3496,
+"matched_code": 3496,
+"matched_code_percent": 100.0,
+"total_data": 4360,
+"matched_data": 4360,
+"matched_data_percent": 100.0,
+"total_functions": 36,
+"matched_functions": 36,
+"matched_functions_percent": 100.0,
+"complete_code": 3496,
+"complete_code_percent": 100.0,
+"complete_data": 4360,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 4360,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
 {
 "name": "VSync",
 "size": 328,
@@ -18388,190 +19316,6 @@
 "metadata": {
 "virtual_address": 2148984692
 }
-},
-{
-"name": "SpuInit",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148984708
-}
-},
-{
-"name": "_SpuInit",
-"size": 248,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148984740
-}
-},
-{
-"name": "SpuStart",
-"size": 124,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148984988
-}
-},
-{
-"name": "OpenEvent",
-"size": 12,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148985112
-}
-},
-{
-"name": "EnableEvent",
-"size": 12,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148985128
-}
-},
-{
-"name": "_spu_init",
-"size": 660,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148985144
-}
-},
-{
-"name": "_spu_writeByIO",
-"size": 460,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148985804
-}
-},
-{
-"name": "_spu_FiDMA",
-"size": 208,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148986264
-}
-},
-{
-"name": "_spu_r_",
-"size": 188,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148986472
-}
-},
-{
-"name": "_spu_t",
-"size": 656,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148986660
-}
-},
-{
-"name": "_spu_write",
-"size": 136,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148987316
-}
-},
-{
-"name": "_spu_read",
-"size": 104,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148987452
-}
-},
-{
-"name": "_spu_FsetRXX",
-"size": 72,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148987556
-}
-},
-{
-"name": "_spu_FsetRXXa",
-"size": 164,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148987628
-}
-},
-{
-"name": "_spu_FgetRXXa",
-"size": 60,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148987792
-}
-},
-{
-"name": "_spu_FsetPCR",
-"size": 96,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148987852
-}
-},
-{
-"name": "_spu_FsetDelayW",
-"size": 44,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148987948
-}
-},
-{
-"name": "_spu_FsetDelayR",
-"size": 44,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148987992
-}
-},
-{
-"name": "_spu_FwaitFs",
-"size": 96,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148988036
-}
-},
-{
-"name": "_SpuDataCallback",
-"size": 36,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148988132
-}
-},
-{
-"name": "SpuQuit",
-"size": 124,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148988168
-}
-},
-{
-"name": "CloseEvent",
-"size": 12,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148988292
-}
-},
-{
-"name": "DisableEvent",
-"size": 12,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148988308
-}
 }
 ],
 "metadata": {
@@ -18580,69 +19324,23 @@
 "progress_categories": [
 "dat01"
 ],
-"source_path": "src/dat01/libcd.c"
-}
-},
-{
-"name": "dat01/libcd_getintr",
-"measures": {
-"fuzzy_match_percent": 100.0,
-"total_code": 1416,
-"matched_code": 1416,
-"matched_code_percent": 100.0,
-"total_data": 92,
-"matched_data": 92,
-"matched_data_percent": 100.0,
-"total_functions": 1,
-"matched_functions": 1,
-"matched_functions_percent": 100.0,
-"complete_code": 1416,
-"complete_code_percent": 100.0,
-"complete_data": 92,
-"complete_data_percent": 100.0,
-"total_units": 1,
-"complete_units": 1
-},
-"sections": [
-{
-"name": ".rodata",
-"size": 92,
-"fuzzy_match_percent": 100.0
-}
-],
-"functions": [
-{
-"name": "getintr",
-"size": 1416,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148966940
-}
-}
-],
-"metadata": {
-"complete": true,
-"module_name": "dat01",
-"progress_categories": [
-"dat01"
-],
-"source_path": "src/dat01/libcd_getintr.c"
+"source_path": "src/dat01/libetc.c"
 }
 },
 {
 "name": "dat01/libgpu",
 "measures": {
 "fuzzy_match_percent": 100.0,
-"total_code": 17720,
-"matched_code": 17720,
+"total_code": 15496,
+"matched_code": 15496,
 "matched_code_percent": 100.0,
 "total_data": 1132,
 "matched_data": 1132,
 "matched_data_percent": 100.0,
-"total_functions": 131,
-"matched_functions": 131,
+"total_functions": 103,
+"matched_functions": 103,
 "matched_functions_percent": 100.0,
-"complete_code": 17720,
+"complete_code": 15496,
 "complete_code_percent": 100.0,
 "complete_data": 1132,
 "complete_data_percent": 100.0,
@@ -19485,230 +20183,6 @@
 "metadata": {
 "virtual_address": 2148964660
 }
-},
-{
-"name": "StSetRing",
-"size": 48,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148964712
-}
-},
-{
-"name": "CdInit",
-"size": 144,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148964760
-}
-},
-{
-"name": "def_cbsync",
-"size": 40,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148964904
-}
-},
-{
-"name": "def_cbready",
-"size": 40,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148964944
-}
-},
-{
-"name": "def_cbread",
-"size": 40,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148964984
-}
-},
-{
-"name": "DeliverEvent",
-"size": 12,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965024
-}
-},
-{
-"name": "CdStatus",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965040
-}
-},
-{
-"name": "CdMode",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965056
-}
-},
-{
-"name": "CdLastCom",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965072
-}
-},
-{
-"name": "CdLastPos",
-"size": 16,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965088
-}
-},
-{
-"name": "CdReset",
-"size": 108,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965104
-}
-},
-{
-"name": "CdFlush",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965212
-}
-},
-{
-"name": "CdSetDebug",
-"size": 24,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965244
-}
-},
-{
-"name": "CdComstr",
-"size": 52,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965268
-}
-},
-{
-"name": "CdIntstr",
-"size": 52,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965320
-}
-},
-{
-"name": "CdSync",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965372
-}
-},
-{
-"name": "CdReady",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965404
-}
-},
-{
-"name": "CdSyncCallback",
-"size": 24,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965436
-}
-},
-{
-"name": "CdReadyCallback",
-"size": 24,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965460
-}
-},
-{
-"name": "CdControl",
-"size": 312,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965484
-}
-},
-{
-"name": "CdControlF",
-"size": 300,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148965796
-}
-},
-{
-"name": "CdControlB",
-"size": 324,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148966096
-}
-},
-{
-"name": "CdMix",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148966420
-}
-},
-{
-"name": "CdGetSector",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148966452
-}
-},
-{
-"name": "CdDataCallback",
-"size": 36,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148966484
-}
-},
-{
-"name": "CdDataSync",
-"size": 32,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148966520
-}
-},
-{
-"name": "CdIntToPos",
-"size": 260,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148966552
-}
-},
-{
-"name": "CdPosToInt",
-"size": 128,
-"fuzzy_match_percent": 100.0,
-"metadata": {
-"virtual_address": 2148966812
-}
 }
 ],
 "metadata": {
@@ -19718,6 +20192,228 @@
 "dat01"
 ],
 "source_path": "src/dat01/libgpu.c"
+}
+},
+{
+"name": "dat01/libspu",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 3600,
+"matched_code": 3600,
+"matched_code_percent": 100.0,
+"total_data": 2004,
+"matched_data": 2004,
+"matched_data_percent": 100.0,
+"total_functions": 23,
+"matched_functions": 23,
+"matched_functions_percent": 100.0,
+"complete_code": 3600,
+"complete_code_percent": 100.0,
+"complete_data": 2004,
+"complete_data_percent": 100.0,
+"total_units": 1,
+"complete_units": 1
+},
+"sections": [
+{
+"name": ".data",
+"size": 2004,
+"fuzzy_match_percent": 100.0
+}
+],
+"functions": [
+{
+"name": "SpuInit",
+"size": 32,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148984708
+}
+},
+{
+"name": "_SpuInit",
+"size": 248,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148984740
+}
+},
+{
+"name": "SpuStart",
+"size": 124,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148984988
+}
+},
+{
+"name": "OpenEvent",
+"size": 12,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148985112
+}
+},
+{
+"name": "EnableEvent",
+"size": 12,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148985128
+}
+},
+{
+"name": "_spu_init",
+"size": 660,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148985144
+}
+},
+{
+"name": "_spu_writeByIO",
+"size": 460,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148985804
+}
+},
+{
+"name": "_spu_FiDMA",
+"size": 208,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148986264
+}
+},
+{
+"name": "_spu_r_",
+"size": 188,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148986472
+}
+},
+{
+"name": "_spu_t",
+"size": 656,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148986660
+}
+},
+{
+"name": "_spu_write",
+"size": 136,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148987316
+}
+},
+{
+"name": "_spu_read",
+"size": 104,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148987452
+}
+},
+{
+"name": "_spu_FsetRXX",
+"size": 72,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148987556
+}
+},
+{
+"name": "_spu_FsetRXXa",
+"size": 164,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148987628
+}
+},
+{
+"name": "_spu_FgetRXXa",
+"size": 60,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148987792
+}
+},
+{
+"name": "_spu_FsetPCR",
+"size": 96,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148987852
+}
+},
+{
+"name": "_spu_FsetDelayW",
+"size": 44,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148987948
+}
+},
+{
+"name": "_spu_FsetDelayR",
+"size": 44,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148987992
+}
+},
+{
+"name": "_spu_FwaitFs",
+"size": 96,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148988036
+}
+},
+{
+"name": "_SpuDataCallback",
+"size": 36,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148988132
+}
+},
+{
+"name": "SpuQuit",
+"size": 124,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148988168
+}
+},
+{
+"name": "CloseEvent",
+"size": 12,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148988292
+}
+},
+{
+"name": "DisableEvent",
+"size": 12,
+"fuzzy_match_percent": 100.0,
+"metadata": {
+"virtual_address": 2148988308
+}
+}
+],
+"metadata": {
+"complete": true,
+"module_name": "dat01",
+"progress_categories": [
+"dat01"
+],
+"source_path": "src/dat01/libspu.c"
 }
 },
 {
@@ -20074,6 +20770,43 @@
 }
 },
 {
+"name": "dat01/data/22264.data",
+"measures": {
+"fuzzy_match_percent": 100.0,
+"total_code": 0,
+"matched_code": 0,
+"matched_code_percent": 100.0,
+"total_data": 8,
+"matched_data": 0,
+"matched_data_percent": 0.0,
+"total_functions": 0,
+"matched_functions": 0,
+"matched_functions_percent": 100.0,
+"complete_code": 0,
+"complete_code_percent": 100.0,
+"complete_data": 0,
+"complete_data_percent": 0.0,
+"total_units": 1,
+"complete_units": 0
+},
+"sections": [
+{
+"name": ".data",
+"size": 8,
+"fuzzy_match_percent": 0.0
+}
+],
+"functions": [],
+"metadata": {
+"complete": false,
+"module_name": "dat01",
+"progress_categories": [
+"dat01"
+],
+"auto_generated": true
+}
+},
+{
 "name": "dat01/data/22A60.data",
 "measures": {
 "fuzzy_match_percent": 100.0,
@@ -20268,19 +21001,19 @@
 "total_code": 65212,
 "matched_code": 61796,
 "total_data": 28421,
-"matched_data": 2097,
+"matched_data": 9461,
 "total_functions": 359,
 "matched_functions": 348,
 "complete_code": 47792,
-"complete_data": 1861,
-"total_units": 16,
-"complete_units": 6,
+"complete_data": 9225,
+"total_units": 21,
+"complete_units": 11,
 "fuzzy_match_percent": 94.76170030055818,
 "matched_code_percent": 94.76170030055818,
-"matched_data_percent": 7.378346996938883,
+"matched_data_percent": 33.28876534956546,
 "matched_functions_percent": 96.93593314763231,
 "complete_code_percent": 73.28712506900571,
-"complete_data_percent": 6.547975088842757
+"complete_data_percent": 32.45839344146933
 }
 },
 {
@@ -20290,19 +21023,19 @@
 "total_code": 580956,
 "matched_code": 561560,
 "total_data": 73553,
-"matched_data": 37961,
+"matched_data": 45685,
 "total_functions": 1305,
 "matched_functions": 1286,
 "complete_code": 393288,
-"complete_data": 36821,
-"total_units": 77,
-"complete_units": 41,
+"complete_data": 44545,
+"total_units": 83,
+"complete_units": 46,
 "fuzzy_match_percent": 96.6613650603488,
 "matched_code_percent": 96.6613650603488,
-"matched_data_percent": 51.61040338259486,
+"matched_data_percent": 62.1116745747964,
 "matched_functions_percent": 98.544061302682,
 "complete_code_percent": 67.69669303699419,
-"complete_data_percent": 50.060500591410275
+"complete_data_percent": 60.56177178361182
 }
 },
 {
@@ -20312,19 +21045,19 @@
 "total_code": 60364,
 "matched_code": 60364,
 "total_data": 82816,
-"matched_data": 79844,
+"matched_data": 79836,
 "total_functions": 351,
 "matched_functions": 351,
 "complete_code": 60364,
-"complete_data": 79844,
-"total_units": 16,
-"complete_units": 11,
+"complete_data": 79836,
+"total_units": 24,
+"complete_units": 18,
 "fuzzy_match_percent": 100.0,
 "matched_code_percent": 100.0,
-"matched_data_percent": 96.41132148377125,
+"matched_data_percent": 96.40166151468316,
 "matched_functions_percent": 100.0,
 "complete_code_percent": 100.0,
-"complete_data_percent": 96.41132148377125
+"complete_data_percent": 96.40166151468316
 }
 }
 ]

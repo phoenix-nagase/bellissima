@@ -83,10 +83,11 @@ segments:
       # formatters are two objects; see the code units below.
       - [0x4100, .rodata, libc_sprintf]
       - [0x41DC, rodata, rodata_A014]
-      # Read-only data of func_801D8290 alone, including its jump table. It is
-      # contiguous and nothing else's, although func_801D8818's data sits on
-      # both sides of it.
-      - [0x47A8, .rodata, libcd_getintr]
+      # Read-only data of getintr (0x801D8290) alone, including its jump table.
+      # It is contiguous and nothing else's, although CD_sync's data sits on
+      # both sides of it; the other functions of libcd_bios.c reach their
+      # strings by name, so this is all the read-only data its C emits.
+      - [0x47A8, .rodata, libcd_bios]
       - [0x4804, rodata, rodata_10818]
 
       # Code. It starts at 0x801CB60C with an empty function — the `jr $ra`
@@ -120,11 +121,34 @@ segments:
       # func_801D16D4 directly while func_801D1788's is linked elsewhere, and
       # dat01 does not link it at all. See docs/executable.md.
       - [0xABF8, c, libc_sprintf]
+      # 0x801D2014-0x801D7A0C: libc2's memmove, puts and exit, libcard, libgpu
+      # (EXT, PRIM, SYS, TMD, with libapi's GPU_cw and libc2's memcpy and
+      # memset among them) and libgte's InitGeom, SetGeomOffset and _patch_gte.
       - [0xB454, c, libgpu]
-      # func_801D8290 on its own, so its jump table can be placed. This one is
-      # an isolation for placement, not a recovered object boundary.
-      - [0x116D0, c, libcd_getintr]
-      - [0x11C58, c, libcd]
+      # From here to the end of the code the units are PsyQ 3.7 objects, their
+      # extents the code each object's signature matches exactly once
+      # (tools/analysis/psyqsig.py main --objects). Writable data is linked in
+      # the same order, so each unit's .data follows the one before.
+      # libcd's EVENT.OBJ (CdInit and its three default callbacks), then
+      # libapi's DeliverEvent stub, which they call.
+      - [0x10E4C, c, libcd_event]
+      # libcd's SYS.OBJ: CdStatus to CdPosToInt.
+      - [0x10F64, c, libcd_sys]
+      # libcd's BIOS.OBJ: getintr to callback. Its read-only data is getintr's
+      # strings and jump table, the slice placed below; the strings of the
+      # rest are in the raw read-only splits around it.
+      - [0x116D0, c, libcd_bios]
+      # libcd's ISO9660.OBJ (CdSearchFile to cd_iso_memcpy), then libc2's
+      # strcmp and strncmp, which only it calls.
+      - [0x12DB8, c, libcd_iso9660]
+      # libcd's CDREAD.OBJ: cb_read to CdReadCallback.
+      - [0x1385C, c, libcd_cdread]
+      # libetc: PAD.OBJ, libapi's pad objects (PAD_dr, PAD.OBJ, the BIOS
+      # stubs and PATCH.OBJ), VSYNC.OBJ, INTR.OBJ with libapi's interrupt
+      # stubs and libc2's setjmp, INTR_VB.OBJ, INTR_DMA.OBJ and VMODE.OBJ.
+      - [0x13E50, c, libetc]
+      # libspu: S_I.OBJ (SpuInit) to S_STC.OBJ, with libapi's DisableEvent.
+      - [0x150AC, c, libspu]
 
       # Writable data: font/glyph and pointer tables, small data, padding.
       # Starts at 0x801DCB38, where the last function ends. The two words from
@@ -136,7 +160,16 @@ segments:
       - [0x16158, .data, libc_printf]
       - [0x161DC, .data, libc_sprintf]
       - [0x16200, .data, libgpu]
-      - [0x16368, data]
+      - [0x16378, .data, libcd_sys]
+      - [0x163F8, .data, libcd_bios]
+      - [0x1670C, .data, libcd_iso9660]
+      - [0x16714, .data, libcd_cdread]
+      - [0x16744, .data, libetc]
+      # crt0's two words (_start reads the first, 0x8000, as the stack size):
+      # linked between libetc's and libspu's data, as in dat00 and dat01, so
+      # no unit here owns them.
+      - [0x17858, data]
+      - [0x17860, .data, libspu]
       - {start: 0x18034, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x18034, type: .sdata, name: cd_queue, linker_section_order: .data}
       - [0x18050, data]

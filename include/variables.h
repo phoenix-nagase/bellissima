@@ -18,20 +18,11 @@ extern int CD_debug;
 extern WordByte CD_status;
 extern unsigned char CD_mode;
 extern unsigned char CD_com;
-extern int cd_read_callback;
-extern int init_pad_flag;
-extern int video_mode;
 
-/* A table of function pointers reached through a global pointer. Six thin
-   wrappers each expose one entry; nothing yet says what the entries do, so the
-   table is indexed rather than given invented field names. */
-extern void (**intr_callbacks_ptr)(void);
 
 extern volatile int sys_load_done;
 
-extern int cd_test_parmnum;
 
-extern unsigned short D_801DD32A;
 
 extern u32 *D_801E14F8;
 
@@ -39,21 +30,14 @@ extern unsigned char CD_pos;
 
 extern unsigned char D_801E13F4[];
 
-/* Reached as volatile: stores through these must not be moved into a branch
-   delay slot, which is how the retail code behaves. */
-extern volatile unsigned short *intr_i_mask_reg;
 
-extern volatile unsigned int *_spu_delay;
 
-extern volatile int _spu_transferCallback;
 
 extern int D_801E3938;
 
-extern int intr_vsync_callbacks[];
 
 extern void *disp_ot;
 
-extern int CD_status1;
 
 /* ------------------------------------------------------------------------
  * Recovered from how the code accesses each address, by tools/dataref.py:
@@ -71,56 +55,6 @@ extern unsigned short str_dot;
 extern short str_dotdot;
 extern signed char D_801CB49A;
 extern int CD_nopen;
-extern int cd_com_complete_tbl[];
-extern int cd_com_ready_reset_tbl[];
-extern int cd_com_ack_status_tbl[];
-extern int cd_com_parm_num_tbl[];
-/* The CD-ROM library's three status bytes, one array: the interrupt handler
-   stores to [0] through its address and to [1] and [2] directly, and reads
-   back what it has just stored. */
-extern volatile unsigned char cd_intr_status[3];
-extern int cd_cached_dir;
-extern int cd_search_nopen;
-/* libcd's CdRead state (CDREAD.OBJ). */
-extern CdReadState cd_read_state;
-extern int vsync_last_hcount;
-extern int vsync_last_vcount;
-extern unsigned short D_801DD35A;
-extern int intr_env_saved_dpcr;
-extern int intr_stuck_count;
-extern volatile int Vcount;
-extern volatile int *intr_dma_madr_regs;              /* 0x1F801080  DMA channel registers */
-extern int _spu_EVdma;
-extern int _spu_keystat;
-extern int _spu_trans_mode;
-extern int _spu_rev_flag;
-extern int _spu_rev_reserve_wa;
-extern int _spu_rev_offsetaddr;
-extern int _spu_rev_attr_mode;
-extern unsigned short _spu_rev_attr_depth_left;
-extern unsigned short D_801DE44A;
-extern int _spu_rev_attr_delay;
-extern int _spu_rev_attr_feedback;
-extern int _spu_RQvoice;
-extern int _spu_RQmask;
-extern int _spu_env;
-extern int _spu_isCalled;
-extern unsigned short _spu_tsa;
-extern int _spu_transMode;
-extern int _spu_addrMode;
-extern int _spu_mem_mode;
-extern int _spu_mem_mode_plus;
-extern int _spu_mem_mode_unit;
-extern int _spu_mem_mode_unitM;
-extern int _spu_inTransfer;
-extern volatile int _spu_IRQCallback;
-extern int _spu_dma_mode;
-extern int _spu_transfer_startaddr;
-extern volatile int _spu_transfer_time;
-extern int _spu_AllocBlockNum;
-extern int _spu_AllocLastNum;
-extern int _spu_memList;
-extern int _spu_rev_startaddr;
 /* The resumable LZSS decoder's state between calls; see lzss_decode_step. */
 extern u32 lzss_st_budget;      /* bytes to produce per call */
 extern u32 lzss_st_state;      /* 0 flag byte next, 1 an item, 2 copying */
@@ -225,36 +159,9 @@ extern int disp_frames;
  * belongs to. Register names follow the console's documented memory map.
  * ------------------------------------------------------------------------ */
 
-/* CD-ROM library (its data block opens with the bios.c stamp at 0x801DD2B4). */
-extern volatile unsigned char *cd_reg0;   /* 0x1F801800  CD-ROM index/status */
-extern volatile unsigned char *cd_reg1;   /* 0x1F801801  CD-ROM register 1 */
-extern volatile unsigned char *cd_reg2;   /* 0x1F801802  CD-ROM register 2 */
-extern volatile unsigned char *cd_reg3;   /* 0x1F801803  CD-ROM register 3 */
-extern volatile unsigned int *cd_com_delay_reg;    /* 0x1F801020  common delay */
-extern volatile unsigned short *cd_spu_regs;  /* 0x1F801C00  SPU register base */
-extern volatile unsigned int *cd_rom_delay_reg;    /* 0x1F801018  CD-ROM delay */
-extern volatile unsigned int *cd_dpcr_reg;    /* 0x1F8010F0  DMA control */
-extern volatile unsigned int *cd_dma3_madr_reg;    /* 0x1F8010B0  DMA 3 (CD-ROM) address */
-extern volatile unsigned int *cd_dma3_bcr_reg;    /* 0x1F8010B4  DMA 3 block control */
-extern volatile unsigned int *cd_dma3_chcr_reg;    /* 0x1F8010B8  DMA 3 channel control */
 
-extern volatile unsigned short *pad_patch_port_regs;  /* 0x1F801040  controller/serial port base */
-extern volatile unsigned int *pad_patch_intr_regs;    /* 0x1F801070  interrupt status, mask after */
-extern volatile int *vsync_gpu_stat_reg;             /* 0x1F801814  GPU status/control (GP1) */
-extern volatile int *vsync_hcount_reg;             /* 0x1F801110  timer 1 counter */
 
-/* Interrupt module (its data block opens with the intr.c stamp at 0x801DE390). */
-extern volatile unsigned short *intr_i_stat_reg;  /* 0x1F801070  interrupt status */
-extern volatile unsigned int *intr_dpcr_reg;    /* 0x1F8010F0  DMA control */
-extern volatile unsigned int *intr_vsync_rcnt_mode_reg;    /* 0x1F801114  timer 1 mode */
-extern volatile unsigned int *intr_dicr_reg;    /* 0x1F8010F4  DMA interrupt */
 
-/* Sound. */
-extern volatile unsigned short *_spu_RXX;  /* 0x1F801C00  SPU register base */
-extern volatile unsigned int *_spu_madr;    /* 0x1F8010C0  DMA 4 (SPU) address */
-extern volatile unsigned int *_spu_bcr;    /* 0x1F8010C4  DMA 4 block control */
-extern volatile unsigned int *_spu_chcr;    /* 0x1F8010C8  DMA 4 channel control */
-extern volatile unsigned int *_spu_sys_pcr;    /* 0x1F8010F0  DMA control */
 
 /* The byte after cdld_filter_file (cd_loader), reached by its own name. */
 volatile unsigned char cdld_filter_channel;

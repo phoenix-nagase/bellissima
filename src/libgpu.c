@@ -13,47 +13,21 @@ int get_dx(DRAWENV *env);
 
 extern int get_tmd_addr(int *a, int i, int *out_prim, int *out_vert, int *out_norm);
 extern int get_tim_addr(unsigned *p, unsigned *out);
-extern void callback(void);
 extern unsigned char fmt_gpu_dump_clut[];
 extern unsigned int get_ofs(short x, short y);
 extern int _addque2(int (*func)(), unsigned long *param, int size, int cbdata);
-extern void CD_vol(void);
-extern int CD_getsector(void);
-extern int strncmp(int a, int b, int c);
-extern void SysDeqIntRP(int arg, void *p);
-extern void _SpuInit(int arg);
-extern unsigned char D_801E3940[];
 extern unsigned char *memcpy(unsigned char *d, unsigned char *s, int n);
-extern int filetab_entry(int, int);
-extern void cdld_request_count(int *record);
-extern char *CD_comstr[];
-extern char *CD_intstr[];
-extern char str_cd_none[];
 extern void StartCARD2(void);
 extern void _card_write(int, int, int);
 extern void _new_card(void);
 extern int VSync(int arg);
-extern void EnablePAD(void);
-extern void StartPAD2(void);
 extern void DrawOTag(void *table);
-extern void PAD_dr(void);
-extern void InitPAD2(int, int, int, int);
-extern void SetPatchPad(void);
-extern void _patch_pad(void);
 extern void ChangeClearPAD(int);
 extern void ExitCriticalSection(void);
 extern void EnterCriticalSection(void);
-extern void PAD_init2(int, int, int, int);
 extern void StopCARD2(void);
 extern void _patch_card2(void);
 extern void _ExitCard(void);
-extern void DeliverEvent(unsigned int, int);
-extern void StopPAD2(void);
-extern void DesablePAD(void);
-extern void CD_flush(void);
-extern int CD_sync(int mode, unsigned char *result);
-extern int CD_ready(int mode, unsigned char *result);
-extern int CD_datasync(int mode);
 
 /* Used before they are defined or converted. */
 extern int SetIntrMask(int arg);
@@ -73,9 +47,6 @@ extern unsigned int get_mode(int dfe, int dtd, unsigned int tpage);
 extern unsigned int get_tw(int arg);
 extern unsigned int get_cs(short x, short y);
 extern unsigned int get_ce(short x, short y);
-extern void CD_initintr(void);
-extern int CD_init(void);
-extern int CD_initvol(void);
 extern int unpack_packet(unsigned char *s, unsigned char *d);
 extern void *memset(unsigned char *s, int c, int n);
 extern char str_tmd_f3_lit[];
@@ -168,7 +139,7 @@ extern void GPU_cw(unsigned int val);
 extern void ResetCallback(void);
 extern int _reset(int mode);
 
-/* libgpu's .data, 0x801DCDC0-0x801DCF28. */
+/* libgpu's .data, 0x801DCDC0-0x801DCF38. */
 extern char str_gpu_sys_rcs_id[];
 void _addque(int (*)(), unsigned long *, int);
 int _clr(RECT *, unsigned long);
@@ -228,6 +199,9 @@ int gpu_exeque_intr_mask = 0;
 int gpu_reset_intr_mask = 0;
 int gpu_alarm_vsync = 0;
 int gpu_alarm_count = 0;
+
+/* libgte's: InitGeom keeps its return address in the first word. */
+unsigned int D_801DCF28[4] = { 0 };
 
 /* Copies n bytes, backwards when the destination lies above the source;
    returns the destination pointer as the loop leaves it. */
@@ -2200,264 +2174,4 @@ INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", SetGeomOffset); /* HASM: hand-wr
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _patch_gte); /* HASM: hand-written assembly */
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", func_801D79DC); /* HASM: hand-written assembly */
-
-extern int CdReset(int mode);
-extern void def_cbsync(void);
-extern void def_cbready(void);
-extern void def_cbread(void);
-extern int CdSyncCallback(int value);
-extern int CdReadyCallback(int value);
-extern int CdReadCallback(int value);
-extern char str_cd_init_failed[];
-
-/* Resets the drive, retrying up to five times, and installs the default
-   callbacks; returns 1, or 0 when every reset failed. */
-int CdInit(void)
-{
-    int i;
-
-    i = 4;
-loop:
-    if (CdReset(1) != 1) {
-        if (--i != -1)
-            goto loop; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; do-while/for hoists the 1 and -1 out of the loop) */
-        printf(str_cd_init_failed);
-        return 0;
-    }
-    CdSyncCallback((int)def_cbsync);
-    CdReadyCallback((int)def_cbready);
-    CdReadCallback((int)def_cbread);
-    return 1;
-}
-
-/* Three wrappers that forward one fixed pair of arguments. The last two are
-   byte-identical to each other. */
-void def_cbsync(void) {
-    DeliverEvent(0xF0000003, 0x20);
-}
-
-void def_cbready(void) {
-    DeliverEvent(0xF0000003, 0x40);
-}
-
-void def_cbread(void) {
-    DeliverEvent(0xF0000003, 0x40);
-}
-
-INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", DeliverEvent); /* HASM: hand-written assembly */
-
-unsigned char CdStatus(void) {
-    return CD_status.byte;
-}
-
-int CdMode(void) {
-    return CD_mode;
-}
-
-unsigned char CdLastCom(void) {
-    return CD_com;
-}
-
-unsigned char *CdLastPos(void) {
-    return &CD_pos;
-}
-
-int CdReset(int mode) {
-    if (mode == 2) {
-        CD_initintr();
-        return 1;
-    }
-    if (CD_init())
-        return 0;
-    if (mode == 1 && CD_initvol())
-        return 0;
-    return 1;
-}
-
-void CdFlush(void) {
-    CD_flush();
-}
-
-int CdSetDebug(int value) {
-    int previous = CD_debug;
-
-    CD_debug = value;
-    return previous;
-}
-
-char *CdComstr(int id) {
-    unsigned int index;
-
-    index = id & 0xFF;
-    if (index >= 0x1C) {
-        return str_cd_none;
-    }
-    return CD_comstr[index];
-}
-
-char *CdIntstr(int id) {
-    unsigned int index;
-
-    index = id & 0xFF;
-    if (index >= 7) {
-        return str_cd_none;
-    }
-    return CD_intstr[index];
-}
-
-/* Forwards both its arguments and the result: its callers pass two values
-   and test what comes back. */
-int CdSync(int a, int b) {
-    return CD_sync(a, (unsigned char *)b);
-}
-
-int CdReady(int mode, unsigned char *result) {
-    return CD_ready(mode, result);
-}
-
-int CdSyncCallback(int value) {
-    int previous = CD_cbsync;
-
-    CD_cbsync = value;
-    return previous;
-}
-
-int CdReadyCallback(int value) {
-    int previous = CD_cbready;
-
-    CD_cbready = value;
-    return previous;
-}
-
-extern int cd_com_setloc_tbl[];
-extern int CD_cw(unsigned char com, unsigned char *param, unsigned char *result, int mode);
-
-/* Issues drive command com, with its position first when it takes one; up
-   to four tries. Returns 1 once the command is accepted, 0 if every try
-   failed. */
-int CdControl(unsigned char com, unsigned char *param, unsigned char *result)
-{
-    int cnt = 4;
-    int old = CD_cbsync;
-    int ret;
-
-    while (cnt--) {
-        int c = com;
-        int *tbl = cd_com_setloc_tbl;
-        int *p = &tbl[c];
-
-        ret = 0;
-        CD_cbsync = 0;
-        if (com != 1 && (CD_status.byte & 0x10))
-            CD_cw(1, 0, 0, 0);
-        if (param != 0 && *p != 0) {
-            if (CD_cw(2, param, result, 0) != 0)
-                continue;
-        }
-        CD_cbsync = old;
-        if (CD_cw(com, param, result, 0) == 0)
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; return ret + 1 in the loop instead differs (pass 2: kept; break with the exhaustion test at the loop head, or a cnt == -1 test after the loop, differ) */
-    }
-    CD_cbsync = old;
-    ret = -1;
-done:
-    return ret + 1;
-}
-
-/* CdControl without a result buffer, not waiting for the command to be
-   acknowledged. */
-int CdControlF(unsigned char com, unsigned char *param)
-{
-    int cnt = 4;
-    int old = CD_cbsync;
-    int ret;
-
-    while (cnt--) {
-        int c = com;
-        int *tbl = cd_com_setloc_tbl;
-        int *p = &tbl[c];
-
-        ret = 0;
-        CD_cbsync = 0;
-        if (com != 1 && (CD_status.byte & 0x10))
-            CD_cw(1, 0, 0, 0);
-        if (param != 0 && *p != 0) {
-            if (CD_cw(2, param, 0, 0) != 0)
-                continue;
-        }
-        CD_cbsync = old;
-        if (CD_cw(com, param, 0, 1) == 0)
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; same exit shape as CdControl, not tried) */
-    }
-    CD_cbsync = old;
-    ret = -1;
-done:
-    return ret + 1;
-}
-
-/* Issues drive command com, with its position first when it takes one, and
-   waits for it to complete; up to four tries. Returns 1 on completion. */
-int CdControlB(unsigned char com, unsigned char *param, unsigned char *result)
-{
-    int cnt = 4;
-    int old = CD_cbsync;
-    int c = com;
-    int ret;
-
-    while (cnt--) {
-        CD_cbsync = 0;
-        if (c != 1 && (CD_status.byte & 0x10))
-            CD_cw(1, 0, 0, 0);
-        if (param != 0 && cd_com_setloc_tbl[c] != 0) {
-            if (CD_cw(2, param, result, 0) != 0)
-                continue;
-        }
-        CD_cbsync = old;
-        if (CD_cw(com, param, result, 0) == 0) {
-            ret = 0;
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; same exit shape as CdControl, not tried) */
-        }
-    }
-    CD_cbsync = old;
-    ret = -1;
-done:
-    if (ret != 0)
-        return 0;
-    return CD_sync(0, (unsigned char *)result) == 2;
-}
-
-int CdMix(void) {
-    CD_vol();
-    return 1;
-}
-
-int CdGetSector(void) {
-    return CD_getsector() == 0;
-}
-
-void CdDataCallback(int value) {
-    DMACallback(3, value);
-}
-
-int CdDataSync(int mode) {
-    return CD_datasync(mode);
-}
-
-/* Psy-Q CdIntToPos: converts a sector number to a BCD minute/second/sector triple. */
-#define itob(v) ((v) / 10 * 16 + (v) % 10)
-unsigned char *CdIntToPos(int i, unsigned char *p) {
-    i += 150;
-    p[2] = itob(i % 75);
-    i /= 75;
-    p[1] = itob(i % 60);
-    i /= 60;
-    p[0] = itob(i);
-    return p;
-}
-
-/* CdPosToInt: converts a BCD minute/second/frame position to a sector number. */
-int CdPosToInt(unsigned char *p) {
-    return ((((p[0] >> 4) * 10 + (p[0] & 0xF)) * 60 + ((p[1] >> 4) * 10 + (p[1] & 0xF))) * 75
-            + ((p[2] >> 4) * 10 + (p[2] & 0xF))) - 150;
-}
 

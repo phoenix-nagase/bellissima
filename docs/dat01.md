@@ -39,11 +39,18 @@ unit is coarse.
 | `cd_loader.c` | `0x80161CA4`-`0x80162FDC` | 17 | 8 | CD-ROM loader, twin of `cd_loader.c` |
 | `cd_queue.c` | `0x80162FDC`-`0x80163D5C` | 11 | 8 | twin of `cd_queue.c` |
 | `pad.c` | `0x80163D5C`-`0x8016421C` | 6 | 0 | memory card: starts on the twin of `save_card.c`'s first function; ends at the first BIOS call stub, where library code begins |
-| `libapi.c` | `0x8016421C`-`0x8016491C` | 36 | 0 | SDK: BIOS call stubs, the root counters, twins of `libcd.c`'s `0x801D9884`-`0x801DAE38` (linked this early in dat00 too), and a hand-written routine that copies code from a data island ending at `0x8016491C` |
+| `libapi.c` | `0x8016421C`-`0x8016491C` | 36 | 0 | SDK: BIOS call stubs, the root counters, twins of the boot module's libapi pad objects (`0x801DAAB8`-`0x801DAEA0`, in its `libetc.c`; linked this early in dat00 too), and a hand-written routine that copies code from a data island ending at `0x8016491C` |
 | `libc_printf.c` | `0x8016491C`-`0x80165CDC` | 29 | 0 | SDK: from the twin of `libc_printf.c`'s first function, after the hand-written object: `printf`, its formatter and helpers, the MDEC library (`MDEC_rest`, `MDEC_in_sync`, `MDEC_out_sync`, a status dump on timeout) and the start of the graphics library. Coarse: its end is `libgpu.c`'s start |
-| `libgpu.c` | `0x80165CDC`-`0x8016A21C` | 130 | 0 | twins of `libgpu.c` (graphics library onward) |
-| `libcd_getintr.c` | `0x8016A21C`-`0x8016A7A4` | 1 | 0 | the twin of `getintr` (CD-ROM library), isolated for its jump table as `libcd_getintr.c` is: a placement, not a recovered boundary |
-| `libcd.c` | `0x8016A7A4`-`0x8016F938` | 101 | 0 | CD-ROM, interrupt and sound libraries, twins of `libcd.c` |
+| `libgpu.c` | `0x80165CDC`-`0x80169968` | 103 | 0 | twins of `libgpu.c` (graphics library onward, to `memcpy`) |
+| `libcd_cdrom.c` | `0x80169968`-`0x80169998` | 1 | 0 | libcd's CDROM.OBJ (`StSetRing`), which the others do not link; this and the units below to `libspu.c` start where a PsyQ object does (`psyqsig.py dat01 --objects`) |
+| `libcd_event.c` | `0x80169998`-`0x80169AB0` | 5 | 0 | libcd's EVENT.OBJ and the `DeliverEvent` stub |
+| `libcd_sys.c` | `0x80169AB0`-`0x8016A21C` | 22 | 0 | libcd's SYS.OBJ |
+| `libcd_bios.c` | `0x8016A21C`-`0x8016B904` | 13 | 0 | libcd's BIOS.OBJ; its read-only slice is `getintr`'s |
+| `libcd_iso9660.c` | `0x8016B904`-`0x8016C3A8` | 9 | 0 | libcd's ISO9660.OBJ, then `strcmp`, `strncmp` |
+| `libcd_cdread.c` | `0x8016C3A8`-`0x8016C99C` | 6 | 0 | libcd's CDREAD.OBJ |
+| `libcd_stream.c` | `0x8016C99C`-`0x8016D9B8` | 14 | 0 | libcd's streaming objects, CDREAD2.OBJ and C_002.OBJ to C_011.OBJ, which the others do not link |
+| `libetc.c` | `0x8016D9B8`-`0x8016E784` | 36 | 0 | libetc, VSYNC.OBJ to VMODE.OBJ, with libapi's interrupt stubs and `setjmp` |
+| `libspu.c` | `0x8016E784`-`0x8016F5A4` | 23 | 0 | libspu, S_I.OBJ to S_Q.OBJ, with libapi's event stubs |
 
 Neither the boot module nor dat00 links the MDEC library (neither has its
 strings), so its functions have no twin to carry over.
@@ -70,8 +77,8 @@ their jump tables (owned by `cd_loader.c` and `cd_queue.c`, as before), then
 table. That slice is `libc_printf.c`'s own, so the formatter's switch can be
 converted; the strings after it (`<NULL>`, the MDEC messages) stay assembly,
 reached by name. `0x8016085C`-`0x801608B8` is `getintr`'s alone, its
-jump table last, with `libcd.c`'s data on both sides (as in the boot module),
-and is `libcd_getintr.c`'s own.
+jump table last, with the rest of BIOS.OBJ's strings on both sides (as in the
+boot module), and is `libcd_bios.c`'s own.
 
 ## Twins carried over
 
@@ -101,7 +108,15 @@ The initialised data is C, defined in the unit that owns it (how:
 | `0x8016F970`-`0x8016FB40` | `.data` | `libc_printf.c` | 15: the character-class table, the MDEC tables and register pointers |
 | `0x8016FB40`-`0x80180B48` | `.data` | assembly, `vlc_tables` | the three tables of the hand-written `DecDCTvlc`, 70 KB (`HASM(data)`) |
 | `0x80180B48`-`0x80180CB0` | `.data` | `libgpu.c` | 38, defined where sys.c's functions start |
-| `0x80180CB0`-`0x80182A40` | `.data` | `libcd.c` | 113: the CD-ROM, interrupt and sound libraries' |
+| `0x80180CB0`-`0x80180CC0` | `.data` | `libcd_cdrom.c` | 1 |
+| `0x80180CC0`-`0x80180D40` | `.data` | `libcd_sys.c` | 1: the command table |
+| `0x80180D40`-`0x80181054` | `.data` | `libcd_bios.c` | 37: libcd's stamp, the state, the name tables and register pointers |
+| `0x80181054`-`0x8018105C` | `.data` | `libcd_iso9660.c` | 2 |
+| `0x8018105C`-`0x8018108C` | `.data` | `libcd_cdread.c` | 2 |
+| `0x8018108C`-`0x8018115C` | `.data` | `libcd_stream.c` | 19 |
+| `0x8018115C`-`0x80182264` | `.data` | `libetc.c` | 26: libetc's stamp, then the interrupt state |
+| `0x80182264`-`0x8018226C` | `.data` | assembly | crt0's two words, linked between libetc and libspu |
+| `0x8018226C`-`0x80182A40` | `.data` | `libspu.c` | 43: libspu's stamp, its state and the reverb tables |
 | `0x80182A40`-`0x80182A44` | `.sdata` | `cd_loader.c` | 1 |
 | `0x80182A44`-`0x80182A60` | `.sdata` | `cd_queue.c` | 7 |
 
@@ -110,20 +125,19 @@ The initialised data is C, defined in the unit that owns it (how:
 split: the commons of the two `$gp` units are declared in those files and
 placed by the linker.
 
-The CD-ROM library's first object (bios.c) has its code in three of these
-units (the end of `libgpu.c`, `libcd_getintr.c`, the start of `libcd.c`) and
-its data in `libcd.c`, which is why twenty of that data's declarations stay in
-`variables.h`. Words that no symbol names are defined as `D_<address>` with a
-comment; several are the eight-byte stamps that end each SDK object.
+Each unit's data is that of its PsyQ objects, in their order: data is
+linked in the same order as code. Words that no symbol names are defined as
+`D_<address>` with a comment; three are the eight-byte "Ps" stamps of libcd,
+libetc and libspu (`docs/workflow.md`, "Moving data into C"), each the
+first thing in the data of the object that holds it.
 
 ## Open
 
 - The read-only data left as raw splits: `movie.c`'s constants
   (`0x80160000`-`0x80160040`), `MDEC_timeout`'s three formats, and the
   CD-ROM, interrupt and sound libraries' strings (`0x801606D4`-`0x8016085C`,
-  `0x801608B8`-`0x80160C7C`). The last need the CD-ROM library's bios.c in one
-  unit first: its strings lie on both sides of `libcd_getintr.c`'s slice, and
-  the command names are reached from `libcd.c`'s tables.
+  `0x801608B8`-`0x80160C7C`). The last lie on both sides of
+  `libcd_bios.c`'s slice, and its tables reach the command names.
 - The cleared data in C.
 
 - Divide `movie.c` and `libc_printf.c` where data or statics give evidence.

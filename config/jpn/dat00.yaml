@@ -119,9 +119,10 @@ segments:
       - [0x412C, .rodata, libc_sprintf]
       # Strings of the graphics and CD-ROM libraries; no tables.
       - [0x4208, rodata]
-      # func_800A5368 alone, the twin of the boot module's func_801D8290:
-      # strings and a 5-way table, with func_800A58F0's strings on both sides.
-      - [0x469C, .rodata, libcd_getintr]
+      # getintr (0x800A5368) alone, the twin of the boot module's: strings and
+      # a 5-way table, with CD_sync's strings on both sides; the rest of
+      # libcd_bios.c reaches its strings by name.
+      - [0x469C, .rodata, libcd_bios]
       - [0x46F8, rodata]
       # Two 8-way tables each for func_800A9AA4 and func_800A9FB8, nothing
       # between them; 0x8001BEA4 is 4 mod 8, so neither object's slice starts
@@ -228,16 +229,30 @@ segments:
       - [0x87910, c, libc_printf]
       # func_8009E6EC alone, the twin of the boot module's libc_sprintf.c.
       - [0x88138, c, libc_sprintf]
-      # 0x8009EF48-0x800A5368: twins of the boot module's libgpu.c, with
+      # 0x8009EF48-0x800A4AE4: twins of the boot module's libgpu.c, with
       # 0x800A3024-0x800A4A44 between them that the boot module mostly does
-      # not link.
+      # not link (libgte).
       - [0x88994, c, libgpu]
-      # func_800A5368 alone, as the boot module's libcd_getintr.c: an isolation that
-      # places its jump table, not a recovered object boundary.
-      - [0x8EDB4, c, libcd_getintr]
-      # 0x800A58F0-0x800A9AA4: twins of the boot module's libcd.c and code of
-      # dat00's own from 0x800A96A4.
-      - [0x8F33C, c, libcd]
+      # From here to libspu_common_attr the units are PsyQ 3.7 objects, as in
+      # the boot module, their extents the code each object's signature
+      # matches exactly once (tools/analysis/psyqsig.py dat00 --objects).
+      # libcd's EVENT.OBJ, then libapi's DeliverEvent stub.
+      - [0x8E530, c, libcd_event]
+      # libcd's SYS.OBJ.
+      - [0x8E648, c, libcd_sys]
+      # libcd's BIOS.OBJ; its read-only slice is getintr's (above).
+      - [0x8EDB4, c, libcd_bios]
+      # libcd's ISO9660.OBJ, then libc2's strcmp and strncmp.
+      - [0x9049C, c, libcd_iso9660]
+      # libcd's CDREAD.OBJ.
+      - [0x90F40, c, libcd_cdread]
+      # libetc's VSYNC.OBJ, INTR.OBJ (with libapi's interrupt stubs and libc2's
+      # setjmp), INTR_VB.OBJ, INTR_DMA.OBJ and VMODE.OBJ. The boot module's
+      # PAD.OBJ and libapi pad objects are linked early here (libapi.c).
+      - [0x91534, c, libetc]
+      # libspu: S_INI.OBJ to S_ITC.OBJ, with libapi's DisableEvent; the
+      # objects from S_RDD.OBJ (0x800A96A4) on are linked by dat00 alone.
+      - [0x92490, c, libspu]
       # func_800A9AA4 alone, an object of its own: dat01 links its twin
       # (0x8016F5A4) last, after two BIOS call stubs, and nothing after it.
       - [0x93680, c, libspu_common_attr]
@@ -271,6 +286,17 @@ segments:
       - [0x99AF8, .data, libc_printf]
       - [0x99B7C, .data, libc_sprintf]
       - [0x99BA0, .data, libgpu]
-      - [0x9F070, data]
+      - [0x9F070, .data, libcd_sys]
+      - [0x9F0F0, .data, libcd_bios]
+      - [0x9F404, .data, libcd_iso9660]
+      - [0x9F40C, .data, libcd_cdread]
+      - [0x9F43C, .data, libetc]
+      # crt0's two words (_start, in flt_main.c, reads the first, 0x8000, as
+      # the stack size): linked between libetc's and libspu's data, where the
+      # Japanese release links crt0's code too, so no unit here owns them.
+      - [0xA0544, data]
+      - [0xA0570, .data, libspu]
+      - [0xA0D44, .data, libspu_voice]
+      - [0xA0EC8, data]
 
   - [0xA1800]

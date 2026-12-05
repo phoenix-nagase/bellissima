@@ -63,7 +63,7 @@ segments:
       # func_8016A21C's read-only data, its jump table included: contiguous and
       # nothing else's, between data of func_8016A7A4's unit on both sides, as
       # main.yaml 0x3204 for its twin.
-      - [0x85C, .rodata, libcd_getintr]
+      - [0x85C, .rodata, libcd_bios]
       - [0x8B8, rodata]
       # The two 8-way jump tables of func_8016F5A4, the last read-only data.
       # 0x80160C7C is 4 mod 8 and the unit before it has strings from
@@ -100,19 +100,34 @@ segments:
       # read-only data (0x80160108-0x8016031C, its jump table included) is the
       # unit's own. Coarse: the end is libgpu's start.
       - [0x49D8, c, libc_printf]
-      # 0x80165CDC-0x8016A21C: twins of 0x801D2464-0x801D8290 in src/libgpu.c,
-      # less 0x801D60EC-0x801D7A0C, which this program does not link, plus one
-      # function of its own at 0x80169968. Built at -G0, as libgpu.c is.
+      # 0x80165CDC-0x80169968: twins of 0x801D2464-0x801D60F0 in src/libgpu.c
+      # (EXT, PRIM, SYS, GPU_cw, memcpy); the TIM and TMD helpers and libgte
+      # are not linked here. Built at -G0, as libgpu.c is.
       - [0x5D98, c, libgpu]
-      # The twin of func_801D8290, isolated for its jump table as the boot
-      # module's src/libcd_getintr.c is (CD-ROM library, -G0); an isolation for
-      # placement, not a recovered object boundary.
-      - [0xA2D8, c, libcd_getintr]
-      # 0x8016A7A4-0x8016F938: twins of 0x801D8818-0x801DCA58 in src/libcd.c
-      # (-G0), less 0x801DAAC8-0x801DAEA0, which this program links earlier,
-      # at 0x80164404, and with code of its own at 0x8016C99C-0x8016D9B8 and
-      # from 0x8016F5A4.
-      - [0xA860, c, libcd]
+      # From here to libspu_common_attr the units are PsyQ 3.7 objects, as in
+      # the boot module, their extents the code each object's signature
+      # matches exactly once (tools/analysis/psyqsig.py dat01 --objects). All
+      # -G0. libcd's CDROM.OBJ (StSetRing), which the others do not link.
+      - [0x9A24, c, libcd_cdrom]
+      # libcd's EVENT.OBJ, then libapi's DeliverEvent stub.
+      - [0x9A54, c, libcd_event]
+      # libcd's SYS.OBJ.
+      - [0x9B6C, c, libcd_sys]
+      # libcd's BIOS.OBJ; its read-only slice is getintr's (above).
+      - [0xA2D8, c, libcd_bios]
+      # libcd's ISO9660.OBJ, then libc2's strcmp and strncmp.
+      - [0xB9C0, c, libcd_iso9660]
+      # libcd's CDREAD.OBJ.
+      - [0xC464, c, libcd_cdread]
+      # libcd's streaming objects, which the others do not link: CDREAD2.OBJ
+      # (CdRead2), then C_002.OBJ to C_011.OBJ (StClearRing to StCdInterrupt).
+      - [0xCA58, c, libcd_stream]
+      # libetc's VSYNC.OBJ, INTR.OBJ (with libapi's interrupt stubs and libc2's
+      # setjmp), INTR_VB.OBJ, INTR_DMA.OBJ and VMODE.OBJ. PAD.OBJ and libapi's
+      # pad objects are linked early here (libapi.c).
+      - [0xDA74, c, libetc]
+      # libspu: S_I.OBJ to S_Q.OBJ, with libapi's event stubs.
+      - [0xE840, c, libspu]
       # func_8016F5A4 alone, to the end of code: the twin of dat00's
       # func_800A9AA4, which the boot module does not link. An object of its
       # own: two BIOS call stubs precede it, and its tables (above) do not
@@ -130,7 +145,22 @@ segments:
       # tools/datac.py writes them as C if that is ever wanted.
       - [0xFBFC, data, vlc_tables]
       - [0x20C04, .data, libgpu]
-      - [0x20D6C, .data, libcd]
+      # From here to the small data, each unit's .data in the order of its
+      # objects. A library's "Ps" stamp (eight bytes, 50 73 then the library's
+      # number) is the first thing in the data of one of its objects: libcd's
+      # starts BIOS.OBJ's, after SYS.OBJ's table.
+      - [0x20D6C, .data, libcd_cdrom]
+      - [0x20D7C, .data, libcd_sys]
+      - [0x20DFC, .data, libcd_bios]
+      - [0x21110, .data, libcd_iso9660]
+      - [0x21118, .data, libcd_cdread]
+      - [0x21148, .data, libcd_stream]
+      - [0x21218, .data, libetc]
+      # crt0's two words (_start reads the first, 0x8000, as the stack size):
+      # its data is linked between libetc's and libspu's, where the first
+      # Japanese dat00 links its code too, so no unit here owns them.
+      - [0x22320, data]
+      - [0x22328, .data, libspu]
       - {start: 0x22AFC, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x22B00, type: .sdata, name: cd_queue, linker_section_order: .data}
       - [0x22B1C, data]

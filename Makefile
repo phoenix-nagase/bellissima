@@ -126,14 +126,14 @@ $(BUILD)/src/dat01/cd_loader.c.o $(BUILD)/src/dat01/cd_queue.c.o: SDATA_G := 8
 # The game code of entry 0, all of it: every unit of dat00 but the ones named
 # here, which are its SDK (-G0), from src/dat00/libapi.c on. Named this way round so that splitting a game
 # unit needs no change here. See docs/dat00.md; tools/batch.py reads this line.
-DAT00_G0 := libapi libc_printf libc_sprintf libgpu libcd_getintr libcd libspu_common_attr libspu_voice
+DAT00_G0 := libapi libc_printf libc_sprintf libgpu libcd_event libcd_sys libcd_bios libcd_iso9660 libcd_cdread libetc libspu libspu_common_attr libspu_voice
 $(patsubst %.c,$(BUILD)/%.c.o,$(filter-out $(DAT00_G0:%=src/dat00/%.c),$(wildcard src/dat00/*.c))): SDATA_G := 8
 
 # Units whose C was assembled with the divide-by-zero check (bnez, break 7)
 # after each divide: the ones holding the SDK's console formatter, and the CD/SPU
 # units whose _spu_FsetRXXa divides, and dat00 libgpu.c for libgte ratan2. tools/trycc.py takes --expand-div for a
 # candidate from one of them.
-EXPAND_DIV := src/libc_printf.c src/libcd.c src/dat00/libc_printf.c src/dat00/libgpu.c src/dat00/libcd.c src/dat00/libspu_voice.c src/dat01/libc_printf.c src/dat01/libcd.c
+EXPAND_DIV := src/libc_printf.c src/libspu.c src/dat00/libc_printf.c src/dat00/libgpu.c src/dat00/libspu.c src/dat00/libspu_voice.c src/dat01/libc_printf.c src/dat01/libspu.c
 $(EXPAND_DIV:%.c=$(BUILD)/%.c.o): MASPSXFLAGS += --expand-div
 
 $(BUILD)/%.s.o: %.s

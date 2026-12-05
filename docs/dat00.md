@@ -140,9 +140,14 @@ limit of one, and may hold several objects.
 | `libapi.c` | `0x8009D5DC`-`0x8009DEC4` | 53 |  | the SDK, `-G0` from here to the end: no `$gp` from here on; the BIOS call stubs start here; its statics follow all the game's |
 | `libc_printf.c` | `0x8009DEC4`-`0x8009E6EC` | 6 | `0x8001B318` | `printf`, the twin of the function that starts the boot module's `libc_printf.c` |
 | `libc_sprintf.c` | `0x8009E6EC`-`0x8009EF48` | 1 | `0x8001B52C` | the second formatter, as the boot module's `libc_sprintf.c`: digit strings twice, table aligned from its own strings |
-| `libgpu.c` | `0x8009EF48`-`0x800A5368` | 188 |  | the twin of the function that starts the boot module's `libgpu.c` |
-| `libcd_getintr.c` | `0x800A5368`-`0x800A58F0` | 1 | `0x8001BA9C` | an isolation for its jump table, as the boot module's `libcd_getintr.c` |
-| `libcd.c` | `0x800A58F0`-`0x800A9AA4` | 89 |  | as the boot module's `libcd.c` |
+| `libgpu.c` | `0x8009EF48`-`0x800A4AE4` | 166 |  | the twin of the function that starts the boot module's `libgpu.c`, then libgte |
+| `libcd_event.c` | `0x800A4AE4`-`0x800A4BFC` | 5 |  | libcd's EVENT.OBJ and the `DeliverEvent` stub, as in the boot module; this and the units below to `libspu.c` start where a PsyQ object does (`psyqsig.py dat00 --objects`) |
+| `libcd_sys.c` | `0x800A4BFC`-`0x800A5368` | 22 |  | libcd's SYS.OBJ |
+| `libcd_bios.c` | `0x800A5368`-`0x800A6A50` | 13 | `0x8001BA9C` | libcd's BIOS.OBJ; its slice is `getintr`'s, as in the boot module |
+| `libcd_iso9660.c` | `0x800A6A50`-`0x800A74F4` | 9 |  | libcd's ISO9660.OBJ, then `strcmp`, `strncmp` |
+| `libcd_cdread.c` | `0x800A74F4`-`0x800A7AE8` | 6 |  | libcd's CDREAD.OBJ |
+| `libetc.c` | `0x800A7AE8`-`0x800A88B4` | 36 |  | libetc from VSYNC.OBJ to VMODE.OBJ, with libapi's interrupt stubs and `setjmp`; the first Japanese release links crt0 at its end |
+| `libspu.c` | `0x800A88B4`-`0x800A9AA4` | 26 |  | libspu from S_INI.OBJ, with `DisableEvent`; from S_RDD.OBJ (`0x800A96A4`) objects the boot module does not link |
 | `libspu_common_attr.c` | `0x800A9AA4`-`0x800A9E38` | 1 | `0x8001BEA4` | dat01 links this function's twin last, after two BIOS call stubs: an object of its own |
 | `libspu_voice.c` | `0x800A9E38`-`0x800AA874` | 6 | `0x8001BEE4` | the next table is 8-aligned from its own start, not from the previous unit's |
 
@@ -241,12 +246,12 @@ boot module (`0x58` and `0x48`), so the tables are marked as the C files' own
 nothing calls `0x8001CD40`; it is one 1,512-byte function, not two.
 
 The SDK holds, in this order: the BIOS call stubs; twins of the boot
-module's `0x801DAAC8`-`0x801DAE38` (in `libcd.c`, which dat01 also links
+module's `0x801DAAC8`-`0x801DAE38` (in `libetc.c` there, which dat01 also links
 early); its `printf` (`libc_printf.c`), second formatter (`libc_sprintf.c`) and graphics
 library (`libgpu.c`); `0x800A3024`-`0x800A4A44`, mostly code the boot module
 does not link, with a few twins of its `0x801D78BC`-`0x801D79DC`; the CD-ROM
-library and the rest of `libcd.c`'s twins; and more code of its own from
-`0x800A96A4`.
+library, libetc and libspu, twins of the boot module's units of those names;
+and more code of its own from `0x800A96A4`.
 
 By library (PsyQ 3.7 signatures, `docs/workflow.md`, "SDK names from
 signatures"): `0x8009D5DC`-`0x8009DD14` libapi (the BIOS stubs and the pad
@@ -275,12 +280,12 @@ alignment allows:
 slice        unit    function        tables (offset in slice)       what fixes the start
 0x8001B318   libc_printf   prnt   0x8001B348 (0x30)              the game's last string ends here
 0x8001B52C   libc_sprintf   sprintf   0x8001B554 (0x28)              0x23C from 0x8001B318: not aligned from there
-0x8001BA9C   libcd_getintr   getintr   0x8001BAE4 (0x48)              CD_sync's strings on both sides
+0x8001BA9C   libcd_bios   getintr   0x8001BAE4 (0x48)              CD_sync's strings on both sides
 0x8001BEA4   libspu_common_attr   SpuSetCommonAttr   0x8001BEA4, 0x8001BEC4         4 mod 8, right after the last string
 0x8001BEE4   libspu_voice   _SpuSetVoiceAttr   0x8001BEE4, 0x8001BF04         4 mod 8, right after the tables before
 ```
 
-The first three are the boot module's layout (`libc_printf.c`, `libc_sprintf.c`, `libcd_getintr.c`)
+The first three are the boot module's layout (`libc_printf.c`, `libc_sprintf.c`, `libcd_bios.c`)
 at other addresses; `docs/executable.md` has the evidence that the two
 formatters are separate objects, and it holds here too (the digit strings are
 at `0x8001B318` and again at `0x8001B52C`). The last two are code the boot
@@ -517,8 +522,9 @@ None of this is code. The parts are reached only as data through
 - A unit's strings as C literals: its slice then has to take in the strings
   before its tables, which needs every function that uses them in C.
 - The SDK's libraries as separate units, where their data tables and the
-  boot module's order place them. `libgpu.c` and `libcd.c` each still hold
-  several.
+  boot module's order place them. `libgpu.c` still holds several (libc2,
+  libcard, libgpu, libgte); libcd, libetc and libspu are cut at their
+  objects.
 - The two formatters, `prnt` and `sprintf` (twins of the boot
   module's `prnt` and `sprintf`): their units own their slices
   and they are listed by `tools/batch.py`, but they are not yet in C.

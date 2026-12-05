@@ -3,9 +3,13 @@
 #
 # Game code starts straight after the read-only data: crt0 (__main and
 # _start, at the start of flt_main.c in USA, and InitHeap, the first
-# function of libapi.c) is linked inside libcd.c's range (see libcd.c).
+# function of libapi.c) is linked inside libetc.c's range (see libetc.c).
 subsegment dat00 0x3F24 0x4B24
 subsegment dat00 0x855DC 0x86FF4
+# crt0's data follows libetc's as its code does: here it is 0x24 bytes
+# longer (the words _start stores to come first), so the raw split after
+# libetc.c's data starts at video_mode's end, not at the stack-size word.
+subsegment dat00 0x9E728 0xA0544
 #
 # 5AF00.c starts at disp_clear_frame, as in Rev 1.
 subsegment dat00 0x5AF00 0x5BDB0

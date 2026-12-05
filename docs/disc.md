@@ -171,13 +171,14 @@ Both archive programs are split (`config/usa/dat00.yaml`,
 `dat00` is pure assembly. `dat01` has four C units over its twins of the boot
 executable's code: the CD-ROM loader as the two `-G8` units of the boot
 executable (`src/dat01/cd_loader.c`, `cd_queue.c`) and two `-G0` units over the twins
-of `src/libgpu.c` and `src/libcd.c` (`libgpu.c`, `libcd.c`).
+of `src/libgpu.c` and the CD-ROM, interrupt and sound units (`libgpu.c`, then
+`libcd_*.c`, `libetc.c`, `libspu.c`, one or more PsyQ objects each).
 
-`libcd.c` ends at `0x8016F5A4`, where `libspu_common_attr.c` holds the program's last
+`libspu.c` ends at `0x8016F5A4`, where `libspu_common_attr.c` holds the program's last
 function alone, with its two jump tables (`0x80160C7C`-`0x80160CBC`, the last
 read-only data) as the file's own. It is an object of its own: two BIOS call
 stubs precede it, and the tables are 8-aligned from their own start (4 mod 8)
-but not from `0x801608B8`, where `libcd.c`'s strings begin. It is the twin of
+but not from `0x801608B8`, where the strings of libcd's BIOS.OBJ onward begin. It is the twin of
 dat00's `SpuSetCommonAttr`, which the boot module does not link, and its C came
 from there (`tools/twins.py dat01 --source dat00 --transplant
 src/dat01/libspu_common_attr.c`). The program's other two switch functions are in its

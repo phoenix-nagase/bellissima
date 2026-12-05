@@ -87,20 +87,20 @@ a candidate. Units are therefore split where other evidence supports it:
   `sprintf` directly after that of `putchar`; dat01 has the
   string length after a BIOS call stub and no twin of `sprintf` at all.
   So `0x801D1788` and `0x801D17B8` both start objects.
-- `0x801D8290` alone (`libcd_getintr.c`) is an isolation, not a recovered boundary: it
-  lets its jump table be placed, since its read-only data is contiguous and its
-  own even though `CD_sync`'s data sits on both sides of it. The object
-  it belongs to probably starts here and runs on into `libcd.c`: its table,
-  `0x801CB24C`, is 8-aligned from `0x801CB09C`, where the command and
-  interrupt names begin (strings of a table in the writable data, emitted
-  where the table is defined), and the two strings before the function's own
-  (`CD timeout: `, used only by later functions) would be an inline function's.
-  The isolated slice starts at `0x801CB204`, the same 4 modulo 8, so the
-  placement is the same either way.
+- `0x801D8290`-`0x801D9978` (`libcd_bios.c`) is libcd's BIOS.OBJ, whose code its
+  PsyQ 3.7 signature matches exactly. Its read-only data in C is getintr's
+  alone (strings and jump table), contiguous even though `CD_sync`'s data
+  sits on both sides of it: the other functions reach their strings by
+  name. The table, `0x801CB24C`, is 8-aligned from `0x801CB09C`, where the
+  command and interrupt names begin (strings of a table in the writable
+  data, emitted where the table is defined), and the two strings before the
+  function's own (`CD timeout: `, used only by later functions) are an
+  inline function's. The slice in C starts at `0x801CB204`, the same 4
+  modulo 8, so the placement is the same either way.
 
 So the units that hold a jump table are `boot.c`, `cd_loader.c`, `cd_queue.c`,
-`libc_printf.c`, `libc_sprintf.c` and `libcd_getintr.c`, and each owns the slice its tables are in.
-`libgpu.c` and `libcd.c` have none: the five functions splat labels `jtbl_`
+`libc_printf.c`, `libc_sprintf.c` and `libcd_bios.c`, and each owns the slice its tables are in.
+The other SDK units have none: the five functions splat labels `jtbl_`
 there are hand-written (below).
 
 Code ends at `0x801DCB38`, where the last function returns, and writable data
@@ -197,7 +197,7 @@ and they are excluded from the decompilation.
 
 **Kernel patches.** Five more functions are hand-written and stay assembly:
 `StopCARD2` and `_patch_card` in `libgpu.c`, and `EnablePAD`,
-`DesablePAD` and `_patch_pad` in `libcd.c`. The two installers save
+`DesablePAD` and `_patch_pad` in `libetc.c`. The two installers save
 `$ra` in a variable, enter a critical section, fetch a kernel table with an
 inline BIOS call (`jalr $t2` with the function number in the delay slot) and
 store addresses inside the kernel in `.sbss`; one copies its neighbour's code
@@ -213,12 +213,12 @@ in the SDK and are matched as C here.
 ## Library versions and data blocks
 
 All three regions carry RCS stamps from the Psy-Q libraries they were linked
-against, which dates the SDK. Each stamp is the first word of its library's
-writable data block, so it also says which library a stretch of data belongs
-to:
+against, which dates the SDK. A pointer to each stamp's string is in its
+object's writable data, so it also says which library a stretch of data
+belongs to:
 
 ```
-stamp   version  date        data block   followed by
+stamp   version  date        pointer at   followed by
 sys.c   v1.129   1996-12-25  0x801DCDC0   15 graphics driver routines
 bios.c  v1.81    1996-12-16  0x801DD2B4   CD-ROM delay, DMA control, DMA 3 (CD-ROM)
 intr.c  v1.74    1996-12-04  0x801DE390   three handlers, then interrupt and timer
@@ -251,10 +251,14 @@ statics and hand-written code the signatures do not cover):
 | `0x801D20E0`-`0x801D2464` | libcard, with its kernel patches |
 | `0x801D2464`-`0x801D788C` | libgpu (with libapi's `GPU_cw` and libc2's `memcpy` linked inside it), its TIM and TMD helpers last |
 | `0x801D788C`-`0x801D7A0C` | libc2 `memset`, libgte `SetGeomOffset`, `_patch_gte` |
-| `0x801D7A0C`-`0x801DA9F8` | libcd (with libapi's `DeliverEvent` and libc2's `strcmp`, `strncmp`) |
-| `0x801DAA10`-`0x801DAE38` | libetc `PadInit`…`PadStop`, then libapi's pad objects |
-| `0x801DAEA0`-`0x801DBB70` | libetc: `VSync`, the interrupt and callback code, with libapi stubs and libc2 `setjmp`, `longjmp` |
-| `0x801DBB70`-`0x801DCB38` | libspu |
+| `0x801D7A0C`-`0x801DAA10` | libcd, a unit per object: EVENT (`libcd_event.c`, with libapi's `DeliverEvent`), SYS (`libcd_sys.c`), BIOS (`libcd_bios.c`), ISO9660 (`libcd_iso9660.c`, with libc2's `strcmp`, `strncmp`), CDREAD (`libcd_cdread.c`) |
+| `0x801DAA10`-`0x801DAEA0` | libetc `PadInit`…`PadStop`, then libapi's pad objects (`libetc.c`) |
+| `0x801DAEA0`-`0x801DBC6C` | libetc: `VSync`, the interrupt and callback code, with libapi stubs and libc2 `setjmp`, `longjmp`, then `SetVideoMode`, `GetVideoMode` (`libetc.c`) |
+| `0x801DBC6C`-`0x801DCB38` | libspu (`libspu.c`) |
+
+Each row from libcd on is cut where `tools/analysis/psyqsig.py main
+--objects` puts an object's first byte; the configuration says which
+objects each unit holds.
 
 The TIM dump and TMD parser at `0x801D6454` are libgpu's too (`get_tim_addr`,
 `get_tmd_addr`, `unpack_packet`, the last running to `0x801D788C`).
@@ -282,7 +286,11 @@ register is pointed to four times, once per library.
 0x801DE894-0x801DE8A8  sound      SPU base, DMA 4 (SPU), DMA control, SPU delay
 ```
 
-These are declared in `include/variables.h` with the register each points at.
+These are defined in each library's C file (`src/libgpu.c`,
+`src/libcd_bios.c`, `src/libetc.c`, `src/libspu.c`) with the register each
+points at. The start of each library object's data is marked separately by
+an eight-byte "Ps" stamp (`docs/workflow.md`, "When a unit holds several
+library objects").
 Since the data runs in link order like everything else, the tables put the
 libraries in this order in the image, and the code that uses a table is the
 library that owns it — which is the evidence for drawing object boundaries

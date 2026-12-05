@@ -8,7 +8,7 @@
 
 #define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
 
-/* Binary to BCD, as in src/libgpu.c. */
+/* Binary to BCD, as in src/libcd_sys.c. */
 #define itob(v) ((v) / 10 * 16 + (v) % 10)
 
 /* libapi's .data, 0x800AFCB8-0x800AFCDC. */
@@ -19,7 +19,7 @@ int pad_init_flag = 0;
 volatile unsigned short *pad1_port_regs = (volatile unsigned short *)0x1F801040;
 volatile unsigned int *isvsync_intr_regs = (volatile unsigned int *)0x1F801070;
 
-/* crt0's, in the first Japanese release linked with _start (libcd.c). */
+/* crt0's, in the first Japanese release linked with _start (libetc.c). */
 #ifndef REGION_JPN
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libapi", InitHeap); /* HASM: hand-written assembly */
 #endif

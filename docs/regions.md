@@ -360,7 +360,7 @@ Recommended order:
    most added code and the boot module the most rewritten.
 4. **Japan.** Rev 1 plus 19 pieces and a link order with crt0 late (in the
    end it took three `#if`s as well as configuration: crt0 lies inside
-   `libcd.c`'s range).
+   `libetc.c`'s range).
 
 The work does not block the USA decompilation and is best started once the
 functions the other releases change are in C, so each `#if` is written once.
@@ -510,12 +510,13 @@ whose names come from Rev 1's split.
   `flt_init_gfx` constants only, `flt_init_light`, `death_pick_blast`,
   `hud_draw_gauges`, `keycfg_draw_label`, `msel_choice_input`) and has
   USA's `title_init_label_prims` and Rev 1's `title_top_update` constants.
-- **crt0 in the first release** is linked inside `libcd.c`'s range, between
-  `GetVideoMode` and `_SpuInit`: `_start`, a 112-byte `__main` that runs a
+- **crt0 in the first release** is linked inside `libetc.c`'s range, between
+  `GetVideoMode` and `_SpuInit` (between libetc's last object and libspu's
+  first, where the other releases have crt0's two data words): `_start`, a 112-byte `__main` that runs a
   table of functions (main calls it), a second such runner and the
   `InitHeap` stub, which the others link first in `libapi.c`. So
   `flt_main.c`'s `__main` and `_start` and `libapi.c`'s `InitHeap` are
-  `#ifndef REGION_JPN`, and `libcd.c` includes the four there.
+  `#ifndef REGION_JPN`, and `libetc.c` includes the four at its end.
 - **Link order of title_screens.c.** `title_goto_top`'s ancestor is the
   last function but one of `title_screens.c`, after `title_screen5_update`
   (see "Link order"); 5AF00.c starts at `disp_clear_frame`
