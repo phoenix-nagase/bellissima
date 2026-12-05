@@ -10,6 +10,11 @@
 int sys_exec_load_done;
 int sys_exec_state;
 
+/* sys_exec's .sdata, 0x800B7104-0x800B710C. */
+RECT sys_exec_clear_rect[1] = {
+    { 0, 0, 0x0140, 0x01E0 },
+};
+
 void func_80063A60(void) { sys_exec_load_done = 1; }
 
 void sys_exec_load_and_run(void)

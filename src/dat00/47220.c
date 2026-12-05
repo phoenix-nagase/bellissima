@@ -200,11 +200,13 @@ int mat_sin_tbl[1025] = {
 };
 
 /* 47220's uninitialised data: commons, which the linker places. */
-int pad_held_prev;
 int pad_vib_motor;
 int pad_vib_pattern;
 int pad_vib_len;
 int pad_vib_tick;
+
+/* 47220's .sdata, 0x800B7100-0x800B7104. */
+int pad_held_prev = 0;
 
 /* Starts vibration pattern a of pad_vib_patterns for b frames, unless a
    pattern with a lower number is already running (pad_read plays it on an

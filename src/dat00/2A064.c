@@ -49,8 +49,6 @@ short hud_arrow_shape[18] = {
 short hud_ring_ptr_shape[6] = { -5, -8, 0, 0, 5, -8 };
 
 /* 2A064's uninitialised data: commons, which the linker places. */
-HudTargetNode *hud_target_nodes;
-HudMarker *hud_markers;
 short hud_seeker_x;
 int hud_target_lost_timer;
 int hud_target;
@@ -66,6 +64,10 @@ char *flt_map_obj_places;
 Placement *flt_placements;
 int flt_mission_block;
 char *flt_points;
+
+/* 2A064's .sdata, 0x800B70F8-0x800B7100. */
+HudTargetNode *hud_target_nodes = (HudTargetNode *)0x1F800200;
+HudMarker *hud_markers = (HudMarker *)0x1F80032C;
 
 /* Allocates the two 0x5F0-byte display blocks (hud_marker_prims, hud_marker_prims_1) and
    initialises their primitives: 52 sprites in six groups, three triangles

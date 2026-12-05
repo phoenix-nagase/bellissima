@@ -319,7 +319,11 @@ segments:
       - {start: 0xA1534, type: .sdata, name: flt_main, linker_section_order: .data}
       - {start: 0xA1594, type: .sdata, name: hud_msg, linker_section_order: .data}
       - {start: 0xA159C, type: .sdata, name: hud_draw, linker_section_order: .data}
-      - [0xA15A4, data]
+      - {start: 0xA15A4, type: .sdata, name: 2A064, linker_section_order: .data}
+      - {start: 0xA15AC, type: .sdata, name: 47220, linker_section_order: .data}
+      - {start: 0xA15B0, type: .sdata, name: sys_exec, linker_section_order: .data}
+      - {start: 0xA15B8, type: .sdata, name: debug_menu, linker_section_order: .data}
+      - [0xA1654, data]
       - {start: 0xA1658, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0xA165C, type: .sdata, name: cd_queue, linker_section_order: .data}
       - [0xA1678, data]
