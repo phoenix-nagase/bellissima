@@ -320,6 +320,8 @@ segments:
       - {start: 0x9F10C, type: .sdata, name: debug_menu, linker_section_order: .data}
       - {start: 0x9F1AC, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x9F1B0, type: .sdata, name: cd_queue, linker_section_order: .data}
-      - [0x9F1CC, data]
+      - {start: 0x9F1CC, type: .sdata, name: demo_main, linker_section_order: .data}
+      - {start: 0x9F1D4, type: .sdata, name: 536B0, linker_section_order: .data}
+      - [0x9F204, data]
 
   - [0xA0000]

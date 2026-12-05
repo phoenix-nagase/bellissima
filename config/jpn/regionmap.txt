@@ -55,3 +55,7 @@ subsegment main 0x16BF4 0x18034
 # hud_msg.c's .sdata starts with the RECT of hud_msg_load_kanji
 # (D_800B8EAC), which USA lacks, before hud_banner_letters.
 subsegment dat00 0x9F0E8 0xA0F28
+#
+# title_screens.c's .sdata starts with a "" its captions here point to
+# (USA has no such captions), after 536B0.c's.
+subsegment dat00 0x9F204 0xA104C

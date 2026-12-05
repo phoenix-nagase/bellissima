@@ -44,3 +44,7 @@ raw dat00 0x96FC4
 # 70DCC's data is C for USA only (REGION(data)): its string tables point
 # at other strings and Japan has other entries here.
 raw dat00 0x970A8
+#
+# title_screens.c's .sdata starts with a "" its captions here point to
+# (USA has no such captions), after 536B0.c's.
+subsegment dat00 0x9F204 0xA1670

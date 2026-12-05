@@ -325,6 +325,8 @@ segments:
       - {start: 0xA0F54, type: .sdata, name: debug_menu, linker_section_order: .data}
       - {start: 0xA0FF4, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0xA0FF8, type: .sdata, name: cd_queue, linker_section_order: .data}
-      - [0xA1014, data]
+      - {start: 0xA1014, type: .sdata, name: demo_main, linker_section_order: .data}
+      - {start: 0xA101C, type: .sdata, name: 536B0, linker_section_order: .data}
+      - [0xA104C, data]
 
   - [0xA1800]

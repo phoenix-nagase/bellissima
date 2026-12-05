@@ -159,8 +159,6 @@ extern unsigned short _spu_voice_centerNote[];
 extern unsigned short D_800B679A[];
 extern volatile unsigned short *_spu_RXX;
 extern GameState *game_state;
-extern char D_800B71CC[];
-extern char D_800B7200[];
 extern char title_str_game[];
 extern char title_str_save[];
 extern char title_str_rank[];
