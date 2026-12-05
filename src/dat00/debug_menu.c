@@ -12,21 +12,19 @@
 
 /* debug_menu's .data, 0x800ACED8-0x800ACF48. */
 extern char D_800B710C[];
-extern char str_dbg_attract[];
-extern char str_dbg_briefing[];
-extern char str_dbg_font[];
-extern char str_dbg_free_camera[];
-extern char str_dbg_game[];
-extern char str_dbg_ground_map[];
-extern char str_dbg_rapid_fire[];
-extern char str_dbg_root_menu[];
-extern char str_dbg_title[];
-extern char str_dbg_window_contents[];
-extern char str_dbg_window_toggle[];
 char *dbg_menu_labels[12] = {
-    str_dbg_root_menu, D_800B710C, str_dbg_window_toggle, str_dbg_window_contents,
-    str_dbg_font, str_dbg_title, str_dbg_briefing, str_dbg_game,
-    str_dbg_ground_map, str_dbg_rapid_fire, str_dbg_attract, str_dbg_free_camera,
+    "%F1%C7ROOT MENU\n",
+    D_800B710C,
+    "\203f\203o\203b\203O\212J\225\302\n",
+    "\203f\203o\203b\203O\223\340\227e\n",
+    "FONT\221\326\202\246\n",
+    "TITLE\216\300\215s\n",
+    "BRIEFING\216\300\215s\n",
+    "GAME\216\300\215s\n",
+    "\221\316\222n\202l\202`\202o\n",
+    "\230A\216\313\223\271\217\352\n",
+    "\203A\203g\203\211\203N\203g\n",
+    "\216\251\227R\203J\203\201\203\211\n",
 };
 unsigned char map_high_cells[64] = {
     0, 1, 2, 3, 4, 5, 0, 1,

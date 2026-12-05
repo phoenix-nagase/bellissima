@@ -81,8 +81,12 @@ segments:
       - [0xB40, .rodata, 47220]
       - [0xC40, .rodata, sys_exec]
       - [0xC64, .rodata, disp_slots_init]
-      - [0xC8C, rodata]
-      - [0xD24, .rodata, debug_menu]
+      - [0xC8C, .rodata, debug_menu]
+      # dbg_info_draw's, dbg_info_stats's and dbg_info_camera's strings. They
+      # follow dbg_menu_update's jump table, which a -G8 object's literals
+      # never do, so they belong to a later object inside debug_menu.c (the
+      # boundary at 0x8006728C or 0x800672A4, docs/dat00.md); one C file owns
+      # one slice, so they stay raw until the unit is cut there.
       - [0xD50, rodata]
       # The CD-ROM loader's two units, as in the boot module (main.yaml
       # 0x2884 and 0x28E0) and dat01: cd_loader's strings then its jump table
