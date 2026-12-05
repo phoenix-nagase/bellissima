@@ -2470,6 +2470,7 @@ sndtest_str_prev = 0x800B9954;
 sndtest_str_next = 0x800B9958;
 sndtest_str_exit = 0x800B995C;
 sndtest_str_on = 0x800B9964;
+D_800B7518 = 0x800B9968;
 msel_str_data = 0x800B996C;
 msel_str_system = 0x800B9974;
 str_sell = 0x800B997C;

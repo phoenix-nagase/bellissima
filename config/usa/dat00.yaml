@@ -327,6 +327,15 @@ segments:
       # only (REGION(data)), so they stay raw while that does.
       - [0x9F204, data]
       - {start: 0x9F224, type: .sdata, name: title_screens, linker_section_order: .data}
+      # keycfg's, 616E4's and 62720's table strings and variables, among
+      # their functions' literals: the tables are C for USA only
+      # (REGION(data)), so the literals they hold stay raw with them.
       - [0x9F24C, data]
+      - {start: 0x9F4F4, type: .sdata, name: 62720, linker_section_order: .data}
+      # A zero word that nothing names or reaches, after 62720's "ON" and
+      # before 6991C's "Data": 62720's or 6991C's, unknown which.
+      - [0x9F518, data]
+      - {start: 0x9F51C, type: .sdata, name: 6991C, linker_section_order: .data}
+      - [0x9F52C, data]
 
   - [0xA0000]

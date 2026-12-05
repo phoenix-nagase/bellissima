@@ -327,8 +327,20 @@ segments:
       - {start: 0xA165C, type: .sdata, name: cd_queue, linker_section_order: .data}
       - {start: 0xA1678, type: .sdata, name: demo_main, linker_section_order: .data}
       - {start: 0xA1680, type: .sdata, name: 536B0, linker_section_order: .data}
+      # title_level_labels' and title_aircraft_labels' strings ("HARD" to
+      # "EXTRA"): literals of title_screens.c's .data, which is C for USA
+      # only (REGION(data)), so they stay raw while that does.
       - [0xA16B0, data]
       - {start: 0xA16D4, type: .sdata, name: title_screens, linker_section_order: .data}
+      # keycfg's, 616E4's and 62720's table strings and variables, among
+      # their functions' literals: the tables are C for USA only
+      # (REGION(data)), so the literals they hold stay raw with them.
       - [0xA16FC, data]
+      - {start: 0xA198C, type: .sdata, name: 62720, linker_section_order: .data}
+      # A zero word that nothing names or reaches, after 62720's "ON" and
+      # before 6991C's "Data": 62720's or 6991C's, unknown which.
+      - [0xA19B0, data]
+      - {start: 0xA19B4, type: .sdata, name: 6991C, linker_section_order: .data}
+      - [0xA19C4, data]
 
   - [0xA2000]
