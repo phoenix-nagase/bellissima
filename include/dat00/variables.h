@@ -158,7 +158,6 @@ extern int _spu_keystat;
 extern unsigned short _spu_voice_centerNote[];
 extern unsigned short D_800B679A[];
 extern volatile unsigned short *_spu_RXX;
-u16 D_800B70F2;
 extern RECT sys_exec_clear_rect[];
 extern char str_dbg_menu_sel_open[];
 extern char str_dbg_menu_sel_close[];
@@ -1161,8 +1160,6 @@ extern char *D_800B15AC[]; /* captions of the wingman orders */
 extern char *D_800B0488[]; /* captions of key configuration values after D_800B0A98's 17 */
 extern char *D_800B0D80[]; /* captions of the save screen */
 extern char D_8001ADDC[];
-extern RECT D_800B8EAC; /* where hud_msg_load_kanji loads its glyphs in VRAM */
-short D_800B8EB2; /* ALIAS: D_800B8EAC's h, reached through $gp under its own name */
 extern u8 hud_msg_kanji_pixels[]; /* the glyphs hud_msg_load_kanji draws, 0x80 bytes each */
 extern char *D_800B1A48[]; /* captions of the damage costs screen, one per 64 ticks */
 extern POLY_FT4 *caption_glyph_sprts[]; /* the caption's 80 glyph sprites per display buffer (count D_800B8170) */

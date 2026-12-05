@@ -317,7 +317,9 @@ segments:
       - [0xA04F4, .data, libspu]
       - [0xA0CC8, .data, libspu_voice]
       - {start: 0xA0E4C, type: .sdata, name: flt_main, linker_section_order: .data}
-      - [0xA0EAC, data]
+      - {start: 0xA0EAC, type: .sdata, name: hud_msg, linker_section_order: .data}
+      - {start: 0xA0EBC, type: .sdata, name: hud_draw, linker_section_order: .data}
+      - [0xA0EC4, data]
       - {start: 0xA0F78, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0xA0F7C, type: .sdata, name: cd_queue, linker_section_order: .data}
       - [0xA0F98, data]

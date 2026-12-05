@@ -70,8 +70,6 @@ unsigned char hud_banner_seqs[208] = {
 };
 
 /* hud_msg's uninitialised data: commons, which the linker places. */
-u8 *hud_banner_letters;
-int hud_small_text_off;
 int hud_tone_mode;
 int hud_tone_prev;
 int hud_tone_timer;
@@ -95,6 +93,13 @@ int hud_msg_width;
 int hud_msg_dx;
 int hud_msg_dy;
 int hud_alt_agl;
+
+/* hud_msg's .sdata, 0x800B70E8-0x800B70F0. */
+#ifdef REGION_JAPAN
+RECT D_800B8EAC = { 0x27C, 0x100, 4, 0xD0 }; /* where hud_msg_load_kanji loads its glyphs in VRAM */
+#endif
+u8 *hud_banner_letters = (u8 *)((char *)D_800B8790 + 0x14);
+int hud_small_text_off = 0;
 
 /* Clears the HUD's per-flight state: shake, missile count, warning tone,
    alarm delay, banner letters, message box and queue, message offsets.
@@ -217,7 +222,7 @@ void hud_msg_load_kanji(unsigned char *s, int style)
             break;
         font_kanji_glyph16(hud_msg_kanji_pixels + n * 0x40, (s[n] << 8) | s[n + 1]);
     }
-    hud_msg_sprite_h = D_800B8EB2 = n * 8; /* FAKE(expr): one assignment of the other; two statements compute n * 8 after the LoadImage arguments */
+    hud_msg_sprite_h = D_800B8EAC.h = n * 8; /* FAKE(expr): one assignment of the other; two statements compute n * 8 after the LoadImage arguments */
     LoadImage(&D_800B8EAC, (u32 *)hud_msg_kanji_pixels);
     hud_msg_dy = n * 2 + 0x18;
     hud_msg_style = ((style << 4) >> 4) | 0x7800;

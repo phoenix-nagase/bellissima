@@ -21,8 +21,6 @@ int hud_map_blip_uvs[9] = {
 };
 
 /* hud_draw's uninitialised data: commons, which the linker places. */
-u16 hud_map_cx;
-u32 hud_map_bg_color;
 HudGunsightPrims *hud_gunsight_prims;
 HudGunsightPrims *hud_gunsight_prims_1;
 int hud_lead_len;
@@ -34,6 +32,11 @@ HudMapPrims *hud_map_prims_1;
 int hud_map_blip_count;
 RadarPrims *hud_radar_prims[2];
 RadarPrims *hud_radar_prims_1;
+
+/* hud_draw's .sdata, 0x800B70F0-0x800B70F8. */
+u16 hud_map_cx = 0x0044;
+u16 D_800B70F2 = 0x00AA;
+u32 hud_map_bg_color = 0;
 
 /* Allocates and sets up the main HUD prims (hud_prims, one 0xFD8-byte half
    per frame buffer, drawn by hud_draw_main and hud_draw_alerts) and the
