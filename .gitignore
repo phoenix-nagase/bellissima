@@ -5,6 +5,9 @@
 /asm
 /.venv
 
+# The maintainer's local agent definitions, kept outside this repository.
+/.claude
+
 # splat regenerates these from the target image.
 /config/*/main.ld
 /config/*/undefined_funcs_auto.txt

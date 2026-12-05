@@ -1,0 +1,36 @@
+/* z-ai/glm-5.3-flash, round 5 of 8: 25 word(s) differ */
+#include "common.h"
+#include "structs.h"
+#include "psyq/libgpu.h"
+#include "psyq/kernel.h"
+#include "dat00/structs.h"
+#include "dat00/variables.h"
+#include "dat00/functions.h"
+
+extern void func_8009F258(void);
+extern void FlushCache(void);
+extern unsigned int D_800B7C28;
+
+void _patch_card2(void)
+{
+    volatile int *dst;
+    int *src;
+    int *end;
+    int tmp;
+    int old;
+
+    D_800B7C28 = D_800B7C28; /* placeholder: $ra save is not expressible in C */
+
+    src = (int *)&func_8009F258;
+    end = (int *)((char *)&func_8009F258 + 0x14);
+    dst = (volatile int *)*(int **)(((int (*)(int))0xB0)(0x57) + 0x16C);  /* FAKE(expr): volatile pointer to the BIOS patch target (hand-written) */
+    do {
+        tmp = *dst;
+        old = *src;
+        *src = tmp;
+        src++;
+        *dst = old;
+        dst++;
+    } while (src != end);
+    FlushCache();
+}

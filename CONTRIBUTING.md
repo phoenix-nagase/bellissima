@@ -13,6 +13,7 @@ Build from a clean state with your own disc dump (see "Building" in
 ```sh
 make                      # must end with "Ace Combat 2 [usa] rebuilds byte-identical."
 tools/tags.py --lint      # must exit 0
+tools/audit.py . tools    # must end with "audit: 0 failure(s)"
 make progress             # the counts your change moved
 ```
 
@@ -23,6 +24,9 @@ make progress             # the counts your change moved
   and not the unit's.
 - **The tag lint passes.** `tools/tags.py --lint` reports a form that steers
   the compiler without a tag and exits 1.
+- **The audit passes.** `tools/audit.py` fails on disassembly, binary files
+  and private names in tracked files (see below); CI runs it on every push
+  and pull request.
 - A name changes through `tools/rename.py`, which updates the symbol file,
   every use and the function's twins in the other programs, and the build must
   stay byte-identical after it. Give the evidence for a name in a comment.
@@ -65,6 +69,13 @@ matches, and remove a tag when a later change makes its form unnecessary.
   Reading them to understand a function is fine; the C here is written from
   the retail assembly. Some of those projects are under licences this one
   does not take on.
+
+## Drafts
+
+A function that came close but does not match yet can leave its best C in
+[`drafts/`](drafts/README.md), with a row in `drafts/parked.txt` saying what
+still differs. Drafts are not built; `tools/checkdrafts.py` lists those that
+no longer compile against the current headers.
 
 ## Tools
 

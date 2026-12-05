@@ -54,6 +54,7 @@ src/            C source, one file per translation unit
 include/        headers
 config/         splat configuration and symbols, per release
 docs/           how the game is put together
+drafts/         close but unmatched C, and the parked list
 tools/          the toolkit (Stagecoach), as a submodule
 ```
 
