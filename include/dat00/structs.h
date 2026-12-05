@@ -1159,7 +1159,7 @@ typedef struct {
     TILE_1 t1[2];
 } Obj8564;
 
-/* name?: the six words of D_80018B40, copied by pad_read and not read. */
+/* name?: six words pad_read initialises to zero and does not read. */
 typedef struct { int w[6]; } Blk5F508;
 
 /* The sprite hud_fill_readout fills for one readout digit. */

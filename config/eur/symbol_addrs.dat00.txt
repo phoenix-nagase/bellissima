@@ -59,7 +59,6 @@ vtol_exhaust_ofs_0 = 0x80018874;
 vtol_exhaust_ofs_1 = 0x80018884;
 vlaunch_exhaust_ofs = 0x80018894;
 mnv_level_fire_gun_ofs = 0x800188A4;
-D_80018B40 = 0x80018B40;
 mat_to_angles_ref_vec = 0x80018B58;
 str_exec_load_error = 0x80018C40;
 str_dbg_free_camera = 0x80018C8C; // type:u8

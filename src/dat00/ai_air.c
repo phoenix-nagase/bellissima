@@ -17,6 +17,9 @@
    (blast, fall, burn) its 8-byte entry in D_800B817C names and moves on once
    that step reports done. Returns 1 when all are done, 0 while waiting. */
 #ifdef REGION_JAPAN
+/* The two tables the C below writes as initialised locals. */
+INCLUDE_RODATA("asm/jpn1/dat00/nonmatchings/ai_air", death_kill_msg_ids);
+INCLUDE_RODATA("asm/jpn1/dat00/nonmatchings/ai_air", death_kill_banner_ids);
 INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/ai_air", death_update);
 #else
 int death_update(Actor *self)
@@ -42,8 +45,8 @@ int death_update(Actor *self)
                     b = 0x10;
                     a = 6;
                 } else {
-                    Three x = *(Three *)death_kill_msg_ids;
-                    Three y = *(Three *)death_kill_banner_ids;
+                    Three x = { 15, 16, 17 };
+                    Three y = { 7, 6, 6 };
                     short k = self->tgt % 3;
                     b = x.v[k];
                     a = y.v[k];
@@ -763,11 +766,11 @@ int ai_scripted_update(Actor *p, int r) {
     case 3:
     case 4:
         if (((Actor *)p)->ai_kind == 4) {
-            V16 v = *(V16 *)ai_mounted_gun_ofs;
+            V16 v = { 0, 0, -150, 0 };
             v.w[0] += (D_800B84E0 + ((Actor *)p)->tgt) % 6 < 3 ? 0x96 : -0x96;
             ai_fire_mounted_gun(p, &v);
         } else {
-            V16 v = *(V16 *)ai_mounted_gun_ofs;
+            V16 v = { 0, 0, -150, 0 };
             ai_fire_mounted_gun(p, &v);
         }
         r = ai_scripted_step(p);
@@ -847,11 +850,11 @@ void ai_air_update(void *arg)
         case 3:
         case 4:
             if (self->ai_kind == 4) {
-                V16 v = *(V16 *)ai_mounted_gun_ofs;
+                V16 v = { 0, 0, -150, 0 };
                 v.w[0] += (D_800B84E0 + self->tgt) % 6 < 3 ? 0x96 : -0x96;
                 ai_fire_mounted_gun(self, &v);
             } else {
-                V16 v = *(V16 *)ai_mounted_gun_ofs;
+                V16 v = { 0, 0, -150, 0 };
                 ai_fire_mounted_gun(self, &v);
             }
         case 2:

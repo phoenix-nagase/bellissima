@@ -292,7 +292,7 @@ void pad_scale_axes(short *buf, u16 *tbl) {
 void pad_read(void)
 {
     short buf[4];
-    Blk5F508 unused; /* FAKE(pad): written once and never read; purpose unknown */
+    Blk5F508 unused = { 0, 0, 0, 0, 0, 0 }; /* FAKE(pad): initialised and never read; purpose unknown */
     int s0;
     unsigned short s3;
     u16 *s5;
@@ -301,7 +301,6 @@ void pad_read(void)
     int th;
     int k;
 
-    unused = D_80018B40;
     s0 = 0;
     pad_decode_all();
     s3 = pad_buttons[0];
@@ -460,12 +459,11 @@ void pad_read(void)
 void mat_to_angles(short *a, int b)
 {
     LBlk16 bufLow;
-    LBlk16 bufHigh;
+    LBlk16 bufHigh = { 0x1000, 0, 0, 0 };
     int v2;
     int v8;
     int v5;
 
-    bufHigh = *(LBlk16 *)mat_to_angles_ref_vec;
     ((Mat *)0x1F800098)->s[0] = 0x1000;
     ((Mat *)0x1F800098)->s[1] = 0;
     ((Mat *)0x1F800098)->s[2] = 0;
