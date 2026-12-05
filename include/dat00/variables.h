@@ -207,16 +207,6 @@ extern char D_800B75C8[];
 extern char D_800B75D0[];
 extern char D_800B75D8[];
 extern char D_800B75E0[];
-extern char str_no_play_time[];
-extern char str_exit[];
-extern char str_rookie[];
-extern char str_veteran[];
-extern char str_ace[];
-extern char str_top_gun[];
-extern char str_target[];
-extern char str_enemy[];
-extern char str_guard[];
-extern char str_friend[];
 extern char str_down[];
 extern char str_percent[];
 /* ALIAS: hud_radar_prims[1] under its own name: written as hud_radar_prims[1] the store is

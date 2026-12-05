@@ -342,5 +342,7 @@ segments:
       - [0x9F988, data]
       - {start: 0x9F98C, type: .sdata, name: 6991C, linker_section_order: .data}
       - [0x9F99C, data]
+      - {start: 0x9FA88, type: .sdata, name: 70DCC, linker_section_order: .data}
+      - [0x9FAD4, data]
 
   - [0xA0000]
