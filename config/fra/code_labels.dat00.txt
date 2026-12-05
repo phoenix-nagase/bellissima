@@ -28,4 +28,7 @@ fmt_dbg_counter_pair = 0x800B962C;
 fmt_dbg_axis_pitch = 0x800B9634;
 fmt_dbg_axis_roll = 0x800B963C;
 fmt_dbg_axis_yaw = 0x800B9644;
+title_str_game = 0x800B96D4;
+title_str_save = 0x800B96DC;
+title_str_rank = 0x800B96E4;
 func_8025CD40 = 0x8025CD40;

@@ -322,6 +322,11 @@ segments:
       - {start: 0x9F1B0, type: .sdata, name: cd_queue, linker_section_order: .data}
       - {start: 0x9F1CC, type: .sdata, name: demo_main, linker_section_order: .data}
       - {start: 0x9F1D4, type: .sdata, name: 536B0, linker_section_order: .data}
+      # title_level_labels' and title_aircraft_labels' strings ("HARD" to
+      # "EXTRA"): literals of title_screens.c's .data, which is C for USA
+      # only (REGION(data)), so they stay raw while that does.
       - [0x9F204, data]
+      - {start: 0x9F224, type: .sdata, name: title_screens, linker_section_order: .data}
+      - [0x9F24C, data]
 
   - [0xA0000]

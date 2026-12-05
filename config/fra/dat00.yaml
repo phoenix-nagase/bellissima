@@ -328,5 +328,7 @@ segments:
       - {start: 0xA1678, type: .sdata, name: demo_main, linker_section_order: .data}
       - {start: 0xA1680, type: .sdata, name: 536B0, linker_section_order: .data}
       - [0xA16B0, data]
+      - {start: 0xA16D4, type: .sdata, name: title_screens, linker_section_order: .data}
+      - [0xA16FC, data]
 
   - [0xA2000]

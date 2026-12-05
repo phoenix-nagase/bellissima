@@ -59,3 +59,7 @@ subsegment dat00 0x9F0E8 0xA0F28
 # title_screens.c's .sdata starts with a "" its captions here point to
 # (USA has no such captions), after 536B0.c's.
 subsegment dat00 0x9F204 0xA104C
+# title_save_prompt is assembly here and names its "NO@@:" and "Button",
+# which no C function emits: they stay a raw split after the unit's
+# literals.
+subsegment dat00 0x9F24C 0xA1088
