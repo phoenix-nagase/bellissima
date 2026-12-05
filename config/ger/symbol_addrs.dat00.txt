@@ -19,7 +19,6 @@ hud_warn_msg_ids = 0x80018314;
 hud_gauge_marker_offsets = 0x80018330;
 D_80018332 = 0x80018332;
 vec16_zero = 0x80018340;
-D_80018350 = 0x80018350;
 flt_mission_tracks_a = 0x80018360;
 flt_mission_tracks_b = 0x800183A4;
 flt_stream_list_default = 0x800183E8;

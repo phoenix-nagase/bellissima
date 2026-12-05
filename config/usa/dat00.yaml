@@ -59,8 +59,14 @@ segments:
       - [0x180, .rodata, demo_replay]
       - [0x1A4, .rodata, hud_msg]
       - [0x25C, .rodata, hud_draw]
+      # hud_update_targets's table of message ids. 2A064.c's jump tables
+      # (0x80018420 on) are 0 mod 8, so its object's slice starts on a
+      # multiple of 8: here it would put them 4 bytes early. The object that
+      # holds the tables starts at 0x80018330 with hud_init_gauges's
+      # constants, and hud_update_targets (with hud_init_markers, whose
+      # .sbss statics it shares) is an object before it.
       - [0x314, rodata]
-      - [0x420, .rodata, 2A064]
+      - [0x330, .rodata, 2A064]
       - [0x4E4, rodata]
       - [0x50C, .rodata, ai_air]
       - [0x590, .rodata, mnv_steps]

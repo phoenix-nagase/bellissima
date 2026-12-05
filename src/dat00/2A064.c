@@ -1268,6 +1268,8 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
    and an F2 line in the D_800B807C colour, the sprite groups of the
    readouts (each a pair of fixed sprites and a chain of digit sprites), four
    marker sprites placed from hud_gauge_marker_offsets, a G4 quad and three tpage words. */
+const Point16 hud_gauge_marker_offsets[4] = { { 16, 0 }, { -23, 0 }, { 10, -5 }, { -17, -5 } };
+
 void hud_init_gauges(void) {
     int i;
     u8 c0;
@@ -1792,7 +1794,7 @@ int flt_link_mission(Reloc *arg)
    D_800BC790[n]: its offset is taken relative to that object. */
 void flt_init_map_objs(void)
 {
-    Rec4 tmp;
+    V16 tmp = { 0, 0, 0, 0 };
     int arg[4];
     int res[4];
     int pad[22]; /* FAKE(pad): frame size */
@@ -1805,8 +1807,6 @@ void flt_init_map_objs(void)
     MapObj *out;
     MapObjKind *t;
     Actor *s0;
-
-    tmp = vec16_zero;
 
     out = (MapObj *)map_objs;
     in = (MapObjPlace *)flt_map_obj_places;
@@ -1913,16 +1913,12 @@ void tgt_clear_record(int i) { TgtRecord *p = tgt_records + i; p->target = -1; p
    distance (+0xC) taken from plr_actor. */
 void obj_reset(int *arg0)
 {
-    struct Unk_80046844 { int w[4]; } a, b;
     Actor *p = (Actor *)arg0;
-    int *pa = (int *)&vec16_zero;
-    int *pb = (int *)D_80018350;
+    V16 a = { 0, 0, 0, 0 };
+    V16 b = { 0, 0xFEF66000, 0, 0 };
     PS *r;
     int *q;
     int i;
-
-    a = *(struct Unk_80046844 *)pa;
-    b = *(struct Unk_80046844 *)pb;
 
     r = plr_actor;
     q = &p->m.pos.vx;
@@ -1931,8 +1927,8 @@ void obj_reset(int *arg0)
     p->ground_y = 0;
     p->target = -1;
 
-    *(struct Unk_80046844 *)&p->m.rot_rate.pitch = a;
-    *(struct Unk_80046844 *)&p->m.path_rate.pitch = a;
+    *(V16 *)&p->m.rot_rate.pitch = a;
+    *(V16 *)&p->m.path_rate.pitch = a;
 
     p->m.speed = 0;
     p->c8A = 1;
@@ -1951,7 +1947,7 @@ void obj_reset(int *arg0)
     p->gun_timer = 0;
     p->reload = 0;
 
-    *(struct Unk_80046844 *)&p->home_pos[0] = b;
+    *(V16 *)&p->home_pos[0] = b;
 
     p->speed_scale_fx = 0x1000;
     p->accel = 0x800;
@@ -1961,17 +1957,17 @@ void obj_reset(int *arg0)
     p->mnv_node = 0;
     p->script = 0;
 
-    *(struct Unk_80046844 *)&p->turned_pitch = a;
-    *(struct Unk_80046844 *)&p->f124 = a;
-    *(struct Unk_80046844 *)&p->goal_pitch = a;
-    *(struct Unk_80046844 *)&p->goal_dx = a;
+    *(V16 *)&p->turned_pitch = a;
+    *(V16 *)&p->f124 = a;
+    *(V16 *)&p->goal_pitch = a;
+    *(V16 *)&p->goal_dx = a;
 
     p->set_speed = 0x18000;
     p->hold_count = 0;
     p->map_obj = -1;
     p->map_obj_kind = 0;
 
-    *(struct Unk_80046844 *)&p->map_ofs_x = a;
+    *(V16 *)&p->map_ofs_x = a;
 }
 
 /* The aircraft part of obj_init_placed (flag bit 0): the class byte (+0x8B)
@@ -2104,7 +2100,7 @@ void obj_init_placed(Actor *p, Placement *q, int i)
     p->s9C = ((Placement *)q)->fD;
     p->parent = ((Placement *)q)->parent;
     if ((p->flags & 2) && ((Placement *)q)->parent != 0) {
-        V16 v = vec16_zero; /* FAKE(pad): unused local; purpose unknown */
+        V16 v = { 0, 0, 0, 0 }; /* FAKE(pad): unused local; purpose unknown */
         flt_get_point(((Placement *)q)->point, &p->m.pos.vx, &p->m.rot.pitch);
         p->m.path = p->m.rot;
         p->m.vel = p->m.pos;
@@ -2223,9 +2219,6 @@ void obj_respawn(Actor *p, char *src, int arg) {
    and Germany number the radio messages differently (see hud_msg_post). */
 void flt_init_mission(void)
 {
-    FltMissionTracks a;
-    FltMissionTracks b;
-    FltStreamList c;
     int i;
     int s6;
     Placement *s3;
@@ -2421,15 +2414,23 @@ void flt_init_mission(void)
         }
         break;
     }
-    a = flt_mission_tracks_a;
-    b = flt_mission_tracks_b;
-    c = flt_stream_list_default;
+    {
+    short a[34] = {
+        15, 18, 5, 15, 0, 1, 4, 12, 9, 15, 11, 18, 6, 8, 15, 10, 14,
+        1, 15, 5, 15, 4, 9, 0, 12, 2, 15, 11, 0, 5, 14, 7, 12, 13,
+    };
+    short b[34] = {
+        15, 18, 5, 11, 1, 15, 8, 12, 0, 15, 11, 18, 6, 8, 15, 10, 5,
+        15, 15, 5, 15, 4, 1, 0, 3, 20, 11, 4, 0, 5, 9, 7, 20, 3,
+    };
+    int c[9] = { 15, 15, 30, 31, 22, 30, 31, 25, 26 };
     if ((unsigned)(s6 - 1) < 33) {
-        c.v[0] = a.v[s6];
-        c.v[1] = b.v[s6];
+        c[0] = a[s6];
+        c[1] = b[s6];
     }
-    if (cdq_set_stream_list(&c, 9) == 0) {
-        printf(str_stream_list_error);
+    if (cdq_set_stream_list(c, 9) == 0) {
+        printf("Can't make trk");
+    }
     }
     if (D_800B8690 != 0x21) {
         cdq_stream_ctl(0, 0xBB8, 0x40);

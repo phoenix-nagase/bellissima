@@ -1064,10 +1064,6 @@ typedef struct {
     int h;
 } DbgWin;
 
-typedef struct { short v[34]; } FltMissionTracks;
-
-typedef struct { int v[9]; } FltStreamList;
-
 /* Views used by dbg_menu_update: the record scratch_save_buf points to, the table
    entry at its 0x14, and the block at disp_slots. */
 /* name?: a record reached through the dbg entries' fC and f10; dbg_menu_update
