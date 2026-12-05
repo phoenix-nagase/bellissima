@@ -37,3 +37,7 @@ raw dat00 0x96FC4
 # 70DCC's data is C for USA only (REGION(data)): its string tables point
 # at other strings and Japan has other entries here.
 raw dat00 0x970A8
+#
+# hud_msg.c's .sdata starts with the RECT of hud_msg_load_kanji
+# (D_800B8EAC), which USA lacks, before hud_banner_letters.
+subsegment dat00 0x9F0E8 0xA0EAC

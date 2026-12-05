@@ -316,7 +316,8 @@ segments:
       - [0xA0BD4, data]
       - [0xA0BDC, .data, libspu]
       - [0xA13B0, .data, libspu_voice]
-      - [0xA1534, data]
+      - {start: 0xA1534, type: .sdata, name: flt_main, linker_section_order: .data}
+      - [0xA1594, data]
       - {start: 0xA1658, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0xA165C, type: .sdata, name: cd_queue, linker_section_order: .data}
       - [0xA1678, data]

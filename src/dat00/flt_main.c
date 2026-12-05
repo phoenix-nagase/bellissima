@@ -53,7 +53,6 @@ char D_800AAA44[12] = {
 };
 
 /* flt_main's uninitialised data: commons, which the linker places. */
-int pause_cursor;
 POLY_FT4 *D_800B7C78;
 POLY_F4 *sky_flash_f4;
 POLY_G4 *sky_flash_g4;
@@ -3601,9 +3600,9 @@ int pause_draw_toggle(int a, int y, int v)
         SPW(0x10) = 2;
     }
     if (flt_options & a)
-        font_print_ascii(pause_str_on, SPW(0), y);
+        font_print_ascii(USA_FRA_GER("ON", "OUI", "AN"), SPW(0), y);
     else
-        font_print_ascii(pause_str_off, SPW(0), y);
+        font_print_ascii(USA_FRA_GER("OFF", "NON", "AUS"), SPW(0), y);
     if (a == v)
         SPW(0x10) = 7;
 }
@@ -3642,6 +3641,9 @@ void map_obj_init(char *out0, int ctrl, int a2, int a3,
         out->w2C = t - ((p10 + 0x14) << 11);
     }
 }
+
+/* The pause menu's selected item; in .sdata after pause_draw_toggle's strings. */
+int pause_cursor = 0;
 
 /* Returns the first of the 64 entries of D_800BC790 in use (flags 0x100
    set, 0x100000 clear) of another group (bits 0xF0000) than a[18] whose
@@ -5506,7 +5508,7 @@ void flt_draw(int a)
         if (n < pause_cursor)
             pause_cursor = 0;
         SPW(0x10) = 7;
-        font_print_ascii(pause_str_title, 0x8C, 0x74);
+        font_print_ascii("PAUSE", 0x8C, 0x74);
         addPrim(OT + 2, &pause_box[disp_buf]);
         y = 0x18;
         switch (pad_type) {
@@ -5514,7 +5516,7 @@ void flt_draw(int a)
             font_print_ascii("CONTROLLER", 0x14, y);
             break;
         case 2:
-            font_print_ascii(pause_str_pad_type2, 0x14, y);
+            font_print_ascii("NEGCON", 0x14, y);
             break;
         case 3:
             font_print_ascii("ANALOG JOYSTICK", 0x14, y);
@@ -5528,18 +5530,18 @@ void flt_draw(int a)
         }
         if (pad_type && pad_type != flt_start_pad_type) {
             SPW(0x10) = 6;
-            font_print_ascii(D_800B70A4, SPW(0), y);
+            font_print_ascii("!", SPW(0), y);
             SPW(0x10) = 7;
         }
         y += 0xC;
         font_print_ascii(USA_FRA_GER("TARGET AIR ", " CIBLE AIR ", "  ZIEL AIR "), 0x2C, y);
         pause_draw_toggle(1, y, pause_cursor);
         y += 0xC;
-        font_print_ascii(pause_str_option2, 0x5C, y);
+        font_print_ascii("GRND ", 0x5C, y);
         pause_draw_toggle(2, y, pause_cursor);
         y += 0xC;
         if (flt_options & 0x400) {
-            font_print_ascii(pause_str_option4, 0x64, y);
+            font_print_ascii("HUD ", 0x64, y);
             pause_draw_toggle(4, y, pause_cursor);
         }
     }
@@ -5550,21 +5552,21 @@ void flt_draw(int a)
     if ((flt_phase & 0x1C) || ((flt_phase & 0x100) && plr_stage == 7)) {
         if ((!(flt_phase & 4) || D_800B8690 != 0x21) && D_800B8174 == 0) {
             SPW(0x10) = 7;
-            font_print_ascii(D_800B70B8, 0xB8, USA_JPN(0xCC, 0xD4));
+            font_print_ascii("START~", 0xB8, USA_JPN(0xCC, 0xD4));
             SPW(0x10) = 4;
             if ((D_800B83B4 & 0x100) && !(plr_land_flags & 0x1000000) && !(flt_phase & 0x18))
-                font_print_ascii(D_800B70C0, SPW(0), USA_JPN(0xCC, 0xD4));
+                font_print_ascii("LANDING", SPW(0), USA_JPN(0xCC, 0xD4));
             else
-                font_print_ascii(D_800B70C8, SPW(0), USA_JPN(0xCC, 0xD4));
+                font_print_ascii("NEXT", SPW(0), USA_JPN(0xCC, 0xD4));
             if (flt_phase_time >= 0x1F && !(D_800B83B4 & 0x800000) && D_800B839C == 0 &&
                 !(plr_land_flags & 0x1000000)) {
                 SPW(0x10) = 7;
                 if (pad_type == 2)
-                    font_print_ascii(D_800B70D0, 0xC8, USA_JPN(0xD4, 0xDC));
+                    font_print_ascii("A  ~", 0xC8, USA_JPN(0xD4, 0xDC));
                 else
-                    font_print_ascii(D_800B70D8, 0xC8, USA_JPN(0xD4, 0xDC));
+                    font_print_ascii("|  ~", 0xC8, USA_JPN(0xD4, 0xDC));
                 SPW(0x10) = 4;
-                font_print_ascii(D_800B70E0, SPW(0), USA_JPN(0xD4, 0xDC));
+                font_print_ascii("REPLAY", SPW(0), USA_JPN(0xD4, 0xDC));
                 SPW(0x10) = 7;
             }
         }
