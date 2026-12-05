@@ -5511,19 +5511,19 @@ void flt_draw(int a)
         y = 0x18;
         switch (pad_type) {
         case 1:
-            font_print_ascii(pause_str_pad_type1, 0x14, y);
+            font_print_ascii("CONTROLLER", 0x14, y);
             break;
         case 2:
             font_print_ascii(pause_str_pad_type2, 0x14, y);
             break;
         case 3:
-            font_print_ascii(pause_str_pad_type3, 0x14, y);
+            font_print_ascii("ANALOG JOYSTICK", 0x14, y);
             break;
         case 4:
-            font_print_ascii(pause_str_pad_type4, 0x14, y);
+            font_print_ascii("ANALOG CONTROLLER", 0x14, y);
             break;
         case 5:
-            font_print_ascii(pause_str_pad_type5, 0x14, y);
+            font_print_ascii("OTHER ANALOG TYPE", 0x14, y);
             break;
         }
         if (pad_type && pad_type != flt_start_pad_type) {
@@ -5532,7 +5532,7 @@ void flt_draw(int a)
             SPW(0x10) = 7;
         }
         y += 0xC;
-        font_print_ascii(pause_str_option1, 0x2C, y);
+        font_print_ascii(USA_FRA_GER("TARGET AIR ", " CIBLE AIR ", "  ZIEL AIR "), 0x2C, y);
         pause_draw_toggle(1, y, pause_cursor);
         y += 0xC;
         font_print_ascii(pause_str_option2, 0x5C, y);
@@ -5574,7 +5574,7 @@ void flt_draw(int a)
             font_print_ascii(flt_str_replay, 0xFC, 0x10);
         }
         SPW(0x10) = 7;
-        font_print_ascii(D_80018050, 0x9C, 0xDC);
+        font_print_ascii("PRESS START BUTTON", 0x9C, 0xDC);
     }
     func_80067D98();
     dbg_menu_update();

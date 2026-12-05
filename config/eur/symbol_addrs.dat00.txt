@@ -9,7 +9,6 @@ pause_str_pad_type3 = 0x8001800C;
 pause_str_pad_type4 = 0x8001801C;
 pause_str_pad_type5 = 0x80018030;
 pause_str_option1 = 0x80018044;
-D_80018050 = 0x80018050;
 hud_missile_hit_msgs = 0x800181A4;
 hud_air_kill_msgs = 0x800181B4;
 hud_air_kill_banners = 0x800181CC;

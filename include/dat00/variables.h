@@ -9,12 +9,6 @@
 extern short D_1F800080[];
 extern int D_80010060[];
 extern int D_80016800[];
-extern char pause_str_pad_type1[];
-extern char pause_str_pad_type3[];
-extern char pause_str_pad_type4[];
-extern char pause_str_pad_type5[];
-extern char pause_str_option1[];
-extern char D_80018050[];
 extern Blk16 hud_missile_hit_msgs;
 extern Blk24 hud_air_kill_msgs;
 extern Blk24 hud_air_kill_banners;

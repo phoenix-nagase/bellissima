@@ -54,8 +54,7 @@ segments:
       # bytes from the first: one object's tables, or those of consecutive
       # objects that happen to line up. tools/analysis/units.py --plan lists
       # them with the functions that use them.
-      - [0x0, rodata]
-      - [0x68, .rodata, flt_main]
+      - [0x0, .rodata, flt_main]
       - [0x7C, .rodata, 19078]
       - [0x180, .rodata, demo_replay]
       - [0x1A4, rodata]
