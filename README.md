@@ -73,7 +73,7 @@ tools/          the toolkit (Stagecoach), as a submodule
 ## Roadmap
 
 - [x] All six releases rebuild byte-identical from one source
-- [ ] Every compiled function in C (USA: one left; Japan: its rewritten functions)
+- [ ] Every compiled function in C (USA: done; Japan: its rewritten functions)
 - [ ] Data in C *(current focus)*
 - [ ] Every function, global and record named and typed
 
