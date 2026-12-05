@@ -1529,7 +1529,7 @@ void loadscr_load(void *a0, int a1, char *a2)
             px = 0x20;
             py = 0x20;
         } else if (mode == 4) {
-            __builtin_memcpy(name, loadscr_str_flight_prefix, 13);
+            __builtin_memcpy(name, "CODE NAME : ", 13);
             px = 0x30;
             strcat(name, ((char **)D_800B8288)[game_state->mission]);
             str = name;

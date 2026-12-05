@@ -93,8 +93,16 @@ segments:
       # (0x58 into its slice), cd_queue's strings then its jump table (0x48).
       - [0xE54, .rodata, cd_loader]
       - [0xEC0, .rodata, cd_queue]
+      # The strings of demo_mission_titles and demo_end_strings (536B0.c's
+      # .data, 0x800AD4A4-0x800AD53C), in reverse element order, as a data
+      # initialiser's literals come out. They cannot open 536B0's object:
+      # sys_load_mode's jump table at 0x800190D0 sits 8-aligned in its
+      # object, so that object starts at 0x800190C0, not here. They belong
+      # to an earlier object that also defines both tables: demo_main.c's,
+      # if the demo_main/536B0 cut moves past demo_init (which reads them)
+      # in .text and past 0x800AD53C in .data.
       - [0xF1C, rodata]
-      - [0x10D0, .rodata, 536B0]
+      - [0x10C0, .rodata, 536B0]
       - [0x11C4, rodata]
       - [0x230C, .rodata, title_screens]
       - [0x2344, rodata]

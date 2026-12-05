@@ -59,7 +59,6 @@ extern char D_80018E08[];
 extern char D_80018E1C[];
 extern char D_80018E28[];
 extern char fmt_dbg_timers[];
-extern int loadscr_str_flight_prefix[];
 extern char title_str_free_mission[];
 extern char title_str_play_level[];
 extern char title_str_aircrafts[];
