@@ -68,10 +68,10 @@ top1:
     ret = (int)CdSearchFile(tmp, (unsigned char *)*p);
     switch (ret) {
     case -1:
-        puts(str_filetab_search_retry);
+        puts("SearchFalut");
         goto cont1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto-closed loop around a switch on a call (frontend.md switch-on-call), not tried) */
     case 0:
-        printf(fmt_filetab_file_not_found, *p);
+        printf("File not found %s\n", *p);
         SystemError(0x43, 2);
         ChangeTh(0);
         exit(0);
@@ -88,11 +88,11 @@ cont1:
     do {
         off = i;
         while (CdControlB(2, (unsigned char *)(s3p + off), 0) == 0)
-            puts(str_filetab_seek_retry);
+            puts("CdlSetloc Falut");
         while (CdRead(idx, (int)cp, 0x80) == 0)
-            puts(str_filetab_read_retry);
+            puts("CdRead Falut");
         if (CdReadSync(0, 0) != 0) {
-            puts(str_filetab_read_error);
+            puts("Read Error .. retry");
             continue;
         }
         v = *(int *)(cp + 4);

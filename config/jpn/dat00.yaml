@@ -84,12 +84,10 @@ segments:
       - [0xC8C, rodata]
       - [0xD24, .rodata, debug_menu]
       - [0xD50, rodata]
-      # The jump tables of the CD-ROM loader's two units, as in the boot
-      # module (main.yaml 0x2884 and 0x28E0) and dat01. The units' slices start
-      # at 0x80018E54 and 0x80018EC0 and each table sits at the same offset
-      # from its slice's start as there (0x58 and 0x48), four bytes of
-      # padding before each.
-      - [0xEAC, .rodata, cd_loader]
+      # The CD-ROM loader's two units, as in the boot module (main.yaml
+      # 0x2884 and 0x28E0) and dat01: cd_loader's strings then its jump table
+      # (0x58 into its slice), cd_queue's strings then its jump table (0x48).
+      - [0xE54, .rodata, cd_loader]
       - [0xEC0, .rodata, cd_queue]
       - [0xF1C, rodata]
       - [0x10D0, .rodata, 536B0]
