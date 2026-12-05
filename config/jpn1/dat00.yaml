@@ -323,7 +323,6 @@ segments:
       - {start: 0xA0ECC, type: .sdata, name: 47220, linker_section_order: .data}
       - {start: 0xA0ED0, type: .sdata, name: sys_exec, linker_section_order: .data}
       - {start: 0xA0ED8, type: .sdata, name: debug_menu, linker_section_order: .data}
-      - [0xA0F74, data]
       - {start: 0xA0F78, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0xA0F7C, type: .sdata, name: cd_queue, linker_section_order: .data}
       - [0xA0F98, data]
