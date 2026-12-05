@@ -51,7 +51,7 @@ void sys_exec_load_and_run(void)
                keeps this store from being scheduled past the argument setup. */
             *(volatile int *)&sys_exec_load_done = 0;
             if (cdq_load_entry(1, s0, (int)func_80063A60) == 0) {
-                printf(str_exec_load_error);
+                printf("FAIL REQCOMP\n");
                 sys_exec_state = retry;
             } else {
                 sys_exec_state = 3;

@@ -199,7 +199,7 @@ int cdq_load_list(int *ids, unsigned int n, int arg) {
             pos = x;
             x = pos + (len << 11);
             if (x >= cdq_area_limit) {
-                puts(str_cdq_not_enough_mem);
+                puts("Not enough mem");
                 SystemError(0x43, 0xC);
                 ChangeTh(0);
                 exit(0);
@@ -209,7 +209,7 @@ int cdq_load_list(int *ids, unsigned int n, int arg) {
             pos = y - (len << 11);
             y = pos;
             if (pos < cdq_area_limit) {
-                puts(str_cdq_not_enough_mem);
+                puts("Not enough mem");
                 SystemError(0x43, 0xC);
                 ChangeTh(0);
                 exit(0);
@@ -278,20 +278,20 @@ int cdq_read_exec_header(int idx, Blob *dest) {
     case 0:
         p = filetab_entry(0, idx);
         while (CdControl(2, (unsigned char *)(p + 1), 0) == 0) {
-            puts(str_cdq_setloc_fail);
+            puts("CdlSetloc Falut");
         }
         cdq_exec_stage = 1;
         return 0;
     case 1:
         while (CdRead(1, cdq_sector_buf, 0x80) == 0) {
-            puts(str_cdq_read_fail);
+            puts("CdRead Falut");
         }
         cdq_exec_stage = 2;
         return 0;
     case 2:
         r = CdReadSync(1, 0);
         if (r < 0) {
-            puts(str_cdq_read_sync_error);
+            puts("Read Error .. retry");
             cdq_exec_stage = 0;
             return 0;
         }
