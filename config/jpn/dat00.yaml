@@ -126,7 +126,10 @@ segments:
       # table, the rest of its functions' strings, with the version string
       # of cd_debug_addrs between CD_cw's and CD_init's.
       - [0x4534, .rodata, libcd_bios]
-      - [0x4784, rodata]
+      - [0x4784, .rodata, libcd_iso9660]
+      - [0x4970, .rodata, libcd_cdread]
+      - [0x49B4, .rodata, libetc]
+      - [0x4A5C, .rodata, libspu]
       # Two 8-way tables each for func_800A9AA4 and func_800A9FB8, nothing
       # between them; 0x8001BEA4 is 4 mod 8, so neither object's slice starts
       # before it.
