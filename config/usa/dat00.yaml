@@ -312,5 +312,8 @@ segments:
       - [0x9E730, .data, libspu]
       - [0x9EF04, .data, libspu_voice]
       - [0x9F088, data]
+      - {start: 0x9F1AC, type: .sdata, name: cd_loader, linker_section_order: .data}
+      - {start: 0x9F1B0, type: .sdata, name: cd_queue, linker_section_order: .data}
+      - [0x9F1CC, data]
 
   - [0xA0000]

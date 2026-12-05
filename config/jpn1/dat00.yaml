@@ -97,10 +97,11 @@ segments:
       # .data, 0x800AD4A4-0x800AD53C), in reverse element order, as a data
       # initialiser's literals come out. They cannot open 536B0's object:
       # sys_load_mode's jump table at 0x800190D0 sits 8-aligned in its
-      # object, so that object starts at 0x800190C0, not here. They belong
-      # to an earlier object that also defines both tables: demo_main.c's,
-      # if the demo_main/536B0 cut moves past demo_init (which reads them)
-      # in .text and past 0x800AD53C in .data.
+      # object, so that object's .rodata starts at 0x800190C0. They belong
+      # to an earlier object that defines both tables and holds demo_init
+      # (their reader, 0x8006B6B0), so 536B0.c is two objects with a cut
+      # between demo_init and sys_load_mode (0x8006C8C8); demo_main.c ends
+      # before demo_init ($gp evidence, docs/dat00.md).
       - [0xF1C, rodata]
       - [0x10C0, .rodata, 536B0]
       - [0x11C4, rodata]
@@ -316,5 +317,8 @@ segments:
       - [0xA04F4, .data, libspu]
       - [0xA0CC8, .data, libspu_voice]
       - [0xA0E4C, data]
+      - {start: 0xA0F78, type: .sdata, name: cd_loader, linker_section_order: .data}
+      - {start: 0xA0F7C, type: .sdata, name: cd_queue, linker_section_order: .data}
+      - [0xA0F98, data]
 
   - [0xA1800]

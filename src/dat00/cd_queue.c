@@ -6,13 +6,6 @@
 #include "dat00/functions.h"
 
 /* cd_queue's uninitialised data: commons, which the linker places. */
-volatile int cdq_flags;
-volatile int cdq_state;
-int cdq_start_level;
-int cdq_end_action;
-int cdq_fade_step;
-unsigned cdq_exec_stage;
-int cdq_sector_buf;
 int cdq_count;
 int cdq_fade_target;
 int cdq_next_end_action;
@@ -23,6 +16,15 @@ int cdq_area_limit;
 int cdq_area_bottom;
 int cdq_load_callback;
 volatile int cdq_load_index;
+
+/* cd_queue's .sdata, 0x800B71B0-0x800B71CC. */
+volatile int cdq_flags = 0;
+volatile int cdq_state = 0;
+int cdq_start_level = 0x1000;
+int cdq_end_action = 0;
+int cdq_fade_step = 0x40;
+unsigned int cdq_exec_stage = 0;
+int cdq_sector_buf = (int)((char *)&cdld_request + 0x10);
 
 int cdq_get_state(void) {
     return cdq_state;

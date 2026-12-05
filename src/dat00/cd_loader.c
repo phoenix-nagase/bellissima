@@ -6,7 +6,6 @@
 #include "dat00/functions.h"
 
 /* cd_loader's uninitialised data: commons, which the linker places. */
-volatile unsigned short cdvol_mono;
 volatile int cdld_mode;
 volatile int cdld_stage;
 volatile int cdld_error;
@@ -22,6 +21,9 @@ unsigned char cdld_filter_file;
 volatile unsigned short cdvol_level;
 unsigned short cdvol_start_level;
 int *filetab_count;
+
+/* cd_loader's .sdata, 0x800B71AC-0x800B71B0. */
+volatile unsigned short cdvol_mono = 0;
 
 /* Points the file tables (counts, then entry arrays, of ACE2.DAT and
    ACE2.STH) at p; start-up passes the tables the boot module read. */
