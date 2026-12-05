@@ -1488,26 +1488,26 @@ void hud_update(void)
                 int s;
                 int a;
                 if (hud_missile_result == 2) {
-                    Blk16 tb = hud_missile_hit_msgs;
-                    s = tb.w[(D_800B84E0 + *(short *)((char *)e + 0x8C)) & 3];
+                    int tb[4] = { 13, 14, 17, 18 };
+                    s = tb[(D_800B84E0 + *(short *)((char *)e + 0x8C)) & 3];
                 } else {
                     if (e[0] & 1) {
                         s = 0x12;
                         if (*(short *)((char *)e + 0x90) >= 5) {
                             a = 6;
                         } else {
-                            Blk24 t1 = hud_air_kill_msgs;
-                            Blk24 t2 = hud_air_kill_banners;
+                            int t1[6] = { 13, 14, 15, 16, 17, 18 };
+                            int t2[6] = { 5, 5, 7, 5, 6, 6 };
                             short n = *(short *)((char *)e + 0x8C) % 6;
-                            s = t1.w[n];
-                            a = t2.w[n];
+                            s = t1[n];
+                            a = t2[n];
                         }
                     } else {
-                        Blk20 t1 = hud_ground_kill_msgs;
-                        Blk20 t2 = hud_ground_kill_banners;
+                        int t1[5] = { 13, 14, 16, 17, 18 };
+                        int t2[5] = { 5, 5, 5, 6, 6 };
                         short n = *(short *)((char *)e + 0x8C) % 5;
-                        s = t1.w[n];
-                        a = t2.w[n];
+                        s = t1[n];
+                        a = t2[n];
                     }
                     if (hud_missile_result == 3) {
                         hud_banner_play(a);
@@ -1602,12 +1602,12 @@ void hud_update(void)
 
     if (hud_data->radar_clear == 0 && D_800B84D4 == 0) {
         if (hud_data->jam_timer == 0) {
-            Blk12 t1 = D_8001820C;
-            Blk12 t2 = D_80018218;
+            int t1[3] = { 18, 14, 10 };
+            int t2[3] = { 60, 75, 90 };
             if ((hud_data->radar_visible = (hud_data->radar_visible == 0)) != 0) {
-                hud_data->jam_timer = rand() / (0x8000 / t1.w[D_800B8398]) % t1.w[D_800B8398];
+                hud_data->jam_timer = rand() / (0x8000 / t1[D_800B8398]) % t1[D_800B8398];
             } else {
-                hud_data->jam_timer = rand() / (0x8000 / t2.w[D_800B8398]) % t2.w[D_800B8398];
+                hud_data->jam_timer = rand() / (0x8000 / t2[D_800B8398]) % t2[D_800B8398];
             }
         } else {
             hud_data->jam_timer = hud_data->jam_timer - 1;

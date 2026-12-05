@@ -9,15 +9,6 @@
 extern short D_1F800080[];
 extern int D_80010060[];
 extern int D_80016800[];
-extern Blk16 hud_missile_hit_msgs;
-extern Blk24 hud_air_kill_msgs;
-extern Blk24 hud_air_kill_banners;
-extern Blk20 hud_ground_kill_msgs;
-extern Blk20 hud_ground_kill_banners;
-extern Blk12 D_8001820C;
-extern Blk12 D_80018218;
-extern Uv10 hud_alert_uvs;
-extern Tri12 D_80018284;
 extern HudWarnMsgs hud_warn_msg_ids;
 extern Point16 hud_gauge_marker_offsets[];
 extern V16 vec16_zero;

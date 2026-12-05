@@ -1097,12 +1097,6 @@ typedef struct {
     int win_y;
 } DbgBlock;
 
-typedef struct { int w[3]; } Blk12;
-
-typedef struct { int w[5]; } Blk20;
-
-typedef struct { int w[6]; } Blk24;
-
 typedef struct {
     int d;
     short x, y;
@@ -1171,8 +1165,6 @@ typedef struct {
 
 /* name?: the six words of D_80018B40, copied by pad_read and not read. */
 typedef struct { int w[6]; } Blk5F508;
-
-typedef struct { int w[10]; } Uv10;
 
 /* The sprite hud_fill_readout fills for one readout digit. */
 typedef struct {
@@ -1523,8 +1515,6 @@ typedef struct {
     short x, y, z;
     short parent;               /* actor index, or 0 */
 } MapObjPlace;
-
-typedef struct { Pair2 p[12]; } Tri12;
 
 typedef struct { u32 tag; int col, xy0, xy1; } LnF2;
 
