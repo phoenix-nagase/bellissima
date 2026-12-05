@@ -7,6 +7,9 @@
 #include "dat00/functions.h"
 
 
+/* 3296C's .data, 0x800AB3F4-0x800AB414. */
+Blk32 gte_identity = { { 0x1000, 0, 0x1000, 0, 0x1000 } };
+
 /* The target test of ai_surface_fire as a function of its own (no caller):
    the nearest target (kind 1 when p has bit 0x10000, else kind 3, or the
    player within range arg5), kept only if vec_bearing puts it within the

@@ -26,6 +26,35 @@ typedef struct {
     int sector;
 } SectorEnt;
 
+/* cd_loader's .sdata, 0x801DEBF4-0x801DEBF8. */
+#ifdef REGION_JPN
+/* Uninitialised in this release: it is in .sbss, after cd_queue's small
+   data, and cd_loader has no .sdata. */
+volatile unsigned short cdvol_mono;
+#else
+volatile unsigned short cdvol_mono = 0;
+#endif
+
+/* cd_loader's uninitialised data: commons, which the linker places. The
+   volatile ones are the loader's state that its interrupt-driven callbacks
+   update; the set is the one with which every function of the unit
+   matches. */
+volatile int cdld_mode;
+volatile int cdld_stage;
+volatile int cdld_error;
+volatile int cdld_remaining;
+int cdld_start_sector;
+volatile int cdld_frames;
+volatile int cdld_ready_count;
+volatile int cdld_ready_result0;
+volatile int cdld_ready_result1;
+volatile int cdld_read_state;
+volatile int cdld_last_sector;
+int cdld_dest;
+unsigned char cdld_filter_file;
+volatile unsigned short cdvol_level;
+unsigned short cdvol_start_level;
+
 /* Points the file tables (counts, then entry arrays) at p, as filetab_read
    does. Same as dat00's filetab_set. */
 void filetab_set(int *p) {
@@ -54,7 +83,6 @@ extern void cdld_vsync(void);
 void cdvol_set_mono(short value);
 void cdld_ready_cb(unsigned char mode);
 extern int cdld_start(CdldRequest *q);
-extern CdldRequest cdld_request;
 void cdvol_set_start(short level);
 
 /* Finds three files on the disc, reads the headers of the first two into buf

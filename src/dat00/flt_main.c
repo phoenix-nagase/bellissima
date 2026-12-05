@@ -18,6 +18,48 @@
    *(u32 *)&p->tag compile to different code in sky_init */
 #define PRIM_W(p, o) (((PrimWords *)(p))->w[(o) / 4])
 
+/* flt_main's .data, 0x800AA874-0x800AAA50. */
+u32 sky_high_colors[8][4] = {
+    { 0x00FF8000, 0, 0x00101010, 0xBBBBBB01 },
+    { 0x009D3C21, 0x00E97452, 0x00FFDFA6, 0xC3C5B401 },
+    { 0x00110E07, 0x00232726, 0x0026365E, 0x35353F01 },
+    { 0x00170802, 0x00182502, 0x002D3424, 0x2D372601 },
+    { 0x00AE543B, 0x008E7B63, 0x00C8C8AA, 0xC3C5B401 },
+    { 0x009B7C58, 0x00A2A28E, 0x00C3C8C2, 0xB6B4AC01 },
+    { 0x00343433, 0x0043463A, 0x003E525A, 0x5A574C01 },
+    { 0x00070101, 0x00202310, 0x002C2D24, 0x38332901 },
+};
+u32 sky_body_colors[6] = { 0x00606060, 0x00202020, 0x00303030, 0x00303030, 0x00303030, 0x00303030 };
+u32 sky_body_uv0[6] = { 0x7A014000, 0x7A024000, 0x7A024000, 0x7A014000, 0x7A024000, 0x7A014000 };
+int sky_body_sizes[6] = { 0x40, 0x80, 0x10, 0x18, 0x28, 0x40 };
+int D_800AA93C[6] = { 0x60, 0x90, 0xB4, 0xF0, 0x12C, 0x180 };
+int plr_ac_flags_tbl[24] = {
+    0x20202000, 0x30200000, 0x20200100, 0x20302000, 0x00300100, 0x20200000, 0x32402100, 0x00300100,
+    0x00301100, 0x30302100, 0x10300100, 0x10200000, 0x30301100, 0x10302200, 0x30300200, 0x00303100,
+    0x30200000, 0x10300000, 0x32402100, 0x20301100, 0x10501200, 0x00200100, 0x10402200, 0x31303200,
+};
+int mission_flags_tbl[34] = {
+    0, 0, 0, 4, 0x000C0807, 0, 0x00809400, 0x00180803,
+    1, 4, 4, 0, 4, 0, 0, 0x00080B07,
+    0x00AC9C00, 4, 0, 0x00080802, 0, 0, 0x00080803, 0x00018005,
+    0x1104, 0x00084807, 0x300, 4, 0x00080807, 5, 0x000C0907, 0x00488806,
+    0x000C0807, 1,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+char flt_str_replay[8] __attribute__((section(".data"))) = { 0x81, 0x82, 0x83, 0x84, 0x85, 0x86 };
+char D_800AAA44[12] = {
+    0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A,
+    0x9B,
+};
+
+/* flt_main's uninitialised data: commons, which the linker places. */
+int pause_cursor;
+POLY_FT4 *D_800B7C78;
+POLY_F4 *sky_flash_f4;
+POLY_G4 *sky_flash_g4;
+POLY_G4 *sky_flash_g4_fog;
+char *plr_exhaust_tpages;
+
 /* crt0. The first Japanese release links it after the game code. */
 #ifndef REGION_JPN
 void __main(void) {
@@ -5269,7 +5311,7 @@ void flt_frame(void)
 
         w = (char *)b + 0x6A8;
         if (map_high != 0) {
-            c = sky_high_bg_colors[(D_800B83B4 & 7) * 4];
+            c = sky_high_colors[D_800B83B4 & 7][3];
             *(int *)(b + 0x75C) = c;
         } else {
             c = *(int *)(b + 0x6D4);

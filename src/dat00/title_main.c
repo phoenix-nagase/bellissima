@@ -6,6 +6,10 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* title_main's uninitialised data: commons, which the linker places. */
+int title_strip_scroll;
+int title_line_count;
+
 /* Clears the disp_w x 480 frame buffer area, waiting a frame after each of
    two passes. */
 void disp_clear(void) {

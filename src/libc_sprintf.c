@@ -17,7 +17,6 @@ extern void SysDeqIntRP(int arg, void *p);
 extern void _SpuInit(int arg);
 extern unsigned char D_801E3940[];
 extern void memcpy(int arg, void *src, int size);
-extern unsigned char gpu_env_drawenv[];
 extern int filetab_entry(int, int);
 extern void cdld_request_count(int *record);
 extern char *CD_comstr[];
@@ -52,10 +51,15 @@ extern void StopPAD(void);
 
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
 
-extern FmtSpec sprintf_spec_default;
 extern unsigned char *memchr(unsigned char *s, int c, int n);
 extern int strlen(char *s);
 extern unsigned char *memmove(unsigned char *d, unsigned char *s, int n);
+
+/* libc_sprintf's .data, 0x801DCD9C-0x801DCDC0. */
+FmtSpec sprintf_spec_default = { 0 };
+unsigned int D_801DCDA8[6] = { /* no symbol: nothing refers to these bytes */
+    0x0C027350, 0x003798DA, 0x0C037350, 0x003799DA, 0x0C077350, 0x00379CDA,
+};
 
 /* sprintf: formats into buf and returns the length. Handles flags, width,
    precision, h/l/L and %d %i %u %o %p %X %x %c %s %n; with '#', %s takes a

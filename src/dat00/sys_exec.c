@@ -6,6 +6,10 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* sys_exec's uninitialised data: commons, which the linker places. */
+int sys_exec_load_done;
+int sys_exec_state;
+
 void func_80063A60(void) { sys_exec_load_done = 1; }
 
 void sys_exec_load_and_run(void)

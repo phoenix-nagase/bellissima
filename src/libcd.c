@@ -65,7 +65,6 @@ extern void _SpuInit(int arg);
 extern int D_801E3940;
 extern int D_801E3944;
 extern void memcpy(int arg, void *src, int size);
-extern unsigned char gpu_env_drawenv[];
 extern int filetab_entry(int, int);
 extern void cdld_request_count(int *record);
 extern char *CD_comstr[];

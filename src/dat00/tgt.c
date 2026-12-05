@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* tgt's .data, 0x800AB414-0x800AB42C. */
+int ai_missile_kind_tbl[6] = { 0xFF000200, 0xE8000100, 0xD0000000, 0xE0020100, 0xD0010000, 0xC00100FF };
+
 /* Returns 1 when object i of D_800BC790 is active (flag 0x100) and has hit
    points left (word 6, the player's health gauge for object 0). */
 int tgt_alive(int i)

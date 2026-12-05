@@ -11,6 +11,49 @@
 extern unsigned char D_800B83E8[];
 #define OT (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
 
+#ifdef REGION_USA /* REGION(data): defined for USA only; the other releases differ here and keep the range as assembly */
+/* 6991C's .data, 0x800AEECC-0x800AEFC4. */
+char menu_title_tab_y[224] = {
+    0x70, 1, 8, 0, 0, 0, 0x80, 0,
+    0x70, 1, 8, 0, 0x40, 0, 0x80, 0,
+    0x70, 1, 8, 0, 0x80, 0, 0x80, 0,
+    0x70, 1, 8, 0, 0xC0, 0, 0x80, 0,
+    0x70, 1, 8, 0, 0, 0, 0xA0, 0,
+    0x70, 1, 8, 0, 0x40, 0, 0xA0, 0,
+    0x70, 1, 8, 0, 0x80, 0, 0xA0, 0,
+    0x70, 1, 8, 0, 0xC0, 0, 0xA0, 0,
+    0xA4, 1, 8, 0, 0xC0, 0, 0xA0, 0,
+    0x70, 1, 8, 0, 0, 0, 0xC0, 0,
+    0xA4, 1, 8, 0, 0, 0, 0xC0, 0,
+    0x70, 1, 8, 0, 0x40, 0, 0xC0, 0,
+    0xA4, 1, 8, 0, 0x80, 0, 0xC0, 0,
+    0xA4, 1, 8, 0, 0xC0, 0, 0xC0, 0,
+    0xA4, 1, 0x16, 0, 0xC0, 0, 0xC0, 0,
+    0xA4, 1, 8, 0, 0, 0, 0xA0, 0,
+    0x70, 1, 9, 0, 0, 0, 0xC0, 0,
+    0xA4, 1, 9, 0, 0x40, 0, 0xC0, 0,
+    0x70, 1, 9, 0, 0x80, 0, 0xC0, 0,
+    0x20, 0, 9, 0, 0xC0, 0, 0xC0, 0,
+    0x20, 0, 9, 0, 0, 0, 0xE0, 0,
+    0xA4, 1, 9, 0, 0x40, 0, 0xE0, 0,
+    0x70, 1, 9, 0, 0x80, 0, 0xE0, 0,
+    0xA4, 1, 9, 0, 0xC0, 0, 0xE0, 0,
+    0x70, 1, 0x0A, 0, 0, 0, 0xC0, 0,
+    0x70, 1, 0x0A, 0, 0x40, 0, 0xC0, 0,
+    0x70, 1, 0x0A, 0, 0x80, 0, 0xC0, 0,
+    0x20, 0, 0x0A, 0, 0xC0, 0, 0xC0,
+};
+char msel_str_mission[12] = "Mission";
+char msel_str_arsenal[12] = "Arsenal";
+#else
+extern char menu_title_tab_y[224];
+extern char msel_str_mission[];
+extern char msel_str_arsenal[];
+#endif
+
+/* 6991C's uninitialised data: commons, which the linker places. */
+int menu_title_fade;
+
 /* Window state 2: per frame, steps the width, height, x and y toward the target in that
    order, one at a time (each step draws the window); once all four have
    arrived the window becomes state 1 and is drawn. */
@@ -461,9 +504,9 @@ void menu_title_draw(int idx)
     }
 
     SetDrawMode((DR_MODE *)menu_title_mode[disp_buf], 0, 1,
-                  *(short *)(menu_title_tab_tpage + off), 0);
+                  *(short *)(menu_title_tab_y + 2 + off), 0);
     SetDrawMode((DR_MODE *)(menu_title_mode[disp_buf] + 0xC), 0, 0,
-                  *(short *)(menu_title_tab_tpage + off), 0);
+                  *(short *)(menu_title_tab_y + 2 + off), 0);
 
     spr = menu_title_sprt + disp_buf;
 
@@ -478,8 +521,8 @@ void menu_title_draw(int idx)
     spr->tag.b0 = menu_title_fade - 0x80;
     spr->x0 = val;
     spr->y0 = *(u16 *)(menu_title_tab_y + off);
-    spr->u0 = *(u16 *)(menu_title_tab_u + off);
-    spr->v0 = *(u16 *)(menu_title_tab_v + off);
+    spr->u0 = *(u16 *)(menu_title_tab_y + 4 + off);
+    spr->v0 = *(u16 *)(menu_title_tab_y + 6 + off);
     spr->clut = (idx == 0xE) ? 0x798A : 0x7950;
 
     setaddr(menu_title_mode[disp_buf] + 0xC, spr);

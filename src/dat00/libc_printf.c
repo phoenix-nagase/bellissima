@@ -14,6 +14,27 @@
 /* Binary to BCD, as in src/libgpu.c. */
 #define itob(v) ((v) / 10 * 16 + (v) % 10)
 
+/* libc_printf's .data, 0x800AFCDC-0x800AFD60. */
+unsigned char ctype_tbl[129] = {
+    0, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+    0x20, 0x20, 8, 8, 8, 8, 8, 0x20,
+    0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+    0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+    0x20, 0x18, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,
+    0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,
+    0x10, 4, 4, 4, 4, 4, 4, 4,
+    4, 4, 4, 0x10, 0x10, 0x10, 0x10, 0x10,
+    0x10, 0x10, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41,
+    1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 0x10, 0x10, 0x10, 0x10,
+    0x10, 0x10, 0x42, 0x42, 0x42, 0x42, 0x42, 0x42,
+    2, 2, 2, 2, 2, 2, 2, 2,
+    2, 2, 2, 2, 2, 2, 2, 2,
+    2, 2, 2, 2, 0x10, 0x10, 0x10, 0x10,
+    0x20,
+};
+
 /* printf: formats to the console through the formatter at prnt.
    An old-style definition, so that it gives no prototype: callers pass one
    to five arguments, and a definition with `...` spills the argument
@@ -100,7 +121,7 @@ int prnt(int fd, char *fmt0, int *argp) {
                 n = (argp += 1)[-1];
             } else {
                 n = 0;
-                while (*fmt < 0x80 && (D_800AFCDD[*fmt] & 4)) {
+                while (*fmt < 0x80 && ((ctype_tbl + 1)[*fmt] & 4)) {
                     n = 10 * n + (*fmt++ - '0');
                 }
                 --fmt;
@@ -122,7 +143,7 @@ int prnt(int fd, char *fmt0, int *argp) {
             n = 0;
             do {
                 n = 10 * n + (*fmt - '0');
-            } while (*++fmt < 0x80 && (D_800AFCDD[*fmt] & 4));
+            } while (*++fmt < 0x80 && ((ctype_tbl + 1)[*fmt] & 4));
             width = n;
             --fmt;
             goto rflag;
@@ -277,7 +298,7 @@ int prnt(int fd, char *fmt0, int *argp) {
 /* toupper */
 int toupper(int c) {
     unsigned char t = c;
-    if (D_800AFCDD[t] & 2) {
+    if ((ctype_tbl + 1)[t] & 2) {
         t = c - 0x20;
     }
     return t;
@@ -286,7 +307,7 @@ int toupper(int c) {
 /* tolower */
 int tolower(int c) {
     unsigned char t = c;
-    if (D_800AFCDD[t] & 1) {
+    if ((ctype_tbl + 1)[t] & 1) {
         t = c + 0x20;
     }
     return t;
@@ -323,7 +344,7 @@ void putchar(unsigned char c) {
         } while (D_800B9948 & 7);
         return;
     default:
-        if (D_800AFCDD[c] & 0x97) {
+        if ((ctype_tbl + 1)[c] & 0x97) {
             D_800B9948 = D_800B9948 + 1;
         }
         break;

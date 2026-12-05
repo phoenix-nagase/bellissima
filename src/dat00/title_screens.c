@@ -9,6 +9,148 @@
 #define W game_state
 #define SYS save_sys_rec
 
+#ifdef REGION_USA /* REGION(data): defined for USA only; the other releases differ here and keep the range as assembly */
+/* title_screens's .data, 0x800AD5E0-0x800AD93C. */
+extern char D_800B7204[];
+extern char D_800B720C[];
+extern char D_800B7214[];
+extern char D_800B721C[];
+extern char title_str_accessing_card[];
+extern char title_str_do_not_turn_off[];
+extern char title_str_ending_0[];
+extern char title_str_ending_1[];
+extern char title_str_insert_card[];
+extern char title_str_insert_card_slot1[];
+extern char title_str_label_continue[];
+extern char title_str_label_free_mission[];
+extern char title_str_label_new_game[];
+extern char title_str_no_file[];
+extern char title_str_prologue_0[];
+extern char title_str_prologue_1[];
+extern char title_str_prologue_2[];
+extern char title_str_prologue_3[];
+extern char title_str_prologue_4[];
+extern char title_str_save_best_time[];
+extern char title_str_save_clear_data[];
+extern char title_str_with_ac2_data[];
+char *title_game_labels[3] = {
+    title_str_label_continue,
+    title_str_label_new_game,
+    title_str_label_free_mission,
+};
+char *title_level_labels[3] = { D_800B7214, D_800B720C, D_800B7204 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+char *title_aircraft_labels[2] __attribute__((section(".data"))) = { D_800B720C, D_800B721C };
+unsigned char title_free_desc_x[36] = {
+    0x89, 0x79, 0x77, 0x7C, 0x75, 0x61, 0x62, 0x76,
+    0x6D, 0x7A, 0x6F, 0x78, 0x85, 0, 0x85, 0x69,
+    0x79, 0, 0x7D, 0, 0x67, 0x71, 0x7E, 0x82,
+    0x6D, 0x78, 0x84, 0x82, 0x67, 0x7E, 0x87, 0x76,
+    0x69,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int title_save_msg_busy[1] __attribute__((section(".data"))) = { (int)title_str_accessing_card };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int title_save_msg_ask_free[1] __attribute__((section(".data"))) = { (int)title_str_save_best_time };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int title_save_msg_ask_rank[1] __attribute__((section(".data"))) = { (int)title_str_save_clear_data };
+int title_save_msg_no_card[4] = {
+    (int)title_str_insert_card_slot1,
+    (int)title_str_no_file,
+    (int)title_str_insert_card,
+    (int)title_str_with_ac2_data,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int title_save_msg_busy2[1] __attribute__((section(".data"))) = { (int)title_str_do_not_turn_off };
+int title_story_msgs_prologue[5] = {
+    (int)title_str_prologue_0,
+    (int)title_str_prologue_1,
+    (int)title_str_prologue_2,
+    (int)title_str_prologue_3,
+    (int)title_str_prologue_4,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int title_story_msgs_ending[2] __attribute__((section(".data"))) = { (int)title_str_ending_0, (int)title_str_ending_1 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int title_story_secs_prologue[2] __attribute__((section(".data"))) = { 0x18120B05, 0x1B };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int title_story_secs_ending[1] __attribute__((section(".data"))) = { 0xB04 };
+int title_cam_rolls[9] = { -432, -367, -218, -68 };
+int title_cam_seg_lens[9] = {
+    0xA, 0x14, 0x28, 0x50, 0x2D0, 0x2D0, 0x2D0, 0x2D0,
+    0x2D0,
+};
+int title_cam_eye_prologue[36] = {
+    0x2AE, -270, 0x149, 0, 0x205, -258, 0x125, 0,
+    0x12F, -246, 0xEA, 0, -7, -283, -62, 0,
+    0xF8, -512, -823, 0, 0x28C, -512, -652, 0,
+    0x28C, -512, 0x28C, 0, -652, -512, 0x28C, 0,
+    0xF8, -512, -823,
+};
+int title_cam_at_prologue[54] = {
+    0x31F, 0, 0x40B, 0, 0x307, -200, 0x40B, 0,
+    0x2D4, -544, 0x40A, 0, 0x2A1, -545, 0x40A, 0,
+    0x28C, -545, 0x40A, 0, -652, -542, 0x28C, 0,
+    -652, -542, -652, 0, 0x28C, -542, -652, 0,
+    0x28C, -545, 0x40A, 0, -432, -367, -218, -68,
+    0, 0, 0, 0, 0, 0xA, 0x14, 0x28,
+    0x50, 0x2D0, 0x2D0, 0x2D0, 0x2D0, 0x2D0,
+};
+int title_cam_eye_ending[36] = {
+    0x2AE, -270, 0x149, 0, 0x205, -258, 0x125, 0,
+    0x12F, -246, 0xEA, 0, -7, -283, -62, 0,
+    0xF8, -512, -823, 0, 0x28C, -512, -652, 0,
+    0x28C, -512, 0x28C, 0, -652, -512, 0x28C, 0,
+    0xF8, -512, -823,
+};
+int title_cam_at_ending[36] = {
+    0x31F, 0, 0x40B, 0, 0x307, -200, 0x40B, 0,
+    0x2D4, -544, 0x40A, 0, 0x2A1, -545, 0x40A, 0,
+    0x28C, -545, 0x40A, 0, -652, -542, 0x28C, 0,
+    -652, -542, -652, 0, 0x28C, -542, -652, 0,
+    0x28C, -545, 0x40A,
+};
+#else
+extern char *title_game_labels[];
+extern char *title_level_labels[];
+extern char *title_aircraft_labels[];
+extern unsigned char title_free_desc_x[];
+extern int title_save_msg_busy[];
+extern int title_save_msg_ask_free[];
+extern int title_save_msg_ask_rank[];
+extern int title_save_msg_no_card[];
+extern int title_save_msg_busy2[];
+extern int title_story_msgs_prologue[];
+extern int title_story_msgs_ending[];
+extern int title_story_secs_prologue[];
+extern int title_story_secs_ending[];
+extern int title_cam_rolls[];
+extern int title_cam_seg_lens[];
+extern int title_cam_eye_prologue[];
+extern int title_cam_at_prologue[];
+extern int title_cam_eye_ending[];
+extern int title_cam_at_ending[];
+#endif
+
+/* title_screens's uninitialised data: commons, which the linker places. */
+int *title_story_secs;
+int title_story_line;
+int title_story_chars;
+int title_story_tick;
+int title_story_frames;
+int title_story_len;
+int title_cam_t;
+int title_cam_seg;
+int *title_cam_eye_path;
+int *title_cam_at_path;
+int *title_cam_seg_len;
+int *title_cam_roll_path;
+int title_cam_roll0;
+int title_cam_roll1;
+unsigned char title_game_avail[3];
+int title_rank_state;
+int title_save_state;
+
 /* Title-mode frame: runs the screen chosen by title_screen (0 the top menu,
    1 the game-start menu, 2 loading a save, 3 the options, 6 the ending text,
    7 the final rank), then the heading and the open or close wipe. */

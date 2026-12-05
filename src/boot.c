@@ -9,7 +9,6 @@ extern int disp_buf;
 extern GpuBuffer *disp_cur;
 extern void *disp_ot;
 extern unsigned char disp_ots[];
-extern int boot_timer;
 
 extern void ClearOTagR(void *table, int size);
 extern void DrawOTag(void *table);
@@ -95,6 +94,31 @@ extern int VSync(int mode);
 extern void SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h);
 extern void SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
 
+
+/* boot's .data, 0x801DCB38-0x801DCB74. */
+/* The two LZSS-compressed images boot_show_image decodes. */
+extern u8 boot_image0[];
+extern u8 boot_image1[];
+/* Set when the boot sequence has finished; written by the main state machine. */
+int boot_done = 0;
+/* The main state machine's state. */
+int boot_state = 0;
+/* Compressed title images, one per screen; see lzss_decode. */
+u8 *boot_images[2] = { boot_image0, boot_image1 };
+int boot_logo_t = 0x11;
+int boot_screen2_t = 0x23;
+int boot_screen2_phase = 0;
+int boot_full_t = 0x11;
+int boot_black_t = 0x20;
+int boot_timer = 0;
+u32 *boot_data_file = (u32 *)0x00000002;
+volatile int boot_load_state = 0;
+int boot_loading = 0;
+unsigned char disp_clear_r = 0x78;
+unsigned char disp_clear_g = 0x78;
+unsigned char disp_clear_b = 0x78;
+/* Calls made on the current stream; zero starts a new one. */
+short lzss_stream_calls = 0;
 
 /* Empty: the first thing main calls. */
 void __main(void) {

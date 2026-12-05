@@ -11,6 +11,14 @@
 /* Binary to BCD, as in src/libgpu.c. */
 #define itob(v) ((v) / 10 * 16 + (v) % 10)
 
+/* libapi's .data, 0x800AFCB8-0x800AFCDC. */
+u32 *rcnt_intr_reg_base = (u32 *)0x1F801070;
+RCntRegs *rcnt_reg_base = (RCntRegs *)0x1F801100;
+u32 rcnt_intr_mask_tbl[4] = { 0x10, 0x20, 0x40, 1 };
+int pad_init_flag = 0;
+volatile unsigned short *pad1_port_regs = (volatile unsigned short *)0x1F801040;
+volatile unsigned int *isvsync_intr_regs = (volatile unsigned int *)0x1F801070;
+
 /* crt0's, in the first Japanese release linked with _start (libcd.c). */
 #ifndef REGION_JPN
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libapi", InitHeap); /* HASM: hand-written assembly */

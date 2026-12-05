@@ -61,6 +61,723 @@ extern unsigned char D_800B83E8[] __asm__("D_800B83E8+0");
 #define CAM ((CamMove *)&D_800BC5A8)
 #define MB win_recs
 
+#ifdef REGION_USA /* REGION(data): defined for USA only; the other releases differ here and keep the range as assembly */
+/* 70DCC's .data, 0x800AF0A8-0x800AFCB8. */
+extern char D_8001B240[];
+extern char D_800B7664[];
+extern char D_800B766C[];
+extern char D_800B7698[];
+extern char D_800B76A0[];
+extern char D_800B76A8[];
+extern char D_800B76B0[];
+extern char D_800B76B8[];
+extern char D_800B76C0[];
+extern char D_800B76C8[];
+extern char D_800B76D0[];
+extern char D_800B76D8[];
+extern char D_800B76E0[];
+extern char D_800B76E8[];
+extern char D_800B76F0[];
+extern char D_800B76F8[];
+extern char D_800B7700[];
+extern char D_800B7708[];
+extern char D_800B7710[];
+extern char D_800B7714[];
+extern char D_800B771C[];
+extern char D_800B7724[];
+extern char D_800B772C[];
+extern char D_800B7734[];
+extern char D_800B7738[];
+extern char D_800B773C[];
+extern char D_800B7744[];
+extern char D_800B774C[];
+extern char D_800B7754[];
+extern char D_800B775C[];
+extern char D_800B7760[];
+extern char D_800B7768[];
+extern char D_800B7770[];
+extern char D_800B7778[];
+extern char D_800B7780[];
+extern char D_800B7788[];
+extern char D_800B7790[];
+extern char D_800B7798[];
+extern char D_800B77A0[];
+extern char D_800B77A8[];
+extern char D_800B77B0[];
+extern char D_800B77B8[];
+extern char D_800B77BC[];
+extern char D_800B77C4[];
+extern char D_800B77CC[];
+extern char D_800B77D4[];
+extern char D_800B77DC[];
+extern char D_800B77E4[];
+extern char D_800B77EC[];
+extern char D_800B77F4[];
+extern char D_800B77FC[];
+extern char D_800B7804[];
+extern char D_800B780C[];
+extern char D_800B7814[];
+extern char D_800B781C[];
+extern char D_800B7824[];
+extern char D_800B782C[];
+extern char D_800B7834[];
+extern char D_800B783C[];
+extern char D_800B7844[];
+extern char D_800B784C[];
+extern char D_800B7854[];
+extern char D_800B785C[];
+extern char D_800B7864[];
+extern char D_800B7868[];
+extern char D_800B7870[];
+extern char D_800B7874[];
+extern char D_800B7878[];
+extern char D_800B7880[];
+extern char D_800B7888[];
+extern char D_800B7890[];
+extern char D_800B7898[];
+extern char D_800B789C[];
+extern char D_800B78A4[];
+extern char D_800B78A8[];
+extern char D_800B78B0[];
+extern char D_800B78B8[];
+extern char D_800B78C0[];
+extern char D_800B78C8[];
+extern char D_800B78D0[];
+extern char D_800B78D8[];
+extern char D_800B78E0[];
+extern char D_800B78E8[];
+extern char D_800B78F0[];
+extern char D_800B78F8[];
+extern char D_800B7900[];
+extern char D_800B7908[];
+extern char D_800B7910[];
+extern char D_800B7918[];
+extern char D_800B7920[];
+extern char msel_caption_jp_00[];
+extern char msel_caption_jp_01[];
+extern char msel_caption_jp_02[];
+extern char msel_caption_jp_03[];
+extern char msel_caption_jp_04[];
+extern char msel_caption_jp_05[];
+extern char msel_caption_jp_06[];
+extern char msel_caption_jp_07[];
+extern char msel_caption_jp_08[];
+extern char msel_caption_jp_09[];
+extern char msel_caption_jp_10[];
+extern char msel_caption_jp_11[];
+extern char msel_caption_jp_12[];
+extern char msel_caption_jp_14[];
+extern char msel_caption_jp_15[];
+extern char msel_caption_jp_16[];
+extern char msel_caption_jp_18[];
+extern char msel_caption_jp_20[];
+extern char msel_caption_jp_21[];
+extern char msel_caption_jp_22[];
+extern char msel_caption_jp_23[];
+extern char msel_caption_jp_24[];
+extern char msel_caption_jp_25[];
+extern char msel_caption_jp_26[];
+extern char msel_caption_jp_27[];
+extern char msel_caption_jp_28[];
+extern char msel_caption_jp_29[];
+extern char msel_caption_jp_30[];
+extern char msel_caption_jp_31[];
+extern char msel_caption_jp_32[];
+extern char str_Airman_First_Class[];
+extern char str_Assault_of_the_mobile_fl[];
+extern char str_Attack_enemy_fleet[];
+extern char str_Attack_enemy_ground_unit[];
+extern char str_Attack_on_the_enemy_cont[];
+extern char str_Attack_on_the_enemy_s_as[];
+extern char str_Attack_on_the_enemy_s_el[];
+extern char str_Attack_on_the_enemy_s_he[];
+extern char str_Attack_on_the_enemy_s_he_8001A7B8[];
+extern char str_Attack_on_the_front_base[];
+extern char str_Attack_on_the_mine[];
+extern char str_BEAR_TRACKS[];
+extern char str_Breaking_into_the_enemy_[];
+extern char str_Breaking_into_the_geothe[];
+extern char str_Breaking_through_the_ene[];
+extern char str_Brigadier_General[];
+extern char str_CITY_ON_FIRE[];
+extern char str_CONTAINER[];
+extern char str_CUCKOO_S_NEST[];
+extern char str_Chief_Master_Sergeant[];
+extern char str_Commander_in_Chief[];
+extern char str_Commence_escort_operatio[];
+extern char str_Cover_my_tail[];
+extern char str_DAO_JIAN_XIAO[];
+extern char str_DARK_STAR[];
+extern char str_DEAD_END[];
+extern char str_DEATH_RAVE_2000[];
+extern char str_D_COWBOY[];
+extern char str_D_R_2000[];
+extern char str_Destroying_the_coast_rad[];
+extern char str_Destroying_the_enemy_s_P[];
+extern char str_Destruction_of_the_enemy[];
+extern char str_EASY_MONEY[];
+extern char str_ELECTRIC_DREAMS[];
+extern char str_EL_DORADO[];
+extern char str_Engage_enemy_aircraft[];
+extern char str_Escorting_our_attack_ope[];
+extern char str_Escorting_the_break_thro[];
+extern char str_FIGHTER_S_HONOR[];
+extern char str_FINAL_COUNTDOWN[];
+extern char str_FOX_FORCE_FOUR[];
+extern char str_First_Lieutenant[];
+extern char str_First_Sergeant[];
+extern char str_GREASED_LIGHTNING[];
+extern char str_GROUND_TGT[];
+extern char str_High_altitude_chase[];
+extern char str_Interception_of_invasion[];
+extern char str_Interrupt_the_enemy_s_su[];
+extern char str_JEWEL_BOX[];
+extern char str_JUGGERNAUT[];
+extern char str_LAST_RESORT[];
+extern char str_Lieutenant_Colonel[];
+extern char str_Lieutenant_General[];
+extern char str_Low_altitude_surprise_at[];
+extern char str_MACHINE_GUN[];
+extern char str_MAX_GOOSE[];
+extern char str_METAL_SPHERE[];
+extern char str_MIDNIGHT_ASSASSIN[];
+extern char str_MISSION_14[];
+extern char str_MISSION_18[];
+extern char str_MISSION_20[];
+extern char str_MISSION_REWARD[];
+extern char str_MSSL_LAUNCHER[];
+extern char str_Major_General[];
+extern char str_Master_Sergeant[];
+extern char str_Night_time_pursuit_plane[];
+extern char str_No_Support[];
+extern char str_ONE_NIGHT_STAND[];
+extern char str_OPERA_HOUSE[];
+extern char str_POWER_PLAY[];
+extern char str_Pursuit_of_giant_submari[];
+extern char str_Pursuit_of_reconnaissanc[];
+extern char str_Pursuit_on_the_enemy_s_t[];
+extern char str_RAZORBACK[];
+extern char str_RICOCHET[];
+extern char str_RISING_HIGH[];
+extern char str_Rescue_operation_of_the_[];
+extern char str_SENTINEL[];
+extern char str_SLEDGE_HAMMER[];
+extern char str_ST_ELMO_S_FIRE[];
+extern char str_SUPERFLY[];
+extern char str_SWORDSMITH[];
+extern char str_Second_Lieutenant[];
+extern char str_Secure_airspace_over_tar[];
+extern char str_Secure_the_Base[];
+extern char str_Secure_the_city[];
+extern char str_Senior_Airman[];
+extern char str_Senior_Master_Sergeant[];
+extern char str_Sergeant[];
+extern char str_Staff_Sergeant[];
+extern char str_Surprise_attack_on_the_s[];
+extern char str_TALLMAN_METAL_SPHERE[];
+extern char str_TIN_CASTLE[];
+extern char str_TOTAL_CREDIT[];
+extern char str_Taking_over_the_enemy_ar[];
+extern char str_Taking_over_the_hydrauli[];
+extern char str_The_breakthrough_at_the_[];
+extern char str_The_destruction_of_the_o[];
+extern char str_VISITING_HOURS[];
+extern char str_WINGMAN_S_PAY[];
+extern char str_Warrant_Officer[];
+extern char str_With_Support[];
+extern char str_Z_O_E_Captain[];
+extern char str_Z_O_E_Colonel[];
+extern char str_Z_O_E_Commander[];
+extern char str_Z_O_E_General[];
+extern char str_Z_O_E_Major[];
+int brief_text_durations[33] = {
+    0x543, 0x860, 0xADC, 0xCBC, 0xE73, 0xD46, 0xA06, 0x9DC,
+    0x933, 0xAD8, 0xBE6, 0xBCC, 0xC56, 0, 0x980, 0xD1C,
+    0xC60, 0, 0xF0C, 0, 0xD60, 0xAE6, 0xC00, 0xC0C,
+    0xE96, 0x933, 0xC43, 0x9F0, 0xB03, 0x8A0, 0x9B6, 0x733,
+    0x934,
+};
+char str_take_off[12] = "Take Off";
+char str_information[12] = "Information";
+char D_800AF144[12] = "Information";
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int sup_choice_labels[2] __attribute__((section(".data"))) = { (int)str_No_Support, (int)str_With_Support };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int sup_wingman_names[2] __attribute__((section(".data"))) = { (int)D_800B766C, (int)D_800B7664 };
+int sup_order_texts[8] = {
+    (int)str_Cover_my_tail,
+    (int)str_Engage_enemy_aircraft,
+    (int)str_Secure_the_city,
+    (int)str_Secure_the_Base,
+    (int)str_Secure_airspace_over_tar,
+    (int)str_Commence_escort_operatio,
+    (int)str_Attack_enemy_fleet,
+    (int)str_Attack_enemy_ground_unit,
+};
+int acsel_path_start[6] = { 0x100, 0x180, 0x280, 0x380, 0x3C0, 0x4C0 };
+int acsel_path_len[6] = { 0x100, 0x60, 0x100, 0xE0, 0x40, 0x100 };
+V16 acsel_path_eye[6] = {
+    { { 0x320, -800, 0x708 } },
+    { { 0x190, -100, 0x4B0 } },
+    { { 0xBB8, -600 } },
+    { { 0x12C, -200, -1200 } },
+    { { 0, -800, -1800 } },
+    { { -200, -3000 } },
+};
+int acsel_path_proj[6] = { 0x180, 0xEA, 0x2AC, 0xEA, 0x180, 0x180 };
+V16 acsel_path_target[6] = {
+    { { 0, -100, 0x64 } },
+    { { 0, -100, 0x64 } },
+    { { 0, -100 } },
+    { { 0, -100, 0x64 } },
+    { { 0, -100, 0x64 } },
+    { { 0, -100, 0x64 } },
+};
+Rgb3 acsel_gauge_colors[8] = {
+    { 0xE0, 0x60, 0x60 },
+    { 0xE0, 0xA0, 0x60 },
+    { 0xE0, 0xE0, 0x60 },
+    { 0x80, 0xE0, 0x60 },
+    { 0x60, 0xE0, 0x80 },
+    { 0x60, 0x80, 0xE0 },
+    { 0x60, 0x60, 0xE0 },
+    { 0 },
+};
+char *D_800AF2A0[5] = { D_800B76B8, D_800B76B0, D_800B76A8, D_800B76A0, D_800B7698 };
+char *D_800AF2B4[5] = { D_800B76E0, D_800B76D8, D_800B76D0, D_800B76C8, D_800B76C0 };
+char menu_ac_order_0[16] = {
+    0, 1, 2, 3, 4, 5, 6, 7,
+    8, 9, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
+};
+char menu_ac_order_1[16] = {
+    0, 0x10, 5, 3, 4, 0x11, 0x12, 7,
+    0x13, 9, 0x14, 0x15, 0x0B, 0x16, 0x0E, 0x17,
+};
+char *menu_obj_name_tbl[55] = {
+    D_800B7874, D_800B7870, D_800B7868, D_800B7864,
+    D_800B785C, D_800B7854, D_800B784C, D_800B7844,
+    D_800B783C, D_800B7834, D_800B782C, D_800B7824,
+    D_800B781C, D_800B7814, D_800B780C, D_800B7804,
+    D_800B77FC, D_800B77F4, D_800B77EC, D_800B77E4,
+    D_800B77DC, D_800B77D4, D_800B77CC, D_800B77C4,
+    D_800B77BC, D_800B77B8, D_800B77B0, D_800B77A8,
+    D_800B77A0, D_800B7798, D_800B7790, D_800B7788,
+    D_800B7780, D_800B7778, D_800B7770, D_800B7768,
+    D_800B7760, D_800B775C, D_800B7754, D_800B774C,
+    D_800B7744, D_800B773C, D_800B7738, D_800B7734,
+    D_800B772C, D_800B7724, D_800B771C, D_800B7714,
+    D_800B7710, D_800B7708, D_800B7700, D_800B76F8,
+    str_CONTAINER, D_800B76F0, D_800B76E8,
+};
+char *menu_target_name_tbl[19] = {
+    str_SUPERFLY, str_RICOCHET, str_D_COWBOY, str_RAZORBACK,
+    D_800B78B8, str_METAL_SPHERE, D_800B78B0, D_800B78A8,
+    D_800B78A4, D_800B789C, str_D_R_2000, D_800B7898,
+    D_800B7890, D_800B7888, str_FOX_FORCE_FOUR, D_800B775C,
+    D_800B7880, D_800B775C, D_800B7878,
+};
+char acsel_stat_tbl[168] = {
+    3, 2, 2, 9, 2, 4, 6, 5,
+    3, 3, 7, 4, 4, 4, 5, 3,
+    2, 8, 4, 4, 4, 4, 4, 3,
+    7, 3, 4, 8, 7, 3, 4, 6,
+    5, 6, 6, 7, 2, 6, 2, 6,
+    5, 4, 2, 7, 5, 0x0A, 2, 4,
+    9, 7, 4, 5, 6, 8, 6, 6,
+    8, 6, 5, 7, 8, 8, 6, 6,
+    6, 4, 5, 6, 6, 8, 7, 4,
+    5, 4, 7, 6, 6, 8, 4, 6,
+    3, 8, 7, 6, 8, 5, 6, 6,
+    8, 6, 9, 9, 6, 8, 7, 9,
+    8, 8, 9, 6, 6, 9, 8, 8,
+    8, 8, 5, 7, 0x0A, 9, 8, 8,
+    4, 3, 3, 5, 4, 4, 4, 6,
+    4, 4, 7, 5, 4, 6, 3, 8,
+    6, 8, 2, 6, 9, 7, 4, 5,
+    0x0A, 7, 6, 8, 9, 9, 3, 7,
+    0x0A, 9, 6, 8, 3, 9, 5, 8,
+    8, 7, 9, 6, 8, 7, 0x0A, 8,
+    8, 0x0A, 0x0A, 0x0A, 7, 0x0A, 0x0A, 0x0A,
+};
+char menu_obj_value_tbl[388] = {
+    0xCA, 8, 0, 0, 0xC4, 9, 0, 0,
+    0xB8, 0x0B, 0, 0, 0xB8, 0x0B, 0, 0,
+    0x94, 0x11, 0, 0, 0x9A, 0x10, 0, 0,
+    0x88, 0x13, 0, 0, 0x7C, 0x15, 0, 0,
+    0x70, 0x17, 0, 0, 0x64, 0x19, 0, 0,
+    0x5E, 0x1A, 0, 0, 0x34, 0x21, 0, 0,
+    0x4C, 0x1D, 0, 0, 0x10, 0x27, 0, 0,
+    4, 0x29, 0, 0, 0xF8, 0x2A, 0, 0,
+    0xD0, 7, 0, 0, 0xA6, 0x0E, 0, 0,
+    0x82, 0x14, 0, 0, 0x8E, 0x12, 0, 0,
+    0x40, 0x1F, 0, 0, 0x4C, 0x1D, 0, 0,
+    0xD4, 0x30, 0, 0, 0xA8, 0x61, 0, 0,
+    0xC4, 9, 0, 0, 0xB8, 0x0B, 0, 0,
+    0x88, 0x13, 0, 0, 0xA0, 0x0F, 0, 0,
+    0x64, 0x19, 0, 0, 0x40, 0x1F, 0, 0,
+    0x94, 0x11, 0, 0, 0x98, 0x3A, 0, 0,
+    0x10, 0x27, 0, 0, 0xA0, 0x0F, 0, 0,
+    0x94, 0x11, 0, 0, 0xA0, 0x0F, 0, 0,
+    0x20, 0x4E, 0, 0, 0, 0, 0, 0,
+    0xE8, 3, 0, 0, 0xD0, 7, 0, 0,
+    0xD0, 7, 0, 0, 0xE8, 3, 0, 0,
+    0x10, 0x27, 0, 0, 0x98, 0x3A, 0, 0,
+    0xE0, 0x2E, 0, 0, 0x98, 0x3A, 0, 0,
+    0x58, 0x1B, 0, 0, 0x98, 0x3A, 0, 0,
+    0x98, 0x3A, 0, 0, 0x10, 0x27, 0, 0,
+    0x88, 0x13, 0, 0, 0xA8, 0x61, 0, 0,
+    0xB8, 0x0B, 0, 0, 0xA8, 0x61, 0, 0,
+    0x50, 0xC3, 0, 0, 0xE8, 3, 0, 0,
+    0xE8, 3, 0, 0, 0xE8, 3, 0, 0,
+    0xE8, 3, 0, 0, 0, 0, 0, 0,
+    0xD0, 7, 0, 0, 0xD0, 7, 0, 0,
+    0xD0, 7, 0, 0, 0xD0, 7, 0, 0,
+    0, 0, 0, 0, 0xE8, 3, 0, 0,
+    0, 0, 0, 0, 0x88, 0x13, 0, 0,
+    0x88, 0x13, 0, 0, 0x88, 0x13, 0, 0,
+    0, 0, 0, 0, 0x78, 0xEC, -1, -1,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0x10, 0x27, 0, 0,
+    0xE0, 0x2E, 0, 0, 0xE0, 0x2E, 0, 0,
+    0x98, 0x3A, 0, 0, 0x98, 0x3A, 0, 0,
+    0x98, 0x3A, 0, 0, 0x20, 0x4E, 0, 0,
+    0x98, 0x3A, 0, 0, 0x98, 0x3A, 0, 0,
+    0x98, 0x3A, 0, 0, 0x50, 0x46, 0, 0,
+    0x20, 0x4E, 0, 0, 0x20, 0x4E, 0, 0,
+    0x20, 0x4E, 0, 0, 0xF0, 0x55, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0x10, 0x27, 0, 0,
+    0xD0, 7, 0, 0, 0xD0, 7,
+};
+short debrief_points_tbl[88] = {
+    0x0014, 0x0014, 0x0014, 0x0014, 0x001E, 0x001E, 0x0028, 0x0028,
+    0x0028, 0x0028, 0x0028, 0x0028, 0x0028, 0x0028, 0x0032, 0x0032,
+    0x0014, 0x0014, 0x0028, 0x001E, 0x0032, 0x0028, 0x003C, 0x0032,
+    0x0014, 0x0014, 0x001E, 0x001E, 0x0028, 0x0032, 0x001E, 0x0028,
+    0x0032, 0x001E, 0x001E, 0x001E, 0x0064, 0, 0x000A, 0x0014,
+    0x000F, 0x000A, 0x0028, 0x0028, 0x0028, 0x003C, 0x003C, 0x001E,
+    0x0028, 0x001E, 0x001E, 0x0064, 0x0014, 0x0064, 0x00C8, 0x000A,
+    0x0014, 0x001E, 0x000A, 0, 0x000F, 0x0019, 0x0023, 0x0014,
+    0, 0x000A, 0, 0x000A, 0x0014, 0x0064, 0, -50,
+    -20, 0, 0, 0x0064, 0x0064, 0x0064, 0x0096, 0x0096,
+    0x0096, 0x0096, 0x0096, 0x00C8, 0x00C8, 0x00C8, 0x00C8, 0x00C8,
+};
+unsigned int D_800AF6EC[5] = { 0x00C800C8, 0, 0x00640000, 0x00140014 };
+char *msel_choice_name_tbl[34] = {
+    str_Interception_of_invasion,
+    str_Pursuit_of_reconnaissanc,
+    str_Surprise_attack_on_the_s,
+    str_Attack_on_the_front_base,
+    str_The_destruction_of_the_o,
+    str_The_breakthrough_at_the_,
+    str_Night_time_pursuit_plane,
+    str_Attack_on_the_mine,
+    str_Escorting_our_attack_ope,
+    str_High_altitude_chase,
+    str_Interrupt_the_enemy_s_su,
+    str_Taking_over_the_enemy_ar,
+    str_Destroying_the_enemy_s_P,
+    str_MISSION_14,
+    str_Assault_of_the_mobile_fl,
+    str_Breaking_into_the_enemy_,
+    str_Taking_over_the_hydrauli,
+    str_MISSION_18,
+    str_Destruction_of_the_enemy,
+    str_MISSION_20,
+    str_Attack_on_the_enemy_s_el,
+    str_Escorting_the_break_thro,
+    str_Pursuit_on_the_enemy_s_t,
+    str_Low_altitude_surprise_at,
+    str_Breaking_into_the_geothe,
+    str_Attack_on_the_enemy_s_as,
+    str_Rescue_operation_of_the_,
+    str_Destroying_the_coast_rad,
+    str_Breaking_through_the_ene,
+    str_Attack_on_the_enemy_cont,
+    str_Attack_on_the_enemy_s_he_8001A7B8,
+    str_Pursuit_of_giant_submari,
+    str_Attack_on_the_enemy_s_he,
+    D_800B78C0,
+};
+char *msel_mission_caption_tbl[33] = {
+    msel_caption_jp_00, msel_caption_jp_01, msel_caption_jp_02, msel_caption_jp_03,
+    msel_caption_jp_04, msel_caption_jp_05, msel_caption_jp_06, msel_caption_jp_07,
+    msel_caption_jp_08, msel_caption_jp_09, msel_caption_jp_10, msel_caption_jp_11,
+    msel_caption_jp_12, D_800B775C, msel_caption_jp_14, msel_caption_jp_15,
+    msel_caption_jp_16, D_800B775C, msel_caption_jp_18, D_800B775C,
+    msel_caption_jp_20, msel_caption_jp_21, msel_caption_jp_22, msel_caption_jp_23,
+    msel_caption_jp_24, msel_caption_jp_25, msel_caption_jp_26, msel_caption_jp_27,
+    msel_caption_jp_28, msel_caption_jp_29, msel_caption_jp_30, msel_caption_jp_31,
+    msel_caption_jp_32,
+};
+char *msel_mission_name_tbl[33] = {
+    D_800B78E8, str_EASY_MONEY, str_CITY_ON_FIRE, str_TIN_CASTLE,
+    str_OPERA_HOUSE, str_GREASED_LIGHTNING, str_MIDNIGHT_ASSASSIN, str_BEAR_TRACKS,
+    str_SLEDGE_HAMMER, str_RISING_HIGH, str_CUCKOO_S_NEST, str_SWORDSMITH,
+    D_800B78E0, D_800B775C, D_800B78D8, str_ONE_NIGHT_STAND,
+    str_POWER_PLAY, D_800B775C, str_EL_DORADO, D_800B775C,
+    str_ELECTRIC_DREAMS, str_ST_ELMO_S_FIRE, str_DARK_STAR, str_DEAD_END,
+    str_VISITING_HOURS, str_JUGGERNAUT, D_800B78D0, str_SENTINEL,
+    str_FINAL_COUNTDOWN, str_JEWEL_BOX, D_800B78C8, str_LAST_RESORT,
+    str_FIGHTER_S_HONOR,
+};
+short debrief_mission_points_tbl[34] = {
+    0x0064, 0x007D, 0x0096, 0x00AF, 0x00AF, 0x00C8, 0x00E1, 0x00E1,
+    0x00FA, 0x0113, 0x0113, 0x012C, 0x0145, 0x0145, 0x015E, 0x0177,
+    0x0190, 0x01A9, 0x01A9, 0x01C2, 0x01C2, 0x01DB, 0x01DB, 0x01DB,
+    0x01F4, 0x01F4, 0x01F4, 0x020D, 0x020D, 0x0226, 0x023F, 0x0258,
+    0x0271,
+};
+char menu_mission_reward_tbl[36] = {
+    0x14, 0x12, 0x19, 0x23, 0x0F, 0x19, 0x1E, 0x19,
+    0x1E, 0x1E, 0x19, 0x28, 0x1E, 0, 0x23, 0x28,
+    0x20, 0, 0x28, 0, 0x19, 0x1C, 0x16, 0x23,
+    0x37, 0x26, 0x32, 0x2B, 0x2D, 0x32, 0x50, 0x1E,
+    0x64,
+};
+char *rank_name_tbl[21] = {
+    D_800B7910,
+    str_Airman_First_Class,
+    str_Senior_Airman,
+    str_Sergeant,
+    str_Staff_Sergeant,
+    str_Master_Sergeant,
+    str_Senior_Master_Sergeant,
+    str_Chief_Master_Sergeant,
+    str_First_Sergeant,
+    str_Warrant_Officer,
+    str_Second_Lieutenant,
+    str_First_Lieutenant,
+    D_800B7908,
+    D_800B7900,
+    str_Lieutenant_Colonel,
+    D_800B78F8,
+    str_Brigadier_General,
+    str_Major_General,
+    str_Lieutenant_General,
+    D_800B78F0,
+    str_Commander_in_Chief,
+};
+char *bonus_ac_name_tbl[16] = {
+    str_Z_O_E_Captain, str_Z_O_E_Major, str_Z_O_E_Colonel, str_Z_O_E_General,
+    str_Z_O_E_Commander, str_SUPERFLY, str_RICOCHET, str_D_COWBOY,
+    str_RAZORBACK, str_TALLMAN_METAL_SPHERE, D_800B78B0, D_800B78A8,
+    str_MAX_GOOSE, str_DEATH_RAVE_2000, str_DAO_JIAN_XIAO, str_FOX_FORCE_FOUR,
+};
+char menu_mission_target_tbl[520] = {
+    0x2A, 0x2C, 0, 1, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x10, 0x19, 0x2F, 0x31, 0x4B, 1, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0, 4, 0x26, 0x5D, 0x5F, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0, 4, 0x4C, 0x32, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    4, 0x10, 0x4D, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x30, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    1, 0x23, 3, 0x4E, 0x2F, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x13, 0x1B, 0x18, 0x4E, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x23, 0x1A, 0x2A, 0x5B, 0x26, 0x48, 0x5D, 0x5F,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    5, 0x2E, 0x2D, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x11, 0x31, 0x34, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x10, 7, 2, 0x4F, 0x50, 0x47, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x35, 0x1C, 9, 0x51, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    8, 0x23, 3, 0x21, 0x5B, 0x52, 0x5D, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x28, 0x5D, 0x5E, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x0A, 0x21, 0x14, 0x26, 0x5B, 0x47, 0x5D, 0x5E,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x0A, 0x15, 0x22, 0x53, 0x54, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x1A, 6, 0x0B, 0x26, 0x27, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x19, 0x0B, 0x27, 0x56, 0x57, 0x58, 0x48, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x13, 0x15, 0x30, 0x0A, 0x55, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x15, 0x14, 6, 0x20, 0x2B, 0x59, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x0F, 8, 0x1D, 0x20, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    8, 0x0C, 0x14, 0x5D, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x14, 0x12, 0x28, 0x48, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x0F, 9, 0x0E, 0x5D, 0x5E, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x0A, 0x12, 0x0F, 0x35, 0x2A, 0x2B, 0x20, 0x5D,
+    0x5E, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x15, 0x1D, 0x20, 0x0B, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x0E, 0x0C, 0x20, 0x13, 0x5B, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x36, 0x5D, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60,
+    0x16, 0x0C, 0x0F, 0x5B, 0x47, 0x60, 0x60, 0x60,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int debrief_row_labels[2] __attribute__((section(".data"))) = { 0x60606060, 0x60606060 };
+int debrief_ace_types[13] = {
+    8, 0xC, 0xF, 0x16,
+    0x24, (int)str_MISSION_REWARD, (int)str_GROUND_TGT, (int)str_MACHINE_GUN,
+    (int)str_MSSL_LAUNCHER, (int)D_800B7920, (int)str_WINGMAN_S_PAY, (int)D_800B7918,
+    (int)str_TOTAL_CREDIT,
+};
+unsigned char debrief_bonus_kill_counts[36] = {
+    0, 1, 0, 1, 2, 0, 2, 2,
+    0, 0, 0, 2, 1, 0, 2, 0,
+    0, 0, 2, 0, 0, 3, 3, 4,
+};
+unsigned char debrief_bonus_ac_tbl[36] = {
+    0xFF, 5, 0xFF, 6, 7, 0xFF, 8, 8,
+    0xFF, 0xFF, 0xFF, 9, 0x0A, 0xFF, 0x0B, 0xFF,
+    0xFF, 0xFF, 0x0C, 0xFF, 0xFF, 0x0E, 0x0D, 0x0F,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF,
+};
+unsigned char debrief_ace_ac_tbl[20] = {
+    0, 1, 2, 3, 4, 0, 0, 0,
+    3, 5, 5, 7, 9, 0x0A, 0x0B, 0x0E,
+    0x0E, 0x0F, 0x0F,
+};
+int rank_thresholds[20] = {
+    0x64, 0x1F4, 0x3E8, 0x7D0, 0xDAC, 0x1388, 0x1964, 0x1D4C,
+    0x2134, 0x2710, 0x2EE0, 0x36B0, 0x3E80, 0x4650, 0x4E20, 0x55F0,
+    0x5DC0, 0x6590, 0x6D60, 0x7530,
+};
+unsigned char msel_stage_first_mission[24] = {
+    0, 1, 2, 3, 4, 6, 7, 9,
+    0x0A, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x13, 0x16,
+    0x19, 0x1C, 0x1E, 0x1F, 0x20, 0x21,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+char *dmgcost_texts[1] __attribute__((section(".data"))) = { D_8001B240 };
+u32 dmgcost_clut[8] = {
+    0x80000000, 0x80008000, 0x80008000, 0x80008000, 0x80008000, 0x80008000, 0x80008000, 0xA5698000,
+};
+#else
+extern int brief_text_durations[];
+extern char str_take_off[];
+extern char str_information[];
+extern char D_800AF144[];
+extern int sup_choice_labels[];
+extern int sup_wingman_names[];
+extern int sup_order_texts[];
+extern int acsel_path_start[6];
+extern int acsel_path_len[];
+extern V16 acsel_path_eye[];
+extern int acsel_path_proj[];
+extern V16 acsel_path_target[];
+extern Rgb3 acsel_gauge_colors[];
+extern char *D_800AF2A0[];
+extern char *D_800AF2B4[];
+extern char menu_ac_order_0[];
+extern char menu_ac_order_1[];
+extern char *menu_obj_name_tbl[];
+extern char *menu_target_name_tbl[];
+extern char acsel_stat_tbl[];
+extern char menu_obj_value_tbl[];
+extern short debrief_points_tbl[];
+extern char *msel_choice_name_tbl[];
+extern char *msel_mission_caption_tbl[];
+extern char *msel_mission_name_tbl[];
+extern short debrief_mission_points_tbl[];
+extern char menu_mission_reward_tbl[];
+extern char *rank_name_tbl[];
+extern char *bonus_ac_name_tbl[];
+extern char menu_mission_target_tbl[];
+extern int debrief_row_labels[];
+extern int debrief_ace_types[];
+extern unsigned char debrief_bonus_kill_counts[];
+extern unsigned char debrief_bonus_ac_tbl[];
+extern unsigned char debrief_ace_ac_tbl[20];
+extern int rank_thresholds[];
+extern unsigned char msel_stage_first_mission[];
+extern char *dmgcost_texts[];
+extern u32 dmgcost_clut[];
+#endif
+
+/* 70DCC's uninitialised data: commons, which the linker places. */
+int sup_orbit_step;
+int D_800B7680;
+int acsel_takeoff;
+int msel_ofs_x;
+int msel_ofs_y;
+int acsel_takeoff_end;
+int acsel_skip;
+u8 brief_coord_buf[8];
+char debrief_count_buf;
+char debrief_count_buf_term;
+int dmgcost_percent;
+int dmgcost_amount;
+int sup_with;
+char *menu_bonus_ac_names;
+SVECTOR *brief_trails[2];
+int acsel_saved_proj_from;
+int acsel_saved_proj_to;
+POLY_FT4 *D_800B7D08[2];
+int sup_anim;
+Vec2s *msel_points;
+int msel_grid_reveal;
+POLY_FT4 *debrief_map_quads;
+int brief_open_tick;
+int *D_800B7D7C;
+int *D_800B7D80;
+int rank_state;
+int *D_800B7D9C;
+int debrief_wingman_down;
+int menu_bg_mode;
+POLY_F3 *brief_terrain_tris[2];
+int brief_mode;
+unsigned char *debrief_killers;
+int brief_path_tick;
+unsigned char *rank_owned;
+int debrief_state;
+int *D_800B7E0C;
+TILE *menu_bg_tiles;
+int brief_labels_on;
+int D_800B7E28;
+int brief_view_tick;
+int acsel_cursor;
+int sup_state;
+int debrief_points;
+int D_800B7EB0;
+int D_800B7EB4;
+int brief_path;
+int *debrief_damage_cost;
+int *mmdl_bonus_ac_models;
+int *debrief_reward;
+LINE_F4 *brief_terrain_lines[2];
+int *debrief_wingman_pay;
+int brief_page_timer;
+int brief_pages;
+POLY_FT4 *D_800B7FD4;
+int brief_caption_timer;
+int brief_view_setup;
+int brief_caption_count;
+int brief_map_cx;
+int brief_text_state;
+int brief_map_ox;
+int brief_map_cz;
+int brief_map_oz;
+int brief_page;
+
 /* Saves the game to card slot id. Records id in save_sys_rec, clears bits 0x3400 of a flag word, copies two
    blocks of game_state into the slots for id, and returns save_write_card(). */
 int save_write_slot(int id)
@@ -1582,7 +2299,7 @@ void brief_info_init(void)
 
     q = win_recs;
     q->text_pos = 0;
-    q->text = (int)&D_800AF144;
+    q->text = (int)D_800AF144;
     q->text_mode = 0;
     q->bright = 0xA;
 
@@ -7063,8 +7780,8 @@ void caption_draw_glyph(int c, int x, int y)
    (one of two by word 0x24 of game_state) and further per-type and
    per-mission tables. */
 void menu_init_tables(void) {
-    menu_obj_names = menu_obj_name_tbl;
-    menu_target_names = menu_target_name_tbl;
+    menu_obj_names = (char *)menu_obj_name_tbl;
+    menu_target_names = (char *)menu_target_name_tbl;
     if (game_state->ac_set == 1) {
         menu_ac_types = menu_ac_order_1;
     } else {
@@ -7075,11 +7792,11 @@ void menu_init_tables(void) {
     menu_obj_values = menu_obj_value_tbl;
     D_800B8560 = debrief_mission_points_tbl;
     D_800B82CC = menu_mission_reward_tbl;
-    D_800B8410 = msel_mission_caption_tbl;
-    D_800B8404 = msel_choice_name_tbl;
-    D_800B8288 = msel_mission_name_tbl;
-    menu_bonus_ac_names = bonus_ac_name_tbl;
-    rank_names = rank_name_tbl;
+    D_800B8410 = (char *)msel_mission_caption_tbl;
+    D_800B8404 = (char *)msel_choice_name_tbl;
+    D_800B8288 = (char *)msel_mission_name_tbl;
+    menu_bonus_ac_names = (char *)bonus_ac_name_tbl;
+    rank_names = (char *)rank_name_tbl;
 }
 
 /* Selects the aircraft order menu_ac_types: the second table (with the
@@ -8294,7 +9011,7 @@ void debrief_commit_campaign(void)
         int b;
         save_slot_rec->bonus_ac[debrief_bonus_ac[0]] = 1;
         k = debrief_bonus_ac[0];
-        b = D_800AFC1B[k];
+        b = (debrief_ace_ac_tbl + 3)[k];
         save_slot_rec->ac_owned[b] = 1;
         debrief_new_ac = b;
     }

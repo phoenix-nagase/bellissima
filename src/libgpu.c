@@ -24,7 +24,6 @@ extern void SysDeqIntRP(int arg, void *p);
 extern void _SpuInit(int arg);
 extern unsigned char D_801E3940[];
 extern unsigned char *memcpy(unsigned char *d, unsigned char *s, int n);
-extern unsigned char gpu_env_drawenv[];
 extern int filetab_entry(int, int);
 extern void cdld_request_count(int *record);
 extern char *CD_comstr[];
@@ -113,7 +112,6 @@ extern void checkRECT(const char *name, RECT *r);
 extern char str_gpu_load_image[];
 extern char str_gpu_store_image[];
 extern char fmt_gpu_clear_otag_r[];
-extern u32 gpu_ot_end_prim;
 extern char fmt_gpu_draw_otag[];
 extern char fmt_gpu_dump_clip[];
 extern char fmt_gpu_dump_ofs[];
@@ -166,11 +164,70 @@ extern short gpu_env_w;
 extern short D_801DCE0E;
 extern int _param(int value);
 extern void _cwc(unsigned long *p);
-extern int gpu_fb_w_tbl[];
-extern int gpu_fb_h_tbl[];
 extern void GPU_cw(unsigned int val);
 extern void ResetCallback(void);
 extern int _reset(int mode);
+
+/* libgpu's .data, 0x801DCDC0-0x801DCF28. */
+extern char str_gpu_sys_rcs_id[];
+void _addque(int (*)(), unsigned long *, int);
+int _clr(RECT *, unsigned long);
+void _ctl(unsigned int);
+int _cwb(unsigned int *, int);
+int _drs(RectXY *, unsigned int *);
+int _dws(RECT *, unsigned long *);
+unsigned char _getctl(int);
+int _otc(unsigned int *, int);
+int _status(void);
+int _sync(int);
+/* The driver table: sys.c's version string and its fifteen low-level routines. */
+GpuDriver gpu_driver_tbl = {
+    str_gpu_sys_rcs_id,
+    {
+        (int (*)())_addque, (int (*)())_addque2, (int (*)())_clr, (int (*)())_ctl,
+        (int (*)())_cwb, (int (*)())_cwc, (int (*)())_drs, (int (*)())_dws,
+        (int (*)())_exeque, (int (*)())_getctl, (int (*)())_otc, (int (*)())_param,
+        (int (*)())_reset, (int (*)())_status, (int (*)())_sync,
+    },
+};
+GpuDriver *gpu_driver_ptr = &gpu_driver_tbl;                /* -> gpu_driver_tbl */
+int (*GPU_printf)() = (int (*)())printf;                  /* print hook, -> printf at 0x801D0F60 */
+unsigned char gpu_env_type = 0;
+unsigned char D_801DCE09 = 0;
+unsigned char D_801DCE0A = 0;
+unsigned char D_801DCE0B = 0;
+short gpu_env_w = 0;
+short D_801DCE0E = 0;
+volatile int gpu_env_drawsync_pending = 0;              /* draw-sync callback pending */
+int gpu_env_drawsync_cb = 0;
+unsigned char gpu_env_drawenv[92] = { 0 };
+volatile DISPENV gpu_env_dispenv = { 0 };           /* current display environment */
+int gpu_fb_w_tbl[5] = { 0x400, 0x400, 0x400, 0x400, 0x400 };
+int gpu_fb_h_tbl[7] = { 0x200, 0x400, 0x400, 0x200, 0x400, 0x04FFFFFF, 0x80000000 };
+int gpu_move_packet_args[1] = { 0 };                    /* last three words of MoveImage's packet */
+unsigned int gpu_move_packet_dst = 0;
+unsigned int gpu_move_packet_size = 0;
+char gpu_ot_end_prim[20] = { -1, -1, -1, 4 };
+volatile unsigned int *gpu_gp0_reg = (volatile unsigned int *)0x1F801810;
+volatile unsigned int *gpu_gp1_reg = (volatile unsigned int *)0x1F801814;
+volatile unsigned int *gpu_dma_madr_reg = (volatile unsigned int *)0x1F8010A0;
+volatile unsigned int *gpu_dma_bcr_reg = (volatile unsigned int *)0x1F8010A4;
+volatile unsigned int *gpu_dma_chcr_reg = (volatile unsigned int *)0x1F8010A8;
+volatile unsigned int *gpu_otc_madr_reg = (volatile unsigned int *)0x1F8010E0;    /* 0x1F8010E0  DMA 6 (ordering table) address */
+volatile unsigned int *gpu_otc_bcr_reg = (volatile unsigned int *)0x1F8010E4;    /* 0x1F8010E4  DMA 6 block control */
+volatile unsigned int *gpu_otc_chcr_reg = (volatile unsigned int *)0x1F8010E8;    /* 0x1F8010E8  DMA 6 channel control */
+volatile unsigned int *gpu_dma_dpcr_reg = (volatile unsigned int *)0x1F8010F0;    /* 0x1F8010F0  DMA control */
+volatile int gpu_last_func[1] = { 0 };
+volatile int gpu_last_param = 0;
+volatile int gpu_last_cbdata = 0;
+unsigned int D_801DCF08 = 0; /* no symbol: nothing refers to these bytes */
+volatile int _qin = 0;
+volatile int _qout = 0;
+int gpu_addque_intr_mask = 0;
+int gpu_exeque_intr_mask = 0;
+int gpu_reset_intr_mask = 0;
+int gpu_alarm_vsync = 0;
+int gpu_alarm_count = 0;
 
 /* Copies n bytes, backwards when the destination lies above the source;
    returns the destination pointer as the loop leaves it. */
@@ -829,7 +886,7 @@ u32 *ClearOTag(u32 *ot, int n)
         setaddr(ot, ot + 1);
         ot++;
     }
-    *ot = (u32)&gpu_ot_end_prim & 0xFFFFFF;
+    *ot = (u32)gpu_ot_end_prim & 0xFFFFFF;
     return ot;
 }
 
@@ -839,7 +896,7 @@ int ClearOTagR(u32 *prim, int n)
         GPU_printf(fmt_gpu_clear_otag_r, prim, n);
     }
     gpu_driver_ptr->call[10](prim, n);
-    *prim = (u32)&gpu_ot_end_prim & 0xFFFFFF;
+    *prim = (u32)gpu_ot_end_prim & 0xFFFFFF;
     return (int)prim;
 }
 

@@ -31,6 +31,30 @@ extern int cdld_set_channel(CdldRequest *r);
 extern int cdvol_fade(short a, short b);
 extern void cdvol_set_start(short level);
 
+/* cd_queue's .sdata, 0x801DEBF8-0x801DEC14. */
+volatile int cdq_flags = 0;
+volatile int cdq_state = 0;
+/* Written as words, and read as a signed halfword (the low half) by
+   cdq_update, as are cdq_fade_step and cdq_fade_target. */
+int cdq_start_level = 0x1000;
+int cdq_end_action = 0;
+int cdq_fade_step = 0x40;
+unsigned cdq_exec_stage = 0;
+int cdq_sector_buf = (int)((char *)&cdld_request + 0x10);
+
+/* cd_queue's uninitialised data: commons, which the linker places. The
+   volatile ones are updated by the CD callbacks, as in cd_loader. */
+int cdq_count;
+int cdq_next_end_action;
+volatile int cdq_stream_index;
+int cdq_area_base;
+int cdq_area_top;
+int cdq_area_limit;
+int cdq_area_bottom;
+int cdq_load_callback;
+volatile int cdq_load_index;
+int cdq_fade_target;
+
 int cdq_get_state(void) {
     return cdq_state;
 }

@@ -17,6 +17,12 @@
 /* Binary to BCD, as in src/libgpu.c. */
 #define itob(v) ((v) / 10 * 16 + (v) % 10)
 
+/* libc_sprintf's .data, 0x800AFD60-0x800AFD84. */
+FmtSpec D_800AFD60 = { 0 };
+unsigned int D_800AFD6C[6] = { /* no symbol: nothing refers to these bytes */
+    0x0C027350, 0x003798DA, 0x0C037350, 0x003799DA, 0x0C077350, 0x00379CDA,
+};
+
 /* sprintf: formats into buf and returns the length. Handles flags, width,
    precision, h/l/L and %d %i %u %o %p %X %x %c %s %n; with '#', %s takes a
    length-prefixed string. */

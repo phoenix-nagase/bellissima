@@ -19,6 +19,56 @@ extern unsigned char D_800B83E8[] __asm__("D_800B83E8+0");
 #define NEXT_STATE(n) do { win_count = 0; save_menu_state = (n); arg = 0; } while (0)
 #define OT(i) (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + (i))
 
+#ifdef REGION_USA /* REGION(data): defined for USA only; the other releases differ here and keep the range as assembly */
+/* menu_select's .data, 0x800AEFC4-0x800AF0A8. */
+extern char D_8001A2C0[];
+extern char D_800B754C[];
+char str_campaign_data[16] = "Campaign Data";
+char str_personal_data[16] = "Personal Data";
+char str_rec_decoration[12] = "Decoration";
+char str_rec_aircraft[12] = "Aircraft";
+char str_rec_mission_log[12] = "Mission";
+char str_rec_best_time[12] = "Best Time";
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int rec_rank_labels[2] __attribute__((section(".data"))) = { (int)D_800B754C, (int)D_8001A2C0 };
+char D_800AF01C[12] = "GROUND_TGT";
+char D_800AF028[16] = "MACHINE GUN";
+char D_800AF038[16] = "MSSL_LAUNCHER";
+char str_title_screen[16] = "Title Screen";
+char str_card_checking[68] = "Now Checking.\nDo not turn power off,\n    or remove Memory card !";
+int save_menu_levels[3] = { (int)str_level_easy, (int)str_level_normal, (int)str_level_hard };
+#else
+extern char str_campaign_data[];
+extern char str_personal_data[];
+extern char str_rec_decoration[];
+extern char str_rec_aircraft[];
+extern char str_rec_mission_log[];
+extern char str_rec_best_time[];
+extern int rec_rank_labels[];
+extern char D_800AF01C[];
+extern char D_800AF028[];
+extern char D_800AF038[];
+extern char str_title_screen[];
+extern char str_card_checking[];
+extern int save_menu_levels[];
+#endif
+
+/* menu_select's uninitialised data: commons, which the linker places. */
+char str_confirm_buy[8];
+char str_confirm_sell[8];
+char D_800B75F8[8];
+char D_800B7600[8];
+char D_800B7608[8];
+char D_800B7610[8];
+int rec_log_leave;
+int rec_times_bump;
+int rec_times_leave;
+int save_menu_status;
+int shop_confirm;
+int rec_sorties_grow;
+int D_800B7D50;
+int rec_setup;
+
 /* Menu page 3, the mission select map: runs the current tab (msel_state 1-4:
    Mission, Arsenal, Data, System) or its page (5 shop, 6 data, 7 save
    screen); the tab bar moves with bits 0x1000000/0x800000 of pad_pressed. */

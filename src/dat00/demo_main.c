@@ -40,6 +40,15 @@
     SP(0x30) = q->f[12]; SP(0x34) = q->f[13]; SP(0x38) = q->f[14]; SP(0x3C) = q->f[15]; \
     SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
 
+/* demo_main's .data, 0x800ACF48-0x800ACF60. */
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+char D_800ACF48[4] __attribute__((section(".data"))) = { 0x9C, 0x9D, 0x9E, 0x9F };
+char D_800ACF4C[20] = {
+    0xA0, 0, 0, 0, 0x4E, 0x2E, 0x59, 0,
+    0x54, 0x2E, 0x54, 0, 0x4D, 0x2E, 0x4B, 0,
+    0x4E, 0x2E, 0x53,
+};
+
 // name?: demo_stream_frames (computes the frame count of file arg of table 1 with cdld_request_count and discards it; not called, purpose unknown)
 void cdld_file_frames(int arg) {
     int record[4];
@@ -177,7 +186,7 @@ void demo_frame(void)
         pp = q + 0x6A8;
 
         if (map_high) {
-            t = sky_high_bg_colors[(D_800B83B4 & 7) * 4];
+            t = sky_high_colors[D_800B83B4 & 7][3];
             *(int *)(q + 0x75C) = t;
         } else {
             t = *(int *)(q + 0x6D4);

@@ -6,6 +6,35 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* hud_draw's .data, 0x800AB1BC-0x800AB200. */
+MATRIX hud_zero_trans_matrix = {
+    {
+        { 0x1000 },
+        { 0, 0x1000 },
+        { 0, 0, 0x1000 },
+    },
+    { 0 },
+};
+int hud_map_blip_uvs[9] = {
+    0x79020F34, 0x79020F38, 0x79020F3C, 0x78C00F34, 0x78C00F38, 0x78C00F3C, 0x79060F34, 0x79060F38,
+    0x79060F3C,
+};
+
+/* hud_draw's uninitialised data: commons, which the linker places. */
+u16 hud_map_cx;
+u32 hud_map_bg_color;
+HudGunsightPrims *hud_gunsight_prims;
+HudGunsightPrims *hud_gunsight_prims_1;
+int hud_lead_len;
+int hud_lead_speed;
+int hud_lead_pos;
+int D_800B79B4;
+HudMapPrims *hud_map_prims;
+HudMapPrims *hud_map_prims_1;
+int hud_map_blip_count;
+RadarPrims *hud_radar_prims[2];
+RadarPrims *hud_radar_prims_1;
+
 /* Allocates and sets up the main HUD prims (hud_prims, one 0xFD8-byte half
    per frame buffer, drawn by hud_draw_main and hud_draw_alerts) and the
    48 points of hud_circle, a circle of radius hud_data->circle_r. */
@@ -484,9 +513,799 @@ void hud_init_prims(void)
     }
 }
 
-/* Main cockpit HUD (hud_update calls it unless cam_mode is 2): fills and
-   links the hud_prims sprites, number readouts through hud_fill_readout. */
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/hud_draw", hud_draw_main);
+#define GS(o) (*(short *)((char *)hud_data + (o)))
+#define W(p, o) (*(int *)((char *)(p) + (o)))
+#define LINK(t, p) setaddr(t, getaddr(hud_ot)), setaddr(hud_ot, p)
+
+/* FAKE(block): the four line ends of a rung whose value is 0, -18 or 18; the
+   do-while (0) weights the rung pointer's references so that it is allocated
+   before the sign of d % 72 */
+#define RUNG_FLAT(k, y) do { \
+    sc[(k) - 5] = ((y) << 16) | 0xFFD4; \
+    sc[(k) - 4] = ((y) << 16) | 0xFFF3; \
+    sc[(k) - 3] = ((y) << 16) | 0xD; \
+    sc[(k) - 2] = ((y) << 16) | 0x2C; \
+} while (0)
+
+/* Main cockpit HUD (hud_update calls it unless cam_mode is 2): links this
+   frame's primitives from hud_prims[disp_buf], number readouts through
+   hud_fill_readout:
+   two scrolling tapes (hud_data->f10 and ->f14) with digit sprites and
+   draw-area clips, the heading tape from ->f18, the pitch ladder rotated by
+   -f20 through the 0x1F800200 scratch, the hud_circle polylines, the
+   reticle lines and sprites, and the attitude box with arrow triangles
+   copied from D_80018284. hud_flags bits select the variants. */
+void hud_draw_main(void)
+{
+    Tri12 t;
+    int *sc;
+    char *b;
+    char *s4;
+    char *s5;
+    char *t6;
+    char *t7;
+    int t5;
+    int t8;
+    int cx, cy;
+    int y;
+    int n;
+    int i;
+    int k, j;
+    int top1, top2, top4, top5, top7, top8, top9, top10;
+    int h2, h3, h5, h6, h8, h9;
+    int alt, hdg, x4;
+    SPRT *a3;
+    int xx, yy;
+    int d;
+    int col;
+    int dx, dy;
+
+    sc = (int *)0x1F800200;
+    t8 = hud_data->alt_readout / 1000;
+    b = (char *)hud_prims[disp_buf];
+    if (hud_flags < 0) {
+        t5 = hud_data->alt_readout * 3 / 50000;
+    } else {
+        t5 = hud_data->alt_readout * 3 / 10000;
+    }
+    t5 &= 0x7FFF;
+    s4 = b;
+    t7 = b + 0x1D4;
+    t6 = b + 0x1A4;
+    s5 = b + 0x1F4;
+    cy = D_800B8728;
+    cx = D_800B8720 + GS(0x48);
+    LINK(s5, s5);
+    s5 += 0xC;
+    if (t5 >= 60) {
+        y = t5 % 30 + cy - 0x57;
+        n = t5 / 30;
+        if (hud_flags < 0) {
+            n = n * 5 + 10;
+        } else {
+            n = n + 2;
+        }
+    } else {
+        y = t5 + cy - 0x93;
+        n = 4;
+        if (hud_flags < 0) {
+            n = 20;
+        }
+    }
+    W(s4, 8) = (y << 16) | cx;
+    ((SPRT *)s4)->clut = D_800B81F0;
+    LINK(s4, s4);
+    s4 += 0x14;
+    top1 = cy - 0x37;
+    if (disp_buf != 0) {
+        top1 = cy + 0xB9;
+    }
+    setlen(s5, 2);
+    ((DR_AREA *)s5)->code[0] = 0xE3000000 | (top1 << 10) | cx;
+    ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top1 + 0x6E) << 10) | (cx + 0x1F);
+    LINK(s5, s5);
+    s5 += 0xC;
+    a3 = (SPRT *)s4;
+    for (i = 0; i < 5; i++) {
+        int val;
+        int c, c2;
+        if (hud_flags < 0) {
+            val = n - i * 5;
+        } else {
+            val = n - i;
+        }
+        xx = cx + 9;
+        d = val / 100 % 10;
+        yy = ((i + 1) * 30 + y - 6) << 16;
+        c = D_800B81F0 << 16;
+        if (d != 0) {
+            *(u32 *)&a3->u0 = (d * 4) | c;
+        } else {
+            *(u32 *)&a3->u0 = c | 0x30;
+        }
+        *(u32 *)&a3->x0 = xx | yy;
+        if (d != 0) {
+            xx += 5;
+        }
+        a3++;
+        ((NumSprt *)a3)->xy = xx | yy;
+        xx += 5;
+        d = val / 10 % 10;
+        ((NumSprt *)a3)->uvclut = (d * 4) | (D_800B81F0 << 16);
+        a3++;
+        d = val % 10;
+        ((NumSprt *)a3)->uvclut = (d * 4 + d * 2) | 0x1200 | (D_800B81F0 << 16);
+        ((NumSprt *)a3)->xy = xx | yy;
+        a3++;
+    }
+    n = 4 - t5 / 30;
+    if (n < 3) {
+        n = 2;
+    }
+    for (i = 0; i < n; i++, s4 += 0x3C) {
+        LINK(s4 + 0x28, s4);
+    }
+    if (disp_buf != 0) {
+        top2 = cy + 0xB9;
+    } else {
+        top2 = cy - 0x37;
+    }
+    h2 = 0x33;
+    if (hud_flags & 1) {
+        h2 = 0x3F;
+    }
+    setlen(s5, 2);
+    ((DR_AREA *)s5)->code[0] = 0xE3000000 | (top2 << 10) | cx;
+    ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top2 + h2 - 1) << 10) | (cx + 0x1F);
+    LINK(s5, s5);
+    s5 += 0xC;
+    for (i = 0; i < 5 - n; i++, s4 += 0x3C) {
+        LINK(s4 + 0x28, s4);
+    }
+    {
+        int y0;
+        int yb = cy + 0xF6;
+        if (disp_buf == 0) {
+            yb = cy + 6;
+        }
+        y0 = yb;
+        if (hud_flags & 1) {
+            y0 -= 0xC;
+        }
+        h3 = 0x32;
+        if (hud_flags & 1) {
+            h3 = 0x3E;
+        }
+        setlen(s5, 2);
+        ((DR_AREA *)s5)->code[0] = 0xE3000000 | (y0 << 10) | cx;
+        ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((y0 + h3 - 1) << 10) | (cx + 0x1F);
+    }
+    i = (hud_flags & 0x80000000) ? 0 : 5;
+    LINK(s5, s5);
+    if (!(hud_flags & 1)) {
+        hud_fill_readout((NumSprt *)(s4), (D_800B81F0 << 16) | 1, (cx + 8 - i) | ((cy - 2) << 16), t8);
+        LINK(s4 + 0x50, s4);
+        if (!(hud_flags & 1)) {
+            int p0, p1, p2, xa, ya, yb;
+            xa = cx + 5;
+            ya = cy - 4;
+            p1 = cx + 0x22 - i;
+            yb = cy + 5;
+            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 8) = xa | (ya << 16);
+            W(t6, 0xC) = p1 | (ya << 16);
+            W(t6, 0x10) = p1 | (yb << 16);
+            t6 += 0x18;
+            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 8) = p1 | (yb << 16);
+            W(t6, 0xC) = xa | (yb << 16);
+            W(t6, 0x10) = xa | (ya << 16);
+            LINK(t6, t6 - 0x18);
+        }
+    }
+    {
+        col = D_800B807C | 0x42000000;
+        W(t7, 4) = col;
+        W(t7, 8) = (cx - 5) | (cy << 16);
+        W(t7, 0xC) = (cx - 1) | (cy << 16);
+        LINK(t7, t7);
+        t7 += 0x10;
+    }
+    if (!(hud_flags & 4)) {
+        W(t7, 8) = cx | ((cy - 0x37) << 16);
+        W(t7, 4) = col;
+        if (t5 < 0x38) {
+            W(t7, 0xC) = cx | ((cy + t5) << 16);
+        } else {
+            W(t7, 0xC) = cx | ((cy + 0x37) << 16);
+        }
+        LINK(t7, t7);
+    }
+
+    /* second tape */
+    alt = hud_data->speed_readout;
+    t8 = alt / 1000;
+    t5 = 0;
+    if (t8 < 0) {
+        t8 = 0;
+    } else {
+        if (hud_flags < 0) {
+            t5 = alt * 3 / 5000;
+        } else {
+            t5 = alt * 3 / 10000;
+        }
+        t5 &= 0x7FFF;
+    }
+    s4 = b + 0x224;
+    t7 = b + 0x448;
+    t6 = b + 0x418;
+    s5 = b + 0x468;
+    cy = D_800B8728;
+    cx = D_800B8720 + GS(0x46);
+    LINK(s5, s5);
+    s5 += 0xC;
+    if (t5 >= 60) {
+        y = t5 % 30 + cy - 0x57;
+        n = t5 / 30;
+        if (hud_flags < 0) {
+            n = n * 50 + 100;
+        } else {
+            n = n * 100 + 200;
+        }
+    } else {
+        y = t5 + cy - 0x93;
+        n = 400;
+        if (hud_flags < 0) {
+            n = 200;
+        }
+    }
+    ((SPRT *)s4)->clut = D_800B81F0;
+    W(s4, 8) = (cx - 5) | (y << 16);
+    LINK(s4, s4);
+    s4 += 0x14;
+    top4 = cy - 0x37;
+    x4 = cx - 0x1F;
+    if (disp_buf != 0) {
+        top4 = cy + 0xB9;
+    }
+    {
+        setlen(s5, 2);
+        ((DR_AREA *)s5)->code[0] = 0xE3000000 | (top4 << 10) | x4;
+        ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top4 + 0x6E) << 10) | cx;
+        LINK(s5, s5);
+        s5 += 0xC;
+        for (i = 0; i < 5; i++) {
+            NumSprt *p = (NumSprt *)(s4 + i * 0x50);
+            int val;
+            if (hud_flags < 0) {
+                val = n - i * 50;
+            } else {
+                val = n - i * 100;
+            }
+            hud_fill_readout(p, (D_800B81F0 << 16) | 2, (cx - 0x1B) | (((y + i * 30) << 16) + 0x180000), val);
+        }
+    }
+    n = 4 - t5 / 30;
+    if (n < 3) {
+        n = 2;
+    }
+    for (i = 0; i < n; i++, s4 += 0x50) {
+        LINK(s4 + 0x3C, s4);
+    }
+    {
+        int x0 = cx - 0x1F;
+        if (disp_buf != 0) {
+            top5 = cy + 0xB9;
+        } else {
+            top5 = cy - 0x37;
+        }
+        h5 = 0x33;
+        if (hud_flags & 1) {
+            h5 = 0x3F;
+        }
+        setlen(s5, 2);
+        ((DR_AREA *)s5)->code[0] = 0xE3000000 | (top5 << 10) | x0;
+        ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top5 + h5 - 1) << 10) | (x0 + 0x1F);
+        LINK(s5, s5);
+        s5 += 0xC;
+    }
+    for (i = 0; i < 5 - n; i++, s4 += 0x50) {
+        LINK(s4 + 0x3C, s4);
+    }
+    {
+        int y0;
+        int yb = cy + 0xF6;
+        if (disp_buf == 0) {
+            yb = cy + 6;
+        }
+        y0 = yb;
+        if (hud_flags & 1) {
+            y0 -= 0xC;
+        }
+        h6 = 0x32;
+        if (hud_flags & 1) {
+            h6 = 0x3E;
+        }
+        setlen(s5, 2);
+        ((DR_AREA *)s5)->code[0] = 0xE3000000 | (y0 << 10) | (cx - 0x1F);
+        ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((y0 + h6 - 1) << 10) | cx;
+    }
+    LINK(s5, s5);
+    if (!(hud_flags & 1)) {
+        hud_fill_readout((NumSprt *)(s4), (D_800B81F0 << 16) | 2, (cx - 0x1A) | ((cy - 2) << 16), t8);
+        LINK(s4 + 0x3C, s4);
+        if (!(hud_flags & 1)) {
+            int p0, p1, p2, xa, ya, yb;
+            xa = cx - 5;
+            ya = cy - 4;
+            p1 = cx - 0x1D;
+            yb = cy + 5;
+            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 8) = xa | (ya << 16);
+            W(t6, 0xC) = p1 | (ya << 16);
+            W(t6, 0x10) = p1 | (yb << 16);
+            t6 += 0x18;
+            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 8) = p1 | (yb << 16);
+            W(t6, 0xC) = xa | (yb << 16);
+            W(t6, 0x10) = xa | (ya << 16);
+            LINK(t6, t6 - 0x18);
+        }
+    }
+    {
+        col = D_800B807C | 0x42000000;
+        W(t7, 4) = col;
+        W(t7, 8) = (cx + 5) | (cy << 16);
+        W(t7, 0xC) = (cx + 1) | (cy << 16);
+        LINK(t7, t7);
+        t7 += 0x10;
+    }
+    if (!(hud_flags & 4)) {
+        W(t7, 8) = cx | ((cy - 0x37) << 16);
+        W(t7, 4) = col;
+        if (t5 < 0x38) {
+            W(t7, 0xC) = cx | ((cy + t5) << 16);
+        } else {
+            W(t7, 0xC) = cx | ((cy + 0x37) << 16);
+        }
+        LINK(t7, t7);
+    }
+
+    /* heading */
+    hdg = hud_data->f18 & 0xFFF;
+    hud_data->f18 = hdg;
+    t8 = hdg * 360 / 4096;
+    t5 = ((hud_flags & 0x40000000) ? hdg * 640 : hdg * 1440) / 4096;
+    s4 = b + 0x498;
+    t7 = b + 0x644;
+    t6 = b + 0x614;
+    s5 = b + 0x664;
+    cx = D_800B8720;
+    cy = D_800B8728 + GS(0x44);
+    LINK(s5, s5);
+    s5 += 0xC;
+    ((SPRT *)s4)->clut = D_800B81F0;
+    {
+        int r = t5 % 40 + 0x50;
+        xx = cx - r;
+        W(s4, 8) = xx | ((cy - 5) << 16);
+        top7 = cy - 0x18;
+        LINK(s4, s4);
+        s4 += 0x14;
+        if (disp_buf != 0) {
+            top7 = cy + 0xD8;
+        }
+        setlen(s5, 2);
+        ((DR_AREA *)s5)->code[0] = 0xE3000000 | (top7 << 10) | (cx - 0x42);
+        ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top7 + 0x18) << 10) | (cx + 0x42);
+        LINK(s5, s5);
+        s5 = b + 0x67C;
+        if (hud_flags & 0x40000000) {
+            n = t5 / 40 + 0xE;
+        }
+        {
+            char *q;
+            int dx7;
+            for (i = 0; i < 5; i++) {
+                q = s4 + i * 0x3C;
+                dx7 = i * 40 - 7;
+                if (hud_flags & 0x40000000) {
+                    int m = n + i;
+                    int u = (m & 7) * 16 + 0x12;
+                    int c2 = D_800B81F0 << 16;
+                    if ((m & 0xF) < 8) {
+                        int uv = c2 | 0x3300;
+                        W(q, 0xC) = u | uv;
+                    } else {
+                        int uv = c2 | 0x3A00;
+                        W(q, 0xC) = u | uv;
+                    }
+                    W(q, 8) = (xx + dx7) | ((cy - 0xE) << 16);
+                } else {
+                    hud_fill_readout((NumSprt *)(q), (D_800B81F0 << 16) | 3, (xx + dx7) | ((cy - 0xD) << 16),
+                                  ((t8 + 360) / 10 + i - 2) % 36 * 10);
+                }
+            }
+        }
+    }
+    for (i = 0; i < 3; i++, s4 += 0x3C) {
+        if (hud_flags & 0x40000000) {
+            LINK(s4, s4);
+        } else {
+            LINK(s4 + 0x28, s4);
+        }
+    }
+    top8 = cy - 0x18;
+    if (disp_buf != 0) {
+        top8 = cy + 0xD8;
+    }
+    h8 = 0x35;
+    if (hud_flags & 0x100) {
+        h8 = 0x4E;
+    }
+    setlen(s5, 2);
+    ((DR_AREA *)s5)->code[0] = 0xE3000000 | (top8 << 10) | (cx - 0x42);
+    ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top8 + 0x18) << 10) | (h8 + cx - 0x43);
+    LINK(s5, s5);
+    s5 += 0xC;
+    for (i = 0; i < 2; i++, s4 += 0x3C) {
+        if (hud_flags & 0x40000000) {
+            LINK(s4, s4);
+        } else {
+            LINK(s4 + 0x28, s4);
+        }
+    }
+    {
+        int x0 = cx + 0xD;
+        if (hud_flags & 0x100) {
+            x0 = cx - 0xC;
+        }
+        top9 = cy - 0x18;
+        if (disp_buf != 0) {
+            top9 = cy + 0xD8;
+        }
+        h9 = 0x36;
+        if (hud_flags & 0x100) {
+            h9 = 0x4F;
+        }
+        setlen(s5, 2);
+        ((DR_AREA *)s5)->code[0] = 0xE3000000 | (top9 << 10) | x0;
+        ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top9 + 0x18) << 10) | (x0 + h9 - 1);
+        LINK(s5, s5);
+    }
+    if (!(hud_flags & 0x100)) {
+        hud_fill_readout((NumSprt *)(s4), (D_800B81F0 << 16) | 3, (cx - 7) | ((cy - 0xD) << 16), t8);
+        LINK(s4 + 0x28, s4);
+        if (!(hud_flags & 0x100)) {
+            int p0, p1, p2, xa, ya, yb;
+            xa = cx - 0xD;
+            ya = cy - 0xF;
+            p1 = cx + 0xC;
+            yb = cy - 6;
+            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 8) = xa | (ya << 16);
+            W(t6, 0xC) = p1 | (ya << 16);
+            W(t6, 0x10) = p1 | (yb << 16);
+            t6 += 0x18;
+            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 8) = p1 | (yb << 16);
+            W(t6, 0xC) = xa | (yb << 16);
+            W(t6, 0x10) = xa | (ya << 16);
+            LINK(t6, t6 - 0x18);
+        }
+    }
+    col = D_800B807C | 0x42000000;
+    W(t7, 8) = cx | ((cy + 1) << 16);
+    W(t7, 0xC) = cx | ((cy + 5) << 16);
+    W(t7, 4) = col;
+    LINK(t7, t7);
+    t7 += 0x10;
+    if (!(hud_flags & 0x800)) {
+        W(t7, 8) = (cx - 0x42) | (cy << 16);
+        W(t7, 4) = col;
+        W(t7, 0xC) = (cx + 0x42) | (cy << 16);
+        LINK(t7, t7);
+    }
+
+    /* pitch ladder */
+    s4 = b + 0x694;
+    t7 = b + 0x7AC;
+    t6 = b + 0x7CC;
+    s5 = b + 0xA6C;
+    cx = D_800B8720;
+    LINK(s5, s5);
+    n = hud_data->f1C;
+    cy = D_800B8728;
+    s5 += 0xC;
+    {
+        int q, s;
+        int *pt;
+        short *ps2;
+        int pv;
+        int x, yv;
+        if (n >= 0) {
+            pv = n * 0x132;
+        } else {
+            pv = (n + 0x1000) * 0x132;
+        }
+        { int w = pv / 512 << 16;
+        w >>= 16;
+        t5 = w; }
+        n = t5 / 34;
+        n %= 72;
+        t5 %= 34;
+        pt = sc;
+        k = 13;
+        for (i = 0; i < 7; i++, t5 += 0x22) {
+            int yv;
+            int a = n + 0x5D;
+            a -= i;
+            d = a % 72;
+            k += 6;
+            yv = t5 - 0x66;
+            *pt++ = (yv << 16) | 0x30;
+            *pt++ = (yv << 16) | 0xFFD0;
+            if (d % 72 < 36) {
+                sc[i + 0x3F] = d % 36 - 18;
+            } else {
+                sc[i + 0x3F] = 18 - d % 36;
+            }
+            /* three identical arms; cross-jumping merges them into one */
+            if (sc[i + 0x3F] == 0) {
+                RUNG_FLAT(k, yv);
+            } else if (sc[i + 0x3F] == -18) {
+                RUNG_FLAT(k, yv);
+            } else if (sc[i + 0x3F] == 18) {
+                RUNG_FLAT(k, yv);
+            } else if (sc[i + 0x3F] > 0) {
+                int ys = (short)yv;
+                yv = ys + 2;
+                sc[k - 5] = (yv << 16) | 0xFFDB;
+                sc[k - 4] = ((ys - 3) << 16) | 0xFFDB;
+                sc[k - 3] = ((ys - 3) << 16) | 0xFFF3;
+                sc[k - 2] = ((ys - 3) << 16) | 0xD;
+                sc[k - 1] = ((ys - 3) << 16) | 0x25;
+                sc[k] = (yv << 16) | 0x25;
+            } else {
+                int ys = (short)yv;
+                yv = ys - 2;
+                sc[k - 5] = (yv << 16) | 0xFFDB;
+                sc[k - 4] = ((ys + 3) << 16) | 0xFFDB;
+                sc[k - 3] = ((ys + 3) << 16) | 0xFFF3;
+                sc[k - 2] = ((ys + 3) << 16) | 0xD;
+                sc[k - 1] = ((ys + 3) << 16) | 0x25;
+                sc[k] = (yv << 16) | 0x25;
+            }
+        }
+        q = rcos(-hud_data->f20);
+        s = rsin(-hud_data->f20);
+        pt = sc;
+        ps2 = (short *)((char *)sc + 0x38);
+        for (i = 0; i < 14; i++) {
+            x = ((short *)pt)[0];
+            yv = ((short *)pt)[1];
+            ((short *)pt)[0] = cx + ((x * q - yv * s) >> 12);
+            ((short *)pt)[1] = cy + ((x * s + yv * q) >> 12);
+            pt++;
+        }
+        for (i = 0; i < 42; i++) {
+            x = ps2[0];
+            yv = ps2[1];
+            ps2[0] = cx + ((x * q - yv * s) >> 12);
+            ps2[1] = cy + ((x * s + yv * q) >> 12);
+            ps2 += 2;
+        }
+    }
+    {
+        for (i = 0; i < 7; i++) {
+            hud_fill_readout((NumSprt *)(s4 + i * 0x28), (D_800B81F0 << 16) | 4, sc[i * 2], sc[i + 0x3F]);
+            hud_fill_readout((NumSprt *)(s4 + i * 0x28 + 0x14), (D_800B81F0 << 16) | 4, sc[i * 2 + 1], sc[i + 0x3F]);
+        }
+    }
+    LINK(s4 + 0x104, s4);
+    {
+        int c;
+        for (i = 0; i < 7; i++) {
+            if (sc[i + 0x3F] == 0 || sc[i + 0x3F] == -18 || sc[i + 0x3F] == 18) {
+                c = D_800B807C | 0x42000000;
+                W(t7, 4) = c;
+                W(t7, 8) = sc[i * 6 + 14];
+                W(t7, 0xC) = sc[i * 6 + 15];
+                t7 += 0x10;
+                W(t7, 4) = c;
+                W(t7, 8) = sc[i * 6 + 16];
+                W(t7, 0xC) = sc[i * 6 + 17];
+                LINK(t7, t7 - 0x10);
+                t7 += 0x10;
+            } else {
+                c = D_800B807C | 0x4A000000;
+                W(t6, 4) = c;
+                W(t6, 8) = sc[i * 6 + 14];
+                W(t6, 0xC) = sc[i * 6 + 15];
+                W(t6, 0x10) = sc[i * 6 + 16];
+                t6 += 0x18;
+                W(t6, 4) = c;
+                W(t6, 8) = sc[i * 6 + 17];
+                W(t6, 0xC) = sc[i * 6 + 18];
+                W(t6, 0x10) = sc[i * 6 + 19];
+                LINK(t6, t6 - 0x18);
+                t6 += 0x18;
+            }
+        }
+    }
+    top10 = cy - GS(0x4E) / 2;
+    {
+        int x0 = cx - GS(0x4C) / 2;
+        if (disp_buf != 0) {
+            top10 += 0xF0;
+        }
+        setlen(s5, 2);
+        ((DR_AREA *)s5)->code[0] = 0xE3000000 | (top10 << 10) | x0;
+        ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top10 + GS(0x4E)) << 10) | ((x0 + GS(0x4C) - 1));
+        LINK(s5, s5);
+        cx = D_800B8720;
+        cy = D_800B8728;
+    }
+    if (!(hud_flags & 0x8000)) {
+        char *q = b + 0xAA4;
+        Pair2 *p = hud_circle;
+        for (i = 0; i < 16; i++, q += 0x1C) {
+            W(q, 4) = D_800B807C | 0x4E000000;
+            W(q, 8) = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
+            p++;
+            W(q, 0xC) = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
+            p++;
+            W(q, 0x10) = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
+            p++;
+            W(q, 0x14) = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
+        }
+        LINK(q - 0x1C, q - 0x1C0);
+    }
+    if (!(hud_flags & 0x4000)) {
+        W(b, 0xA88) = D_800B807C | 0x42000000;
+        W(b, 0xA8C) = (cx - GS(0x52) / 2 - GS(0x54)) | (cy << 16);
+        W(b, 0xA90) = (cx - GS(0x52) / 2) | (cy << 16);
+        W(b, 0xA98) = D_800B807C | 0x42000000;
+        W(b, 0xA9C) = (cx + GS(0x52) / 2) | (cy << 16);
+        W(b, 0xAA0) = (cx + GS(0x52) / 2 + GS(0x54)) | (cy << 16);
+        LINK(b + 0xA94, b + 0xA84);
+    }
+    cx = D_800B8720 + GS(0x48);
+    cy = D_800B8728;
+    if (hud_flags & 0x20000000) {
+        s4 = b + 0xE0C;
+    } else {
+        s4 = b + 0xDE4;
+    }
+    ((SPRT *)s4)->y0 = cy - 0x40;
+    ((SPRT *)s4)->x0 = cx;
+    ((SPRT *)s4)->clut = D_800B81F0;
+    s4 += 0x14;
+    cx = D_800B8720 + GS(0x46);
+    cy = D_800B8728;
+    ((SPRT *)s4)->clut = D_800B81F0;
+    ((SPRT *)s4)->x0 = cx - 0x1D;
+    ((SPRT *)s4)->y0 = cy - 0x40;
+    LINK(s4, s4 - 0x14);
+    if (!(hud_flags & 0x200000)) {
+        int h, x0, x1, y0, y1;
+        char *q;
+        HudData *g;
+        t = D_80018284;
+        {
+            char *tl = b + 0xE34;
+            for (i = 0; i < 10; i++) {
+                W(tl, 4) = D_800B807C | 0x62000000;
+                tl += 0x10;
+            }
+        }
+        g = hud_data;
+        cx = D_800B8720;
+        cy = D_800B8728;
+        xx = GS(0x50) - 0x14;
+        y = xx >> 1;
+        y0 = cy - xx;
+        j = y0 << 16;
+        x0 = cx - xx;
+        x1 = cx + xx;
+        y1 = (cy + xx) << 16;
+        W(b, 0xE3C) = j | x0;
+        W(b, 0xE4C) = ((y0 - 2) << 16) | x0;
+        W(b, 0xE5C) = ((y0 - 2) << 16) | cx;
+        W(b, 0xE6C) = ((y0 - 1) << 16) | (x0 + y);
+        W(b, 0xE7C) = ((y0 - 1) << 16) | (cx + y);
+        W(b, 0xE8C) = ((y0 - 2) << 16) | x1;
+        W(b, 0xE9C) = (cy << 16) | (x1 - 2);
+        W(b, 0xEAC) = y1 | (x1 - 2);
+        W(b, 0xEBC) = ((cy - y) << 16) | (x1 - 1);
+        W(b, 0xECC) = ((cy + y) << 16) | (x1 - 1);
+        LINK(b + 0xEC4, b + 0xE34);
+        dx = -g->ils_lateral * 2;
+        dy = -g->ils_vertical * 2;
+        if (dx < -0x1000) {
+            dx = -0x1000;
+        }
+        if (dx > 0x1000) {
+            dx = 0x1000;
+        }
+        if (dy < -0x1000) {
+            dy = -0x1000;
+        }
+        if (dy > 0x1000) {
+            dy = 0x1000;
+        }
+        {
+        int xa, ya;
+        dx = dx * xx;
+        dy = dy * xx;
+        ((POLY_FT4 *)(b + 0xED4))->clut = D_800B81F0;
+        ((POLY_FT4 *)(b + 0xEFC))->clut = D_800B81F0;
+        dx >>= 12;
+        xa = dx + cx;
+        W(b, 0xEDC) = j | xa;
+        W(b, 0xEE4) = j | (xa + 1);
+        W(b, 0xEEC) = y1 | xa;
+        W(b, 0xEF4) = y1 | (xa + 1);
+        dy >>= 12;
+        ya = dy + cy;
+        W(b, 0xF04) = (ya << 16) | x0;
+        W(b, 0xF0C) = (ya << 16) | x1;
+        W(b, 0xF14) = ((ya + 1) << 16) | x0;
+        W(b, 0xF1C) = ((ya + 1) << 16) | x1;
+        }
+        LINK(b + 0xEFC, b + 0xED4);
+        if (D_800B84E0 & 8) {
+            if (g->ils_vertical > 0x190) {
+                i = 1;
+                dx = 0;
+                dy = -0x16;
+            } else {
+                i = 2;
+                if (g->ils_vertical < -0x190) {
+                    dx = 0;
+                    dy = 0x16;
+                } else {
+                    i = 0;
+                }
+            }
+            if (i != 0) {
+                int j;
+                i--;
+                j = i * 3;
+                q = b + 0xF24;
+                W(q, 0x4) = D_800B807C | 0x22000000;
+                W(q, 0x8) = ((cy + t.p[j].y + dy) << 16) | (cx + t.p[j].x + dx);
+                W(q, 0xC) = ((cy + t.p[j + 1].y + dy) << 16) | (cx + t.p[j + 1].x + dx);
+                W(q, 0x10) = ((cy + t.p[j + 2].y + dy) << 16) | (cx + t.p[j + 2].x + dx);
+                LINK(q, q);
+            }
+            if (hud_data->ils_lateral > 0x190) {
+                i = 1;
+                dx = -0x16;
+                dy = 0;
+            } else {
+                i = 2;
+                if (hud_data->ils_lateral < -0x190) {
+                    dx = 0x16;
+                    dy = 0;
+                } else {
+                    i = 0;
+                }
+            }
+            if (i != 0) {
+                int j;
+                i++;
+                j = i * 3;
+                q = b + 0xF38;
+                W(q, 0x4) = D_800B807C | 0x22000000;
+                W(q, 0x8) = ((cy + t.p[j].y + dy) << 16) | (cx + t.p[j].x + dx);
+                W(q, 0xC) = ((cy + t.p[j + 1].y + dy) << 16) | (cx + t.p[j + 1].x + dx);
+                W(q, 0x10) = ((cy + t.p[j + 2].y + dy) << 16) | (cx + t.p[j + 2].x + dx);
+                LINK(q, q);
+            }
+        }
+    }
+}
 
 /* Draws the alert lamps of hud_alert_mask: links the prepared HUD prims of the current buffer into the ordering table:
    seven sprites for flag bits 13..19 (when enabled), a draw-mode prim,
@@ -993,7 +1812,7 @@ void hud_init_gunsight(void)
         r = (int *)(hud_lead_points + i * 0x10);
         q = (char *)plr_actor;
         SetRotMatrix(&((PS *)q)->mat);
-        SetTransMatrix((void *)hud_zero_trans_matrix);
+        SetTransMatrix(&hud_zero_trans_matrix);
         i++;
 
         v[0] = 0;

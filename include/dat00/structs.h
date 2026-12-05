@@ -1524,4 +1524,18 @@ typedef struct {
     short parent;               /* actor index, or 0 */
 } MapObjPlace;
 
+typedef struct { Pair2 p[12]; } Tri12;
+
+typedef struct { u32 tag; int col, xy0, xy1; } LnF2;
+
+typedef struct { u32 tag; int col, xy0, xy1, xy2, term; } LnF3;
+
+/* A sound effect (snd_table, 16 bytes each), read by snd_play. */
+typedef struct {
+    int addr;                   /* SPU address of the sample */
+    int group;                  /* voices of one group of 16 and up replace each other */
+    unsigned short note, sample_note;
+    unsigned short adsr1, adsr2;
+} SndEntry;
+
 #endif /* DAT00_STRUCTS_H */

@@ -8,6 +8,9 @@
 
 #define OTP ((u32 *)(*(int *)(disp_buf * 4 + D_800B8008 + 0x178) + 8))
 
+/* 5AF00's uninitialised data: commons, which the linker places. */
+POLY_FT4 *title_mission_pic;
+
 /* Switches the title to screen 0, the top menu, as a new screen. */
 #ifndef REGION_JAPAN
 void title_goto_top(void) { title_screen_new = 1; title_screen = 0; }
@@ -15,6 +18,16 @@ void title_goto_top(void) { title_screen_new = 1; title_screen = 0; }
 
 /* Clears the frame buffer area (0, 0, disp_w x 480) to black and waits. Not called. */
 void disp_clear_frame(void) { RECT r; r.y = 0; r.x = 0; r.h = 0x1E0; r.w = disp_w; ClearImage(&r, 0, 0, 0); DrawSync(0); }
+
+/* 5AF00's .data, 0x800AD93C-0x800AD9E8. */
+char game_state_sig[36] = "ACECOMBAT2 PHOENIX TEAM SCARFACE";
+int mission_stage_tbl[34] = {
+    0, 1, 2, 3, 4, 4, 5, 6,
+    6, 7, 8, 8, 9, 0xA, 0, 0xB,
+    0xC, 0xD, 0, 0xE, 0, 0x10, 0xF, 0xE,
+    0xF, 0x10, 0x10, 0x10, 0x11, 0x11, 0x12, 0x13,
+    0x14, 0x15,
+};
 
 /* Resets the title wipe (title_wipe 0, ten steps) and its 320x480 draw area. */
 void title_wipe_init(void) {

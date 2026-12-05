@@ -6,6 +6,739 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+#ifdef REGION_USA /* REGION(data): defined for USA only; the other releases differ here and keep the range as assembly */
+/* keycfg's .data, 0x800AD9E8-0x800AE958. */
+extern char D_800B7254[];
+extern char D_800B7258[];
+extern char D_800B7260[];
+extern char D_800B7268[];
+extern char D_800B726C[];
+extern char D_800B7274[];
+extern char D_800B727C[];
+extern char D_800B7284[];
+extern char D_800B728C[];
+extern char D_800B7294[];
+extern char D_800B729C[];
+extern char D_800B72A4[];
+extern char D_800B72AC[];
+extern char D_800B72B4[];
+extern char D_800B72BC[];
+extern char D_800B72C4[];
+extern char D_800B72CC[];
+extern char D_800B72D0[];
+extern char D_800B72D8[];
+extern char D_800B72E0[];
+extern char D_800B72E8[];
+extern char D_800B72F0[];
+extern char D_800B72F8[];
+extern char D_800B7300[];
+extern char D_800B7308[];
+extern char D_800B7310[];
+extern char D_800B7318[];
+extern char D_800B7320[];
+extern char D_800B7328[];
+extern char D_800B7330[];
+extern char D_800B7338[];
+extern char D_800B7340[];
+extern char D_800B7348[];
+extern char D_800B7350[];
+extern char D_800B7358[];
+extern char D_800B7360[];
+extern char D_800B7368[];
+extern char D_800B7370[];
+extern char D_800B7378[];
+extern char D_800B7380[];
+extern char D_800B7388[];
+extern char D_800B7390[];
+extern char D_800B7398[];
+extern char D_800B73A0[];
+extern char D_800B73A8[];
+extern char D_800B73B0[];
+extern char D_800B73B8[];
+extern char D_800B73C0[];
+extern char D_800B73C8[];
+extern char D_800B73D0[];
+extern char D_800B7414[];
+extern char D_800B741C[];
+extern char D_800B742C[];
+extern char D_800B7430[];
+extern char D_800B7434[];
+extern char D_800B7438[];
+extern char D_800B743C[];
+extern char D_800B7448[];
+extern char D_800B7450[];
+extern char D_800B7458[];
+extern char D_800B7468[];
+extern char str_act_jp_ground_map[];
+extern char str_act_jp_lockon_next[];
+extern char str_act_jp_lockon_prev[];
+extern char str_act_jp_machine_gun[];
+extern char str_act_jp_missile[];
+extern char str_act_jp_view_switch[];
+extern char str_act_jp_yaw_shift[];
+extern char str_act_pitch_down[];
+extern char str_act_pitch_up[];
+extern char str_act_roll_yaw_l[];
+extern char str_act_roll_yaw_r[];
+extern char str_act_tgt_next[];
+extern char str_act_tgt_prev[];
+extern char str_act_thr_down[];
+extern char str_act_view_down[];
+extern char str_act_view_func0[];
+extern char str_act_view_func1[];
+extern char str_act_view_left[];
+extern char str_act_view_mode[];
+extern char str_act_view_right[];
+extern char str_act_yaw_shift[];
+int keycfg_action_names[24] = {
+    (int)str_act_pitch_up, (int)str_act_pitch_down, (int)D_800B729C, (int)D_800B7294,
+    (int)D_800B728C, (int)str_act_thr_down, (int)D_800B7284, (int)D_800B727C,
+    (int)str_act_tgt_next, (int)str_act_tgt_prev, (int)D_800B7274, (int)D_800B726C,
+    (int)D_800B7268, (int)D_800B7260, (int)str_act_view_down, (int)str_act_view_left,
+    (int)str_act_view_right, (int)str_act_view_mode, (int)str_act_view_func0, (int)str_act_view_func1,
+    (int)str_act_yaw_shift, (int)D_800B7258, (int)D_800B7254, (int)D_800B724C,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int D_800ADA48[1] __attribute__((section(".data"))) = { (int)str_act_roll_yaw_l };
+int D_800ADA4C[58] = {
+    (int)str_act_roll_yaw_r,
+    (int)D_800B72CC,
+    (int)D_800B72CC,
+    (int)D_800B72CC,
+    (int)D_800B72CC,
+    (int)D_800B72C4,
+    (int)D_800B72BC,
+    (int)D_800B72CC,
+    (int)D_800B72CC,
+    (int)str_act_jp_lockon_next,
+    (int)str_act_jp_lockon_prev,
+    (int)str_act_jp_machine_gun,
+    (int)str_act_jp_missile,
+    (int)str_act_jp_ground_map,
+    (int)D_800B72CC,
+    (int)D_800B72CC,
+    (int)D_800B72CC,
+    (int)D_800B72CC,
+    (int)str_act_jp_view_switch,
+    (int)D_800B72CC,
+    (int)D_800B72CC,
+    (int)str_act_jp_yaw_shift,
+    (int)D_800B72B4,
+    (int)D_800B72AC,
+    (int)D_800B72A4,
+    (int)D_800B73D0,
+    (int)D_800B73C8,
+    (int)D_800B73C0,
+    (int)D_800B73B8,
+    (int)D_800B73B0,
+    (int)D_800B73A8,
+    (int)D_800B73A0,
+    (int)D_800B7398,
+    (int)D_800B7390,
+    (int)D_800B7388,
+    (int)D_800B7380,
+    (int)D_800B7378,
+    (int)D_800B7370,
+    (int)D_800B7368,
+    (int)D_800B7360,
+    (int)D_800B7358,
+    (int)D_800B7350,
+    (int)D_800B7348,
+    (int)D_800B7340,
+    (int)D_800B7338,
+    (int)D_800B7330,
+    (int)D_800B7328,
+    (int)D_800B7320,
+    (int)D_800B7318,
+    (int)D_800B7310,
+    (int)D_800B7308,
+    (int)D_800B7300,
+    (int)D_800B72F8,
+    (int)D_800B72F0,
+    (int)D_800B72E8,
+    (int)D_800B72E0,
+    (int)D_800B72D8,
+    (int)D_800B72D0,
+};
+u32 keycfg_btn_masks[34] = {
+    8, 1, 0x10, 0x40, 0x80, 0x20, 0x1000, 0x4000,
+    0x8000, 0x2000, 0x400, 0x100, 0x800, 0x200, 0x4000, 0x8000,
+    0x2000, 0x1000, 0x400, 0x800, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0x10, 0x40, 0x80,
+    0x20, 0x1B191715,
+};
+u16 keycfg_presets_digital[42] = {
+    0x0040, 0x0010, 0x0080, 0x0020, 0x0800, 0x0400, 0, 0,
+    0x1000, 0, 0x4000, 0x2000, 0x8000, 0, 0, 0,
+    0, 1, 0, 0, 0, 0x0010, 0x0040, 0x0080,
+    0x0020, 0x0800, 0x0400, 0, 0, 0x1000, 0, 0x4000,
+    0x2000, 0x8000, 0, 0, 0, 0, 1,
+};
+u16 keycfg_presets_digital_m1[42] = {
+    0x0040, 0x0010, 0x0080, 0x0020, 0x0800, 0x0400, 0x0200, 0x0100,
+    0x1000, 0, 0x4000, 0x2000, 0x8000, 0, 0, 0,
+    0, 1, 0, 0, 0, 0x0010, 0x0040, 0x0080,
+    0x0020, 0x0800, 0x0400, 0x0200, 0x0100, 0x1000, 0, 0x4000,
+    0x2000, 0x8000, 0, 0, 0, 0, 1,
+};
+u16 keycfg_presets_negcon[42] = {
+    0x0040, 0x0010, 0, 0, 0x4000, 0x8000, 0, 0,
+    0x0400, 0, 0x0800, 0x2000, 0x1000, 0, 0, 0,
+    0, 0, 0, 0, 0, 0x0010, 0x0040, 0,
+    0, 0x4000, 0x8000, 0, 0, 0x0400, 0, 0x0800,
+    0x2000, 0x1000,
+};
+u16 keycfg_presets_negcon_m1[84] = {
+    0x0040, 0x0010, 0, 0, 0x4000, 0x8000, 0x0020, 0x0080,
+    0x0400, 0, 0x0800, 0x2000, 0x1000, 0, 0, 0,
+    0, 0, 0, 0, 0, 0x0010, 0x0040, 0,
+    0, 0x4000, 0x8000, 0x0020, 0x0080, 0x0400, 0, 0x0800,
+    0x2000, 0x1000, 0, 0, 0, 0, 0, 0,
+    0, 0, 0x0040, 0x0010, 0x0080, 0x0020, 0x4000, 0x8000,
+    0, 0, 0x0400, 0, 0x0800, 0x2000, 0x1000, 0,
+    0, 0, 0, 0, 0, 0, 0, 0x0010,
+    0x0040, 0x0080, 0x0020, 0x4000, 0x8000, 0, 0, 0x0400,
+    0, 0x0800, 0x2000, 0x1000,
+};
+u8 keycfg_axis_presets_negcon[16] = {
+    0xFF, 2, 0xFF, 0xFF, 0xFF, 2, 0xFF, 0xFF,
+    0xFF, 3, 0xFF, 0xFF, 0xFF, 3, 0xFF, 0xFF,
+};
+u16 keycfg_presets_joystick[84] = {
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0x0010, 0x0040, 0x8000, 0x4000, 0x0200, 0, 0, 0,
+    0, 1, 0, 0, 0x1000, 0, 0, 0,
+    0, 0, 0, 0, 0, 0x0010, 0x0040, 0x8000,
+    0x4000, 0x0200, 0, 0, 0, 0, 1, 0,
+    0, 0x1000, 0, 0, 0, 0, 0, 0,
+    0, 0, 0x0010, 0x0040, 0x0100, 0x0400, 0x1000, 0,
+    0, 0, 0, 1, 0, 0, 0x0200, 0,
+    0, 0, 0, 0, 0, 0, 0, 0x0010,
+    0x0040, 0x0100, 0x0400, 0x1000, 0, 0, 0, 0,
+    1, 0, 0, 0x0200,
+};
+unsigned char keycfg_presets_joystick_e[44] = {
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0x20, 0, 0x80, 0,
+    0, 8, 0, 2, 0, 0x80, 0, 0x20,
+    0, 0x10, 0, 0, 0, 0, 0, 0,
+    0, 0, 1,
+};
+u8 keycfg_axis_presets_joystick[16] = {
+    1, 2, 0, 0xFF, 1, 2, 0, 0xFF,
+    0, 0xFF, 1, 2, 0, 0xFF, 1, 2,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_axis_preset_joystick_e[4] __attribute__((section(".data"))) = { 1, 2, 0, 0xFF };
+unsigned char keycfg_axis_presets_joystick_m1[16] = {
+    1, 2, 0, 3, 1, 2, 0, 3,
+    0, 3, 1, 2, 0, 3, 1, 2,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_axis_preset_joystick_e_m1[4] __attribute__((section(".data"))) = { 1, 2, 0, 0xFF };
+u16 keycfg_presets_analog[42] = {
+    0, 0, 0, 0, 0x0800, 0x0400, 0, 0,
+    0x1000, 0, 0x4000, 0x2000, 0x8000, 0x0010, 0x0040, 0x0080,
+    0x0020, 1, 0, 0, 0, 0, 0, 0,
+    0, 0x0800, 0x0400, 0, 0, 0x1000, 0, 0x4000,
+    0x2000, 0x8000, 0x0010, 0x0040, 0x0080, 0x0020, 1,
+};
+u16 keycfg_presets_analog_m1[42] = {
+    0, 0, 0, 0, 0x0800, 0x0400, 0x0200, 0x0100,
+    0x1000, 0, 0x4000, 0x2000, 0x8000, 0x0010, 0x0040, 0x0080,
+    0x0020, 1, 0, 0, 0, 0, 0, 0,
+    0, 0x0800, 0x0400, 0x0200, 0x0100, 0x1000, 0, 0x4000,
+    0x2000, 0x8000, 0x0010, 0x0040, 0x0080, 0x0020, 1,
+};
+char keycfg_btn_bits_digital[16] = {
+    0, 1, 2, 3, 4, 5, 6, 7,
+    8, 9, 0x0A, 0x0C, 0x0B, 0x0D,
+};
+char keycfg_label_pos_digital[56] = {
+    0, 0, 0, 0, 0x50, 0, 0x48, 0,
+    0x88, -1, 0xD0, -1, 0x88, -1, 0x30, 0,
+    0x88, -1, 0xF0, -1, 0x88, -1, 0x10, 0,
+    0x50, 0, 0xD0, -1, 0x50, 0, 0x0C, 0,
+    0x50, 0, 0x2A, 0, 0x50, 0, 0xEE, -1,
+    0x88, -1, 0xA0, -1, 0x50, 0, 0xA0, -1,
+    0x92, -1, 0x88, -1, 0x46, 0, 0x88, -1,
+};
+char keycfg_btn_points_digital[112] = {
+    0x41, 0, 0x3E, 0, 0x9A, -1, 0, 0,
+    0xBC, -1, 0x3E, 0, 0x9A, -1, 0, 0,
+    0xC5, 0xFE, 0xBA, -1, 0x81, -1, 0, 0,
+    0xC5, 0xFE, 0x37, 0, 0x81, -1, 0, 0,
+    0x84, 0xFE, 0xF5, -1, 0x81, -1, 0, 0,
+    3, -1, 0xF5, -1, 0x81, -1, 0, 0,
+    0x3E, 1, 0x90, -1, 0x80, -1, 0, 0,
+    0x3E, 1, 0x57, 0, 0x80, -1, 0, 0,
+    0xDE, 0, 0xF4, -1, 0x80, -1, 0, 0,
+    0x9F, 1, 0xF4, -1, 0x80, -1, 0, 0,
+    0xB4, 0xFE, 0xEE, 0xFE, 0xBB, -1, 0, 0,
+    0x4C, 1, 0xEE, 0xFE, 0xBB, -1, 0, 0,
+    0xD4, 0xFE, 0xF5, 0xFE, 0x12, 0, 0, 0,
+    0x2C, 1, 0xF5, 0xFE, 0x12,
+};
+char keycfg_custom_tbl_digital[280] = {
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 8, 0, 0x0A, 0,
+    0x0B, 0, 0x0C, 0, 0x11, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0, 0, 1, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0, 0, 1, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    2, 0, 7, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 3, 0, 6, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    8, 0, 0x0A, 0, 0x0B, 0, 0x0C, 0,
+    0x11, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 8, 0, 0x0A, 0,
+    0x0B, 0, 0x0C, 0, 0x11, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    8, 0, 0x0A, 0, 0x0B, 0, 0x0C, 0,
+    0x11, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 8, 0, 0x0A, 0,
+    0x0B, 0, 0x0C, 0, 0x11, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    2, 0, 4, 0, 5, 0, 7, 0,
+    8, 0, 0x0A, 0, 0x0B, 0, 0x0C, 0,
+    0x11, 0, 0x17, 0, 3, 0, 4, 0,
+    5, 0, 6, 0, 8, 0, 0x0A, 0,
+    0x0B, 0, 0x0C, 0, 0x11, 0, 0x17, 0,
+    2, 0, 4, 0, 5, 0, 7, 0,
+    8, 0, 0x0A, 0, 0x0B, 0, 0x0C, 0,
+    0x11, 0, 0x17, 0, 3, 0, 4, 0,
+    5, 0, 6, 0, 8, 0, 0x0A, 0,
+    0x0B, 0, 0x0C, 0, 0x11, 0, 0x17,
+};
+char keycfg_btn_bits_negcon[12] = {
+    0, 2, 3, 4, 5, 0x0E, 0x0F, 0x10,
+    0x11, 0x12, 0x13, 0x14,
+};
+char keycfg_label_pos_negcon[48] = {
+    0, 0, 0, 0, 0x74, -1, 0xD0, -1,
+    0x74, -1, 0x20, 0, 0x74, -1, 0xEC, -1,
+    0x74, -1, 4, 0, 0x50, 0, 0x10, 0,
+    0x50, 0, 0x28, 0, 0x50, 0, 0xF8, -1,
+    0x50, 0, 0xE0, -1, 0x50, 0, 0x98, -1,
+    0x50, 0, 0xB0, -1, 0, 0, 0x64,
+};
+char keycfg_btn_points_negcon[96] = {
+    0x22, -1, 0x88, 0, 0xBA, -1, 0, 0,
+    0x93, 0xFE, 0xB2, -1, 0xB4, -1, 0, 0,
+    0x93, 0xFE, 0x50, 0, 0xB4, -1, 0, 0,
+    0x3E, 0xFE, 2, 0, 0xB4, -1, 0, 0,
+    0xE8, 0xFE, 0xFE, -1, 0xB4, -1, 0, 0,
+    0x5E, 1, 0x56, 0, 0xB6, -1, 0, 0,
+    0xE1, 0, 0xF6, -1, 0xB6, -1, 0, 0,
+    0xBD, 1, 0xF6, -1, 0xBA, -1, 0, 0,
+    0x5E, 1, 0x97, -1, 0xBA, -1, 0, 0,
+    0x48, 0xFE, 0xF4, 0xFE, 7, 0, 0, 0,
+    0xB8, 1, 0xF4, 0xFE, 7,
+};
+char keycfg_custom_tbl_negcon[192] = {
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0, 0, 1, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0, 0, 1, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    2, 0, 7, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    3, 0, 6, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    4, 0, 5, 0, 8, 0, 0x0A, 0,
+    0x0B, 0, 0x0C, 0, 0x17, 0, 0x17, 0,
+    4, 0, 5, 0, 8, 0, 0x0A, 0,
+    0x0B, 0, 0x0C, 0, 0x17, 0, 0x17, 0,
+    4, 0, 5, 0, 8, 0, 0x0A, 0,
+    0x0B, 0, 0x0C, 0, 0x17, 0, 0x17, 0,
+    4, 0, 5, 0, 8, 0, 0x0A, 0,
+    0x0B, 0, 0x0C, 0, 0x17, 0, 0x17, 0,
+    4, 0, 5, 0, 8, 0, 0x0A, 0,
+    0x0B, 0, 0x0C, 0, 0x17, 0, 0x17, 0,
+    4, 0, 5, 0, 8, 0, 0x0A, 0,
+    0x0B, 0, 0x0C, 0, 0x17, 0, 0x17, 0,
+    2, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17,
+};
+char keycfg_btn_bits_joystick[24] = {
+    0, 1, 7, 9, 8, 6, 0x0A, 0x0C,
+    0x0B, 0x0D, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A,
+    0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20,
+};
+char keycfg_label_pos_joystick[88] = {
+    0xEC, -1, 0xE2, -1, 0xCE, -1, 0xC4, -1,
+    0x0A, 0, 0x74, -1, 0x50, 0, 0x60, -1,
+    0x50, 0, 0x88, -1, 0xF6, -1, 0xC4, -1,
+    0x88, -1, 0x60, -1, 0xD8, -1, 0x60, -1,
+    0x88, -1, 0x88, -1, 0xCE, -1, 0xA6, -1,
+    0x30, 0, 0xE2, -1, 0x30, 0, 0x0A, 0,
+    0x1C, 0, 0xF6, -1, 0x4C, 0, 0xF6, -1,
+    0xA8, -1, 0xE2, -1, 0xA8, -1, 0x0A, 0,
+    0x94, -1, 0xF6, -1, 0xC4, -1, 0xF6, -1,
+    0x28, 0, 0x24, -1, 0x28, 0, 0x4C, -1,
+    0x14, 0, 0x38, -1, 0x46, 0, 0x38, -1,
+};
+char keycfg_label_pos_edit_joystick[88] = {
+    0, 0, 0, 0, 0xE2, -1, 0x4C, -1,
+    0xEC, -1, 0x60, -1, 0xEC, -1, 0x4C, -1,
+    0xEC, -1, 0x9C, -1, 0xEC, -1, 0xB0, -1,
+    0xE2, -1, 0x88, -1, 0xE2, -1, 0x74, -1,
+    0xE2, -1, 0xC4, -1, 0xE2, -1, 0xD8, -1,
+    0x3C, 0, 0xE2, -1, 0x3C, 0, 0x0A, 0,
+    0x28, 0, 0xF6, -1, 0x58, 0, 0xF6, -1,
+    0x9C, -1, 0xE2, -1, 0x9C, -1, 0x0A, 0,
+    0x88, -1, 0xF6, -1, 0xB8, -1, 0xF6, -1,
+    0x50, 0, 0x4C, -1, 0x50, 0, 0x60, -1,
+    0x50, 0, 0x88, -1, 0x50, 0, 0x74, -1,
+};
+char keycfg_btn_points_joystick[176] = {
+    0x8E, 0xFE, 0x9B, -1, 0x29, 1, 0, 0,
+    0x43, 0xFE, 0x9B, -1, 0x29, 1, 0, 0,
+    0xAD, -1, 0xB0, 0xFD, 0xF4, -1, 0, 0,
+    0x4B, 0, 0x91, 0xFD, 0xFE, -1, 0, 0,
+    8, 0, 0x0F, 0xFE, 0x88, 0, 0, 0,
+    0xA7, -1, 0x27, -1, 0xC3, -1, 0, 0,
+    0xB4, -1, 0x99, 0xFD, 0xFE, -1, 0, 0,
+    0x56, 0, 0xB8, 0xFD, 0xF4, -1, 0, 0,
+    0xFC, -1, 0x17, 0xFE, 0x88, 0, 0, 0,
+    0x56, 0, 0x2F, -1, 0x3D, 0, 0, 0,
+    0x2C, 3, 0x82, -1, 0x54, 0, 0, 0,
+    0x64, 2, 0x82, -1, 0x54, 0, 0, 0,
+    0x64, 2, 0x82, -1, 0x54, 0, 0, 0,
+    0x64, 2, 0x82, -1, 0x54, 0, 0, 0,
+    0x93, 0xFD, 0x8A, -1, 0x54, 0, 0, 0,
+    0x93, 0xFD, 0x8A, -1, 0x54, 0, 0, 0,
+    0x93, 0xFD, 0x8A, -1, 0x54, 0, 0, 0,
+    0x93, 0xFD, 0x8A, -1, 0x54, 0, 0, 0,
+    0xE9, -1, 0x90, 0xFD, 0xE6, -1, 0, 0,
+    0xE9, -1, 0x90, 0xFD, 0xE6, -1, 0, 0,
+    0xE9, -1, 0x90, 0xFD, 0xE6, -1, 0, 0,
+    0xE9, -1, 0x90, 0xFD, 0xE6, -1,
+};
+short keycfg_e_list_pos[44] = {
+    0x003C, 0, -80, 0, 0x003C, 0x0030, 0x003C, 0x0018,
+    0x003C, 0x0048, 0x003C, 0x0060, -80, 0x0018, -80, 0x0030,
+    -80, 0x0048, -80, 0x0060, 0x003C, -120, 0x003C, -72,
+    0x0028, -96, 0x005A, -96, -100, -120, -100, -72,
+    -120, -96, -70, -96, -20, -72, -20, -24,
+    -48, -48, 8, -48,
+};
+char keycfg_custom_tbl_joystick[352] = {
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x11, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    8, 0, 9, 0, 0x0A, 0, 0x0B, 0,
+    0x0C, 0, 0x11, 0, 0x17, 0, 0x17, 0,
+    8, 0, 9, 0, 0x0A, 0, 0x0B, 0,
+    0x0C, 0, 0x11, 0, 0x17, 0, 0x17, 0,
+    8, 0, 9, 0, 0x0A, 0, 0x0B, 0,
+    0x0C, 0, 0x11, 0, 0x17, 0, 0x17, 0,
+    8, 0, 9, 0, 0x0A, 0, 0x0B, 0,
+    0x0C, 0, 0x11, 0, 0x17, 0, 0x17, 0,
+    8, 0, 9, 0, 0x0A, 0, 0x0B, 0,
+    0x0C, 0, 0x11, 0, 0x17, 0, 0x17, 0,
+    8, 0, 9, 0, 0x0A, 0, 0x0B, 0,
+    0x0C, 0, 0x11, 0, 0x17, 0, 0x17, 0,
+    8, 0, 9, 0, 0x0A, 0, 0x0B, 0,
+    0x0C, 0, 0x11, 0, 0x17, 0, 0x17, 0,
+    8, 0, 9, 0, 0x0A, 0, 0x0B, 0,
+    0x0C, 0, 0x11, 0, 0x17, 0, 0x17, 0,
+    0, 0, 1, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0, 0, 1, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    2, 0, 7, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    3, 0, 6, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0, 0, 1, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0, 0, 1, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    2, 0, 7, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    3, 0, 6, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    8, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    5, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x0F, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x10, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17,
+};
+char keycfg_btn_bits_analog[24] = {
+    0, 1, 7, 9, 8, 6, 0x0A, 0x0C,
+    0x0B, 0x0D, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A,
+    0x1B, 0x1C, 2, 3, 4, 5,
+};
+char keycfg_label_pos_analog[88] = {
+    0, 0, 0, 0, 0x50, 0, 0x40, 0,
+    0x50, 0, 0x0C, 0, 0x50, 0, 0xF2, -1,
+    0x50, 0, 0x26, 0, 0x50, 0, 0xD8, -1,
+    0x74, -1, 0xA0, -1, 0x50, 0, 0xA0, -1,
+    0x7E, -1, 0x8C, -1, 0x46, 0, 0x8C, -1,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0x74, -1, 0, 0, 0x74, -1, 0x42, 0,
+    0x74, -1, 0x16, 0, 0x74, -1, 0x2C, 0,
+    0x74, -1, 0xB0, -1, 0x74, -1, 0xEC, -1,
+    0x74, -1, 0xC4, -1, 0x74, -1, 0xD8, -1,
+};
+char keycfg_btn_points_analog[176] = {
+    0x5A, 0, 0x0C, 0, 0x8D, -1, 0, 0,
+    0xA6, -1, 0x0C, 0, 0x8D, -1, 0, 0,
+    0x4A, 1, 0x5A, 0, 0x80, -1, 0, 0,
+    0xAE, 1, 0xF6, -1, 0x80, -1, 0, 0,
+    0xE6, 0, 0xF6, -1, 0x80, -1, 0, 0,
+    0x4A, 1, 0x92, -1, 0x80, -1, 0, 0,
+    0xAC, 0xFE, 0xDE, 0xFE, 0xB7, -1, 0, 0,
+    0x54, 1, 0xDE, 0xFE, 0xB7, -1, 0, 0,
+    0xC0, 0xFE, 0xDE, 0xFE, 0x0F, 0, 0, 0,
+    0x40, 1, 0xDE, 0xFE, 0x0F, 0, 0, 0,
+    0, 0, 0xBF, -1, 0xA7, -1, 0, 0,
+    0, 0, 0x41, 0, 0xA7, -1, 0, 0,
+    0xBF, -1, 0, 0, 0xA7, -1, 0, 0,
+    0x41, 0, 0, 0, 0xA7, -1, 0, 0,
+    0, 0, 0xCE, -1, 0xA7, -1, 0, 0,
+    0, 0, 0x32, 0, 0xA7, -1, 0, 0,
+    0xCE, -1, 0, 0, 0xA7, -1, 0, 0,
+    0x32, 0, 0, 0, 0xA7, -1, 0, 0,
+    0xB6, 0xFE, 0xBF, -1, 0x82, -1, 0, 0,
+    0xB6, 0xFE, 0x3C, 0, 0x82, -1, 0, 0,
+    0x6B, 0xFE, 0xF4, -1, 0x82, -1, 0, 0,
+    0xFC, 0xFE, 0xF4, -1, 0x82, -1,
+};
+char keycfg_custom_tbl_analog[352] = {
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    8, 0, 9, 0, 0x0A, 0, 0x0B, 0,
+    0x0C, 0, 0x11, 0, 0x17, 0, 0x17, 0,
+    8, 0, 0x0A, 0, 0x0B, 0, 0x0C, 0,
+    0x11, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    8, 0, 0x0A, 0, 0x0B, 0, 0x0C, 0,
+    0x11, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    8, 0, 0x0A, 0, 0x0B, 0, 0x0C, 0,
+    0x11, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    8, 0, 0x0A, 0, 0x0B, 0, 0x0C, 0,
+    0x11, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    7, 0, 4, 0, 5, 0, 7, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    6, 0, 4, 0, 5, 0, 6, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    7, 0, 4, 0, 5, 0, 7, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    6, 0, 4, 0, 5, 0, 6, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0, 0, 1, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0, 0, 1, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    2, 0, 7, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    3, 0, 6, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0, 0, 1, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0, 0, 1, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    2, 0, 7, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    3, 0, 6, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x0D, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x0E, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x0F, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x10, 0, 0x17, 0, 0x17, 0, 0x17, 0,
+    0x17, 0, 0x17, 0, 0x17, 0, 0x17,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+char keycfg_rows_digital[4] __attribute__((section(".data"))) = { 0, 1, 2, 6 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+char keycfg_rows_negcon[8] __attribute__((section(".data"))) = { 0, 1, 2, 3, 6 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_rows_joystick[8] __attribute__((section(".data"))) = { 0, 1, 2, 3, 6 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_rows_joystick_m1[8] __attribute__((section(".data"))) = { 0, 1, 2, 5, 3, 6 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_rows_joystick_e[4] __attribute__((section(".data"))) = { 0, 1, 2, 3 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+char keycfg_rows_analog[8] __attribute__((section(".data"))) = { 0, 1, 2, 3, 6 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int keycfg_mode_names[1] __attribute__((section(".data"))) = { (int)D_800B741C };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned int D_800AE81C __attribute__((section(".data"))) = (int)D_800B7414;
+int keycfg_type_names[5] = {
+    (int)D_800B743C, (int)D_800B7438, (int)D_800B7434, (int)D_800B7430,
+    (int)D_800B742C,
+};
+int keycfg_response_names[3] = { (int)D_800B7458, (int)D_800B7450, (int)D_800B7448 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int keycfg_vibration_names[2] __attribute__((section(".data"))) = { (int)D_800B7464, (int)D_800B7460 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int keycfg_yaw_names[2] __attribute__((section(".data"))) = { (int)D_800B7450, (int)D_800B7468 };
+int keycfg_custom_btns_digital[5] = { 6, 9, 7, 8, 1 };
+int keycfg_custom_btns_negcon[14] = {
+    9, 0xA, 8, 7, 5, 6, 3, 2,
+    7, 6, 4, 5, 8, 9,
+};
+int keycfg_custom_btns_joystick[7] = { 3, 2, 7, 6, 4, 8, 9 };
+int keycfg_custom_btns_joystick2[7] = { 3, 2, 7, 6, 4, 5, 8 };
+int keycfg_custom_btns_analog[5] = { 5, 3, 2, 4, 1 };
+u8 keycfg_calib_defaults_negcon[16] = {
+    0, 0, 0xFF, 0, 0x40, 0x80, 0xBF, 0x10,
+    0, 0, 0xFF, 0, 0, 0, 0xFF,
+};
+u8 keycfg_calib_defaults_joystick[16] = {
+    0x30, 0x7F, 0xCF, 0x10, 0x30, 0x7F, 0xCF, 0x10,
+    0x30, 0x7F, 0xCF, 0x10, 0x30, 0x7F, 0xCF, 0x10,
+};
+u8 keycfg_calib_defaults_analog[16] = {
+    0x30, 0x7F, 0xCF, 0x20, 0x30, 0x7F, 0xCF, 0x20,
+    0x30, 0x7F, 0xCF, 0x20, 0x30, 0x7F, 0xCF, 0x20,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_negcon_btns_a[8] __attribute__((section(".data"))) = { 1, 2, 3, 4, 9, 0x0B };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_negcon_btns_b[8] __attribute__((section(".data"))) = { 5, 6, 7, 8, 0x0A };
+unsigned char keycfg_joystick_body_btns[12] = {
+    0, 1, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
+    0x10, 0x11,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_joystick_stick2_btns[4] __attribute__((section(".data"))) = { 6, 7, 8, 9 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_joystick_stick1_btns[8] __attribute__((section(".data"))) = { 2, 3, 4, 5, 0x12, 0x13, 0x14, 0x15 };
+unsigned char keycfg_analog_body_btns[16] = {
+    0, 1, 2, 3, 4, 5, 6, 7,
+    8, 9, 0x12, 0x13, 0x14, 0x15,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_analog_rstick_btns[4] __attribute__((section(".data"))) = { 0x0E, 0x0F, 0x10, 0x11 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_analog_lstick_btns[4] __attribute__((section(".data"))) = { 0x0A, 0x0B, 0x0C, 0x0D };
+#else
+extern int keycfg_action_names[];
+extern int D_800ADA48[];
+extern int D_800ADA4C[];
+extern u32 keycfg_btn_masks[];
+extern u16 keycfg_presets_digital[];
+extern u16 keycfg_presets_digital_m1[];
+extern u16 keycfg_presets_negcon[];
+extern u16 keycfg_presets_negcon_m1[];
+extern u8 keycfg_axis_presets_negcon[];
+extern u16 keycfg_presets_joystick[];
+extern unsigned char keycfg_presets_joystick_e[];
+extern u8 keycfg_axis_presets_joystick[];
+extern unsigned char keycfg_axis_preset_joystick_e[];
+extern unsigned char keycfg_axis_presets_joystick_m1[];
+extern unsigned char keycfg_axis_preset_joystick_e_m1[];
+extern u16 keycfg_presets_analog[];
+extern u16 keycfg_presets_analog_m1[];
+extern char keycfg_btn_bits_digital[];
+extern char keycfg_label_pos_digital[];
+extern char keycfg_btn_points_digital[];
+extern char keycfg_custom_tbl_digital[];
+extern char keycfg_btn_bits_negcon[];
+extern char keycfg_label_pos_negcon[];
+extern char keycfg_btn_points_negcon[];
+extern char keycfg_custom_tbl_negcon[];
+extern char keycfg_btn_bits_joystick[];
+extern char keycfg_label_pos_joystick[];
+extern char keycfg_label_pos_edit_joystick[];
+extern char keycfg_btn_points_joystick[];
+extern short keycfg_e_list_pos[];
+extern char keycfg_custom_tbl_joystick[];
+extern char keycfg_btn_bits_analog[];
+extern char keycfg_label_pos_analog[];
+extern char keycfg_btn_points_analog[];
+extern char keycfg_custom_tbl_analog[352];
+extern char keycfg_rows_digital[];
+extern char keycfg_rows_negcon[];
+extern unsigned char keycfg_rows_joystick[];
+extern unsigned char keycfg_rows_joystick_m1[];
+extern unsigned char keycfg_rows_joystick_e[];
+extern char keycfg_rows_analog[];
+extern int keycfg_mode_names[];
+extern int keycfg_type_names[];
+extern int keycfg_response_names[];
+extern int keycfg_vibration_names[];
+extern int keycfg_yaw_names[];
+extern int keycfg_custom_btns_digital[];
+extern int keycfg_custom_btns_negcon[];
+extern int keycfg_custom_btns_joystick[];
+extern int keycfg_custom_btns_joystick2[];
+extern int keycfg_custom_btns_analog[];
+extern u8 keycfg_calib_defaults_negcon[];
+extern u8 keycfg_calib_defaults_joystick[];
+extern u8 keycfg_calib_defaults_analog[];
+extern unsigned char keycfg_negcon_btns_a[8];
+extern unsigned char keycfg_negcon_btns_b[8];
+extern unsigned char keycfg_joystick_body_btns[];
+extern unsigned char keycfg_joystick_stick2_btns[];
+extern unsigned char keycfg_joystick_stick1_btns[];
+extern unsigned char keycfg_analog_body_btns[];
+extern unsigned char keycfg_analog_rstick_btns[];
+extern unsigned char keycfg_analog_lstick_btns[];
+#endif
+
+/* keycfg's uninitialised data: commons, which the linker places. */
+unsigned char keycfg_item;
+unsigned char keycfg_row;
+unsigned char keycfg_row_count;
+unsigned char keycfg_val;
+char keycfg_val_count;
+unsigned char keycfg_row_moved;
+int keycfg_calib_stage;
+int keycfg_pad_type;
+char keycfg_calib_needed;
+unsigned char keycfg_type;
+int keycfg_type_count;
+unsigned char keycfg_mode;
+unsigned char keycfg_response;
+unsigned char keycfg_vibration;
+unsigned char keycfg_yaw_type;
+unsigned char keycfg_val_moved;
+unsigned short *keycfg_preset;
+unsigned char *keycfg_axis_preset;
+char *keycfg_label_pos;
+char *keycfg_label_pos_edit;
+char *keycfg_btn_points;
+int keycfg_custom_btn;
+int keycfg_custom_row;
+int keycfg_custom_edit;
+int keycfg_custom_sel;
+int keycfg_custom_nsel;
+char *keycfg_custom_table;
+unsigned short *keycfg_binds;
+unsigned char *keycfg_axes;
+unsigned char *D_800B7B54;
+unsigned char *keycfg_btn_bit;
+unsigned char keycfg_btn_count;
+int keycfg_line_y;
+void *keycfg_rows;
+unsigned char keycfg_calib_mid[4];
+unsigned char keycfg_calib_max[4];
+unsigned char keycfg_calib_min[4];
+short keycfg_pad_rot;
+short keycfg_pad_rot_z;
+short keycfg_stick1_rot;
+short keycfg_stick1_rot_z;
+short keycfg_stick2_rot;
+short keycfg_stick2_rot_z;
+
 /* Options screen (title menu entry 3): runs the sub-screen chosen by
    opt_screen (1 KEY CONFIG, 2 GAME CONFIG, 3 ADJUST SCREEN, 4 MODEL DISPLAY,
    5 MUSIC PLAYER), or the options list itself for 0. */

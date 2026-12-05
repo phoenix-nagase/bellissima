@@ -10,6 +10,35 @@
 #define SPW(i) (*(int *)(0x1F800000 + (i) * 4))
 #define REC66A4 ((DbgScratchSave *)scratch_save_buf)
 
+/* debug_menu's .data, 0x800ACED8-0x800ACF48. */
+extern char D_800B710C[];
+extern char str_dbg_attract[];
+extern char str_dbg_briefing[];
+extern char str_dbg_font[];
+extern char str_dbg_free_camera[];
+extern char str_dbg_game[];
+extern char str_dbg_ground_map[];
+extern char str_dbg_rapid_fire[];
+extern char str_dbg_root_menu[];
+extern char str_dbg_title[];
+extern char str_dbg_window_contents[];
+extern char str_dbg_window_toggle[];
+char *dbg_menu_labels[12] = {
+    str_dbg_root_menu, D_800B710C, str_dbg_window_toggle, str_dbg_window_contents,
+    str_dbg_font, str_dbg_title, str_dbg_briefing, str_dbg_game,
+    str_dbg_ground_map, str_dbg_rapid_fire, str_dbg_attract, str_dbg_free_camera,
+};
+unsigned char map_high_cells[64] = {
+    0, 1, 2, 3, 4, 5, 0, 1,
+    6, 7, 8, 9, 0, 1, 2, 3,
+    0x0A, 0x0B, 0x0C, 0x0D, 6, 7, 8, 9,
+    0x0E, 0x0F, 4, 5, 0x0A, 0x0B, 0x0C, 0x0D,
+    4, 5, 2, 3, 0x0E, 0x0F, 2, 3,
+    6, 7, 8, 9, 6, 7, 8, 9,
+    0x0A, 0x0B, 0x0C, 0x0D, 0x0A, 0x0B, 0x0C, 0x0D,
+    0x0E, 0x0F, 0, 1, 0x0E, 0x0F, 4, 5,
+};
+
 /* Builds the debug ROOT MENU (labels in dbg_menu_labels: 0 the title, 2 debug
    window on/off, 4 font, 5-7 and 10 start the title, briefing, game or
    attract mode, 8 ground map, 11 free camera).

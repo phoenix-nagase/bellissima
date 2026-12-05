@@ -131,6 +131,14 @@ segments:
       # there to 0x801DCB40 are variables — the second is the main state
       # machine's state — and were previously mistaken for a function because
       # the boundary had been rounded up for alignment.
-      - [0x15F78, data, data_post]
+      - [0x15F78, .data, boot]
+      - [0x15FB4, .data, save_card]
+      - [0x16158, .data, libc_printf]
+      - [0x161DC, .data, libc_sprintf]
+      - [0x16200, .data, libgpu]
+      - [0x16368, data]
+      - {start: 0x18034, type: .sdata, name: cd_loader, linker_section_order: .data}
+      - {start: 0x18034, type: .sdata, name: cd_queue, linker_section_order: .data}
+      - [0x18050, data]
 
   - [0x18800]

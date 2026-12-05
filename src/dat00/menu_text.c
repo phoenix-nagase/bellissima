@@ -6,11 +6,21 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* menu_text's .data, 0x800AEC74-0x800AECA4. */
+unsigned char menu_snd_echo_delay[48] = {
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 8, 0, 4, 0, 8, 0, 1,
+    0, 8, 0, 4, 0, 8, 0, 1,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 4, 0, 4, 0, 0, 0, 0,
+    0, 4, 0, 4, 0, 4, 0, 8,
+};
+
 /* Draws the current menu title (menu_title_draw on menu_title). */
 void menu_title_draw_cur(void) { menu_title_draw(menu_title); }
 
 /* Clears the delay and repeat counts of the 12 menu sound echo entries. */
-void menu_snd_reset(void) { int i; for (i = 0; i < 0x30; i += 4) { menu_snd_echo_delay[i] = 0; D_800AEC76[i] = 0; } }
+void menu_snd_reset(void) { int i; for (i = 0; i < 0x30; i += 4) { menu_snd_echo_delay[i] = 0; (menu_snd_echo_delay + 2)[i] = 0; } }
 
 /* Plays the menu sounds whose bits are set in menu_snd_queue (bit i is
    sound i), arming each one's echo entry, then plays the pending echoes
@@ -36,8 +46,8 @@ void menu_snd_update(void)
         for (; i < 12; i++, j += 4) {
             if (menu_snd_queue & (one << i)) {
                 snd_play(i, 0x54, 0x54);
-                menu_snd_echo_delay[j] = D_800AEC75[j];
-                D_800AEC76[j] = D_800AEC77[j];
+                menu_snd_echo_delay[j] = (menu_snd_echo_delay + 1)[j];
+                (menu_snd_echo_delay + 2)[j] = (menu_snd_echo_delay + 3)[j];
             }
         }
         menu_snd_queue = 0;
@@ -54,7 +64,7 @@ void menu_snd_update(void)
         } else {
             a3 = *r;
             if ((a3 & 0xFF) != 0) {
-                a0 = D_800AEC77[s];
+                a0 = (menu_snd_echo_delay + 3)[s];
                 a2 = 0x40 >> (a0 - (a3 & 0xFF));
                 a1 = a2;
                 if (a0 != 1) {
@@ -69,7 +79,7 @@ void menu_snd_update(void)
                     a2 = 1;
                 snd_play(i + 12, a1, a2);
                 q[2] = *r - 1;
-                *p = D_800AEC75[s];
+                *p = (menu_snd_echo_delay + 1)[s];
             }
         }
     }

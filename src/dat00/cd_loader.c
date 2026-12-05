@@ -5,6 +5,24 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* cd_loader's uninitialised data: commons, which the linker places. */
+volatile unsigned short cdvol_mono;
+volatile int cdld_mode;
+volatile int cdld_stage;
+volatile int cdld_error;
+volatile int cdld_remaining;
+int cdld_start_sector;
+volatile int cdld_frames;
+volatile int cdld_ready_count;
+volatile int cdld_ready_result0;
+volatile int cdld_ready_result1;
+volatile int cdld_last_sector;
+int cdld_dest;
+unsigned char cdld_filter_file;
+volatile unsigned short cdvol_level;
+unsigned short cdvol_start_level;
+int *filetab_count;
+
 /* Points the file tables (counts, then entry arrays, of ACE2.DAT and
    ACE2.STH) at p; start-up passes the tables the boot module read. */
 void filetab_set(int *p) {

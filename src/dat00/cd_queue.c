@@ -5,6 +5,25 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* cd_queue's uninitialised data: commons, which the linker places. */
+volatile int cdq_flags;
+volatile int cdq_state;
+int cdq_start_level;
+int cdq_end_action;
+int cdq_fade_step;
+unsigned cdq_exec_stage;
+int cdq_sector_buf;
+int cdq_count;
+int cdq_fade_target;
+int cdq_next_end_action;
+volatile int cdq_stream_index;
+int cdq_area_base;
+int cdq_area_top;
+int cdq_area_limit;
+int cdq_area_bottom;
+int cdq_load_callback;
+volatile int cdq_load_index;
+
 int cdq_get_state(void) {
     return cdq_state;
 }

@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* 1CEC8's uninitialised data: commons, which the linker places. */
+char *D_800B7F48;
+
 /* Replay camera: steps the view in demo_replay_view (0-3) on input bits
    0x800/0x400 and fills the position and angle block at cam_obj for it
    (0 circles the player, 1 a fixed offset from it, 2 and 3 ride on it). */
