@@ -12,8 +12,446 @@
 #define _EMIT(x) _CAT(__a,sm__) volatile (x)
 #define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
 
-/* libgpu's .data, 0x800AFD84-0x800B5254. */
-extern char str_gpu_sys_rcs_id[];
+extern int (*GPU_printf)(); /* defined below, with the rest of sys.c's data */
+
+/* Copies n bytes, backwards when the destination lies above the source;
+   returns the destination pointer as the loop leaves it. */
+unsigned char *memmove(unsigned char *d, unsigned char *s, int n) {
+    if (d >= s) {
+        while (n-- > 0) d[n] = s[n];
+    } else {
+        while (n-- > 0) *d++ = *s++;
+    }
+    return d;
+}
+
+void puts(char *s)
+{
+    unsigned char *p = (unsigned char *)s;
+    unsigned char c;
+
+    if (p == 0)
+        p = (unsigned char *)"<NULL>";
+
+    while ((c = *p++) != 0)
+        putchar(c);
+}
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", exit); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _card_info); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _card_load); /* HASM: hand-written assembly */
+
+void _card_clear(int value) {
+    _new_card();
+    _card_write(value, 0x3F, 0);
+}
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _card_write); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _new_card); /* HASM: hand-written assembly */
+
+/* ResetGraph: runs the reset steps with interrupts masked. */
+void InitCARD(int mode) {
+    ChangeClearPAD(0);
+    EnterCriticalSection();
+    InitCARD2(mode);
+    _patch_card();
+    _patch_card2();
+    ExitCriticalSection();
+}
+
+/* Runs its one step with interrupts masked. */
+void StartCARD(void) {
+    EnterCriticalSection();
+    StartCARD2();
+    ChangeClearPAD(0);
+    ExitCriticalSection();
+}
+
+void StopCARD(void) {
+    StopCARD2();
+    _patch_card2();
+    _ExitCard();
+}
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", InitCARD2); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", StartCARD2); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", StopCARD2); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_8009F178); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _patch_card); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_8009F258); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _patch_card2); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_8009F2F4); /* HASM: hand-written assembly */
+
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _ExitCard); /* HASM: hand-written assembly */
+
+unsigned short LoadTPage(u32 *data, int mode, int arg2, int arg3,
+                             int arg4, int arg5, int arg6)
+{
+    RECT rect;
+
+    rect.x = arg3;
+    rect.h = arg6;
+    rect.y = arg4;
+
+    switch (mode) {
+    case 0:
+        rect.w = arg5 / 4;
+        break;
+    case 1:
+        rect.w = arg5 / 2;
+        break;
+    case 2:
+        rect.w = arg5;
+        break;
+    }
+
+    LoadImage(&rect, data);
+    return GetTPage(mode, arg2, arg3, arg4);
+}
+
+u16 LoadClut(u32 *data, int x, int y)
+{
+    RECT rect;
+
+    rect.x = x;
+    rect.y = y;
+    rect.w = 0x100;
+    rect.h = 1;
+    LoadImage(&rect, data);
+    return GetClut(x, y);
+}
+
+int LoadClut2(u32 *data, int x, int y)
+{
+    RECT rect;
+    rect.w = 0x10;
+    rect.x = x;
+    rect.y = y;
+    rect.h = 1;
+    LoadImage(&rect, data);
+    return GetClut(x, y) & 0xFFFF;
+}
+
+/* SetDefDrawEnv, as SetDefDrawEnv in the boot module. */
+DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h) {
+    int pal = GetVideoMode();
+    env->clip.x = x;
+    env->clip.y = y;
+    env->clip.w = w;
+    env->tw.x = 0;
+    env->tw.y = 0;
+    env->tw.w = 0;
+    env->tw.h = 0;
+    env->r0 = 0;
+    env->g0 = 0;
+    env->b0 = 0;
+    env->dtd = 1;
+    env->clip.h = h;
+    if (pal)
+        env->dfe = h < 0x121;
+    else
+        env->dfe = h < 0x101;
+    env->ofs[0] = x;
+    env->ofs[1] = y;
+    if (GetGraphType() != 1)
+        GetGraphType();
+    env->tpage = 0xA;
+    env->isbg = 0;
+    return env;
+}
+
+/* SetDefDispEnv: display area from the arguments, screen area and flags clear. */
+DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h) {
+    env->disp.x = x;
+    env->disp.y = y;
+    env->disp.w = w;
+    env->disp.h = h;
+    env->screen.x = 0;
+    env->screen.y = 0;
+    env->screen.w = 0;
+    env->screen.h = 0;
+    env->isrgb24 = 0;
+    env->isinter = 0;
+    env->pad1 = 0;
+    env->pad0 = 0;
+    return env;
+}
+
+/* Texture-page attribute for a page at (x, y) with colour mode tp and
+   semi-transparency abr, in the layout of the GPU type in use. */
+unsigned short GetTPage(int tp, int abr, int x, int y)
+{
+    return (GetGraphType() == 1 || GetGraphType() == 2)
+        ? (((tp & 3) << 9) | ((abr & 3) << 7) | ((y & 0x300) >> 3) | ((x & 0x3FF) >> 6))
+        : (((tp & 3) << 7) | ((abr & 3) << 5) | ((y & 0x100) >> 4) | ((x & 0x3FF) >> 6) | ((y & 0x200) << 2));
+}
+
+/* Packs a colour-lookup-table id from a frame buffer position: the y
+   coordinate in the upper bits, x in units of 16 in the lower six. */
+int GetClut(int x, int y) {
+    return ((y << 6) | ((x >> 4) & 0x3F)) & 0xFFFF;
+}
+
+void DumpTPage(unsigned short tpage)
+{
+    if (GetGraphType() == 1 || GetGraphType() == 2) {
+        GPU_printf("tpage: (%d,%d,%d,%d)\n",
+                   (tpage >> 9) & 3,
+                   (tpage >> 7) & 3,
+                   (tpage << 6) & 0x7C0,
+                   (tpage << 3) & 0x300);
+    } else {
+        GPU_printf("tpage: (%d,%d,%d,%d)\n",
+                   (tpage >> 7) & 3,
+                   (tpage >> 5) & 3,
+                   (tpage << 6) & 0x7C0,
+                   ((tpage << 4) & 0x100) + ((tpage >> 2) & 0x200));
+    }
+}
+
+void DumpClut(int value) {
+    GPU_printf(&"clut: (%d,%d)\n", (value & 0x3F) * 0x10,
+               (unsigned int) (value & 0xFFFF) >> 6);
+}
+
+/* The link field of a packet tag holds only the low 24 bits of an address;
+   these three recover, test and set it. */
+int NextPrim(int *tag) {
+    return (*tag & 0xFFFFFF) | 0x80000000;
+}
+
+int IsEndPrim(int *tag) {
+    return (*tag & 0xFFFFFF) == 0xFFFFFF;
+}
+
+/* AddPrim: link a packet in at the head of an ordering-table entry. */
+void AddPrim(P_TAG *ot, P_TAG *p) {
+    addPrim(ot, p);
+}
+
+/* AddPrims: link the chain p0..p1 in at the head of an ordering-table entry. */
+void AddPrims(P_TAG *ot, P_TAG *p0, P_TAG *p1) {
+    setaddr(p1, getaddr(ot));
+    setaddr(ot, p0);
+}
+
+void CatPrim(int *tag, int address) {
+    *tag = (*tag & 0xFF000000) | (address & 0xFFFFFF);
+}
+
+void TermPrim(int *p) {
+    *p |= 0xFFFFFF;
+}
+
+void SetSemiTrans(void *p, int flag) {
+    if (flag)
+        ((P_TAG *)p)->code |= 2;
+    else
+        ((P_TAG *)p)->code &= ~2;
+}
+
+void SetShadeTex(void *p, int flag) {
+    if (flag)
+        ((P_TAG *)p)->code |= 1;
+    else
+        ((P_TAG *)p)->code &= ~1;
+}
+
+void SetPolyF3(POLY_F3 *p) {
+    setlen(p, 4);
+    setcode(p, 0x20);
+}
+
+void SetPolyFT3(POLY_FT3 *p) {
+    setlen(p, 7);
+    setcode(p, 0x24);
+}
+
+void SetPolyG3(POLY_G3 *p) {
+    setlen(p, 6);
+    setcode(p, 0x30);
+}
+
+void SetPolyGT3(POLY_GT3 *p) {
+    setlen(p, 9);
+    setcode(p, 0x34);
+}
+
+void SetPolyF4(POLY_F4 *p) {
+    setlen(p, 5);
+    setcode(p, 0x28);
+}
+
+void SetPolyFT4(POLY_FT4 *p) {
+    setlen(p, 9);
+    setcode(p, 0x2C);
+}
+
+void SetPolyG4(POLY_G4 *p) {
+    setlen(p, 8);
+    setcode(p, 0x38);
+}
+
+void SetPolyGT4(POLY_GT4 *p) {
+    setlen(p, 12);
+    setcode(p, 0x3C);
+}
+
+void SetSprt8(SPRT_8 *p) {
+    setlen(p, 3);
+    setcode(p, 0x74);
+}
+
+void SetSprt16(SPRT_16 *p) {
+    setlen(p, 3);
+    setcode(p, 0x7C);
+}
+
+void SetSprt(SPRT *p) {
+    setlen(p, 4);
+    setcode(p, 0x64);
+}
+
+void SetTile1(TILE_1 *p) {
+    setlen(p, 2);
+    setcode(p, 0x68);
+}
+
+void SetTile8(TILE_8 *p) {
+    setlen(p, 2);
+    setcode(p, 0x70);
+}
+
+void SetTile16(TILE_16 *p) {
+    setlen(p, 2);
+    setcode(p, 0x78);
+}
+
+void SetTile(TILE *p) {
+    setlen(p, 3);
+    setcode(p, 0x60);
+}
+
+void SetLineF2(LINE_F2 *p) {
+    setlen(p, 3);
+    setcode(p, 0x40);
+}
+
+void SetLineG2(LINE_G2 *p) {
+    setlen(p, 4);
+    setcode(p, 0x50);
+}
+
+void SetLineF3(LINE_F3 *p) {
+    setlen(p, 5);
+    setcode(p, 0x48);
+    p->pad = GPU_POLYLINE_END;
+}
+
+void SetLineG3(LINE_G3 *p) {
+    setlen(p, 7);
+    setcode(p, 0x58);
+    p->pad = GPU_POLYLINE_END;
+}
+
+void SetLineF4(LINE_F4 *p) {
+    setlen(p, 6);
+    setcode(p, 0x4C);
+    p->pad = GPU_POLYLINE_END;
+}
+
+void SetLineG4(LINE_G4 *p) {
+    setlen(p, 9);
+    setcode(p, 0x5C);
+    p->pad = GPU_POLYLINE_END;
+}
+
+/* Builds a one-word drawing-mode packet: texture page tpage, dithering dtd
+   and drawing to the displayed area dfe. */
+void SetDrawTPage(DR_TPAGE *p, int dfe, int dtd, int tpage)
+{
+    ((unsigned char *)p)[3] = 1;
+    p->code[0] = (GetGraphType() == 1 || GetGraphType() == 2)
+        ? (0xE1000000 | (dtd ? 0x800 : 0) | (dfe ? 0x1000 : 0) | (tpage & 0x27FF))
+        : (0xE1000000 | (dtd ? 0x200 : 0) | (dfe ? 0x400 : 0) | (tpage & 0x9FF));
+}
+
+/* SetDrawMove: builds the packet that copies rect to (x, y). */
+void SetDrawMove(DR_MOVE *p, RECT *rect, int x, int y) {
+    int len = 5;
+    if (rect->w == 0 || rect->h == 0)
+        len = 0;
+    p->code[0] = 0x01000000;
+    p->code[1] = 0x80000000;
+    setlen(p, len);
+    p->code[2] = *(unsigned int *)&rect->x;
+    p->code[3] = (y << 16) | (x & 0xFFFF);
+    p->code[4] = *(unsigned int *)&rect->w;
+}
+
+/* Builds the packet header that loads rect into the frame buffer. */
+void SetDrawLoad(unsigned int *p, RECT *r) {
+    int n = (r->w * r->h + 1) / 2;
+    int len = n + 4;
+    if ((unsigned)n >= 13)
+        len = 0;
+    ((unsigned char *)p)[3] = len;
+    p[1] = 0xA0000000;
+    p[2] = ((unsigned int *)r)[0];
+    p[3] = ((unsigned int *)r)[1];
+    *(unsigned int *)((char *)p + (len << 2)) = 0x1000000;
+}
+
+/* MargePrim: append p1 to p0 when the combined packet stays within 16 words;
+   returns 0 on success, -1 otherwise. */
+int MargePrim(P_TAG *p0, P_TAG *p1) {
+    int n = p0->len + p1->len + 1;
+    if (n > 16) {
+        return -1;
+    }
+    p0->len = n;
+    *(unsigned int *)p1 = 0;
+    return 0;
+}
+
+void DumpDrawEnv(DRAWENV *s)
+{
+    GPU_printf("clip (%3d,%3d)-(%d,%d)\n", s->clip.x, s->clip.y, s->clip.w, s->clip.h);
+    GPU_printf("ofs  (%3d,%3d)\n", s->ofs[0], s->ofs[1]);
+    GPU_printf("tw   (%d,%d)-(%d,%d)\n", s->tw.x, s->tw.y, s->tw.w, s->tw.h);
+    GPU_printf("dtd   %d\n", s->dtd);
+    GPU_printf("dfe   %d\n", s->dfe);
+    if (GetGraphType() == 1 || GetGraphType() == 2) {
+        GPU_printf("tpage: (%d,%d,%d,%d)\n", (s->tpage >> 9) & 3, (s->tpage >> 7) & 3,
+                   (s->tpage << 6) & 0x7C0, (s->tpage << 3) & 0x300);
+    } else {
+        GPU_printf("tpage: (%d,%d,%d,%d)\n", (s->tpage >> 7) & 3, (s->tpage >> 5) & 3,
+                   (s->tpage << 6) & 0x7C0,
+                   ((s->tpage << 4) & 0x100) + ((s->tpage >> 2) & 0x200));
+    }
+}
+
+void DumpDispEnv(DISPENV *p)
+{
+    GPU_printf("disp   (%3d,%3d)-(%d,%d)\n", p->disp.x, p->disp.y, p->disp.w, p->disp.h);
+    GPU_printf("screen (%3d,%3d)-(%d,%d)\n", p->screen.x, p->screen.y, p->screen.w, p->screen.h);
+    GPU_printf("isinter %d\n", p->isinter);
+    GPU_printf("isrgb24 %d\n", p->isrgb24);
+}
+
+/* libgpu's .data, 0x800AFD84-0x800B5254: sys.c's, then libgte's tables, defined
+   where sys.c's version string falls among the literals of the functions
+   around it. */
 void _addque(int (*)(), unsigned long *, int);
 int _clr(RECT *, unsigned long);
 void _ctl(unsigned int);
@@ -25,7 +463,7 @@ int _otc(unsigned int *, int);
 int _status(void);
 int _sync(int);
 GpuDriver gpu_driver_tbl = {
-    str_gpu_sys_rcs_id,
+    "$Id: sys.c,v 1.129 1996/12/25 03:36:20 noda Exp $",
     {
         (int (*)())_addque, (int (*)())_addque2, (int (*)())_clr, (int (*)())_ctl,
         (int (*)())_cwb, (int (*)())_cwc, (int (*)())_drs, (int (*)())_dws,
@@ -1417,441 +1855,6 @@ short ratan_tbl[1026] = {
     0x0200,
 };
 
-/* Copies n bytes, backwards when the destination lies above the source;
-   returns the destination pointer as the loop leaves it. */
-unsigned char *memmove(unsigned char *d, unsigned char *s, int n) {
-    if (d >= s) {
-        while (n-- > 0) d[n] = s[n];
-    } else {
-        while (n-- > 0) *d++ = *s++;
-    }
-    return d;
-}
-
-void puts(char *s)
-{
-    unsigned char *p = (unsigned char *)s;
-    unsigned char c;
-
-    if (p == 0)
-        p = (unsigned char *)str_puts_null;
-
-    while ((c = *p++) != 0)
-        putchar(c);
-}
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", exit); /* HASM: hand-written assembly */
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _card_info); /* HASM: hand-written assembly */
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _card_load); /* HASM: hand-written assembly */
-
-void _card_clear(int value) {
-    _new_card();
-    _card_write(value, 0x3F, 0);
-}
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _card_write); /* HASM: hand-written assembly */
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _new_card); /* HASM: hand-written assembly */
-
-/* ResetGraph: runs the reset steps with interrupts masked. */
-void InitCARD(int mode) {
-    ChangeClearPAD(0);
-    EnterCriticalSection();
-    InitCARD2(mode);
-    _patch_card();
-    _patch_card2();
-    ExitCriticalSection();
-}
-
-/* Runs its one step with interrupts masked. */
-void StartCARD(void) {
-    EnterCriticalSection();
-    StartCARD2();
-    ChangeClearPAD(0);
-    ExitCriticalSection();
-}
-
-void StopCARD(void) {
-    StopCARD2();
-    _patch_card2();
-    _ExitCard();
-}
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", InitCARD2); /* HASM: hand-written assembly */
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", StartCARD2); /* HASM: hand-written assembly */
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", StopCARD2); /* HASM: hand-written assembly */
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_8009F178); /* HASM: hand-written assembly */
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _patch_card); /* HASM: hand-written assembly */
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_8009F258); /* HASM: hand-written assembly */
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _patch_card2); /* HASM: hand-written assembly */
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_8009F2F4); /* HASM: hand-written assembly */
-
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _ExitCard); /* HASM: hand-written assembly */
-
-unsigned short LoadTPage(u32 *data, int mode, int arg2, int arg3,
-                             int arg4, int arg5, int arg6)
-{
-    RECT rect;
-
-    rect.x = arg3;
-    rect.h = arg6;
-    rect.y = arg4;
-
-    switch (mode) {
-    case 0:
-        rect.w = arg5 / 4;
-        break;
-    case 1:
-        rect.w = arg5 / 2;
-        break;
-    case 2:
-        rect.w = arg5;
-        break;
-    }
-
-    LoadImage(&rect, data);
-    return GetTPage(mode, arg2, arg3, arg4);
-}
-
-u16 LoadClut(u32 *data, int x, int y)
-{
-    RECT rect;
-
-    rect.x = x;
-    rect.y = y;
-    rect.w = 0x100;
-    rect.h = 1;
-    LoadImage(&rect, data);
-    return GetClut(x, y);
-}
-
-int LoadClut2(u32 *data, int x, int y)
-{
-    RECT rect;
-    rect.w = 0x10;
-    rect.x = x;
-    rect.y = y;
-    rect.h = 1;
-    LoadImage(&rect, data);
-    return GetClut(x, y) & 0xFFFF;
-}
-
-/* SetDefDrawEnv, as SetDefDrawEnv in the boot module. */
-DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h) {
-    int pal = GetVideoMode();
-    env->clip.x = x;
-    env->clip.y = y;
-    env->clip.w = w;
-    env->tw.x = 0;
-    env->tw.y = 0;
-    env->tw.w = 0;
-    env->tw.h = 0;
-    env->r0 = 0;
-    env->g0 = 0;
-    env->b0 = 0;
-    env->dtd = 1;
-    env->clip.h = h;
-    if (pal)
-        env->dfe = h < 0x121;
-    else
-        env->dfe = h < 0x101;
-    env->ofs[0] = x;
-    env->ofs[1] = y;
-    if (GetGraphType() != 1)
-        GetGraphType();
-    env->tpage = 0xA;
-    env->isbg = 0;
-    return env;
-}
-
-/* SetDefDispEnv: display area from the arguments, screen area and flags clear. */
-DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h) {
-    env->disp.x = x;
-    env->disp.y = y;
-    env->disp.w = w;
-    env->disp.h = h;
-    env->screen.x = 0;
-    env->screen.y = 0;
-    env->screen.w = 0;
-    env->screen.h = 0;
-    env->isrgb24 = 0;
-    env->isinter = 0;
-    env->pad1 = 0;
-    env->pad0 = 0;
-    return env;
-}
-
-/* Texture-page attribute for a page at (x, y) with colour mode tp and
-   semi-transparency abr, in the layout of the GPU type in use. */
-unsigned short GetTPage(int tp, int abr, int x, int y)
-{
-    return (GetGraphType() == 1 || GetGraphType() == 2)
-        ? (((tp & 3) << 9) | ((abr & 3) << 7) | ((y & 0x300) >> 3) | ((x & 0x3FF) >> 6))
-        : (((tp & 3) << 7) | ((abr & 3) << 5) | ((y & 0x100) >> 4) | ((x & 0x3FF) >> 6) | ((y & 0x200) << 2));
-}
-
-/* Packs a colour-lookup-table id from a frame buffer position: the y
-   coordinate in the upper bits, x in units of 16 in the lower six. */
-int GetClut(int x, int y) {
-    return ((y << 6) | ((x >> 4) & 0x3F)) & 0xFFFF;
-}
-
-void DumpTPage(unsigned short tpage)
-{
-    if (GetGraphType() == 1 || GetGraphType() == 2) {
-        GPU_printf(fmt_gpu_dump_tpage,
-                   (tpage >> 9) & 3,
-                   (tpage >> 7) & 3,
-                   (tpage << 6) & 0x7C0,
-                   (tpage << 3) & 0x300);
-    } else {
-        GPU_printf(fmt_gpu_dump_tpage,
-                   (tpage >> 7) & 3,
-                   (tpage >> 5) & 3,
-                   (tpage << 6) & 0x7C0,
-                   ((tpage << 4) & 0x100) + ((tpage >> 2) & 0x200));
-    }
-}
-
-void DumpClut(int value) {
-    GPU_printf(&fmt_gpu_dump_clut, (value & 0x3F) * 0x10,
-               (unsigned int) (value & 0xFFFF) >> 6);
-}
-
-/* The link field of a packet tag holds only the low 24 bits of an address;
-   these three recover, test and set it. */
-int NextPrim(int *tag) {
-    return (*tag & 0xFFFFFF) | 0x80000000;
-}
-
-int IsEndPrim(int *tag) {
-    return (*tag & 0xFFFFFF) == 0xFFFFFF;
-}
-
-/* AddPrim: link a packet in at the head of an ordering-table entry. */
-void AddPrim(P_TAG *ot, P_TAG *p) {
-    addPrim(ot, p);
-}
-
-/* AddPrims: link the chain p0..p1 in at the head of an ordering-table entry. */
-void AddPrims(P_TAG *ot, P_TAG *p0, P_TAG *p1) {
-    setaddr(p1, getaddr(ot));
-    setaddr(ot, p0);
-}
-
-void CatPrim(int *tag, int address) {
-    *tag = (*tag & 0xFF000000) | (address & 0xFFFFFF);
-}
-
-void TermPrim(int *p) {
-    *p |= 0xFFFFFF;
-}
-
-void SetSemiTrans(void *p, int flag) {
-    if (flag)
-        ((P_TAG *)p)->code |= 2;
-    else
-        ((P_TAG *)p)->code &= ~2;
-}
-
-void SetShadeTex(void *p, int flag) {
-    if (flag)
-        ((P_TAG *)p)->code |= 1;
-    else
-        ((P_TAG *)p)->code &= ~1;
-}
-
-void SetPolyF3(POLY_F3 *p) {
-    setlen(p, 4);
-    setcode(p, 0x20);
-}
-
-void SetPolyFT3(POLY_FT3 *p) {
-    setlen(p, 7);
-    setcode(p, 0x24);
-}
-
-void SetPolyG3(POLY_G3 *p) {
-    setlen(p, 6);
-    setcode(p, 0x30);
-}
-
-void SetPolyGT3(POLY_GT3 *p) {
-    setlen(p, 9);
-    setcode(p, 0x34);
-}
-
-void SetPolyF4(POLY_F4 *p) {
-    setlen(p, 5);
-    setcode(p, 0x28);
-}
-
-void SetPolyFT4(POLY_FT4 *p) {
-    setlen(p, 9);
-    setcode(p, 0x2C);
-}
-
-void SetPolyG4(POLY_G4 *p) {
-    setlen(p, 8);
-    setcode(p, 0x38);
-}
-
-void SetPolyGT4(POLY_GT4 *p) {
-    setlen(p, 12);
-    setcode(p, 0x3C);
-}
-
-void SetSprt8(SPRT_8 *p) {
-    setlen(p, 3);
-    setcode(p, 0x74);
-}
-
-void SetSprt16(SPRT_16 *p) {
-    setlen(p, 3);
-    setcode(p, 0x7C);
-}
-
-void SetSprt(SPRT *p) {
-    setlen(p, 4);
-    setcode(p, 0x64);
-}
-
-void SetTile1(TILE_1 *p) {
-    setlen(p, 2);
-    setcode(p, 0x68);
-}
-
-void SetTile8(TILE_8 *p) {
-    setlen(p, 2);
-    setcode(p, 0x70);
-}
-
-void SetTile16(TILE_16 *p) {
-    setlen(p, 2);
-    setcode(p, 0x78);
-}
-
-void SetTile(TILE *p) {
-    setlen(p, 3);
-    setcode(p, 0x60);
-}
-
-void SetLineF2(LINE_F2 *p) {
-    setlen(p, 3);
-    setcode(p, 0x40);
-}
-
-void SetLineG2(LINE_G2 *p) {
-    setlen(p, 4);
-    setcode(p, 0x50);
-}
-
-void SetLineF3(LINE_F3 *p) {
-    setlen(p, 5);
-    setcode(p, 0x48);
-    p->pad = GPU_POLYLINE_END;
-}
-
-void SetLineG3(LINE_G3 *p) {
-    setlen(p, 7);
-    setcode(p, 0x58);
-    p->pad = GPU_POLYLINE_END;
-}
-
-void SetLineF4(LINE_F4 *p) {
-    setlen(p, 6);
-    setcode(p, 0x4C);
-    p->pad = GPU_POLYLINE_END;
-}
-
-void SetLineG4(LINE_G4 *p) {
-    setlen(p, 9);
-    setcode(p, 0x5C);
-    p->pad = GPU_POLYLINE_END;
-}
-
-/* Builds a one-word drawing-mode packet: texture page tpage, dithering dtd
-   and drawing to the displayed area dfe. */
-void SetDrawTPage(DR_TPAGE *p, int dfe, int dtd, int tpage)
-{
-    ((unsigned char *)p)[3] = 1;
-    p->code[0] = (GetGraphType() == 1 || GetGraphType() == 2)
-        ? (0xE1000000 | (dtd ? 0x800 : 0) | (dfe ? 0x1000 : 0) | (tpage & 0x27FF))
-        : (0xE1000000 | (dtd ? 0x200 : 0) | (dfe ? 0x400 : 0) | (tpage & 0x9FF));
-}
-
-/* SetDrawMove: builds the packet that copies rect to (x, y). */
-void SetDrawMove(DR_MOVE *p, RECT *rect, int x, int y) {
-    int len = 5;
-    if (rect->w == 0 || rect->h == 0)
-        len = 0;
-    p->code[0] = 0x01000000;
-    p->code[1] = 0x80000000;
-    setlen(p, len);
-    p->code[2] = *(unsigned int *)&rect->x;
-    p->code[3] = (y << 16) | (x & 0xFFFF);
-    p->code[4] = *(unsigned int *)&rect->w;
-}
-
-/* Builds the packet header that loads rect into the frame buffer. */
-void SetDrawLoad(unsigned int *p, RECT *r) {
-    int n = (r->w * r->h + 1) / 2;
-    int len = n + 4;
-    if ((unsigned)n >= 13)
-        len = 0;
-    ((unsigned char *)p)[3] = len;
-    p[1] = 0xA0000000;
-    p[2] = ((unsigned int *)r)[0];
-    p[3] = ((unsigned int *)r)[1];
-    *(unsigned int *)((char *)p + (len << 2)) = 0x1000000;
-}
-
-/* MargePrim: append p1 to p0 when the combined packet stays within 16 words;
-   returns 0 on success, -1 otherwise. */
-int MargePrim(P_TAG *p0, P_TAG *p1) {
-    int n = p0->len + p1->len + 1;
-    if (n > 16) {
-        return -1;
-    }
-    p0->len = n;
-    *(unsigned int *)p1 = 0;
-    return 0;
-}
-
-void DumpDrawEnv(DRAWENV *s)
-{
-    GPU_printf(fmt_gpu_dump_clip, s->clip.x, s->clip.y, s->clip.w, s->clip.h);
-    GPU_printf(fmt_gpu_dump_ofs, s->ofs[0], s->ofs[1]);
-    GPU_printf(fmt_gpu_dump_tw, s->tw.x, s->tw.y, s->tw.w, s->tw.h);
-    GPU_printf(fmt_gpu_dump_dtd, s->dtd);
-    GPU_printf(fmt_gpu_dump_dfe, s->dfe);
-    if (GetGraphType() == 1 || GetGraphType() == 2) {
-        GPU_printf(fmt_gpu_dump_tpage, (s->tpage >> 9) & 3, (s->tpage >> 7) & 3,
-                   (s->tpage << 6) & 0x7C0, (s->tpage << 3) & 0x300);
-    } else {
-        GPU_printf(fmt_gpu_dump_tpage, (s->tpage >> 7) & 3, (s->tpage >> 5) & 3,
-                   (s->tpage << 6) & 0x7C0,
-                   ((s->tpage << 4) & 0x100) + ((s->tpage >> 2) & 0x200));
-    }
-}
-
-void DumpDispEnv(DISPENV *p)
-{
-    GPU_printf(fmt_gpu_dump_disp, p->disp.x, p->disp.y, p->disp.w, p->disp.h);
-    GPU_printf(fmt_gpu_dump_screen, p->screen.x, p->screen.y, p->screen.w, p->screen.h);
-    GPU_printf(fmt_gpu_dump_isinter, p->isinter);
-    GPU_printf(fmt_gpu_dump_isrgb24, p->isrgb24);
-}
-
 /* Resets the drawing system. Modes 0, 3 and 5 reinitialise the GPU and the
    library's state (0 and 3 print the library's banner first); any other mode
    only resets the drawing queue. */
@@ -1864,7 +1867,7 @@ int ResetGraph(int mode)
     switch (mode & 7) {
     case 0:
     case 3:
-        printf(fmt_gpu_reset_graph_banner, &gpu_driver_tbl, &gpu_env_type);
+        printf("ResetGraph:jtb=%08x,env=%08x\n", &gpu_driver_tbl, &gpu_env_type);
     case 5:
         p = &gpu_env_type;
         memset(p, 0, 0x80);
@@ -1881,7 +1884,7 @@ int ResetGraph(int mode)
         return *p;
     default:
         if (D_800AFDCE >= 2)
-            GPU_printf(fmt_gpu_reset_graph, mode);
+            GPU_printf("ResetGraph(%d)...\n", mode);
         return gpu_driver_ptr->call[12](1);
     }
 }
@@ -1895,7 +1898,7 @@ int SetGraphReverse(int mode)
     p = &D_800AFDCF;
     old = *p;
     if (D_800AFDCE >= 2)
-        GPU_printf(fmt_gpu_set_graph_reverse, mode);
+        GPU_printf("SetGraphReverse(%d)...\n", mode);
     *p = mode;
     ret = gpu_driver_ptr->call[9](8);
     ret |= *p ? 0x8000080 : 0x8000000;
@@ -1913,7 +1916,7 @@ int SetGraphDebug(int arg0) {
     old = *p;
     *p = arg0;
     if ((arg0 & 0xFF) != 0) {
-        GPU_printf(fmt_gpu_set_graph_debug, arg0 & 0xFF, gpu_env_type, D_800AFDCF);
+        GPU_printf("SetGraphDebug:level:%d,type:%d reverse:%d\n", arg0 & 0xFF, gpu_env_type, D_800AFDCF);
     }
     return old;
 }
@@ -1925,7 +1928,7 @@ int SetGraphQueue(int que)
 
     if (D_800AFDCE >= 2)
     {
-        GPU_printf(fmt_gpu_set_graph_queue, que);
+        GPU_printf("SetGrapQue(%d)...\n", que);
     }
 
     if (que != *p)
@@ -1951,7 +1954,7 @@ int DrawSyncCallback(int arg)
     int old;
 
     if (D_800AFDCE >= 2) {
-        GPU_printf(fmt_gpu_draw_sync_callback, arg);
+        GPU_printf("DrawSyncCallback(%08x)...\n", arg);
     }
     old = gpu_env_drawsync_cb;
     gpu_env_drawsync_cb = arg;
@@ -1964,7 +1967,7 @@ void SetDispMask(int arg)
 
     p = &D_800AFDCE;
     if (*p >= 2) {
-        GPU_printf(fmt_gpu_set_disp_mask, arg);
+        GPU_printf("SetDispMask(%d)...\n", arg);
     }
     if (arg == 0) {
         memset(p + 0x6A, -1, 0x14);
@@ -1975,7 +1978,7 @@ void SetDispMask(int arg)
 void DrawSync(int arg)
 {
     if (D_800AFDCE >= 2) {
-        GPU_printf(fmt_gpu_draw_sync, arg);
+        GPU_printf("DrawSync(%d)...\n", arg);
     }
     gpu_driver_ptr->call[14](arg);
 }
@@ -1992,20 +1995,20 @@ void checkRECT(const char *name, RECT *r)
             r->x < 0 ||
             r->y < 0 ||
             r->h <= 0) {
-            GPU_printf(fmt_gpu_bad_rect, name);
-            GPU_printf(fmt_gpu_rect_coords, r->x, r->y, r->w, r->h);
+            GPU_printf("%s:bad RECT", name);
+            GPU_printf("(%d,%d)-(%d,%d)\n", r->x, r->y, r->w, r->h);
         }
         break;
     case 2:
-        GPU_printf(fmt_gpu_rect_name, name);
-        GPU_printf(fmt_gpu_rect_coords, r->x, r->y, r->w, r->h);
+        GPU_printf("%s:", name);
+        GPU_printf("(%d,%d)-(%d,%d)\n", r->x, r->y, r->w, r->h);
         break;
     }
 }
 
 int ClearImage(RECT *r, u8 a1, u8 a2, u8 a3)
 {
-    checkRECT(str_gpu_clear_image, r);
+    checkRECT("ClearImage", r);
     return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], r, 8,
         (a3 << 16) | (a2 << 8) | a1);
 }
@@ -2014,7 +2017,7 @@ int ClearImage(RECT *r, u8 a1, u8 a2, u8 a3)
    command's top bit set. */
 int ClearImage2(int a0, u8 a1, u8 a2, u8 a3)
 {
-    checkRECT(str_gpu_clear_image, (RECT *)a0);
+    checkRECT("ClearImage", (RECT *)a0);
     return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], a0, 8,
         0x80000000 | (a3 << 16) | (a2 << 8) | a1);
 }
@@ -2022,7 +2025,7 @@ int ClearImage2(int a0, u8 a1, u8 a2, u8 a3)
 void LoadImage(RECT *rect, u32 *data) {
     GpuDriver *driver;
 
-    checkRECT(str_gpu_load_image, rect);
+    checkRECT("LoadImage", rect);
     driver = gpu_driver_ptr;
     driver->call[1](driver->call[7], rect, 8, data);
 }
@@ -2031,7 +2034,7 @@ void StoreImage(RECT *rect, u32 *data)
 {
     GpuDriver *d;
 
-    checkRECT(str_gpu_store_image, rect);
+    checkRECT("StoreImage", rect);
     d = gpu_driver_ptr;
     d->call[1](d->call[6], rect, 8, data);
 }
@@ -2040,7 +2043,7 @@ void StoreImage(RECT *rect, u32 *data)
    The move packet's last three words are gpu_move_packet_args[0..2]. */
 int MoveImage(RECT *rect, int x, int y)
 {
-    checkRECT(str_gpu_move_image, rect);
+    checkRECT("MoveImage", rect);
     if (rect->w == 0 || rect->h == 0)
         return -1;
     gpu_move_packet_args[0] = ((int *)rect)[0];
@@ -2053,7 +2056,7 @@ int MoveImage(RECT *rect, int x, int y)
 u32 *ClearOTag(u32 *ot, int n)
 {
     if (D_800AFDCE >= 2)
-        GPU_printf(fmt_gpu_clear_otag, ot, n);
+        GPU_printf("ClearOTag(%08x,%d)...\n", ot, n);
 
     while (--n) {
         setlen(ot, 0);
@@ -2068,7 +2071,7 @@ u32 *ClearOTagR(u32 *ot, int n)
 {
     if (D_800AFDCE >= 2)
     {
-        GPU_printf(fmt_gpu_clear_otag_r, ot, n);
+        GPU_printf("ClearOTagR(%08x,%d)...\n", ot, n);
     }
     gpu_driver_ptr->call[10](ot, n);
     *ot = (u32)gpu_ot_end_prim & 0xFFFFFF;
@@ -2088,7 +2091,7 @@ int DrawOTag(void *ot)
     int arg;
 
     if (D_800AFDCE >= 2) {
-        GPU_printf(fmt_gpu_draw_otag, ot);
+        GPU_printf("DrawOTag(%08x)...\n", ot);
     }
 
     d = gpu_driver_ptr;
@@ -2106,7 +2109,7 @@ int PutDrawEnv(int arg)
     env = (DrawEnvLocal *)arg;
     base = &D_800AFDCE;
     if (base[0] >= 2)
-        GPU_printf(fmt_gpu_put_draw_env, env);
+        GPU_printf("PutDrawEnv(%08x)...\n", env);
     SetDrawEnv2(&env->tag, (DRAWENV *)env);
     env->tag |= 0xFFFFFF;
     gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], &env->tag, 0x40, 0);
@@ -2129,7 +2132,7 @@ void DrawOTagEnv(int a0, int a1)
     p = (unsigned char *)&D_800AFDCE;
 
     if (*p >= 2) {
-        GPU_printf(fmt_gpu_draw_otag_env, a0, a1);
+        GPU_printf("DrawOTagEnv(%08x,&08x)...\n", a0, a1);
     }
 
     s0 = a1 + 0x1C;
@@ -2175,7 +2178,7 @@ DISPENV *PutDispEnv(DISPENV *env)
     flags = 0x8000000;
 
     if (D_800AFDCE >= 2)
-        GPU_printf(fmt_gpu_put_disp_env, env);
+        GPU_printf("PutDispEnv(%08x)...\n", env);
 
     gpu_driver_ptr->call[3](((unsigned)(gpu_env_type - 1) < 2 ?
         ((env->disp.y & 0xFFF) << 12) | (get_dx((DRAWENV *)env) & 0xFFF) :
@@ -2803,12 +2806,12 @@ int get_alarm(void)
 
     if (gpu_alarm_vsync < VSync(-1) || gpu_alarm_count++ > 0xF0000) {
         *gpu_gp1_reg;
-        printf(fmt_gpu_timeout, (_qin - _qout) & 0x3F,
+        printf("GPU timeout:que=%d,stat=%08x,chcr=%08x,madr=%08x,", (_qin - _qout) & 0x3F,
                *gpu_gp1_reg, *gpu_dma_chcr_reg, *gpu_dma_madr_reg);
         func = gpu_last_func[0];
         param = gpu_last_param;
         cbdata = gpu_last_cbdata;
-        printf(fmt_gpu_timeout_func, func, param, cbdata);
+        printf("func=(%08x)(%08x,%08x)\n", func, param, cbdata);
 
         r = SetIntrMask(0);
         _qout = 0;

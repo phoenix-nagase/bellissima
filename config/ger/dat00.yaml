@@ -115,7 +115,8 @@ segments:
       # at 0x8001B554, 8-aligned from here and not from 0x8001B318.
       - [0x4BC4, .rodata, libc_sprintf]
       # Strings of the graphics and CD-ROM libraries; no tables.
-      - [0x4CA0, rodata]
+      - [0x4CA0, .rodata, libgpu]
+      - [0x4FAC, rodata]
       # getintr (0x800A5368) alone, the twin of the boot module's: strings and
       # a 5-way table, with CD_sync's strings on both sides; the rest of
       # libcd_bios.c reaches its strings by name.
