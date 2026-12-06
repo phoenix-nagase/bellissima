@@ -743,7 +743,7 @@ int mat_sin(int a) {
 }
 
 /* Multiplies the matrix at b by a rotation of a about X, on the left. */
-void mat_rot_x(int a, int b) {
+void mat_rot_x(int a, intptr_t b) {
     int m[9];
     int x;
     int y;
@@ -762,7 +762,7 @@ void mat_rot_x(int a, int b) {
 }
 
 /* Multiplies the matrix at b by a rotation of a about Y, on the left. */
-void mat_rot_y(int a, int b) {
+void mat_rot_y(int a, intptr_t b) {
     int m[9];
     int x;
     int y;
@@ -781,7 +781,7 @@ void mat_rot_y(int a, int b) {
 }
 
 /* Multiplies the matrix at b by a rotation of a about Z, on the left. */
-void mat_rot_z(int a, int b) {
+void mat_rot_z(int a, intptr_t b) {
     int m[9];
     int x;
     int y;
@@ -800,7 +800,7 @@ void mat_rot_z(int a, int b) {
 }
 
 /* Multiplies the 3x3 matrices a and b into the scratchpad at 0x1F8000E0 and stores the result, shifted down by 14, into b. */
-void mat_mul(int *m, int bb) {
+void mat_mul(int *m, intptr_t bb) {
     int (*a)[3] = (int (*)[3])m;
     int (*b)[3] = (int (*)[3])bb;
     int (*t)[3] = (int (*)[3])0x1F8000E0;

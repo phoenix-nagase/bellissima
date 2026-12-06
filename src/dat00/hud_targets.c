@@ -500,7 +500,7 @@ void vec_scale_major(short *a, short *b, short c) {
 /* Scales a1 by 618/1000 into a screen offset, steps and clamps the
    hud_seeker pair, returns 1 when the offset is within a3 / 16 + 1 on
    both axes, and links a sprite at the clamped position. */
-int hud_draw_seeker(int a0, int *a1, int a2, int a3, int arg5)
+int hud_draw_seeker(int a0, int *a1, intptr_t a2, int a3, int arg5)
 {
     short v[8];
     short *q;

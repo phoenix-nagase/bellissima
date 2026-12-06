@@ -1189,7 +1189,7 @@ void cam_start_kill_view(int n) {
 /* Circles the camera block cam_obj around the point cam_obj.m.vel at
    cam_circle_radius and height cam_circle_height, stepping cam_circle_angle;
    when a1 is set it turns the camera towards that position. */
-void cam_circle(int a0, intptr_t a1)
+void cam_circle(intptr_t a0, intptr_t a1)
 {
     int a;
     int b;

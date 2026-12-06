@@ -5527,7 +5527,7 @@ unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3)
 
 /* Builds the view rotation of camera view v: from the eye looking at the
    point at, rolled by roll; rows 0 and 2 halved. */
-void cam_look_at(CamView *v, int arg1)
+void cam_look_at(CamView *v, intptr_t arg1)
 {
     Locals L;
     int t, d, s0v, s3v, c, a, b;

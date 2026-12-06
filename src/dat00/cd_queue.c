@@ -135,7 +135,7 @@ int cdq_get_stream_index(void)
     return -1;
 }
 
-void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h) {
+void cdq_set_load_area(intptr_t x, int y, unsigned int w, unsigned int h) {
     cdq_area_base = x;
     cdq_area_top = y;
     cdq_area_limit = x + (w >> 2) * 4;
@@ -172,7 +172,7 @@ void cdq_sort(CdldRequest **v, int lo, int hi) {
    replaced by its position. The record pointers go to cdq_sort with
    the range 0 to count - 1, and the records are then copied through them to
    cdq_list. Returns 0 if busy or given more than 60 ids, else 1. */
-int cdq_load_list(int *ids, unsigned int n, int arg) {
+int cdq_load_list(int *ids, unsigned int n, intptr_t arg) {
     int *p;
     CdldRequest rec[60];
     CdldRequest *ptrs[60];
@@ -249,7 +249,7 @@ void cdq_stop(void) {
 /* Starts a request when the loader is free: records a three-word descriptor
    (the entry from filetab_entry, zero, and the third word of the second
    argument) and flags the loader busy. Returns 1 if started, 0 if not. */
-int cdq_load_entry(int idx, int *src, int arg) {
+int cdq_load_entry(int idx, int *src, intptr_t arg) {
     CdldRequest t;
     if (cdq_state != 0) {
         return 0;

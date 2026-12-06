@@ -769,7 +769,7 @@ void sys_load_done_cb(void) {
 }
 
 extern int cdq_read_exec_header(int idx, struct EXEC *dest);
-extern void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h);
+extern void cdq_set_load_area(intptr_t x, int y, unsigned int w, unsigned int h);
 extern int cdq_load_list(u32 **ids, unsigned int n, void (*cb)(void));
 extern int cdq_load_entry(int idx, struct EXEC *src, void (*cb)(void));
 

@@ -274,7 +274,7 @@ void snd_cd_enable(int a) {
    flipping between the two display halves, until the stream reports its
    frame number end or all of mask is set in pad_buttons with some of it in
    pad_buttons_new; then stops the decoder, the ring buffer and the drive. */
-void mov_play(int a, unsigned int end, short mask) {
+void mov_play(intptr_t a, unsigned int end, short mask) {
     DISPENV env;
     char pad[0x5C]; /* FAKE(pad): frame size */
     int id;
@@ -338,7 +338,7 @@ void mov_set_dec_env(DecEnv *p, int a1, int a2, int a3, int a4) {
 /* Resets the MDEC, installs b as its output callback, sets the stream ring
    buffer (mov_ring) and starts reading at CD position a. The shape of the
    library sample's strInit. */
-void mov_init(int a, int b)
+void mov_init(int a, intptr_t b)
 {
     DecDCTReset(0);
     DecDCToutCallback((void (*)())b);
