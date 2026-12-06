@@ -131,7 +131,7 @@ int sup_anim;
 Vec2s *msel_points;
 int msel_grid_reveal;
 int brief_open_tick;
-int menu_bg_mode;
+char *menu_bg_mode;
 POLY_F3 *brief_terrain_tris[2];
 int brief_mode;
 int brief_path_tick;
@@ -160,7 +160,7 @@ int D_800B801C;
 char *brief_terrain_cells;
 int msel_view;
 int acsel_count;
-int menu_bg_end;
+char *menu_bg_end;
 int brief_frames;
 int msel_route_len;
 int D_800B80A4;
@@ -180,7 +180,7 @@ int acsel_load_index;
 POLY_FT4 *brief_map_quads;
 int brief_map_scratch;
 int acsel_slide_dir;
-int menu_wipe_mode;
+char *menu_wipe_mode;
 int brief_trail_reset_req;
 int acsel_frames;
 int sup_order_count;
@@ -7308,8 +7308,8 @@ void menu_bg_init(void) {
     int i;
     TILE *t;
     menu_bg_tiles = (TILE *)sys_heap_alloc(0x20);
-    menu_bg_mode = (intptr_t)sys_heap_alloc(0x18);
-    menu_bg_end = (intptr_t)sys_heap_alloc(0x18);
+    menu_bg_mode = (char *)sys_heap_alloc(0x18);
+    menu_bg_end = (char *)sys_heap_alloc(0x18);
     for (i = 0; i < 2; i++) {
         t = menu_bg_tiles + i;
         SetTile(t);
@@ -7338,9 +7338,9 @@ void menu_draw_bg(int a)
     TILE *t;
 
     if (a >= 0) {
-        p = menu_bg_mode + disp_buf * 12;
+        p = (intptr_t)menu_bg_mode + disp_buf * 12;
         t = &menu_bg_tiles[disp_buf];
-        q = menu_bg_end + disp_buf * 12;
+        q = (intptr_t)menu_bg_end + disp_buf * 12;
         if (a == 0) {
             SetSemiTrans(t, 0);
         } else {
@@ -7397,7 +7397,7 @@ void menu_wipe_init(void)
         }
     }
 
-    menu_wipe_mode = (intptr_t)sys_heap_alloc(0x18);
+    menu_wipe_mode = (char *)sys_heap_alloc(0x18);
 
     for (i = 0; i < 2; i++) {
         SetDrawMode((DR_MODE *)(menu_wipe_mode + i * 0xC), 0, 0, 0x48, 0);
@@ -7425,8 +7425,8 @@ int menu_wipe_step(int arg0, int arg1)
 
     size = 0x150;
     t = disp_buf * 12;
-    v10 = menu_wipe_mode + t;
-    v18 = menu_bg_end + t;
+    v10 = (intptr_t)menu_wipe_mode + t;
+    v18 = (intptr_t)menu_bg_end + t;
     if (menu_wipe_tick < 0x29) {
         size = menu_wipe_tick;
         size *= 8;

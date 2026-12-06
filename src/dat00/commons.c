@@ -106,7 +106,7 @@ int D_800B7DB4 SBSS; /* named by no code */
 int debrief_wingman_down SBSS;
 char menu_title_mode[8] SBSS ALIGN8; /* size: to the next name */
 int title_rank_state SBSS;
-int menu_bg_mode SBSS;
+char *menu_bg_mode SBSS;
 int plr_debug_ground_y SBSS;
 char brief_terrain_tris[8] SBSS ALIGN8;
 int brief_mode SBSS;
@@ -266,7 +266,7 @@ int acsel_count SBSS;
 int menu_title SBSS;
 int tgt_attacker_cap_40000 SBSS;
 int obj_model_lods SBSS;
-int menu_bg_end SBSS;
+char *menu_bg_end SBSS;
 int shop_pending SBSS;
 int brief_frames SBSS;
 int tgt_attacker_cap_default SBSS;
@@ -411,7 +411,7 @@ int dbg_count_1 SBSS;
 int sys_vblank_count SBSS;
 int obj_actors SBSS;
 int dbg_count_2 SBSS;
-int menu_wipe_mode SBSS;
+char *menu_wipe_mode SBSS;
 int dbg_count_3 SBSS;
 int plr_debug_ground_hits SBSS;
 int rank_gauge_value SBSS;
