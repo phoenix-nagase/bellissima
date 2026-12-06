@@ -119,7 +119,7 @@ void title_frame(void) {
     save[16] = *(int *)0x1F800040;
     save[17] = *(int *)0x1F800044;
     save[18] = *(int *)0x1F800048;
-    base = disp_slots;
+    base = (u8 *)disp_slots;
     src = *(int **)(base + 0x1434);
     *(int *)0x1F800000 = src[0];
     *(int *)0x1F800004 = src[1];
@@ -146,7 +146,7 @@ void title_frame(void) {
     title_update();
     r = (u8 *)(func_80064000());
 
-    if (*(int *)(disp_slots + 0x1AA4) & 2) {
+    if (disp_slots[4].flags & 2) {
         dbg_info_draw();
     }
 
@@ -172,14 +172,14 @@ void title_frame(void) {
         PutDispEnv((DISPENV *)sys_draw_ctx);
     }
 
-    if (*(int *)(disp_slots + 0x6AC) & 2) {
-        disp_slot_draw(disp_slots + 0x6A8);
+    if (disp_slots[1].flags & 2) {
+        disp_slot_draw(&disp_slots[1]);
     }
-    if (*(int *)(disp_slots + 0x13FC) & 2) {
-        disp_slot_draw(disp_slots + 0x13F8);
+    if (disp_slots[3].flags & 2) {
+        disp_slot_draw(&disp_slots[3]);
     }
-    if (*(int *)(disp_slots + 0xD54) & 2) {
-        disp_slot_draw(disp_slots + 0xD50);
+    if (disp_slots[2].flags & 2) {
+        disp_slot_draw(&disp_slots[2]);
     }
 
     for (n = dbg_win_count - 1; n >= 0; n--) {
@@ -188,7 +188,7 @@ void title_frame(void) {
         }
     }
 
-    if (*(int *)(disp_slots + 4) & 2) {
+    if (disp_slots[0].flags & 2) {
         disp_slot_draw(disp_slots);
     }
 
@@ -203,7 +203,7 @@ void title_frame(void) {
     sys_frame_ticks = v1;
 
     do {
-        s0 = disp_slots + s3;
+        s0 = (u8 *)disp_slots + s3;
 
         if (*(int *)(s0 + 4) & 0x102) {
             ClearOTagR((void *)*(u32 *)(s0 + disp_buf * 4 + 0x178),

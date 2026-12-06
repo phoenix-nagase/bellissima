@@ -795,10 +795,10 @@ void msel_grid_init(void)
         do {
             w = msel_grid_rows[i] + j * 8;
             j++;
-            *(short *)(w + 0) = y;
+            ((SVECTOR *)w)->vx = y;
             y += 0x100;
-            *(short *)(w + 2) = 0;
-            *(short *)(w + 4) = a;
+            ((SVECTOR *)w)->vy = 0;
+            ((SVECTOR *)w)->vz = a;
         } while (j < 17);
         i++;
     } while (i < 17);
@@ -1603,7 +1603,7 @@ void brief_menu_frame(void)
     if (cdq_get_stream_index() != 1)
         cdq_stream_ctl(1, 1, 1);
 
-    if (brief_path_key == *(short *)(brief_path + 0xC)) {
+    if (brief_path_key == ((BriefPathKey *)brief_path)->duration) {
         brief_trail_on = 0;
         brief_path = brief_data + USA_FRG(0x3900, 0x3B80);
         brief_path_start();
@@ -1741,11 +1741,11 @@ void brief_info_init(void)
     menu_cam.c[1].from.w[0] = cam_view.at.vx + brief_map_ox;
     menu_cam.c[1].from.w[1] = cam_view.at.vy;
     menu_cam.c[1].from.w[2] = brief_map_oz - cam_view.at.vz;
-    s38 = *(short *)(rec + 0x38);
+    s38 = ((BriefPoint *)rec)->x;
     menu_cam.c[1].to.w[0] = s38;
-    s3A = *(short *)(rec + 0x3A);
+    s3A = ((BriefPoint *)rec)->y;
     menu_cam.c[1].to.w[1] = s3A;
-    s3C = *(short *)(rec + 0x3C);
+    s3C = ((BriefPoint *)rec)->z;
     menu_cam.c[1].to.w[2] = s3C;
     menu_cam.c[0].from.w[0] = cam_view.eye.vx + brief_map_ox;
     menu_cam.c[0].from.w[1] = cam_view.eye.vy;
@@ -1828,9 +1828,9 @@ void brief_info_frame(void) {
         menu_cam.c[1].from.w[0] = cam_view.at.vx + brief_map_ox;
         menu_cam.c[1].from.w[1] = bd20c[0];
         menu_cam.c[1].from.w[2] = brief_map_oz - cam_view.at.vz;
-        menu_cam.c[1].to.w[0] = x = *(short *)(r + 0x38);
-        menu_cam.c[1].to.w[1] = y = *(short *)(r + 0x3A);
-        menu_cam.c[1].to.w[2] = z = *(short *)(r + 0x3C);
+        menu_cam.c[1].to.w[0] = x = ((BriefPoint *)r)->x;
+        menu_cam.c[1].to.w[1] = y = ((BriefPoint *)r)->y;
+        menu_cam.c[1].to.w[2] = z = ((BriefPoint *)r)->z;
         menu_cam.c[0].from.w[0] = bd1f8[0] + brief_map_ox;
         menu_cam.c[0].from.w[1] = bd1f8[1];
         menu_cam.c[0].from.w[2] = brief_map_oz - bd1f8[2];
@@ -3619,15 +3619,15 @@ void hgr_init_floor(void)
 
     p = (char *)hgr_floor_rings[0];
     base = (char *)hgr_floor_quads;
-    *(short *)(p + 0x84) = 0;
-    *(short *)(p + 0x82) = 0;
-    *(short *)(p + 0x80) = 0;
+    ((SVECTOR *)p)[16].vz = 0;
+    ((SVECTOR *)p)[16].vy = 0;
+    ((SVECTOR *)p)[16].vx = 0;
 
     p = (char *)hgr_floor_rings[1];
     k = 0;
-    *(short *)(p + 0x84) = 0;
-    *(short *)(p + 0x82) = 0;
-    *(short *)(p + 0x80) = 0;
+    ((SVECTOR *)p)[16].vz = 0;
+    ((SVECTOR *)p)[16].vy = 0;
+    ((SVECTOR *)p)[16].vx = 0;
 
     col[0][0] = 0x80;
     col[0][1] = 0x80;
@@ -4620,7 +4620,7 @@ void mmdl_render_f(int arg)
     p[18] = *(int *)0x1F800048;
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
-    u = *(int *)(sys_draw_ctx + 0x14);
+    u = (int)((DispBuf *)sys_draw_ctx)->buf;
     *(int *)0x1F8003E8 = 30000;
     mmdl_flat_at_back = 0;
     *(int *)0x1F8003D8 = t;
@@ -4681,7 +4681,7 @@ void mmdl_render_ft(int arg)
     p[18] = *(int *)0x1F800048;
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
-    u = *(int *)(sys_draw_ctx + 0x14);
+    u = (int)((DispBuf *)sys_draw_ctx)->buf;
     *(int *)0x1F8003E8 = 30000;
     *(int *)0x1F8003D8 = t;
     *(int *)0x1F8003DC = u;
@@ -4741,7 +4741,7 @@ void mmdl_render_gt(int a)
     p[18] = *(int *)0x1F800048;
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
-    u = *(int *)(sys_draw_ctx + 0x14);
+    u = (int)((DispBuf *)sys_draw_ctx)->buf;
     *(int *)0x1F8003E8 = 30000;
     *(int *)0x1F8003D8 = t;
     *(int *)0x1F8003DC = u;
@@ -4824,7 +4824,7 @@ void mmdl_render_aircraft(int a, int b, int c)
     ((ScratchSave *)p)->w[18] = *(int *)0x1F800048;
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
-    u = ((int *)sys_draw_ctx)[5];
+    u = (int)((DispBuf *)sys_draw_ctx)->buf;
     *(int *)0x1F8003E8 = 30000;
     *(int *)0x1F8003D8 = t;
     *(int *)0x1F8003DC = u;
@@ -4888,7 +4888,7 @@ void mmdl_render_dark(int a, int b, int c)
     p[18] = *(int *)0x1F800048;
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
-    u = *(int *)(sys_draw_ctx + 0x14);
+    u = (int)((DispBuf *)sys_draw_ctx)->buf;
     *(int *)0x1F8003E8 = 30000;
     *(int *)0x1F8003D8 = t;
     *(int *)0x1F8003DC = u;
@@ -6307,7 +6307,7 @@ void brief_trail_draw(void)
             brief_trail_last_x[0] = cam_view.at.vx + brief_map_ox;
             brief_trail_last_y[0] = h;
             brief_trail_last_z[0] = brief_map_oz - cam_view.at.vz;
-            if (brief_path_key < *(short *)(brief_path + 0xC)) {
+            if (brief_path_key < ((BriefPathKey *)brief_path)->duration) {
                 brief_heading = ratan2(brief_path_dir.vx, -brief_path_dir.vz);
             }
         }
@@ -7083,8 +7083,8 @@ void brief_draw_labels(void)
         r = (unsigned char *)brief_data + (i * 64 + USA_FRG(0x12FC, 0x183C));
         if (!(r[0] & mask))
             continue;
-        dx = (*(short *)(r + 0x38) >> 7) - brief_map_cx;
-        dz = (*(short *)(r + 0x3C) >> 7) - brief_map_cz;
+        dx = (((BriefPoint *)r)->x >> 7) - brief_map_cx;
+        dz = (((BriefPoint *)r)->z >> 7) - brief_map_cz;
         cam_look_at(&cam_view, (int)&cam_view.eye);
         cam_set_eye((int *)&cam_view, &cam_view.eye.vx);
         SetTransMatrix(&cam_view);
@@ -7093,9 +7093,9 @@ void brief_draw_labels(void)
             continue;
         if ((unsigned)dz >= 0x10)
             continue;
-        v[0] = *(short *)(r + 0x38) - brief_map_ox;
-        v[1] = *(short *)(r + 0x3A);
-        v[2] = brief_map_oz - *(short *)(r + 0x3C);
+        v[0] = ((BriefPoint *)r)->x - brief_map_ox;
+        v[1] = ((BriefPoint *)r)->y;
+        v[2] = brief_map_oz - ((BriefPoint *)r)->z;
         RotTransPers(v, (short *)sxy, &p, &flag);
         if ((unsigned)(sxy[0] - 0x78) >= 0x8D)
             continue;

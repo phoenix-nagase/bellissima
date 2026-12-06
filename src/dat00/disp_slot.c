@@ -18,12 +18,12 @@ void disp_slots_setup(void)
     u32 u0, u1, u2, u3;
 
     for (i = 0; i < 8; i++) {
-        disp_slot_set_envs(disp_slots + i * 0x6A8);
+        disp_slot_set_envs((u8 *)disp_slots + i * 0x6A8);
     }
 
     dbg_win_count = 0;
     for (i = 4; i < 8; i++) {
-        p = (T0 *)(disp_slots + i * 0x6A8);
+        p = (T0 *)((u8 *)disp_slots + i * 0x6A8);
         if (p->flags & 2) {
             n = dbg_win_count;
             dbg_win_list[n] = (u32)p;
@@ -32,7 +32,7 @@ void disp_slots_setup(void)
         }
     }
 
-    base = disp_slots;
+    base = (u8 *)disp_slots;
     q = *(u32 **)(base + 0x3C);
 
     t0 = q[0];

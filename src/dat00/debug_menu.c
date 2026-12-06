@@ -83,7 +83,7 @@ void dbg_menu_build(void) {
    the block from dbg_cursor_x and dbg_cursor_y and calls disp_slot_set_envs. */
 int dbg_menu_update(void)
 {
-    u8 *b = disp_slots;
+    u8 *b = (u8 *)disp_slots;
     int fl = *(int *)(b + 0x214C);
     u8 *rec = b + 0x2148;
     int sel;
@@ -156,7 +156,7 @@ int dbg_menu_update(void)
             if ((dbg_cursor_buttons & 0x200000) && sel >= 0) {
                 switch (dbg_menu_items[sel]) {
                 case 2: {
-                    u8 *e = disp_slots;
+                    u8 *e = (u8 *)disp_slots;
                     int f = *(int *)(e + 0x1AA4);
                     if (f & 2)
                         disp_slot_close((char *)(e + 0x1AA0));
@@ -192,7 +192,7 @@ int dbg_menu_update(void)
                         save[17] = SPW(17);
                         save[18] = SPW(18);
                     }
-                    s = *(int **)(disp_slots + 0x1ADC);
+                    s = (int *)disp_slots[4].rec;
                     SPW(0) = s[0];
                     SPW(1) = s[1];
                     SPW(2) = s[2];
@@ -206,7 +206,7 @@ int dbg_menu_update(void)
                     SPW(10) = s[10];
                     SPW(11) = s[11];
                     SPW(12) = s[12];
-                    disp_cur_slot = (int)(disp_slots + 0x1AA0);
+                    disp_cur_slot = (int)&disp_slots[4];
                     scratch_save_buf = (int)s;
                     SPW(13) = s[13];
                     SPW(14) = s[14];
@@ -217,20 +217,20 @@ int dbg_menu_update(void)
                     if (++s[6] >= 4)
                         s[6] = 0;
 
-                    REC66A4->font_entry = (Ent66A4 *)((char *)font_table + REC66A4->font_idx * 0x18);
+                    REC66A4->font_entry = (FontEntry *)((char *)font_table + REC66A4->font_idx * 0x18);
                     REC66A4->font_idx = REC66A4->font_idx;
-                    REC66A4->f1C = REC66A4->font_entry->fC->w[6];
-                    REC66A4->f20 = REC66A4->font_entry->f8;
-                    REC66A4->f24 = REC66A4->font_entry->fC->w[5];
-                    REC66A4->f38 = REC66A4->font_entry->f10->w[5];
-                    REC66A4->f28 = REC66A4->font_entry->fC->w[2];
-                    REC66A4->f3C = REC66A4->font_entry->f10->w[2];
-                    REC66A4->f2C = REC66A4->font_entry->fC->w[3];
-                    REC66A4->f30 = REC66A4->font_entry->fC->w[4];
-                    REC66A4->f34 = REC66A4->font_entry->f0;
-                    REC66A4->f40 = REC66A4->font_entry->f10->w[3];
-                    REC66A4->f44 = REC66A4->font_entry->f10->w[4];
-                    REC66A4->f48 = REC66A4->font_entry->f4;
+                    REC66A4->f1C = REC66A4->font_entry->set->clut;
+                    REC66A4->f20 = REC66A4->font_entry->cell_h;
+                    REC66A4->f24 = REC66A4->font_entry->set->page;
+                    REC66A4->f38 = REC66A4->font_entry->alt_set->page;
+                    REC66A4->f28 = REC66A4->font_entry->set->row_w;
+                    REC66A4->f3C = REC66A4->font_entry->alt_set->row_w;
+                    REC66A4->f2C = REC66A4->font_entry->set->u;
+                    REC66A4->f30 = REC66A4->font_entry->set->v;
+                    REC66A4->f34 = REC66A4->font_entry->cell_w;
+                    REC66A4->f40 = REC66A4->font_entry->alt_set->u;
+                    REC66A4->f44 = REC66A4->font_entry->alt_set->v;
+                    REC66A4->f48 = REC66A4->font_entry->wide_w;
 
                     {
                         DbgScratchSave *r = REC66A4;
@@ -253,7 +253,7 @@ int dbg_menu_update(void)
                         r->w[2] = SPW(2);
                         r->w[3] = SPW(3);
                         r->w[4] = SPW(4);
-                        r->font_entry = (Ent66A4 *)SPW(5);
+                        r->font_entry = (FontEntry *)SPW(5);
                         r->font_idx = SPW(6);
                         r->f20 = SPW(8);
                         r->f24 = SPW(9);
@@ -268,8 +268,8 @@ int dbg_menu_update(void)
                         r->f48 = SPW(18);
                     }
 {
-                    int *t = *(int **)(disp_slots + 0x2184);
-                    disp_cur_slot = (int)(disp_slots + 0x2148);
+                    int *t = (int *)disp_slots[5].rec;
+                    disp_cur_slot = (int)&disp_slots[5];
                     scratch_save_buf = (int)t;
                     SPW(0) = t[0];
                     SPW(1) = t[1];

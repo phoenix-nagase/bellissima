@@ -47,19 +47,19 @@ inline void obj_move_xz(int *p, int flag) {
 void obj_map_offset(int *p) {
     int a[3];
     int b[26];
-    char *e;
-    char *t;
+    MapObj *e;
+    MapObjKind *t;
     int id = ((Actor *)p)->map_obj;
     if (id >= 0) {
-        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind * 12;
-        e = map_objs + id * 72;
-        a[0] = *(short *)(t + 8);
-        a[1] = *(short *)(t + 0xA);
+        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind;
+        e = map_objs + id;
+        a[0] = t->rot_x;
+        a[1] = t->rot_y;
         a[2] = 0;
         obj_place_relative(&((Actor *)p)->m.pos.vx, &((Actor *)p)->map_ofs_x, a, b);
-        *(int *)(e + 0x38) = b[0] - p[0x24 / 4];
-        *(int *)(e + 0x3C) = b[1] - p[0x28 / 4];
-        *(int *)(e + 0x40) = b[2] - p[0x2C / 4];
+        e->ofs.w[0] = b[0] - ((Actor *)p)->m.pos.vx;
+        e->ofs.w[1] = b[1] - ((Actor *)p)->m.pos.vy;
+        e->ofs.w[2] = b[2] - ((Actor *)p)->m.pos.vz;
     }
 }
 
@@ -67,19 +67,19 @@ void obj_map_offset(int *p) {
 static inline void map_offset_at(int *p, int *pos) {
     int a[3];
     int b[26];
-    char *e;
-    char *t;
+    MapObj *e;
+    MapObjKind *t;
     int id = ((Actor *)p)->map_obj;
     if (id >= 0) {
-        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind * 12;
-        e = map_objs + id * 72;
-        a[0] = *(short *)(t + 8);
-        a[1] = *(short *)(t + 0xA);
+        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind;
+        e = map_objs + id;
+        a[0] = t->rot_x;
+        a[1] = t->rot_y;
         a[2] = 0;
         obj_place_relative(pos, &((Actor *)p)->map_ofs_x, a, b);
-        *(int *)(e + 0x38) = b[0] - p[0x24 / 4];
-        *(int *)(e + 0x3C) = b[1] - p[0x28 / 4];
-        *(int *)(e + 0x40) = b[2] - p[0x2C / 4];
+        e->ofs.w[0] = b[0] - ((Actor *)p)->m.pos.vx;
+        e->ofs.w[1] = b[1] - ((Actor *)p)->m.pos.vy;
+        e->ofs.w[2] = b[2] - ((Actor *)p)->m.pos.vz;
     }
 }
 
@@ -280,8 +280,8 @@ int death_update(Actor *self)
         }
         if (r == 0)
             break;
-        if (e[3] != 0xFF && self->f4 != e[3]) {
-            self->f4 = e[3];
+        if (e[3] != 0xFF && self->lod_slot != e[3]) {
+            self->lod_slot = e[3];
             self->flags2 |= 8;
         }
         { int s = 2;
@@ -445,7 +445,7 @@ int tgt_rank_candidate(Actor *p, int a)
    that state, otherwise enters it and returns 1. */
 int ai_pick_attack_state(Actor *self)
 {
-    unsigned short *tbl = (unsigned short *)(ai_pilot_specs + self->weapon * 28);
+    AiPilotSpec *tbl = ai_pilot_specs + self->weapon;
     int r;
     int st;
 
@@ -472,7 +472,7 @@ int ai_pick_attack_state(Actor *self)
     switch (st) {
     case 0: {
         int s;
-        self->state_timer = tbl[11];
+        self->state_timer = tbl->attack_time;
         tgt_set_target((char *)self, r);
         s = 3;
         if (self->a[0] == s)
@@ -483,7 +483,7 @@ int ai_pick_attack_state(Actor *self)
     }
     case 1: {
         int s;
-        self->state_timer = tbl[12];
+        self->state_timer = tbl->support_time;
         tgt_set_target((char *)self, r);
         s = 2;
         if (self->a[0] == s)
@@ -517,7 +517,7 @@ void ai_fighter_step(Actor *self)
 {
     int i = 0;
     TgtRecord *t = tgt_records + self->tgt;
-    unsigned short *tbl = (unsigned short *)(ai_pilot_specs + self->weapon * 28);
+    AiPilotSpec *tbl = ai_pilot_specs + self->weapon;
     int f = t->target;
     int r;
 
@@ -545,12 +545,12 @@ void ai_fighter_step(Actor *self)
                     break;
                 if (!(self->flags & 0x20000))
                     break;
-                if (tgt_pursuer_time((char *)self) > tbl[0]) {
+                if (tgt_pursuer_time((char *)self) > tbl->pursued_max) {
                     int v;
                     if ((unsigned short)(self->a[0] - 2) < 2)
                         tgt_clear_target((char *)self);
                     self->target = -1;
-                    v = tbl[1];
+                    v = tbl->evade_time;
                     self->a[0] = s;
                     self->state_timer = v;
                     RESETA(0);
@@ -573,11 +573,11 @@ void ai_fighter_step(Actor *self)
             unsigned short st = self->a[i];
             if ((unsigned short)(st - 4) >= 2 && st != 0 && !(self->flags2 & 0x40000000)) {
                 if (tgt_tailer(self) >= 0) {
-                    if (++self->tailed_time > tbl[3]) {
+                    if (++self->tailed_time > tbl->tailed_max) {
                         if ((unsigned short)(self->a[i] - 2) < 2)
                             tgt_clear_target((char *)self);
                         self->target = -1;
-                        self->state_timer = tbl[4];
+                        self->state_timer = tbl->break_time;
                         self->a[i] = 4;
                         RESETA(i);
                     }
@@ -663,10 +663,10 @@ void ai_fighter_step(Actor *self)
    when its condition is met. */
 void ai_evasive_step(Actor *self)
 {
-    u16 *tbl;
+    AiPilotSpec *tbl;
     int i = 0;
 
-    tbl = (u16 *)(ai_pilot_specs + self->weapon * 28);
+    tbl = ai_pilot_specs + self->weapon;
 
     if (self->a[0] != 0) {
         switch (tgt_threat_state((char *)self)) {
@@ -686,8 +686,8 @@ void ai_evasive_step(Actor *self)
             if (self->a[0] == s) goto state6; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; break instead differs (the h[i] == 6 test is not threaded) */
             if (self->flags2 < 0) break;
             if (!(self->flags & 0x20000)) break;
-            if (tgt_pursuer_time((char *)self) > tbl[0]) {
-                int t = tbl[1];
+            if (tgt_pursuer_time((char *)self) > tbl->pursued_max) {
+                int t = tbl->evade_time;
                 self->target = -1;
                 self->a[0] = s;
                 self->state_timer = t;
@@ -761,7 +761,7 @@ int ai_scripted_step(Actor *self)
     int i = 0;
     TgtRecord *t = tgt_records + self->tgt;
     int f = t->target;
-    unsigned short *tbl = (unsigned short *)(ai_pilot_specs + self->weapon * 28);
+    AiPilotSpec *tbl = ai_pilot_specs + self->weapon;
 
     if (self->flags2 & 1)
         goto dec; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (the dec gotos can go as in ai_fighter_step; goto state3 cannot: retail's case-2 branch lands past the a[i] test, and with i in a register jump cannot thread a break there, as in ai_evasive_step) */
@@ -793,13 +793,13 @@ int ai_scripted_step(Actor *self)
                 break;
             if (!(self->flags & 0x20000))
                 break;
-            if (tgt_pursuer_time((char *)self) > tbl[0]) {
+            if (tgt_pursuer_time((char *)self) > tbl->pursued_max) {
                 if (f >= 0) {
                     tgt_clear_target((char *)self);
                     f = -1;
                 }
                 self->target = -1;
-                self->state_timer = tbl[1];
+                self->state_timer = tbl->evade_time;
                 self->a[0] = s;
                 self->flags2 |= 0x10;
                 RESETA(0);
@@ -829,11 +829,11 @@ state3:
         unsigned short st = self->a[i];
         if ((unsigned short)(st - 1) >= 2 && st != 0 && !(self->flags2 & 0x40000000)) {
             if (tgt_tailer(self) >= 0) {
-                if (++self->tailed_time > tbl[3]) {
+                if (++self->tailed_time > tbl->tailed_max) {
                 if (f >= 0)
                     tgt_clear_target((char *)self);
                 self->target = -1;
-                self->state_timer = tbl[4];
+                self->state_timer = tbl->break_time;
                 self->flags2 |= 0x10;
                 self->a[i] = c;
                 RESETA(i);
@@ -1169,7 +1169,7 @@ void ai_surface_fire(char *p)
 {
     int pad[6]; /* FAKE(pad): frame size */
     TgtRecord *s1;
-    char *s3;
+    AiSurfaceSpec *s3;
     int s2;
     int a1;
     int s4, s5, s6, s7, fp;
@@ -1180,13 +1180,13 @@ void ai_surface_fire(char *p)
     if (((Actor *)p)->weapon < 0)
         return;
 
-    s3 = ai_surface_specs + ((Actor *)p)->weapon * 36;
+    s3 = ai_surface_specs + ((Actor *)p)->weapon;
 
-    s4 = *(int *)(s3 + 0x0);
-    fp = *(int *)(s3 + 0xC);
-    s7 = *(int *)(s3 + 0x14);
-    s6 = *(int *)(s3 + 0x10);
-    s5 = *(int *)(s3 + 0x18);
+    s4 = s3->kind;
+    fp = s3->yaw_max;
+    s7 = s3->pitch_max;
+    s6 = s3->pitch_min;
+    s5 = s3->range;
 
     if (((Actor *)p)->flags & 0x10000) {
         s2 = tgt_find_nearest(p, 0xEA60, 1, 0x40000);
@@ -1232,8 +1232,8 @@ void ai_surface_fire(char *p)
             if (v < 0)
                 ((Actor *)p)->gun_timer = 0x2D;
 
-            if (*(unsigned int *)(p + 0xCC) % (*(unsigned int *)(s3 + 0x20) + 1) == 0
-                && *(unsigned int *)(p + 0xCC) < *(unsigned int *)(s3 + 0x1C))
+            if ((unsigned int)((Actor *)p)->gun_timer % ((unsigned int)s3->period + 1) == 0
+                && (unsigned int)((Actor *)p)->gun_timer < (unsigned int)s3->burst)
                 ai_fire_gun_lead(p, a1, s4);
         } else {
             ((Actor *)p)->target = a1;
@@ -1247,13 +1247,13 @@ void ai_surface_fire(char *p)
                     else
                         ai_fire_missile_lofted(p, a1);
 
-                    ((Actor *)p)->reload = *(int *)(s3 + 0x20);
+                    ((Actor *)p)->reload = s3->period;
                 }
             }
         }
     } else {
         ((Actor *)p)->target = -1;
-        ((Actor *)p)->reload = *(int *)(s3 + 0x1C);
+        ((Actor *)p)->reload = s3->burst;
     }
 }
 
@@ -1266,7 +1266,7 @@ void ai_surface_fire(char *p)
 void ai_fire_ahead(Actor *p) {
     char *s0 = (char *)p;
     TgtRecord *s3;
-    char *s4;
+    AiPilotSpec *s4;
     AiAcSpec *s6;
     TgtRecord *s1;
     int s2;
@@ -1275,7 +1275,7 @@ void ai_fire_ahead(Actor *p) {
     int lim2;
     int lim3;
     int t;
-    unsigned char *ub;
+    AiPilotSpec *ub;
     int pad[6]; /* FAKE(pad): frame size */
 
     if (flt_phase != 1)
@@ -1286,7 +1286,7 @@ void ai_fire_ahead(Actor *p) {
 
     s3 = tgt_records + ((Actor *)s0)->tgt;
     s6 = ai_ac_specs + ((Actor *)s0)->spec;
-    s4 = (char *)ai_pilot_specs + ((Actor *)s0)->weapon * 28;
+    s4 = ai_pilot_specs + ((Actor *)s0)->weapon;
 
     lim3 = 0x8000;
 
@@ -1330,7 +1330,7 @@ void ai_fire_ahead(Actor *p) {
                     if (((Actor *)s0)->reload == 0) {
                         ai_fire_missile_at(s0, a1, s6->missile);
                         ((Actor *)s0)->missiles_left = ((Actor *)s0)->missiles_left - 1;
-                        ((Actor *)s0)->reload = *(unsigned short *)(s4 + 0x14);
+                        ((Actor *)s0)->reload = s4->reload;
                     } else {
                         ((Actor *)s0)->reload = ((Actor *)s0)->reload - 1;
                     }
@@ -1339,13 +1339,13 @@ void ai_fire_ahead(Actor *p) {
         }
     } else {
         ((Actor *)s0)->target = -1;
-        ((Actor *)s0)->reload = *(unsigned short *)(s4 + 0x12);
+        ((Actor *)s0)->reload = s4->reload_idle;
         s3->target = -1;
     }
 
     if (((Actor *)s0)->missiles_out == 0) {
-        ub = (unsigned char *)ai_pilot_specs + ((Actor *)s0)->weapon * 28;
-        ((Actor *)s0)->missiles_left = ub[0x11];
+        ub = ai_pilot_specs + ((Actor *)s0)->weapon;
+        ((Actor *)s0)->missiles_left = ub->missiles;
     }
 }
 

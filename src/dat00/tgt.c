@@ -290,8 +290,8 @@ void ai_fire_gun_lead(char *s1, int idx, int flag)
     sid = ((Actor *)s1)->tgt;
     t0 = (char *)obj_table[idx];
 
-    *(Quad *)a = *(Quad *)(s1 + 0x24);
-    *(Quad *)b = *(Quad *)(t0 + 0x24);
+    *(Quad *)a = *(Quad *)&((Actor *)s1)->m.pos;
+    *(Quad *)b = *(Quad *)&((Actor *)t0)->m.pos;
 
     base = tgt_records + sid;
 
@@ -318,7 +318,7 @@ void ai_fire_gun_lead(char *s1, int idx, int flag)
 void ai_fire_missile_at(char *p, int i, int j) {
     V16 v;
     int m[22];
-    v = *(V16 *)(p + 0x24);
+    v = *(V16 *)&((Actor *)p)->m.pos;
     vec_angles_to(&v, (int *)((char *)obj_table[i] + 0x24), m);
     m[8] = 0xC000;
     obj_velocity_from_angles(&v);
@@ -331,7 +331,7 @@ void ai_fire_missile_at(char *p, int i, int j) {
 void ai_fire_missile_lofted(char *p, int i) {
     V16 v;
     int m[22];
-    v = *(V16 *)(p + 0x24);
+    v = *(V16 *)&((Actor *)p)->m.pos;
     vec_angles_to(&v, (int *)((char *)obj_table[i] + 0x24), m);
     m[0] += 0xAA;
     if (m[0] >= 0x356) m[0] = 0x355;
@@ -496,13 +496,13 @@ int ai_fire_gun(char *p) {
 int ai_fire_missile(Actor *s, int a1)
 {
     TgtRecord *s1;
-    char *q;
+    AiPilotSpec *q;
 
     if (flt_phase != 1)
         return 0;
 
     s1 = tgt_records + s->tgt;
-    q = (char *)(ai_pilot_specs + 28 * s->weapon);
+    q = ai_pilot_specs + s->weapon;
 
     if (s1->target < 0)
         return 0;
@@ -510,13 +510,13 @@ int ai_fire_missile(Actor *s, int a1)
     if (s1->grade >= 2) {
         if (s->missiles_out == 0) {
             if (a1)
-                s->reload = *(unsigned short *)(q + 0x12);
+                s->reload = q->reload_idle;
             else
                 s->reload = 0;
             return 0;
         }
         if (a1)
-            s->reload = *(unsigned short *)(q + 0x14);
+            s->reload = q->reload;
         else
             s->reload = 0x2D;
         return 0;
@@ -531,7 +531,7 @@ int ai_fire_missile(Actor *s, int a1)
     }
 
     if (a1)
-        s->reload = *(unsigned short *)(q + 0x14);
+        s->reload = q->reload;
     else
         s->reload = 0x2D;
 

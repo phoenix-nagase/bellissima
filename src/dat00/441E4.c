@@ -250,45 +250,45 @@ void debrief_log_kill(Actor *p)
    entry's words as arguments; returns the op's result (1 when done). */
 int mnv_run_op(Actor *p) {
     int idx;
-    char *rec;
+    MnvNode *rec;
 
     idx = p->mnv_node;
-    rec = (char *)mnv_nodes + idx * 28;
+    rec = mnv_nodes + idx;
 
-    switch (*(unsigned char *)(rec + 1)) {
+    switch (rec->m.op) {
     case 0:
-        return mnv_level(p, *(int *)(rec + 8));
+        return mnv_level(p, rec->m.arg[0]);
     case 1:
         return mnv_bank_turn(p,
-                             *(int *)(rec + 8),
-                             *(int *)(rec + 0xC),
-                             *(int *)(rec + 0x10),
-                             *(int *)(rec + 0x14),
-                             *(int *)(rec + 0x18));
+                             rec->m.arg[0],
+                             rec->m.arg[1],
+                             rec->m.arg[2],
+                             rec->m.arg[3],
+                             rec->m.arg[4]);
     case 2:
-        return mnv_roll((u8 *)p, *(int *)(rec + 8), *(int *)(rec + 0xC));
+        return mnv_roll((u8 *)p, rec->m.arg[0], rec->m.arg[1]);
     case 3:
-        return mnv_match_player_alt(p, *(int *)(rec + 8));
+        return mnv_match_player_alt(p, rec->m.arg[0]);
     case 4:
-        return mnv_loop(p, 1, *(int *)(rec + 8));
+        return mnv_loop(p, 1, rec->m.arg[0]);
     case 5:
-        return mnv_loop(p, 0, *(int *)(rec + 8));
+        return mnv_loop(p, 0, rec->m.arg[0]);
     case 6:
-        return mnv_op6(p, *(int *)(rec + 8));
+        return mnv_op6(p, rec->m.arg[0]);
     case 7:
-        return mnv_op7(p, *(int *)(rec + 8), *(int *)(rec + 0xC));
+        return mnv_op7(p, rec->m.arg[0], rec->m.arg[1]);
     case 8:
-        return mnv_op8((char *)p, *(int *)(rec + 8), *(int *)(rec + 0xC));
+        return mnv_op8((char *)p, rec->m.arg[0], rec->m.arg[1]);
     case 9:
-        return mnv_op9(p, *(int *)(rec + 8), *(int *)(rec + 0xC));
+        return mnv_op9(p, rec->m.arg[0], rec->m.arg[1]);
     case 10:
-        return mnv_op10(p, *(int *)(rec + 8), *(int *)(rec + 0xC));
+        return mnv_op10(p, rec->m.arg[0], rec->m.arg[1]);
     case 11:
         return mnv_op11((Actor *)p);
     case 12:
-        return mnv_fire_missile(p, *(int *)(rec + 8));
+        return mnv_fire_missile(p, rec->m.arg[0]);
     case 13:
-        return mnv_level_fire((Actor *)p, *(int *)(rec + 8));
+        return mnv_level_fire((Actor *)p, rec->m.arg[0]);
     }
 
     return 0;
@@ -342,16 +342,16 @@ int mnv_seq_next(int a, int b) { S2D *p = (S2D *)((char *)mnv_nodes + a * 28); i
 int mnv_seq_by_range(char *p) {
     int s = ((Actor *)p)->weapon;
     int k = ((Actor *)p)->plr_dist;
-    unsigned char *e = (unsigned char *)ai_pilot_specs + s * 28;
+    AiPilotSpec *e = ai_pilot_specs + s;
     int i, thr;
     unsigned char *n;
     if (k < 0x1000) k = 0;
     else if (k < 0x3000) k = 1;
     else k = 2;
     switch (k) {
-    case 0: k = e[0xC]; break;
-    case 1: k = e[0xB]; break;
-    default: k = e[0xA]; break;
+    case 0: k = e->seq_near; break;
+    case 1: k = e->seq_mid; break;
+    default: k = e->seq_far; break;
     }
     n = (unsigned char *)mnv_nodes + k * 28;
     if (n[0] != 2) return k;
@@ -366,8 +366,8 @@ int mnv_seq_by_range(char *p) {
    record, resolved through a kind-2 entry. */
 inline int mnv_seq_evade_tail(char *a) {
     int id = ((Actor *)a)->weapon;
-    unsigned char *s = (unsigned char *)ai_pilot_specs + id * 28;
-    int i = s[0xD];
+    AiPilotSpec *s = ai_pilot_specs + id;
+    int i = s->seq_shake;
     unsigned char *e = (unsigned char *)mnv_nodes + i * 28;
     int thr;
     int k;
@@ -387,15 +387,15 @@ inline int mnv_seq_evade_tail(char *a) {
    the player is a's pursuer, else 0xF, resolved through a kind-2 entry. */
 inline int mnv_seq_evade_missile(char *a) {
     TgtRecord *b = tgt_records + ((Actor *)a)->tgt;
-    unsigned char *s = (unsigned char *)ai_pilot_specs + ((Actor *)a)->weapon * 28;
+    AiPilotSpec *s = ai_pilot_specs + ((Actor *)a)->weapon;
     int i;
     unsigned char *e;
     int thr;
     int k;
     if (b->pursuer == 0) {
-        i = s[0xE];
+        i = s->seq_missile_a;
     } else {
-        i = s[0xF];
+        i = s->seq_missile_b;
     }
     e = (unsigned char *)mnv_nodes + i * 28;
     if (e[0] == 2) {
@@ -414,8 +414,8 @@ inline int mnv_seq_evade_missile(char *a) {
    of a's ai_pilot_specs record, resolved through a kind-2 entry. */
 inline int mnv_seq_evade_pursuer(char *a) {
     int id = ((Actor *)a)->weapon;
-    unsigned char *s = (unsigned char *)ai_pilot_specs + id * 28;
-    int i = s[4];
+    AiPilotSpec *s = ai_pilot_specs + id;
+    int i = s->seq4;
     unsigned char *e = (unsigned char *)mnv_nodes + i * 28;
     int thr;
     int k;
@@ -456,7 +456,7 @@ int ai_evade_tail(char *p, int i)
 {
     unsigned char *n;
     int a, b, x, s2;
-    unsigned short *e;
+    MnvNode *e;
     AiAcSpec *q;
     unsigned int u, v;
 
@@ -474,12 +474,12 @@ int ai_evade_tail(char *p, int i)
     case 1:
         ((Actor *)p)->c8A = 6;
         s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->mnv_seq_pos);
-        e = (unsigned short *)((char *)mnv_nodes + s2 * 28);
+        e = mnv_nodes + s2;
         ((Actor *)p)->mnv_node = s2;
-        ((Actor *)p)->speed_scale_fx = e[1];
-        s2 = e[3] + 1;
+        ((Actor *)p)->speed_scale_fx = e->m.speed_scale;
+        s2 = e->m.delay_rand + 1;
         s2 = rand() / (0x8000 / s2) % s2;
-        ((Actor *)p)->mnv_delay = e[2] + s2;
+        ((Actor *)p)->mnv_delay = e->m.delay + s2;
         ((Actor *)p)->m.rot_rate.pitch = 0;
         ((Actor *)p)->m.rot_rate.roll = 0;
         ai_set_state((Actor *)p, i, 2);
@@ -542,7 +542,7 @@ int ai_evade_tail(char *p, int i)
 int ai_evade(char *p, int i, int k)
 {
     int x, s2;
-    unsigned short *e;
+    MnvNode *e;
     AiAcSpec *q;
     unsigned int u, v;
 
@@ -571,12 +571,12 @@ int ai_evade(char *p, int i, int k)
     case 2:
         ((Actor *)p)->c8A = 0;
         s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->mnv_seq_pos);
-        e = (unsigned short *)((char *)mnv_nodes + s2 * 28);
+        e = mnv_nodes + s2;
         ((Actor *)p)->mnv_node = s2;
-        ((Actor *)p)->speed_scale_fx = e[1];
-        s2 = e[3] + 1;
+        ((Actor *)p)->speed_scale_fx = e->m.speed_scale;
+        s2 = e->m.delay_rand + 1;
         s2 = rand() / (0x8000 / s2) % s2;
-        ((Actor *)p)->mnv_delay = e[2] + s2;
+        ((Actor *)p)->mnv_delay = e->m.delay + s2;
         ((Actor *)p)->m.rot_rate.pitch = 0;
         ((Actor *)p)->m.rot_rate.roll = 0;
         ai_set_state((Actor *)p, i, 3);
@@ -637,9 +637,9 @@ int ai_evade(char *p, int i, int k)
    declared inline above: retail has them expanded here. */
 int ai_attack_maneuvers(char *p, int i, int k)
 {
-    unsigned char *s = (unsigned char *)ai_pilot_specs + ((Actor *)p)->weapon * 28;
+    AiPilotSpec *s = ai_pilot_specs + ((Actor *)p)->weapon;
     int x, s2;
-    unsigned short *e;
+    MnvNode *e;
     AiAcSpec *q;
     unsigned int u, v;
 
@@ -647,8 +647,8 @@ int ai_attack_maneuvers(char *p, int i, int k)
     case 0:
         ((Actor *)p)->c8A = 5;
         ((Actor *)p)->speed_scale_fx = 0x1000;
-        ((Actor *)p)->missiles_left = s[0x11];
-        if (rand() / 128 % 255 + 1 > s[0x1A]) {
+        ((Actor *)p)->missiles_left = s->missiles;
+        if (rand() / 128 % 255 + 1 > s->head_on) {
             ai_set_state((Actor *)p, i, 2);
         } else {
             ai_set_state((Actor *)p, i, 1);
@@ -668,18 +668,18 @@ int ai_attack_maneuvers(char *p, int i, int k)
         break;
     case 3:
         ((Actor *)p)->mnv_seq_pos = 0;
-        ((Actor *)p)->mnv_seq = mnv_seq_pick(s[5]);
+        ((Actor *)p)->mnv_seq = mnv_seq_pick(s->seq_break);
         ai_set_state((Actor *)p, i, 4);
         break;
     case 4:
         ((Actor *)p)->c8A = 5;
         s2 = mnv_seq_leaf(((Actor *)p)->mnv_seq, ((Actor *)p)->mnv_seq_pos);
-        e = (unsigned short *)((char *)mnv_nodes + s2 * 28);
+        e = mnv_nodes + s2;
         ((Actor *)p)->mnv_node = s2;
-        ((Actor *)p)->speed_scale_fx = e[1];
-        s2 = e[3] + 1;
+        ((Actor *)p)->speed_scale_fx = e->m.speed_scale;
+        s2 = e->m.delay_rand + 1;
         s2 = rand() / (0x8000 / s2) % s2;
-        ((Actor *)p)->mnv_delay = e[2] + s2;
+        ((Actor *)p)->mnv_delay = e->m.delay + s2;
         ((Actor *)p)->m.rot_rate.pitch = 0;
         ((Actor *)p)->m.rot_rate.roll = 0;
         ai_set_state((Actor *)p, i, 5);
@@ -813,25 +813,25 @@ inline void evt_obj_clear_target(int i) {
 
 /* Copies entry j of the rectangle table (flags, extents, offsets) into record i. */
 void evt_set_map_obj(int i, int j) {
-    MapObjKind *p = (MapObjKind *)(flt_map_obj_kinds + j * 12);
-    int *q = (int *)(map_objs + i * 72);
+    MapObjKind *p = flt_map_obj_kinds + j;
+    MapObj *q = map_objs + i;
     int f;
-    if (p->f0 == 0) {
+    if (p->model == 0) {
         f = 0x100;
-        q[0] = q[0] & ~0x500;
+        q->flags = q->flags & ~0x500;
     } else {
-        f = p->f0;
-        q[0] = q[0] | 0x400;
+        f = p->model;
+        q->flags = q->flags | 0x400;
     }
-    q[5] = f;
-    q[8] = (p->size_x >> 1) + 0x14;
-    q[9] = (p->size_z >> 1) + 0x14;
-    q[11] = q[10] - ((p->height + 0x14) << 11);
+    q->model = f;
+    q->half_x = (p->size_x >> 1) + 0x14;
+    q->half_z = (p->size_z >> 1) + 0x14;
+    q->y_min = q->y_max - ((p->height + 0x14) << 11);
     {
-        int x = p->h30, y = p->h32;
-        ((short *)q)[0x34 / 2] = 0;
-        ((short *)q)[0x30 / 2] = x;
-        ((short *)q)[0x32 / 2] = y;
+        int x = p->rot_x, y = p->rot_y;
+        q->rot_z = 0;
+        q->rot_x = x;
+        q->rot_y = y;
     }
 }
 
@@ -859,28 +859,28 @@ inline void evt_switch_music(void) { cdq_stream_ctl(1,1,1); }
 /* Runs event a: a group entry runs each listed sub-event; otherwise performs the action given by its kind. */
 void evt_run(int a)
 {
-    unsigned char *e;
+    EvtEntry *e;
     int i;
 
-    e = (unsigned char *)evt_table + a * 12;
+    e = evt_table + a;
     if (flt_phase & ~0x83)
         return;
-    if (e[0] == 0) {
-    switch (e[1]) {
+    if (e->act.group == 0) {
+    switch (e->act.kind) {
     case 0:
-        evt_obj_activate(((int *)e)[1]);
+        evt_obj_activate(e->act.a);
         break;
     case 1:
-        func_8005DE3C(((int *)e)[1]);
+        func_8005DE3C(e->act.a);
         break;
     case 2:
-        evt_obj_damage(((int *)e)[1], ((int *)e)[2]);
+        evt_obj_damage(e->act.a, e->act.b);
         break;
     case 3:
-        evt_count_objs(1, ((int *)e)[1]);
+        evt_count_objs(1, e->act.a);
         break;
     case 4:
-        evt_count_objs(0, ((int *)e)[1]);
+        evt_count_objs(0, e->act.a);
         break;
     case 5:
         evt_end_mission(1);
@@ -893,32 +893,32 @@ void evt_run(int a)
         hud_data->radar_clear = 1;
         break;
     case 8:
-        evt_obj_clear_target(((int *)e)[1]);
+        evt_obj_clear_target(e->act.a);
         break;
     case 9:
         {
     MapObjKind *p;
-    int *q;
+    MapObj *q;
     int f;
-    p = (MapObjKind *)(flt_map_obj_kinds + ((int *)e)[2] * 12);
-    f = p->f0;
-    q = (int *)(map_objs + ((int *)e)[1] * 72);
+    p = flt_map_obj_kinds + e->act.b;
+    f = p->model;
+    q = map_objs + e->act.a;
     if (f == 0) {
         f = 0x100;
-        q[0] = q[0] & ~0x500;
+        q->flags = q->flags & ~0x500;
     } else {
-        f = p->f0;
-        q[0] = q[0] | 0x400;
+        f = p->model;
+        q->flags = q->flags | 0x400;
     }
-    q[5] = f;
-    q[8] = (p->size_x >> 1) + 0x14;
-    q[9] = (p->size_z >> 1) + 0x14;
-    q[11] = q[10] - ((p->height + 0x14) << 11);
+    q->model = f;
+    q->half_x = (p->size_x >> 1) + 0x14;
+    q->half_z = (p->size_z >> 1) + 0x14;
+    q->y_min = q->y_max - ((p->height + 0x14) << 11);
     {
-        int x = p->h30, y = p->h32;
-        ((short *)q)[0x34 / 2] = 0;
-        ((short *)q)[0x30 / 2] = x;
-        ((short *)q)[0x32 / 2] = y;
+        int x = p->rot_x, y = p->rot_y;
+        q->rot_z = 0;
+        q->rot_x = x;
+        q->rot_y = y;
     }
         }
         break;
@@ -930,7 +930,7 @@ void evt_run(int a)
         break;
     }
     } else {
-        unsigned char *q = e;
+        unsigned char *q = (unsigned char *)e;
         for (i = 0; i < q[1]; i++)
             evt_run((q + i)[2]);
     }

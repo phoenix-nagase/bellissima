@@ -41,7 +41,7 @@ void dbg_info_draw(void)
     save[17] = *(int *)0x1F800044;
     save[18] = *(int *)0x1F800048;
 
-    base = disp_slots;
+    base = (u8 *)disp_slots;
     src = *(int **)(base + 0x1ADC);
 
     *(int *)0x1F800000 = src[0];

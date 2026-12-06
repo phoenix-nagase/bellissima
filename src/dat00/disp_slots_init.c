@@ -27,7 +27,7 @@ int disp_init_slots(int w, int h, int n, int d)
     int *depth = (int *)d;
 
     tpage = GetTPage(0, 0, 0x100, 0x100);
-    disp_slots = (u8 *)sys_heap_alloc(n * 0x6A8);
+    disp_slots = (Slot6A8 *)sys_heap_alloc(n * 0x6A8);
     dbg_win_list = (u32 *)sys_heap_alloc(n * 4);
     if (depth == 0) {
         depth = (int *)sys_heap_alloc(n * 4);
@@ -41,11 +41,11 @@ int disp_init_slots(int w, int h, int n, int d)
         depth[7] = 3;
     }
     for (i = 0; i < n; i++) {
-        ((Slot6A8 *)disp_slots)[i].depth = depth[i];
+        disp_slots[i].depth = depth[i];
     }
     font_state_count = 0;
     for (i = 0; i < 8; i++) {
-        s = (Slot6A8 *)disp_slots + i;
+        s = disp_slots + i;
         s->f8 = -1;
         s->w = 0xA0;
         s->h = 0x78;
@@ -68,22 +68,22 @@ int disp_init_slots(int w, int h, int n, int d)
         r->fC = 0;
         r->f8 = 0;
         r->font_no = 2;
-        r->f1C = ((int *)r->src->d)[6];
+        r->f1C = r->src->set->clut;
         disp_cur_slot = (int)s;
         font_state_count++;
         scratch_save_buf = (int)r;
-        r->f20 = r->src->c;
-        r->glyph_set = ((int *)r->src->d)[5];
-        r->alt_glyph_set = ((int *)r->src->e)[5];
-        r->f28 = ((int *)r->src->d)[2];
-        r->f3C = ((int *)r->src->e)[2];
-        r->f2C = ((int *)r->src->d)[3];
-        r->f30 = ((int *)r->src->d)[4];
-        r->f34 = r->src->a;
-        r->f40 = ((int *)r->src->e)[3];
-        r->f44 = ((int *)r->src->e)[4];
-        r->f48 = r->src->b;
-        *(Ent24 **)0x1F800014 = r->src;
+        r->f20 = r->src->cell_h;
+        r->glyph_set = r->src->set->page;
+        r->alt_glyph_set = r->src->alt_set->page;
+        r->f28 = r->src->set->row_w;
+        r->f3C = r->src->alt_set->row_w;
+        r->f2C = r->src->set->u;
+        r->f30 = r->src->set->v;
+        r->f34 = r->src->cell_w;
+        r->f40 = r->src->alt_set->u;
+        r->f44 = r->src->alt_set->v;
+        r->f48 = r->src->wide_w;
+        *(FontEntry **)0x1F800014 = r->src;
         *(int *)0x1F800018 = r->font_no;
         *(int *)0x1F80001C = r->f1C;
         *(int *)0x1F800024 = r->glyph_set;

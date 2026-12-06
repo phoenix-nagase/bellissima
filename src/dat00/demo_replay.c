@@ -90,21 +90,21 @@ void demo_replay_load_frame(void)
         case 8: {
             MapObj *q;
             for (; n8 < 24; n8++) {
-                if (!(((MapObj *)map_objs)[n8].w0 & 0x4000000))
+                if (!(map_objs[n8].flags & 0x4000000))
                     break;
             }
-            q = (MapObj *)map_objs + n8;
-            q->w0 = r->w0;
-            q->w4 = r->x;
-            q->w8 = r->y;
-            q->wC = r->z;
-            q->h30 = r->a;
-            q->h32 = r->b;
-            q->h34 = r->c;
+            q = map_objs + n8;
+            q->flags = r->w0;
+            q->x = r->x;
+            q->y = r->y;
+            q->z = r->z;
+            q->rot_x = r->a;
+            q->rot_y = r->b;
+            q->rot_z = r->c;
             n8++;
-            q->w14 = r->d;
-            q->w18 = ((q->w4 >> 11) + 0x80000) >> 12;
-            q->w1C = (0x81000 - (q->wC >> 11)) >> 12;
+            q->model = r->d;
+            q->cell_x = ((q->x >> 11) + 0x80000) >> 12;
+            q->cell_z = (0x81000 - (q->z >> 11)) >> 12;
             break;
         }
         case 5:
@@ -119,8 +119,8 @@ void demo_replay_load_frame(void)
     for (; n3 < 16; n3++)
         ((Rec96 *)wpn_missiles)[n3].w[18] = 0;
     for (; n8 < map_obj_count; n8++) {
-        MapObj *q = (MapObj *)map_objs + n8;
-        if ((q->w0 & 0x4000100) != 0x4000100)
-            q->w0 = 0;
+        MapObj *q = map_objs + n8;
+        if ((q->flags & 0x4000100) != 0x4000100)
+            q->flags = 0;
     }
 }
