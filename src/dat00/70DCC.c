@@ -90,6 +90,7 @@ int sup_with;
 SVECTOR *brief_trails[2];
 int acsel_saved_proj_from;
 int acsel_saved_proj_to;
+// name?: sup_marker_quads (three POLY_FT4 per buffer that sup_choice_frame animates over the wingman icons)
 POLY_FT4 *D_800B7D08[2];
 int sup_anim;
 Vec2s *msel_points;

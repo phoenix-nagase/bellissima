@@ -47,12 +47,14 @@ int mission_flags_tbl[34] = {
 };
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
 char flt_str_replay[8] __attribute__((section(".data"))) = { 0x81, 0x82, 0x83, 0x84, 0x85, 0x86 };
+// name?: flt_str_cam_view (custom-glyph string printed only while cam_mode is 3; which view is not pinned)
 char D_800AAA44[12] = {
     0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A,
     0x9B,
 };
 
 /* flt_main's uninitialised data: commons, which the linker places. */
+// name?: sky_disc_quads (a 64x64 textured quad per buffer that sky_draw centres in high-altitude mode; what it shows is not pinned)
 POLY_FT4 *D_800B7C78;
 POLY_F4 *sky_flash_f4;
 POLY_G4 *sky_flash_g4;

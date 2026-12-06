@@ -50,7 +50,9 @@ unsigned char *rank_owned;
 int debrief_state;
 int *debrief_nontgt_credit;
 int debrief_points;
+// name?: debrief_slide_pos (debrief_frame steps it from 0xA8 down to 0x18 before the tally; only stepped, never drawn with here)
 int D_800B7EB0;
+// name?: debrief_slide_pos2 (set to 0x38 beside D_800B7EB0; nothing reads it here)
 int D_800B7EB4;
 int *debrief_damage_cost;
 int *debrief_reward;

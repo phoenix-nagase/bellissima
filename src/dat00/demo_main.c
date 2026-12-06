@@ -41,6 +41,7 @@
     SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
 
 /* demo_main's .data, 0x800ACF48-0x800ACF60. */
+// name?: demo_str_banner (custom glyphs 0x9C-0xA0 printed blinking during a replay; the glyphs are not identified)
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
 char D_800ACF48[4] __attribute__((section(".data"))) = { 0x9C, 0x9D, 0x9E, 0x9F };
 char demo_flight_initials[20] = {

@@ -8,6 +8,7 @@
 
 /* 497F0's .data, 0x800AC528-0x800ACED8. */
 /* Two rising 128-byte curves; nothing names them. */
+// name?: curve_exp_log_tbl (two 128-byte 0..255 curves, one exponential, one logarithmic; no reader found)
 unsigned int D_800AC528[64] = {
     0x01010100, 0x01010101, 0x01010101, 0x01010101, 0x02020202, 0x02020202, 0x03030202, 0x03030303,
     0x04040404, 0x05050404, 0x06060505, 0x07070706, 0x09080808, 0x0A0A0A09, 0x0D0C0B0B, 0x0F0E0E0D,
