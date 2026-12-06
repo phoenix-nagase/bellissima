@@ -521,75 +521,72 @@ void ai_fighter_step(Actor *self)
     int f = t->target;
     int r;
 
-    if (self->flags2 & 1)
-        goto dec; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: thirteen gotos into a shared next/dec chain and a closing check) */
-    if (self->a[0] != 0 && self->flags2 >= 0) {
-        switch (tgt_threat_state((char *)self)) {
-        case 0: {
-            int s = 5;
-            if (self->a[0] == s)
-                break;
-            if ((unsigned short)(self->a[0] - 2) < 2)
-                tgt_clear_target((char *)self);
-            self->target = -1;
-            self->a[0] = s;
-            RESETA(0);
-            break;
-        }
-        case 1:
-            break;
-        case 2: {
-            int s = 6;
-            if (self->a[0] == s)
-                break;
-            if (self->a[0] == 4)
-                break;
-            if (!(self->flags & 0x20000))
-                break;
-            if (tgt_pursuer_time((char *)self) > tbl[0]) {
-                int v;
+    if (!(self->flags2 & 1)) {
+        if (self->a[0] != 0 && self->flags2 >= 0) {
+            switch (tgt_threat_state((char *)self)) {
+            case 0: {
+                int s = 5;
+                if (self->a[0] == s)
+                    break;
                 if ((unsigned short)(self->a[0] - 2) < 2)
                     tgt_clear_target((char *)self);
                 self->target = -1;
-                v = tbl[1];
                 self->a[0] = s;
-                self->state_timer = v;
                 RESETA(0);
+                break;
             }
-            break;
-        }
-        }
-    }
-    if (((unsigned short)(self->a[i] - 2) < 2 || self->a[i] == 4 || self->a[i] == 6)
-        && self->flags2 < 0) {
-        if ((unsigned short)(self->a[i] - 2) < 2)
-            tgt_clear_target((char *)self);
-        self->target = -1;
-        self->state_timer = 0x5A;
-        self->c8A = 1;
-        self->speed_scale_fx = 0x1000;
-        self->a[0] = 7;
-        RESETA(0);
-        goto dec;
-    }
-    if (self->flags & 0x20000) {
-        unsigned short st = self->a[i];
-        if ((unsigned short)(st - 4) >= 2 && st != 0 && !(self->flags2 & 0x40000000)) {
-            if (tgt_tailer(self) >= 0) {
-                if (++self->tailed_time > tbl[3]) {
-                    if ((unsigned short)(self->a[i] - 2) < 2)
+            case 1:
+                break;
+            case 2: {
+                int s = 6;
+                if (self->a[0] == s)
+                    break;
+                if (self->a[0] == 4)
+                    break;
+                if (!(self->flags & 0x20000))
+                    break;
+                if (tgt_pursuer_time((char *)self) > tbl[0]) {
+                    int v;
+                    if ((unsigned short)(self->a[0] - 2) < 2)
                         tgt_clear_target((char *)self);
                     self->target = -1;
-                    self->state_timer = tbl[4];
-                    self->a[i] = 4;
-                    RESETA(i);
+                    v = tbl[1];
+                    self->a[0] = s;
+                    self->state_timer = v;
+                    RESETA(0);
                 }
-            } else {
-                self->tailed_time = 0;
+                break;
+            }
+            }
+        }
+        if (((unsigned short)(self->a[i] - 2) < 2 || self->a[i] == 4 || self->a[i] == 6)
+            && self->flags2 < 0) {
+            if ((unsigned short)(self->a[i] - 2) < 2)
+                tgt_clear_target((char *)self);
+            self->target = -1;
+            self->state_timer = 0x5A;
+            self->c8A = 1;
+            self->speed_scale_fx = 0x1000;
+            self->a[0] = 7;
+            RESETA(0);
+        } else if (self->flags & 0x20000) {
+            unsigned short st = self->a[i];
+            if ((unsigned short)(st - 4) >= 2 && st != 0 && !(self->flags2 & 0x40000000)) {
+                if (tgt_tailer(self) >= 0) {
+                    if (++self->tailed_time > tbl[3]) {
+                        if ((unsigned short)(self->a[i] - 2) < 2)
+                            tgt_clear_target((char *)self);
+                        self->target = -1;
+                        self->state_timer = tbl[4];
+                        self->a[i] = 4;
+                        RESETA(i);
+                    }
+                } else {
+                    self->tailed_time = 0;
+                }
             }
         }
     }
-dec:
     if (self->state_timer != 0)
         self->state_timer--;
     switch (self->a[i]) {
@@ -598,7 +595,8 @@ dec:
         RESETA(i);
         break;
     case 1:
-        goto next;
+        ai_pick_attack_state(self);
+        break;
     case 3:
         r = ai_fire_gun((char *)self);
         if (r == 0 || (D_800B84E0 & 0xF) == 0)
@@ -610,15 +608,10 @@ dec:
             tgt_update((char *)self, 10, 1);
         if (self->flags2 & 1)
             break;
-        if (self->state_timer == 0)
-            goto next;
-        if (tgt_alive(f) == 0)
-            goto next;
-        if (f != 0)
-            break;
-        if (tgt_attacker_rank((char *)self) == 1)
-            break;
-        goto next;
+        if (self->state_timer == 0 || tgt_alive(f) == 0
+            || (f == 0 && tgt_attacker_rank((char *)self) != 1))
+            ai_pick_attack_state(self);
+        break;
     case 2:
         ai_attack_maneuvers((char *)self, i + 1, f);
         ai_fire_gun((char *)self);
@@ -626,57 +619,38 @@ dec:
             tgt_update((char *)self, 20, 1);
         if (self->flags2 & 1)
             break;
-        if (self->state_timer == 0)
-            goto next;
-        if (tgt_alive(f) == 0)
-            goto next;
-        if (tgt_target_unclaimed((char *)self) != 0)
-            goto next;
-        if (f != 0)
-            break;
-        if (tgt_attacker_rank((char *)self) == 1)
-            goto next;
+        if (self->state_timer == 0 || tgt_alive(f) == 0
+            || tgt_target_unclaimed((char *)self) != 0
+            || (f == 0 && tgt_attacker_rank((char *)self) == 1))
+            ai_pick_attack_state(self);
         break;
     case 4:
         ai_evade_tail((char *)self, i + 1);
         if (self->flags2 & 1)
             break;
-        if (self->state_timer != 0) {
-            if (!(self->flags & 0x20000))
-                break;
-            if (t->pursuer != 0)
-                break;
-            if (tgt_attacker_rank((char *)self) == 0)
-                break;
-            if (t->to_plr.dist <= 0)
-                break;
+        if (self->state_timer == 0
+            || ((self->flags & 0x20000) && t->pursuer == 0
+                && tgt_attacker_rank((char *)self) != 0 && t->to_plr.dist > 0)) {
+            self->tailed_time = 0;
+            ai_pick_attack_state(self);
         }
-        self->tailed_time = 0;
-        goto next;
+        break;
     case 6:
         ai_evade((char *)self, i + 1, 0);
-        if (self->state_timer != 0)
-            break;
-    chk:
-        if (self->flags2 & 1)
-            break;
-        goto next;
+        if (self->state_timer == 0 && !(self->flags2 & 1))
+            ai_pick_attack_state(self);
+        break;
     case 5:
-        if (ai_evade((char *)self, i + 1, 1) == 0)
-            break;
-        goto chk;
+        if (ai_evade((char *)self, i + 1, 1) != 0 && !(self->flags2 & 1))
+            ai_pick_attack_state(self);
+        break;
     case 7:
         ai_loiter_at((char *)self, (int)self->home_pos);
         if (self->flags2 & 1)
             break;
-        if (self->state_timer != 0) {
-            if (!(self->flags & 0x20000))
-                break;
-            if (tgt_attacker_rank((char *)self) == 0)
-                break;
-        }
-    next:
-        ai_pick_attack_state(self);
+        if (self->state_timer == 0
+            || ((self->flags & 0x20000) && tgt_attacker_rank((char *)self) != 0))
+            ai_pick_attack_state(self);
         break;
     }
 }
