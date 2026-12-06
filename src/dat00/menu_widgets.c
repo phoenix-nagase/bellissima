@@ -310,10 +310,11 @@ int caption_queue_text(int a0, int x, int y)
             c = (c - 0x21) * 8;
             p = (SPRT *)(caption_sprts[disp_buf] + caption_count * 20);
             p->u0 = FONT_CUR->u + c;
-            p->v0 = FONT_CUR->v + (c >> 8) * FONT_CUR->cell_h;
+            /* FAKE(expr): FONT_CUR->cell_h and cell_w by raw offset in two of these lines; the field form allocates the registers differently in the French and German releases */
+            p->v0 = FONT_CUR->v + (c >> 8) * *(int *)(0x1F800000 + 0x20);
             p->x0 = x;
             p->y0 = y;
-            p->w = FONT_CUR->cell_w;
+            p->w = *(int *)(0x1F800000 + 0x34);
             p->h = FONT_CUR->cell_h;
             p->clut = clut;
             x += w;
