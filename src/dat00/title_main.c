@@ -882,9 +882,9 @@ void title_init_bg_prims(void)
         for (j = 0; j < USA_JPN(0x400, 0x800); j++) {
             l = &((LINE_F2 *)title_line_prims[i])[j];
             SetLineF2(l);
-            ((u8 *)l)[4] = 0;
-            ((u8 *)l)[5] = 0xFF;
-            ((u8 *)l)[6] = 0;
+            l->r0 = 0;
+            l->g0 = 0xFF;
+            l->b0 = 0;
         }
     }
 }
@@ -895,7 +895,7 @@ void title_init_bg_prims(void)
 int title_draw(void)
 {
     u32 *ot;
-    u32 *p;
+    POLY_FT4 *p;
     int color;
     int i;
     int c;
@@ -918,10 +918,10 @@ int title_draw(void)
             color = 0x80;
 
         for (i = 0; i < 3; i++) {
-            p = (u32 *)(title_pic_prims[disp_buf] + i * 0x28);
-            ((u8 *)p)[4] = color;
-            ((u8 *)p)[5] = color;
-            ((u8 *)p)[6] = color;
+            p = (POLY_FT4 *)(title_pic_prims[disp_buf] + i * 0x28);
+            p->r0 = color;
+            p->g0 = color;
+            p->b0 = color;
             addPrim(ot, p);
         }
 
@@ -931,10 +931,10 @@ int title_draw(void)
             title_fade = c + 8;
 
         off = disp_buf * 0x28;
-        p = (u32 *)(title_lower_quad + off);
+        p = (POLY_FT4 *)(title_lower_quad + off);
         addPrim(ot, p);
 
-        p = (u32 *)(title_upper_quad + off);
+        p = (POLY_FT4 *)(title_upper_quad + off);
         addPrim(ot, p);
 
         if (title_phase == 1)
@@ -1180,14 +1180,14 @@ int title_draw_shape(int idx, int mode, int scale)
         short y2;
         int b1;
         int b2;
-        u32 *prim;
+        LINE_F2 *prim;
 
         if (i >= n1)
             return 1;
 
         q1 = tab[p[i * 2]];
         q2 = tab[p[i * 2 + 1]];
-        prim = (u32 *)(title_line_prims[disp_buf] + (title_line_count << 4));
+        prim = (LINE_F2 *)(title_line_prims[disp_buf] + (title_line_count << 4));
 
         x1 = q1;
         x2 = q2;
@@ -1225,10 +1225,10 @@ int title_draw_shape(int idx, int mode, int scale)
 
             if (y1 < 0x1E1 && y2 < 0x1E1 &&
                 y1 >= 0 && y2 >= 0) {
-                ((short *)prim)[4] = x1;
-                ((short *)prim)[5] = y1;
-                ((short *)prim)[6] = x2;
-                ((short *)prim)[7] = y2;
+                prim->x0 = x1;
+                prim->y0 = y1;
+                prim->x1 = x2;
+                prim->y1 = y2;
 
                 setaddr(prim, getaddr(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1));
                 setaddr(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1, prim);
@@ -1347,8 +1347,8 @@ void title_init_label_prims(void)
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 4; j++) {
             p = &title_label_prims[i][j];
-            ((u32 *)p)[0] = 0x09000000;
-            ((u32 *)p)[1] = 0x2C808080;
+            p->tag = 0x09000000;
+            *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x38;
             SetSemiTrans(p, 1);
 
