@@ -1076,7 +1076,7 @@ void flt_init_mission(int arg)
             } else {
                 GameState *q;
                 int t = obj_wingman_model_lod;
-                ((char *)p)[0x88] = 2;
+                ((Actor *)p)->c88 = 2;
                 ((Actor *)p)->flags |= 0x300;
                 ((Actor *)p)->lod_slot = t;
                 q = game_state;
@@ -1100,7 +1100,7 @@ void flt_init_mission(int arg)
             if (i != game_state->aces_down) {
                 ((Actor *)p)->flags &= ~0x100;
             } else {
-                ((char *)p)[0x88] = 2;
+                ((Actor *)p)->c88 = 2;
                 ((Actor *)p)->flags |= 0x300;
                 flt_ace_obj = flt_mission_info->ace_first + i;
             }
@@ -1163,7 +1163,7 @@ void flt_init_mission(int arg)
         evt_radio_msg_count[0] = 1;
         evt_radio_cue_last[0] = 0xE;
         q[13] = 0x3FF;
-        ((char *)q)[0x8A] = 9;
+        ((Actor *)q)->c8A = 9;
         q[22] = 0;
         q[23] = 0;
         q[24] = 0;

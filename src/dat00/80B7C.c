@@ -313,7 +313,7 @@ void debrief_rows_init(void)
         win_recs[i].text_dx = 4;
         win_recs[i].text_dy = 6;
         p = (char *)(i * 0x2C + (int)win_recs);
-        p[0x13] = 0;
+        ((Win *)p)->font_on = 0;
         ((Win *)p)->text_mode = -1;
         win_recs[i].text_pos = 0;
         if (i >= 7)
@@ -321,13 +321,13 @@ void debrief_rows_init(void)
     }
 
     r = (char *)win_recs;
-    r[0x269] = 1;
-    r[0x135] = 1;
+    ((Win *)r)[14].mode = 1;
+    ((Win *)r)[7].mode = 1;
     q = (char *)win_recs;
-    *(short *)(q + 0x28C) = 0xC8;
-    *(short *)(q + 0x270) = 0xC8;
-    *(short *)(q + 0x284) = 0xC8;
-    q[0x294] = 1;
+    ((Win *)q)[14].from_w = 0xC8;
+    ((Win *)q)[14].w = 0xC8;
+    ((Win *)q)[14].to_w = 0xC8;
+    ((Win *)q)[15].style = 1;
     win_active = -1;
     win_count = 0xF;
 }
