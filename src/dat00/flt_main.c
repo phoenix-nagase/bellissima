@@ -194,7 +194,7 @@ void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
         for (; i <= w->s.map.area.box.x1; i++, j++) {
             int b = 1 << j;
             if (w->s.map.area.box.rows[idx] & b)
-                goto found; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: same found/again shape as map_draw_rows_high) */
+                goto found; /* FAKE(goto): jumps past the re-test below; a break runs it again after the loop (2 words, a reload of the mask) */
         }
         {
             int b = 1 << j;
@@ -202,13 +202,10 @@ void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
                 continue;
         }
     found:
-        k = 0x16;
         x = w->s.map.area.box.rows[idx];
-    again:
-        if (!(x & (b = 1 << k))) {
-            k--;
-            if (k >= 0)
-                goto again;
+        for (k = 0x16; k >= 0; k--) {
+            if (x & (b = 1 << k))
+                break;
         }
         if (k < 0)
             return;
