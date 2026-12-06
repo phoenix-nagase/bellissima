@@ -6,6 +6,22 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int debrief_ace_ac[];
+extern POLY_F4 *rank_gauge_polys[];
+extern int debrief_rows[];
+extern int D_800BC0E0[];
+extern int D_800BC0E4[];
+extern int D_800BC0E8[];
+extern int D_800BC0EC[];
+extern int debrief_slot_credit[];
+extern int debrief_kills[];
+extern int D_800BD2A0[];
+extern int D_800BD2CC[];
+extern int debrief_row_credit[];
+extern int debrief_terms[];
+extern int D_800BD348[];
+
 /* Only this file reaches these. */
 extern POLY_FT4 *rank_grid_quads[];
 

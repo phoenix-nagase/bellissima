@@ -6,6 +6,17 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern POLY_FT4 *rec_sorties_icons[];
+extern POLY_F4 *rec_sorties_bars[];
+extern RecSortie rec_sorties_list[];
+extern int rec_log_values[12];
+extern int rec_log_values_2[];
+extern int rec_log_values_9[];
+extern int rec_log_values_10[];
+extern int rec_log_values_11[];
+extern int D_800BF644[];
+
 /* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
    one indexes it with lui and reads element 0 with $gp. */
 /* ALIAS: the common msel_choice_missions, read through $gp as a scalar */

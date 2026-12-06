@@ -7,6 +7,45 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern TILE *brief_blip_tiles[];
+extern unsigned char *menu_wipe_strips[];
+extern unsigned char *menu_wipe_bars[];
+extern POLY_G3 *menu_arrows[];
+extern POLY_FT4 *msel_marker_quads[];
+extern int brief_sprite_modes[];
+extern char brief_path_dir[];
+extern short brief_path_dir_y[];
+extern short brief_path_dir_z[];
+extern int acsel_gauge_w[];
+extern int D_800BC248[];
+extern short brief_intro_path[];
+extern CamSet menu_cam; /* the menus' camera moves; the menu_cam_ names are its fields */
+extern int menu_cam_dist[];
+extern int menu_cam_eye_count[];
+extern int menu_cam_at_from_z[];
+extern int menu_cam_at_count[];
+extern Rgb4 brief_terrain_colors[];
+extern char *msel_grid_rows[];
+extern int brief_trail_last_x[];
+extern int brief_trail_last_y[];
+extern int brief_trail_last_z[];
+#ifdef REGION_JAPAN
+/* Japan only, under Rev 1's names. */
+extern POLY_FT4 *caption_glyph_sprts[]; /* the caption's 80 glyph sprites per display buffer (count caption_glyph_count) */
+extern int caption_glyph_codes[]; /* the caption glyph cache: the character code in each of 256 VRAM cells */
+#endif
+
+/* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
+   menu_select's accesses only match through these */
+extern int cam_view_eye[];
+extern int cam_view_eye_y[];
+extern int cam_view_eye_z[];
+extern int cam_view_at_y[];
+extern int cam_view_at_z[];
+
+extern CamSet acsel_saved_cams;
+
 /* Only this file reaches these. */
 extern POLY_FT4 *msel_grid_quads[];
 extern POLY_F4 *acsel_gauge_prims[];

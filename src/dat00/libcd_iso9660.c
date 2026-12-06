@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int D_800BBEC0;
+
 /* libcd_iso9660's .bss, 0x800B9AC0-0x800BBEC0: the file cache (64
    CdlFILEs), the directory cache (128 entries of 44 bytes) and the sector
    buffer. */

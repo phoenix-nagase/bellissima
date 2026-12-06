@@ -6,6 +6,19 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+/* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
+   m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
+extern int cam_obj_pos_z[];
+
+extern int D_800BC89C[];
+extern int D_800BC8A0[];
+extern int D_800BC8A4[];
+extern int D_800BC8A8[];
+extern int D_800BC8AC[];
+extern int D_800BC8B0[];
+extern int D_800BC8B4[];
+
 /* hud_targets's .data, 0x800AB200-0x800AB3F4. */
 u16 hud_icon_tex_tbl[168] = {
     0x5F86, 0x000C, 0x418C, 0x000A, 0x6B90, 0x0014, 0x47C0, 0x000C,

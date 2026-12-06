@@ -6,6 +6,24 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern u16 pad_cfg_analog_6[];
+extern unsigned char D_800BC560[];
+extern u8 D_800BC564[];
+extern u16 pad_cfg_joystick_6[];
+extern u16 D_800BC730[];
+extern unsigned char D_800BC748[];
+extern u8 D_800BC74A[];
+extern u8 D_800BC74C[];
+extern unsigned short pad_analog_1[];
+extern unsigned short pad_analog_2[];
+extern unsigned short pad_analog_3[];
+extern u16 pad_cfg_negcon_2[];
+extern u16 pad_cfg_negcon_6[];
+extern unsigned char D_800BD278[];
+extern u8 D_800BD27C[];
+extern u16 pad_cfg_digital_6[];
+
 /* keycfg's .data, 0x800AD9E8-0x800AE958 in USA. */
 int keycfg_action_names[26] = {
     (int)"PITCH_UP",
@@ -34,7 +52,7 @@ int keycfg_action_names[26] = {
     (int)"NO USE",
     (int)"ROLL(YAW)_L",
     (int)"ROLL(YAW)_R",
-};
+}; /* the button actions' names; 24 and 25 replace ROLL_L and ROLL_R where yaw is on the roll axis */
 char *keycfg_action_captions[24] = {
     "",
     "",
@@ -615,63 +633,56 @@ static unsigned short keycfg_binds_saved[24];
    both halves and the frame grows by 8 bytes. */
 extern char D_800B97EA[] __asm__("D_800B97E8+2");
 
-/* keycfg's uninitialised data: commons, which the linker places. */
-unsigned char keycfg_item;
-unsigned char keycfg_row;
-unsigned char keycfg_row_count;
-unsigned char keycfg_val;
-char keycfg_val_count;
-unsigned char keycfg_row_moved;
-int keycfg_calib_stage;
-int keycfg_pad_type;
-char keycfg_calib_needed;
-unsigned char keycfg_type;
-int keycfg_type_count;
-unsigned char keycfg_mode;
-unsigned char keycfg_response;
-unsigned char keycfg_vibration;
-unsigned char keycfg_yaw_type;
-unsigned char keycfg_val_moved;
-unsigned short *keycfg_preset;
-unsigned char *keycfg_axis_preset;
-char *keycfg_label_pos;
-char *keycfg_label_pos_edit;
-char *keycfg_btn_points;
-int keycfg_custom_btn;
-int keycfg_custom_row;
-int keycfg_custom_edit;
-int keycfg_custom_sel;
-int keycfg_custom_nsel;
-char *keycfg_custom_table;
-unsigned short *keycfg_binds;
-unsigned char *keycfg_axes;
-unsigned char *keycfg_calib_tbl;
-unsigned char *keycfg_btn_bit;
-unsigned char keycfg_btn_count;
-int keycfg_line_y;
-void *keycfg_rows;
-unsigned char keycfg_calib_mid[4];
-unsigned char keycfg_calib_max[4];
-unsigned char keycfg_calib_min[4];
-short keycfg_pad_rot;
-short keycfg_pad_rot_z;
-short keycfg_stick1_rot;
-short keycfg_stick1_rot_z;
-short keycfg_stick2_rot;
-short keycfg_stick2_rot_z;
-/* Stick calibration: highest and lowest reading seen per axis, two static
-   arrays of four. The elements reached singly (through $gp) are declared as
-   arrays of one each. */
-unsigned char keycfg_calib_mid2[1];
-unsigned char keycfg_calib_max1[1];
-unsigned char keycfg_calib_max2[1];
-unsigned char keycfg_calib_max3[1];
-unsigned char keycfg_calib_min1[1];
-unsigned char keycfg_calib_min2[1];
-unsigned char keycfg_calib_min3[1];
-short keycfg_pad_rot_y;
-short keycfg_stick1_rot_y;
-short keycfg_stick2_rot_y;
+/* keycfg's .sbss, 0x800B7AE0-0x800B7B90. */
+static unsigned char keycfg_item;
+static unsigned char keycfg_row;
+static unsigned char keycfg_row_count;
+static unsigned char keycfg_val;
+static char keycfg_val_count;
+static unsigned char keycfg_row_moved;
+static int keycfg_calib_stage;
+static int keycfg_pad_type;
+static char keycfg_calib_needed;
+static unsigned char keycfg_type;
+static int keycfg_type_count;
+static unsigned char keycfg_mode;
+static unsigned char keycfg_response;
+static unsigned char keycfg_vibration;
+static unsigned char keycfg_yaw_type;
+static unsigned char keycfg_val_moved;
+static unsigned short *keycfg_preset;
+static unsigned char *keycfg_axis_preset;
+static char *keycfg_label_pos;
+static char *keycfg_label_pos_edit;
+static char *keycfg_btn_points;
+static int keycfg_custom_btn;
+static int keycfg_custom_row;
+static int keycfg_custom_edit;
+static int keycfg_custom_sel;
+static int keycfg_custom_nsel;
+static char *keycfg_custom_table;
+static unsigned short *keycfg_binds;
+static unsigned char *keycfg_axes;
+static unsigned char *keycfg_calib_tbl;
+static unsigned char *keycfg_btn_bit;
+static unsigned char keycfg_btn_count;
+static unsigned char keycfg_axes_saved[4]; /* the analog axes saved with the bindings */
+static int keycfg_line_y;
+static void *keycfg_rows;
+/* Stick calibration, per axis: the middle, highest and lowest reading. */
+static unsigned char keycfg_calib_mid[4];
+static unsigned char keycfg_calib_max[4];
+static unsigned char keycfg_calib_min[4];
+/* Rotations of the pad model and of its two sticks. */
+static SVECTOR keycfg_pad_rot;
+static SVECTOR keycfg_stick1_rot;
+static SVECTOR keycfg_stick2_rot;
+/* ALIAS: keycfg_axes_saved under a second assembler name for its indexed
+   accesses, which ASPSX expands through $at: maspsx takes any access of a
+   small static it knows by name for a $gp one and puts a load-delay nop
+   before it that retail does not have. */
+__asm__(".set keycfg_axes_saved_at, keycfg_axes_saved");
+extern unsigned char keycfg_axes_saved_at[];
 
 /* Options screen (title menu entry 3): runs the sub-screen chosen by
    opt_screen (1 KEY CONFIG, 2 GAME CONFIG, 3 ADJUST SCREEN, 4 MODEL DISPLAY,
@@ -1579,12 +1590,12 @@ void keycfg_type_update(void)
             for (i = 0; i < 0x15; i++)
                 keycfg_binds_saved[i] = keycfg_binds[i];
             for (i = 0; i < 4; i++)
-                keycfg_axes_saved[i] = keycfg_axes[i];
+                keycfg_axes_saved_at[i] = keycfg_axes[i];
         } else if (keycfg_val == 3 && (pad_pressed & 0x800000)) {
             for (i = 0; i < 0x15; i++)
                 keycfg_binds[i] = keycfg_binds_saved[i];
             for (i = 0; i < 4; i++)
-                keycfg_axes[i] = keycfg_axes_saved[i];
+                keycfg_axes[i] = keycfg_axes_saved_at[i];
         }
 
         if ((keycfg_val == 2 && (pad_pressed & 0x1000000)) ||
@@ -2329,7 +2340,7 @@ void keycfg_save_record(void)
     for (i = 0; i < 4; i++) {
         save_sys_rec->a2A0[i] = D_800BD278[i];
         if (pad_mode_flags & 8) {
-            save_sys_rec->a2F4[i] = keycfg_axes_saved[i];
+            save_sys_rec->a2F4[i] = keycfg_axes_saved_at[i];
         } else {
             save_sys_rec->a2F4[i] = D_800BC748[i];
         }
@@ -2429,7 +2440,7 @@ top:
     do {
         D_800BD278[i] = save_sys_rec->a2A0[i];
         if (pad_mode_flags & 8) {
-            keycfg_axes_saved[i] = save_sys_rec->a2F4[i];
+            keycfg_axes_saved_at[i] = save_sys_rec->a2F4[i];
             if (pad_mode_flags & 1)
                 *q = keycfg_axis_preset_joystick_e[i];
             else
@@ -2540,8 +2551,8 @@ int keycfg_calib_update(void)
         n = 4; hi = 0xD0; lo = 0x30; start = 0; c = 0x10;
     } else if (pad_type == 5) {
         n = 3; hi = 0xB0; start = 0; c = 0x10;
-        keycfg_calib_max3[0] = 0xFF;
-        keycfg_calib_min3[0] = 0;
+        keycfg_calib_max[3] = 0xFF;
+        keycfg_calib_min[3] = 0;
         lo = 0x50;
     } else if (pad_type == 4) {
         start = 0; n = 4; hi = 0xD0; lo = 0x30; c = 0x20;
@@ -2602,7 +2613,7 @@ int keycfg_calib_update(void)
         for (i = start; i < n; i++) {
             keycfg_calib_mid[i] = pad_analog[0][i];
             if (pad_type == 5 && i == 2)
-                keycfg_calib_mid2[0] = (keycfg_calib_min2[0] + keycfg_calib_max2[0]) >> 1;
+                keycfg_calib_mid[2] = (keycfg_calib_min[2] + keycfg_calib_max[2]) >> 1;
             if (keycfg_calib_mid[i] < 0x80 - c)
                 return;
             if (0x80 + c < keycfg_calib_mid[i])
@@ -2661,8 +2672,8 @@ int keycfg_calib_update(void)
         n = 4; hi = 0xD0; lo = 0x30; start = 0; c = 0x10;
     } else if (pad_type == 5) {
         n = 3; hi = 0xB0; start = 0; c = 0x10;
-        keycfg_calib_max3[0] = 0xFF;
-        keycfg_calib_min3[0] = 0;
+        keycfg_calib_max[3] = 0xFF;
+        keycfg_calib_min[3] = 0;
         lo = 0x50;
     } else if (pad_type == 4) {
         start = 0; n = 4; hi = 0xD0; lo = 0x30; c = 0x20;
@@ -2741,7 +2752,7 @@ int keycfg_calib_update(void)
         for (i = start; i < n; i++) {
             keycfg_calib_mid[i] = pad_analog[0][i];
             if (pad_type == 5 && i == 2)
-                keycfg_calib_mid2[0] = (keycfg_calib_min2[0] + keycfg_calib_max2[0]) >> 1;
+                keycfg_calib_mid[2] = (keycfg_calib_min[2] + keycfg_calib_max[2]) >> 1;
             if (keycfg_calib_mid[i] < 0x80 - c)
                 return;
             if (0x80 + c < keycfg_calib_mid[i])
@@ -2794,8 +2805,8 @@ int keycfg_calib_update(void)
         n = 4; hi = 0xD0; lo = 0x30; start = 0; c = 0x10;
     } else if (pad_type == 5) {
         n = 3; hi = 0xB0; start = 0; c = 0x10;
-        keycfg_calib_max3[0] = 0xFF;
-        keycfg_calib_min3[0] = 0;
+        keycfg_calib_max[3] = 0xFF;
+        keycfg_calib_min[3] = 0;
         lo = 0x50;
     } else if (pad_type == 4) {
         start = 0; n = 4; hi = 0xD0; lo = 0x30; c = 0x20;
@@ -2873,7 +2884,7 @@ int keycfg_calib_update(void)
         for (i = start; i < n; i++) {
             keycfg_calib_mid[i] = pad_analog[0][i];
             if (pad_type == 5 && i == 2)
-                keycfg_calib_mid2[0] = (keycfg_calib_min2[0] + keycfg_calib_max2[0]) >> 1;
+                keycfg_calib_mid[2] = (keycfg_calib_min[2] + keycfg_calib_max[2]) >> 1;
             if (keycfg_calib_mid[i] < 0x80 - c)
                 return;
             if (0x80 + c < keycfg_calib_mid[i])
@@ -2913,9 +2924,9 @@ int keycfg_calib_update(void)
 #ifdef REGION_JAPAN
 void keycfg_calib_draw_twist(int a0) {
     if (a0 == 0) {
-        if (keycfg_calib_max1[0] < 0xC0)
+        if (keycfg_calib_max[1] < 0xC0)
             MENU_CAPTION(keycfg_calib_captions[6]);
-        else if (keycfg_calib_min1[0] >= 0x41)
+        else if (keycfg_calib_min[1] >= 0x41)
             MENU_CAPTION(keycfg_calib_captions[7]);
     } else if (frame_counter & 0x20) {
         MENU_CAPTION(keycfg_calib_captions[8]);
@@ -2925,11 +2936,11 @@ void keycfg_calib_draw_twist(int a0) {
 #else
 void keycfg_calib_draw_twist(int a0) {
     if (a0 == 0) {
-        if (keycfg_calib_max1[0] < 0xC0) {
+        if (keycfg_calib_max[1] < 0xC0) {
             MENU_CAPTION(keycfg_calib_captions[6]);
             menu_print((int)"Twist the right half fully upwards", 0x40, 0x78);
             menu_print((int)"and press Start button.", 0x68, 0x96);
-        } else if (keycfg_calib_min1[0] >= 0x41) {
+        } else if (keycfg_calib_min[1] >= 0x41) {
             MENU_CAPTION(keycfg_calib_captions[7]);
             menu_print((int)"Twist the left half fully upwards", 0x40, 0x78);
             menu_print((int)"and press Start button.", 0x68, 0x96);
@@ -2977,13 +2988,13 @@ int keycfg_calib_draw_sticks(int mode)
     }
 #ifdef REGION_JAPAN
     if (mode == 0) {
-        if (lo < keycfg_calib_min[0] || lo < keycfg_calib_min2[0])
+        if (lo < keycfg_calib_min[0] || lo < keycfg_calib_min[2])
             MENU_CAPTION(keycfg_calib_captions[2]);
-        else if (keycfg_calib_max[0] < 0x100 - hi || keycfg_calib_max2[0] < 0x100 - hi)
+        else if (keycfg_calib_max[0] < 0x100 - hi || keycfg_calib_max[2] < 0x100 - hi)
             MENU_CAPTION(keycfg_calib_captions[3]);
-        else if (lo < keycfg_calib_min1[0] || lo < keycfg_calib_min3[0])
+        else if (lo < keycfg_calib_min[1] || lo < keycfg_calib_min[3])
             MENU_CAPTION(keycfg_calib_captions[4]);
-        else if (keycfg_calib_max1[0] < 0x100 - hi || keycfg_calib_max3[0] < 0x100 - hi)
+        else if (keycfg_calib_max[1] < 0x100 - hi || keycfg_calib_max[3] < 0x100 - hi)
             MENU_CAPTION(keycfg_calib_captions[5]);
     } else if (frame_counter & 0x20) {
         MENU_CAPTION(keycfg_calib_captions[mode]);
@@ -2991,16 +3002,16 @@ int keycfg_calib_draw_sticks(int mode)
 #else
     menu_font = 1;
     if (mode == 0) {
-        if (lo < keycfg_calib_min[0] || lo < keycfg_calib_min2[0]) {
+        if (lo < keycfg_calib_min[0] || lo < keycfg_calib_min[2]) {
             MENU_CAPTION(keycfg_calib_captions[2]);
             menu_print((int)"Move both sticks to the top !", 0x48, 0xBC);
-        } else if (keycfg_calib_max[0] < 0x100 - hi || keycfg_calib_max2[0] < 0x100 - hi) {
+        } else if (keycfg_calib_max[0] < 0x100 - hi || keycfg_calib_max[2] < 0x100 - hi) {
             MENU_CAPTION(keycfg_calib_captions[3]);
             menu_print((int)"Move both sticks to the bottom !", 0x48, 0xBC);
-        } else if (lo < keycfg_calib_min1[0] || lo < keycfg_calib_min3[0]) {
+        } else if (lo < keycfg_calib_min[1] || lo < keycfg_calib_min[3]) {
             MENU_CAPTION(keycfg_calib_captions[4]);
             menu_print((int)"Move both sticks to the left !", 0x48, 0xBC);
-        } else if (keycfg_calib_max1[0] < 0x100 - hi || keycfg_calib_max3[0] < 0x100 - hi) {
+        } else if (keycfg_calib_max[1] < 0x100 - hi || keycfg_calib_max[3] < 0x100 - hi) {
             MENU_CAPTION(keycfg_calib_captions[5]);
             menu_print((int)"Move both sticks to the right !", 0x48, 0xBC);
         }
@@ -3022,12 +3033,12 @@ int keycfg_calib_draw_sticks(int mode)
 
     b[0] = (keycfg_calib_min[0] - 0x80) / 2;
     b[1] = (keycfg_calib_max[0] - 0x80) / 2;
-    b[2] = (keycfg_calib_min2[0] - 0x80) / 2;
-    b[3] = (keycfg_calib_max2[0] - 0x80) / 2;
-    a[0] = (keycfg_calib_min1[0] - 0x80) / 4;
-    a[1] = (keycfg_calib_max1[0] - 0x80) / 4;
-    a[2] = (keycfg_calib_min3[0] - 0x80) / 4;
-    a[3] = (keycfg_calib_max3[0] - 0x80) / 4;
+    b[2] = (keycfg_calib_min[2] - 0x80) / 2;
+    b[3] = (keycfg_calib_max[2] - 0x80) / 2;
+    a[0] = (keycfg_calib_min[1] - 0x80) / 4;
+    a[1] = (keycfg_calib_max[1] - 0x80) / 4;
+    a[2] = (keycfg_calib_min[3] - 0x80) / 4;
+    a[3] = (keycfg_calib_max[3] - 0x80) / 4;
     for (i = 0; i < 4; i += 2) {
         int x, q;
         x = (((short *)pad_analog_1)[i] - 0x80) / 4 - (i - 5) * 40 - 2;
@@ -3138,16 +3149,16 @@ void keycfg_draw_pad1(void) {
     buf[16] = buf[17] = buf[18] = 0;
 
     if (pad_held & 0x30000000) {
-        if (keycfg_pad_rot < 0x1C0)
-            keycfg_pad_rot += 0x40;
+        if (keycfg_pad_rot.vx < 0x1C0)
+            keycfg_pad_rot.vx += 0x40;
     } else {
-        keycfg_pad_rot -= 0x40;
+        keycfg_pad_rot.vx -= 0x40;
     }
-    if (keycfg_pad_rot < 0)
-        keycfg_pad_rot = 0;
+    if (keycfg_pad_rot.vx < 0)
+        keycfg_pad_rot.vx = 0;
 
-    keycfg_pad_rot_y = 0;
-    keycfg_pad_rot_z = 0;
+    keycfg_pad_rot.vy = 0;
+    keycfg_pad_rot.vz = 0;
     cam_model_matrix(&cam_view, &buf[16], &keycfg_pad_rot);
 
     mmdl_render_gt(((DK2 *)keycfg_pad1_models)->f4);
@@ -3177,9 +3188,9 @@ void keycfg_draw_pad2(void)
     local[2] = 0;
     local[1] = 0;
     local[0] = 0;
-    keycfg_pad_rot_y = 0;
-    keycfg_pad_rot_z = 0;
-    keycfg_pad_rot = (pad_analog_1[0] - 0x80) * 8;
+    keycfg_pad_rot.vy = 0;
+    keycfg_pad_rot.vz = 0;
+    keycfg_pad_rot.vx = (pad_analog_1[0] - 0x80) * 8;
     cam_model_matrix(&cam_view, local, &keycfg_pad_rot);
     mmdl_render_gt(keycfg_pad2_models[2]);
     mmdl_render_gt(keycfg_pad2_models[0]);
@@ -3190,7 +3201,7 @@ void keycfg_draw_pad2(void)
     local[2] = 0;
     local[1] = 0;
     local[0] = 0;
-    keycfg_pad_rot = (0x80 - pad_analog_1[0]) * 8;
+    keycfg_pad_rot.vx = (0x80 - pad_analog_1[0]) * 8;
     cam_model_matrix(&cam_view, local, &keycfg_pad_rot);
     mmdl_render_gt(keycfg_pad2_models[3]);
     mmdl_render_gt(keycfg_pad2_models[1]);
@@ -3202,7 +3213,7 @@ void keycfg_draw_pad2(void)
 }
 
 /* Draws the stick and trigger indicators: projects the model points with
-   RotTransPers and eases keycfg_stick2_rot_y and keycfg_stick1_rot_y by 0x80 per frame. */
+   RotTransPers and eases keycfg_stick2_rot.vy and keycfg_stick1_rot.vy by 0x80 per frame. */
 void keycfg_draw_pad3(void)
 {
     int buf[24];
@@ -3257,34 +3268,34 @@ void keycfg_draw_pad3(void)
     b = pad_analog_3[0];
     x = (a - 0x80) << 2;
     y = (b - 0x80) << 2;
-    keycfg_stick2_rot = x;
-    keycfg_stick2_rot_z = y;
+    keycfg_stick2_rot.vx = x;
+    keycfg_stick2_rot.vz = y;
 
     if (s0 == 1) {
-        if (keycfg_stick2_rot_y < 0x800)
-            keycfg_stick2_rot_y = keycfg_stick2_rot_y + 0x80;
+        if (keycfg_stick2_rot.vy < 0x800)
+            keycfg_stick2_rot.vy = keycfg_stick2_rot.vy + 0x80;
     } else {
-        keycfg_stick2_rot_y = keycfg_stick2_rot_y - 0x80;
+        keycfg_stick2_rot.vy = keycfg_stick2_rot.vy - 0x80;
     }
-    if (keycfg_stick2_rot_y < 0) {
-        keycfg_stick2_rot_y = 0;
+    if (keycfg_stick2_rot.vy < 0) {
+        keycfg_stick2_rot.vy = 0;
     }
 
     a = *(unsigned short *)pad_analog;
     b = pad_analog_1[0];
     x = (a - 0x80) << 2;
     y = (b - 0x80) << 2;
-    keycfg_stick1_rot = x;
-    keycfg_stick1_rot_z = y;
+    keycfg_stick1_rot.vx = x;
+    keycfg_stick1_rot.vz = y;
 
     if (s1 == 1) {
-        if (keycfg_stick1_rot_y >= -0x7FF)
-            keycfg_stick1_rot_y = keycfg_stick1_rot_y - 0x80;
+        if (keycfg_stick1_rot.vy >= -0x7FF)
+            keycfg_stick1_rot.vy = keycfg_stick1_rot.vy - 0x80;
     } else {
-        keycfg_stick1_rot_y = keycfg_stick1_rot_y + 0x80;
+        keycfg_stick1_rot.vy = keycfg_stick1_rot.vy + 0x80;
     }
-    if (keycfg_stick1_rot_y > 0) {
-        keycfg_stick1_rot_y = 0;
+    if (keycfg_stick1_rot.vy > 0) {
+        keycfg_stick1_rot.vy = 0;
     }
 
     buf[16] = 0x264;
@@ -3340,19 +3351,19 @@ void keycfg_draw_pad4(void)
     s.v[0] = s.v[1] = s.v[2] = 0;
 
     if (pad_held & 0x30000000) {
-        t = keycfg_pad_rot;
+        t = keycfg_pad_rot.vx;
         if (t < 0x1C0) {
-            keycfg_pad_rot = t + 0x40;
+            keycfg_pad_rot.vx = t + 0x40;
         }
     } else {
-        keycfg_pad_rot = *(unsigned short *)&keycfg_pad_rot - 0x40;
+        keycfg_pad_rot.vx = *(unsigned short *)&keycfg_pad_rot - 0x40;
     }
-    if (keycfg_pad_rot < 0) {
-        keycfg_pad_rot = 0;
+    if (keycfg_pad_rot.vx < 0) {
+        keycfg_pad_rot.vx = 0;
     }
 
-    keycfg_pad_rot_y = 0;
-    keycfg_pad_rot_z = 0;
+    keycfg_pad_rot.vy = 0;
+    keycfg_pad_rot.vz = 0;
     cam_model_matrix(&cam_view, s.v, (void *)&keycfg_pad_rot);
 
     mmdl_render_gt(keycfg_pad4_models[2]);

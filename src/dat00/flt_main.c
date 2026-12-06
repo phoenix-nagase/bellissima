@@ -7,6 +7,17 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern unsigned char map_high_cells[];
+extern POLY_FT4 *sky_body_quads[];
+extern char *D_800B7F14;
+extern POLY_FT4 *D_800B8630[];
+
+/* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
+   m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
+extern int cam_obj_pos_y[];
+extern int cam_obj_rot_yaw[];
+
 #define MID(k, p, q) \
     m->v[k].vx = (((SVECTOR *)(p))->vx + ((SVECTOR *)(q))->vx) >> 1; \
     m->v[k].vy = (((SVECTOR *)(p))->vy + ((SVECTOR *)(q))->vy) >> 1; \

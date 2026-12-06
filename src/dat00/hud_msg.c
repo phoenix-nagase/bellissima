@@ -6,6 +6,28 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int D_800BC890[];
+extern int D_800BC894[];
+extern int D_800BC898[];
+extern int hud_alert_counts_1[];
+extern int hud_alert_counts_2[];
+extern int hud_alert_counts_3[];
+extern int hud_alert_counts_4[];
+extern int hud_alert_counts_5[];
+extern int hud_alert_counts_6[];
+extern int hud_alert_counts_7[];
+extern int hud_alert_counts_8[];
+extern int hud_alert_counts_10[];
+extern int hud_alert_counts_11[];
+extern int hud_alert_counts_14[];
+extern int hud_alert_counts_15[];
+extern int hud_alert_counts_16[];
+extern int hud_alert_counts_17[];
+extern int hud_alert_counts_18[];
+extern int hud_alert_counts_19[];
+extern Ent8 hud_msg_queue_at[];
+
 /* hud_msg's .data, 0x800AAFB4-0x800AB1BC. */
 Pair2 hud_shake_offsets[5] = {
     { -10, 2 },

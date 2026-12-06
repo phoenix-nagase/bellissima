@@ -6,6 +6,12 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern POLY_FT4 *title_tile_prims[];
+extern u8 *title_pic_prims[];
+extern POLY_FT4 *title_strip_prims[];
+extern int title_line_prims[];
+
 /* title_main's uninitialised data: commons, which the linker places. */
 int title_strip_scroll;
 int title_line_count;

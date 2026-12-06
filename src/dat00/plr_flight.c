@@ -6,6 +6,16 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+/* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
+   m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
+extern int cam_obj_vel_x[];
+
+extern short gte_color_matrix_1[];
+extern short gte_color_matrix_2[];
+extern short gte_color_matrix_4[];
+extern short gte_color_matrix_5[];
+
 /* Moves the sky_rain_count rain records (three streaks each, set up when
    the stage has thunder) with the view: each point is kept in a 0x4000 cube
    around the word at 0x58 of actor obj_table[cam_target] (view modes 1

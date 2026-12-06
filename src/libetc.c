@@ -6,6 +6,12 @@
 #include "psyq/libgpu.h"
 #include "variables.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+/* Memory-card event handles, opened at startup: four for the software card
+   driver's results (done, error, timeout, new card), then four for the
+   hardware's, in the same order. The wait routines test them in turn. */
+extern int D_801F7D00;
+
 void ResetCallback(void);
 void StopPAD(void);
 int RemovePatchPad(void);

@@ -2273,7 +2273,6 @@ str_ac_f22 = 0x800B9478;
 str_ac_fa18e = 0x800B9480;
 str_ac_f14 = 0x800B9488;
 str_percent = 0x800B96F8;
-D_800B792C = 0x800B96FC;
 D_800B7930 = 0x800B9700;
 plr_m21_cam_height = 0x800B9708;
 hud_tone_mode = 0x800B9710;

@@ -2578,7 +2578,6 @@ D_800B9DB0 = 0x800B9D60; // fra's name
 D_800B9DB8 = 0x800B9D68; // fra's name
 D_800B9DC0 = 0x800B9D70; // fra's name
 str_percent = 0x800B9D78;
-D_800B792C = 0x800B9D7C;
 D_800B7930 = 0x800B9D80;
 plr_m21_cam_height = 0x800B9D88;
 hud_tone_mode = 0x800B9D90;
