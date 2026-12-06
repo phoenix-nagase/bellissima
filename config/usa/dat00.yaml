@@ -34,8 +34,11 @@ options:
   disasm_unknown: true
   asm_inc_header: ""
   subalign: 4
-  ld_bss_is_noload: false
-  section_order: [".rodata", ".text", ".data", ".bss"]
+  # Cleared data is a section group of its own that the image does not hold
+  # (.dat00_bss, NOLOAD): the link places and sizes it, and the build pads
+  # the image to a whole sector (tools/padimage.py).
+  ld_bss_is_noload: true
+  section_order: [".rodata", ".text", ".data", ".sbss", ".bss"]
   ld_align_section_vram_end: false
   # crt0 loads $gp with this value (0x8001BFAC).
   gp_value: 0x800B7088
@@ -45,6 +48,9 @@ segments:
     type: code
     start: 0x0
     vram: 0x80018000
+    # Cleared data runs from the end of the image to 0x801F7FB8, the end
+    # crt0 clears to.
+    bss_size: 0x13FFB8
     subsegments:
       # Read-only data. Each stretch of jump tables is marked as the read-only
       # data of the C file whose functions use it, so a converted switch's
@@ -403,7 +409,14 @@ segments:
       - {start: 0x9F618, type: .sdata, name: 70DCC, linker_section_order: .data}
       - {start: 0x9F918, type: .sdata, name: 80B7C, linker_section_order: .data}
       - {start: 0x9F928, type: .sdata, name: 851C4, linker_section_order: .data}
-      # .sbss and .bss, from 0x800B7930, which stay.
+      # A zero word that nothing names or reaches, after 851C4's literals.
       - [0x9F92C, data]
+      # Cleared data, which the image does not hold, laid out as the boot
+      # module's (main.yaml): each object's statics in a C file's `.sbss` or
+      # `.bss`, the commons as labels in raw splits. Every piece starts at
+      # the offset where the initialised data ends and is told apart by its
+      # address.
+      - {start: 0x9F930, type: sbss, vram: 0x800B7930, name: sbss_game}
+      - {start: 0x9F930, type: bss, vram: 0x800B8780, name: bss_game}
 
   - [0xA0000]
