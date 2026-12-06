@@ -390,6 +390,24 @@ typedef struct {
     POLY_F3 exhaust[2][2][4]; /* per frame buffer and engine */
 } PS;
 
+/* The head of the player's aircraft model data (sys_parts[0]), which
+   flt_init_player reads: the engine exhaust, a part's offset, the light, the
+   shadow texture and the offsets of the twelve parts; each part's offset and
+   rotation follow. */
+typedef struct {
+    int f0;
+    int exhaust_rgb[2];         /* the first also holds flags: engines in bits 24-27, 0x10000000 the nozzle shape */
+    unsigned short part0_y, part0_z; /* halved offset of part 0 */
+    unsigned short nozzle_x;    /* half the spacing of the two nozzles */
+    unsigned short nozzle_y;
+    unsigned short nozzle_z;
+    unsigned short nozzle_w, nozzle_h; /* half-size of an exhaust */
+    char light_a[6];            /* flt_init_light's two arguments */
+    char light_b[6];
+    unsigned short shadow_u, shadow_v;
+    unsigned short parts[12];   /* offsets of the parts in this data, 0 for none */
+} PlrModelHead;
+
 /* The flight camera (cam_obj, 0xEC bytes), laid out as the player's record
    PS from 0x24: a motion state and the matrices built from its angles.
    cam_follow, cam_circle and the mission sequences set it; the map and sky

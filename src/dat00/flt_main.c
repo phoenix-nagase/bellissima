@@ -4376,7 +4376,7 @@ void flt_init_gfx(void)
     SetGeomScreen(0x180);
     sys_prim_ofs = 0;
     do {
-        *(char **)(p + 0x14) = sys_heap_alloc(0x2000);
+        ((DispBuf *)p)->buf = sys_heap_alloc(0x2000);
         i++;
         p += 0x18;
     } while (i < 2);
@@ -4953,7 +4953,7 @@ void flt_init_player(PS *p)
     int f18;
     unsigned int flags;
     int j, k;
-    char *h;
+    PlrModelHead *h;
     int t, n;
     int hh;
     int w;
@@ -5041,25 +5041,25 @@ void flt_init_player(PS *p)
         p->roll_ret[0] = plr_ac_specs[k].roll_ret * 0xB3 / 256;
         break;
     }
-    h = sys_parts[0];
+    h = (PlrModelHead *)sys_parts[0];
     i = 0;
-    o = *(int *)(h + 4);
+    o = h->exhaust_rgb[0];
     p->exhaust_rgb[0] = o;
-    p->exhaust_rgb[1] = *(int *)(h + 8);
+    p->exhaust_rgb[1] = h->exhaust_rgb[1];
     p->part_ofs[0][0] = 0;
-    p->part_ofs[0][1] = *(unsigned short *)(h + 0xC) * 2;
-    p->part_ofs[0][2] = *(unsigned short *)(h + 0xE) * 2;
+    p->part_ofs[0][1] = h->part0_y * 2;
+    p->part_ofs[0][2] = h->part0_z * 2;
     flags = o;
-    hh = *(unsigned short *)(h + 0x10);
-    y = *(unsigned short *)(h + 0x12);
-    f14 = *(unsigned short *)(h + 0x14);
-    w = *(unsigned short *)(h + 0x16);
-    f18 = *(unsigned short *)(h + 0x18);
+    hh = h->nozzle_x;
+    y = h->nozzle_y;
+    f14 = h->nozzle_z;
+    w = h->nozzle_w;
+    f18 = h->nozzle_h;
     c = 0xFF;
-    flt_init_light(h + 0x1A, h + 0x20);
-    p->shadow_u = *(unsigned short *)(h + 0x26);
-    p->shadow_v = *(unsigned short *)(h + 0x28);
-    q = (unsigned short *)(h + 0x2A);
+    flt_init_light(h->light_a, h->light_b);
+    p->shadow_u = h->shadow_u;
+    p->shadow_v = h->shadow_v;
+    q = h->parts;
     for (; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             for (k = 0; k < 4; k++) {

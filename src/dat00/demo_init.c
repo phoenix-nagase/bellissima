@@ -715,7 +715,7 @@ void demo_init_gfx(void)
     SetGeomScreen(0x180);
     sys_prim_ofs = 0;
     for (i = 0, p = (char *)sys_draw_ctxs; i < 2; i++) {
-        *(void **)(p + 0x14) = sys_heap_alloc(0x4000);
+        ((DispBuf *)p)->buf = sys_heap_alloc(0x4000);
         p += 0x18;
     }
 
