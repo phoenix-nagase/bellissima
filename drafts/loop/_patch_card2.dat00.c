@@ -9,7 +9,7 @@
 
 extern void func_8009F258(void);
 extern void FlushCache(void);
-extern unsigned int D_800B7C28;
+extern unsigned int patch_card_saved_ra;
 
 void _patch_card2(void)
 {
@@ -19,7 +19,7 @@ void _patch_card2(void)
     int tmp;
     int old;
 
-    D_800B7C28 = D_800B7C28; /* placeholder: $ra save is not expressible in C */
+    patch_card_saved_ra = patch_card_saved_ra; /* placeholder: $ra save is not expressible in C */
 
     src = (int *)&func_8009F258;
     end = (int *)((char *)&func_8009F258 + 0x14);

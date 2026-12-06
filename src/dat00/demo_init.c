@@ -849,7 +849,7 @@ void demo_init_objects(void)
     int o;
     int *q;
 
-    D_800B8270 = sys_heap_alloc(0x40);
+    flt_unused_buf = sys_heap_alloc(0x40);
     plr_actor = (PS *)sys_heap_alloc(0x3F8);
     obj_actors = sys_heap_alloc(0x5B8C);
     fx_debris = (u32)sys_heap_alloc(0x2A00);

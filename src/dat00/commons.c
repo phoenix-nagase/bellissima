@@ -150,7 +150,7 @@ int flt_phase_before_replay SBSS;
 int replay_recording SBSS;
 int debrief_points SBSS;
 int mnv_nodes SBSS;
-int D_800B7EB0 SBSS;
+int debrief_slide_pos SBSS;
 int D_800B7EB4 SBSS;
 int brief_path SBSS;
 int menu_page_step SBSS;
@@ -172,7 +172,7 @@ int dbg_cursor_y SBSS;
 int ai_script_nodes SBSS;
 int flt_placements SBSS;
 int plr_exhaust_tpages SBSS;
-int D_800B7F14 SBSS;
+int sky_tpages SBSS;
 int snd_se_volume SBSS;
 int pad_axis_mask SBSS;
 int hud_ot SBSS;
@@ -185,7 +185,7 @@ int dbg_menu_count SBSS;
 int plr_roll_path_pitch_tab SBSS;
 int D_800B7F40 SBSS; /* named by no code */
 int flt_fade_quads SBSS;
-int D_800B7F48 SBSS;
+int hud_unused_buf SBSS;
 char hgr_floor_quads[8] SBSS ALIGN8; /* size: to the next name */
 int filetab_count SBSS;
 int hud_blend_mode SBSS;
@@ -235,7 +235,7 @@ int dmgcost_tick SBSS;
 int tgt_attacker_cap_20000 SBSS;
 int brief_caption_index SBSS;
 int title_game_state SBSS;
-int D_800B801C SBSS;
+int acsel_chosen_index SBSS;
 int menu_targets SBSS;
 int mnv_node_count SBSS;
 int rec_menu_sel SBSS;
@@ -271,7 +271,7 @@ int shop_pending SBSS;
 int brief_frames SBSS;
 int tgt_attacker_cap_default SBSS;
 int msel_route_len SBSS;
-int D_800B80A4 SBSS;
+int brief_path_skip SBSS;
 int ai_script_node_count SBSS;
 int flt_placement_count SBSS;
 int menu_title_sprt SBSS;
@@ -308,7 +308,7 @@ int fx_debris_count SBSS;
 int flt_clear_r SBSS;
 char title_strip_prims[8] SBSS ALIGN8; /* size: to the next name */
 int ai_ac_specs SBSS;
-int D_800B813C SBSS;
+int flt_stage_model_y_ofs_copy SBSS;
 int plr_pitch_speed_tab SBSS;
 int keycfg_pad1_models SBSS;
 int msel_gauge_prims SBSS;
@@ -382,7 +382,7 @@ int plr_roll_ctl_pitch_tab SBSS;
 int obj_wingman_model_lod SBSS;
 int D_800B8268 SBSS;
 int tgt_player_tailing_next SBSS;
-int D_800B8270 SBSS;
+int flt_unused_buf SBSS;
 int title_level_sel SBSS;
 int pad_raw SBSS;
 int menu_page_switch_latch SBSS;
@@ -471,7 +471,7 @@ int menu_move_step SBSS;
 int msel_choice_missions SBSS; /* size: to the next name */
 int menu_tile_count SBSS;
 char menu_button_quads[8] SBSS ALIGN8; /* size: to the next name */
-char D_800B83F8[8] SBSS ALIGN8;
+char sup_label_quads[8] SBSS ALIGN8;
 int menu_title_shown SBSS;
 int msel_choice_names SBSS;
 int ai_pilot_spec_count SBSS;
@@ -532,8 +532,8 @@ int D_800B84E4 SBSS; /* named by no code */
 int viewer_rot_x SBSS;
 int sky_top_g SBSS;
 int title_free_choice SBSS;
-int D_800B84F4 SBSS;
-int D_800B84F8 SBSS;
+int title_upper_quad SBSS;
+int plr_land_roll_frames SBSS;
 int pad_repeat_timer SBSS;
 int pause_box SBSS;
 char rank_gauge_polys[8] SBSS ALIGN8; /* size: to the next name */
@@ -579,7 +579,7 @@ int sky_low_g4_fog SBSS;
 int acsel_slide_timer SBSS;
 char title_label_prims[8] SBSS ALIGN8; /* size: to the next name */
 int title_ending_state SBSS;
-int D_800B85CC SBSS;
+int title_lower_quad SBSS;
 int fx_sprites SBSS;
 char opt_arrow_tris[8] SBSS ALIGN8; /* size: to the next name */
 int win_frame SBSS;
@@ -706,7 +706,7 @@ char snd_common_attr[0x28] BSS ALIGN8; /* size: to the next name */
 char card_dir[0x258] BSS ALIGN8; /* size: to the next name */
 char pad_cfg_analog[0x40] BSS ALIGN8; /* size: to the next name */
 char pad_cfg_analog_axes[0x18] BSS ALIGN8; /* size: to the next name */
-char D_800BC578[0x28] BSS ALIGN8; /* size: to the next name */
+char sys_unused_sprts[0x28] BSS ALIGN8; /* size: to the next name */
 char menu_cam[0x50] BSS ALIGN8; /* size: to the next name */
 char snd_voice_of[0xFE] BSS ALIGN8; /* size: to the next name */
 short snd_voice_of_last BSS; /* size: to the next name */
@@ -718,16 +718,16 @@ char pad_buttons[0x10] BSS ALIGN8;
 char tgt_near_cand_keys[0x10] BSS ALIGN8; /* size: to the next name */
 char acsel_types[0x10] BSS ALIGN8; /* size: to the next name */
 char obj_table[0x100] BSS ALIGN8; /* size: to the next name */
-int D_800BC890 BSS; /* size: to the next name */
-int D_800BC894 BSS; /* size: to the next name */
-int D_800BC898 BSS; /* size: to the next name */
+int hud_msg4_frames BSS; /* size: to the next name */
+int hud_msg3_frames BSS; /* size: to the next name */
+int hud_msg1_target BSS; /* size: to the next name */
 int hud_seek_frames BSS; /* size: to the next name */
 int hud_seek_msg_target BSS; /* size: to the next name */
 int hud_call_bits BSS; /* size: to the next name */
 int hud_call_timer BSS; /* size: to the next name */
-int D_800BC8AC BSS; /* size: to the next name */
-int D_800BC8B0 BSS; /* size: to the next name */
-int D_800BC8B4 BSS; /* size: to the next name */
+int hud_msg7_frames BSS; /* size: to the next name */
+int hud_msg8_frames BSS; /* size: to the next name */
+int hud_msg9_frames BSS; /* size: to the next name */
 int hud_wingman_msg_target BSS; /* size: to the next name */
 int evt_msg_accomplished BSS; /* size: to the next name */
 int evt_msg_phase10 BSS; /* size: to the next name */
@@ -799,10 +799,10 @@ ALIAS_AT(menu_cam_at_from, menu_cam, 0x2C);
 ALIAS_AT(menu_cam_at_to, menu_cam, 0x3C);
 ALIAS_AT(pad_cfg_joystick_axis2, pad_cfg_joystick_axes, 2);
 ALIAS_AT(pad_cfg_joystick_calib, pad_cfg_joystick_axes, 4);
-ALIAS_AT(D_800BC964, loadscr_bufs, 100);
-ALIAS_AT(D_800BC966, loadscr_bufs, 102);
-ALIAS_AT(D_800BCB8C, loadscr_bufs, 652);
-ALIAS_AT(D_800BCB8E, loadscr_bufs, 654);
+ALIAS_AT(loadscr_disp0_screen_x, loadscr_bufs, 100);
+ALIAS_AT(loadscr_disp0_screen_y, loadscr_bufs, 102);
+ALIAS_AT(loadscr_disp1_screen_x, loadscr_bufs, 652);
+ALIAS_AT(loadscr_disp1_screen_y, loadscr_bufs, 654);
 ALIAS_AT(hud_alert_counts_7, hud_alert_counts, 0x1C);
 ALIAS_AT(pad_cfg_negcon_calib, pad_cfg_negcon_axes, 4);
 ALIAS_AT(debrief_terms, debrief_row_credit, 28);

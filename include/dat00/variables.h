@@ -194,7 +194,7 @@ int *plr_roll_ctl_pitch_tab;
 int obj_wingman_model_lod;
 int D_800B8268;
 int tgt_player_tailing_next;
-char *D_800B8270;
+char *flt_unused_buf;
 int pad_raw;
 int menu_page_switch_latch;
 char title_screen_new;

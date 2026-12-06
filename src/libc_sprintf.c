@@ -50,7 +50,7 @@ extern unsigned char *memmove(unsigned char *d, unsigned char *s, int n);
 
 /* libc_sprintf's .data, 0x801DCD9C-0x801DCDC0. */
 FmtSpec sprintf_spec_default = { 0 };
-unsigned int D_801DCDA8[6] = { /* no symbol: nothing refers to these bytes */
+unsigned int lib_ps_stamps[6] = { /* three library "Ps" stamps (as cd_bios_ps_stamp); nothing refers to these bytes */
     0x0C027350, 0x003798DA, 0x0C037350, 0x003799DA, 0x0C077350, 0x00379CDA,
 };
 

@@ -50,7 +50,7 @@ extern void v_wait(int a0, int a1);
 /* libetc's .bss, 0x801E3938-0x801E3950: PadInit's buffer, then the
    handler block SetPatchPad registers with SysEnqIntRP. */
 static int pad_buf;
-static int D_801E393C; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
+static int libetc_bss_pad; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
 static int pad_patch_chain;
 static int pad_patch_chain_func2;
 static int pad_patch_chain_func1;

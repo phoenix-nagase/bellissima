@@ -7,7 +7,7 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-extern u32 D_800B7C38;
+extern u32 exit_card_saved_ra;
 extern u32 D_8009F380[];
 extern u32 D_8009F38C[];
 extern void FlushCache(void);
@@ -23,7 +23,7 @@ void _ExitCard(void) __attribute__((noreturn));
 
 void _ExitCard(void)
 {
-    D_800B7C38 = ra;
+    exit_card_saved_ra = ra;
     EnterCriticalSection();
 
     t2 = 0xB0;
@@ -44,6 +44,6 @@ void _ExitCard(void)
     FlushCache();
     ExitCriticalSection();
 
-    ra = D_800B7C38;
+    ra = exit_card_saved_ra;
     return;
 }

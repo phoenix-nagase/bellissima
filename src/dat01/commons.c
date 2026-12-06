@@ -38,7 +38,7 @@ int st_frame_no BSS;
 short st_sector_no BSS;
 int st_mode BSS;
 char pad_buttons_new[0x10] BSS ALIGN8;
-int D_801EB660 BSS;
+int st_no_loc BSS;
 int st_func1 BSS;
 int st_func2 BSS;
 int StCdIntrFlag BSS;

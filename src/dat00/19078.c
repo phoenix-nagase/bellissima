@@ -203,8 +203,8 @@ static UvQuad fx_shadow_quad[1];
 /* 19078's uninitialised data: commons, which the linker places. */
 int plr_land_off_runway_frames;
 int plr_land_speed;
-// name?: plr_land_roll_frames (plr_land counts it up while the roll-out slows; nothing reads it)
-int D_800B84F8;
+/* ? */ /* plr_land counts it up while the roll-out slows; nothing reads it. */
+int plr_land_roll_frames;
 int plr_land_ground_y;
 
 /* Mission 0x21's accomplished sequence (flt_frame runs it while flt_phase
@@ -1387,7 +1387,7 @@ int plr_land(PS *s2)
         plr_land_flags = 0x1000000;
         cam_circle_height = 0xBB8;
         plr_land_off_runway_frames = 0;
-        D_800B84F8 = 0;
+        plr_land_roll_frames = 0;
         cam_circle_radius = 0x800;
         q[12] = 0x18000;
         s2->m.pos.vx = 0x5DC000;
@@ -1622,7 +1622,7 @@ int plr_land(PS *s2)
                     int t = q[12] - 0x80;
                     q[12] = t - s4;
                 }
-                D_800B84F8++;
+                plr_land_roll_frames++;
             } else {
                 if (!(flt_mission_flags & 0x200) && !(sys_frame_count & 7) && s2->m.speed > 0x2800) {
                     pad_vib_start(2, 4);

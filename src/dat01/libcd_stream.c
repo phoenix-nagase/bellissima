@@ -12,8 +12,8 @@ extern volatile unsigned short *st_sector_hdr;
 extern int st_frame_no;
 extern short st_sector_no;
 extern int st_mode;
-// name?: st_no_loc (CdRead2 clears it with mode bit 0x20; StCdInterrupt reads the sector position only when it is 0)
-extern int D_801EB660;
+/* ? */ /* CdRead2 clears it with mode bit 0x20; StCdInterrupt reads the sector position only when it is 0, and StGetBackloc returns -1 otherwise. */
+extern int st_no_loc;
 extern int st_func1;
 extern int st_func2;
 extern int st_channel_next;
@@ -48,9 +48,9 @@ volatile unsigned int *st_com_delay_reg = (volatile unsigned int *)0x1F801020;
 volatile unsigned long *st_dpcr_reg = (volatile unsigned long *)0x1F8010F0;
 volatile unsigned long *st_dicr_reg = (volatile unsigned long *)0x1F8010F4;
 volatile unsigned int *st_mdec_out_chcr_reg = (volatile unsigned int *)0x1F801098;
-unsigned int D_80181130[3] = { 0x1F801090, 0x1F8010A8, 0x1F8010A0 }; /* no symbol: nothing refers to these bytes */
+unsigned int st_unused_dma_regs[3] = { 0x1F801090, 0x1F8010A8, 0x1F8010A0 }; /* DMA 1 and 2 register addresses; nothing refers to these bytes */
 volatile unsigned int *st_cd_dma_chcr_reg = (volatile unsigned int *)0x1F8010B8;
-unsigned int D_80181140[5] = { 0x1F8010B0, 0x1F8010D8, 0x1F8010D0, 0x1F801070, 0x1F801074 }; /* no symbol: nothing refers to these bytes */
+unsigned int st_unused_dma_intr_regs[5] = { 0x1F8010B0, 0x1F8010D8, 0x1F8010D0, 0x1F801070, 0x1F801074 }; /* DMA 3 and 5 and interrupt register addresses; nothing refers to these bytes */
 int st_intr_exit_code = 0;
 unsigned int D_80181158 = 0; /* no symbol: nothing refers to these bytes */
 
@@ -62,9 +62,9 @@ int CdRead2(int arg)
     CdControl(0xE, (unsigned char *)&buf, 0);
     if (arg & 0x100) {
         if (arg & 0x20) {
-            D_801EB660 = 0;
+            st_no_loc = 0;
         } else {
-            D_801EB660 = 1;
+            st_no_loc = 1;
         }
         CdDataCallback((void (*)())data_ready_callback);
         CdReadyCallback((CdlCB)StCdInterrupt2);
@@ -123,7 +123,7 @@ void data_ready_callback(void)
 int StGetBackloc(CdlLOC *a0) {
     int ret;
 
-    if (D_801EB660 == 0) {
+    if (st_no_loc == 0) {
         CdIntToPos(CdPosToInt((CdlLOC *)st_back_loc) + 1, a0);
         ret = st_back_frame;
     } else {
@@ -273,7 +273,7 @@ void StCdInterrupt(void)
     *st_cd_rom_delay_reg = 0x20943;
     *st_com_delay_reg = 0x1323;
 
-    if (D_801EB660 == 0) {
+    if (st_no_loc == 0) {
         p = (unsigned char *)&loc;
         do {
             *p++ = *st_cd_reg2;

@@ -26,7 +26,7 @@ typedef void *va_list;
 
 /* libc_sprintf's .data, 0x800AFD60-0x800AFD84. */
 FmtSpec sprintf_spec_default = { 0 };
-unsigned int D_800AFD6C[6] = { /* no symbol: nothing refers to these bytes */
+unsigned int lib_ps_stamps[6] = { /* three library "Ps" stamps (as cd_bios_ps_stamp); nothing refers to these bytes */
     0x0C027350, 0x003798DA, 0x0C037350, 0x003799DA, 0x0C077350, 0x00379CDA,
 };
 

@@ -7,7 +7,7 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-extern u32 D_800B7C48;
+extern u32 patch_gte_saved_ra;
 extern char D_800A4AAC[];
 extern void FlushCache(void);
 extern void ExitCriticalSection(void);
@@ -18,7 +18,7 @@ void _patch_gte(void)
     int *dst;
     int *p;
 
-    D_800B7C48 = (u32)__builtin_return_address(0);
+    patch_gte_saved_ra = (u32)__builtin_return_address(0);
     EnterCriticalSection();
     p = (int *)((int (*)(void))0xB0)();
     dst = (int *)p[6];

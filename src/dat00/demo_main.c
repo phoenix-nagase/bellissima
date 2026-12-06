@@ -41,8 +41,8 @@
     SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
 
 /* demo_main's .data, 0x800ACF48-0x800ACF60. */
-// name?: demo_str_banner (custom glyphs 0x9C-0xA0 printed blinking during a replay; the glyphs are not identified)
-char D_800ACF48[] = { 0x9C, 0x9D, 0x9E, 0x9F };
+/* ? */ /* Custom glyphs 0x9C-0x9F printed blinking during a replay; the glyphs are not identified. */
+char demo_replay_label[] = { 0x9C, 0x9D, 0x9E, 0x9F };
 char demo_flight_initials[20] = {
     0xA0, 0, 0, 0, 0x4E, 0x2E, 0x59, 0,
     0x54, 0x2E, 0x54, 0, 0x4D, 0x2E, 0x4B, 0,
@@ -390,7 +390,7 @@ void demo_draw(void) {
         demo_texts_draw();
     } else if (sys_frame_count & 0xC) {
         SP(0x10) = 0xB;
-        font_print_ascii(D_800ACF48, 0xFC, 0x10);
+        font_print_ascii(demo_replay_label, 0xFC, 0x10);
     }
     if (pad_raw_pressed == 0x40) {
         demo_input_seq = demo_input_seq + 1;
