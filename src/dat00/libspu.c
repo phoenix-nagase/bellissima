@@ -63,7 +63,8 @@ int _spu_AllocBlockNum = 0;
 int _spu_AllocLastNum = 0;
 int _spu_memList = 0;
 int _spu_rev_startaddr = 0xFFFE;
-unsigned int D_800B6C10[189] = {
+/* The rest of the reverb tables after the first start address (_spu_rev_startaddr): nine more start addresses, ten work-area sizes, and ten parameter sets of 17 words. */
+unsigned int spu_rev_tables[189] = {
     0xFB28, 0xFC18, 0xF6F8, 0xF204, 0xEA44, 0xE128, 0xCFF8, 0xCFF8,
     0xF880, 2, 0x4D8, 0x3D8, 0x908, 0xDFC, 0x15BC, 0x1ED8,
     0x3008, 0x3008, 0x780, 0, 0, 0, 0, 0,

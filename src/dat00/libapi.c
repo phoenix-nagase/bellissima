@@ -18,7 +18,7 @@ static int pad_patch_chain_func2;
 static int pad_patch_chain_func1;
 static int pad_patch_chain_pad;
 static int rand_seed;
-static int D_800B9944; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
+static int libapi_bss_pad; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
 
 /* libapi's .data, 0x800AFCB8-0x800AFCDC. */
 u32 *rcnt_intr_reg_base = (u32 *)0x1F801070;

@@ -65,9 +65,9 @@ unsigned char *rank_owned;
 int debrief_state;
 int *debrief_nontgt_credit;
 int debrief_points;
-// name?: debrief_slide_pos (debrief_frame steps it from 0xA8 down to 0x18 before the tally; only stepped, never drawn with here)
-int D_800B7EB0;
-// name?: debrief_slide_pos2 (set to 0x38 beside D_800B7EB0; nothing reads it here)
+/* ? */ /* debrief_frame steps it from 0xA8 down to 0x18 before the tally; only stepped, never drawn with here. */
+int debrief_slide_pos;
+// name?: debrief_slide_pos2 (set to 0x38 beside debrief_slide_pos; nothing reads it here)
 int D_800B7EB4;
 int *debrief_damage_cost;
 int *debrief_reward;
@@ -185,7 +185,7 @@ void debrief_init(void)
     int k;
 
     menu_title = 0xE;
-    D_800B7EB0 = 0xA8;
+    debrief_slide_pos = 0xA8;
     menu_page_new = 0;
     debrief_state = 0;
     debrief_tick = 0;
@@ -417,9 +417,9 @@ void debrief_frame(void)
         mode = -(x != 0);
     } else {
         if (debrief_state == x) {
-            if (D_800B7EB0 >= 0x19) {
-                D_800B7EB0 = D_800B7EB0 - 8;
-                if (D_800B7EB0 == 0x18) {
+            if (debrief_slide_pos >= 0x19) {
+                debrief_slide_pos = debrief_slide_pos - 8;
+                if (debrief_slide_pos == 0x18) {
                     debrief_window_tally();
                     menu_title = 0xE;
                     debrief_state = 2;
@@ -832,7 +832,7 @@ void debrief_draw_mark(int x, int y, int mode)
         }
 
         i++;
-        addPrim(*(u32 **)(disp_cur_slot + disp_buf * 4 + 0x178), (LINE_F2 *)p);
+        addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], (LINE_F2 *)p);
         menu_line_count++;
     }
 }
@@ -913,7 +913,7 @@ int debrief_draw_marks(void)
                 tile->b0 = 0;
             }
 
-            addPrim(*(u32 **)(disp_cur_slot + disp_buf * 4 + 0x178), tile);
+            addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], tile);
             stop = *(unsigned short *)(idx * 4 + debrief_log + 2) & 1;
             menu_tile_count = menu_tile_count + 1;
             if (stop == 1)
@@ -941,7 +941,7 @@ void debrief_draw_track(int x0, int y0, int x1, int y1) {
         p->y0 = y0;
         p->x1 = x1;
         p->y1 = y1;
-        addPrim(*(P_TAG **)(disp_buf * 4 + disp_cur_slot + 0x178), p);
+        addPrim((P_TAG *)((DispSlot *)disp_cur_slot)->ot[disp_buf], p);
         menu_line_count++;
     }
 }
@@ -1445,7 +1445,7 @@ void rank_init_prims(int pad) {
 
 /* Rank screen setup: resets rank_state and the loaded-aircraft id, then sets
    up the rows and the window. */
-void rank_init(void) { menu_title = 0xC; D_800B7EB0 = 0x18; D_800B7EB4 = 0x38; menu_page_new = 0; rank_state = 0; win_count = 0; menu_ac_loaded = -1; rank_rows_init(); rank_window_init(); }
+void rank_init(void) { menu_title = 0xC; debrief_slide_pos = 0x18; D_800B7EB4 = 0x38; menu_page_new = 0; rank_state = 0; win_count = 0; menu_ac_loaded = -1; rank_rows_init(); rank_window_init(); }
 
 /* Initialises the 16 entries of the list at win_recs: copies each entry's start
  * rectangle to its second set, places the rows' vertical positions (or marks the ones
@@ -1710,7 +1710,7 @@ void rank_frame(void)
         t->g0 = 0xC4;
         t->b0 = 0xFF;
         t->code &= ~2;
-        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 0x7FF, t);
+        addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x7FF, t);
         menu_tile_count++;
     }
     if (rank_state == 4) {

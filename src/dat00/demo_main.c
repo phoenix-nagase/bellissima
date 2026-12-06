@@ -18,7 +18,7 @@
     SP(0x14) = q->f[5]; SP(0x18) = q->f[6]; SP(0x1C) = q->f[7]; SP(0x24) = q->f[9]; SP(0x28) = q->f[10]; \
     SP(0x20) = q->f[8]; SP(0x2C) = q->f[11]; SP(0x30) = q->f[12]; SP(0x34) = q->f[13]; SP(0x38) = q->f[14]; \
     SP(0x3C) = q->f[15]; SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
-#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
+#define OT (((DispSlot *)disp_cur_slot)->ot[disp_buf])
 #define DRAW(c) \
     if ((c) > 0) { \
         POLY_F4 *q = &flt_fade_quads[disp_buf]; \
@@ -41,8 +41,8 @@
     SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
 
 /* demo_main's .data, 0x800ACF48-0x800ACF60. */
-// name?: demo_str_banner (custom glyphs 0x9C-0xA0 printed blinking during a replay; the glyphs are not identified)
-char D_800ACF48[] = { 0x9C, 0x9D, 0x9E, 0x9F };
+/* ? */ /* Custom glyphs 0x9C-0x9F printed blinking during a replay; the glyphs are not identified. */
+char demo_replay_label[] = { 0x9C, 0x9D, 0x9E, 0x9F };
 char demo_flight_initials[20] = {
     0xA0, 0, 0, 0, 0x4E, 0x2E, 0x59, 0,
     0x54, 0x2E, 0x54, 0, 0x4D, 0x2E, 0x4B, 0,
@@ -111,7 +111,7 @@ int demo_run(void) {
 void demo_frame(void)
 {
     u8 *pp;
-    u8 *q;
+    DispSlot *q;
     SVECTOR *v;
     int t;
     int z;
@@ -183,20 +183,20 @@ void demo_frame(void)
     PutDispEnv((DISPENV *)sys_draw_ctx);
 
     if (map_high != map_high_prev) {
-        q = (u8 *)disp_slots;
-        pp = q + 0x6A8;
+        q = disp_slots;
+        pp = (u8 *)&q[1];
 
         if (map_high) {
             t = sky_high_colors[flt_mission_flags & 7][3];
-            *(int *)(q + 0x75C) = t;
+            *(int *)&q[1].env[1].isbg = t;
         } else {
-            t = *(int *)(q + 0x6D4);
-            *(int *)(q + 0x75C) = t;
+            t = q[1].bg;
+            *(int *)&q[1].env[1].isbg = t;
         }
-        *(int *)(q + 0x700) = t;
+        *(int *)&q[1].env[0].isbg = t;
 
-        SetDrawEnv((DR_ENV *)(pp + 0xF8), (DRAWENV *)(pp + 0x40));
-        SetDrawEnv((DR_ENV *)(pp + 0x138), (DRAWENV *)(pp + 0x9C));
+        SetDrawEnv((DR_ENV *)((DispSlot *)pp)->drenv[0], &((DispSlot *)pp)->env[0]);
+        SetDrawEnv((DR_ENV *)((DispSlot *)pp)->drenv[1], &((DispSlot *)pp)->env[1]);
     }
 
     if (disp_slots[1].flags & 2) {
@@ -211,7 +211,7 @@ void demo_frame(void)
 
     for (i = dbg_win_count - 1; i >= 0; i--) {
         e = (int *)dbg_win_list[i];
-        if (*(int *)((char *)e + 4) & 2) {
+        if (((DispSlot *)e)->flags & 2) {
             disp_slot_draw(e);
         }
     }
@@ -230,55 +230,55 @@ void demo_frame(void)
     for (k = 0; k < 8; k++) {
         pp = (u8 *)disp_slots + k * 0x6A8;
 
-        if (*(int *)(pp + 4) & 0x102) {
-            ClearOTagR(*(void **)(pp + 0x178 + disp_buf * 4), *(int *)(pp + 0xC));
+        if (((DispSlot *)pp)->flags & 0x102) {
+            ClearOTagR((u_long *)((DispSlot *)pp)->ot[disp_buf], ((DispSlot *)pp)->depth);
 
-            if (*(int *)(pp + 4) & 4) {
+            if (((DispSlot *)pp)->flags & 4) {
                 for (z = 0, i = 0; z < 1; z++, i += 0x1C) {
-                    if (*(int *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) == 1) {
-                        ClearOTagR((u_long *)(((char *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) + 0x10)), 2);
-                        *(int *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) = 0;
+                    if (*(int *)(i + (intptr_t)((DispSlot *)pp)->mode[disp_buf]) == 1) {
+                        ClearOTagR((u_long *)((char *)(i + (intptr_t)((DispSlot *)pp)->mode[disp_buf]) + 0x10), 2);
+                        *(int *)(i + (intptr_t)((DispSlot *)pp)->mode[disp_buf]) = 0;
                     }
                 }
             }
 
-            if (*(int *)(pp + 4) & 8) {
-                ClearOTagR((u_long *)(pp + 0x568 + disp_buf * 4), 1);
+            if (((DispSlot *)pp)->flags & 8) {
+                ClearOTagR((u_long *)&((DispSlot *)pp)->ot1[disp_buf], 1);
             }
 
-            *(int *)(*(int *)(pp + 0x3C) + 0) = *(int *)(*(int *)(pp + 0x3C) + 8);
-            *(int *)(*(int *)(pp + 0x3C) + 4) = *(int *)(*(int *)(pp + 0x3C) + 12);
+            ((DispSlot *)pp)->rec->x = ((DispSlot *)pp)->rec->home_x;
+            ((DispSlot *)pp)->rec->y = ((DispSlot *)pp)->rec->home_y;
 
-            if (*(int *)(pp + 4) & 0x100) {
-                *(int *)(pp + 4) = *(int *)(pp + 4) & ~0x100;
+            if (((DispSlot *)pp)->flags & 0x100) {
+                ((DispSlot *)pp)->flags = ((DispSlot *)pp)->flags & ~0x100;
             }
         }
 
-        if (*(int *)(pp + 4) & 0x200) {
+        if (((DispSlot *)pp)->flags & 0x200) {
             int flags;
             u32 *p;
-            int *elem;
-            int *head;
+            DispSlot *elem;
+            DispSlot *head;
 
-            flags = *(int *)(pp + 4) & ~0x200;
+            flags = ((DispSlot *)pp)->flags & ~0x200;
             m = dbg_win_count;
-            *(int *)(pp + 4) = flags | 3;
+            ((DispSlot *)pp)->flags = flags | 3;
 
             if (m > 0) {
                 p = (u32 *)(m * 4 + (intptr_t)dbg_win_list);
                 do {
-                    elem = (int *)p[-1];
+                    elem = (DispSlot *)p[-1];
                     *p = (uintptr_t)elem;
-                    elem[2] = elem[2] + 1;
+                    elem->order = elem->order + 1;
                     p--;
                     m--;
                 } while (m > 0);
             }
 
             dbg_win_list[0] = (char *)pp;
-            head = (int *)dbg_win_list[0];
+            head = (DispSlot *)dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
-            head[2] = 0;
+            head->order = 0;
         }
     }
 
@@ -390,7 +390,7 @@ void demo_draw(void) {
         demo_texts_draw();
     } else if (sys_frame_count & 0xC) {
         SP(0x10) = 0xB;
-        font_print_ascii(D_800ACF48, 0xFC, 0x10);
+        font_print_ascii(demo_replay_label, 0xFC, 0x10);
     }
     if (pad_raw_pressed == 0x40) {
         demo_input_seq = demo_input_seq + 1;
@@ -481,7 +481,7 @@ void demo_texts_draw(void)
         y = (p->y + p->off_y) >> 8;
         if ((p->flags & 0x100) && (unsigned int)(x + 0x9F) < 0x1DF
             && (unsigned int)(y + 7) < 0xF7) {
-            *(int *)SCRATCHPAD(0x10) = p->flags & 7;
+            FONT_CUR->color = p->flags & 7;
             font_print_ascii((unsigned char *)(p + 1), x, y);
         }
     }

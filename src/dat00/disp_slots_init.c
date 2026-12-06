@@ -9,7 +9,7 @@
 #define UV4(p, a, b, c, d, e, f, g, h) \
     ((p)[0xC] = (a), (p)[0xD] = (b), (p)[0x14] = (c), (p)[0x15] = (d), \
      (p)[0x1C] = (e), (p)[0x1D] = (f), (p)[0x24] = (g), (p)[0x25] = (h))
-#define SL ((Slot6A8 *)disp_cur_slot)
+#define SL ((DispSlot *)disp_cur_slot)
 
 /* Allocates the slots at disp_slots (n of them; the first eight are set up)
    with their ordering-table depths from d (a default list when 0), and sets
@@ -21,13 +21,13 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
     int tpage;
     int i, j, k;
     int ofs, top, mid, low, bot;
-    Slot6A8 *s;
-    Rec4C *r;
+    DispSlot *s;
+    FontState *r;
     unsigned char *p;
     int *depth = (int *)d;
 
     tpage = GetTPage(0, 0, 0x100, 0x100);
-    disp_slots = (Slot6A8 *)sys_heap_alloc(n * 0x6A8);
+    disp_slots = (DispSlot *)sys_heap_alloc(n * 0x6A8);
     dbg_win_list = (char **)sys_heap_alloc(n * 4);
     if (depth == 0) {
         depth = (int *)sys_heap_alloc(n * 4);
@@ -46,11 +46,11 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
     font_state_count = 0;
     for (i = 0; i < 8; i++) {
         s = disp_slots + i;
-        s->f8 = -1;
+        s->order = -1;
         s->w = 0xA0;
         s->h = 0x78;
         s->fn = disp_slot_close;
-        r = (Rec4C *)(font_states + font_state_count * 0x4C);
+        r = (FontState *)(font_states + font_state_count * 0x4C);
         s->id = i;
         s->flags = 0;
         s->y = 0;
@@ -62,41 +62,41 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
         s->f38 = 0;
         s->rec = r;
         r->src = font_table + 2;
-        r->f10 = 7;
-        r->f4 = 0;
-        r->f0 = 0;
-        r->fC = 0;
-        r->f8 = 0;
+        r->color = 7;
+        r->y = 0;
+        r->x = 0;
+        r->home_y = 0;
+        r->home_x = 0;
         r->font_no = 2;
-        r->f1C = r->src->set->clut;
+        r->clut = r->src->set->clut;
         disp_cur_slot = (char *)s;
         font_state_count++;
         scratch_save_buf = (char *)r;
-        r->f20 = r->src->cell_h;
+        r->cell_h = r->src->cell_h;
         r->glyph_set = r->src->set->page;
         r->alt_glyph_set = r->src->alt_set->page;
-        r->f28 = r->src->set->row_w;
-        r->f3C = r->src->alt_set->row_w;
-        r->f2C = r->src->set->u;
-        r->f30 = r->src->set->v;
-        r->f34 = r->src->cell_w;
-        r->f40 = r->src->alt_set->u;
-        r->f44 = r->src->alt_set->v;
-        r->f48 = r->src->wide_w;
+        r->row_w = r->src->set->row_w;
+        r->alt_row_w = r->src->alt_set->row_w;
+        r->u = r->src->set->u;
+        r->v = r->src->set->v;
+        r->cell_w = r->src->cell_w;
+        r->alt_u = r->src->alt_set->u;
+        r->alt_v = r->src->alt_set->v;
+        r->wide_w = r->src->wide_w;
         *(FontEntry **)SCRATCHPAD(0x14) = r->src;
         *(int *)SCRATCHPAD(0x18) = r->font_no;
-        *(int *)SCRATCHPAD(0x1C) = r->f1C;
+        *(int *)SCRATCHPAD(0x1C) = r->clut;
         *(int *)SCRATCHPAD(0x24) = r->glyph_set;
-        *(int *)SCRATCHPAD(0x28) = r->f28;
-        *(int *)SCRATCHPAD(0x20) = r->f20;
-        *(int *)SCRATCHPAD(0x2C) = r->f2C;
-        *(int *)SCRATCHPAD(0x30) = r->f30;
-        *(int *)SCRATCHPAD(0x34) = r->f34;
+        *(int *)SCRATCHPAD(0x28) = r->row_w;
+        *(int *)SCRATCHPAD(0x20) = r->cell_h;
+        *(int *)SCRATCHPAD(0x2C) = r->u;
+        *(int *)SCRATCHPAD(0x30) = r->v;
+        *(int *)SCRATCHPAD(0x34) = r->cell_w;
         *(int *)SCRATCHPAD(0x38) = r->alt_glyph_set;
-        *(int *)SCRATCHPAD(0x3C) = r->f3C;
-        *(int *)SCRATCHPAD(0x40) = r->f40;
-        *(int *)SCRATCHPAD(0x44) = r->f44;
-        *(int *)SCRATCHPAD(0x48) = r->f48;
+        *(int *)SCRATCHPAD(0x3C) = r->alt_row_w;
+        *(int *)SCRATCHPAD(0x40) = r->alt_u;
+        *(int *)SCRATCHPAD(0x44) = r->alt_v;
+        *(int *)SCRATCHPAD(0x48) = r->wide_w;
         SetDefDrawEnv(&s->env[0], 0, 0, w, h);
         if (disp_interlace == 0) {
             SetDefDrawEnv(&SL->env[1], 0, h, w, h);
@@ -104,7 +104,7 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
             SetDefDrawEnv(&SL->env[1], 0, 0, w, h);
         }
         {
-            Slot6A8 *q = SL;
+            DispSlot *q = SL;
             q->env[1].isbg = 0;
             q->env[0].isbg = 0;
             q->env[0].tpage = q->env[1].tpage = tpage;

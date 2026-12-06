@@ -7,10 +7,10 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-// name?: hud_alert2_frames, hud_headon_frames, hud_alert_msg_target (frame counts and a last target that time radio messages 4, 3 and 1 in hud_update_alerts; what alert level 2 is, is not pinned)
-extern int D_800BC890[];
-extern int D_800BC894[];
-extern int D_800BC898[];
+/* Named for the radio messages they time in hud_update_alerts: two frame counts (message 4 after 0x5A frames at alert level 2, message 3 after 10 frames with a grade-0 target near the heading) and the target message 1 was last posted for. */
+extern int hud_msg4_frames[];
+extern int hud_msg3_frames[];
+extern int hud_msg1_target[];
 extern int hud_alert_counts_7[];
 extern Ent8 hud_msg_queue_at[];
 
@@ -114,6 +114,7 @@ static int hud_alt_agl;
 #ifdef REGION_JAPAN
 static u8 hud_msg_kanji_pixels[13 * 0x80]; /* the glyphs hud_msg_load_kanji draws, 0x80 bytes each */
 #endif
+// name?: (two objects in one block: the first 0x14 bytes are the target of each missile in flight that hud_update scans, the rest the banner letter records hud_banner_letters points at; a name waits for the block to be split)
 static int D_800B8790[0x180 / 4];
 
 /* hud_msg's .sdata, 0x800B70E8-0x800B70F0. */
@@ -985,9 +986,9 @@ int hud_update_alerts(int a)
         if (a == 1) {
             if (hud_alert_counts[2] % 80 == 0)
                 hud_alarm(0);
-            if (hud_alert_counts[2] == 0x28 && tgt_records->target != D_800BC898[0]) {
+            if (hud_alert_counts[2] == 0x28 && tgt_records->target != hud_msg1_target[0]) {
                 hud_msg_post(1);
-                D_800BC898[0] = tgt_records->target;
+                hud_msg1_target[0] = tgt_records->target;
             }
             if (hud_alert_counts[2] == 0x64)
                 hud_msg_post(5);
@@ -1005,24 +1006,24 @@ int hud_update_alerts(int a)
             hud_alert_counts[4] = 0;
         }
         if (a == 2) {
-            if (D_800BC890[0] == 0x5A)
+            if (hud_msg4_frames[0] == 0x5A)
                 hud_msg_post(4);
             if (hud_alert_counts[0] == 0xA0)
                 hud_msg_post(5);
-            D_800BC890[0]++;
+            hud_msg4_frames[0]++;
         } else {
-            D_800BC890[0] = 0;
+            hud_msg4_frames[0] = 0;
         }
         {
             int j = tgt_records->pursuer;
             if (j >= 0) {
                 TgtRecord *r = tgt_records + j;
                 if (r->grade == 0 && abs(r->hdg_diff) < 0x2E4) {
-                    if (D_800BC894[0] == 0xA)
+                    if (hud_msg3_frames[0] == 0xA)
                         hud_msg_post(3);
-                    D_800BC894[0]++;
+                    hud_msg3_frames[0]++;
                 } else {
-                    D_800BC894[0] = 0;
+                    hud_msg3_frames[0] = 0;
                 }
             }
         }

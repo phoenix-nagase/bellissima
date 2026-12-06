@@ -10,8 +10,8 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern unsigned char map_high_cells[];
 extern POLY_FT4 *sky_body_quads[];
-// name?: sky_tpages (two DR_TPAGE set up in sky_init beside the fade and exhaust ones; no reader found)
-extern char *D_800B7F14;
+/* ? */ /* Two DR_TPAGE set up in sky_init beside the fade and exhaust ones; no reader found. */
+extern char *sky_tpages;
 extern POLY_FT4 *sky_horizon_quads[];
 
 /* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
@@ -58,8 +58,8 @@ int mission_flags_tbl[34] = {
     0x000C0807, 1,
 };
 char flt_str_replay[] = { 0x81, 0x82, 0x83, 0x84, 0x85, 0x86 };
-// name?: flt_str_cam_view (custom-glyph string printed only while cam_mode is 3; which view is not pinned)
-char D_800AAA44[12] = {
+/* ? */ /* Custom-glyph string printed only while cam_mode is 3; which view that is, is not pinned. */
+char flt_cam3_label[12] = {
     0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A,
     0x9B,
 };
@@ -75,7 +75,7 @@ char *sky_stars;
 int flt_clear_b;
 int flt_clear_g;
 int flt_clear_r;
-int D_800B813C;
+int flt_stage_model_y_ofs_copy; /* set with flt_stage_model_y_ofs to the same value; nothing reads it */
 int col_tile_kind1_end;
 int flt_start_pad_type;
 int col_tile_kind2_end;
@@ -1774,7 +1774,7 @@ void obj_draw_all(void)
     PS *ob;
 
     w = (Scratch3F24 *)SCRATCHPAD(0);
-    w->ot = *(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178);
+    w->ot = ((DispSlot *)disp_cur_slot)->ot[disp_buf];
     w->top.pos = &cam_obj.m.pos.vx;
     w->sv[1] = 0;
     w->sv[0] = 0;
@@ -3036,7 +3036,7 @@ void sky_init(void)
     flt_fade_quads = (POLY_F4 *)sys_heap_alloc(0x30);
     flt_fade_tpages = sys_heap_alloc(0x10);
     plr_exhaust_tpages = sys_heap_alloc(0x10);
-    D_800B7F14 = sys_heap_alloc(0x10);
+    sky_tpages = sys_heap_alloc(0x10);
     sky_high_quad = (POLY_FT4 *)sys_heap_alloc(0x50);
     for (j = 0; j < 2; j++)
         sky_body_quads[j] = (POLY_FT4 *)sys_heap_alloc(0xF0);
@@ -3057,7 +3057,7 @@ void sky_init(void)
         f->y3 = 0xF0;
         SetDrawTPage((DR_TPAGE *)(flt_fade_tpages + i * 8), 0, 1, 0x20);
         SetDrawTPage((DR_TPAGE *)(plr_exhaust_tpages + i * 8), 0, 1, 0x20);
-        SetDrawTPage((DR_TPAGE *)(D_800B7F14 + i * 8), 0, 1, 0x20);
+        SetDrawTPage((DR_TPAGE *)(sky_tpages + i * 8), 0, 1, 0x20);
 
         f = &sky_low_f4[i];
         PRIM_W(f, 4) = 0x28000000;
@@ -3188,7 +3188,7 @@ void sky_init(void)
     }
 }
 
-#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
+#define OT (((DispSlot *)disp_cur_slot)->ot[disp_buf])
 
 /* Draws the sky gradient behind the scene.
    Unless cam_obj.m.pos.vy is -0x3A98000 or &cam_obj.m.rot.pitch is between -0x4BF and
@@ -4487,8 +4487,8 @@ void flt_init_pause(void) {
    slot 1 also gets a black colour and flags 0x483. */
 int flt_init_slots(void)
 {
-    Slot6A8 *s = disp_slots;
-    Slot6A8 *p;
+    DispSlot *s = disp_slots;
+    DispSlot *p;
 
     p = &s[1];
     disp_cur_slot = (char *)p;
@@ -4754,7 +4754,7 @@ void flt_init_objects(void)
     int n;
     SVECTOR *v;
 
-    D_800B8270 = sys_heap_alloc(0x40);
+    flt_unused_buf = sys_heap_alloc(0x40);
     plr_actor = (PS *)sys_heap_alloc(0x3F8);
     obj_actors = sys_heap_alloc(0x5B8C);
     fx_debris = (char *)sys_heap_alloc(0x2A00);
@@ -4892,11 +4892,11 @@ void flt_init_objects(void)
         unsigned char *m = (unsigned char *)map_models[0x100];
         int d;
         if (flt_mission == 0x19) {
-            D_800B813C = -0x1C0;
+            flt_stage_model_y_ofs_copy = -0x1C0;
             flt_stage_model_y_ofs = -0x1C0;
             d = -0x1C0;
         } else {
-            D_800B813C = -0x12A;
+            flt_stage_model_y_ofs_copy = -0x12A;
             flt_stage_model_y_ofs = -0x12A;
             d = -0x12A;
         }
@@ -5230,7 +5230,7 @@ top:
    instead of the one strip each frame. */
 void flt_frame(void)
 {
-    Slot6A8 *w;
+    DispSlot *w;
     int i;
     int m;
     int k;
@@ -5368,7 +5368,7 @@ void flt_frame(void)
     ResetGraph(1);
     PutDispEnv((DISPENV *)sys_draw_ctx);
     if (map_high != map_high_prev) {
-        Slot6A8 *b = disp_slots;
+        DispSlot *b = disp_slots;
         int c;
 
         w = b + 1;
@@ -5376,7 +5376,7 @@ void flt_frame(void)
             c = sky_high_colors[flt_mission_flags & 7][3];
             *(int *)&b[1].env[1].isbg = c;
         } else {
-            c = b[1].f2C;
+            c = b[1].bg;
             *(int *)&b[1].env[1].isbg = c;
         }
         *(int *)&b[1].env[0].isbg = c;
@@ -5390,7 +5390,7 @@ void flt_frame(void)
     if (disp_slots[2].flags & 2)
         disp_slot_draw(&disp_slots[2]);
     for (m = dbg_win_count - 1; m >= 0; m--) {
-        Slot6A8 *e = (Slot6A8 *)dbg_win_list[m];
+        DispSlot *e = (DispSlot *)dbg_win_list[m];
 
         if (e->flags & 2)
             disp_slot_draw(e);
@@ -5422,14 +5422,14 @@ void flt_frame(void)
             if (w->flags & 8)
                 ClearOTagR((u_long *)&w->ot1[disp_buf], 1);
             {
-                Rec4C *v = w->rec;
+                FontState *v = w->rec;
 
-                v->f0 = v->f8;
+                v->x = v->home_x;
             }
             {
-                Rec4C *v = w->rec;
+                FontState *v = w->rec;
 
-                v->f4 = v->fC;
+                v->y = v->home_y;
             }
             if (w->flags & 0x100)
                 w->flags &= ~0x100;
@@ -5439,13 +5439,13 @@ void flt_frame(void)
 
             w->flags = (w->flags & ~0x200) | 3;
             for (; n > 0; n--) {
-                Slot6A8 *q = (Slot6A8 *)dbg_win_list[n - 1];
+                DispSlot *q = (DispSlot *)dbg_win_list[n - 1];
 
                 dbg_win_list[n] = (char *)q;
-                q->f8++;
+                q->order++;
             }
             dbg_win_list[0] = (char *)w;
-            ((Slot6A8 *)dbg_win_list[0])->f8 = 0;
+            ((DispSlot *)dbg_win_list[0])->order = 0;
             dbg_win_count++;
         }
     }
@@ -5465,7 +5465,7 @@ void flt_frame(void)
     DrawSyncCallback((void (*)(void))sys_drawsync_cb);
 }
 
-#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
+#define OT (((DispSlot *)disp_cur_slot)->ot[disp_buf])
 
 #define DRAW(c) \
     if ((c) > 0) { \
@@ -5607,7 +5607,7 @@ void flt_draw(int a)
     }
     if (cam_mode == 3) {
         SPW(0x10) = 0xB;
-        font_print_ascii(D_800AAA44, 0x7C, 0xD8);
+        font_print_ascii(flt_cam3_label, 0x7C, 0xD8);
     }
     if ((flt_phase & 0x1C) || ((flt_phase & 0x100) && plr_stage == 7)) {
         if ((!(flt_phase & 4) || flt_mission != 0x21) && flt_start_locked == 0) {

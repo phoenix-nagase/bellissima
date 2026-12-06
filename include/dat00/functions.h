@@ -361,7 +361,7 @@ extern int disp_init_slots(int a, int b, int c, intptr_t d);
 extern void disp_slots_setup(void);
 extern void disp_slot_draw(void *);
 extern void disp_slot_set_envs(void *p);
-extern void disp_slot_close(char *p);
+extern void disp_slot_close(DispSlot *p);
 extern void dbg_menu_build(void);
 extern void dbg_info_toggle_format(void);
 extern int dbg_menu_update(void);

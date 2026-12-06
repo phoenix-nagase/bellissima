@@ -25,129 +25,6 @@ typedef struct { unsigned char a, n, d[1]; } S2D;
 
 typedef struct { char a; unsigned char n; unsigned char d[1]; } S2C;
 
-/* The shared record (0x360 bytes), saved once per memory card file:
-   progress over all games, the GAME CONFIG options and the key
-   configuration. save_sys_rec points at the copy in play, GameState.sys. */
-typedef struct {
-    unsigned char missions[0x24];   /* per mission: bit 0 reached, bit 1 cleared */
-    int best_time[3][0x21];         /* per level and mission, 0 none */
-    int play_time;                  /* 0x1B0 total */
-    int best_rank;                  /* 0x1B4 */
-    unsigned char bonus_ac[0x10];   /* 0x1B8 rank grid aircraft earned (rank_owned) */
-    int kills;                      /* 0x1C8 total */
-    int losses;                     /* 0x1CC aircraft lost */
-    short ac_flown[0x18];           /* 0x1D0 per aircraft type: flights, -2 locked */
-    unsigned char last_slot;        /* 0x200 slot last written */
-    unsigned char unlocks;          /* 0x201 bits from the endings  ? */
-    unsigned char f202;
-    unsigned char f203;
-    short scr_x;                    /* 0x204 screen offset */
-    short scr_y;
-    unsigned short se_volume;       /* 0x208 snd_se_volume */
-    unsigned short cd_volume;       /* 0x20A snd_cd_volume */
-    int flags;                      /* 0x20C GameState.flags */
-    unsigned char opt_mono;         /* 0x210 STEREO / MONO */
-    unsigned char f211;             /* ON / OFF: flags 0x200 */
-    unsigned char f212;             /* ON / OFF: flags 0x100 */
-    unsigned char opt_per_mission;  /* PER MISSION / ALL: flags 0x800 */
-    unsigned char opt_units;        /* 0x214 METERS / FEET */
-    unsigned char opt_hud_dir;      /* 0x215 NESW / DEGREES */
-    unsigned char menu_slot;        /* 0x216 save_menu_slot */
-    char pad217;
-    int pad_mode;                   /* 0x218 pad_mode_flags */
-    int pad_opts;                   /* 0x21C pad_opt_flags */
-    unsigned short keys_digital[0x20];  /* 0x220 pad_cfg_digital */
-    unsigned short keys_negcon[0x20];   /* 0x260 pad_cfg_negcon */
-    unsigned char a2A0[4];
-    unsigned char a2A4[16];
-    unsigned short keys_joystick[0x20]; /* 0x2B4 pad_cfg_joystick */
-    unsigned char a2F4[4];
-    unsigned char a2F8[16];
-    unsigned short keys_analog[0x20];   /* 0x308 pad_cfg_analog */
-    unsigned char a348[4];
-    unsigned char a34C[16];
-    int sum;                        /* 0x35C sum of the bytes before it */
-} SaveSys;
-
-/* A game slot record (0x21C bytes), one per saved game: the campaign's
-   progress, money and aircraft. save_slot_rec points at the copy in play,
-   GameState.slot. */
-typedef struct {
-    unsigned char level;            /* difficulty, GameState.level */
-    unsigned char ac_set;           /* GameState.ac_set */
-    unsigned char stage;            /* GameState.stage */
-    unsigned char branch;           /* msel_branch */
-    int alt_route;                  /* GameState.alt_route */
-    int money;                      /* 0x08 at most 9999990 */
-    int points;                     /* 0x0C rank_from_points */
-    unsigned char bonus_ac[0x10];   /* 0x10 rank grid aircraft earned (rank_owned) */
-    unsigned char ac_owned[0x10];   /* 0x20 per line-up entry, 1 owned */
-    unsigned char ac_seen[0x10];    /* 0x30 ? */
-    unsigned char ac_uses[0x10];    /* 0x40 times chosen, 0xFF none */
-    short last_ac;                  /* 0x50 line-up entry last chosen */
-    short losses;                   /* 0x52 aircraft lost */
-    int aces_down;                  /* 0x54 ? GameState.aces_down */
-    short wingman;                  /* 0x58 sup_wingman */
-    unsigned char wingman_down[2];  /* 0x5A stage each wingman was downed */
-    unsigned char stage_mission[0x16];  /* 0x5C mission played per stage */
-    unsigned char f72[0x16];
-    unsigned char f88[0x16];
-    unsigned char f9E[0x16];
-    unsigned char stage_kills[0x16][0xC];   /* 0xB4 debrief_kills per stage */
-    int play_time;                  /* 0x1BC 0 for an empty slot */
-    int stage_time[0x16];           /* 0x1C0 mission time per stage */
-    int sum;                        /* 0x218 sum of the bytes before it */
-} SaveSlot;
-
-/* The memory card file, as written by save_write_file: a 0x200-byte card
-   header ("SC", icon), the shared record, eight slots and a second copy of
-   the shared record and of the slot last written. */
-typedef struct {
-    unsigned char head[0x200];
-    SaveSys sys;                    /* 0x200 */
-    SaveSlot slot[8];               /* 0x560 */
-    SaveSys sys_bak;                /* 0x1640 */
-    SaveSlot slot_bak;              /* 0x19A0 */
-} SaveFile;
-
-/* The game state game_state points to (0x80010000, below the program; kept
-   across a reset while its 32-byte signature holds, sys_init_state_block):
-   what the menus chose for the mission, the GAME CONFIG settings, the
-   flight's results and debrief log, the shared and slot records in play and
-   the memory card file image. Stores through it do not hold back loads of
-   other globals, as stores through a plain pointer would. */
-typedef struct {
-    char sig[0x20];                 /* game_state_sig */
-    int level;                      /* 0x20 difficulty, 0-2 */
-    int ac_set;                     /* 0x24 aircraft line-up (menu_set_ac_types) */
-    int stage;                      /* 0x28 campaign stage, 0-20 */
-    int alt_route;                  /* 0x2C ? 1 for missions 0x15, 0x18, 0x1B, 0x1D */
-    int mission;                    /* 0x30 mission number, 0-32 */
-    int aircraft;                   /* 0x34 the player's aircraft type */
-    int wingman;                    /* 0x38 sup_wingman, -1 none */
-    int wingman_ac;                 /* 0x3C the wingman's aircraft, -1 none */
-    int wingman_order;              /* 0x40 ? */
-    int aces_down;                  /* 0x44 ? SaveSlot.aces_down */
-    unsigned char units;            /* 0x48 SaveSys.opt_units */
-    unsigned char hud_dir;          /* 0x49 SaveSys.opt_hud_dir */
-    char pad4A[2];
-    int flags;                      /* 0x4C options; 0x400 free mission */
-    int end_time;                   /* 0x50 mission time (sys_frame_count) */
-    int end_hp;                     /* 0x54 hp at the end, -1 lost */
-    int events;                     /* 0x58 mission event bits */
-    int ok;                         /* 0x5C ? 1 at the start, 0 when failed */
-    int expert_ctrl;                /* 1 with bit 0 of pad_mode_flags */
-    unsigned char log[0x800];       /* 0x64 debrief_log */
-    unsigned char killers[0x40];    /* 0x864 debrief_log_killers */
-    int ending;                     /* 0x8A4 1-3, set by menu_init */
-    int demo_count;                 /* 0x8A8 ? title idle timeouts (title_top_update) */
-    int sys_merged;                 /* 0x8AC set by save_sys_merge */
-    int rank;                       /* 0x8B0 */
-    SaveSys sys;                    /* 0x8B4 */
-    SaveSlot slot;                  /* 0xC14 */
-    SaveFile file;                  /* 0xE30 */
-} GameState;
-
 typedef struct { int f[9]; } S36;
 
 /* A map object kind (the table flt_map_obj_kinds, 12 bytes each, indexed by
@@ -844,8 +721,6 @@ typedef struct { int v[3]; } Three;
 /* Display context disp_cur_slot points to: an ordering-table pointer per buffer at 0x178. */
 typedef struct { char pad[0x178]; u32 *ot[2]; } Disp8008;
 
-typedef struct { int a; int b; int c; int d; } Quad4;
-
 typedef struct { int w0; int x, y, z; short a, b, c, d; } Rec24;
 
 /* A map object (map_objs, 0x48 bytes each), set up by map_obj_init and
@@ -870,12 +745,30 @@ typedef struct { u32 w[10]; } PrimWords;
 /* Saved copy of the first 19 scratchpad words. */
 typedef struct { int w[19]; } ScratchSave;
 
-/* A 0x4C-byte record from font_states, copied to the scratchpad at 0x14. */
+/* A text state (0x4C bytes, one of font_states per display slot, DispSlot.rec):
+   the cursor, the colour and the font with its glyph cell and texture
+   origins copied out of its FontEntry. The first 0x4C bytes of the scratchpad
+   hold the one in use; scratch_save_buf points at the record it came from. */
 typedef struct {
-    int f0, f4, f8, fC, f10;
-    FontEntry *src;
-    int font_no, f1C, f20, glyph_set, f28, f2C, f30, f34, alt_glyph_set, f3C, f40, f44, f48;
-} Rec4C;
+    int x, y;               /* cursor */
+    int home_x, home_y;     /* ? the cursor at the start of each frame */
+    int color;              /* 0 to 7 */
+    FontEntry *src;         /* 0x14 the font_table entry */
+    int font_no;
+    int clut;
+    int cell_h;             /* 0x20 */
+    int glyph_set;          /* 0x24 the set's texture page */
+    int row_w;
+    int u, v;               /* 0x2C the set's origin in its page */
+    int cell_w;             /* 0x34 */
+    int alt_glyph_set;      /* 0x38 the same four of the entry's second set */
+    int alt_row_w;
+    int alt_u, alt_v;
+    int wide_w;             /* 0x48 */
+} FontState;
+
+/* The text state in use, at the start of the scratchpad. */
+#define FONT_CUR ((FontState *)SCRATCHPAD(0))
 
 /* A textured quadrilateral packet written as words. */
 typedef struct {
@@ -897,14 +790,20 @@ typedef struct {
     int pad;
 } Mode1C;
 
-/* One of the 0x6A8-byte slots at disp_slots (disp_init_slots). */
+/* A display slot (0x6A8 bytes, eight at disp_slots; disp_init_slots): a
+   screen area with its own drawing environments, ordering tables and text
+   state, drawn by disp_slot_draw when flag 2 is set. Slots 4 and 5 are the
+   debug windows. */
 typedef struct {
-    int id, flags, f8, depth;
+    int id, flags;
+    int order;          /* its index in dbg_win_list, -1 when not listed */
+    int depth;          /* length of its ordering tables */
     int x, y, w, h;
-    int r, g, b, f2C;
+    int r, g, b;
+    int bg;             /* the drawing environments' isbg, r0, g0, b0 word */
     void (*fn)();
     int draw_fn, f38;
-    Rec4C *rec;
+    FontState *rec;
     DRAWENV env[2];
     u32 drenv[2][16];
     u32 *ot[2];
@@ -915,7 +814,7 @@ typedef struct {
     u32 ot1[2];
     DRAWENV env2[2];
     u32 drenv2[2][16];
-} Slot6A8;
+} DispSlot;
 
 typedef struct {
     int flags;
@@ -1149,22 +1048,6 @@ typedef struct {
     int h;
 } DbgWin;
 
-/* Views used by dbg_menu_update: the record scratch_save_buf points to, the table
-   entry at its 0x14, and the block at disp_slots. */
-typedef struct {
-    int w[5];
-    FontEntry *font_entry;
-    int font_idx;
-    int f1C, f20, f24, f28, f2C, f30, f34, f38, f3C, f40, f44, f48;
-} DbgScratchSave;
-
-typedef struct {
-    char pad[0x214C];
-    int win_flags;
-    int pad2150[2];
-    int win_x;
-    int win_y;
-} DbgBlock;
 
 typedef struct {
     int d;

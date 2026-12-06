@@ -7,8 +7,8 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
-extern unsigned char D_80170340[];
-extern unsigned char D_80180340[];
+extern unsigned char dec_dct_vlc_tbl13[];
+extern unsigned char dec_dct_vlc_tbl9[];
 extern int func_80165944[];
 extern int D_80165CB8[9];
 
@@ -83,9 +83,9 @@ La2c:
         goto Lc50;
     }
     if (mode >= 3) {
-        tp = (unsigned char *)D_80170340 - 0x800;
+        tp = (unsigned char *)dec_dct_vlc_tbl13 - 0x800;
     } else {
-        tp = (unsigned char *)D_80170340 - 0x400;
+        tp = (unsigned char *)dec_dct_vlc_tbl13 - 0x400;
     }
     tp += (bits >> 24) << 2;
     t1 = *(unsigned short *)(tp + 0);
@@ -155,7 +155,7 @@ Lb3c:
     goto Lb48;
 
 Lb48:
-    tp = (unsigned char *)D_80170340 + (((bits >> 19) << 3));
+    tp = (unsigned char *)dec_dct_vlc_tbl13 + (((bits >> 19) << 3));
     t1 = *(unsigned int *)tp;
     if (t1 != 0) {
         at = t1 & 0xFF;
@@ -169,7 +169,7 @@ Lb48:
         s += 2;
         bits |= u << cnt;
     }
-    tp = (unsigned char *)D_80180340 + ((bits >> 23) << 2);
+    tp = (unsigned char *)dec_dct_vlc_tbl9 + ((bits >> 23) << 2);
     t1 = *(unsigned int *)tp;
     t3 = 0;
     at = t1 & 0xFF;

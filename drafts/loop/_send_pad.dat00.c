@@ -8,7 +8,7 @@
 #include "dat00/functions.h"
 
 extern void FlushCache(void);
-extern int D_800B7C1C;
+extern int send_pad_func;
 extern int func_8009DD90[];
 extern int D_8009DDA0;
 
@@ -23,7 +23,7 @@ int _send_pad(void)
     base = (int *)*(int *)(((int (*)())0xB0)(0x57) + 0x16C);
     src = func_8009DD90;
     end = &D_8009DDA0;
-    D_800B7C1C = (int)((char *)base + 0x7A0);
+    send_pad_func = (int)((char *)base + 0x7A0);
 
 loop:
     value = *src;
@@ -37,5 +37,5 @@ loop:
 
     FlushCache();
     ExitCriticalSection();
-    return D_800B7C1C;
+    return send_pad_func;
 }

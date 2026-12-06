@@ -17,33 +17,33 @@ extern unsigned char msel_choice_missions_1[];
 /* Fill a 0x4C-byte record from its source entry, then copy it to the
    scratchpad at 0x14. */
 #define FILLREC(r) \
-        r->f1C = r->src->set->clut; \
-        r->f20 = r->src->cell_h; \
+        r->clut = r->src->set->clut; \
+        r->cell_h = r->src->cell_h; \
         r->glyph_set = r->src->set->page; \
         r->alt_glyph_set = r->src->alt_set->page; \
-        r->f28 = r->src->set->row_w; \
-        r->f3C = r->src->alt_set->row_w; \
-        r->f2C = r->src->set->u; \
-        r->f30 = r->src->set->v; \
-        r->f34 = r->src->cell_w; \
-        r->f40 = r->src->alt_set->u; \
-        r->f44 = r->src->alt_set->v; \
-        r->f48 = r->src->wide_w;
+        r->row_w = r->src->set->row_w; \
+        r->alt_row_w = r->src->alt_set->row_w; \
+        r->u = r->src->set->u; \
+        r->v = r->src->set->v; \
+        r->cell_w = r->src->cell_w; \
+        r->alt_u = r->src->alt_set->u; \
+        r->alt_v = r->src->alt_set->v; \
+        r->wide_w = r->src->wide_w;
 #define TOSCR(r) \
         *(FontEntry **)SCRATCHPAD(0x14) = r->src; \
         *(int *)SCRATCHPAD(0x18) = r->font_no; \
-        *(int *)SCRATCHPAD(0x1C) = r->f1C; \
+        *(int *)SCRATCHPAD(0x1C) = r->clut; \
         *(int *)SCRATCHPAD(0x24) = r->glyph_set; \
-        *(int *)SCRATCHPAD(0x28) = r->f28; \
-        *(int *)SCRATCHPAD(0x20) = r->f20; \
-        *(int *)SCRATCHPAD(0x2C) = r->f2C; \
-        *(int *)SCRATCHPAD(0x30) = r->f30; \
-        *(int *)SCRATCHPAD(0x34) = r->f34; \
+        *(int *)SCRATCHPAD(0x28) = r->row_w; \
+        *(int *)SCRATCHPAD(0x20) = r->cell_h; \
+        *(int *)SCRATCHPAD(0x2C) = r->u; \
+        *(int *)SCRATCHPAD(0x30) = r->v; \
+        *(int *)SCRATCHPAD(0x34) = r->cell_w; \
         *(int *)SCRATCHPAD(0x38) = r->alt_glyph_set; \
-        *(int *)SCRATCHPAD(0x3C) = r->f3C; \
-        *(int *)SCRATCHPAD(0x40) = r->f40; \
-        *(int *)SCRATCHPAD(0x44) = r->f44; \
-        *(int *)SCRATCHPAD(0x48) = r->f48;
+        *(int *)SCRATCHPAD(0x3C) = r->alt_row_w; \
+        *(int *)SCRATCHPAD(0x40) = r->alt_u; \
+        *(int *)SCRATCHPAD(0x44) = r->alt_v; \
+        *(int *)SCRATCHPAD(0x48) = r->wide_w;
 
 /* 65F84's uninitialised data: commons, which the linker places. */
 int menu_heap_mark;
@@ -269,8 +269,8 @@ void func_8007E6AC(void) {
    and clears the colour of the tile packets of slots 4 and 5. */
 void menu_init_slots(void)
 {
-    Slot6A8 *s;
-    Rec4C *r;
+    DispSlot *s;
+    FontState *r;
     int i;
 
     s = disp_slots;

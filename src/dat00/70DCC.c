@@ -156,14 +156,14 @@ int brief_map_cz;
 int brief_map_oz;
 int brief_page;
 int brief_caption_index;
-int D_800B801C;
+int acsel_chosen_index; /* the cursor when the aircraft is confirmed; nothing reads it */
 char *brief_terrain_cells;
 int msel_view;
 int acsel_count;
 char *menu_bg_end;
 int brief_frames;
 int msel_route_len;
-int D_800B80A4;
+int brief_path_skip; /* ? */ /* when 1 the briefing camera path moves to its next key every frame; nothing writes it */
 int sup_order_cursor;
 POLY_FT4 *sup_icon_quads[2];
 POLY_FT4 *msel_gauge_prims;
@@ -187,8 +187,8 @@ int sup_order_count;
 int brief_point_index;
 int brief_heading;
 int sup_wingman;
-// name?: sup_label_quads (two POLY_FT4 per buffer of the wingman screen, the second a 20x8 quad placed by sup_wingman; what they show is not pinned)
-POLY_FT4 *D_800B83F8[2];
+/* ? */ /* Two POLY_FT4 per buffer of the wingman screen, the second a 20x8 quad placed by sup_wingman; what they show is not pinned. */
+POLY_FT4 *sup_label_quads[2];
 int acsel_path_index;
 unsigned char brief_menu_count;
 int acsel_slide_timer;
@@ -2044,7 +2044,7 @@ void sup_init_prims(void)
     for (i = 0; i < 2; i++) {
         sup_marker_quads[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
         sup_icon_quads[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
-        D_800B83F8[i] = (POLY_FT4 *)sys_heap_alloc(0x50);
+        sup_label_quads[i] = (POLY_FT4 *)sys_heap_alloc(0x50);
 
         p = sup_flicker_quads + i;
         *(u32 *)p = 0x09000000;
@@ -2158,7 +2158,7 @@ void sup_init_prims(void)
         }
 
         for (j = 0; j < 2; j++) {
-            p = D_800B83F8[i] + j;
+            p = sup_label_quads[i] + j;
             *(u32 *)p = 0x09000000;
             *(u32 *)((u8 *)p + 4) = 0x2C808080;
             p->tpage = 0x1C;
@@ -2561,7 +2561,7 @@ int sup_choice_frame(void)
         }
         p = sup_marker_quads[disp_buf];
         addPrim(OTD, p);
-        p = D_800B83F8[disp_buf];
+        p = sup_label_quads[disp_buf];
         addPrim(OTD, p);
         if (sup_with == 1) {
             if (sup_anim > 0x10) {
@@ -2589,7 +2589,7 @@ int sup_choice_frame(void)
                 }
             }
             if (sup_anim > 0x30) {
-                p = D_800B83F8[disp_buf] + 1;
+                p = sup_label_quads[disp_buf] + 1;
                 if (sup_wingman == 0)
                     setXY4(p, 0x9C, 0x13C, 0xB0, 0x13C, 0x9C, 0x144, 0xB0, 0x144);
                 else
@@ -3178,7 +3178,7 @@ int acsel_frame(void)
         q = (unsigned char *)menu_ac_types;
         p = game_state;
         c = acsel_types[i];
-        D_800B801C = i;
+        acsel_chosen_index = i;
         do { } while (0); /* FAKE(block): keeps the loads below after the store */
         r = (unsigned char *)save_slot_rec;
         p->aircraft = q[c];
@@ -6477,7 +6477,7 @@ int brief_path_step(BriefPathKey *base)
             brief_path_tick = brief_path_tick + 1;
 
         if (brief_path_tick < s1->duration) {
-            if (D_800B80A4 != 1)
+            if (brief_path_skip != 1)
                 return ret;
         }
 

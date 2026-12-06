@@ -7,9 +7,7 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern char title_free_slot[];
-extern unsigned short title_free_slot_last_ac[];
-extern unsigned short title_free_slot_wingman[];
+extern SaveSlot title_free_slot;   /* the slot record a free mission plays with */
 extern char title_story_text_modes[];
 
 #define W game_state
@@ -111,8 +109,8 @@ static int title_story_frames;
 static int title_story_len;
 static int title_cam_t;
 static int title_cam_seg;
-static int *title_cam_eye_path;
-static int *title_cam_at_path;
+static V16 *title_cam_eye_path;    /* nine points, four words each */
+static V16 *title_cam_at_path;
 static int *title_cam_seg_len;
 static int *title_cam_roll_path;
 static int title_cam_roll0;
@@ -575,11 +573,11 @@ int title_game_update(void)
             return 1;
         }
         if (title_game_choice == 2) {
-            save_slot_rec = (SaveSlot *)title_free_slot;
+            save_slot_rec = &title_free_slot;
             W->flags |= 0x400;
-            a = title_free_slot_last_ac[0];
-            b = title_free_slot_wingman[0];
-            save_slot_init((SaveSlot *)title_free_slot);
+            a = (unsigned short)title_free_slot.last_ac;
+            b = (unsigned short)title_free_slot.wingman;
+            save_slot_init(&title_free_slot);
             save_slot_rec->last_ac = a & 0xF;
             save_slot_rec->wingman = b & 1;
             save_slot_new_free_mission();
@@ -1218,7 +1216,7 @@ int title_story_text_draw(int a0, int a1)
     else
         s1 = 1000 / title_story_len;
 
-    addr = *(int *)(disp_buf * 4 + disp_cur_slot + 0x178);
+    addr = (intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf];
     tp = (u32 *)(addr + 0xC);
 
     if (a0 == 1 || t1 >= 4) {
@@ -1321,22 +1319,22 @@ void title_story_cam_init(int a)
     if (a == 0) {
         title_cam_seg_len = title_cam_seg_lens;
         title_cam_roll_path = title_cam_rolls;
-        title_cam_eye_path = title_cam_eye_prologue;
-        title_cam_at_path = title_cam_at_prologue;
+        title_cam_eye_path = (V16 *)title_cam_eye_prologue;
+        title_cam_at_path = (V16 *)title_cam_at_prologue;
     } else {
         title_cam_seg_len = title_cam_seg_lens;
         title_cam_roll_path = title_cam_rolls;
-        title_cam_eye_path = title_cam_eye_ending;
-        title_cam_at_path = title_cam_at_ending;
+        title_cam_eye_path = (V16 *)title_cam_eye_ending;
+        title_cam_at_path = (V16 *)title_cam_at_ending;
     }
 
-    menu_cam.c[0].from = *(V16 *)title_cam_eye_path;
-    menu_cam.c[1].from = *(V16 *)title_cam_at_path;
+    menu_cam.c[0].from = title_cam_eye_path[0];
+    menu_cam.c[1].from = title_cam_at_path[0];
 
     title_cam_roll0 = title_cam_roll_path[0];
 
-    menu_cam.c[0].to = *(V16 *)(title_cam_eye_path + 4);
-    menu_cam.c[1].to = *(V16 *)(title_cam_at_path + 4);
+    menu_cam.c[0].to = title_cam_eye_path[1];
+    menu_cam.c[1].to = title_cam_at_path[1];
 
     title_cam_roll1 = title_cam_roll_path[1];
 }
@@ -1362,10 +1360,10 @@ int title_story_cam_step(int unused)
         title_cam_t = 0;
         if (++title_cam_seg == 8)
             title_cam_seg = 4;
-        menu_cam.c[0].from = ((V16 *)title_cam_eye_path)[title_cam_seg];
-        menu_cam.c[1].from = ((V16 *)title_cam_at_path)[title_cam_seg];
-        menu_cam.c[0].to = ((V16 *)title_cam_eye_path)[title_cam_seg + 1];
-        menu_cam.c[1].to = ((V16 *)title_cam_at_path)[title_cam_seg + 1];
+        menu_cam.c[0].from = title_cam_eye_path[title_cam_seg];
+        menu_cam.c[1].from = title_cam_at_path[title_cam_seg];
+        menu_cam.c[0].to = title_cam_eye_path[title_cam_seg + 1];
+        menu_cam.c[1].to = title_cam_at_path[title_cam_seg + 1];
         title_cam_roll0 = title_cam_roll_path[title_cam_seg];
         title_cam_roll1 = title_cam_roll_path[title_cam_seg + 1];
     }
@@ -1439,7 +1437,7 @@ int title_top_update(void)
                 p[5] = 0x40;
                 p[6] = 0x40;
             }
-            addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
+            addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1, p);
         }
         p = (unsigned char *)title_label_prims[disp_buf] + 0x78;
         {
@@ -1534,7 +1532,7 @@ int title_top_update(void)
         do { /* FAKE(block): purpose unknown; without it the link mask constants rise above the last vertex stores and x0 moves to another register */
         } while (0);
         *(short *)(p + 0x22) = y1;
-        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
+        addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1, p);
     }
     menu_font = 1;
     menu_font_clut = 6;
@@ -1580,7 +1578,7 @@ int title_wipe_close(void)
     ot = (u32 *)title_wipe_area;
     SetDrawArea((DR_AREA *)ot, &title_wipe_rect);
 
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, (DR_AREA *)ot);
+    addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 2, (DR_AREA *)ot);
 
     c = *(u8 *)&title_wipe_count - 1;
     *(u8 *)&title_wipe_count = c;
@@ -1611,7 +1609,7 @@ int title_wipe_open(void)
     p = (u32 *)title_wipe_area;
     SetDrawArea((DR_AREA *)p, &title_wipe_rect);
 
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, (DR_AREA *)p);
+    addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 2, (DR_AREA *)p);
 
     c = title_wipe_count - 1;
     title_wipe_count = c;

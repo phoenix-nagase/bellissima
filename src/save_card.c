@@ -38,15 +38,12 @@ extern void card_clear_hw_events(void);
 extern int card_load_dir(int port, int slot);
 extern void card_clear_sw_events(void);
 extern int card_test_sw_event(void);
-/* The save is read into a buffer past the end of the module, then copied out
-   in three parts: the first 0x200 bytes with no alignment assumed, the other
-   two as words. */
-typedef struct { char data[0x200]; } SaveBytes200;
-typedef struct { int data[0x360 / 4]; } SaveWords360;
+/* The save is read into a buffer past the end of the module (a SaveFile),
+   then copied out in three parts. */
 /* save_card's .bss, 0x801DF7E8-0x801E13A8. */
 static u8 save_buf[0x1BC0];
 extern int save_read_file(u8 *save);
-extern int save_sys_check_sum(u8 *data);
+extern int save_sys_check_sum(SaveSys *data);
 extern int save_read_card(void);
 typedef struct { char data[32]; } SaveBytes20;
 typedef struct { char data[0x80]; } SaveBytes80;
@@ -157,7 +154,7 @@ char save_icon_1[128] = {
 char save_icon_2[128] = SAVE_ICON_THIRD;
 /* Points at 0x80010000, the start of overlay RAM; the resident code reaches
    overlay data through it at offsets such as 0x8AC and 0xE30. */
-unsigned char *sys_data = (unsigned char *)FIXED_RAM(0x80010000);
+GameState *sys_data = (GameState *)0x80010000;
 
 /* save_card's uninitialised data: commons, which the linker places. */
 int card_ev_sw_ioe;
@@ -201,20 +198,20 @@ int save_init(int pad) {
    whose checksum is good, repairing the other from it. Returns 0, or -1 if the
    card would not load or neither copy is good. */
 int save_boot_load(void) {
-    u8 *buf = sys_data;
-    u8 *hdr = buf + 0xE30;
+    u8 *buf = (u8 *)sys_data;
+    SaveHead *hdr = (SaveHead *)(buf + 0xE30);
     int i;
     int ret;
 
-    hdr[0] = 0x53;
-    hdr[1] = 0x43;
+    hdr->magic[0] = 0x53;
+    hdr->magic[1] = 0x43;
 #ifdef REGION_EUROPE
-    hdr[2] = 0x11;
+    hdr->icon_flag = 0x11;
 #else
-    hdr[2] = 0x13;
+    hdr->icon_flag = 0x13;
 #endif
-    hdr[3] = 1;
-    *(SaveTitle *)(hdr + 4) = *(SaveTitle *)save_title;
+    hdr->blocks = 1;
+    *(SaveTitle *)hdr->title = *(SaveTitle *)save_title;
     {
         u8 *p = buf + 0xE4B;
         for (i = 0x1B; i >= 0; i--) {
@@ -222,28 +219,28 @@ int save_boot_load(void) {
             p--;
         }
     }
-    *(SaveBytes20 *)(hdr + 0x60) = *(SaveBytes20 *)save_icon_clut;
-    *(SaveBytes80 *)(hdr + 0x80) = *(SaveBytes80 *)save_icon_0;
-    *(SaveBytes80 *)(hdr + 0x100) = *(SaveBytes80 *)save_icon_1;
-    *(SaveBytes80 *)(hdr + 0x180) = *(SaveBytes80 *)save_icon_2;
-    *(int *)(sys_data + 0x8AC) = 0;
-    *(short *)(sys_data + 0xABE) = 0x4FFF;
+    *(SaveBytes20 *)hdr->clut = *(SaveBytes20 *)save_icon_clut;
+    *(SaveBytes80 *)hdr->icon[0] = *(SaveBytes80 *)save_icon_0;
+    *(SaveBytes80 *)hdr->icon[1] = *(SaveBytes80 *)save_icon_1;
+    *(SaveBytes80 *)hdr->icon[2] = *(SaveBytes80 *)save_icon_2;
+    sys_data->sys_merged = 0;
+    sys_data->sys.cd_volume = 0x4FFF;
     save_read_card();
     if (save_status != 0) {
         return -1;
     }
-    if (save_sys_check_sum(sys_data + 0x1030) == 1) {
-        *(SaveWords360 *)(sys_data + 0x8B4) = *(SaveWords360 *)(sys_data + 0x1030);
+    if (save_sys_check_sum(&sys_data->file.sys) == 1) {
+        sys_data->sys = sys_data->file.sys;
         ret = 0;
     } else {
-        if (save_sys_check_sum(sys_data + 0x2470) != 1) {
+        if (save_sys_check_sum(&sys_data->file.sys_bak) != 1) {
             return -1;
         }
-        *(SaveWords360 *)(sys_data + 0x1030) = *(SaveWords360 *)(sys_data + 0x2470);
-        *(SaveWords360 *)(sys_data + 0x8B4) = *(SaveWords360 *)(sys_data + 0x2470);
+        sys_data->file.sys = sys_data->file.sys_bak;
+        sys_data->sys = sys_data->file.sys_bak;
         ret = 0;
     }
-    *(int *)(sys_data + 0x8AC) = 2;
+    sys_data->sys_merged = 2;
     return ret;
 }
 
@@ -251,13 +248,13 @@ int save_boot_load(void) {
    parts into the game's data. Returns save_read_file's status, also kept in
    save_status. */
 int save_read_card(void) {
-    u8 *save = save_buf;
+    SaveFile *save = (SaveFile *)save_buf;
 
-    save_status = save_read_file(save);
+    save_status = save_read_file((u8 *)save);
     if (save_status == 0) {
-        *(SaveBytes200 *)(sys_data + 0xE30) = *(SaveBytes200 *)save;
-        *(SaveWords360 *)(sys_data + 0x1030) = *(SaveWords360 *)(save + 0x200);
-        *(SaveWords360 *)(sys_data + 0x2470) = *(SaveWords360 *)(save + 0x1640);
+        sys_data->file.head = save->head;
+        sys_data->file.sys = save->sys;
+        sys_data->file.sys_bak = save->sys_bak;
     }
     return save_status;
 }
@@ -325,9 +322,9 @@ int save_read_file(u8 *save) {
 
 /* Whether a save block's checksum holds: the sum of its first 0x35C bytes
    against the word that follows them. Returns 1 if so. */
-int save_sys_check_sum(u8 *data) {
+int save_sys_check_sum(SaveSys *data) {
     int sum = 0;
-    u8 *p = data;
+    u8 *p = (u8 *)data;
     int i = 0;
     int n = 0x35C;
 
@@ -335,7 +332,7 @@ int save_sys_check_sum(u8 *data) {
         i++;
         sum += *p++;
     }
-    return sum == *(int *)(data + 0x35C);
+    return sum == data->sum;
 }
 
 /* Start card handling: initialise the card driver, passing on whether the

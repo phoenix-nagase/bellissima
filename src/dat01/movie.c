@@ -19,7 +19,7 @@ static int mov_imgbuf0[0x2D00 / 4];
 static int mov_imgbuf1[0x2D00 / 4];
 
 /* movie's .data, 0x8016F938-0x8016F94C. */
-unsigned char *mov_game_data = (unsigned char *)FIXED_RAM(0x80010000);
+GameState *mov_game_data = (GameState *)0x80010000;
 int mov_last_frame = 0x7FFFFFFF;
 volatile int mov_start_vblank = 0;
 int mov_width = 0;
@@ -31,7 +31,7 @@ int mov_screen_y;
 unsigned int mov_end_frame;
 volatile int mov_end;
 int mov_frame_no;
-unsigned char *sys_exec;
+struct EXEC *sys_exec;
 
 void __main(void) {
 }
@@ -105,19 +105,19 @@ void mov_watchdog_cb(void)
 }
 
 /* Points the file table at 0x80016804, starts the CD loader and copies the
-   first EXEC record at 0x80016800 to the one 0x78 bytes on, which sys_exec
-   then points at. */
+   first of the EXEC records the word at 0x80016800 points to over the third,
+   which sys_exec then points at. */
 void sys_init_files(void)
 {
-    unsigned char *p;
+    struct EXEC *p;
 
     filetab_set((void *)FIXED_RAM(0x80016804));
     cdld_init();
 
-    p = (unsigned char *)D_80016800;
+    p = (struct EXEC *)D_80016800;
     sys_exec = p;
-    *(S60 *)(p + 0x78) = *(S60 *)p;
-    sys_exec = sys_exec + 0x78;
+    p[2] = p[0];
+    sys_exec = sys_exec + 2;
 }
 
 /* Resets callbacks (Europe: then sets the PAL video mode), CD (retrying
@@ -197,31 +197,31 @@ void main(void) {
 #endif
 
     mask = 8;
-    t = *(unsigned int *)(mov_game_data + 0x8A4);
+    t = (unsigned int)mov_game_data->ending;
     mode = t < 4 ? t : 0;
-    x = *(short *)(mov_game_data + 0xAB8);
+    x = mov_game_data->sys.scr_x;
     if (x != 0) {
         mov_screen_x = x;
     } else {
         mov_screen_x = 0;
     }
-    y = *(short *)(mov_game_data + 0xABA);
+    y = mov_game_data->sys.scr_y;
     if (y != 0) {
         mov_screen_y = y;
     } else {
         mov_screen_y = 0;
     }
-    if (mode - 2 < 2 && !(*(int *)(mov_game_data + 0x4C) & 0x400)) {
+    if (mode - 2 < 2 && !(mov_game_data->flags & 0x400)) {
         mask = 0x2F80;
     }
     mov_vblanks = 0;
     mov_frame_no = 0;
     sys_init_hw();
-    vol = *(short *)(mov_game_data + 0xABE);
+    vol = (short)mov_game_data->sys.cd_volume;
     if (mode != 0 && vol < 0x4FFF) {
         vol = 0x4FFF;
     }
-    snd_cd_setup(*(unsigned char *)(mov_game_data + 0xAC4), vol);
+    snd_cd_setup(mov_game_data->sys.opt_mono, vol);
     mov_vram_save(0);
     e = filetab_entry(1, ids[mode]);
     len = ((FileEnt *)e)->len;
@@ -257,11 +257,11 @@ void main(void) {
     PutDispEnv(&env);
     mov_vram_save(1);
     sys_shutdown();
-    *(int *)(sys_exec + 0x20) = 0x801FFFF0;
-    *(int *)(sys_exec + 0x24) = 0;
+    sys_exec->s_addr = 0x801FFFF0;
+    sys_exec->s_size = 0;
     FlushCache();
     EnterCriticalSection();
-    Exec((struct EXEC *)sys_exec, 1, 0);
+    Exec(sys_exec, 1, 0);
 }
 
 /* Empty here: stands where the game program has snd_cd_enable, called by
@@ -282,12 +282,12 @@ void mov_play(intptr_t a, unsigned int end, short mask) {
     mov_end_frame = end;
     mov_set_dec_env(&mov_dec, 0x200, 0, 0x200, 0xF0);
     mov_init(a, (intptr_t)mov_out_cb);
-    mov_next_vlc((int *)&mov_dec);
+    mov_next_vlc(&mov_dec);
     mov_end = 0;
     for (;;) {
         DecDCTin((u32 *)mov_dec.vlcbuf[mov_dec.vlcid], 3);
         DecDCTout((u_int *)mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
-        mov_next_vlc((int *)&mov_dec);
+        mov_next_vlc(&mov_dec);
         ((void (*)(DecEnv *, int))mov_sync)(&mov_dec, 0);
         if (mov_end == 1) {
             break;
@@ -377,14 +377,14 @@ void mov_out_cb(void) {
 /* Waits for the next stream frame (mov_next), with a timeout, decodes its
    VLC data into the other VLC buffer and frees the ring sector. Returns 0 on
    timeout or mov_end. The shape of the library sample's strNextVlc. */
-int mov_next_vlc(int *a0) {
+int mov_next_vlc(DecEnv *a0) {
     intptr_t s1;
     int s0;
     int t;
 
     s0 = 0x800000;
     for (;;) {
-        s1 = mov_next((unsigned char *)a0);
+        s1 = mov_next(a0);
         if (s1 != 0)
             break;
         if (mov_end != 0)
@@ -392,9 +392,9 @@ int mov_next_vlc(int *a0) {
         if (--s0 == 0)
             return 0;
     }
-    t = !a0[2];
-    a0[2] = t;
-    DecDCTvlc((u_int *)s1, (u_int *)a0[t]);
+    t = !a0->vlcid;
+    a0->vlcid = t;
+    DecDCTvlc((u_int *)s1, (u_int *)a0->vlcbuf[t]);
     StFreeRing((u_int *)s1);
     return 1;
 }
@@ -403,7 +403,7 @@ int mov_next_vlc(int *a0) {
    mov_end_frame; when the frame's size changes, clears the area and centres
    the display rectangles on the new size. Returns the frame's address, or 0
    on timeout. The shape of the library sample's strNext. */
-int mov_next(unsigned char *s1)
+int mov_next(DecEnv *s1)
 {
     struct {
         int a;
@@ -442,12 +442,12 @@ int mov_next(unsigned char *s1)
         py2 = py + 0xF0;
         mov_height = f18;
 
-        *(short *)(s1 + 0x18) = px;
-        *(short *)(s1 + 0x1A) = py;
-        *(short *)(s1 + 0x20) = px;
-        *(short *)(s1 + 0x22) = py2;
-        *(short *)(s1 + 0x2C) = px;
-        *(short *)(s1 + 0x2E) = py;
+        s1->rect[0].x = px;
+        s1->rect[0].y = py;
+        s1->rect[1].x = px;
+        s1->rect[1].y = py2;
+        s1->slice.x = px;
+        s1->slice.y = py;
     }
 
     x = mov_width;
@@ -455,11 +455,11 @@ int mov_next(unsigned char *s1)
     u = x * 3;
     y = (u + (u >> 31)) >> 1;
     z = *(unsigned short *)&mov_height;
-    *(short *)(s1 + 0x24) = y;
-    *(short *)(s1 + 0x1C) = y;
-    *(short *)(s1 + 0x26) = z;
-    *(short *)(s1 + 0x1E) = z;
-    *(short *)(s1 + 0x32) = z;
+    s1->rect[1].w = y;
+    s1->rect[0].w = y;
+    s1->rect[1].h = z;
+    s1->rect[0].h = z;
+    s1->slice.h = z;
     return r;
 }
 

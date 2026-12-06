@@ -35,7 +35,7 @@ extern unsigned char msel_choice_missions[] __asm__("msel_choice_missions+0");
 /* FAKE(block): state change for save_menu_run.  The do-while(0) doubles the weight of
  * arg's references, which orders the saved registers as in the original. */
 #define NEXT_STATE(n) do { win_count = 0; save_menu_state = (n); arg = 0; } while (0)
-#define OT(i) (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + (i))
+#define OT(i) (((DispSlot *)disp_cur_slot)->ot[disp_buf] + (i))
 
 /* menu_select's .data, 0x800AEFC4-0x800AF0A8 in USA. */
 #if defined(REGION_FRA)
@@ -1134,7 +1134,7 @@ void rec_menu_frame(void)
         t->r0 = 0;
         t->g0 = 0x80;
         t->code &= 0xFD;
-        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), t);
+        addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], t);
         menu_tile_count++;
         menu_box_band(menu_boxes, 0, 5);
         menu_font = 0;
@@ -1305,8 +1305,8 @@ void rec_sorties_draw_bar(int a0, int a1, int a2)
     g >>= 1;
     p->b0 = b;
     b >>= 1;
-    setaddr(p, (getaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2) & m));
-    setaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, p);
+    setaddr(p, (getaddr(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 2) & m));
+    setaddr(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 2, p);
     rec_sorties_nbars++;
 
     p = rec_sorties_bars[disp_buf] + rec_sorties_nbars;
@@ -1321,7 +1321,7 @@ void rec_sorties_draw_bar(int a0, int a1, int a2)
     p->r0 = r;
     p->g0 = g;
     p->b0 = b;
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, p);
+    addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 2, p);
     rec_sorties_nbars++;
 }
 
@@ -1568,7 +1568,7 @@ void rec_sorties_frame(void)
             spr->x1 = t + 0x18; spr->y1 = y - 0x18;
             spr->x2 = t; spr->y2 = y + 0x18;
             spr->x3 = t + 0x18; spr->y3 = y + 0x18;
-            addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), spr);
+            addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], spr);
         }
     }
     if (menu_boxes->state == 0) {
@@ -3233,7 +3233,7 @@ void menu_draw_confirm(int arg0)
         p->g0 = 0xC0;
         p->b0 = 0xA0;
         p->code |= 2;
-        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
+        addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1, p);
         menu_tile_count++;
     }
 

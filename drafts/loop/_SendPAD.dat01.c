@@ -7,8 +7,8 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
-extern void (*D_80182AE4)(void *, int, void *, int);
+extern void (*send_pad_func)(void *, int, void *, int);
 
 void _SendPAD(void *a0, int a1, void *a2, int a3) {
-    D_80182AE4(a0, a1, a2, a3);
+    send_pad_func(a0, a1, a2, a3);
 }

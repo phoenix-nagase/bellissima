@@ -7,36 +7,36 @@
 #include "dat00/functions.h"
 
 #define FILLREC(r) \
-        r->f1C = r->src->set->clut; \
-        r->f20 = r->src->cell_h; \
+        r->clut = r->src->set->clut; \
+        r->cell_h = r->src->cell_h; \
         r->glyph_set = r->src->set->page; \
         r->alt_glyph_set = r->src->alt_set->page; \
-        r->f28 = r->src->set->row_w; \
-        r->f3C = r->src->alt_set->row_w; \
-        r->f2C = r->src->set->u; \
-        r->f30 = r->src->set->v; \
-        r->f34 = r->src->cell_w; \
-        r->f40 = r->src->alt_set->u; \
-        r->f44 = r->src->alt_set->v; \
-        r->f48 = r->src->wide_w;
+        r->row_w = r->src->set->row_w; \
+        r->alt_row_w = r->src->alt_set->row_w; \
+        r->u = r->src->set->u; \
+        r->v = r->src->set->v; \
+        r->cell_w = r->src->cell_w; \
+        r->alt_u = r->src->alt_set->u; \
+        r->alt_v = r->src->alt_set->v; \
+        r->wide_w = r->src->wide_w;
 #define TOSCR(r) \
         *(FontEntry **)SCRATCHPAD(0x14) = r->src; \
         *(int *)SCRATCHPAD(0x18) = r->font_no; \
-        *(int *)SCRATCHPAD(0x1C) = r->f1C; \
+        *(int *)SCRATCHPAD(0x1C) = r->clut; \
         *(int *)SCRATCHPAD(0x24) = r->glyph_set; \
-        *(int *)SCRATCHPAD(0x28) = r->f28; \
-        *(int *)SCRATCHPAD(0x20) = r->f20; \
-        *(int *)SCRATCHPAD(0x2C) = r->f2C; \
-        *(int *)SCRATCHPAD(0x30) = r->f30; \
-        *(int *)SCRATCHPAD(0x34) = r->f34; \
+        *(int *)SCRATCHPAD(0x28) = r->row_w; \
+        *(int *)SCRATCHPAD(0x20) = r->cell_h; \
+        *(int *)SCRATCHPAD(0x2C) = r->u; \
+        *(int *)SCRATCHPAD(0x30) = r->v; \
+        *(int *)SCRATCHPAD(0x34) = r->cell_w; \
         *(int *)SCRATCHPAD(0x38) = r->alt_glyph_set; \
-        *(int *)SCRATCHPAD(0x3C) = r->f3C; \
-        *(int *)SCRATCHPAD(0x40) = r->f40; \
-        *(int *)SCRATCHPAD(0x44) = r->f44; \
-        *(int *)SCRATCHPAD(0x48) = r->f48;
+        *(int *)SCRATCHPAD(0x3C) = r->alt_row_w; \
+        *(int *)SCRATCHPAD(0x40) = r->alt_u; \
+        *(int *)SCRATCHPAD(0x44) = r->alt_v; \
+        *(int *)SCRATCHPAD(0x48) = r->wide_w;
 #define ISDIGIT(x) ((x) >= '0' && (x) <= '9')
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
-#define FONTS (*(char **)(disp_buf * 4 + disp_cur_slot + 0x180))
+#define FONTS ((char *)((DispSlot *)disp_cur_slot)->mode[disp_buf])
 
 #define READ_AXES(tbl) \
     pad_scale_axes(buf, (tbl) + 0x22); \
@@ -881,11 +881,11 @@ void font_printf(char *fmt, ...)
     zero = 0;
     buf = (char *)SCRATCHPAD(0x180);
     {
-        FontEntry *src = ((Rec4C *)scratch_save_buf)->src;
+        FontEntry *src = ((FontState *)scratch_save_buf)->src;
         char *base = FONTS;
-        s5 = base + *(int *)SCRATCHPAD(0x24) * 0x1C;
+        s5 = base + FONT_CUR->glyph_set * 0x1C;
         if (src->alt_set != 0)
-            s7 = base + *(int *)SCRATCHPAD(0x38) * 0x1C;
+            s7 = base + FONT_CUR->alt_glyph_set * 0x1C;
         if (src->kanji != 0)
             s6 = base + src->kanji->page * 0x1C;
     }
@@ -935,7 +935,7 @@ void font_printf(char *fmt, ...)
                     k += *p - '0';
                 }
                 if (k < 0x10) {
-                    *(int *)SCRATCHPAD(0x10) = k;
+                    FONT_CUR->color = k;
                 }
             }
             break;
@@ -944,16 +944,16 @@ void font_printf(char *fmt, ...)
             if (ISDIGIT(*p)) {
                 int n = *p - '0';
                 if (n < 4) {
-#define R ((Rec4C *)scratch_save_buf)
+#define R ((FontState *)scratch_save_buf)
                     char *base;
                     R->src = font_table + n;
                     R->font_no = n;
                     FILLREC(R)
                     TOSCR(R)
                     base = FONTS;
-                    s5 = base + *(int *)SCRATCHPAD(0x24) * 0x1C;
+                    s5 = base + FONT_CUR->glyph_set * 0x1C;
                     if (R->src->alt_set != 0)
-                        s7 = base + *(int *)SCRATCHPAD(0x38) * 0x1C;
+                        s7 = base + FONT_CUR->alt_glyph_set * 0x1C;
                     else
                         s7 = 0;
                     s6 = 0;
@@ -975,7 +975,7 @@ void font_printf(char *fmt, ...)
                         for (i = 0; i < width - 1; i++)
                             font_put_char('0', s5);
                     } else {
-                        { int *sc = (int *)SCRATCHPAD(0); sc[0] = sc[0] + (width - 1) * sc[0x34 / 4]; }
+                        { FontState *sc = FONT_CUR; sc->x = sc->x + (width - 1) * sc->cell_w; }
                     }
                 }
                 font_put_char('0', s5);
@@ -997,7 +997,7 @@ void font_printf(char *fmt, ...)
                     for (k = 0; k < i + 1; k++)
                         font_put_char('0', s5);
                 } else {
-                    { int *sc = (int *)SCRATCHPAD(0); sc[0] = sc[0] + (i + 1) * sc[0x34 / 4]; }
+                    { FontState *sc = FONT_CUR; sc->x = sc->x + (i + 1) * sc->cell_w; }
                 }
             }
             if (width == 0)

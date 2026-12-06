@@ -29,7 +29,7 @@ unsigned char ctype_tbl[129] = {
     2, 2, 2, 2, 0x10, 0x10, 0x10, 0x10,
     0x20,
 };
-unsigned int D_8016F9F4[2] = { 0x0C027350, 0x003798DA }; /* no symbol: nothing refers to these bytes */
+unsigned int lib_ps_stamp[2] = { 0x0C027350, 0x003798DA }; /* a library "Ps" stamp (as cd_bios_ps_stamp); nothing refers to these bytes */
 u32 mdec_qtab_cmd[1] = { 0x40000001 };
 u32 mdec_qtab_luma[16] = {
     0x13101002, 0x16161310, 0x16161616, 0x1B1A181A, 0x1A1A1B1B, 0x1B1B1A1A, 0x1D1D1D1B, 0x1D222222,
@@ -52,7 +52,7 @@ volatile unsigned int *mdec_dma0_chcr_reg = (volatile unsigned int *)0x1F801088;
 u32 *mdec_dma1_madr_reg = (u32 *)0x1F801090;
 u32 *mdec_dma1_bcr_reg = (u32 *)0x1F801094;
 volatile unsigned int *mdec_dma1_chcr_reg = (volatile unsigned int *)0x1F801098;
-unsigned int D_8016FB1C[6] = { 0x1F8010A0, 0x1F8010A4, 0x1F8010A8, 0x1F8010B0, 0x1F8010B4, 0x1F8010B8 }; /* no symbol: nothing refers to these bytes */
+unsigned int mdec_unused_dma_regs[6] = { 0x1F8010A0, 0x1F8010A4, 0x1F8010A8, 0x1F8010B0, 0x1F8010B4, 0x1F8010B8 }; /* the DMA 2 and 3 register addresses; nothing refers to these bytes */
 u32 *mdec_cmd_reg = (u32 *)0x1F801820;
 volatile unsigned int *mdec_ctrl_reg = (volatile unsigned int *)0x1F801824;
 u32 *mdec_dpcr_reg = (u32 *)0x1F8010F0;

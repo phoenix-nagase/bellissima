@@ -7,8 +7,8 @@
 #include "dat00/functions.h"
 
 /* 1CEC8's uninitialised data: commons, which the linker places. */
-// name?: hud_work_buf (0x400 bytes hud_init allocates after hud_data; no reader found)
-char *D_800B7F48;
+/* 0x400 bytes hud_init allocates after hud_data; no reader found. */
+char *hud_unused_buf;
 
 /* Replay camera: steps the view in demo_replay_view (0-3) on input bits
    0x800/0x400 and fills the position and angle block at cam_obj for it
@@ -166,7 +166,7 @@ void hud_init(int arg0)
     int x, t, y;
 
     hud_data = (HudData *)sys_heap_alloc(0x138);
-    D_800B7F48 = sys_heap_alloc(0x400);
+    hud_unused_buf = sys_heap_alloc(0x400);
 
     p = (HudBlock *)sys_parts[9];
 
@@ -224,7 +224,7 @@ void hud_init(int arg0)
     int x, t, y;
 
     hud_data = (HudData *)sys_heap_alloc(0xB38);
-    D_800B7F48 = sys_heap_alloc(0x400);
+    hud_unused_buf = sys_heap_alloc(0x400);
 
     p = (HudBlock *)sys_parts[9];
 
@@ -280,7 +280,7 @@ void hud_frame(int *arg)
 {
     int c;
 
-    hud_ot = *(P_TAG **)((disp_buf << 2) + (intptr_t)disp_cur_slot + 0x178);
+    hud_ot = (P_TAG *)((DispSlot *)disp_cur_slot)->ot[disp_buf];
 
     hud_data->flags = 0;
     if (flt_phase & 0x19F)

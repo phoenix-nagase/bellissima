@@ -8,10 +8,11 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern unsigned char loadscr_bufs[];
-extern unsigned short D_800BC964[];
-extern unsigned short D_800BC966[];
-extern unsigned short D_800BCB8C[];
-extern unsigned short D_800BCB8E[];
+/* The screen x and y of the two display environments in loadscr_bufs. */
+extern unsigned short loadscr_disp0_screen_x[];
+extern unsigned short loadscr_disp0_screen_y[];
+extern unsigned short loadscr_disp1_screen_x[];
+extern unsigned short loadscr_disp1_screen_y[];
 extern unsigned char loadscr_pos[];
 
 /* sys_load's .data, 0x800AD53C-0x800AD5E0. */
@@ -482,13 +483,13 @@ void loadscr_init(void)
 
         t = (unsigned short)q->sys.scr_x;
         if (((t + 0xC) & 0xFFFF) < 0x2D) {
-            D_800BC964[0] = t;
-            D_800BCB8C[0] = q->sys.scr_x;
+            loadscr_disp0_screen_x[0] = t;
+            loadscr_disp1_screen_x[0] = q->sys.scr_x;
         }
         t = (unsigned short)q->sys.scr_y;
         if (t < 0x21) {
-            D_800BC966[0] = t;
-            D_800BCB8E[0] = q->sys.scr_y;
+            loadscr_disp0_screen_y[0] = t;
+            loadscr_disp1_screen_y[0] = q->sys.scr_y;
         }
     }
 
