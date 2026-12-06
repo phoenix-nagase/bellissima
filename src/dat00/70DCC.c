@@ -802,7 +802,7 @@ int save_write_slot(int id)
     ret = save_write_card();
     x = game_state->slot.play_time;
     if (x == 0) {
-        win_recs[id].text = (int)str_no_play_time;
+        win_recs[id].text = (int)"NONE";
     } else {
         p = (char *)D_800B98D0 + id * 12;
         fmt_play_time(x, p);
@@ -2155,7 +2155,7 @@ void brief_menu_init(void)
     s[2].to_x = 0xDC;
     s[2].to_w = s[2].w = s[2].from_w = 0x50;
     s[2].to_y = s[2].to_h = s[2].h = s[2].from_h = 0x28;
-    s[2].text = (int)str_exit;
+    s[2].text = (int)"Exit";
 }
 
 /* Briefing menu, per frame: "Take Off" asks for request 9 and, after the
@@ -2470,13 +2470,13 @@ void brief_info_frame(void) {
         menu_print((int)(r + 4), 0x1B, 0x32);
         menu_font = 0;
         if ((r + save_slot_rec->level)[0x34] == 0) {
-            menu_print((int)str_rookie, 0x1B, 0x80);
+            menu_print((int)"ROOKIE", 0x1B, 0x80);
         } else if ((r + save_slot_rec->level)[0x34] == 1) {
-            menu_print((int)str_veteran, 0x1B, 0x80);
+            menu_print((int)"VETERAN", 0x1B, 0x80);
         } else if ((r + save_slot_rec->level)[0x34] == 2) {
-            menu_print((int)str_ace, 0x1B, 0x80);
+            menu_print((int)"ACE", 0x1B, 0x80);
         } else if ((r + save_slot_rec->level)[0x34] == 3) {
-            menu_print((int)str_top_gun, 0x1B, 0x80);
+            menu_print((int)"TOP GUN", 0x1B, 0x80);
         }
         menu_font = 4;
         menu_print((int)(r + 0x2C), 0x1B, 0x6C);
@@ -2484,15 +2484,15 @@ void brief_info_frame(void) {
         if (r[1] == 'T') {
             menu_box_band(menu_boxes, 2, 4);
             menu_font_clut = -0x178;
-            menu_print((int)str_target, 0x1B, 0x4F);
+            menu_print((int)"TARGET", 0x1B, 0x4F);
         } else if (r[1] == 'E') {
             menu_box_band(menu_boxes, 2, 5);
             menu_font_clut = -0x174;
-            menu_print((int)str_enemy, 0x1B, 0x4F);
+            menu_print((int)"ENEMY", 0x1B, 0x4F);
         } else if (r[1] == 'G') {
             menu_box_band(menu_boxes, 2, 0);
             menu_font_clut = -0x175;
-            menu_print((int)str_guard, 0x1B, 0x4F);
+            menu_print((int)"GUARD", 0x1B, 0x4F);
         } else if (r[1] == 'H') {
             menu_box_band(menu_boxes, 2, 0);
             menu_font_clut = -0x175;
@@ -2500,7 +2500,7 @@ void brief_info_frame(void) {
         } else if (r[1] == 'F') {
             menu_box_band(menu_boxes, 2, -0x16E);
             menu_font_clut = -0x16C;
-            menu_print((int)str_friend, 0x1B, 0x4F);
+            menu_print((int)"FRIEND", 0x1B, 0x4F);
         }
         if (found == 1) {
             menu_boxes->state = 3;

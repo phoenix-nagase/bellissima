@@ -51,3 +51,15 @@ raw dat00 0x970A8
 # cdvol_mono is uninitialised here (in .sbss): cd_loader's .sdata piece is
 # empty, at the start of small data ($gp), where cd_queue's begins.
 subsegment main 0x16BF4 0x18034
+#
+# hud_msg.c's .sdata starts with the RECT of hud_msg_load_kanji
+# (D_800B8EAC), which USA lacks, before hud_banner_letters.
+subsegment dat00 0x9F0E8 0xA0F28
+#
+# title_screens.c's .sdata starts with a "" its captions here point to
+# (USA has no such captions), after 536B0.c's.
+subsegment dat00 0x9F204 0xA104C
+# title_save_prompt is assembly here and names its "NO@@:" and "Button",
+# which no C function emits: they stay a raw split after the unit's
+# literals.
+subsegment dat00 0x9F24C 0xA1088

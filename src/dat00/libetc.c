@@ -9,8 +9,9 @@
 /* As in src/libetc.c. */
 #define intrEnv (*(IntrEnv *)intr_env)
 
-/* libetc's .data, 0x800B5620-0x800B6728. */
-extern char str_intr_id[];
+extern volatile int Vcount; /* defined below, with INTR.OBJ's data */
+
+/* libetc's .data, 0x800B5620-0x800B6728: VSYNC.OBJ's here, the rest below. */
 unsigned short *restartIntr(void);
 unsigned short *startIntr(void);
 unsigned short *stopIntr(void);
@@ -20,33 +21,6 @@ volatile int *vsync_gpu_stat_reg = (volatile int *)0x1F801814;
 volatile int *vsync_hcount_reg = (volatile int *)0x1F801110;
 int vsync_last_hcount = 0;
 int vsync_last_vcount = 0;
-unsigned short intr_env[1] = { 0 };
-unsigned short D_800B563A = 0;
-unsigned int intr_handlers[11] = { 0 };
-unsigned char intr_en_mask[2] = { 0 };
-unsigned short D_800B566A = 0;
-int intr_env_saved_dpcr = 0;
-unsigned int intr_jmpbuf = 0;
-unsigned char intr_stack[4140] = { 0 };
-/* The interrupt module's table: its version string, entry points and
-   environment. */
-unsigned int intr_callbacks[8] = {
-    (int)str_intr_id, 0, (int)setIntr, (int)startIntr,
-    (int)stopIntr, 0, (int)restartIntr, (int)intr_env,
-};
-/* Six thin wrappers below each call one entry of the table through this. */
-void (**intr_callbacks_ptr)(void) = (void (**)(void))intr_callbacks;
-volatile unsigned short *intr_i_stat_reg = (volatile unsigned short *)0x1F801070;
-volatile unsigned short *intr_i_mask_reg = (volatile unsigned short *)0x1F801074;
-volatile unsigned int *intr_dpcr_reg = (volatile unsigned int *)0x1F8010F0;
-int intr_stuck_count = 0;
-int intr_vsync_callbacks[8] = { 0 };
-volatile int Vcount = 0;
-volatile unsigned int *intr_vsync_rcnt_mode_reg = (volatile unsigned int *)0x1F801114;
-volatile unsigned int *intr_dicr_reg = (volatile unsigned int *)0x1F8010F4;
-int intr_dma_callbacks[8] = { 0 };
-volatile int *intr_dma_madr_regs = (volatile int *)0x1F801080;
-int video_mode = 0;
 
 /* Waits for vertical blank: a < 0 returns the vertical-blank count, 1
    returns the time since the last call, 0 waits for the next blank and n > 1
@@ -91,7 +65,7 @@ void v_wait(int a0, int a1) {
     while (Vcount < a0) {
         counter = counter - 1;
         if (counter == -1) {
-            puts(str_vsync_timeout);
+            puts("VSync: timeout\n");
             ChangeClearPAD(0);
             ChangeClearRCnt(3, 0);
             return;
@@ -100,6 +74,36 @@ void v_wait(int a0, int a1) {
 }
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libetc", ChangeClearRCnt); /* HASM: hand-written assembly */
+
+/* INTR.OBJ's data on, defined where its version string falls among the
+   literals of the functions around it. */
+unsigned short intr_env[1] = { 0 };
+unsigned short D_800B563A = 0;
+unsigned int intr_handlers[11] = { 0 };
+unsigned char intr_en_mask[2] = { 0 };
+unsigned short D_800B566A = 0;
+int intr_env_saved_dpcr = 0;
+unsigned int intr_jmpbuf = 0;
+unsigned char intr_stack[4140] = { 0 };
+/* The interrupt module's table: its version string, entry points and
+   environment. */
+unsigned int intr_callbacks[8] = {
+    (int)"$Id: intr.c,v 1.74 1996/12/04 07:30:16 makoto Exp $", 0, (int)setIntr, (int)startIntr,
+    (int)stopIntr, 0, (int)restartIntr, (int)intr_env,
+};
+/* Six thin wrappers below each call one entry of the table through this. */
+void (**intr_callbacks_ptr)(void) = (void (**)(void))intr_callbacks;
+volatile unsigned short *intr_i_stat_reg = (volatile unsigned short *)0x1F801070;
+volatile unsigned short *intr_i_mask_reg = (volatile unsigned short *)0x1F801074;
+volatile unsigned int *intr_dpcr_reg = (volatile unsigned int *)0x1F8010F0;
+int intr_stuck_count = 0;
+int intr_vsync_callbacks[8] = { 0 };
+volatile int Vcount = 0;
+volatile unsigned int *intr_vsync_rcnt_mode_reg = (volatile unsigned int *)0x1F801114;
+volatile unsigned int *intr_dicr_reg = (volatile unsigned int *)0x1F8010F4;
+int intr_dma_callbacks[8] = { 0 };
+volatile int *intr_dma_madr_regs = (volatile int *)0x1F801080;
+int video_mode = 0;
 
 void ResetCallback(void) {
     intr_callbacks_ptr[3]();
@@ -190,7 +194,7 @@ void trapIntr(void)
     unsigned short mask;
 
     if (intrEnv.started == 0) {
-        printf(fmt_intr_unexpected, *intr_i_stat_reg);
+        printf("unexpected interrupt(%04x)\n", *intr_i_stat_reg);
         ReturnFromException();
     }
     intrEnv.inInterrupt = 1;
@@ -205,7 +209,7 @@ void trapIntr(void)
     }
     if (*intr_i_stat_reg & *intr_i_mask_reg) {
         if (intr_stuck_count++ > 0x800) {
-            printf(fmt_intr_timeout, *intr_i_stat_reg, *intr_i_mask_reg);
+            printf("intr timeout(%04x:%04x)\n", *intr_i_stat_reg, *intr_i_mask_reg);
             intr_stuck_count = 0;
             *intr_i_stat_reg = 0;
         }
@@ -388,9 +392,9 @@ void trapIntrDMA(void)
         }
     }
     if ((*intr_dicr_reg & 0xFF000000) == 0x80000000 || (*intr_dicr_reg & 0x8000)) {
-        printf(fmt_dma_bus_error, *intr_dicr_reg);
+        printf("DMA bus error: code=%08x\n", *intr_dicr_reg);
         for (i = 0; i < 7; i++)
-            printf(fmt_dma_madr, i, intr_dma_madr_regs[i * 4]);
+            printf("MADR[%d]=%08x\n", i, intr_dma_madr_regs[i * 4]);
     }
 }
 

@@ -202,12 +202,6 @@ typedef struct {
 
 typedef struct { unsigned int w0, w1; short v[8]; } Quad24;
 
-typedef struct {
-    int a;
-    int b;
-    int c;
-} Triple;
-
 
 
 /* A camera move: from, to and a frame count (the two at D_800BC5A8 and
@@ -582,10 +576,6 @@ typedef struct {
     int wC;
     int w10;
 } FltPoint;
-
-typedef struct {
-    int v[3];
-} S3;
 
 
 typedef struct {
@@ -971,8 +961,6 @@ typedef struct {
 
 typedef V16 Rec4;
 
-typedef struct { int v[3]; } Tri;
-
 /* A debris piece (fx_debris, 0xA8 bytes each), spawned by fx_spawn_debris
    and moved by fx_debris_update; from 0x2C on, the polygon it is drawn with. */
 typedef struct FxDebris {
@@ -1064,10 +1052,6 @@ typedef struct {
     int h;
 } DbgWin;
 
-typedef struct { short v[34]; } FltMissionTracks;
-
-typedef struct { int v[9]; } FltStreamList;
-
 /* Views used by dbg_menu_update: the record scratch_save_buf points to, the table
    entry at its 0x14, and the block at disp_slots. */
 /* name?: a record reached through the dbg entries' fC and f10; dbg_menu_update
@@ -1096,12 +1080,6 @@ typedef struct {
     int win_x;
     int win_y;
 } DbgBlock;
-
-typedef struct { int w[3]; } Blk12;
-
-typedef struct { int w[5]; } Blk20;
-
-typedef struct { int w[6]; } Blk24;
 
 typedef struct {
     int d;
@@ -1169,10 +1147,8 @@ typedef struct {
     TILE_1 t1[2];
 } Obj8564;
 
-/* name?: the six words of D_80018B40, copied by pad_read and not read. */
+/* name?: six words pad_read initialises to zero and does not read. */
 typedef struct { int w[6]; } Blk5F508;
-
-typedef struct { int w[10]; } Uv10;
 
 /* The sprite hud_fill_readout fills for one readout digit. */
 typedef struct {
@@ -1523,8 +1499,6 @@ typedef struct {
     short x, y, z;
     short parent;               /* actor index, or 0 */
 } MapObjPlace;
-
-typedef struct { Pair2 p[12]; } Tri12;
 
 typedef struct { u32 tag; int col, xy0, xy1; } LnF2;
 

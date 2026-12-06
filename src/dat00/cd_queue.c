@@ -6,13 +6,6 @@
 #include "dat00/functions.h"
 
 /* cd_queue's uninitialised data: commons, which the linker places. */
-volatile int cdq_flags;
-volatile int cdq_state;
-int cdq_start_level;
-int cdq_end_action;
-int cdq_fade_step;
-unsigned cdq_exec_stage;
-int cdq_sector_buf;
 int cdq_count;
 int cdq_fade_target;
 int cdq_next_end_action;
@@ -23,6 +16,15 @@ int cdq_area_limit;
 int cdq_area_bottom;
 int cdq_load_callback;
 volatile int cdq_load_index;
+
+/* cd_queue's .sdata, 0x800B71B0-0x800B71CC. */
+volatile int cdq_flags = 0;
+volatile int cdq_state = 0;
+int cdq_start_level = 0x1000;
+int cdq_end_action = 0;
+int cdq_fade_step = 0x40;
+unsigned int cdq_exec_stage = 0;
+int cdq_sector_buf = (int)((char *)&cdld_request + 0x10);
 
 int cdq_get_state(void) {
     return cdq_state;
@@ -199,7 +201,7 @@ int cdq_load_list(int *ids, unsigned int n, int arg) {
             pos = x;
             x = pos + (len << 11);
             if (x >= cdq_area_limit) {
-                puts(str_cdq_not_enough_mem);
+                puts("Not enough mem");
                 SystemError(0x43, 0xC);
                 ChangeTh(0);
                 exit(0);
@@ -209,7 +211,7 @@ int cdq_load_list(int *ids, unsigned int n, int arg) {
             pos = y - (len << 11);
             y = pos;
             if (pos < cdq_area_limit) {
-                puts(str_cdq_not_enough_mem);
+                puts("Not enough mem");
                 SystemError(0x43, 0xC);
                 ChangeTh(0);
                 exit(0);
@@ -278,20 +280,20 @@ int cdq_read_exec_header(int idx, Blob *dest) {
     case 0:
         p = filetab_entry(0, idx);
         while (CdControl(2, (unsigned char *)(p + 1), 0) == 0) {
-            puts(str_cdq_setloc_fail);
+            puts("CdlSetloc Falut");
         }
         cdq_exec_stage = 1;
         return 0;
     case 1:
         while (CdRead(1, cdq_sector_buf, 0x80) == 0) {
-            puts(str_cdq_read_fail);
+            puts("CdRead Falut");
         }
         cdq_exec_stage = 2;
         return 0;
     case 2:
         r = CdReadSync(1, 0);
         if (r < 0) {
-            puts(str_cdq_read_sync_error);
+            puts("Read Error .. retry");
             cdq_exec_stage = 0;
             return 0;
         }

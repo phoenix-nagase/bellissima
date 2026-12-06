@@ -20,12 +20,6 @@ int D_800B8580;
    D_800BC124[0] into globals and sets up the display. */
 #define H ((u8 *)D_800BC124[0])
 /* 536B0's .data, 0x800ACF60-0x800AD5E0. */
-extern char D_800B71D4[];
-extern char D_800B71DC[];
-extern char D_800B71E4[];
-extern char D_800B71EC[];
-extern char D_800B71F0[];
-extern char D_800B71F8[];
 extern char str_end_congratulations[];
 extern char str_end_thank_you_for_playing[];
 extern char str_end_you_re_the_ace_pilot[];
@@ -435,7 +429,7 @@ MisRow demo_text_layout[21] = {
     },
 };
 char *demo_mission_titles[33] = {
-    D_800B71F8,
+    "GAMBIT",
     str_mis_easy_money,
     str_mis_city_on_fire,
     str_mis_tin_castle,
@@ -447,25 +441,25 @@ char *demo_mission_titles[33] = {
     str_mis_rising_high,
     str_mis_cuckoo_s_nest,
     str_mis_swordsmith,
-    D_800B71F0,
-    D_800B71EC,
-    D_800B71E4,
+    "TOY BOX",
+    "",
+    "SEAGULL",
     str_mis_one_night_stand,
     str_mis_power_play,
-    D_800B71EC,
+    "",
     str_mis_el_dorado,
-    D_800B71EC,
+    "",
     str_mis_electric_dreams,
     str_mis_st_elmo_s_fire,
     str_mis_dark_star,
     str_mis_dead_end,
     str_mis_visiting_hours,
     str_mis_juggernaut,
-    D_800B71DC,
+    "CAVALRY",
     str_mis_sentinel,
     str_mis_final_countdown,
     str_mis_jewel_box,
-    D_800B71D4,
+    "KINGPIN",
     str_mis_last_resort,
     str_mis_fighter_s_honor,
 };
@@ -488,6 +482,10 @@ char D_800AD5A8[56] = "Data Transfer... OK\nGarbage Collecting...\nRestart.\n...
 
 /* 536B0's uninitialised data: commons, which the linker places. */
 Item38 *demo_mission_texts;
+
+/* FAKE(var): loadscr_load's "" as an object of its own; as a literal it would
+   share demo_mission_titles' "", and retail has two (yaml, 0xF1C). */
+char D_800B7200[4] = "";
 
 void demo_init(void)
 {
@@ -1529,7 +1527,7 @@ void loadscr_load(void *a0, int a1, char *a2)
             px = 0x20;
             py = 0x20;
         } else if (mode == 4) {
-            __builtin_memcpy(name, loadscr_str_flight_prefix, 13);
+            __builtin_memcpy(name, "CODE NAME : ", 13);
             px = 0x30;
             strcat(name, ((char **)D_800B8288)[game_state->mission]);
             str = name;

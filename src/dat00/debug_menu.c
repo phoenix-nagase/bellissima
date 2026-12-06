@@ -11,22 +11,19 @@
 #define REC66A4 ((DbgScratchSave *)scratch_save_buf)
 
 /* debug_menu's .data, 0x800ACED8-0x800ACF48. */
-extern char D_800B710C[];
-extern char str_dbg_attract[];
-extern char str_dbg_briefing[];
-extern char str_dbg_font[];
-extern char str_dbg_free_camera[];
-extern char str_dbg_game[];
-extern char str_dbg_ground_map[];
-extern char str_dbg_rapid_fire[];
-extern char str_dbg_root_menu[];
-extern char str_dbg_title[];
-extern char str_dbg_window_contents[];
-extern char str_dbg_window_toggle[];
 char *dbg_menu_labels[12] = {
-    str_dbg_root_menu, D_800B710C, str_dbg_window_toggle, str_dbg_window_contents,
-    str_dbg_font, str_dbg_title, str_dbg_briefing, str_dbg_game,
-    str_dbg_ground_map, str_dbg_rapid_fire, str_dbg_attract, str_dbg_free_camera,
+    "%F1%C7ROOT MENU\n",
+    "\225\302\202\266\202\351\n",
+    "\203f\203o\203b\203O\212J\225\302\n",
+    "\203f\203o\203b\203O\223\340\227e\n",
+    "FONT\221\326\202\246\n",
+    "TITLE\216\300\215s\n",
+    "BRIEFING\216\300\215s\n",
+    "GAME\216\300\215s\n",
+    "\221\316\222n\202l\202`\202o\n",
+    "\230A\216\313\223\271\217\352\n",
+    "\203A\203g\203\211\203N\203g\n",
+    "\216\251\227R\203J\203\201\203\211\n",
 };
 unsigned char map_high_cells[64] = {
     0, 1, 2, 3, 4, 5, 0, 1,
@@ -326,10 +323,10 @@ int dbg_menu_update(void)
         }
         for (i = 0; i < dbg_menu_count; i++) {
             if (sel > 0 && i == sel)
-                font_printf(str_dbg_menu_sel_open);
+                font_printf("%C15");
             font_printf(dbg_menu_labels[dbg_menu_items[i]]);
             if (sel > 0 && i == sel)
-                font_printf(str_dbg_menu_sel_close);
+                font_printf("%C7");
         }
     } else if (dbg_win_hover < 0 && (dbg_cursor_buttons & 0x400000)) {
         ((DbgBlock *)b)->win_flags = fl | 0x200;
@@ -445,19 +442,19 @@ void dbg_info_stats(void)
     int sum;
 
     if (dbg_info_format & 2) {
-        font_printf(fmt_dbg_counter_hex, D_800B82C4);
-        font_printf(fmt_dbg_counter_hex, D_800B82D0);
-        font_printf(fmt_dbg_counter_hex, D_800B82DC);
-        font_printf(fmt_dbg_counter_hex, D_800B82E4);
-        font_printf(fmt_dbg_counter_hex, D_800B82F0);
-        font_printf(fmt_dbg_counter_hex, D_800B82F4);
+        font_printf("%10X\n", D_800B82C4);
+        font_printf("%10X\n", D_800B82D0);
+        font_printf("%10X\n", D_800B82DC);
+        font_printf("%10X\n", D_800B82E4);
+        font_printf("%10X\n", D_800B82F0);
+        font_printf("%10X\n", D_800B82F4);
     } else {
-        font_printf(fmt_dbg_counter_dec, D_800B82C4);
-        font_printf(fmt_dbg_counter_dec, D_800B82D0);
-        font_printf(fmt_dbg_counter_dec, D_800B82DC);
-        font_printf(fmt_dbg_counter_dec, D_800B82E4);
-        font_printf(fmt_dbg_counter_dec, D_800B82F0);
-        font_printf(fmt_dbg_counter_dec, D_800B82F4);
+        font_printf("%10d\n", D_800B82C4);
+        font_printf("%10d\n", D_800B82D0);
+        font_printf("%10d\n", D_800B82DC);
+        font_printf("%10d\n", D_800B82E4);
+        font_printf("%10d\n", D_800B82F0);
+        font_printf("%10d\n", D_800B82F4);
     }
     font_printf(fmt_dbg_clock, frame_counter / 3600, frame_counter / 60 - frame_counter / 3600 * 60, frame_counter / 6 - frame_counter / 60 * 10);
     font_printf(fmt_dbg_clock, D_800B84E0 / 1800, D_800B84E0 / 30 - D_800B84E0 / 1800 * 60, D_800B84E0 / 3 - D_800B84E0 / 30 * 10);
@@ -482,13 +479,13 @@ void dbg_info_stats(void)
     font_printf(D_80018DC8, sum / 10, sum % 10);
     if (*(int *)0x1F800004 >= limit)
         return;
-    font_printf(fmt_dbg_prim_ft3, ((u32)prim_ft3_next[0] - (u32)prim_ft3_buf[disp_buf]) >> 5);
-    font_printf(fmt_dbg_prim_ft4, ((u32)prim_ft4_next - (u32)prim_ft4_buf[disp_buf]) / 40);
-    font_printf(fmt_dbg_prim_gt3, ((u32)prim_gt3_next - (u32)prim_gt3_buf[disp_buf]) / 40);
-    font_printf(fmt_dbg_prim_gt4, ((u32)prim_gt4_next - (u32)prim_gt4_buf[disp_buf]) / 52);
-    font_printf(fmt_dbg_prim_f3, ((u32)prim_f3_next - (u32)prim_f3_buf[disp_buf]) / 20);
-    font_printf(fmt_dbg_prim_f4, ((u32)prim_f4_next - (u32)prim_f4_buf[disp_buf]) / 24);
-    font_printf(D_800B7160, D_800B8624);
+    font_printf("FT3%5d\n", ((u32)prim_ft3_next[0] - (u32)prim_ft3_buf[disp_buf]) >> 5);
+    font_printf("FT4%5d\n", ((u32)prim_ft4_next - (u32)prim_ft4_buf[disp_buf]) / 40);
+    font_printf("GT3%5d\n", ((u32)prim_gt3_next - (u32)prim_gt3_buf[disp_buf]) / 40);
+    font_printf("GT4%5d\n", ((u32)prim_gt4_next - (u32)prim_gt4_buf[disp_buf]) / 52);
+    font_printf("F3%5d\n", ((u32)prim_f3_next - (u32)prim_f3_buf[disp_buf]) / 20);
+    font_printf("F4%5d\n", ((u32)prim_f4_next - (u32)prim_f4_buf[disp_buf]) / 24);
+    font_printf("SP%5d\n", D_800B8624);
 }
 
 /* Debug info page 1: the camera (No=Camera, HUD, COCKPIT or object), the
@@ -514,21 +511,21 @@ void dbg_info_camera(void)
         font_printf(str_dbg_cam_free);
         break;
     case 1:
-        font_printf(str_dbg_cam_hud);
+        font_printf("No=HUD");
         break;
     case 5:
         font_printf(str_dbg_cam_cockpit);
         break;
     default:
-        font_printf(fmt_dbg_cam_obj, cam_target);
+        font_printf("No=%d", cam_target);
         break;
     }
 
-    font_printf(D_800B7178, s1);
+    font_printf("(%d)\n", s1);
     font_printf(fmt_dbg_cam_pos, s0[0] >> 11, s0[1] >> 11, s0[2] >> 11);
     font_printf(D_80018E08, s0[4], s0[5], s0[6]);
 
-    fmt = fmt_dbg_counter_pair;
+    fmt = "%d %d\n";
     font_printf(fmt, D_800B82C4, D_800B82D0);
     font_printf(fmt, D_800B82DC, D_800B82E4);
     font_printf(fmt, D_800B82F0, D_800B82F4);
@@ -547,10 +544,10 @@ void dbg_info_camera(void)
                               demo_replay_frame / 30, D_800B835C / 30);
             }
 
-            font_printf(fmt_dbg_axis_pitch, pad_axis_pitch);
-            font_printf(fmt_dbg_axis_roll, pad_axis_roll);
-            font_printf(fmt_dbg_axis_yaw, pad_axis_yaw[0]);
-            font_printf(D_800B71A0, pad_axes[0]);
+            font_printf("PIT %d\n", pad_axis_pitch);
+            font_printf("ROL %d\n", pad_axis_roll);
+            font_printf("YAW %d\n", pad_axis_yaw[0]);
+            font_printf("THR %d\n", pad_axes[0]);
         }
     }
 }
@@ -562,3 +559,8 @@ void func_80067D98(void) {
 // name?: dbg_input_hook (empty; called after the pad is read each frame, purpose unknown)
 void func_80067DA0(void) {
 }
+
+/* The game state record. Its word follows this unit's literals in .sdata,
+   before cd_loader's; no unit reaches it through $gp, so where it was
+   defined is known only from that position. */
+GameState *game_state = (GameState *)0x80010000;

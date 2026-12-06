@@ -70,8 +70,6 @@ unsigned char hud_banner_seqs[208] = {
 };
 
 /* hud_msg's uninitialised data: commons, which the linker places. */
-u8 *hud_banner_letters;
-int hud_small_text_off;
 int hud_tone_mode;
 int hud_tone_prev;
 int hud_tone_timer;
@@ -95,6 +93,13 @@ int hud_msg_width;
 int hud_msg_dx;
 int hud_msg_dy;
 int hud_alt_agl;
+
+/* hud_msg's .sdata, 0x800B70E8-0x800B70F0. */
+#ifdef REGION_JAPAN
+RECT D_800B8EAC = { 0x27C, 0x100, 4, 0xD0 }; /* where hud_msg_load_kanji loads its glyphs in VRAM */
+#endif
+u8 *hud_banner_letters = (u8 *)((char *)D_800B8790 + 0x14);
+int hud_small_text_off = 0;
 
 /* Clears the HUD's per-flight state: shake, missile count, warning tone,
    alarm delay, banner letters, message box and queue, message offsets.
@@ -217,7 +222,7 @@ void hud_msg_load_kanji(unsigned char *s, int style)
             break;
         font_kanji_glyph16(hud_msg_kanji_pixels + n * 0x40, (s[n] << 8) | s[n + 1]);
     }
-    hud_msg_sprite_h = D_800B8EB2 = n * 8; /* FAKE(expr): one assignment of the other; two statements compute n * 8 after the LoadImage arguments */
+    hud_msg_sprite_h = D_800B8EAC.h = n * 8; /* FAKE(expr): one assignment of the other; two statements compute n * 8 after the LoadImage arguments */
     LoadImage(&D_800B8EAC, (u32 *)hud_msg_kanji_pixels);
     hud_msg_dy = n * 2 + 0x18;
     hud_msg_style = ((style << 4) >> 4) | 0x7800;
@@ -1488,26 +1493,26 @@ void hud_update(void)
                 int s;
                 int a;
                 if (hud_missile_result == 2) {
-                    Blk16 tb = hud_missile_hit_msgs;
-                    s = tb.w[(D_800B84E0 + *(short *)((char *)e + 0x8C)) & 3];
+                    int tb[4] = { 13, 14, 17, 18 };
+                    s = tb[(D_800B84E0 + *(short *)((char *)e + 0x8C)) & 3];
                 } else {
                     if (e[0] & 1) {
                         s = 0x12;
                         if (*(short *)((char *)e + 0x90) >= 5) {
                             a = 6;
                         } else {
-                            Blk24 t1 = hud_air_kill_msgs;
-                            Blk24 t2 = hud_air_kill_banners;
+                            int t1[6] = { 13, 14, 15, 16, 17, 18 };
+                            int t2[6] = { 5, 5, 7, 5, 6, 6 };
                             short n = *(short *)((char *)e + 0x8C) % 6;
-                            s = t1.w[n];
-                            a = t2.w[n];
+                            s = t1[n];
+                            a = t2[n];
                         }
                     } else {
-                        Blk20 t1 = hud_ground_kill_msgs;
-                        Blk20 t2 = hud_ground_kill_banners;
+                        int t1[5] = { 13, 14, 16, 17, 18 };
+                        int t2[5] = { 5, 5, 5, 6, 6 };
                         short n = *(short *)((char *)e + 0x8C) % 5;
-                        s = t1.w[n];
-                        a = t2.w[n];
+                        s = t1[n];
+                        a = t2[n];
                     }
                     if (hud_missile_result == 3) {
                         hud_banner_play(a);
@@ -1602,12 +1607,12 @@ void hud_update(void)
 
     if (hud_data->radar_clear == 0 && D_800B84D4 == 0) {
         if (hud_data->jam_timer == 0) {
-            Blk12 t1 = D_8001820C;
-            Blk12 t2 = D_80018218;
+            int t1[3] = { 18, 14, 10 };
+            int t2[3] = { 60, 75, 90 };
             if ((hud_data->radar_visible = (hud_data->radar_visible == 0)) != 0) {
-                hud_data->jam_timer = rand() / (0x8000 / t1.w[D_800B8398]) % t1.w[D_800B8398];
+                hud_data->jam_timer = rand() / (0x8000 / t1[D_800B8398]) % t1[D_800B8398];
             } else {
-                hud_data->jam_timer = rand() / (0x8000 / t2.w[D_800B8398]) % t2.w[D_800B8398];
+                hud_data->jam_timer = rand() / (0x8000 / t2[D_800B8398]) % t2[D_800B8398];
             }
         } else {
             hud_data->jam_timer = hud_data->jam_timer - 1;

@@ -333,7 +333,7 @@ int title_game_update(void)
         menu_font_clut = 0;
         W->flags &= ~0x400;
         SYS->flags &= ~0x400;
-        menu_print((int)title_str_game, 0x20, 0x20);
+        menu_print((int)"Game", 0x20, 0x20);
         for (i = 0, j = 0; i < 3; i++, j++) {
             if (title_game_avail[i] == 0) {
                 j--;
@@ -387,7 +387,7 @@ int title_game_update(void)
             menu_font_clut = 7;
         else
             menu_font_clut = 0;
-        menu_print((int)title_str_save, 0x20, 0x168);
+        menu_print((int)"Save", 0x20, 0x168);
         if (title_free_choice == 0) {
             title_free_mission_step();
             MENU_CAPTION(((char **)D_800B8410)[W->mission]);
@@ -631,7 +631,7 @@ void title_rank_update(void)
         menu_font_clut = 0;
         menu_font = 1;
         menu_font_prop = 1;
-        menu_print((int)title_str_rank, 0x20, 0x20);
+        menu_print((int)"Rank", 0x20, 0x20);
 
         if ((frame_counter & 7) == 0) {
             if (title_rank_shown < game_state->rank) {
@@ -719,7 +719,7 @@ void title_save_prompt(int a0)
     int state;
 
     old = title_save_state;
-    menu_print((int)title_str_save, 0x20, 0x168);
+    menu_print((int)"Save", 0x20, 0x168);
     state = title_save_state;
 
     switch (state) {
@@ -736,9 +736,9 @@ void title_save_prompt(int a0)
         menu_print((int)title_str_format_card, 0x40, 0xA0);
         menu_font = 0;
         menu_print((int)D_80019350, 0x60, 0xE0);
-        menu_print((int)D_800B723C, 0x60, 0x100);
+        menu_print((int)USA_FRA_GER("NO@@:", "NON@:", "NEIN@:"), 0x60, 0x100);
         menu_draw_button(pad_type == 2 ? 9 : USA_EUR(5, 4), 1, 0x88, 0xFC);
-        menu_print((int)D_800B7244, 0xA8, 0x100);
+        menu_print((int)"Button", 0xA8, 0x100);
         MENU_CAPTION(D_800AF828);
         break;
 
@@ -775,9 +775,9 @@ void title_save_prompt(int a0)
             menu_print(title_save_msg_ask_rank[0], 0x40, 0xA0);
         menu_font = 0;
         menu_print((int)D_80019350, 0x60, 0xE0);
-        menu_print((int)D_800B723C, 0x60, 0x100);
+        menu_print((int)USA_FRA_GER("NO@@:", "NON@:", "NEIN@:"), 0x60, 0x100);
         menu_draw_button(pad_type == 2 ? 9 : USA_EUR(5, 4), 1, 0x88, 0xFC);
-        menu_print((int)D_800B7244, 0xA8, 0x100);
+        menu_print((int)"Button", 0xA8, 0x100);
         MENU_CAPTION(D_800AF81C[a0]);
         break;
 
