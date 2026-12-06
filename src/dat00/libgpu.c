@@ -226,7 +226,7 @@ void DumpTPage(unsigned short tpage)
 }
 
 void DumpClut(int value) {
-    GPU_printf(&"clut: (%d,%d)\n", (value & 0x3F) * 0x10,
+    GPU_printf("clut: (%d,%d)\n", (value & 0x3F) * 0x10,
                (unsigned int) (value & 0xFFFF) >> 6);
 }
 
@@ -430,29 +430,34 @@ int MargePrim(P_TAG *p0, P_TAG *p1) {
     return 0;
 }
 
-void DumpDrawEnv(DRAWENV *s)
-{
-    GPU_printf("clip (%3d,%3d)-(%d,%d)\n", s->clip.x, s->clip.y, s->clip.w, s->clip.h);
-    GPU_printf("ofs  (%3d,%3d)\n", s->ofs[0], s->ofs[1]);
-    GPU_printf("tw   (%d,%d)-(%d,%d)\n", s->tw.x, s->tw.y, s->tw.w, s->tw.h);
-    GPU_printf("dtd   %d\n", s->dtd);
-    GPU_printf("dfe   %d\n", s->dfe);
+void DumpDrawEnv(DRAWENV *env) {
+    GPU_printf("clip (%3d,%3d)-(%d,%d)\n", env->clip.x, env->clip.y, env->clip.w, env->clip.h);
+    GPU_printf("ofs  (%3d,%3d)\n", env->ofs[0], env->ofs[1]);
+    GPU_printf("tw   (%d,%d)-(%d,%d)\n", env->tw.x, env->tw.y, env->tw.w, env->tw.h);
+    GPU_printf("dtd   %d\n", env->dtd);
+    GPU_printf("dfe   %d\n", env->dfe);
+
     if (GetGraphType() == 1 || GetGraphType() == 2) {
-        GPU_printf("tpage: (%d,%d,%d,%d)\n", (s->tpage >> 9) & 3, (s->tpage >> 7) & 3,
-                   (s->tpage << 6) & 0x7C0, (s->tpage << 3) & 0x300);
+        GPU_printf("tpage: (%d,%d,%d,%d)\n",
+                   (env->tpage >> 9) & 3,
+                   (env->tpage >> 7) & 3,
+                   (env->tpage << 6) & 0x7C0,
+                   (env->tpage << 3) & 0x300);
     } else {
-        GPU_printf("tpage: (%d,%d,%d,%d)\n", (s->tpage >> 7) & 3, (s->tpage >> 5) & 3,
-                   (s->tpage << 6) & 0x7C0,
-                   ((s->tpage << 4) & 0x100) + ((s->tpage >> 2) & 0x200));
+        GPU_printf("tpage: (%d,%d,%d,%d)\n",
+                   (env->tpage >> 7) & 3,
+                   (env->tpage >> 5) & 3,
+                   (env->tpage << 6) & 0x7C0,
+                   ((env->tpage << 4) & 0x100) + ((env->tpage >> 2) & 0x200));
     }
 }
 
-void DumpDispEnv(DISPENV *p)
+void DumpDispEnv(DISPENV *env)
 {
-    GPU_printf("disp   (%3d,%3d)-(%d,%d)\n", p->disp.x, p->disp.y, p->disp.w, p->disp.h);
-    GPU_printf("screen (%3d,%3d)-(%d,%d)\n", p->screen.x, p->screen.y, p->screen.w, p->screen.h);
-    GPU_printf("isinter %d\n", p->isinter);
-    GPU_printf("isrgb24 %d\n", p->isrgb24);
+    GPU_printf("disp   (%3d,%3d)-(%d,%d)\n", env->disp.x, env->disp.y, env->disp.w, env->disp.h);
+    GPU_printf("screen (%3d,%3d)-(%d,%d)\n", env->screen.x, env->screen.y, env->screen.w, env->screen.h);
+    GPU_printf("isinter %d\n", env->isinter);
+    GPU_printf("isrgb24 %d\n", env->isrgb24);
 }
 
 /* libgpu's .data, 0x800AFD84-0x800B5254: sys.c's, then libgte's tables, defined
@@ -1951,7 +1956,7 @@ int GetGraphType(void) {
     return gpu_env_type;
 }
 
-unsigned char GetGraphDebug(void) {
+int GetGraphDebug(void) {
     return D_800AFDCE;
 }
 
@@ -2092,18 +2097,9 @@ void DrawPrim(unsigned char *p) {
 
 int DrawOTag(void *ot)
 {
-    GpuDriver *d;
-    int (*fn)();
-    int arg;
-
-    if (D_800AFDCE >= 2) {
+    if (D_800AFDCE >= 2)
         GPU_printf("DrawOTag(%08x)...\n", ot);
-    }
-
-    d = gpu_driver_ptr;
-    arg = (int)d->call[5];
-    fn = d->call[1];
-    return fn(arg, ot, 0, 0);
+    return gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], ot, 0, 0);
 }
 
 /* Sends a drawing environment to the GPU and keeps a copy of it. */
@@ -2346,12 +2342,12 @@ void SetDrawEnv2(DR_ENV *outArg, DRAWENV *srcArg)
 {
     DRAWENV *src = srcArg;
     DR_ENV *out = outArg;
-    u16 coords[4];
+    unsigned short coords[4];
     int n;
 
     out->code[0] = get_cs(src->clip.x, src->clip.y);
     out->code[1] = get_ce((short)(src->clip.w + src->clip.x - 1),
-                           (short)(src->clip.y + src->clip.h - 1));
+                    (short)(src->clip.y + src->clip.h - 1));
     out->code[2] = get_ofs(src->ofs[0], src->ofs[1]);
     out->code[3] = get_mode(src->dfe, src->dtd, src->tpage);
     out->code[4] = get_tw(&src->tw);
@@ -2374,23 +2370,23 @@ void SetDrawEnv2(DR_ENV *outArg, DRAWENV *srcArg)
             coords[1] -= src->ofs[1];
             ((unsigned int *)out)[n] = 0x60000000 | (src->b0 << 16) | (src->g0 << 8) | src->r0;
             n++;
-            ((unsigned int *)out)[n] = *(u32 *)&coords[0];
+            ((unsigned int *)out)[n] = *(unsigned int *)&coords[0];
             n++;
-            ((unsigned int *)out)[n] = *(u32 *)&coords[2];
+            ((unsigned int *)out)[n] = *(unsigned int *)&coords[2];
             n++;
             coords[0] += src->ofs[0];
             coords[1] += src->ofs[1];
         } else {
             ((unsigned int *)out)[n] = 0x02000000 | (src->b0 << 16) | (src->g0 << 8) | src->r0;
             n++;
-            ((unsigned int *)out)[n] = *(u32 *)&coords[0];
+            ((unsigned int *)out)[n] = *(unsigned int *)&coords[0];
             n++;
-            ((unsigned int *)out)[n] = *(u32 *)&coords[2];
+            ((unsigned int *)out)[n] = *(unsigned int *)&coords[2];
             n++;
         }
     }
 
-    *((u8 *)out + 3) = n - 1;
+    setlen(out, n - 1);
 }
 
 unsigned int get_mode(int dfe, int dtd, unsigned int tpage) {

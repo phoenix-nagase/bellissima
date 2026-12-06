@@ -20,7 +20,7 @@ extern void StartCARD2(void);
 extern void _card_write(int, int, int);
 extern void _new_card(void);
 extern int VSync(int arg);
-extern void DrawOTag(void *table);
+extern int DrawOTag(void *ot);
 extern void ChangeClearPAD(int);
 extern void ExitCriticalSection(void);
 extern void EnterCriticalSection(void);
@@ -51,7 +51,7 @@ extern void set_alarm(void);
 extern int get_alarm(void);
 extern void InitCARD2(int mode);
 extern void _patch_card(void);
-extern void LoadImage(RECT *rect, unsigned int *data);
+extern void LoadImage(RECT *rect, u32 *data);
 extern int GetClut(int x, int y);
 extern int GetVideoMode(void);
 extern int GetGraphType(void);
@@ -104,7 +104,7 @@ void puts(char *s)
     unsigned char c;
 
     if (p == 0)
-        p = "<NULL>";
+        p = (unsigned char *)"<NULL>";
 
     while ((c = *p++) != 0)
         putchar(c);
@@ -189,24 +189,27 @@ unsigned short LoadTPage(unsigned int *pix, int tp, int abr, int x, int y, int w
 }
 
 /* LoadClut: uploads a 256-entry palette and returns its id. */
-unsigned int LoadClut(unsigned int *clut, int x, int y) {
+u16 LoadClut(u32 *data, int x, int y)
+{
     RECT rect;
+
     rect.x = x;
     rect.y = y;
-    rect.w = 256;
+    rect.w = 0x100;
     rect.h = 1;
-    LoadImage(&rect, clut);
-    return GetClut(x, y) & 0xFFFF;
+    LoadImage(&rect, data);
+    return GetClut(x, y);
 }
 
 /* LoadClut2: as LoadClut for a 16-entry palette. */
-unsigned int LoadClut2(unsigned int *clut, int x, int y) {
+int LoadClut2(u32 *data, int x, int y)
+{
     RECT rect;
+    rect.w = 0x10;
     rect.x = x;
     rect.y = y;
-    rect.w = 16;
     rect.h = 1;
-    LoadImage(&rect, clut);
+    LoadImage(&rect, data);
     return GetClut(x, y) & 0xFFFF;
 }
 
@@ -270,7 +273,7 @@ int GetClut(int x, int y) {
     return ((y << 6) | ((x >> 4) & 0x3F)) & 0xFFFF;
 }
 
-void DumpTPage(u16 tpage)
+void DumpTPage(unsigned short tpage)
 {
     if (GetGraphType() == 1 || GetGraphType() == 2) {
         GPU_printf("tpage: (%d,%d,%d,%d)\n",
@@ -492,25 +495,25 @@ int MargePrim(P_TAG *p0, P_TAG *p1) {
     return 0;
 }
 
-void DumpDrawEnv(DRAWENV *p) {
-    GPU_printf("clip (%3d,%3d)-(%d,%d)\n", p->clip.x, p->clip.y, p->clip.w, p->clip.h);
-    GPU_printf("ofs  (%3d,%3d)\n", p->ofs[0], p->ofs[1]);
-    GPU_printf("tw   (%d,%d)-(%d,%d)\n", p->tw.x, p->tw.y, p->tw.w, p->tw.h);
-    GPU_printf("dtd   %d\n", p->dtd);
-    GPU_printf("dfe   %d\n", p->dfe);
+void DumpDrawEnv(DRAWENV *env) {
+    GPU_printf("clip (%3d,%3d)-(%d,%d)\n", env->clip.x, env->clip.y, env->clip.w, env->clip.h);
+    GPU_printf("ofs  (%3d,%3d)\n", env->ofs[0], env->ofs[1]);
+    GPU_printf("tw   (%d,%d)-(%d,%d)\n", env->tw.x, env->tw.y, env->tw.w, env->tw.h);
+    GPU_printf("dtd   %d\n", env->dtd);
+    GPU_printf("dfe   %d\n", env->dfe);
 
     if (GetGraphType() == 1 || GetGraphType() == 2) {
         GPU_printf("tpage: (%d,%d,%d,%d)\n",
-                   (p->tpage >> 9) & 3,
-                   (p->tpage >> 7) & 3,
-                   (p->tpage << 6) & 0x7C0,
-                   (p->tpage << 3) & 0x300);
+                   (env->tpage >> 9) & 3,
+                   (env->tpage >> 7) & 3,
+                   (env->tpage << 6) & 0x7C0,
+                   (env->tpage << 3) & 0x300);
     } else {
         GPU_printf("tpage: (%d,%d,%d,%d)\n",
-                   (p->tpage >> 7) & 3,
-                   (p->tpage >> 5) & 3,
-                   (p->tpage << 6) & 0x7C0,
-                   ((p->tpage << 4) & 0x100) + ((p->tpage >> 2) & 0x200));
+                   (env->tpage >> 7) & 3,
+                   (env->tpage >> 5) & 3,
+                   (env->tpage << 6) & 0x7C0,
+                   ((env->tpage << 4) & 0x100) + ((env->tpage >> 2) & 0x200));
     }
 }
 
@@ -620,66 +623,55 @@ int ResetGraph(int mode)
     }
 }
 
-int SetGraphReverse(int mode) {
+int SetGraphReverse(int mode)
+{
     unsigned char *p;
-    int old;
-    int r;
-    int arg;
-    GpuDriver *g;
+    unsigned char old;
+    int ret;
 
     p = &D_801DCE0B;
     old = *p;
-    if (D_801DCE0A >= 2) {
+    if (D_801DCE0A >= 2)
         GPU_printf("SetGraphReverse(%d)...\n", mode);
-    }
     *p = mode;
-    r = gpu_driver_ptr->call[9](8);
-    if (*p != 0) {
-        r |= 0x08000080;
-    } else {
-        r |= 0x08000000;
-    }
-    gpu_driver_ptr->call[3](r);
-    if (gpu_env_type != 2) {
-        return old;
-    }
-    arg = 0x20000504;
-    g = gpu_driver_ptr;
-    if (D_801DCE0B != 0) {
-        arg = 0x20000501;
-    }
-    g->call[3](arg);
+    ret = gpu_driver_ptr->call[9](8);
+    ret |= *p ? 0x8000080 : 0x8000000;
+    gpu_driver_ptr->call[3](ret);
+    if (gpu_env_type == 2)
+        gpu_driver_ptr->call[3](D_801DCE0B ? 0x20000501 : 0x20000504);
     return old;
 }
 
-int SetGraphDebug(int level) {
-    unsigned char *p = &D_801DCE0A;
-    unsigned char old = *p;
-    int t = level & 0xFF;
-
-    *p = level;
-    if (t) {
-        GPU_printf("SetGraphDebug:level:%d,type:%d reverse:%d\n", t, gpu_env_type, D_801DCE0B);
-    }
-    return old;
-}
-
-int SetGraphQueue(int a)
-{
-    unsigned char old;
+int SetGraphDebug(int arg0) {
     unsigned char *p;
+    int old;
 
-    p = &D_801DCE09;
+    p = &D_801DCE0A;
     old = *p;
-    if (D_801DCE0A >= 2) {
-        GPU_printf("SetGrapQue(%d)...\n", a);
+    *p = arg0;
+    if ((arg0 & 0xFF) != 0) {
+        GPU_printf("SetGraphDebug:level:%d,type:%d reverse:%d\n", arg0 & 0xFF, gpu_env_type, D_801DCE0B);
     }
-    if (a == *p) {
-        return old;
+    return old;
+}
+
+int SetGraphQueue(int que)
+{
+    unsigned char *p = &D_801DCE09;
+    int old = *p;
+
+    if (D_801DCE0A >= 2)
+    {
+        GPU_printf("SetGrapQue(%d)...\n", que);
     }
-    gpu_driver_ptr->call[12](1);
-    *p = a;
-    DMACallback(2, 0);
+
+    if (que != *p)
+    {
+        gpu_driver_ptr->call[12](1);
+        *p = que;
+        DMACallback(2, 0);
+    }
+
     return old;
 }
 
@@ -704,28 +696,26 @@ int DrawSyncCallback(int arg)
     return old;
 }
 
-void SetDispMask(int mask)
+void SetDispMask(int arg)
 {
-    unsigned char *p = &D_801DCE0A;
-    GpuDriver *d;
-    int cmd;
+    unsigned char *p;
 
-    if (*p >= 2)
-        GPU_printf("SetDispMask(%d)...\n", mask);
-    if (mask == 0)
+    p = &D_801DCE0A;
+    if (*p >= 2) {
+        GPU_printf("SetDispMask(%d)...\n", arg);
+    }
+    if (arg == 0) {
         gpu_memset(p + 0x6A, -1, 0x14);
-    cmd = 0x3000001;
-    d = gpu_driver_ptr;
-    if (mask != 0)
-        cmd = 0x3000000;
-    d->call[3](cmd);
+    }
+    gpu_driver_ptr->call[3](arg ? 0x3000000 : 0x3000001);
 }
 
-int DrawSync(int a0)
+void DrawSync(int arg)
 {
-    if (D_801DCE0A >= 2)
-        GPU_printf("DrawSync(%d)...\n", a0);
-    return gpu_driver_ptr->call[14](a0);
+    if (D_801DCE0A >= 2) {
+        GPU_printf("DrawSync(%d)...\n", arg);
+    }
+    gpu_driver_ptr->call[14](arg);
 }
 
 /* Reports a rectangle that falls outside the frame buffer, by debug level. */
@@ -752,10 +742,10 @@ void checkRECT(const char *name, RECT *r)
     }
 }
 
-int ClearImage(int a0, u8 a1, u8 a2, u8 a3)
+int ClearImage(RECT *r, u8 a1, u8 a2, u8 a3)
 {
-    checkRECT("ClearImage", (RECT *)a0);
-    return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], a0, 8,
+    checkRECT("ClearImage", r);
+    return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], r, 8,
         (a3 << 16) | (a2 << 8) | a1);
 }
 
@@ -768,18 +758,21 @@ int ClearImage2(int a0, u8 a1, u8 a2, u8 a3)
         0x80000000 | (a3 << 16) | (a2 << 8) | a1);
 }
 
-void LoadImage(RECT *rect, unsigned int *data) {
-    checkRECT("LoadImage", (RECT *)((int)rect));
-    gpu_driver_ptr->call[1](gpu_driver_ptr->call[7], rect, 8, data);
+void LoadImage(RECT *rect, u32 *data) {
+    GpuDriver *driver;
+
+    checkRECT("LoadImage", rect);
+    driver = gpu_driver_ptr;
+    driver->call[1](driver->call[7], rect, 8, data);
 }
 
-void StoreImage(int a, int b)
+void StoreImage(RECT *rect, u32 *data)
 {
     GpuDriver *d;
 
-    checkRECT((char *)((int)"StoreImage"), (RECT *)a);
+    checkRECT("StoreImage", rect);
     d = gpu_driver_ptr;
-    d->call[1](d->call[6], a, 8, b);
+    d->call[1](d->call[6], rect, 8, data);
 }
 
 
@@ -811,14 +804,15 @@ u32 *ClearOTag(u32 *ot, int n)
     return ot;
 }
 
-int ClearOTagR(u32 *prim, int n)
+u32 *ClearOTagR(u32 *ot, int n)
 {
-    if (D_801DCE0A >= 2) {
-        GPU_printf("ClearOTagR(%08x,%d)...\n", prim, n);
+    if (D_801DCE0A >= 2)
+    {
+        GPU_printf("ClearOTagR(%08x,%d)...\n", ot, n);
     }
-    gpu_driver_ptr->call[10](prim, n);
-    *prim = (u32)gpu_ot_end_prim & 0xFFFFFF;
-    return (int)prim;
+    gpu_driver_ptr->call[10](ot, n);
+    *ot = (u32)gpu_ot_end_prim & 0xFFFFFF;
+    return ot;
 }
 
 void DrawPrim(unsigned char *p) {
@@ -827,26 +821,26 @@ void DrawPrim(unsigned char *p) {
     gpu_driver_ptr->call[4](p + 4, n);
 }
 
-void DrawOTag(void *table)
+int DrawOTag(void *ot)
 {
     if (D_801DCE0A >= 2)
-        GPU_printf("DrawOTag(%08x)...\n", table);
-    gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], table, 0, 0);
+        GPU_printf("DrawOTag(%08x)...\n", ot);
+    return gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], ot, 0, 0);
 }
 
-DRAWENV *PutDrawEnv(DRAWENV *env) {
-    unsigned char *flag;
+DRAWENV *PutDrawEnv(DRAWENV *env)
+{
+    unsigned char *base;
 
-    flag = &D_801DCE0A;
-    if (*flag >= 2) {
+    base = &D_801DCE0A;
+    if (base[0] >= 2)
         GPU_printf("PutDrawEnv(%08x)...\n", env);
-    }
     SetDrawEnv2(&env->dr_env, env);
     env->dr_env.tag |= 0xFFFFFF;
     gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], &env->dr_env, 0x40, 0);
     /* FAKE(expr): gpu_env_drawenv reached from the debug level's address, as
        retail does; written by name the copy does not match */
-    *(DRAWENV *)(flag + 0xE) = *env;
+    *(DRAWENV *)(base + 0xE) = *env;
     return env;
 }
 
@@ -883,7 +877,7 @@ void DrawOTagEnv(u32 *ot, DRAWENV *env) {
 }
 
 int GetDrawEnv(int arg) {
-    memcpy((unsigned char *)arg, gpu_env_drawenv, 0x5C);
+    memcpy((unsigned char *)arg, (unsigned char *)&gpu_env_drawenv, 0x5C);
     return arg;
 }
 
@@ -1465,10 +1459,13 @@ int _exeque(void)
 }
 
 /* Psy-Q ResetGraph: resets the GPU and its DMA state according to mode (0 also runs the full reset step); returns that step's code for mode 0, else 0. */
-int _reset(int mode) {
+int _reset(int a0)
+{
     gpu_reset_intr_mask = SetIntrMask(0);
-    _qin = _qout = 0;
-    switch (mode & 7) {
+    _qout = 0;
+    _qin = _qout;
+
+    switch (a0 & 7) {
     case 0:
     case 5:
         *gpu_dma_chcr_reg = 0x401;
@@ -1481,13 +1478,15 @@ int _reset(int mode) {
     case 3:
         *gpu_dma_chcr_reg = 0x401;
         *gpu_dma_dpcr_reg |= 0x800;
-        *gpu_gp1_reg = 0x02000000;
-        *gpu_gp1_reg = 0x01000000;
+        *gpu_gp1_reg = 0x2000000;
+        *gpu_gp1_reg = 0x1000000;
         break;
     }
+
     SetIntrMask(gpu_reset_intr_mask);
-    if ((mode & 7) == 0) return _version(mode);
-    return 0;
+    if ((a0 & 7) != 0)
+        return 0;
+    return _version(a0);
 }
 
 /* Psy-Q DrawSync: with mode 0 waits for the queued draw commands and DMA to finish (-1 on timeout); otherwise returns the number of queued commands. */
