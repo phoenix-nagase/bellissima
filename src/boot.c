@@ -935,9 +935,7 @@ extern int boot_black_step(void);
 extern int boot_show_image(int a, int b);
 extern int boot_logo_fade(int mode);
 extern int boot_screen2_step(int mode);
-/* PROTO: Called without arguments: the register it would read still holds whatever
-   the previous call left, so the original passed nothing. */
-extern int save_boot_load();
+extern int save_boot_load(void);
 
 /* The main state machine. Each state runs a step and most advance by whatever
    the step returns, so a step that is not finished returns zero and is run
