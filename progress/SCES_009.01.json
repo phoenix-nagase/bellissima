@@ -1,42 +1,42 @@
 {
 "measures": {
 "total_code": 703984,
-"matched_code": 701108,
+"matched_code": 702300,
 "total_data": 730658,
 "matched_data": 614518,
 "total_functions": 1968,
-"matched_functions": 1966,
-"complete_code": 670620,
-"complete_data": 591299,
+"matched_functions": 1967,
+"complete_code": 680516,
+"complete_data": 607245,
 "total_units": 104,
-"complete_units": 91,
-"fuzzy_match_percent": 99.59146798790881,
-"matched_code_percent": 99.59146798790881,
+"complete_units": 92,
+"fuzzy_match_percent": 99.76079001795496,
+"matched_code_percent": 99.76079001795496,
 "matched_data_percent": 84.10473846861322,
-"matched_functions_percent": 99.89837398373983,
-"complete_code_percent": 95.26068774290324,
-"complete_data_percent": 80.92691792877105
+"matched_functions_percent": 99.94918699186992,
+"complete_code_percent": 96.66640150912521,
+"complete_data_percent": 83.10933432604584
 },
 "units": [
 {
 "name": "main/boot",
 "measures": {
-"fuzzy_match_percent": 87.95472918350849,
+"fuzzy_match_percent": 100.0,
 "total_code": 9896,
-"matched_code": 8704,
-"matched_code_percent": 87.95472918350849,
+"matched_code": 9896,
+"matched_code_percent": 100.0,
 "total_data": 15946,
 "matched_data": 15946,
 "matched_data_percent": 100.0,
 "total_functions": 36,
-"matched_functions": 35,
-"matched_functions_percent": 97.22222222222223,
-"complete_code": 0,
-"complete_code_percent": 0.0,
-"complete_data": 0,
-"complete_data_percent": 0.0,
+"matched_functions": 36,
+"matched_functions_percent": 100.0,
+"complete_code": 9896,
+"complete_code_percent": 100.0,
+"complete_data": 15946,
+"complete_data_percent": 100.0,
 "total_units": 1,
-"complete_units": 0
+"complete_units": 1
 },
 "sections": [
 {
@@ -123,7 +123,7 @@
 {
 "name": "boot_init_prims",
 "size": 1192,
-"fuzzy_match_percent": 0.0,
+"fuzzy_match_percent": 100.0,
 "metadata": {
 "virtual_address": 2149372008
 }
@@ -346,7 +346,7 @@
 }
 ],
 "metadata": {
-"complete": false,
+"complete": true,
 "module_name": "main",
 "progress_categories": [
 "main"
@@ -20060,21 +20060,21 @@
 "name": "Boot module",
 "measures": {
 "total_code": 65244,
-"matched_code": 64052,
+"matched_code": 65244,
 "total_data": 137295,
 "matched_data": 37803,
 "total_functions": 339,
-"matched_functions": 338,
-"complete_code": 55348,
-"complete_data": 21857,
+"matched_functions": 339,
+"complete_code": 65244,
+"complete_data": 37803,
 "total_units": 18,
-"complete_units": 13,
-"fuzzy_match_percent": 98.17301207773895,
-"matched_code_percent": 98.17301207773895,
+"complete_units": 14,
+"fuzzy_match_percent": 100.0,
+"matched_code_percent": 100.0,
 "matched_data_percent": 27.534141811427947,
-"matched_functions_percent": 99.70501474926253,
-"complete_code_percent": 84.83232174606094,
-"complete_data_percent": 15.919734877453658
+"matched_functions_percent": 100.0,
+"complete_code_percent": 100.0,
+"complete_data_percent": 27.534141811427947
 }
 },
 {
