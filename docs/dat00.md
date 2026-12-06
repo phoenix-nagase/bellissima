@@ -106,16 +106,15 @@ limit of one, and may hold several objects.
 | `29FF4.c` | `0x80041FF4`-`0x80042064` | 2 | | *between*: the table at `0x800182D4` (`hud_draw_radar`) is followed by constants of `hud_update_targets` (`0x80018314`) |
 | `hud_targets.c` | `0x80042064`-`0x80044F84` | 8 | | `hud_init_markers` to `hud_update_targets` share `.sbss` statics (`0x800B79D0`-`0x800B79F4`); the object's read-only data is `hud_update_targets`'s table of message ids (`0x80018314`), and all of the old unit's `.data` and `.sdata` are its own |
 | `2CF84.c` | `0x80044F84`-`0x80047C60` | 12 | `0x80018420`-`0x800184E4` | found: the tables are 8-aligned from `hud_init_gauges`'s constants (`0x80018330`) and not from the message-id table before them, which `hud_update_targets`, the function before, reads |
-| `2FC60.c` | `0x80047C60`-`0x80048230` | 6 | | *between*: the table at `0x80018480` (`flt_init_mission`) is followed by constants of `death_update` (`0x800184E4`) |
-| `ai_air.c` | `0x80048230`-`0x8004A96C` | 9 | `0x8001850C`-`0x80018590` | last place for the boundary above |
-| `3296C.c` | `0x8004A96C`-`0x8004DF98` | 22 | | *between*: the tables at `0x8001857C` (`ai_air_update`) and `0x80018590` (`mnv_loop_step`) differ mod 8 |
+| `ai_air.c` | `0x80047C60`-`0x8004B634` | 20 | `0x8001850C`-`0x80018590` | found: one object from `ai_set_state` to `ai_surface_update`, which has `ai_set_state`, `obj_move_xz` and `obj_velocity_from_heading` expanded in place, the last two called by nothing ("Inline expansions" below). The table at `0x80018480` (`flt_init_mission`) is followed by constants of `death_update` (`0x800184E4`), so the object starts no earlier than `ai_set_state` |
+| `33634.c` | `0x8004B634`-`0x8004DF98` | 17 | | *between*: the tables at `0x8001857C` (`ai_air_update`) and `0x80018590` (`mnv_loop_step`) differ mod 8 |
 | `mnv_steps.c` | `0x8004DF98`-`0x80050488` | 9 | `0x80018590`-`0x800185FC` | last place for the boundary above |
 | `obj_debris.c` | `0x80050488`-`0x80050640` | 1 | | *between*: the table at `0x800185E8` (`mnv_takeoff`) is followed by constants of `death_blast_puff` (`0x800185FC`) |
 | `38640.c` | `0x80050640`-`0x80059B2C` | 65 | `0x800188B4`-`0x800189D0` | last place for the boundary above; the unit runs to `mnv_level_fire`, whose constant (`0x800188A4`) precedes its tables |
-| `tgt.c` | `0x80059B2C`-`0x8005B7C0` | 26 | | *between*: the tables at `0x800189BC` (`ai_head_to_step`) and `0x800189D0` (`ai_update_speed`) differ mod 8 |
-| `ai_speed.c` | `0x8005B7C0`-`0x8005C1E4` | 1 | `0x800189D0`-`0x80018A3C` | last place for the boundary above |
-| `441E4.c` | `0x8005C1E4`-`0x8005EA68` | 32 | `0x80018A3C`-`0x80018B40` | found: `ai_update_speed`'s tables end at `0x80018A3C`, not a multiple of 8 from `0x800189D0`, and `mnv_run_op`'s follows unpadded; `debrief_log_init` on share `.sbss` statics with `evt_run` |
-| `46A68.c` | `0x8005EA68`-`0x8005F220` | 9 | | *between*: the table at `0x80018AF4` (`ai_run_op`) is followed by constants of `pad_read` (`0x80018B40`). `pad_init` to `pad_set_act` share `.bss` statics, so are in one object |
+| `tgt.c` | `0x80059B2C`-`0x8005B670` | 25 | | *between*: the tables at `0x800189BC` (`ai_head_to_step`) and `0x800189D0` (`ai_update_speed`) differ mod 8 |
+| `ai_speed.c` | `0x8005B670`-`0x8005C1E4` | 2 | `0x800189D0`-`0x80018A3C` | starts at `ai_step_speed` at the latest: nothing calls it and `ai_update_speed` has it expanded in place ("Inline expansions" below) |
+| `441E4.c` | `0x8005C1E4`-`0x8005ECA4` | 33 | `0x80018A3C`-`0x80018B40` | found: `ai_update_speed`'s tables end at `0x80018A3C`, not a multiple of 8 from `0x800189D0`, and `mnv_run_op`'s follows unpadded; `debrief_log_init` on share `.sbss` statics with `evt_run`. It ends after `ai_script_step` at the earliest: that function has `ai_script_leaf`, `ai_script_next` and `ai_script_head` expanded in place, which nothing calls ("Inline expansions" below) |
+| `46CA4.c` | `0x8005ECA4`-`0x8005F220` | 8 | | *between*: the table at `0x80018AF4` (`ai_run_op`) is followed by constants of `pad_read` (`0x80018B40`). `pad_init` to `pad_set_act` share `.bss` statics, so are in one object |
 | `47220.c` | `0x8005F220`-`0x800617F0` | 28 | `0x80018B68` | `pad_vib_start` and `pad_read` share `.sbss` statics (`0x800B7A1C`) |
 | `497F0.c` | `0x800617F0`-`0x80063A60` | 39 | | *between*: the table at `0x80018B68` (`font_printf`) is followed by a string of `sys_exec_load_and_run` (`0x80018C40`) |
 | `sys_exec.c` | `0x80063A60`-`0x80063CA0` | 2 | `0x80018C50` | `sys_exec_load_done_cb` and `sys_exec_load_and_run` share a `.sbss` static (`0x800B7A28`) |
@@ -169,7 +168,7 @@ middle of a stretch and next to another file's slice. The other fifteen
 owning units rest on the rebuild with their tables still attached to
 assembly. `tools/batch.py dat00` lists the 53 left, marked `switch`.
 
-The *between* files hold 267 functions.
+The *between* files hold 253 functions.
 
 ### The between files
 
@@ -177,16 +176,20 @@ Studied again once nearly all of their functions were in C, with
 `tools/analysis/between.py` (per file: the positions a boundary can take and
 what rules each out, `.bss` statics included, and the calls to and from the
 neighbours) and `tools/analysis/gpmode.py` (which small variables each
-function reaches with `$gp` and which with `lui`). Evidence, strongest first:
+function reaches with `$gp` and which with `lui`), and later with
+`tools/analysis/inlines.py` (functions expanded in place). Evidence,
+strongest first:
 
+0. Inline expansions, found after this study and described below: the one
+   kind that has placed functions so far.
 1. Unit-local data shared with a neighbour, or placed inside a neighbour's
    span: read-only data, small literals in `.sdata`, `.sbss` and `.bss`
-   statics. The 233 functions reach almost none of it: no read-only data at
+   statics. The functions reach almost none of it: no read-only data at
    all, two `.sdata` literals and one `.sbss` static (`6991C.c`) and the
-   `.bss` statics of `46A68.c`. No item is shared with another file, and the
+   `.bss` statics of `46CA4.c`. No item is shared with another file, and the
    few items they own sit between their neighbours' in every section. With
    `--data` (initialised data taken as local to its users, an assumption) the
-   `.data` objects of `3296C.c`, `tgt.c`, `497F0.c`, `5AF00.c`, `616E4.c`,
+   `.data` objects of `33634.c`, `tgt.c`, `497F0.c`, `5AF00.c`, `616E4.c`,
    `menu_text.c` and `6991C.c` also sit between their neighbours' and tie only
    functions of the same file together.
 2. Access mode: the only small variables reached with `$gp` in one function
@@ -213,11 +216,10 @@ at `0x800AF014` of `rec_menu_frame`).
 | `plr_flight.c` | none | 1 / 3 / 14 / 1; `flt_main.c`: `flt_check_end`, `col_find_obj`, `col_find_obj_swept`, `map_tile_height`, `snd_pan_1c_at`; `19078.c`: `cam_start_kill_view`, `plr_land` | | still open |
 | `1CEC8.c` | none | 0 / 0 / 2 / 4; `hud_msg.c`: `hud_reset_state`, `hud_phase_events`, `hud_update`, `hud_update_readouts` | | still open |
 | `29FF4.c` | none | 0 / 0 / 0 / 2 (both called only from `hud_msg.c`) | | still open |
-| `2FC60.c` | none | 0 / 2 (`death_pick_fall`, `death_pick_blast`) / 3 / 1 | `3296C.c` expands inline copies of `ai_set_state`, `obj_move_xz` and `obj_velocity_from_heading`; their record-offset helper also expands in `flt_main.c`, `hud_draw.c` and `2CF84.c`, so a shared header is as likely | still open |
-| `3296C.c` | none; with `--data`, `vec_bearing_noroll`-`vec_bearing` share `0x800AB3F4` | 1 / 1 / 4 / 16, most from `38640.c`; `ai_air.c`: `death_update`, `ai_air_update` | the state halfwords at `+0xE4` as in `mnv_steps.c` | still open |
+| `33634.c` | none; with `--data`, `vec_bearing_noroll`-`vec_bearing` share `0x800AB3F4` | 0 / 1 / 0 / 16, most from `38640.c`; `ai_air.c`: `ai_air_update`, `ai_surface_update` | the state halfwords at `+0xE4` as in `mnv_steps.c`; `mnv_roll_step`'s body is four fifths in several of `mnv_steps.c`'s steps, which is the same accelerate-and-wrap code written again, not an expansion (it has a caller and a state switch of its own) | still open; was `3296C.c`, whose first five functions are `ai_air.c`'s (below) |
 | `obj_debris.c` | none | 0 / 1 / 0 / 0 | | still open |
-| `tgt.c` | none; with `--data`, `ai_fire_missile_at`-`ai_fire_missile` share `0x800AB414` | 0 / 0 / 2 / 24 | | still open |
-| `46A68.c` | `.bss` statics `0x800B8BC0`-`0x800B8C2D` make `pad_init`-`pad_set_act` one object (known before) | 0 / 2 (`pad_decode_all`, `pad_set_act`) / 1 / 6; `441E4.c`: `ai_run_op` | dat01's `pad.c` holds twins of `pad_init` to `pad_set_act`, in the same order, after the twin of `cdld_file_frames` (`demo_main.c`) and before the SDK; the first four functions have none | still open; the twins suggest a split at `0x8005EDB4`, which data tying or separating `func_8005ED58` and `pad_init` would settle |
+| `tgt.c` | none; with `--data`, `ai_fire_missile_at`-`ai_fire_missile` share `0x800AB414` | 0 / 0 / 1 / 24 | `tgt_angle_diff`'s body is in `tgt_update` and `tgt_update_player`, all three inside the file | still open; its last function went to `ai_speed.c` (below) |
+| `46CA4.c` | `.bss` statics `0x800B8BC0`-`0x800B8C2D` make `pad_init`-`pad_set_act` one object (known before) | 0 / 2 (`pad_decode_all`, `pad_set_act`) / 1 / 5 | dat01's `pad.c` holds twins of `pad_init` to `pad_set_act`, in the same order, after the twin of `cdld_file_frames` (`demo_main.c`) and before the SDK; the three functions before `pad_init` have none. dat01 compiles its copy `-G0`, so the two are separate compilations and the file's contents may differ between the programs: `pad_read`, which follows in `47220.c`, is pad code too | still open; was `46A68.c`, whose first function is `441E4.c`'s (below). The twins suggest a split at `0x8005EDB4` |
 | `497F0.c` | none; with `--data`, `snd_voice_assign` and `snd_voice_alloc` share `0x800AC62C` | 4 / 1 / 20 / 14; `47220.c`: `pad_reset` | `sys_shutdown` is the twin of the boot module's `sys_shutdown` (`boot.c`); that unit's twins are spread over five game files | still open |
 | `4BCA0.c` | none | 0 / 0 / 1 / 11 (`sys_heap_alloc`, the heap allocator, from 14 files) | `sys_load_tim`, `sys_load_tim_block`: twins of `boot.c`, as above | still open |
 | `disp_slot.c` | none | 0 / 0 / 0 / 4; `disp_slot_close` is taken by `disp_slots_init.c` and called by `debug_menu.c` | | still open |
@@ -227,8 +229,7 @@ at `0x800AF014` of `rec_menu_frame`).
 | `menu_text.c` | none; with `--data`, `menu_snd_reset` and `menu_snd_update` share `0x800AEC74` | 3 / 0 / 0 / 6 | | still open |
 | `6991C.c` | `.sbss` `menu_title_fade` (`menu_title_draw`) and `.sdata` `Data`, `System` (`msel_tabs_init`) lie between `62720.c`'s and `menu_select.c`'s, as either side allows | 6 / 3 / 10 / 8; the six include the five handlers `win_update` (`menu_widgets.c`) dispatches to; `menu_widgets.c`: `menu_print_nth_char` | `menu_title_fade` is followed by a 4-byte hole before `menu_select.c`'s statics; if a hole ends an object (unproven, below) the boundary is after `menu_title_draw` | still open |
 
-No range has evidence of the first two kinds, so none is merged, split or
-renamed: all sixteen files stay *between*. A seventeenth, `65F84.c`, was
+No range has evidence of the first two kinds. A seventeenth file, `65F84.c`, was
 cut later from `62720.c` when that unit's data became C in every release:
 its strings and constants and `menu_update`'s jump table cannot be one
 object in France and Japan, whose save status captions put the table 4
@@ -240,13 +241,66 @@ retail releases link the game objects in USA's order (`docs/regions.md`,
 "Link order"); the first Japanese release gives one lead, on the start of
 `5AF00.c`.
 
-Not used as evidence, but worth knowing: the `.sbss` statics of every unit
-whose extent is known start on a multiple of 8, with 4-byte holes before
-some. If the linker aligned each object's `.sbss` to 8, a hole marks an
-object's end. And `.data` and `.sdata` are, with four exceptions (`SHARED`
-in `units.py`), in the order of the functions that use them, so most initialised
-data is local to its user's unit; `units.py --data` adds that as an
-assumption and narrows a few ranges by a function or two, no more.
+### Inline expansions
+
+At `-O2` the compiler expands a call in place only when the callee is
+declared `inline` and defined earlier in the same translation unit, and a
+function declared `inline` without `static` keeps a standing copy besides.
+When every use was expanded, nothing calls that copy. So a function that
+nothing calls, whose body lies inside a later function, puts the two in one
+object, with every function between them. A header cannot explain it: a
+`static inline` or `extern inline` definition in a header leaves no standing
+copy, and a plain `inline` one would leave a copy in every object.
+
+`tools/analysis/inlines.py` lists the functions nothing calls (no `jal`, no
+address taken, no pointer in the image) and the later functions that hold
+the body of each; `between.py` prints the rows that cross an edge of a
+between file. Each was then checked by the build: with the function declared
+`inline` in the host's file and called there, one definition gives both the
+standing copy and the expansion, byte for byte, in all six releases. Three
+rows crossed an edge:
+
+| Standing copy, nothing calls it | Expanded in | What it placed |
+|---|---|---|
+| `ai_script_leaf`, `ai_script_next`, `ai_script_head` (`441E4.c`) | `ai_script_step`, first function of `46A68.c` | `ai_script_step` is `441E4.c`'s; the between file starts at `0x8005ECA4` (`46CA4.c`) |
+| `ai_step_speed`, last function of `tgt.c` | `ai_update_speed` (`ai_speed.c`) | `ai_step_speed` is `ai_speed.c`'s; `tgt.c` ends at `0x8005B670` |
+| `obj_move_xz`, `obj_velocity_from_heading` (`2FC60.c`) | `ai_surface_update`, fifth function of `3296C.c` | one object from `obj_move_xz` to `ai_surface_update`, so all of `ai_air.c` between them; `ai_set_state`, `2FC60.c`'s first function, is expanded there and in `ai_air.c`'s steps too (it has callers in other units, which reach the standing copy). `2FC60.c` is merged whole and the between file after `ai_air.c` starts at `0x8004B634` (`33634.c`) |
+
+The match is a share of instruction shapes in a window, so a row is a lead
+until the build agrees. Two functions written alike show up the same way
+(`mnv_roll_step` in `mnv_steps.c`'s steps, `title_init_vars` and
+`menu_init_globals`). With `--all` and lower shares nothing else crosses an edge of
+a between file. What the search cannot see is an expansion with a constant
+argument folded into it.
+
+### Tried and left open
+
+For the sixteen files that remain (three of them narrowed above):
+
+- **Cleared data** (see "Cleared data"): every object's `.sbss` and `.bss`
+  start on a multiple of 8. Only `6991C.c` (`menu_title_fade`, then a 4-byte
+  hole before `menu_select.c`'s statics) and `46CA4.c` (the pad buffers)
+  own any. Both build as a file of their own and would build as part of the
+  unit after with one unused static in the hole, so the alignment does not
+  choose.
+  The small commons are not in link order (the first user of each,
+  taken in address order, jumps between units at random), so they place
+  nothing.
+- **Data now in C**: `.data` and `.sdata` are, with four exceptions (`SHARED`
+  in `units.py`), in the order of the functions that use them, so most
+  initialised data is local to its user's unit; `units.py --data` adds that
+  as an assumption and narrows a few ranges by a function or two, no more.
+  The objects' `.data` and `.sdata` start on any multiple of 4, so they have
+  no padding to read. `gamecfg_labels` (`616E4.c`'s row above) is defined in
+  `keycfg.c`'s object, which is certain from its strings, but that its two
+  readers are in that object too is this assumption, not a finding: the file
+  is not re-cut for it.
+- **Calls into inline functions**: a later function of the same object would
+  have an inline function expanded, so a `jal` to one from after its
+  definition separates caller and callee. No between file calls one of the
+  functions known to be inline from after it (`hud_reset_state`'s caller in
+  `1CEC8.c` comes before it, where no expansion is possible).
+- **Twins and the other releases**: as above; nothing new.
 
 The loader's two read-only slices start at `0x80018E54` and `0x80018EC0`, and
 each ends in its unit's jump table at the same offset from the start as in the
@@ -549,7 +603,7 @@ None of this is code. The parts are reached only as data through
 
 ## Open
 
-- The 17 *between* files: which neighbour, or which object of their own,
+- The 16 *between* files: which neighbour, or which object of their own,
   each function belongs to ("The between files" above).
 - The game units are still several objects each. Further boundaries are
   listed by `tools/analysis/units.py` (duplicated strings, mostly), each

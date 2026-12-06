@@ -940,7 +940,7 @@ void evt_run(int a)
 int func_8005E608(S2C *p, int i) { int r; if (i < p->n) r = p->d[i]; else r = -1; return r; }
 
 /* Follows the chain of links from node a while the entries are of kind 1; returns the node of kind 0 reached, or -1. */
-int ai_script_leaf(int a, int b) {
+inline int ai_script_leaf(int a, int b) {
     S2D *p = (S2D *)((char *)ai_script_nodes + a * 24);
     int v;
     switch (p->a) {
@@ -953,10 +953,22 @@ int ai_script_leaf(int a, int b) {
 }
 
 /* Next step (b + 1) of script node a, or -1 when a is not a list or has no more. */
-int ai_script_next(int a, int b) { S2D *p = (S2D *)((char *)ai_script_nodes + a * 24); if (p->a != 1) return -1; b++; if (b < p->n) return p->d[b]; return -1; }
+inline int ai_script_next(int a, int b) {
+    S2D *p = (S2D *)((char *)ai_script_nodes + a * 24);
+    int v;
+
+    if (p->a != 1)
+        return -1;
+    b++;
+    if (b >= p->n)
+        v = -1;
+    else
+        v = p->d[b];
+    return v;
+}
 
 /* First script node of the actor (+0x98). */
-short ai_script_head(Actor *p) { return p->s98; }
+inline short ai_script_head(Actor *p) { return p->s98; }
 
 typedef struct {
     u8 f0;
@@ -1111,4 +1123,55 @@ int ai_run_op(Actor *pp, int arg1)
         break;
     }
     return s2;
+}
+
+/* Steps the state of slot i of p (states 0-3): follows the event chain from
+   the node at p + 0x98, runs the event entry when ai_run_op reports 1,
+   and returns 1 when the node at p + 0x98 is negative or the chain has no
+   next entry, else 0. */
+int ai_script_step(Actor *p, int i)
+{
+    int v, t;
+
+    switch (p->a[i]) {
+    case 0:
+        if (ai_script_head(p) < 0)
+            return 1;
+        v = *(int *)((char *)p + 0xA0);
+        if (v & 0x10)
+            *(int *)((char *)p + 0xA0) = v & ~0x10;
+        else
+            *(int *)((char *)p + 0xBC) = 0;
+        ai_set_state(p, i, 1);
+        return 0;
+    case 1:
+        t = ai_script_leaf(ai_script_head(p), *(int *)((char *)p + 0xBC));
+        *(int *)((char *)p + 0xB8) = t;
+        ai_set_state(p, i, 2);
+        return 0;
+    case 2:
+        {
+        int r = ai_run_op(p, i + 1);
+        if (r == 0)
+            return 0;
+        if (r == 1) {
+            S2D *q = (S2D *)((char *)ai_script_nodes + *(int *)((char *)p + 0xB8) * 24);
+            t = *(short *)&q->d[0];
+            if (t != 0xFF)
+                evt_run(t);
+        }
+        }
+        ai_set_state(p, i, 3);
+        return 0;
+    case 3:
+        *(int *)((char *)p + 0xC0) = 0;
+        if (ai_script_next(ai_script_head(p), *(int *)((char *)p + 0xBC)) < 0) {
+            ai_set_state(p, i, 0);
+            return 1;
+        }
+        *(int *)((char *)p + 0xBC) = *(int *)((char *)p + 0xBC) + 1;
+        ai_set_state(p, i, 1);
+        return 0;
+    }
+    return 0;
 }
