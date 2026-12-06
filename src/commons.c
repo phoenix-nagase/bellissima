@@ -2,17 +2,16 @@
    original linker gave them. No source file of the game's was like this one.
 
    A common is a variable declared without `static`, `extern` or an
-   initialiser (`int x;`); the units and include/variables.h declare them so,
-   with their types. The original linker allocated them after every object's
-   own cleared data: the small ones (reached through $gp) at the end of
-   .sbss, the others at the end of .bss, in an order of its own that GNU ld
-   does not repeat. Each is defined here instead, by name and size, and the
-   declarations elsewhere resolve to these definitions. In .bss an object of
-   8 bytes or more starts on a multiple of 8.
+   initialiser (`int x;`); the units and the program's variables.h declare
+   them so, with their types. The original linker allocated them after every
+   object's own cleared data: the small ones (reached through $gp) at the
+   end of .sbss, the others at the end of .bss, in an order of its own that
+   GNU ld does not repeat. Each is defined here instead, by name and size,
+   and the declarations elsewhere resolve to these definitions. In .bss an
+   object of 8 bytes or more starts on a multiple of 8.
 
    Built with -fno-common (Makefile), without which cc1 ignores a section
    attribute on a variable that has no initialiser. */
-#include "common.h"
 
 /* FAKE(link): the commons placed as the original linker placed them */
 #define SMALL_COMMON(name, size) char name[size] __attribute__((section(".sbss")))

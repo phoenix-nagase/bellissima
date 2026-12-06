@@ -179,10 +179,10 @@ segments:
       - [0x152CC, .data, libcd_iso9660]
       - [0x152D4, .data, libcd_cdread]
       - [0x15304, .data, libetc]
-      # crt0's two words (_start reads the first, 0x8000, as the stack size):
-      # linked between libetc's and libspu's data, as in dat00 and dat01, so
-      # no unit here owns them.
-      - [0x16418, data]
+      # HASM(data): crt0's two words (_start, hand-written, reads the first,
+      # 0x8000, as the stack size): linked between libetc's and libspu's
+      # data, as in dat00 and dat01.
+      - [0x16418, data, crt0]
       - [0x16420, .data, libspu]
       - {start: 0x16BF4, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x16BF8, type: .sdata, name: cd_queue, linker_section_order: .data}
@@ -196,8 +196,9 @@ segments:
       # (`int x;`) got its address from the original linker in an order no
       # other linker repeats, so the commons are labels in raw splits
       # (`sbss`, `bss`) and the C's commons resolve to them.
-      # .sbss starts on a multiple of 8: a word of padding, then the word
-      # crt0 saves its return address in (it clears from there, 0x801DEC18).
+      # HASM(data): .sbss starts on a multiple of 8: a word of padding, then
+      # the word crt0 (_start, hand-written) saves its return address in (it
+      # clears from there, 0x801DEC18).
       - {start: 0x16C14, type: sbss, vram: 0x801DEC14, name: sbss_crt0}
       - {start: 0x16C14, type: .sbss, vram: 0x801DEC1C, name: cd_loader}
       - {start: 0x16C14, type: .sbss, vram: 0x801DEC58, name: cd_queue}
