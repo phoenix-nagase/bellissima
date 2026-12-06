@@ -740,9 +740,8 @@ int boot_timer_step(int reload) {
     return remaining == 0;
 }
 
-/* PROTO: declared int: a second call that sets v0 is what keeps sched1 from lifting
-   0x80016800 above the filetab_read call, as retail has it. The definition
-   is void; an unprototyped call in the original would give the same. */
+/* int with no return value: as void, sched1 lifts the 0x80016800 address
+   above the filetab_read call, which retail does not. */
 extern int save_init(int pad);
 extern int filetab_read(void *dest, char *a, char *b, char *c);
 extern void cdld_init(void);
