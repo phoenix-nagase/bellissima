@@ -1625,7 +1625,7 @@ int plr_land(PS *s2)
                 plr_land_off_runway_frames++;
             }
             if (q[12] < 0) {
-                do { /* FAKE(block): loop depth adds a ref to q so it outranks s2 in global-alloc */
+                do { /* FAKE(block): loop depth adds a ref to q so it outranks s2 in global-alloc (q[12] is m.speed; one of the s2->m.speed reads written through q gives the allocation, but that load then uses q, which retail does not) */
                     q[12] = 0;
                 } while (0);
             }
