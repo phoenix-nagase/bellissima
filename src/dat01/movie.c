@@ -21,29 +21,23 @@ void __main(void) {
 INCLUDE_ASM("asm/usa/dat01/nonmatchings/movie", _start); /* HASM: hand-written assembly */
 
 /* Sets CD audio mixing, stereo (a0 = 0) or both channels to both sides
-   (a0 != 0) from snd_cd_atv, then turns CD audio on at volume a1 with the
+   (a0 != 0), then turns CD audio on at volume a1 with the
    master volume at 0x3FFF, through SpuSetCommonAttr. */
 void snd_cd_setup(int a0, int a1)
 {
-    struct Pair { short x, y; };
-    struct Quad { struct Pair p[2]; };
-    struct Frame {
-        SpuCommonAttr s;
-        struct Pair pts[2];
-    } f;
+    SpuCommonAttr s;
+    CdlATV atv[2] = { { 0x7F, 0, 0x7F, 0 }, { 0x44, 0x44, 0x44, 0x44 } };
 
-    *(struct Quad *)&f.pts[0] = *(struct Quad *)snd_cd_atv;
+    CdMix(a0 == 0 ? (int)&atv[0] : (int)&atv[1]);
 
-    CdMix(a0 == 0 ? (int)&f.pts[0] : (int)&f.pts[1]);
+    s.mask = 0x2C3;
+    s.mvol.left = 0x3FFF;
+    s.mvol.right = 0x3FFF;
+    s.cd.volume.left = a1;
+    s.cd.volume.right = a1;
+    s.cd.mix = 1;
 
-    f.s.mask = 0x2C3;
-    f.s.mvol.left = 0x3FFF;
-    f.s.mvol.right = 0x3FFF;
-    f.s.cd.volume.left = a1;
-    f.s.cd.volume.right = a1;
-    f.s.cd.mix = 1;
-
-    SpuSetCommonAttr((Dev2A0 *)(&f.s));
+    SpuSetCommonAttr((Dev2A0 *)(&s));
 }
 
 /* Sets the master and CD audio volumes to 0 and CD audio off. */
@@ -146,16 +140,13 @@ void sys_shutdown(void) {
     StopCallback();
 }
 
-/* Moves the 192x256 frame-buffer area at mov_save_src to mov_save_dst
+/* Moves the 192x256 frame-buffer area at (512, 256) to (320, 0)
    (flag = 0), or back (flag != 0): main keeps it out of the movie's way
    while the movie plays. */
 void mov_vram_save(int flag)
 {
-    RECT s0;
-    RECT s1;
-
-    s0 = *(RECT *)mov_save_src;
-    s1 = *(RECT *)mov_save_dst;
+    RECT s0 = { 0x200, 0x100, 0xC0, 0x100 };
+    RECT s1 = { 0x140, 0, 0xC0, 0x100 };
 
     if (flag == 0) {
         MoveImage(&s0, s1.x, s1.y);
@@ -167,12 +158,12 @@ void mov_vram_save(int flag)
 }
 
 /* main: reads the movie number and screen offset from the game's data, sets
-   up the hardware and CD audio, plays the movie mov_file_ids[mode] (a press
+   up the hardware and CD audio, plays movie file 0x40 + mode (a press
    of mask's buttons ends it), restores the screen and runs the EXEC record in
    sys_exec. */
 void main(void) {
     int pad[6]; /* FAKE(pad): frame size */
-    Ids4 ids;
+    int ids[4] = { 0x40, 0x41, 0x42, 0x43 };
     int x;
     unsigned int t;
     int y;
@@ -188,7 +179,6 @@ void main(void) {
     int limit;
 #endif
 
-    ids = mov_file_ids;
     mask = 8;
     t = *(unsigned int *)(mov_game_data + 0x8A4);
     mode = t < 4 ? t : 0;
@@ -216,7 +206,7 @@ void main(void) {
     }
     snd_cd_setup(*(unsigned char *)(mov_game_data + 0xAC4), vol);
     mov_vram_save(0);
-    e = filetab_entry(1, ids.v[mode]);
+    e = filetab_entry(1, ids[mode]);
     len = ((FileEnt *)e)->len;
 #ifdef REGION_PAL
     limit = len * 6 / 15;
@@ -475,7 +465,7 @@ void mov_sync(DecEnv *self)
             }
 
             if (mov_end == 0)
-                printf(str_mov_decode_timeout);
+                printf("time out in decoding !\n");
 
             self->isdone = 1;
             self->rectid = !self->rectid;

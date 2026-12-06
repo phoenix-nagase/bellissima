@@ -22,7 +22,7 @@ void cb_read(unsigned char intr, unsigned char *result)
             if (cd_read_state.sectsize == 0x200) {
                 CdGetSector(p, 3);
                 if (CdPosToInt((unsigned char *)p) != cd_read_state.pos) {
-                    puts(str_cdread_sector_error);
+                    puts("CdRead: sector error\n");
                     cd_read_state.remain = -1;
                 }
             }
@@ -61,14 +61,14 @@ int cd_read_retry(int mode)
     CdReadyCallback(0);
     if (CdStatus() & 0x10) {
         if ((VSync(-1) & 0x3F) == 0)
-            puts(str_cdread_shell_open);
+            puts("CdRead: Shell open...\n");
         CdControlF(1, 0);
         cd_read_state.start = VSync(-1);
         cd_read_state.remain = -1;
         return cd_read_state.remain;
     }
     if (mode) {
-        puts(str_cdread_retry);
+        puts("CdRead: retry...\n");
         CdControl(9, 0, 0);
         if (CdControl(2, CdLastPos(), 0) == 0) {
             cd_read_state.remain = -1;

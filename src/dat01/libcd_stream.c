@@ -429,7 +429,7 @@ unsigned char flag;
     /* FAKE(expr): volatile reads of the channel's control register */
     for (i = 0; *(volatile unsigned long *)(0x1F801088 + (ch << 4)) & 0x01000000; i++) {
         if (i == 0x10000) {
-            printf(fmt_st_dma_status_error, *(volatile unsigned long *)(0x1F801088 + (ch << 4)));  /* FAKE(expr): volatile read of the control register */
+            printf("DMA STATUS ERROR %x\n", *(volatile unsigned long *)(0x1F801088 + (ch << 4)));  /* FAKE(expr): volatile read of the control register */
             break;
         }
     }

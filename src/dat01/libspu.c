@@ -164,7 +164,7 @@ int _spu_init(int arg0) {
         do {
             wait++;
             if (wait >= 0xF01) {
-                printf(fmt_spu_timeout, str_spu_wait_reset);
+                printf("SPU:T/O [%s]\n", "wait (reset)");
                 break;
             }
         } while ((_spu_RXX[0xD7] & 0x7FF) != 0);
@@ -270,7 +270,7 @@ int _spu_writeByIO(int src, int size)
             do {
                 j++;
                 if (j >= 0xF01) {
-                    printf(fmt_spu_timeout, str_spu_wait_wrdy);
+                    printf("SPU:T/O [%s]\n", "wait (wrdy H -> L)");
                     break;
                 }
             } while (_spu_RXX[0xD7] & 0x400);
@@ -290,7 +290,7 @@ int _spu_writeByIO(int src, int size)
         do {
             j++;
             if (j >= 0xF01) {
-                printf(fmt_spu_timeout, str_spu_wait_dmaf_clear);
+                printf("SPU:T/O [%s]\n", "wait (dmaf clear/W)");
                 break;
             }
         } while ((_spu_RXX[0xD7] & 0x7FF) != s3);

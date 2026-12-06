@@ -63,7 +63,7 @@ char *CdComstr(int id) {
 
     index = id & 0xFF;
     if (index >= 0x1C) {
-        return str_cd_none;
+        return "none";
     }
     return CD_comstr[index];
 }
@@ -73,7 +73,7 @@ char *CdIntstr(int id) {
 
     index = id & 0xFF;
     if (index >= 7) {
-        return str_cd_none;
+        return "none";
     }
     return CD_intstr[index];
 }
