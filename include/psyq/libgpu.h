@@ -372,6 +372,19 @@ typedef struct {
     unsigned short norm0, norm1, norm2, norm3;
 } TMD_PRIM;
 
+/* An object of a TMD file, in the table after its header: where its
+   vertices, normals and primitives start (offsets from the table) and how
+   many there are of each, and its scale. */
+typedef struct {
+    int vert_top;
+    int n_vert;
+    int normal_top;
+    int n_normal;
+    int prim_top;
+    int n_prim;
+    int scale;
+} TmdObject;
+
 /* A primitive packet of a TMD file, as the TMD reader takes it apart: the
    header word (lengths, flags, mode), then by type the colours, texture
    coordinates with the palette and texture page, and the normal and vertex

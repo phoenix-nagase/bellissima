@@ -12,7 +12,7 @@ void DMACallback(int a, int b);
 int get_dx(DRAWENV *env);
 
 extern int get_tmd_addr(int *a, int i, int *out_prim, int *out_vert, int *out_norm);
-extern int get_tim_addr(unsigned *p, unsigned *out);
+extern int get_tim_addr(unsigned *p, TIM_IMAGE *out);
 extern unsigned int get_ofs(short x, short y);
 extern int _addque2(int (*func)(), unsigned long *param, int size, int cbdata);
 extern unsigned char *memcpy(unsigned char *d, unsigned char *s, int n);
@@ -1603,7 +1603,7 @@ TIM_IMAGE *ReadTIM(TIM_IMAGE *timimg)
 {
     int size;
 
-    if ((size = get_tim_addr(D_801E14F8, (unsigned *)timimg)) == -1)
+    if ((size = get_tim_addr(D_801E14F8, timimg)) == -1)
         return 0;
     D_801E14F8 += size;
     return timimg;
@@ -1667,7 +1667,7 @@ TMD_PRIM *ReadTMD(TMD_PRIM *tmdprim)
     return tmdprim;
 }
 
-int get_tim_addr(unsigned *p, unsigned *out)
+int get_tim_addr(unsigned *p, TIM_IMAGE *out)
 {
     unsigned w;
     unsigned w2;
@@ -1677,7 +1677,7 @@ int get_tim_addr(unsigned *p, unsigned *out)
     if (*p++ != 0x10)
         return -1;
 
-    *out = *p++;
+    out->mode = *p++;
 
     v = GetGraphDebug();
     if (v == 2)
@@ -1685,27 +1685,27 @@ int get_tim_addr(unsigned *p, unsigned *out)
 
     v = GetGraphDebug();
     if (v == 2)
-        printf("mode=%08x\n", out[0]);
+        printf("mode=%08x\n", out->mode);
 
     v = GetGraphDebug();
     if (v == 2)
         printf("timaddr=%08x\n", (int)p);
 
-    if (out[0] & 8) {
+    if (out->mode & 8) {
         w = *p;
-        out[1] = (unsigned)(p + 1);
-        out[2] = (unsigned)(p + 3);
+        out->crect = (RECT *)(p + 1);
+        out->caddr = p + 3;
         n = w >> 2;
         p += n;
     } else {
         n = 0;
-        out[1] = 0;
-        out[2] = 0;
+        out->crect = 0;
+        out->caddr = 0;
     }
 
     w2 = *p;
-    out[3] = (unsigned)(p + 1);
-    out[4] = (unsigned)(p + 3);
+    out->prect = (RECT *)(p + 1);
+    out->paddr = p + 3;
     w2 >>= 2;
     w2 += 2;
     return n + w2;
@@ -1713,26 +1713,28 @@ int get_tim_addr(unsigned *p, unsigned *out)
 
 int get_tmd_addr(int *a, int i, int *out_prim, int *out_vert, int *out_norm)
 {
-    int *base;
-    int *p;
+    TmdObject *base;
+    TmdObject *p;
 
-    base = a + 3;
+    base = (TmdObject *)(a + 3);
     if (GetGraphDebug() == 2)
         printf("analizing TMD...\n");
     if (GetGraphDebug() == 2)
         printf("\tid=%08X, flags=%d, nobj=%d, objid=%d\n", a[0], a[1], a[2], i);
     if (GetGraphDebug() == 2)
-        printf("\tvert=%08X, nvert=%d\n", base[i * 7], base[i * 7 + 1]);
+        printf("\tvert=%08X, nvert=%d\n", base[i].vert_top, base[i].n_vert);
     if (GetGraphDebug() == 2)
-        printf("\tnorm=%08X, nnorm=%d\n", base[i * 7 + 2], base[i * 7 + 3]);
+        printf("\tnorm=%08X, nnorm=%d\n", base[i].normal_top, base[i].n_normal);
     if (GetGraphDebug() == 2)
-        printf("\tprim=%08X, nprim=%d\n", base[i * 7 + 4], base[i * 7 + 5]);
+        printf("\tprim=%08X, nprim=%d\n", base[i].prim_top, base[i].n_prim);
 
-    p = (int *)(i * 28 + (int)base);
-    *out_vert = (int)base + p[0];
-    *out_norm = (int)base + p[2];
-    *out_prim = (int)base + p[4];
-    return p[5];
+    /* FAKE(expr): the object's address in int arithmetic, the offset first;
+       &base[i] swaps the add's operands */
+    p = (TmdObject *)(i * sizeof(TmdObject) + (int)base);
+    *out_vert = (int)base + p->vert_top;
+    *out_norm = (int)base + p->normal_top;
+    *out_prim = (int)base + p->prim_top;
+    return p->n_prim;
 }
 
 /* libgpu's TMD reader: copies one primitive at s into the fixed layout at d
