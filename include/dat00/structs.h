@@ -77,7 +77,6 @@ typedef struct {
 } HudData;
 
 
-typedef struct { unsigned int w0, w1; short v[8]; } Quad24;
 
 
 

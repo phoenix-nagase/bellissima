@@ -99,7 +99,7 @@ void menu_snd_update(void)
 void menu_text_init(void) {
     int i;
     int j;
-    u32 *prim;
+    SPRT *prim;
 
     for (i = 0; i < 2; i++) {
         menu_text_sprts[i] = sys_heap_alloc(USA_JPN(0x1900, 0x1400));
@@ -112,16 +112,16 @@ void menu_text_init(void) {
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < USA_JPN(0x140, 0x100); j++) {
-            prim = (u32 *)(menu_text_sprts[i] + j * 0x14);
-            prim[0] = 0x04000000;
-            prim[1] = 0x64808080;
+            prim = (SPRT *)(menu_text_sprts[i] + j * 0x14);
+            prim->tag = 0x04000000;
+            *(u_long *)&prim->r0 = 0x64808080;
             SetSemiTrans(prim, 0);
         }
 #ifdef REGION_FRA_GER
         for (j = 0; j < 0xA0; j++) {
-            prim = (u32 *)(caption_sprts[i] + j * 0x14);
-            prim[0] = 0x04000000;
-            prim[1] = 0x64808080;
+            prim = (SPRT *)(caption_sprts[i] + j * 0x14);
+            prim->tag = 0x04000000;
+            *(u_long *)&prim->r0 = 0x64808080;
             SetSemiTrans(prim, 0);
         }
 #endif
@@ -139,7 +139,7 @@ void menu_text_init(void) {
 void menu_text_init_static(void) {
     int i;
     int j;
-    u32 *p;
+    SPRT *p;
 
     for (i = 0; i < 2; i++) {
         menu_text_sprts[i] = menu_text_static_sprts + i * 0x500;
@@ -148,9 +148,9 @@ void menu_text_init_static(void) {
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 0x40; j++) {
-            p = (u32 *)(menu_text_sprts[i] + j * 0x14);
-            p[0] = 0x04000000;
-            p[1] = 0x64808080;
+            p = (SPRT *)(menu_text_sprts[i] + j * 0x14);
+            p->tag = 0x04000000;
+            *(u_long *)&p->r0 = 0x64808080;
             SetSemiTrans(p, 0);
         }
 
