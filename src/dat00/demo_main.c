@@ -481,7 +481,7 @@ void demo_texts_draw(void)
         y = (p->y + p->off_y) >> 8;
         if ((p->flags & 0x100) && (unsigned int)(x + 0x9F) < 0x1DF
             && (unsigned int)(y + 7) < 0xF7) {
-            *(int *)0x1F800010 = p->flags & 7;
+            FONT_CUR->color = p->flags & 7;
             font_print_ascii((unsigned char *)(p + 1), x, y);
         }
     }

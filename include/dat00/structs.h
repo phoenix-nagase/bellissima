@@ -791,6 +791,9 @@ typedef struct {
     int wide_w;             /* 0x48 */
 } FontState;
 
+/* The text state in use, at the start of the scratchpad. */
+#define FONT_CUR ((FontState *)0x1F800000)
+
 /* A textured quadrilateral packet written as words. */
 typedef struct {
     u32 tag, code, xy0;
@@ -1066,22 +1069,6 @@ typedef struct {
     int h;
 } DbgWin;
 
-/* Views used by dbg_menu_update: the record scratch_save_buf points to, the table
-   entry at its 0x14, and the block at disp_slots. */
-typedef struct {
-    int w[5];
-    FontEntry *font_entry;
-    int font_idx;
-    int f1C, f20, f24, f28, f2C, f30, f34, f38, f3C, f40, f44, f48;
-} DbgScratchSave;
-
-typedef struct {
-    char pad[0x214C];
-    int win_flags;
-    int pad2150[2];
-    int win_x;
-    int win_y;
-} DbgBlock;
 
 typedef struct {
     int d;
