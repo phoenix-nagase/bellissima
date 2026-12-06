@@ -167,9 +167,9 @@ void dmgcost_frame(void)
         }
         }
 #if defined(REGION_EUROPE) || defined(REGION_JAPAN)
-        if ((pad_pressed & 0x0E000000) && *(volatile int *)&menu_load_done == 1) { /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+        if ((pad_pressed & 0x0E000000) && menu_load_done == 1) {
 #else
-        if ((pad_raw_pressed & 0x8F0) && *(volatile int *)&menu_load_done == 1) { /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+        if ((pad_raw_pressed & 0x8F0) && menu_load_done == 1) {
 #endif
             snd_play(1, 0x54, 0x54);
             dmgcost_tick = 0x100;
