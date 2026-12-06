@@ -8,13 +8,10 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern Dev2A0 snd_common_attr;
-extern short snd_common_mvol[];
 extern char sys_unused_sprts[]; /* two 8x8 SPRT sys_init_timer_light fills in; nothing draws them */
 extern unsigned char snd_voice_of[];
 extern unsigned char snd_voice_of_last[];
 extern S4 snd_voices[];
-extern unsigned char snd_voices_timer[];
-extern unsigned char snd_voices_busy[];
 
 /* 497F0's .data, 0x800AC528-0x800ACED8. */
 /* Two rising 128-byte curves; nothing names them. */
@@ -702,18 +699,18 @@ void snd_update(void)
     mask = 0;
 
     if (sys_paused == 1) {
-        if (snd_common_mvol[0] != 0x7FF) {
-            ((int *)snd_common_mvol)[-1] = 3;
-            snd_common_mvol[0] = 0x7FF;
-            snd_common_mvol[1] = 0x7FF;
-            SpuSetCommonAttr((SpuCommonAttr *)((char *)snd_common_mvol - 4));
+        if (snd_common_attr.x != 0x7FF) {
+            snd_common_attr.w0 = 3;
+            snd_common_attr.x = 0x7FF;
+            snd_common_attr.y = 0x7FF;
+            SpuSetCommonAttr((SpuCommonAttr *)&snd_common_attr);
         }
     } else {
-        if (snd_common_mvol[0] != 0x3FFF) {
-            ((int *)snd_common_mvol)[-1] = 3;
-            snd_common_mvol[0] = 0x3FFF;
-            snd_common_mvol[1] = 0x3FFF;
-            SpuSetCommonAttr((SpuCommonAttr *)((char *)snd_common_mvol - 4));
+        if (snd_common_attr.x != 0x3FFF) {
+            snd_common_attr.w0 = 3;
+            snd_common_attr.x = 0x3FFF;
+            snd_common_attr.y = 0x3FFF;
+            SpuSetCommonAttr((SpuCommonAttr *)&snd_common_attr);
         }
     }
 
@@ -724,7 +721,7 @@ void snd_update(void)
     off = 0;
 
     for (; i < 24; i++) {
-        p = snd_voices_timer + off;
+        p = &snd_voices[0].c + off;
         c = buf[i];
 
         if (c == one) {
@@ -733,7 +730,7 @@ void snd_update(void)
             mask |= one << i;
             snd_voice_free(i);
         } else if (c == 0) {
-            snd_voices_busy[off] = 0;
+            (&snd_voices[0].d)[off] = 0;
             p[0] = 0;
         } else {
             if (p[0] == 0) {

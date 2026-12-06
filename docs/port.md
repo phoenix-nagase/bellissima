@@ -13,6 +13,7 @@ A few forms keep both builds possible. All are in `include/common.h` and
 | `setTagLen(p, n)` | one store of a packet's first word: length `n`, link cleared | `setlen` and `setaddr` |
 | `SCRATCHPAD(off)` | `(char *)(0x1F800000 + off)` | may be defined before `common.h` as a buffer |
 | `FIXED_RAM(addr)` | `(char *)addr`, for the few fixed addresses in main memory | may be defined before `common.h` |
+| `PART_NAME(type, name, target)`, `PART_ASM_NAME`, `PART_ASM_NAME_N` | `extern type name[]`: a symbol of its own that the link puts inside another object (`ALIAS_AT` in a program's `commons.c`, or the declaration's assembler name) | `static type *const name = (type *)(target)`, a pointer to that part |
 | `intptr_t`, `uintptr_t` | `int`, `unsigned int` | `<stdint.h>` |
 
 Rules that follow from them:
@@ -25,6 +26,12 @@ Rules that follow from them:
   is `intptr_t` and the cast is `(intptr_t)`, never `(int)`.
 - The scratchpad and the fixed addresses are reached only through
   `SCRATCHPAD` and `FIXED_RAM`, never by number.
+- An object has one name. Part of it is reached as a member or as the
+  object and an offset. Where the code only matches when the compiler cannot
+  tell that two accesses are to one object (it would share an address
+  register, or keep a value across a store), the second name is declared
+  with `PART_NAME` and its `ALIAS` tag, never with a bare `extern` or
+  `__asm__("name")`: a host build must not get a second object.
 - SDK functions are declared in `include/psyq/` with the SDK's own
   prototypes; a call that passes one of the game's own types casts it.
 

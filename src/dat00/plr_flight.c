@@ -9,7 +9,6 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 /* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
    m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
-extern int cam_obj_vel_x[];
 
 
 /* Moves the sky_rain_count rain records (three streaks each, set up when

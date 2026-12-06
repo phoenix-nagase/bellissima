@@ -673,11 +673,6 @@ int sys_frame_total SBSS;
 int sys_work_rcnt SBSS;
 char *debrief_log SBSS;
 
-/* ALIAS: names inside a common that units reach: each a symbol at its
-   offset in the common, defined after the commons. */
-ALIAS_AT(msel_choice_missions_1, msel_choice_missions, 1);
-ALIAS_AT(debrief_ace_ac, debrief_bonus_ac, 4);
-
 /* .bss, from 0x800BBEC0. */
 char cd_iso_load_buf_end[0x100] BSS ALIGN8; /* named only as the end of libcd_iso9660's sector buffer */
 char debrief_rows[0x20] BSS ALIGN8; /* size: to the next name */
@@ -757,13 +752,7 @@ char brief_trail_last_z[8] BSS ALIGN8; /* size: to the next name */
 char title_free_slot[0x220] BSS ALIGN8; /* a SaveSlot */
 char hud_alert_counts[0x50] BSS ALIGN8; /* size: to the next name */
 char loadscr_pos[0x80] BSS ALIGN8; /* size: to the next name */
-char cam_view[0x20] BSS ALIGN8; /* size: to the next name */
-int cam_view_eye BSS; /* size: to the next name */
-int cam_view_eye_y BSS; /* size: to the next name */
-char cam_view_eye_z[8] BSS ALIGN8; /* size: to the next name */
-int cam_view_at BSS; /* size: to the next name */
-int cam_view_at_y BSS; /* size: to the next name */
-char cam_view_at_z[0x10] BSS ALIGN8; /* size: to the next name */
+char cam_view[0x48] BSS ALIGN8; /* a CamView; size: to the next name */
 char title_story_text_modes[0x18] BSS ALIGN8; /* size: to the next name */
 char pad_cfg_negcon[0x40] BSS ALIGN8; /* size: to the next name */
 char pad_cfg_negcon_axes[0x18] BSS ALIGN8; /* size: to the next name */
@@ -771,8 +760,7 @@ char debrief_kills[0x10] BSS ALIGN8; /* size: to the next name */
 char debrief_kills_slot4[0x2C] BSS ALIGN8; /* size: to the next name */
 int debrief_kills_last BSS; /* size: to the next name */
 char pad_cfg_digital[0x40] BSS ALIGN8; /* size: to the next name */
-char debrief_row_credit[0x38] BSS ALIGN8; /* size: to the next name */
-char debrief_terms_total[8] BSS ALIGN8; /* size: to the next name */
+char debrief_row_credit[0x40] BSS ALIGN8; /* size: to the next name */
 char hud_msg_queue_id[0x30] BSS ALIGN8; /* size: to the next name */
 char gpu_queue[0x1800] BSS ALIGN8; /* size: to the next name */
 char menu_text_static_modes[0x38] BSS ALIGN8; /* size: to the next name */
@@ -784,27 +772,21 @@ char snd_voices[0x60] BSS ALIGN8; /* size: to the next name */
 char sys_heap[0x138800] BSS ALIGN8; /* size: to the next name */
 char demo_texts[0x108] BSS ALIGN8; /* size: to the next name */
 char tgt_player_attackers[0x10] BSS ALIGN8; /* size: to the next name */
+/* ALIAS: names inside a common that units reach where the code only matches so (PART_NAME in the
+   units and variables.h): each a symbol at its offset in the common,
+   defined after the commons. */
 ALIAS_AT(cam_obj_pos_y, cam_obj, 4);
 ALIAS_AT(cam_obj_pos_z, cam_obj, 8);
 ALIAS_AT(cam_obj_rot, cam_obj, 0x10);
-ALIAS_AT(cam_obj_rot_yaw, cam_obj, 0x14);
 ALIAS_AT(cam_obj_vel_x, cam_obj, 0x34);
 ALIAS_AT(cam_obj_path_pitch, cam_obj, 0x44);
-ALIAS_AT(snd_common_mvol, snd_common_attr, 4);
-ALIAS_AT(pad_cfg_analog_calib, pad_cfg_analog_axes, 4);
+ALIAS_AT(cam_view_eye, cam_view, 0x20);
+ALIAS_AT(cam_view_eye_y, cam_view, 0x24);
+ALIAS_AT(cam_view_eye_z, cam_view, 0x28);
+ALIAS_AT(cam_view_at, cam_view, 0x30);
+ALIAS_AT(cam_view_at_y, cam_view, 0x34);
+ALIAS_AT(cam_view_at_z, cam_view, 0x38);
 ALIAS_AT(menu_cam_eye_from, menu_cam, 8);
-ALIAS_AT(menu_cam_at_from, menu_cam, 0x2C);
 ALIAS_AT(menu_cam_at_to, menu_cam, 0x3C);
-ALIAS_AT(pad_cfg_joystick_axis2, pad_cfg_joystick_axes, 2);
-ALIAS_AT(pad_cfg_joystick_calib, pad_cfg_joystick_axes, 4);
-ALIAS_AT(loadscr_disp0_screen_x, loadscr_bufs, 100);
-ALIAS_AT(loadscr_disp0_screen_y, loadscr_bufs, 102);
-ALIAS_AT(loadscr_disp1_screen_x, loadscr_bufs, 652);
-ALIAS_AT(loadscr_disp1_screen_y, loadscr_bufs, 654);
 ALIAS_AT(hud_alert_counts_7, hud_alert_counts, 0x1C);
-ALIAS_AT(pad_cfg_negcon_calib, pad_cfg_negcon_axes, 4);
-ALIAS_AT(debrief_terms, debrief_row_credit, 28);
-ALIAS_AT(hud_msg_queue_at, hud_msg_queue_id, 4);
-ALIAS_AT(snd_voices_timer, snd_voices, 2);
-ALIAS_AT(snd_voices_busy, snd_voices, 3);
 ALIAS_AT(rec_log_values_13, rec_log_values, 0x34);

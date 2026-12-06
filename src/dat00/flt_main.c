@@ -16,8 +16,6 @@ extern POLY_FT4 *sky_horizon_quads[];
 
 /* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
    m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
-extern int cam_obj_pos_y[];
-extern int cam_obj_rot_yaw[];
 
 #define MID(k, p, q) \
     m->v[k].vx = (((SVECTOR *)(p))->vx + ((SVECTOR *)(q))->vx) >> 1; \
@@ -3439,15 +3437,15 @@ void sky_draw(void)
         return;
     if (map_high)
         return;
-    j = cam_obj_rot_yaw[0] % 0x1000 - 0x80;
+    j = cam_obj_w[5] % 0x1000 - 0x80;
     if (j < 0)
-        j = cam_obj_rot_yaw[0] % 0x1000 + 0xF80;
+        j = cam_obj_w[5] % 0x1000 + 0xF80;
     if (j >= 0x1000)
         j -= 0x1000;
     j >>= 8;
     if (abs(cam_obj_rot[0]) >= 0x400)
         j = (j + 8) & 0xF;
-    k = ((cam_obj_rot_yaw[0] + 0x800) * 0x9C >> 8) % 0x9C;
+    k = ((cam_obj_w[5] + 0x800) * 0x9C >> 8) % 0x9C;
     if (k >= 0x4E)
         k -= 0x9C;
     k = -0x138 - k;

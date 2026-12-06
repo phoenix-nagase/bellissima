@@ -9,9 +9,6 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern char *menu_title_mode[];
 
-/* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
-   one indexes it with lui. */
-extern unsigned char msel_choice_missions[];
 /* FAKE(expr): the current slot's ordering table (DispSlot.ot[disp_buf]) by raw offset; the field form allocates win_draw_solid's registers differently */
 #define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
 
@@ -714,7 +711,7 @@ void msel_init(void) {
         } else {
             msel_choice = 0;
         }
-        menu_mission = msel_choice_missions[msel_choice];
+        menu_mission = msel_choice_missions_v[msel_choice];
     }
 }
 

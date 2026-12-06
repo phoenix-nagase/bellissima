@@ -10,10 +10,6 @@
 extern int *viewer_models[];
 extern struct DIRENTRY card_dir[];
 
-/* Declared per unit: other units index msel_choice_missions with lui; menu_init_music
-   reaches it as a scalar with $gp and its second byte with lui. */
-unsigned char msel_choice_missions;
-extern unsigned char msel_choice_missions_1[];
 
 /* 62720's .data, 0x800AE97C-0x800AEC74 in USA. */
 char save_icon_clut[32] = {
@@ -1819,13 +1815,13 @@ void menu_init_music(void)
     int a[5];
 
     a[0] = 0x15;
-    if (msel_choice_missions > 0x1C)
+    if (msel_choice_missions[0] > 0x1C)
         a[1] = 0x21;
     else
         a[1] = 0x20;
     a[2] = 0x11;
-    a[3] = t[msel_choice_missions];
-    a[4] = t[msel_choice_missions_1[0]];
+    a[3] = t[msel_choice_missions[0]];
+    a[4] = t[msel_choice_missions[1]];
     cdq_set_stream_list(a, 5);
     cdq_stream_ctl(0, 0xB40, 0x100);
 }

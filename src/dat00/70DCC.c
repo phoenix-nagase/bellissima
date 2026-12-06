@@ -31,11 +31,6 @@ SVECTOR brief_path_dir;
 
 /* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
    menu_select's accesses only match through these */
-extern int cam_view_eye[];
-extern int cam_view_eye_y[];
-extern int cam_view_eye_z[];
-extern int cam_view_at_y[];
-extern int cam_view_at_z[];
 
 extern CamSet acsel_saved_cams;
 
@@ -47,12 +42,6 @@ extern void *hgr_floor_quads[];
 extern POLY_F3 *brief_marker_polys[8];
 extern POLY_F4 *brief_trail_polys[8];
 
-/* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
-   one indexes it with lui. */
-/* ALIAS: msel_choice_missions indexed; as msel_choice_missions+0 maspsx does not take an indexed
-   access of this file's small common (b83e8 below) for a $gp one and put a nop
-   before it */
-extern unsigned char msel_choice_missions[] __asm__("msel_choice_missions+0");
 
 #define OTP (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
 #define SH(p, o) (*(short *)((char *)(p) + (o)))
@@ -318,7 +307,7 @@ void msel_reenter(void) {
     cam_view.at.vx = 0;
     cam_view.at.vy = 0;
     cam_view.at.vz = 0;
-    msel_cam_to_point(msel_choice_missions[msel_choice]);
+    msel_cam_to_point(msel_choice_missions_v[msel_choice]);
     menu_snd_queue |= 4;
     msel_panel_init(1);
 }
@@ -340,8 +329,6 @@ void msel_load_mission_captions(void)
 
 /* ALIAS: the common msel_choice_missions, reached through $gp as a scalar in two
    functions of this unit and indexed elsewhere in it. */
-unsigned char b83e8 __asm__("msel_choice_missions");
-extern unsigned char msel_choice_missions_1[];
 
 /* Mission select: the boxes of the two offered missions.
  * Initialises the two window records 4 and 5 (box geometry, flags), then points
@@ -379,8 +366,8 @@ void msel_choice_boxes_init(void)
     }
     win_recs[4].to_y = 0x64;
     win_recs[5].to_y = 0xA0;
-    win_recs[4].text = ((char **)msel_choice_names)[b83e8];
-    win_recs[5].text = ((char **)msel_choice_names)[msel_choice_missions_1[0]];
+    win_recs[4].text = ((char **)msel_choice_names)[msel_choice_missions[0]];
+    win_recs[5].text = ((char **)msel_choice_names)[msel_choice_missions[1]];
 }
 
 /* Mission select map, per frame: draws the grid (msel_grid_draw), runs the
@@ -414,7 +401,7 @@ void msel_map_frame(void)
             msel_cam_mode = 3;
     }
 
-    v = (Vec2s *)(msel_choice_missions[msel_choice] * 4 + (intptr_t)msel_points);
+    v = (Vec2s *)(msel_choice_missions_v[msel_choice] * 4 + (intptr_t)msel_points);
     pos.w[0] = v->x;
     pos.w[1] = 0;
     pos.w[2] = v->z;
@@ -516,7 +503,7 @@ void msel_choice_input(void)
             unsigned char val;
 
             p = save_slot_rec;
-            val = msel_choice_missions[msel_choice];
+            val = msel_choice_missions_v[msel_choice];
             menu_mission = val;
 #ifndef REGION_JPN /* the first Japanese release sets the route only after a move */
             if (p->stage == 0xD) {
@@ -538,7 +525,7 @@ void msel_choice_input(void)
         unsigned char val;
 
         p = save_slot_rec;
-        val = msel_choice_missions[msel_choice];
+        val = msel_choice_missions_v[msel_choice];
         menu_mission = val;
         if (p->stage == 0xD) {
             if (val == 0x16) {
@@ -766,7 +753,7 @@ void msel_init_prims(void)
 
 /* ALIAS: cam_view_at is cleared through its own symbol and copied
    through a cached address. */
-extern int bd208[] __asm__("cam_view_at");
+PART_ASM_NAME(int, bd208, "cam_view_at", &cam_view.at.vx);
 
 /* Sets up the ground grid: allocates the 17 rows of 17 vertices at
    msel_grid_rows (x from -0x800 in steps of 0x100, z = (8 - row) << 8), clears
@@ -812,7 +799,7 @@ void msel_grid_init(void)
     cam_view.at.vz = 0;
     cam_view.roll = 0;
 
-    q = (Vec2s *)(b83e8 * 4 + (intptr_t)msel_points);
+    q = (Vec2s *)(msel_choice_missions[0] * 4 + (intptr_t)msel_points);
     msel_view = 0;
     v.vx = q->x;
     v.vy = 0;
@@ -1050,11 +1037,11 @@ int msel_draw_route(void)
                 k = 0;
                 idx = 1;
             }
-            msel_project_point(&cur, msel_choice_missions[idx], 1);
+            msel_project_point(&cur, msel_choice_missions_v[idx], 1);
         } else {
             k = 0;
         }
-        msel_project_point(&cur, msel_choice_missions[k], -((frame_counter & 0x10) != 0));
+        msel_project_point(&cur, msel_choice_missions_v[k], -((frame_counter & 0x10) != 0));
         if (n != 0) {
             EMIT_8008AC28();
         }
@@ -1793,8 +1780,8 @@ void brief_info_panel_init(void) {
 void brief_info_frame(void) {
     /* ALIAS: The vectors at cam_view_eye and cam_view_at_y seen sized (small data) in
        this function only; the rest of the unit reaches them unsized. */
-    extern int bd1f8[2] __asm__("cam_view_eye");
-    extern int bd20c[1] __asm__("cam_view_at_y");
+    PART_ASM_NAME_N(int, bd1f8, 2, "cam_view_eye", &cam_view.eye.vx);
+    PART_ASM_NAME_N(int, bd20c, 1, "cam_view_at_y", &cam_view.at.vy);
     VECTOR tmp;
     unsigned char found = 0;
     unsigned char moving = 0;
@@ -6499,10 +6486,10 @@ void brief_path_frame(void *base)
 {
     /* ALIAS: Words of the vectors at cam_view_eye and cam_view_at that this function
        reaches as scalars (lui each time); the unit sees them as arrays. */
-    extern int w1f8 __asm__("cam_view_eye");
-    extern int w20c __asm__("cam_view_at_y");
-    extern int w1fc __asm__("cam_view_eye_y");
-    extern int w200 __asm__("cam_view_eye_z");
+    PART_ASM_NAME_N(int, w1f8, 1, "cam_view_eye", &cam_view.eye.vx);
+    PART_ASM_NAME_N(int, w20c, 1, "cam_view_at_y", &cam_view.at.vy);
+    PART_ASM_NAME_N(int, w1fc, 1, "cam_view_eye_y", &cam_view.eye.vy);
+    PART_ASM_NAME_N(int, w200, 1, "cam_view_eye_z", &cam_view.eye.vz);
     int i, n;
     int ox, oz, vx, vz;
     int t20, t1f8, t1f2, t1fc;
@@ -6525,7 +6512,7 @@ void brief_path_frame(void *base)
     brief_coord_buf[0] = 0x58;
     menu_print((char *)brief_coord_buf, 10, 0x8C);
 
-    n = (brief_coord_buf[6] & 0xF) - w20c;
+    n = (brief_coord_buf[6] & 0xF) - w20c[0];
     i = 6;
     do {
         brief_coord_buf[i] = n % 10 + '0';
@@ -6563,20 +6550,20 @@ void brief_path_frame(void *base)
 
     cam_view_at[0] = ox - vx;
     do { } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
-    t20 = w20c;
-    t1f8 = w1f8;
+    t20 = w20c[0];
+    t1f8 = w1f8[0];
     cam_view_at[2] = vz - oz;
     do { } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
-    t1f2 = w200;
+    t1f2 = w200[0];
     brief_map_ox = vx;
     do { brief_map_oz = vz; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
     t1f8 = t1f8 - vx;
-    t1fc = w1fc;
+    t1fc = w1fc[0];
     vz = vz - t1f2;
-    w20c = t20;
-    w1f8 = t1f8;
-    w200 = vz;
-    w1fc = t1fc;
+    w20c[0] = t20;
+    w1f8[0] = t1f8;
+    w200[0] = vz;
+    w1fc[0] = t1fc;
 }
 
 /* Allocates two buffers of 64 2x4 tiles for the map panel's blips. */
