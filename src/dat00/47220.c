@@ -882,9 +882,9 @@ void font_printf(char *fmt, ...)
     {
         FontEntry *src = ((FontState *)scratch_save_buf)->src;
         char *base = FONTS;
-        s5 = base + *(int *)0x1F800024 * 0x1C;
+        s5 = base + FONT_CUR->glyph_set * 0x1C;
         if (src->alt_set != 0)
-            s7 = base + *(int *)0x1F800038 * 0x1C;
+            s7 = base + FONT_CUR->alt_glyph_set * 0x1C;
         if (src->kanji != 0)
             s6 = base + src->kanji->page * 0x1C;
     }
@@ -934,7 +934,7 @@ void font_printf(char *fmt, ...)
                     k += *p - '0';
                 }
                 if (k < 0x10) {
-                    *(int *)0x1F800010 = k;
+                    FONT_CUR->color = k;
                 }
             }
             break;
@@ -950,9 +950,9 @@ void font_printf(char *fmt, ...)
                     FILLREC(R)
                     TOSCR(R)
                     base = FONTS;
-                    s5 = base + *(int *)0x1F800024 * 0x1C;
+                    s5 = base + FONT_CUR->glyph_set * 0x1C;
                     if (R->src->alt_set != 0)
-                        s7 = base + *(int *)0x1F800038 * 0x1C;
+                        s7 = base + FONT_CUR->alt_glyph_set * 0x1C;
                     else
                         s7 = 0;
                     s6 = 0;
@@ -974,7 +974,7 @@ void font_printf(char *fmt, ...)
                         for (i = 0; i < width - 1; i++)
                             font_put_char('0', s5);
                     } else {
-                        { int *sc = (int *)0x1F800000; sc[0] = sc[0] + (width - 1) * sc[0x34 / 4]; }
+                        { FontState *sc = FONT_CUR; sc->x = sc->x + (width - 1) * sc->cell_w; }
                     }
                 }
                 font_put_char('0', s5);
@@ -996,7 +996,7 @@ void font_printf(char *fmt, ...)
                     for (k = 0; k < i + 1; k++)
                         font_put_char('0', s5);
                 } else {
-                    { int *sc = (int *)0x1F800000; sc[0] = sc[0] + (i + 1) * sc[0x34 / 4]; }
+                    { FontState *sc = FONT_CUR; sc->x = sc->x + (i + 1) * sc->cell_w; }
                 }
             }
             if (width == 0)
