@@ -616,13 +616,13 @@ void fx_sprite_update(void)
 
         neg = -0x8000;
         if (p->mode & 0x100) {
-            p->v0 += 0x2000;
-            p->v1 += neg;
-            p->v2 += 0x2000;
+            p->x += 0x2000;
+            p->y += neg;
+            p->z += 0x2000;
         }
 
         if (p->mode & 0x200) {
-            p->radius += p->v3;
+            p->radius += p->grow;
         }
 
         if (p->mode & 0x400) {
@@ -769,7 +769,7 @@ void *fx_spawn_smoke(int *v, int a, int b, int c)
 
     t0 = (FxSprite *)fx_sprites + i;
     t0->flags = 0x10000501;
-    *(VECTOR *)&t0->v0 = *(VECTOR *)v;
+    *(VECTOR *)&t0->x = *(VECTOR *)v;
 
     d = a * 0x40 / 100;
 
@@ -792,9 +792,9 @@ void *fx_spawn_smoke(int *v, int a, int b, int c)
     }
 
     if ((c & 0xF) == 1)
-        t0->cb = fx_smoke_frames_1;
+        t0->frames = fx_smoke_frames_1;
     else
-        t0->cb = fx_smoke_frames;
+        t0->frames = fx_smoke_frames;
 
     t0->code_rgb = 0x2E000000;
     t0->fade = 0x8000;
@@ -804,7 +804,7 @@ void *fx_spawn_smoke(int *v, int a, int b, int c)
     if (c & 0x600) {
         t0->radius = d << 8;
         if (c & 0x200)
-            t0->v3 = (d << 9) / (t0->lifetime / t0->age_step + 1);
+            t0->grow = (d << 9) / (t0->lifetime / t0->age_step + 1);
     }
 
     return t0;
@@ -842,7 +842,7 @@ int fx_spawn_shadow(int *v, int a, int b)
 
     t0 = base + i;
     t0->flags = 0x503;
-    *(VECTOR *)&t0->v0 = *(VECTOR *)v;
+    *(VECTOR *)&t0->x = *(VECTOR *)v;
     t0->frame_count = 1;
     t0->age = 0;
     t0->lifetime = 0;
@@ -858,7 +858,7 @@ int fx_spawn_shadow(int *v, int a, int b)
     fx_shadow_quad[0].v2 = plr_actor->shadow_v + 0x2D;
     fx_shadow_quad[0].u3 = plr_actor->shadow_u + 0x2D;
     fx_shadow_quad[0].v3 = plr_actor->shadow_v + 0x2D;
-    t0->cb = (int *)fx_shadow_quad;
+    t0->frames = (int *)fx_shadow_quad;
 
     d = a * 0x40 / 100;
 
@@ -924,41 +924,41 @@ void *fx_spawn_explosion(int *v, int a, int b, int c)
 
     t0 = (FxSprite *)fx_sprites + i;
     t0->flags = 0x10000502;
-    *(VECTOR *)&t0->v0 = *(VECTOR *)v;
+    *(VECTOR *)&t0->x = *(VECTOR *)v;
     t0->age = 0;
 
     switch (c) {
     case 1:
-        t0->cb = (int *)fx_expl_frames_1;
+        t0->frames = (int *)fx_expl_frames_1;
         t0->frame_count = 8;
         break;
     case 2:
-        t0->cb = (int *)fx_expl_frames_2;
+        t0->frames = (int *)fx_expl_frames_2;
         t0->frame_count = 0xC;
         break;
     case 3:
-        t0->cb = (int *)fx_expl_frames_3;
+        t0->frames = (int *)fx_expl_frames_3;
         t0->frame_count = 8;
         break;
     case 4:
-        t0->cb = (int *)fx_expl_frames_4;
+        t0->frames = (int *)fx_expl_frames_4;
         t0->frame_count = 6;
         break;
     case 5:
-        t0->cb = (int *)fx_expl_frames_5;
+        t0->frames = (int *)fx_expl_frames_5;
         t0->frame_count = 6;
         break;
     case 16:
-        t0->cb = (int *)fx_expl_frames_16;
+        t0->frames = (int *)fx_expl_frames_16;
         t0->frame_count = 8;
         break;
     case 32:
-        t0->cb = (int *)fx_expl_frames_32;
+        t0->frames = (int *)fx_expl_frames_32;
         t0->frame_count = 0xC;
         break;
     case 48:
     default:
-        t0->cb = (int *)fx_expl_frames_default;
+        t0->frames = (int *)fx_expl_frames_default;
         t0->frame_count = 4;
         break;
     }
@@ -1096,7 +1096,7 @@ int wpn_spawn_bullet(char *a, char *b, char *c, int d)
     short vec[3];
     MATRIX m;
     int i;
-    SP *p;
+    Bullet *p;
     int *bp;
     u32 tmp;
     u32 x;
@@ -1106,7 +1106,7 @@ int wpn_spawn_bullet(char *a, char *b, char *c, int d)
     bp = (int *)(b + 0x10);
 
     for (i = 0; i < 0x40; i++) {
-        if (!(((SP *)wpn_bullets)[i].flags & 0x100))
+        if (!(((Bullet *)wpn_bullets)[i].flags & 0x100))
             break;
     }
     if (i == 0x40)
@@ -1116,7 +1116,7 @@ int wpn_spawn_bullet(char *a, char *b, char *c, int d)
     vec[1] = bp[1];
     vec[2] = bp[2];
 
-    p = &((SP *)wpn_bullets)[i];
+    p = &((Bullet *)wpn_bullets)[i];
 
     RotMatrixYXZ((SVECTOR *)vec, (MATRIX *)&m);
     SetRotMatrix(&m);
@@ -1131,9 +1131,9 @@ int wpn_spawn_bullet(char *a, char *b, char *c, int d)
     RotTrans((SVECTOR *)vec, (VECTOR *)&p->vel_x, (long *)&i);
 
     k = 0x500;
-    p->f24 = p->vel_x >> 5;
-    p->f28 = p->vel_y >> 5;
-    p->f2C = p->vel_z >> 5;
+    p->tail_x = p->vel_x >> 5;
+    p->tail_y = p->vel_y >> 5;
+    p->tail_z = p->vel_z >> 5;
     p->vel_x = p->vel_x << 8;
     p->vel_y = p->vel_y << 8;
     p->vel_z = p->vel_z << 8;
@@ -1148,13 +1148,13 @@ int wpn_spawn_bullet(char *a, char *b, char *c, int d)
     if (((SA *)a)->flags & 0x10000000)
         p->flags = tmp | 0x40;
 
-    *(SC *)&p->f4 = *(SC *)c;
+    *(SC *)&p->x = *(SC *)c;
 
-    p->f34 = 0;
-    p->f38 = 0x16;
+    p->age = 0;
+    p->life = 0x16;
     if (d <= 0)
         d = 7;
-    p->f3C = d;
+    p->hit_steps = d;
 }
 
 /* Starts the kill camera (cam_mode 3, watching object n; the previous mode

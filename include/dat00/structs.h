@@ -599,12 +599,6 @@ typedef struct {
     s16 from_x0, from_y0, from_x1, from_y1;
 } MenuLine;
 
-typedef struct {
-    int f[0x88 / 4];
-    char v0[0x20];
-    char v1[0x20];
-    int uv;
-} Obj3F24;
 
 /* Model headers read by mdl_draw_ft (tag 0x5920), mdl_draw_gt (0x5930) and
    mdl_draw_lit (0x5940): face counts, vertex count and the offsets from the
@@ -738,7 +732,6 @@ typedef struct {
     V16 ofs;                    /* offset from the parent actor, when placed on one */
 } MapObj;
 
-typedef struct { int w[24]; } Rec96;
 
 typedef struct { u32 w[10]; } PrimWords;
 
@@ -879,16 +872,20 @@ typedef struct {
     int f0, f4, f8, fC;
 } SC;
 
+/* A gun round (wpn_bullets holds 64), drawn as a line by obj_draw_lines. */
 typedef struct {
-    u32 flags;
-    int f4, f8, fC, f10;
-    int vel_x, vel_y, vel_z;
-    int f20;
-    int f24, f28, f2C;
-    int f30;
-    int f34, f38, f3C;
-    int pad[8];
-} SP;
+    /* 0x00 */ u32 flags;       /* 0x100 in use */
+    /* 0x04 */ int x, y, z;     /* world position */
+    /* 0x10 */ int f10;
+    /* 0x14 */ int vel_x, vel_y, vel_z; /* added to the position each step */
+    /* 0x20 */ int f20;
+    /* 0x24 */ int tail_x, tail_y, tail_z;  /* the line's other end, from the position */
+    /* 0x30 */ int f30;
+    /* 0x34 */ int age;         /* steps flown */
+    /* 0x38 */ int life;        /* steps it flies */
+    /* 0x3C */ int hit_steps;   /* ? steps during which it can hit an object */
+    /* 0x40 */ LINE_F2 prims[2];    /* one per draw buffer */
+} Bullet;
 
 typedef struct { int w[4]; } Chunk16;
 
@@ -1009,26 +1006,24 @@ typedef struct {
 } HudMarker;
 
 /* A sprite effect (fx_sprites, smoke and the like), spawned by
-   fx_spawn_smoke and its siblings and stepped by fx_sprite_update: v holds
-   the quad's corner offsets. */
+   fx_spawn_smoke and its siblings, stepped by fx_sprite_update and drawn by
+   obj_draw_sprites: v holds the quad's corner offsets, far and near. */
 typedef struct {
-    int flags;
-    int v0;         
-    int v1;         
-    int v2;         
-    int v3;         
-    int age;        
-    int lifetime;        
-    int age_step;        
-    int code_rgb;        
-    int fade;        
-    int fade_step;        
-    int frame_count;        
-    int mode;        
-    volatile int radius;
-    char pad[0x50]; 
-    SVECTOR v[8];  
-    int *cb;        
+    /* 0x00 */ int flags;
+    /* 0x04 */ int x, y, z;     /* world position */
+    /* 0x10 */ int grow;        /* added to radius each step */
+    /* 0x14 */ int age;
+    /* 0x18 */ int lifetime;
+    /* 0x1C */ int age_step;
+    /* 0x20 */ int code_rgb;
+    /* 0x24 */ int fade;
+    /* 0x28 */ int fade_step;
+    /* 0x2C */ int frame_count;
+    /* 0x30 */ int mode;
+    /* 0x34 */ volatile int radius;
+    /* 0x38 */ POLY_FT4 prims[2];   /* one per draw buffer */
+    /* 0x88 */ SVECTOR v[8];
+    /* 0xC8 */ int *frames;     /* four texture words per frame */
 } FxSprite;
 
 typedef struct {

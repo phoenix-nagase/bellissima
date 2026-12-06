@@ -915,24 +915,24 @@ void demo_init_objects(void)
 
     fx_sprites = sys_heap_alloc(0x1980);
     for (i = 0; i < 32; i++) {
-        *(int *)(fx_sprites + i * 0xCC) = 0;
+        ((FxSprite *)fx_sprites)[i].flags = 0;
         for (m = 0; m < 2; m++) {
             o = m * 40 + 0x38;
             q = (int *)(fx_sprites + i * 0xCC + o);
-            q[0] = 0x09000000;
-            q[1] = 0x2C808080;
+            ((POLY_FT4 *)q)->tag = 0x09000000;
+            *(u_long *)&((POLY_FT4 *)q)->r0 = 0x2C808080;
         }
     }
     plr_shadow = (int *)fx_spawn_shadow(&plr_actor->m.pos.vx, 0x32, 0x80);
 
     wpn_bullets = sys_heap_alloc(0x1800);
     for (i = 0; i < 64; i++) {
-        *(int *)(wpn_bullets + i * 0x60) = 0;
+        ((Bullet *)wpn_bullets)[i].flags = 0;
         for (m = 0; m < 2; m++) {
             o = m * 16 + 0x40;
             q = (int *)(wpn_bullets + i * 0x60 + o);
-            q[0] = 0x03000000;
-            q[1] = 0x4060F0FF;
+            ((LINE_F2 *)q)->tag = 0x03000000;
+            *(u_long *)&((LINE_F2 *)q)->r0 = 0x4060F0FF;
         }
     }
 

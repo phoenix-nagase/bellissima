@@ -87,7 +87,7 @@ int flt_update(void)
     int k;
     int r;
     int *o;
-    int *m;
+    Bullet *m;
     int *q;
     short sp[2];
     int pad[7]; /* FAKE(pad): frame size */
@@ -121,45 +121,45 @@ int flt_update(void)
     fx_debris_update();
 
     for (i = 0; i < 0x40; i++) {
-        if (!(*(int *)(wpn_bullets + i * 0x60) & 0x100))
+        if (!(((Bullet *)wpn_bullets)[i].flags & 0x100))
             continue;
-        m = (int *)(wpn_bullets + i * 0x60);
+        m = &((Bullet *)wpn_bullets)[i];
         if (replay_recording != 0) {
             int n = replay_fx_count;
             if (n < 0x30) {
                 Rec24 *q = replay_fx_events + n;
                 q->w0 = 0x504;
-                q->x = m[1];
-                q->y = m[2];
-                q->z = m[3];
-                q->a = m[9];
-                q->b = m[10];
-                q->c = m[11];
+                q->x = m->x;
+                q->y = m->y;
+                q->z = m->z;
+                q->a = m->tail_x;
+                q->b = m->tail_y;
+                q->c = m->tail_z;
                 replay_fx_count = n + 1;
             }
         }
-        if (m[0xD] < m[0xE]) {
-            m[1] += m[5];
-            m[2] += m[6];
-            m[3] += m[7];
-            m[0xD]++;
-            if (m[0xD] < m[0xF] && (k = col_find_obj_swept(m, (int *)0x1F800080)) >= 0) {
+        if (m->age < m->life) {
+            m->x += m->vel_x;
+            m->y += m->vel_y;
+            m->z += m->vel_z;
+            m->age++;
+            if (m->age < m->hit_steps && (k = col_find_obj_swept((int *)m, (int *)0x1F800080)) >= 0) {
                 int dead;
                 int *t = (int *)obj_table[k];
                 t[0] |= 0x2000;
                 dead = t[6] < 1;
-                if (m[0] & 0x40)
+                if (m->flags & 0x40)
                     obj_table[k]->hp -= 10;
                 else
                     obj_table[k]->hp -= 7;
-                if (!dead && !(m[0] & 0x3F)) {
+                if (!dead && !(m->flags & 0x3F)) {
                     cam_start_kill_view(k);
                     if (obj_table[k]->flags & 0x800)
                         plr_view_target = k;
                 }
                 if ((flt_options & 8) && k == 0)
                     pad_vib_start(2, 4);
-                snd_play_at(0x21, 0x40, m + 1);
+                snd_play_at(0x21, 0x40, &m->x);
                 if (k == 0) {
                     int t;
                     *(int *)0x1F800080 = obj_table[k]->m.pos.vx + ((rand() / 512 % 64 - 0x20) << 11);
@@ -170,8 +170,8 @@ int flt_update(void)
                     fx_spawn_debris((int *)0x1F800080, 0, 0, 0x10000118);
                 }
             } else {
-                int *v = m + 1;
-                k = col_test_world(m[0], v, 0);
+                int *v = &m->x;
+                k = col_test_world(m->flags, v, 0);
                 if (k == 0)
                     continue;
                 snd_play_at(0x21, 0x40, v);
@@ -183,7 +183,7 @@ int flt_update(void)
                     fx_spawn_explosion(v, 0x14, 0x80, 0x30);
             }
         }
-        m[0] = 0;
+        m->flags = 0;
     }
 
     for (i = 0; i < 0x10; i++) {

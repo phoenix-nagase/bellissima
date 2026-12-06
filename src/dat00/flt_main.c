@@ -1783,7 +1783,7 @@ void obj_draw_all(void)
     TransposeMatrix(w->view.m, m);
     TransposeMatrix((int *)&cam_obj.mat, w->view.m);
     obj_draw_lines(w);
-    obj_draw_sprites((Obj3F24 *)fx_sprites, m, w);
+    obj_draw_sprites((FxSprite *)fx_sprites, m, w);
     i = 0;
     lim = 0xF423F;
     for (; i < 0x10; i++) {
@@ -2295,12 +2295,12 @@ void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w)
    frame from the record's frame table and links the POLY_FT4 of this frame
    into the ordering table; near type-3 records are subdivided through
    map_subdiv_quad instead. */
-void obj_draw_sprites(Obj3F24 *a0, void *a1, Scratch3F24 *w)
+void obj_draw_sprites(FxSprite *a0, void *a1, Scratch3F24 *w)
 {
     int i;
-    int *r;
+    FxSprite *r;
     char *q;
-    u32 *p;
+    POLY_FT4 *p;
     int *t;
     int dx, dy, dz;
     int z;
@@ -2313,23 +2313,23 @@ void obj_draw_sprites(Obj3F24 *a0, void *a1, Scratch3F24 *w)
     MulMatrix2((MATRIX *)w->view.m, (MATRIX *)w->s.map.area.rot);
     for (i = 0; i < 32; i++) {
         int *c;
-        if ((a0[i].f[0] & 0x500) != 0x500)
+        if ((a0[i].flags & 0x500) != 0x500)
             continue;
         c = w->top.pos;
         cx = c[0];
-        dx = (a0[i].f[1] - cx) >> 12;
-        dy = (a0[i].f[2] - c[1]) >> 12;
-        dz = (a0[i].f[3] - c[2]) >> 12;
-        r = (int *)&a0[i];
+        dx = (a0[i].x - cx) >> 12;
+        dy = (a0[i].y - c[1]) >> 12;
+        dz = (a0[i].z - c[2]) >> 12;
+        r = &a0[i];
         if (abs(dx) + abs(dy) + abs(dz) > 0xAFFF)
             continue;
         w->dist = dx * dx + dy * dy + dz * dz;
         if (w->dist > 0x120F7800)
             continue;
-        q = a0[i].v0;
+        q = (char *)&a0[i].v[0];
         SetRotMatrix((MATRIX *)w->view.m);
         if (w->dist < 1000000) {
-            q = a0[i].v1;
+            q = (char *)&a0[i].v[4];
             w->sv[0] = dx << 2;
             w->sv[1] = dy << 2;
             w->sv[2] = dz << 2;
@@ -2342,9 +2342,9 @@ void obj_draw_sprites(Obj3F24 *a0, void *a1, Scratch3F24 *w)
         gte_rtv0();
         gte_stlvnl(&w->view.m[5]);
         gte_SetTransMatrix(w->view.m);
-        if (r[0] & 0x10000000) {
+        if (r->flags & 0x10000000) {
             SetRotMatrix(a1);
-        } else if (r[0] & 3) {
+        } else if (r->flags & 3) {
             SetRotMatrix((MATRIX *)w->s.map.area.rot);
         }
         gte_ldv0(q + 0x18);
@@ -2354,7 +2354,7 @@ void obj_draw_sprites(Obj3F24 *a0, void *a1, Scratch3F24 *w)
         gte_ldv3c(q);
         gte_rtpt();
         gte_stsxy3c(w->s.obj.sxy);
-        if (r[0] & 3) {
+        if (r->flags & 3) {
             gte_stsz3c(&w->s.obj.sz[1]);
             if (w->s.obj.sz[1] < w->s.obj.sz[0])
                 z = w->s.obj.sz[0];
@@ -2370,24 +2370,24 @@ void obj_draw_sprites(Obj3F24 *a0, void *a1, Scratch3F24 *w)
         }
         if ((unsigned)(z - 1) >= 0x87F)
             continue;
-        p = (u32 *)((char *)r + (disp_buf * 40 + 0x38));
-        if (r[0x28 / 4] != 0) {
-            int v = r[0x24 / 4] >> 8;
-            p[1] = r[0x20 / 4] | (v * 0x010101);
+        p = &r->prims[disp_buf];
+        if (r->fade_step != 0) {
+            int v = r->fade >> 8;
+            *(u_long *)&p->r0 = r->code_rgb | (v * 0x010101);
         } else {
-            p[1] = r[0x20 / 4];
+            *(u_long *)&p->r0 = r->code_rgb;
         }
-        p[2] = w->s.obj.sxy[0];
-        p[4] = w->s.obj.sxy[1];
-        p[6] = w->s.obj.sxy[2];
-        p[8] = w->s.obj.sxy[3];
-        t = (int *)(r[0xC8 / 4] + ((r[0x14 / 4] >> 8) % r[0x2C / 4]) * 16);
-        p[3] = t[0];
-        p[5] = t[1];
-        p[7] = t[2];
-        p[9] = t[3];
+        *(u_long *)&p->x0 = w->s.obj.sxy[0];
+        *(u_long *)&p->x1 = w->s.obj.sxy[1];
+        *(u_long *)&p->x2 = w->s.obj.sxy[2];
+        *(u_long *)&p->x3 = w->s.obj.sxy[3];
+        t = (int *)((int)r->frames + ((r->age >> 8) % r->frame_count) * 16);
+        *(u_long *)&p->u0 = t[0];
+        *(u_long *)&p->u1 = t[1];
+        *(u_long *)&p->u2 = t[2];
+        *(u_long *)&p->u3 = t[3];
         if (w->dist < 1000000) {
-            if ((r[0] & 0xF) == 3) {
+            if ((r->flags & 0xF) == 3) {
                 w->s.map.sub_code = 0x2E808080;
                 w->s.map.sub_ot = w->ot + (z >> 2);
                 w->s.map.sub_clut = t[0] & 0xFFFF0000;
@@ -2412,8 +2412,8 @@ void obj_draw_sprites(Obj3F24 *a0, void *a1, Scratch3F24 *w)
 int obj_draw_lines(Scratch3F24 *w)
 {
     int i;
-    int *r;
-    u32 *p;
+    Bullet *r;
+    LINE_F2 *p;
     int dx, dy, dz;
     int z;
 
@@ -2425,13 +2425,13 @@ int obj_draw_lines(Scratch3F24 *w)
     w->s.obj.v[2].vx = 0;
     for (i = 0; i < 64; i++) {
         int *c;
-        if (!(*(int *)(wpn_bullets + i * 0x60) & 0x100))
+        if (!(((Bullet *)wpn_bullets)[i].flags & 0x100))
             continue;
-        r = (int *)(wpn_bullets + i * 0x60);
+        r = &((Bullet *)wpn_bullets)[i];
         c = w->top.pos;
-        dx = (r[1] - c[0]) >> 12;
-        dy = (r[2] - c[1]) >> 12;
-        dz = (r[3] - c[2]) >> 12;
+        dx = (r->x - c[0]) >> 12;
+        dy = (r->y - c[1]) >> 12;
+        dz = (r->z - c[2]) >> 12;
         if (abs(dx) + abs(dy) + abs(dz) > 0xAFFF)
             continue;
         w->dist = dx * dx + dy * dy + dz * dz;
@@ -2441,16 +2441,16 @@ int obj_draw_lines(Scratch3F24 *w)
             w->sv[0] = dx << 2;
             w->sv[1] = dy << 2;
             w->sv[2] = dz << 2;
-            w->s.obj.v[1].vx = r[9] << 2;
-            w->s.obj.v[1].vy = r[10] << 2;
-            w->s.obj.v[1].vz = r[11] << 2;
+            w->s.obj.v[1].vx = r->tail_x << 2;
+            w->s.obj.v[1].vy = r->tail_y << 2;
+            w->s.obj.v[1].vz = r->tail_z << 2;
         } else {
             w->sv[0] = dx;
             w->sv[1] = dy;
             w->sv[2] = dz;
-            w->s.obj.v[1].vx = r[9];
-            w->s.obj.v[1].vy = r[10];
-            w->s.obj.v[1].vz = r[11];
+            w->s.obj.v[1].vx = r->tail_x;
+            w->s.obj.v[1].vy = r->tail_y;
+            w->s.obj.v[1].vz = r->tail_z;
         }
         SetRotMatrix((MATRIX *)w->view.m);
         gte_ldv0(w->sv);
@@ -2473,9 +2473,9 @@ int obj_draw_lines(Scratch3F24 *w)
             continue;
         if (z >= 0x880)
             continue;
-        p = (u32 *)((char *)r + (disp_buf * 16 + 0x40));
-        p[2] = w->s.obj.sxy[0];
-        p[3] = w->s.obj.sxy[1];
+        p = &r->prims[disp_buf];
+        *(u_long *)&p->x0 = w->s.obj.sxy[0];
+        *(u_long *)&p->x1 = w->s.obj.sxy[1];
         addPrim(w->ot + z, p);
     }
 }
@@ -4916,24 +4916,24 @@ void flt_init_objects(void)
 
     fx_sprites = sys_heap_alloc(0x1980);
     for (i = 0; i < 32; i++) {
-        *(int *)(fx_sprites + i * 0xCC) = 0;
+        ((FxSprite *)fx_sprites)[i].flags = 0;
         for (k = 0; k < 2; k++) {
             o = k * 40 + 0x38;
             w = (int *)(fx_sprites + i * 0xCC + o);
-            w[0] = 0x09000000;
-            w[1] = 0x2C808080;
+            ((POLY_FT4 *)w)->tag = 0x09000000;
+            *(u_long *)&((POLY_FT4 *)w)->r0 = 0x2C808080;
         }
     }
     plr_shadow = (int *)fx_spawn_shadow(&plr_actor->m.pos.vx, 0x32, 0x80);
 
     wpn_bullets = sys_heap_alloc(0x1800);
     for (i = 0; i < 64; i++) {
-        *(int *)(wpn_bullets + i * 0x60) = 0;
+        ((Bullet *)wpn_bullets)[i].flags = 0;
         for (k = 0; k < 2; k++) {
             o = k * 16 + 0x40;
             w = (int *)(wpn_bullets + i * 0x60 + o);
-            w[0] = 0x03000000;
-            w[1] = 0x4060F0FF;
+            ((LINE_F2 *)w)->tag = 0x03000000;
+            *(u_long *)&((LINE_F2 *)w)->r0 = 0x4060F0FF;
         }
     }
 

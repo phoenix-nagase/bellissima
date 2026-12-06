@@ -31,7 +31,7 @@ extern unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u,
 extern void obj_draw_all(void);
 extern void obj_set_part_trans(int *pos, int *vec, int *out);
 extern void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w);
-extern void obj_draw_sprites(Obj3F24 *a0, void *a1, Scratch3F24 *w);
+extern void obj_draw_sprites(FxSprite *a0, void *a1, Scratch3F24 *w);
 extern int obj_draw_lines(Scratch3F24 *w);
 extern int map_draw_objs(int *pos, Scratch3F24 *w);
 extern void map_draw_rows_high(Scratch3F24 *w, int y, int idx, int h);
