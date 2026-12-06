@@ -6,7 +6,7 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-#define OTP ((u32 *)(*(int *)(disp_buf * 4 + D_800B8008 + 0x178) + 8))
+#define OTP ((u32 *)(*(int *)(disp_buf * 4 + disp_cur_slot + 0x178) + 8))
 
 /* 5AF00's uninitialised data: commons, which the linker places. */
 POLY_FT4 *title_mission_pic;
@@ -291,7 +291,7 @@ void title_draw_mission_pic(int a1)
         i++;
 
         {
-            int *b = (int *)(disp_buf * 4 + D_800B8008);
+            int *b = (int *)(disp_buf * 4 + disp_cur_slot);
             setaddr(tp, getaddr((u32 *)(b[94] + 8)));
             menu_tile_count = menu_tile_count + 1;
             setaddr((u32 *)(b[94] + 8), tp);
@@ -317,8 +317,8 @@ void keycfg_load_captions(void)
 #endif
 
 /* Allocates the title's pointer tables and fills them with the offsets of
-   the data pack at D_800BC0F0[0] (D_800B8144, D_800B8150, D_800B8340,
-   D_800B8254, D_800B81A4, title_shapes, then mmdl_badge_models from the last
+   the data pack at sys_parts[0] (keycfg_pad1_models, keycfg_pad2_models, keycfg_pad3_models,
+   keycfg_pad4_models, D_800B81A4, title_shapes, then mmdl_badge_models from the last
    entry's own table). */
 void title_link_data(void)
 {
@@ -327,31 +327,31 @@ void title_link_data(void)
     int *src;
     int *s0;
 
-    D_800B8144 = (int *)sys_heap_alloc(8);
-    D_800B8150 = (int *)sys_heap_alloc(0x10);
-    D_800B8340 = (int *)sys_heap_alloc(0x10);
-    D_800B8254 = (int *)sys_heap_alloc(0x14);
+    keycfg_pad1_models = (int *)sys_heap_alloc(8);
+    keycfg_pad2_models = (int *)sys_heap_alloc(0x10);
+    keycfg_pad3_models = (int *)sys_heap_alloc(0x10);
+    keycfg_pad4_models = (int *)sys_heap_alloc(0x14);
     D_800B81A4 = (int *)sys_heap_alloc(0x2c);
     *(int **)&title_shapes = (int *)sys_heap_alloc(8);
     mmdl_badge_models = (int *)sys_heap_alloc(0x58);
 
-    src = (int *)D_800BC0F0[0];
+    src = (int *)sys_parts[0];
     n = src[0];
     for (i = 0; i < n; i++) {
         if (i < 2)
-            D_800B8144[i] = (int)D_800BC0F0[0] + src[i + 1];
+            keycfg_pad1_models[i] = (int)sys_parts[0] + src[i + 1];
         else if (i < 6)
-            D_800B8150[i - 2] = (int)D_800BC0F0[0] + src[i + 1];
+            keycfg_pad2_models[i - 2] = (int)sys_parts[0] + src[i + 1];
         else if (i < 10)
-            D_800B8340[i - 6] = (int)D_800BC0F0[0] + src[i + 1];
+            keycfg_pad3_models[i - 6] = (int)sys_parts[0] + src[i + 1];
         else if (i < 15)
-            D_800B8254[i - 10] = (int)D_800BC0F0[0] + src[i + 1];
+            keycfg_pad4_models[i - 10] = (int)sys_parts[0] + src[i + 1];
         else if (i < 26)
-            D_800B81A4[i - 15] = (int)D_800BC0F0[0] + src[i + 1];
+            D_800B81A4[i - 15] = (int)sys_parts[0] + src[i + 1];
         else if (i < 28)
-            title_shapes[i - 26] = (int)D_800BC0F0[0] + src[i + 1];
+            title_shapes[i - 26] = (int)sys_parts[0] + src[i + 1];
         else
-            s0 = (int *)((int)D_800BC0F0[0] + src[i + 1]);
+            s0 = (int *)((int)sys_parts[0] + src[i + 1]);
     }
 
     n = s0[0];

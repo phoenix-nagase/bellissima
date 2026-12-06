@@ -64,7 +64,7 @@ void death_blast_puff(Actor *p, int a, int idx)
             flags = x | v;
         }
     } else {
-        if (((p->tgt + D_800B84E0) & 1) != 0)
+        if (((p->tgt + sys_frame_count) & 1) != 0)
             return;
         {
             int v = t6.v[idx] | 0x01000000;
@@ -220,7 +220,7 @@ void death_fall_init(Actor *p, int b, int unused, int d)
     snd_play_at(0x26, 0x41, q);
 
     p->step_flags = (rand() / 0x4000) % 2;
-    a = D_800B84E0 & 3;
+    a = sys_frame_count & 3;
     w = (flt_phase_time & 3) + 1;
     p->goal_pitch = a;
     c = p->m.rot_rate.roll;
@@ -286,7 +286,7 @@ int death_blowup(Actor *p, int a)
             p->st[0] = 0;
             return 1;
         }
-        if (D_800B84E0 & 8)
+        if (sys_frame_count & 8)
             snd_play_at(0x25, 0x35, &p->m.pos.vx);
         if (a) {
             s2 = 0x12C;
@@ -361,7 +361,7 @@ int death_spin_dive(Actor *p)
         }
         if ((p->step_timer & 3) != 0)
             return 0;
-        if (D_800B84E0 & 8)
+        if (sys_frame_count & 8)
             snd_play_at(0x25, 0x35, &p->m.pos.vx);
         if (p->step_flags == 0) {
             off = rand() / 1638 % 20 + 0x14;
@@ -439,7 +439,7 @@ int death_glide(Actor *p)
         if (p->step_timer > 0x50) {
             fx_spawn_smoke(&p->m.pos.vx, rand() / 4681 % 7 + 7, 0x18, 0);
         } else if (p->step_timer > 0x28) {
-            if (D_800B84E0 & 8)
+            if (sys_frame_count & 8)
                 snd_play_at(0x25, 0x35, &p->m.pos.vx);
             t = rand() / 2340 % 14 + 0xE;
             if (p->step_timer & 4)
@@ -529,7 +529,7 @@ int death_spiral(Actor *p)
         if (p->step_timer & 3)
             return 0;
 
-        if (D_800B84E0 & 8)
+        if (sys_frame_count & 8)
             snd_play_at(0x25, 0x35, &p->m.pos.vx);
 
         q = rand() / 0x555;
@@ -747,7 +747,7 @@ int death_chain_blasts(Actor *p, int x)
                 }
             }
         }
-        i = (D_800B84E0 & 1) * 2;
+        i = (sys_frame_count & 1) * 2;
         old = (cnt.n[x] - 2) + i;
         for (; i < old; i++) {
             m = 1 << i;
@@ -819,7 +819,7 @@ int death_spin_drop(Actor *p)
         snd_play_at(0x26, 0x41, pv);
         p->m.rot_rate.yaw = 8;
         p->goal_dy = 0x5000;
-        p->goal_yaw = ((D_800B84E0 & 7) + 1) << 4;
+        p->goal_yaw = ((sys_frame_count & 7) + 1) << 4;
         p->st[i] = 1;
         break;
     }
@@ -851,7 +851,7 @@ int death_spin_drop(Actor *p)
     return 0;
 }
 
-/* Second stage of a death when its D_800B817C entry asks for it (byte 2 =
+/* Second stage of a death when its death_specs entry asks for it (byte 2 =
    2): over 30 frames the actor is thrown up and falls back along a
    parabola, spinning and tilting, with fire every fourth frame; returns 1
    when it lands back at its starting height. */
@@ -943,7 +943,7 @@ int death_toss(Actor *a0)
     return 0;
 }
 
-/* Last stage of a death (byte 4 of the D_800B817C entry): burns for arg1
+/* Last stage of a death (byte 4 of the death_specs entry): burns for arg1
    frames, giving off smoke (bits 0 and 1 of arg3) and fire at random points
    nearby (bit 2), scaled by arg2; returns 1 when the count runs out. */
 int death_burn(char *p, int arg1, int arg2, int arg3)
@@ -1025,7 +1025,7 @@ int death_burn(char *p, int arg1, int arg2, int arg3)
     return 0;
 }
 
-/* First stage of a death (type 4 of the D_800B817C entry): an explosion of
+/* First stage of a death (type 4 of the death_specs entry): an explosion of
    size a, then 30 frames of blasts spreading wider around the actor;
    returns 1 when the count runs out. */
 int death_blast_spread(Actor *p, int a)
@@ -1070,7 +1070,7 @@ int death_blast_spread(Actor *p, int a)
         rem1 -= span;
         rem2 -= span;
 
-        if (D_800B84E0 & 1) {
+        if (sys_frame_count & 1) {
             scale = 0x20;
         } else if (a < 3 || p->step_timer < 15) {
             scale = 1;
@@ -1091,7 +1091,7 @@ int death_blast_spread(Actor *p, int a)
     return 0;
 }
 
-/* First stage of a death (type 3 of the D_800B817C entry): an explosion of
+/* First stage of a death (type 3 of the death_specs entry): an explosion of
    size idx, then 17 frames of blasts climbing above the actor; returns 1
    when the count runs out. */
 int death_blast_column(Actor *p, int idx)
@@ -1139,7 +1139,7 @@ int death_blast_column(Actor *p, int idx)
         v.w[0] += x1 << 11;
         v.w[2] += ((t / k) % period - half) << 11;
 
-        if ((D_800B84E0 & 1) || idx >= 3)
+        if ((sys_frame_count & 1) || idx >= 3)
             flag = 16;
         else
             flag = 1;
@@ -1155,7 +1155,7 @@ int death_blast_column(Actor *p, int idx)
     return 0;
 }
 
-/* First stage of a death (type 2 of the D_800B817C entry): an explosion of
+/* First stage of a death (type 2 of the death_specs entry): an explosion of
    size idx, then 10 frames of blasts scattered around the actor on every
    other frame and a last explosion; returns 1 when the count runs out. */
 int death_blast_scatter(Actor *p, int idx)
@@ -1180,7 +1180,7 @@ int death_blast_scatter(Actor *p, int idx)
         p->step_timer = 10;
         fx_spawn_explosion(pv, 55 * n, 0xF0, 0x20);
         fx_spawn_smoke(pv, 45 * n, 5, 0x100);
-        if (D_800B84E0 >= 0x15)
+        if (sys_frame_count >= 0x15)
             snd_play_at(0x26, 0x41, pv);
         p->st[i] = 1;
         break;
@@ -1190,12 +1190,12 @@ int death_blast_scatter(Actor *p, int idx)
         if (--p->step_timer < 0) {
             int *q = &p->m.pos.vx;
             fx_spawn_explosion(q, 60 * (idx + 1), 0x96, 0x20);
-            if (D_800B84E0 >= 0x15)
+            if (sys_frame_count >= 0x15)
                 snd_play_at(0x26, 0x35, q);
             p->st[0] = 0;
             return 1;
         }
-        if (D_800B84E0 & 1) {
+        if (sys_frame_count & 1) {
             d = 100 * idx + 0x78;
             t = rand();
             base = 0x8000 / d;
@@ -1210,7 +1210,7 @@ int death_blast_scatter(Actor *p, int idx)
             v.w[2] += z << 11;
             d = y - half;
             v.w[1] += d << 11;
-            if (D_800B84E0 & 2)
+            if (sys_frame_count & 2)
                 fp = 2;
             d = 120 / (4 - idx);
             fx_spawn_explosion(v.w, (rand() / (0x8000 / d)) % d + d, 0xE6, fp);
@@ -1220,7 +1220,7 @@ int death_blast_scatter(Actor *p, int idx)
     return 0;
 }
 
-/* First stage of a death (type 1 of the D_800B817C entry): an explosion of
+/* First stage of a death (type 1 of the death_specs entry): an explosion of
    size a and 7 frames of death_blast_puff; returns 1 when the count runs
    out. */
 int death_blast_quick(Actor *p, int a)
@@ -1255,11 +1255,11 @@ int death_blast_quick(Actor *p, int a)
     return 0;
 }
 
-/* Levels pitch and roll at the rates of the actor's D_800B8138 record, then
+/* Levels pitch and roll at the rates of the actor's ai_ac_specs record, then
    returns 1. No caller. */
 int mnv_level_out(Actor *p) {
     int r, i, j;
-    AiAcSpec *e = D_800B8138 + ((Actor *)p)->spec;
+    AiAcSpec *e = ai_ac_specs + ((Actor *)p)->spec;
     r = 0;
     j = 0;
     switch (p->st[0]) {
@@ -1295,7 +1295,7 @@ int ai_loiter_at(char *p, int v)
     int pad[2]; /* FAKE(pad): frame size */
     int z;
 
-    rec = D_800B8138 + ((Actor *)p)->spec;
+    rec = ai_ac_specs + ((Actor *)p)->spec;
     t0 = ((unsigned int *)v)[1];
     i = 0;
     if ((int)rec->alt_max < t0)
@@ -1390,7 +1390,7 @@ int ai_face_target(int pad)
     int buf[6];
     int state;
 
-    s3 = D_800B8138 + p->spec;
+    s3 = ai_ac_specs + p->spec;
     q = tgt_records + p->tgt;
     state = p->st[0];
     s4 = 0;
@@ -1404,7 +1404,7 @@ int ai_face_target(int pad)
         i = q->target;
         if (i < 0)
             i = 0;
-        s1 = D_800BC790[i];
+        s1 = obj_table[i];
         vec_bearing_noroll((Motion *)&p->m.pos.vx, (VECTOR *)((char *)s1 + 0x24), (Bearing *)buf);
         p->goal_yaw = buf[1];
         val = map_ground_height(&p->m.pos.vx);
@@ -1439,8 +1439,8 @@ int ai_face_target(int pad)
     return 0;
 }
 
-/* Flies toward the object D_800BC790[k] (from ai_attack_maneuvers): takes its
-   position (height kept in the band of the actor's D_800B8138 record),
+/* Flies toward the object obj_table[k] (from ai_attack_maneuvers): takes its
+   position (height kept in the band of the actor's ai_ac_specs record),
    climbs or dives first when the height differs by more than 0x64000, turns
    toward it with mnv_turn_by and repeats every two frames. Returns the new
    state. */
@@ -1459,8 +1459,8 @@ short ai_fly_to_obj(char *p, int k)
     idx = A->spec;
     state = A->st[0];
     i = 0;
-    tbl = (char *)D_800BC790[k];
-    s1 = D_800B8138 + idx;
+    tbl = (char *)obj_table[k];
+    s1 = ai_ac_specs + idx;
 
     switch (state) {
     case 0:
@@ -1540,8 +1540,8 @@ int ai_bank_to_target(Actor *p) {
         return 0;
     case 1:
         e = tgt_records + p->tgt;
-        lim = *(unsigned *)((char *)D_800BC790[e->target] + 0x28);
-        f = D_800B8138 + p->spec;
+        lim = *(unsigned *)((char *)obj_table[e->target] + 0x28);
+        f = ai_ac_specs + p->spec;
         if (f->alt_max < lim) lim = f->alt_max;
         if (lim < f->alt_min) lim = f->alt_min;
         return mnv_bank_steer(p, 1, &e->to_tgt, lim - p->m.pos.vy, f->climb_max, f->pitch_rate, f->yaw_rate, f->bank_max, f->roll_rate);
@@ -1549,7 +1549,7 @@ int ai_bank_to_target(Actor *p) {
     return 0;
 }
 
-/* Returns 1 when the actor's height lies inside the band of its D_800B8138
+/* Returns 1 when the actor's height lies inside the band of its ai_ac_specs
    record (+0x28 and +0x2C); otherwise sets the climb or dive back into it
    (state 0), levels the wings and pitch (1) and climbs or dives (2). Run by
    the maneuver sequences of 441E4.c after each maneuver. */
@@ -1562,7 +1562,7 @@ int mnv_keep_alt_band(char *p) {
     unsigned int k;
     unsigned int d;
 
-    s1 = D_800B8138 + self->spec;
+    s1 = ai_ac_specs + self->spec;
     st = self->st[0];
     a1 = 0;
 
@@ -1624,7 +1624,7 @@ int mnv_level(Actor *p, int v)
     int idx;
     int i;
 
-    r = D_800B8138 + p->spec;
+    r = ai_ac_specs + p->spec;
     state = p->st[0];
     idx = 0;
 
@@ -1659,7 +1659,7 @@ int mnv_level(Actor *p, int v)
 
 /* Maneuver op 1: a banked turn through mnv_bank_turn_step, rolling to a (clamped
    to +-0xE3) with pitch b for e frames at rates scaled by c and d; below or
-   above the height band of the D_800B8138 record it uses a fixed climb or
+   above the height band of the ai_ac_specs record it uses a fixed climb or
    dive instead. Then returns to the band and levels the wings; returns 1 in
    state 4. */
 int mnv_bank_turn(Actor *p, int a, int b, int c, int d, int e)
@@ -1667,7 +1667,7 @@ int mnv_bank_turn(Actor *p, int a, int b, int c, int d, int e)
     int result = 0;
     int slot = 0;
     int dy = p->m.pos.vy;
-    AiAcSpec *entry = D_800B8138 + p->spec;
+    AiAcSpec *entry = ai_ac_specs + p->spec;
     int a2, a3, t, k;
     int diff = dy - map_ground_height(&p->m.pos.vx);
 
@@ -1753,7 +1753,7 @@ int mnv_roll(u8 *s0, int a1, int a2)
     int flag;
 
     flag = 0;
-    s1 = D_800B8138 + ((Actor *)s0)->spec;
+    s1 = ai_ac_specs + ((Actor *)s0)->spec;
     z = 0;
     switch (((Actor *)s0)->st[0]) {
     case 0:
@@ -1791,7 +1791,7 @@ int mnv_roll(u8 *s0, int a1, int a2)
 }
 
 /* Maneuver op 3: levels the wings, then climbs or dives to the player's
-   height (D_800BC790[0], kept inside the actor's height band) at a rate
+   height (obj_table[0], kept inside the actor's height band) at a rate
    scaled by a1 and flies on for 45 frames; returns 1 at the end. In case 1,
    t is read before it is set; the retail code reads the same uninitialised
    register. */
@@ -1805,7 +1805,7 @@ int mnv_match_player_alt(Actor *p, int a1)
     int state;
 
     ret = 0;
-    rec = D_800B8138 + p->spec;
+    rec = ai_ac_specs + p->spec;
     state = p->st[0];
     idx = 0;
     switch (state) {
@@ -1822,7 +1822,7 @@ int mnv_match_player_alt(Actor *p, int a1)
             unsigned a, b;
             int x, ns;
             a = rec->alt_max;
-            b = *(unsigned *)((char *)D_800BC790[0] + 0x28);
+            b = *(unsigned *)((char *)obj_table[0] + 0x28);
             if (a < b)
                 b = a;
             a = rec->alt_min;
@@ -1880,7 +1880,7 @@ int mnv_loop(Actor *p, int flag, int timer)
     AiAcSpec *s2;
     int j;
 
-    s2 = D_800B8138 + p->spec;
+    s2 = ai_ac_specs + p->spec;
 
     switch (p->st[0]) {
     case 0:
@@ -1951,7 +1951,7 @@ int mnv_loop(Actor *p, int flag, int timer)
 /* Maneuver op 6 of mnv_run_op (the mnv_nodes table), run by
    mnv_op6_step; a1 0-2 roll one way, 3-5 the other.
    Five-state update of p (state in p->st[0]) using the 13-word entry
-   p->s94 of D_800B8138: state 1 sets the +0x134/+0x13C/+0x154 values by a1,
+   p->s94 of ai_ac_specs: state 1 sets the +0x134/+0x13C/+0x154 values by a1,
    state 3 resets to 0 and returns 1; clears +0x18 when vy leaves its range. */
 int mnv_op6(Actor *p, int a1)
 {
@@ -1967,7 +1967,7 @@ int mnv_op6(Actor *p, int a1)
     idx = p->spec;
     i = 0;
     st = p->st[i];
-    s1 = &D_800B8138[idx];
+    s1 = &ai_ac_specs[idx];
 
     switch (st) {
     case 0:
@@ -2055,7 +2055,7 @@ int mnv_op11(Actor *e) {
     int i = 0;
     AiAcSpec *rec;
 
-    rec = D_800B8138 + e->spec;
+    rec = ai_ac_specs + e->spec;
 
     switch (e->st[0]) {
     case 0:
@@ -2119,7 +2119,7 @@ int mnv_op7(Actor *p, int a, int b)
     int st;
     int c;
 
-    s1 = D_800B8138 + p->spec;
+    s1 = ai_ac_specs + p->spec;
     st = p->st[i];
 
     switch (st) {
@@ -2194,7 +2194,7 @@ int mnv_op8(char *p, int a1, int a2)
     int state;
     int i;
 
-    s1 = D_800B8138 + ((Actor *)p)->spec;
+    s1 = ai_ac_specs + ((Actor *)p)->spec;
     state = ((Actor *)p)->st[0];
 
     switch (state) {
@@ -2266,7 +2266,7 @@ int mnv_op9(Actor *p, int arg1, int arg2)
     int i;
     int st;
 
-    s2 = D_800B8138 + p->spec;
+    s2 = ai_ac_specs + p->spec;
     st = p->st[idx];
     switch (st) {
     case 0:
@@ -2348,7 +2348,7 @@ int mnv_op10(Actor *p, int a1, int a2)
     int state;
     int i;
 
-    s1 = D_800B8138 + p->spec;
+    s1 = ai_ac_specs + p->spec;
     state = p->st[0];
 
     switch (state) {
@@ -2441,7 +2441,7 @@ int ai_track_point(char *p, int v)
 
     idx = 0;
     c8C = A->tgt;
-    s1 = D_800B8138 + A->spec;
+    s1 = ai_ac_specs + A->spec;
     s2 = tgt_records + c8C;
     s6 = s1->yaw_rate;
     s5 = s1->roll_rate;
@@ -2450,7 +2450,7 @@ int ai_track_point(char *p, int v)
     if (s5 < 8) s5 = 8;
     if (s7 < 0x200) s7 = 0x200;
 
-    i = (D_800B84E0 + c8C) & 0xF;
+    i = (sys_frame_count + c8C) & 0xF;
     if (i == 0 || A->st[0] == 0)
         vec_bearing_noroll((Motion *)(p + 0x24), (VECTOR *)v, &s2->to_tgt);
 
@@ -2519,7 +2519,7 @@ int ai_track_point(char *p, int v)
    the tgt_records record: levels, then skips straight to the end when the
    point lies inside the turn it would need, else turns, climbs or dives and
    follows it until within 0x1770; levels and returns 1. Minimum rates of 4,
-   8 and 0x200 come from the actor's D_800B8138 record. The state stores
+   8 and 0x200 come from the actor's ai_ac_specs record. The state stores
    written through SETSTI weigh the state index as retail's register order
    needs. */
 int ai_approach_point(char *p, int v)
@@ -2535,7 +2535,7 @@ int ai_approach_point(char *p, int v)
 
     t = (int *)v;
     i = 0;
-    s = D_800B8138 + ((Actor *)p)->spec;
+    s = ai_ac_specs + ((Actor *)p)->spec;
     e = tgt_records + ((Actor *)p)->tgt;
     lo = s->yaw_rate;
     hi = s->roll_rate;
@@ -2546,7 +2546,7 @@ int ai_approach_point(char *p, int v)
         hi = 8;
     if (sp < 0x200)
         sp = 0x200;
-    j = (D_800B84E0 + ((Actor *)p)->tgt) & 0xF;
+    j = (sys_frame_count + ((Actor *)p)->tgt) & 0xF;
     if (j == 0 || ST(i) == 0) {
         vec_bearing_noroll((Motion *)(p + 0x24), (VECTOR *)t, &e->to_point);
         a[0] = I(0x24);
@@ -2661,14 +2661,14 @@ int ai_carpet_bomb(char *arg, int v)
         break;
     case 1:
         if (AP->step_timer != 0) {
-        if (((AP->tgt + D_800B84E0) & 3) == 0) {
+        if (((AP->tgt + sys_frame_count) & 3) == 0) {
             pos[0] = AP->m.pos.vx - (AP->m.vel.vx << 4);
             pos[2] = AP->m.pos.vz - (AP->m.vel.vz << 4);
             pos[0] += ((rand() / 10) % 6000 / 2 - 1500) << 11;
             pos[2] += ((rand() / 10) % 6000 / 2 - 1500) << 11;
             pos[1] = map_ground_height(pos);
             pos[1] -= ((rand() / 109) % 300) << 11;
-            if (((AP->tgt + D_800B84E0) & 0xF) == 0) {
+            if (((AP->tgt + sys_frame_count) & 0xF) == 0) {
                 fx_spawn_explosion(pos, (rand() / 273) % 120 + 100, (rand() / 273) % 120 + 0x44, 0x20);
             } else {
                 fx_spawn_explosion(pos, (rand() / 273) % 120 + 100, (rand() / 273) % 120 + 0x44, 2);
@@ -2689,7 +2689,7 @@ int ai_carpet_bomb(char *arg, int v)
 
 /* Behaviour op 6 of ai_run_op (the ai_script_nodes table): fights the object
    mode: returns 1 at once when it is dead; otherwise runs the attack
-   maneuvers of ai_attack_maneuvers for the time its D_800B8208 entry gives (+0x16
+   maneuvers of ai_attack_maneuvers for the time its ai_pilot_specs entry gives (+0x16
    or +0x18 by tgt_attack_role), updating the aim every 10 or 20 frames, and
    starts over when the time is out or the target in its TgtRecord
    dies. */
@@ -2703,7 +2703,7 @@ int ai_engage(void *arg, int idx, int mode)
     int t;
 
     a = tgt_records + AP->tgt;
-    s5 = (char *)D_800B8208 + AP->weapon * 0x1C;
+    s5 = (char *)ai_pilot_specs + AP->weapon * 0x1C;
     v = AP->a[idx];
     s2 = a->target;
 
@@ -2732,7 +2732,7 @@ int ai_engage(void *arg, int idx, int mode)
         break;
     case 1:
         flag = ai_fire_gun((char *)arg);
-        if (flag == 0 || (D_800B84E0 & 0xF) == 0)
+        if (flag == 0 || (sys_frame_count & 0xF) == 0)
             flag = ai_fire_missile(arg, 1);
         if (flag != 0) {
             if (AP->missiles_left != 0)
@@ -2776,7 +2776,7 @@ int ai_engage(void *arg, int idx, int mode)
     return 0;
 }
 
-/* Approaches the object D_800BC790[j] with ai_approach_point, aiming 10000
+/* Approaches the object obj_table[j] with ai_approach_point, aiming 10000
    above it or, without flag, at a height offset that grows with the distance
    in p's tgt_records record; returns 1 in state 1. No caller. */
 int ai_approach_obj(Actor *p, int n, int j, int flag)
@@ -2787,7 +2787,7 @@ int ai_approach_obj(Actor *p, int n, int j, int flag)
     unsigned int y;
 
     e = tgt_records + p->tgt;
-    v = *(VECTOR *)&((Actor *)D_800BC790[j])->m.pos;
+    v = *(VECTOR *)&((Actor *)obj_table[j])->m.pos;
     switch (p->a[n]) {
     case 0:
         d = -10000;
@@ -2814,7 +2814,7 @@ int ai_approach_obj(Actor *p, int n, int j, int flag)
     return 0;
 }
 
-/* One attack pass on the object D_800BC790[a2]: approaches it with
+/* One attack pass on the object obj_table[a2]: approaches it with
    ai_approach_point at a height offset that grows with the distance, then
    flies level for 90 frames once past it; returns 1. Updates the aim every
    12 frames. */
@@ -2822,7 +2822,7 @@ int ai_attack_pass(Actor *p, int a1, int a2)
 {
     TgtRecord *q2;
 
-    if ((((Actor *)p)->tgt + D_800B84E0) % 12 == 0) {
+    if ((((Actor *)p)->tgt + sys_frame_count) % 12 == 0) {
         tgt_update((char *)p, 0xC, 0);
     }
 
@@ -2839,7 +2839,7 @@ int ai_attack_pass(Actor *p, int a1, int a2)
         TgtRecord *q;
 
         next = a1 + 1;
-        bs = D_800BC790[a2];
+        bs = obj_table[a2];
         idx = ((Actor *)p)->tgt;
         *(VECTOR *)tmp = *(VECTOR *)((char *)bs + 0x24);
 
@@ -2971,7 +2971,7 @@ int ai_bomb_point(char *p, int i, int v) {
     return 0;
 }
 
-/* Follows the object D_800BC790[a]: steers on it with mnv_bank_steer at its
+/* Follows the object obj_table[a]: steers on it with mnv_bank_steer at its
    height and speed (+0x54), speeding up or slowing with the distance, and
    once past it aims 4500 ahead of it along its heading. k is read before it
    is set, as in the binary. */
@@ -2979,8 +2979,8 @@ int ai_follow_obj(Actor *p, int a)
 {
     int n = a;
     int i = 0;
-    int *t = D_800BC790[n];
-    AiAcSpec *r = D_800B8138 + p->spec;
+    int *t = obj_table[n];
+    AiAcSpec *r = ai_ac_specs + p->spec;
     TgtRecord *e = tgt_records + p->tgt;
     int k;
     unsigned lim;
@@ -2989,7 +2989,7 @@ int ai_follow_obj(Actor *p, int a)
     int pos[4];
     Bearing out;
 
-    if (p->st[0] == 0 || (p->st[0] == 1 && ((D_800B84E0 + p->tgt) & 3) == 0)) {
+    if (p->st[0] == 0 || (p->st[0] == 1 && ((sys_frame_count + p->tgt) & 3) == 0)) {
         vec_bearing_noroll((Motion *)(t + 9), (VECTOR *)&p->m.pos.vx, &e->to_tgt);
         if (e->to_tgt.dist < 0xBB8 && abs(e->to_tgt.pitch) < 0x7D && abs(e->to_tgt.yaw) < 0x7D) {
             e->to_tgt.pitch = 0;
@@ -3100,7 +3100,7 @@ int ai_follow_obj(Actor *p, int a)
         }
         }
         mnv_bank_steer(p, 1, &e->to_tgt, dd, r->climb_max, r->pitch_rate, r->yaw_rate, r->bank_max, r->roll_rate);
-        if ((D_800B84E0 + p->tgt) & 3)
+        if ((sys_frame_count + p->tgt) & 3)
             return 0;
         {
             int ang = ((Actor *)t)->m.rot.yaw;
@@ -3149,7 +3149,7 @@ int ai_escort(Actor *s0, int s4, int s2)
         }
     }
 
-    if (s0->a[s4] != 2 && ((D_800B84E0 + s0->tgt) & 0x1F) == 0 &&
+    if (s0->a[s4] != 2 && ((sys_frame_count + s0->tgt) & 0x1F) == 0 &&
         tgt_alive(s2) == 0)
         ai_set_state((Actor *)s0, s4, 2);
 
@@ -3158,18 +3158,18 @@ int ai_escort(Actor *s0, int s4, int s2)
         ai_follow_obj((Actor *)s0, s2);
         if (s1 < 0)
             return 0;
-        if (((D_800B84E0 + s0->tgt) & 0x1F) != 0)
+        if (((sys_frame_count + s0->tgt) & 0x1F) != 0)
             return 0;
         {
-            int *p = D_800BC790[s1];
+            int *p = obj_table[s1];
             TgtRecord *q = tgt_records + s1;
             if ((*p & 1) == 0)
                 return 0;
             if (q->to_tgt.dist <= 0)
                 return 0;
         }
-        if (vec_distance((int *)((char *)D_800BC790[s2] + 0x24),
-                          (int *)((char *)D_800BC790[s1] + 0x24)) > 0x9C3F)
+        if (vec_distance((int *)((char *)obj_table[s2] + 0x24),
+                          (int *)((char *)obj_table[s1] + 0x24)) > 0x9C3F)
             return 0;
         s0->engage_target = s1;
         ai_set_state((Actor *)s0, s4, 1);
@@ -3177,9 +3177,9 @@ int ai_escort(Actor *s0, int s4, int s2)
     case 1:
         s3 = ai_engage(s0, s4 + 1, s0->engage_target);
         if (s1 >= 0)
-            if (((D_800B84E0 + s0->tgt) & 0x1F) == 0)
-                if (vec_distance((int *)((char *)D_800BC790[s2] + 0x24),
-                                  (int *)((char *)D_800BC790[s0->engage_target] + 0x24)) > 0xEA60)
+            if (((sys_frame_count + s0->tgt) & 0x1F) == 0)
+                if (vec_distance((int *)((char *)obj_table[s2] + 0x24),
+                                  (int *)((char *)obj_table[s0->engage_target] + 0x24)) > 0xEA60)
                     s3 = 1;
         if (s3 != 0) {
             TgtRecord *q = tgt_records + s0->tgt;
@@ -3264,10 +3264,10 @@ int ai_guard_point(Actor *p, int i, int *src)
     case 2:
         found = ai_engage(p, i + 1, ((Actor *)p)->engage_target);
 
-        if (((D_800B84E0 + ((Actor *)p)->tgt) & 0x1F) == 0)
+        if (((sys_frame_count + ((Actor *)p)->tgt) & 0x1F) == 0)
         {
             if (vec_distance(src,
-                    (int *)((char *)D_800BC790[((Actor *)p)->engage_target] + 0x24)) > 0x186A0)
+                    (int *)((char *)obj_table[((Actor *)p)->engage_target] + 0x24)) > 0x186A0)
                 found = 1;
         }
 
@@ -3377,7 +3377,7 @@ int ai_head_to_step(Actor *p, int *q, int arg2, int arg3) {
         }
         break;
     case 3:
-        if (((p->tgt + D_800B84E0) & 0xF) == 0) {
+        if (((p->tgt + sys_frame_count) & 0xF) == 0) {
             if (p->goal_roll < 1000) {
                 p->st[i] = 4;
             } else {
@@ -3532,7 +3532,7 @@ int ai_lift_off_step(int pad)
         }
         if (i < 0)
             i = 0;
-        vec_local_angles((int *)(s + 0x34), (int *)(s + 0x24), (int *)((char *)D_800BC790[i] + 0x24), buf);
+        vec_local_angles((int *)(s + 0x34), (int *)(s + 0x24), (int *)((char *)obj_table[i] + 0x24), buf);
         ((Actor *)s)->goal_yaw = buf[1];
         ((Actor *)s)->goal_dy = 0xFFA24000;
         ((Actor *)s)->st[j] = 1;
@@ -3587,7 +3587,7 @@ int ai_vtol_takeoff_step(int arg)
         AP->st[i] = 1;
         break;
     case 1:
-        if (((AP->tgt + D_800B84E0) & 1) == 0) {
+        if (((AP->tgt + sys_frame_count) & 1) == 0) {
             V16 m0 = { { -0xF000, 0x14000, 0, 0 } };
             V16 m1 = { { 0xF000, 0x14000, 0, 0 } };
             V16 m2 = { { 0, 0, 0, 0 } };
@@ -3607,7 +3607,7 @@ int ai_vtol_takeoff_step(int arg)
             r = tgt_attacker_rank((char *)arg) ? 0 : tgt_find_nearest((void *)arg, 0x8000, 1, 0);
         if (r < 0)
             r = 0;
-        vec_local_angles(&AP->m.rot.pitch, &AP->m.pos.vx, D_800BC790[r] + 9, res);
+        vec_local_angles(&AP->m.rot.pitch, &AP->m.pos.vx, obj_table[r] + 9, res);
         AP->goal_yaw = res[1];
         AP->st[i] = 2;
         break;
@@ -3695,7 +3695,7 @@ int ai_vertical_launch_step(int *p)
         a->base_speed = 0;
         a->accel = 0x400;
         a->set_speed = 0x14000;
-        t = D_800BC790[0][0x38 / 4];
+        t = obj_table[0][0x38 / 4];
         a->m.rot.roll = 0;
         a->m.rot.pitch = 0x3FF;
         a->m.rot.yaw = t;
@@ -3707,7 +3707,7 @@ int ai_vertical_launch_step(int *p)
         a->st[k] = 1;
         break;
     case 1:
-        if (!((a->tgt + D_800B84E0) & 1)) {
+        if (!((a->tgt + sys_frame_count) & 1)) {
             V16 va = { { 0, 0, -0xC8000, 0 } };
             V16 vb = { { 0, 0, 0, 0 } };
             char buf[0x68];
@@ -3757,7 +3757,7 @@ int mnv_fire_missile(Actor *act, int arg1)
     int ang, norm, y, c;
 
     p = tgt_records + ((Actor *)s0)->tgt;
-    q = D_800B8138 + ((Actor *)s0)->spec;
+    q = ai_ac_specs + ((Actor *)s0)->spec;
     i = 0;
 
     switch (((Actor *)s0)->st[0]) {
@@ -3826,7 +3826,7 @@ int mnv_level_fire(Actor *obj, int arg1)
     int i;
     AiAcSpec *rec;
 
-    rec = D_800B8138 + obj->spec;
+    rec = ai_ac_specs + obj->spec;
 
     switch (obj->st[0]) {
     case 0:

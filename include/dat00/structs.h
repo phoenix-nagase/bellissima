@@ -132,7 +132,7 @@ typedef struct {
     unsigned char hud_dir;          /* 0x49 SaveSys.opt_hud_dir */
     char pad4A[2];
     int flags;                      /* 0x4C options; 0x400 free mission */
-    int end_time;                   /* 0x50 mission time (D_800B84E0) */
+    int end_time;                   /* 0x50 mission time (sys_frame_count) */
     int end_hp;                     /* 0x54 hp at the end, -1 lost */
     int events;                     /* 0x58 mission event bits */
     int ok;                         /* 0x5C ? 1 at the start, 0 when failed */
@@ -204,8 +204,8 @@ typedef struct { unsigned int w0, w1; short v[8]; } Quad24;
 
 
 
-/* A camera move: from, to and a frame count (the two at D_800BC5A8 and
-   D_800BC5CC). */
+/* A camera move: from, to and a frame count (the two at menu_cam_eye_from and
+   menu_cam_at_from). */
 typedef struct { V16 from; V16 to; int count; } CamMove;
 
 
@@ -265,7 +265,7 @@ typedef struct {
     Angles path_rate;   /* ? */
 } Motion;
 
-/* An actor of the game program (0x174 bytes; D_800BC790 points to each,
+/* An actor of the game program (0x174 bytes; obj_table points to each,
    entry 0 being the player's record, PS, which shares the first 0x88
    bytes): flags at 0, the motion state at 0x24, the state stack at 0xA8
    and the step words at 0xE4. From 0x88 on the two differ (0xD0 is reload
@@ -275,11 +275,11 @@ typedef struct {
     int f4;
     int model;
     int plr_dist;       /* distance to the player */
-    int slot;           /* own index in D_800BC790 */
+    int slot;           /* own index in obj_table */
     int missiles_out;
     int hp;
     int ground_y;       /* map_ground_height under the position */
-    int target;         /* index in D_800BC790 of the target, -1 for none */
+    int target;         /* index in obj_table of the target, -1 for none */
     Motion m;
     unsigned char c88;
     unsigned char mode; /* 0 start, 1 dying, 2 by ai_kind, 3 scripted */
@@ -288,13 +288,13 @@ typedef struct {
     short tgt;          /* index in tgt_records */
     short s8E;
     short s90;
-    short weapon;       /* index in D_800B8214 */
-    short spec;         /* index in D_800B8138 */
+    short weapon;       /* index in ai_surface_specs */
+    short spec;         /* index in ai_ac_specs */
     short evt;          /* event run by evt_run */
     short s98;
     short mnv_seq;
     short s9C;
-    short parent;       /* index in D_800BC790 of the actor it is attached to */
+    short parent;       /* index in obj_table of the actor it is attached to */
     int flags2;
     int bank_yaw_rate;
     short a[6];         /* state stack */
@@ -344,12 +344,12 @@ typedef struct { int w[9]; } Blk36;
 
 typedef struct { int w[25]; } Blk100;
 
-/* The player's record (plr_actor, D_800BC790[0]; 0x3F8 bytes): the first
+/* The player's record (plr_actor, obj_table[0]; 0x3F8 bytes): the first
    0x88 bytes as in Actor, then the attitude matrices, the flight controls,
    the model's parts and the engine exhaust. flt_init_player sets it up. */
 typedef struct {
     int flags;
-    int lod_slot;       /* its entry in D_800B808C */
+    int lod_slot;       /* its entry in obj_model_lods */
     int model;          /* aircraft, index in plr_ac_specs */
     int plr_dist;
     int slot;
@@ -527,7 +527,7 @@ typedef struct {
     Bearing to_plr;     /* to the player, every 16 frames */
 } TgtRecord;
 
-/* The flight record of an AI aircraft type (0x34 bytes): D_800B8138 holds
+/* The flight record of an AI aircraft type (0x34 bytes): ai_ac_specs holds
    them, reached by Actor.spec. Its class, speeds, the limits and rates the
    mnv_ steps turn with, its height band and its missile. */
 typedef struct {
@@ -749,7 +749,7 @@ typedef struct {
 
 typedef struct { int v[3]; } Three;
 
-/* Display context D_800B8008 points to: an ordering-table pointer per buffer at 0x178. */
+/* Display context disp_cur_slot points to: an ordering-table pointer per buffer at 0x178. */
 typedef struct { char pad[0x178]; u32 *ot[2]; } Disp8008;
 
 typedef struct { int a; int b; int c; int d; } Quad4;
@@ -1207,7 +1207,7 @@ typedef struct {
     u16 padA;
 } Blip;
 
-/* An object's model set (D_800B808C, indexed by an actor's f4), filled by
+/* An object's model set (obj_model_lods, indexed by an actor's f4), filled by
    flt_init_objects: w[1..3] point into the loaded model data; w[0] is 7 and
    w[4..6] are 20000, 3000 and 1000 squared, probably the distances at which
    the three models switch. */
@@ -1221,7 +1221,7 @@ typedef struct { int w[7]; } Blk28;
 
 typedef struct { unsigned char r, g, b; } Rgb3;
 
-/* A frame buffer's display record (D_800BC250, one per buffer): its display
+/* A frame buffer's display record (sys_draw_ctxs, one per buffer): its display
    environment and a 0x4000-byte buffer disp_init allocates for it. */
 typedef struct {
     DISPENV disp;

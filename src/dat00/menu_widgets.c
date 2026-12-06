@@ -244,7 +244,7 @@ int menu_print(int a0, int x, int y)
 #ifdef REGION_FRA_GER
 /* Glyph number for an accented Latin-1 character (French or German
    letters, each release its own), -1 for any other code. */
-int func_80082514(int c)
+int caption_accent_glyph(int c)
 {
     switch (c) {
 #ifdef REGION_FRA
@@ -275,9 +275,9 @@ int func_80082514(int c)
 }
 
 /* Queues string a0 at (x, y) as caption sprites in the caption font,
-   accented letters through func_80082514; returns the widest line's
+   accented letters through caption_accent_glyph; returns the widest line's
    width. */
-int func_800825B0(int a0, int x, int y)
+int caption_queue_text(int a0, int x, int y)
 {
     unsigned char *font;
     unsigned char *str = (unsigned char *)a0;
@@ -298,7 +298,7 @@ int func_800825B0(int a0, int x, int y)
             x = (x / 8 + 1) * 8;
             continue;
         }
-        g = func_80082514(c);
+        g = caption_accent_glyph(c);
         if ((unsigned)(c - 0x21) < 0x5E || g > 0) {
             if (g > 0)
                 c = g + 0x21;
@@ -396,7 +396,7 @@ void menu_draw_button(int idx, int bright, short x, short y) {
     p->x2 = x;
     p->y0 = y;
     p->y1 = y;
-    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178), p);
+    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), p);
 }
 
 /* Allocates the window records win_recs, the menu line records and the
@@ -611,10 +611,10 @@ void menu_box_draw_crosshair(MenuBox *src)
     menu_tile_count++;
 
     if (src->flags & 1) {
-        AddPrims((P_TAG *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x178) + 0x1FFC),
+        AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
                       (P_TAG *)(p - 5), (P_TAG *)p);
     } else {
-        AddPrims((P_TAG *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x178) + 8),
+        AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8),
                       (P_TAG *)(p - 5), (P_TAG *)p);
     }
 }
@@ -724,11 +724,11 @@ void menu_box_draw_frame(MenuBox *s)
         b = p - 2;
         CatPrim((int *)a, (int)b);
         if (s->flags & 1) {
-            AddPrims((P_TAG *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x178) + 0x1FF8), (P_TAG *)a, (P_TAG *)b);
-            AddPrims((P_TAG *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)d, (P_TAG *)p);
+            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FF8), (P_TAG *)a, (P_TAG *)b);
+            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)d, (P_TAG *)p);
         } else {
-            AddPrims((P_TAG *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x178) + 8), (P_TAG *)a, (P_TAG *)b);
-            AddPrims((P_TAG *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x178) + 8), (P_TAG *)d, (P_TAG *)p);
+            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)a, (P_TAG *)b);
+            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)d, (P_TAG *)p);
         }
     } else {
         TILE *a, *b, *c;
@@ -739,9 +739,9 @@ void menu_box_draw_frame(MenuBox *s)
         CatPrim((int *)b, (int)c);
         CatPrim((int *)c, (int)p);
         if (s->flags & 1) {
-            AddPrims((P_TAG *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)a, (P_TAG *)p);
+            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)a, (P_TAG *)p);
         } else {
-            AddPrims((P_TAG *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x178) + 8), (P_TAG *)a, (P_TAG *)p);
+            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)a, (P_TAG *)p);
         }
     }
 }
@@ -823,7 +823,7 @@ void menu_box_band(MenuBox *src, int a1, int a2)
         dst->tag.b0 = 0xEF;
     }
 
-    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, dst);
+    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, dst);
     menu_tile_count = menu_tile_count + 1;
 }
 

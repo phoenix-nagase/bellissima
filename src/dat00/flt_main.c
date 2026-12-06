@@ -178,7 +178,7 @@ void map_draw_tris(MapFaceT *a, int n, Scratch3F24 *w)
    row and column are folded into 0..0xFF, the byte at map_cells[row << 8
    | column] picks model map_models[byte] (0 is an empty cell), and models
    may have up to 64 vertices, the first 32 clip-tested. Bit 0x400 of
-   D_800B83B4 turns off the small offset applied to the cell position. */
+   flt_mission_flags turns off the small offset applied to the cell position. */
 void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
 {
     int i, j, k, b;
@@ -231,7 +231,7 @@ void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
             w->sv[0] = w->view.c.dx;
             w->sv[1] = h;
             w->sv[2] = w->view.c.dz;
-            if (!(D_800B83B4 & 0x400)) {
+            if (!(flt_mission_flags & 0x400)) {
                 w->sv[0] = (u16)w->sv[0] - (w->view.c.dx >> 7);
                 w->sv[1] = (u16)w->sv[1] + (w->dist >> 7);
                 w->sv[2] = (u16)w->sv[2] - (w->view.c.dz >> 7);
@@ -933,7 +933,7 @@ void map_draw(void *arg0)
     if (arg0 == (void *)0xFC568000)
         return;
 
-    q = (int *)(disp_buf * 4 + D_800B8008);
+    q = (int *)(disp_buf * 4 + disp_cur_slot);
     s2 = &cam_obj.m.pos.vx;
     ((Scratch3F24 *)0x1F800000)->ot = (u32 *)q[0x5E];
 
@@ -1744,8 +1744,8 @@ unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u, Scratc
 }
 
 /* Draws the objects near the camera: the 16 entries of wpn_missiles, the
-   player object D_800BC790[0] part by part, the other entries of
-   D_800BC790, and the plr_muzzle_flash, sky_rain, D_800B80B8 and fx_debris
+   player object obj_table[0] part by part, the other entries of
+   obj_table, and the plr_muzzle_flash, sky_rain, D_800B80B8 and fx_debris
    primitives. */
 void obj_draw_all(void)
 {
@@ -1762,7 +1762,7 @@ void obj_draw_all(void)
     PS *ob;
 
     w = (Scratch3F24 *)0x1F800000;
-    w->ot = *(u32 **)(disp_buf * 4 + D_800B8008 + 0x178);
+    w->ot = *(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178);
     w->top.pos = &cam_obj.m.pos.vx;
     w->sv[1] = 0;
     w->sv[0] = 0;
@@ -1810,8 +1810,8 @@ void obj_draw_all(void)
             }
         }
     }
-    if (cam_mode == 2 && cam_target == 0 && (*D_800BC790[0] & 0x700) == 0x700) {
-        ob = (PS *)D_800BC790[0];
+    if (cam_mode == 2 && cam_target == 0 && (*obj_table[0] & 0x700) == 0x700) {
+        ob = (PS *)obj_table[0];
         m2[7] = 0;
         m2[6] = 0;
         m2[5] = 0;
@@ -2004,9 +2004,9 @@ void obj_draw_all(void)
         int *o;
         char *t;
         int dx, dz;
-        if ((D_800BC790[i][0] & 0x500) != 0x500)
+        if ((obj_table[i][0] & 0x500) != 0x500)
             continue;
-        o = D_800BC790[i];
+        o = obj_table[i];
         dx = o[9] - w->top.pos[0];
         x = dx >> 12;
         y = (o[10] - w->top.pos[1]) >> 12;
@@ -2017,7 +2017,7 @@ void obj_draw_all(void)
         w->dist = x * x + y * y + z * z;
         if (w->dist > 0x120F7800)
             continue;
-        t = D_800B808C + o[1] * 0x1C;
+        t = obj_model_lods + o[1] * 0x1C;
         gte_SetRotMatrix(w->view.m);
         if (o[0] & 0x1000000) {
             x -= dx >> 19;
@@ -2098,20 +2098,20 @@ void obj_draw_all(void)
         }
     }
     if (D_800B8730 != 0 &&
-        (((D_800B83B4 & 0x40000) && map_high == 0) || ((D_800B83B4 & 0x80000) && map_high != 0))) {
+        (((flt_mission_flags & 0x40000) && map_high == 0) || ((flt_mission_flags & 0x80000) && map_high != 0))) {
         w->view.m[7] = 0;
         w->view.m[6] = 0;
         w->view.m[5] = 0;
         gte_SetTransMatrix(w->view.m);
         TransposeMatrix((int *)&cam_obj.mat, w->view.m);
         gte_SetRotMatrix(w->view.m);
-        if (map_high != 0 || (D_800B83B4 & 0x200000))
+        if (map_high != 0 || (flt_mission_flags & 0x200000))
             cnt = D_800B8730;
         else
             cnt = D_800B8730 >> 2;
         for (i = 0; i < cnt; i++) {
             Obj80B8 *a = &((Obj80B8 *)D_800B80B8)[i];
-            if ((D_800B84E0 + i) & a->mask) {
+            if ((sys_frame_count + i) & a->mask) {
                 TILE_1 *l = a->t[disp_buf];
                 gte_ldv3c(a->v[0]);
                 gte_rtpt();
@@ -2204,7 +2204,7 @@ void obj_set_part_trans(int *pos, int *vec, int *out) {
    flickers between the two exhaust_rgb by frame).
    Builds five points of shape k of object o in w (a centre, whose third
    coordinate is nozzle_z - burner / 4 plus the low two bits of
-   D_800B84E0, and four corners), projects them through the GTE and links
+   sys_frame_count, and four corners), projects them through the GTE and links
    four semi-transparent POLY_F3 from the object's packet buffer for frame
    disp_buf, then entry k of the draw-mode buffer at (&plr_exhaust_tpages)[frame],
    into the ordering table at the farthest depth. */
@@ -2219,7 +2219,7 @@ void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w)
     POLY_F3 *q;
     int d;
 
-    if (D_800B84E0 & 1) {
+    if (sys_frame_count & 1) {
         int mask = 0xFFFFFF;
         c = o->exhaust_rgb[0];
         c = c & mask;
@@ -2230,7 +2230,7 @@ void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w)
     n = 1;
     w->s.obj.v[0].vx = o->nozzle[k][0];
     w->s.obj.v[0].vy = o->nozzle[k][1];
-    w->s.obj.v[0].vz = o->nozzle_z - (o->burner >> 2) + (D_800B84E0 & 3);
+    w->s.obj.v[0].vz = o->nozzle_z - (o->burner >> 2) + (sys_frame_count & 3);
     for (i = 0; i < 4; i++, n++) {
         w->s.obj.v[n].vx = o->nozzle_pts[k][i][0];
         w->s.obj.v[n].vy = o->nozzle_pts[k][i][1];
@@ -2993,7 +2993,7 @@ void map_find_rows_high(unsigned char *w)
 #undef NEG
 
 /* Sets up the sky. Fades the CLUT row 0x1EE towards a colour (from the
-   sky_high_colors entry D_800B83B4 & 7 selects, or fog_r, fog_g, fog_b for entry
+   sky_high_colors entry flt_mission_flags & 7 selects, or fog_r, fog_g, fog_b for entry
    0), allocates the
    screen primitives with sys_heap_alloc and fills in both buffers' copies: a
    full-screen POLY_F4, three texture-page changes, flat and Gouraud quads in
@@ -3006,7 +3006,7 @@ void sky_init(void)
     POLY_G4 *g;
     POLY_FT4 *t;
 
-    i = D_800B83B4 & 7;
+    i = flt_mission_flags & 7;
     if (i != 0) {
         u32 c = sky_high_colors[i][2];
         fog_clut_fade(0, 0x1EE, 0x10, c & 0xFF, (c >> 8) & 0xFF, (sky_high_colors[i][2] >> 16) & 0xFF, 0);
@@ -3057,7 +3057,7 @@ void sky_init(void)
 
         f = &D_800B84B0[i];
         PRIM_W(f, 0) = 0x05000000;
-        *(u32 *)&f->tag.r0 = sky_high_colors[D_800B83B4 & 7][0] | 0x28000000;
+        *(u32 *)&f->tag.r0 = sky_high_colors[flt_mission_flags & 7][0] | 0x28000000;
 
         g = &D_800B845C[i];
         PRIM_W(g, 0) = 0x08000000;
@@ -3076,7 +3076,7 @@ void sky_init(void)
         g->b3 = D_800B8378;
 
         g = &D_800B84B8[i];
-        j = D_800B83B4 & 7;
+        j = flt_mission_flags & 7;
         PRIM_W(g, 0) = 0x08000000;
         *(u32 *)&g->tag.r0 = sky_high_colors[j][0] | 0x38000000;
         *(u32 *)&g->r1 = sky_high_colors[j][0];
@@ -3100,7 +3100,7 @@ void sky_init(void)
         g->b3 = fog_b;
 
         g = &D_800B8614[i];
-        j = D_800B83B4 & 7;
+        j = flt_mission_flags & 7;
         PRIM_W(g, 0) = 0x08000000;
         *(u32 *)&g->tag.r0 = sky_high_colors[j][1] | 0x38000000;
         *(u32 *)&g->r1 = sky_high_colors[j][1];
@@ -3177,18 +3177,18 @@ void sky_init(void)
     }
 }
 
-#define OT (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
+#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
 
 /* Draws the sky gradient behind the scene.
-   Unless D_800BC134 is -0x3A98000 or &cam_obj.m.rot.pitch is between -0x4BF and
-   -0x341: rotates screen offsets by the angle -D_800BC148 and fills the
+   Unless cam_obj_pos_y is -0x3A98000 or &cam_obj.m.rot.pitch is between -0x4BF and
+   -0x341: rotates screen offsets by the angle -cam_obj_rot_roll and fills the
    primitives for this frame
    (a POLY_F4 and two POLY_G4 from one of three table sets, picked by
-   map_high, D_800B83B4 and sky_flash_timer; with D_800B83B4 bit 0x10000 the
+   map_high, flt_mission_flags and sky_flash_timer; with flt_mission_flags bit 0x10000 the
    grey lightning set shows when that timer runs out, and sky_thunder_timer
    starts sounds 0x82 and 0x83 or 0x84), plus the six POLY_FT4 of sky_body_quads and the
    POLY_FT4 of D_800B7C78 in one mode or the four POLY_FT4 of D_800B8630,
-   placed by D_800BC144, in the other; links them into the ordering
+   placed by cam_obj_rot_yaw, in the other; links them into the ordering
    table. */
 void sky_draw(void)
 {
@@ -3250,7 +3250,7 @@ void sky_draw(void)
     ApplyRotMatrix(&v, o);
     x[1] = o[0] + 0xA0;
     y[1] = o[1] + 0x78;
-    if (map_high && (D_800B83B4 & 7)) {
+    if (map_high && (flt_mission_flags & 7)) {
         p3 = &D_800B84B0[disp_buf];
         p4 = &D_800B84B8[disp_buf];
         pf = &D_800B8614[disp_buf];
@@ -3259,20 +3259,20 @@ void sky_draw(void)
         p4 = &D_800B845C[disp_buf];
         pf = &D_800B85B4[disp_buf];
     }
-    if ((D_800B83B4 & 0x10000) && flt_phase != 0x40) {
+    if ((flt_mission_flags & 0x10000) && flt_phase != 0x40) {
         if (map_high) {
             sky_flash_timer++;
             sky_thunder_timer++;
         } else {
-            if (D_800B84E0 > sky_flash_timer) {
+            if (sys_frame_count > sky_flash_timer) {
                 p3 = &sky_flash_f4[disp_buf];
                 p4 = &sky_flash_g4[disp_buf];
                 pf = &sky_flash_g4_fog[disp_buf];
-                sky_flash_timer = D_800B84E0 + rand() / 72 % 450 + 0x96;
+                sky_flash_timer = sys_frame_count + rand() / 72 % 450 + 0x96;
             }
-            if (D_800B84E0 > sky_thunder_timer) {
+            if (sys_frame_count > sky_thunder_timer) {
                 snd_play(0x82, 100, 100);
-                snd_play((D_800B84E0 & 1) ? 0x83 : 0x84, 100, 100);
+                snd_play((sys_frame_count & 1) ? 0x83 : 0x84, 100, 100);
                 sky_thunder_timer = sky_flash_timer + 0x1E;
             }
         }
@@ -3307,7 +3307,7 @@ void sky_draw(void)
             addPrim(OT, q);
             ((SVECTOR *)0x1F800090)->vz = 0;
             ((SVECTOR *)0x1F800090)->vx = 0;
-            if (!(D_800B83B4 & 0x800)) {
+            if (!(flt_mission_flags & 0x800)) {
                 for (i = 0; i < 6; i++) {
                     int s = sky_body_offsets[i];
                     int d = (cam_obj.m.rot.pitch << 8) / (0x40000 / s);
@@ -3424,19 +3424,19 @@ void sky_draw(void)
         addPrim(ot + 2, pf);
         addPrim(ot + 2, p3);
     }
-    if (D_800B83B4 & 0x8000)
+    if (flt_mission_flags & 0x8000)
         return;
     if (map_high)
         return;
-    j = D_800BC144[0] % 0x1000 - 0x80;
+    j = cam_obj_rot_yaw[0] % 0x1000 - 0x80;
     if (j < 0)
-        j = D_800BC144[0] % 0x1000 + 0xF80;
+        j = cam_obj_rot_yaw[0] % 0x1000 + 0xF80;
     if (j >= 0x1000)
         j -= 0x1000;
     j >>= 8;
-    if (abs(D_800BC140[0]) >= 0x400)
+    if (abs(cam_obj_rot[0]) >= 0x400)
         j = (j + 8) & 0xF;
-    k = ((D_800BC144[0] + 0x800) * 0x9C >> 8) % 0x9C;
+    k = ((cam_obj_rot_yaw[0] + 0x800) * 0x9C >> 8) % 0x9C;
     if (k >= 0x4E)
         k -= 0x9C;
     k = -0x138 - k;
@@ -3521,7 +3521,7 @@ int flt_check_end(int a0) {
         a1 = 0;
     }
 
-    if (D_800B8690 == 0x1F && flt_phase == 4
+    if (flt_mission == 0x1F && flt_phase == 4
         && !(game_state->events & 1)) {
         a2 = NTSC_PAL(0x41A, 0x36B);
         if (pad_raw == 0x802F) {
@@ -3545,7 +3545,7 @@ int flt_check_end(int a0) {
             sys_next_mode = 3;
             return;
         }
-        if (!(D_800B83B4 & 0x100)) {
+        if (!(flt_mission_flags & 0x100)) {
             sys_mode_done = 1;
             sys_next_mode = 3;
             return;
@@ -3567,12 +3567,12 @@ int flt_check_end(int a0) {
 
     v = flt_phase_time;
     if (a2 < v) {
-        if (D_800B83B4 & 0x800000) {
+        if (flt_mission_flags & 0x800000) {
             sys_mode_done = 1;
             sys_next_mode = 3;
             return;
         }
-        if (D_800B839C) {
+        if (flt_ending) {
             sys_mode_done = 1;
             sys_next_mode = 3;
             return;
@@ -3587,9 +3587,9 @@ int flt_check_end(int a0) {
             return;
         if (v < 0x1F)
             return;
-        if (D_800B839C)
+        if (flt_ending)
             return;
-        if (D_800B83B4 & 0x800000)
+        if (flt_mission_flags & 0x800000)
             return;
         if (plr_land_flags & 0x01000000)
             return;
@@ -3666,7 +3666,7 @@ void map_obj_init(char *out0, int ctrl, int a2, int a3,
 /* The pause menu's selected item; in .sdata after pause_draw_toggle's strings. */
 int pause_cursor = 0;
 
-/* Returns the first of the 64 entries of D_800BC790 in use (flags 0x100
+/* Returns the first of the 64 entries of obj_table in use (flags 0x100
    set, 0x100000 clear) of another group (bits 0xF0000) than a[18] whose
    position b[9..11] lies within a size-dependent distance of a[0..2] on each
    axis, or -1. */
@@ -3678,7 +3678,7 @@ int col_find_obj(int *a)
 
     for (i = 0; i < 64; i++) {
         int *b;
-        int w = D_800BC790[i][0];
+        int w = obj_table[i][0];
 
         if ((w & 0x100100) != 0x100)
             continue;
@@ -3698,7 +3698,7 @@ int col_find_obj(int *a)
             thr = 0x20000;
             break;
         }
-        b = D_800BC790[i];
+        b = obj_table[i];
         if (abs(p[0] - b[9]) > thr)
             continue;
         if (abs(p[1] - b[10]) > thr)
@@ -3710,7 +3710,7 @@ int col_find_obj(int *a)
     return -1;
 }
 
-/* Searches the 64 entries of D_800BC790 for one in use (flags 0x100 set,
+/* Searches the 64 entries of obj_table for one in use (flags 0x100 set,
    0x100000 clear) of another group than a whose position lies within a
    size-dependent distance of a's position a[1..3], also trying that position
    moved by +-(a[9..11] << 11) and by -a[5..7]. Writes the difference from
@@ -3731,7 +3731,7 @@ int col_find_obj_swept(int *a, int *out)
     t6 = a[10] << 11;
     t7 = a[11] << 11;
     for (; i < 64; i++) {
-        int *b = D_800BC790[i];
+        int *b = obj_table[i];
         int *q;
         int thr;
         int dx, adx, ady, adz;
@@ -3842,7 +3842,7 @@ int vec_distance(int *a, int *b)
    records on its map tile (3), two mission-specific volumes (0), the tile's
    0x5907 record and height grid (1, 2 or 3 by the tile number against
    D_800B81E8 and D_800B821C) and, when flt_phase bit 0 is set, the 64
-   D_800BC790 objects other than self's group (3). Returns 0 when clear.
+   obj_table objects other than self's group (3). Returns 0 when clear.
    mode 0 adds a 0x20000 margin to the heights. */
 int col_test_world(int self, int *pos, int mode) {
     int gx, gz;
@@ -3913,12 +3913,12 @@ int col_test_world(int self, int *pos, int mode) {
         }
     }
 
-    if (D_800B8690 == 0x19 && gx == 0x8E && (u32)(gz - 0x8B) < 7) {
+    if (flt_mission == 0x19 && gx == 0x8E && (u32)(gz - 0x8B) < 7) {
         if ((u32)(pos[1] + 0x225FFF) <= 0x16FFFE && (u32)(pos[0] + 0xF8CC3FFF) <= 0x18FFFE &&
             (u32)(pos[2] + 0x81C7FFF) <= 0x2BA5FFE)
             return 0;
     }
-    if (D_800B8690 == 0x21 && (D_800BC798[0][0] & 0x100) && gx == 0x74 && (u32)(gz - 0x71) < 8 &&
+    if (flt_mission == 0x21 && (obj_table_2[0][0] & 0x100) && gx == 0x74 && (u32)(gz - 0x71) < 8 &&
         (u32)(pos[1] + 0x117FFF) <= 0x117FFE && (u32)(pos[0] + 0x5CBBFFF) <= 0x1827FE &&
         (u32)(pos[2] + 0xFBD637FF) <= 0x39377FE) {
         int *a = (int *)map_objs;
@@ -3933,7 +3933,7 @@ int col_test_world(int self, int *pos, int mode) {
     c4 = c * 4;
     t = *(short **)(c4 + (int)map_models);
     if (c == 0 || t[3] != 0x5907) {
-        if (D_800B83B4 & 0x400)
+        if (flt_mission_flags & 0x400)
             return 2;
         lim = mode ? 0 : -0x20000;
         if (lim < pos[1])
@@ -3956,12 +3956,12 @@ int col_test_world(int self, int *pos, int mode) {
                 iz = (az / 512) & 7;
                 bx = (ax / 128) & 3;
                 bz = ((az / 128) << 2) & 0xC;
-                base = D_800BC104[0];
+                base = sys_parts_5[0];
                 v = base + c4;
                 v = *(int *)(v + 4);
                 sp = (short *)(v + base + (iz * 8 + ix) * 2);
                 cz = *sp;
-                cb = D_800BC108[0];
+                cb = sys_parts_6[0];
                 lim = -(*(unsigned char *)((cz << 4) + cb + bz + bx) << 16);
                 if (mode == 0)
                     lim -= 0x20000;
@@ -3986,7 +3986,7 @@ int col_test_world(int self, int *pos, int mode) {
 
     if (flt_phase & 1) {
         for (i = 0; i < 64; i++) {
-            g = D_800BC790[i][0];
+            g = obj_table[i][0];
             if ((g & 0x8000100) == 0x8000100 && (self & 0xF0000) != (g & 0xF0000)) {
                 switch ((g & 0xC000) >> 14) {
                 case 1:
@@ -4002,7 +4002,7 @@ int col_test_world(int self, int *pos, int mode) {
                     r = 0x20000;
                     break;
                 }
-                q = D_800BC790[i];
+                q = obj_table[i];
                 if (abs(pos[0] - q[9]) <= r && abs(pos[1] - q[10]) <= r && abs(pos[2] - q[11]) <= r)
                     return 3;
             }
@@ -4034,8 +4034,8 @@ int map_tile_height(int *p) {
 }
 
 /* Lookup at the position p: the map tile under it, its 0x5907 record from
-   map_models, then a cell of the tile's 8x8 grid in D_800BC104 and a byte of
-   that cell's 16 in D_800BC108. Returns the lower of the record's level and
+   map_models, then a cell of the tile's 8x8 grid in sys_parts_5 and a byte of
+   that cell's 16 in sys_parts_6. Returns the lower of the record's level and
    the negated byte minus 0x20000, or
    -0x20000 without a record. The scratch variable v holds the record
    address first and the result later. */
@@ -4080,13 +4080,13 @@ int map_ground_height(int *p)
     lo = (A / 128) & 3;
     hi = ((C / 128) << 2) & 0xC;
 
-    base = D_800BC104[0];
+    base = sys_parts_5[0];
     v = base + t0;
     off = *(int *)(v + 4);
     sp = (short *)(off + base + (row * 8 + col) * 2);
     gridval = *sp;
 
-    colorbase = D_800BC108[0];
+    colorbase = sys_parts_6[0];
     color = *(unsigned char *)((gridval << 4) + colorbase + hi + lo);
 
     v = -((int)color << 16);
@@ -4191,7 +4191,7 @@ int snd_play_at(int id, int vol, void *pos)
     short ang[4];
     int r, h, h0, l, a, b;
 
-    r = vec_local_angles(D_800BC140, D_800BC140 - 4, pos, ang);
+    r = vec_local_angles(cam_obj_rot, cam_obj_rot - 4, pos, ang);
     if (r > 0x8000)
         return;
     b = vol - (r >> 8);
@@ -4242,9 +4242,9 @@ int snd_pan_1c_at(int vol, void *pos)
         snd_set_volume(0x1C, a, b);
 }
 
-/* Runs a sequence of setup steps, sets D_800B8690 and D_800B83B4 from byte
-   3 of the record at D_800BC110, uploads an eight-entry table (3, with 0x880 at index 3)
-   through disp_init_slots, sizes the buffer at D_800B8540 from the memory left
+/* Runs a sequence of setup steps, sets flt_mission and flt_mission_flags from byte
+   3 of the record at sys_parts_8, uploads an eight-entry table (3, with 0x880 at index 3)
+   through disp_init_slots, sizes the buffer at replay_fx_buf from the memory left
    below 0x138800 (at most 210 units of 0x480 bytes), clears the counters and
    installs sys_vsync_cb as the vertical-blank callback before showing the
    display. */
@@ -4262,10 +4262,10 @@ void flt_init(void)
     flt_init_globals();
     sys_load_mode();
 
-    idx = *((u8 *)D_800BC110[0] + 3);
+    idx = *((u8 *)sys_parts_8[0] + 3);
     val = mission_flags_tbl[idx];
-    D_800B8690 = idx;
-    D_800B83B4 = val;
+    flt_mission = idx;
+    flt_mission_flags = val;
 
     flt_init_gfx();
     sys_reset_state();
@@ -4301,7 +4301,7 @@ void flt_init(void)
     plr_stage_time = 0;
     plr_stage = 0;
     flt_phase_time = 0;
-    D_800B80F4 = fill;
+    replay_fx_per_frame = fill;
     flt_phase = 2;
     replay_capacity = result;
     if (result >= 0xD3)
@@ -4311,23 +4311,23 @@ void flt_init(void)
         int m = 0x480;
         p = sys_heap_alloc(replay_capacity * m);
     }
-    D_800B8540 = p;
+    replay_fx_buf = p;
     replay_fx_events = (Rec24 *)p;
 
     replay_start = 0;
     demo_replay_frame = 0;
-    D_800B839C = 0;
+    flt_ending = 0;
     replay_rec_total = 0;
-    D_800B85AC = 0;
+    replay_fx_count = 0;
     flt_phase_before_replay = 0;
     demo_replay_view = 0;
-    D_800B835C = 0;
+    replay_frames = 0;
     demo_replay_view_prev = 0;
     D_800B8174 = 0;
 
     VSyncCallback((int)sys_vsync_cb);
 
-    PutDrawEnv((int)((char *)D_800B8008 + (disp_buf * 0x5C + 0x40)));
+    PutDrawEnv((int)((char *)disp_cur_slot + (disp_buf * 0x5C + 0x40)));
     PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }
@@ -4350,21 +4350,21 @@ void flt_init_gfx(void)
     char *a, *b, *c, *d, *e, *f;
     int idx;
 
-    env = D_800BC268;
+    env = sys_draw_ctxs_1;
     SetDefDispEnv((DISPENV *)env, 0, 0, disp_w, disp_h);
     if (disp_interlace == 0) {
         SetDefDispEnv((DISPENV *)(env - 0x18), 0, disp_h, disp_w, disp_h);
     } else {
         SetDefDispEnv((DISPENV *)(env - 0x18), 0, 0, disp_w, disp_h);
-        D_800BC278[0] = 1;
-        D_800BC260[0] = 1;
+        sys_draw_ctx1_isinter[0] = 1;
+        sys_draw_ctx0_isinter[0] = 1;
     }
     opt_apply_screen_offset();
     i = 0;
-    p = D_800BC250;
+    p = sys_draw_ctxs;
     SetGeomOffset(disp_w / 2, disp_h / 2);
     SetGeomScreen(0x180);
-    D_800B85A8 = 0;
+    sys_prim_ofs = 0;
     do {
         *(char **)(p + 0x14) = sys_heap_alloc(0x2000);
         i++;
@@ -4372,13 +4372,13 @@ void flt_init_gfx(void)
     } while (i < 2);
 
     for (j = 0; j < 2; j++) {
-        if (D_800B83B4 & 0x1000) {
+        if (flt_mission_flags & 0x1000) {
             D_800B7ED4 = -0x7D0;
         } else {
             D_800B7ED4 = 0xFFFF2928;
         }
-        if (D_800B83B4 & 0x400) {
-            if (D_800B8690 == 6) {
+        if (flt_mission_flags & 0x400) {
+            if (flt_mission == 6) {
                 D_800B7ED4 = -0x1194;
             } else {
                 D_800B7ED4 = -0xDAC;
@@ -4432,13 +4432,13 @@ void flt_init_gfx(void)
 }
 
 /* Loads flt_options from the configuration at game_state + 0x4C, keeps the
-   pad type the flight starts with and resets the frame counter D_800B84E0. */
+   pad type the flight starts with and resets the frame counter sys_frame_count. */
 void flt_init_options(void) {
     int v;
 
-    D_800B7D38 = 2;
+    sys_vsync_mode = 2;
     v = pad_type;
-    D_800B84E0 = 0;
+    sys_frame_count = 0;
     flt_options = game_state->flags;
     dbg_info_page = 1;
     flt_start_pad_type = v;
@@ -4461,7 +4461,7 @@ void flt_init_pause(void) {
 }
 
 /* Resets display slots 1, 3 and 2 of the disp_slots block to a 320x240 area at
-   the origin, selecting each in turn (D_800B8008 and its record in scratch_save_buf);
+   the origin, selecting each in turn (disp_cur_slot and its record in scratch_save_buf);
    slot 1 also gets a black colour and flags 0x483. */
 int flt_init_slots(void)
 {
@@ -4469,7 +4469,7 @@ int flt_init_slots(void)
     Slot6A8 *p;
 
     p = &s[1];
-    D_800B8008 = (int)p;
+    disp_cur_slot = (int)p;
     p->flags = 3;
     p->y = 0;
     p->x = 0;
@@ -4481,7 +4481,7 @@ int flt_init_slots(void)
     scratch_save_buf = (int)p->rec;
     p->flags |= 0x480;
     p = &s[3];
-    D_800B8008 = (int)p;
+    disp_cur_slot = (int)p;
     p->flags = 7;
     p->y = 0;
     p->x = 0;
@@ -4489,7 +4489,7 @@ int flt_init_slots(void)
     p->h = 0xF0;
     scratch_save_buf = (int)p->rec;
     p = &s[2];
-    D_800B8008 = (int)p;
+    disp_cur_slot = (int)p;
     p->flags = 7;
     p->y = 0;
     p->x = 0;
@@ -4543,7 +4543,7 @@ int flt_init_slots(void)
     SPW(0x34) = R(13); SPW(0x38) = R(14); SPW(0x3C) = R(15); SPW(0x40) = R(16); \
     SPW(0x44) = R(17); SPW(0x48) = R(18); SPW(0x10) = (n)
 
-/* Copies the bytes of the first D_800BC110 block into globals (three of them
+/* Copies the bytes of the first sys_parts_8 block into globals (three of them
    capped at 0xFF), then swaps the scratchpad state with the record of
    disp_slots + 0x6A8 to run disp_slot_set_envs on it, and twice with the record of
    disp_slots + 0x1AA0 to fill words 5 to 18 of its scratchpad state. */
@@ -4553,7 +4553,7 @@ void flt_load_env(void)
 
     map_scroll_z = 0;
     map_scroll_x = 0;
-    p = (unsigned char *)D_800BC110[0];
+    p = (unsigned char *)sys_parts_8[0];
     D_800B81E8 = p[0];
     D_800B821C = p[1];
     p += 4;
@@ -4582,18 +4582,18 @@ void flt_load_env(void)
     SAVE();
     {
         int *c = *(int **)(disp_slots + 0x6E4);
-        D_800B8008 = (int)(disp_slots + 0x6A8);
+        disp_cur_slot = (int)(disp_slots + 0x6A8);
         scratch_save_buf = (int)c;
         LOAD(c);
     }
     *(int *)(disp_slots + 0x6C8) = D_800B8128;
     *(int *)(disp_slots + 0x6CC) = D_800B80E8;
     *(int *)(disp_slots + 0x6D0) = D_800B80BC - 8;
-    disp_slot_set_envs((void *)D_800B8008);
+    disp_slot_set_envs((void *)disp_cur_slot);
     SAVE();
     {
         int *c = *(int **)(disp_slots + 0x1ADC);
-        D_800B8008 = (int)(disp_slots + 0x1AA0);
+        disp_cur_slot = (int)(disp_slots + 0x1AA0);
         scratch_save_buf = (int)c;
         LOAD(c);
     }
@@ -4603,7 +4603,7 @@ void flt_load_env(void)
     {
         int *c = *(int **)(disp_slots + 0x1ADC);
         scratch_save_buf = (int)c;
-        D_800B8008 = (int)(disp_slots + 0x1AA0);
+        disp_cur_slot = (int)(disp_slots + 0x1AA0);
         LOAD(c);
     }
     INIT();
@@ -4639,7 +4639,7 @@ void cam_init(void) {
 }
 
 /* Sets the GTE light matrix's first row (0x1000, -0x1000, 0x1000) and the
-   colour matrix's first column (0xC8 while bit 0x800 of D_800B83B4 is set,
+   colour matrix's first column (0xC8 while bit 0x800 of flt_mission_flags is set,
    else 0x44C), clearing its other first- and second-row entries (not in
    the first Japanese release). Defined without a prototype: flt_init_player passes it two pointers into the
    model header, which it does not read. */
@@ -4649,7 +4649,7 @@ void flt_init_light()
     gte_light_matrix[1] = -0x1000;
     gte_light_matrix[0] = gte_light_matrix[2] = 0x1000;
     SetLightMatrix(gte_light_matrix);
-    if (D_800B83B4 & 0x800)
+    if (flt_mission_flags & 0x800)
         gte_color_matrix[0] = gte_color_matrix[3] = gte_color_matrix[6] = 0xC8;
     else
         gte_color_matrix[0] = gte_color_matrix[3] = gte_color_matrix[6] = 0x44C;
@@ -4676,13 +4676,13 @@ void flt_link_data(void)
 
     q = (u32 *)sys_heap_alloc(0x40);
     map_high_models = (unsigned char **)q;
-    for (i = 0, s = (char *)D_800BC10C[0] + 4, pp = D_800BC10C; i < 16; i++, s += 4)
+    for (i = 0, s = (char *)sys_parts_7[0] + 4, pp = sys_parts_7; i < 16; i++, s += 4)
         q[i] = *(u32 *)s + (u32)pp[0];
 
-    D_800B86A8 = (unsigned char *)(*(u32 *)s + (u32)D_800BC10C[0]);
+    D_800B86A8 = (unsigned char *)(*(u32 *)s + (u32)sys_parts_7[0]);
     s += 4;
-    D_800B86B4 = (unsigned char *)(*(u32 *)s + (u32)D_800BC10C[0]);
-    v = (char *)(*(u32 *)(s + 4) + (u32)D_800BC10C[0]);
+    D_800B86B4 = (unsigned char *)(*(u32 *)s + (u32)sys_parts_7[0]);
+    v = (char *)(*(u32 *)(s + 4) + (u32)sys_parts_7[0]);
     /* FAKE(expr): v is a count and ten section offsets; read as fields of a
        struct the loads are scheduled differently */
     plr_ac_specs = (PlrAcSpec *)(*(u32 *)(v + 4) + (u32)v);
@@ -4698,15 +4698,15 @@ void flt_link_data(void)
 
     r = (u32 *)sys_heap_alloc(0x460);
     map_models = (short **)r;
-    t = D_800BC0F8[0];
+    t = sys_parts_2[0];
     s = (char *)t + 4;
     n = (int)t[0] - 1;
     for (i = 0; i < 0x100; i++, s += 4)
-        r[i] = *(u32 *)s + (u32)D_800BC10C[-5];
-    map_cells = (unsigned char *)(*(u32 *)s + (u32)D_800BC0F8[0]);
+        r[i] = *(u32 *)s + (u32)sys_parts_7[-5];
+    map_cells = (unsigned char *)(*(u32 *)s + (u32)sys_parts_2[0]);
     s += 4;
     for (; i < n; i++, s += 4)
-        ((u32 *)map_models)[i] = *(u32 *)s + (u32)D_800BC0F8[0];
+        ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts_2[0];
 
     map_objs = sys_heap_alloc(0x6C0);
     for (i = 0x17, w = (u32 *)(map_objs + 0x678); i >= 0; i--) {
@@ -4735,7 +4735,7 @@ void flt_init_objects(void)
 
     D_800B8270 = sys_heap_alloc(0x40);
     plr_actor = (PS *)sys_heap_alloc(0x3F8);
-    D_800B82D8 = sys_heap_alloc(0x5B8C);
+    obj_actors = sys_heap_alloc(0x5B8C);
     fx_debris = (u32)sys_heap_alloc(0x2A00);
     fx_debris_count = 0x40;
     for (i = 0; i < fx_debris_count; i++) {
@@ -4745,7 +4745,7 @@ void flt_init_objects(void)
         ((FxDebris *)fx_debris)[i].dot1_tag = 0x02000000;
         ((FxDebris *)fx_debris)[i].dot0_tag = 0x02000000;
     }
-    if (D_800B83B4 & 0x10000) {
+    if (flt_mission_flags & 0x10000) {
         sky_flash_timer = 0x97;
         sky_thunder_timer = 0xB5;
         sky_rain = (u8 *)sys_heap_alloc(0x4E00);
@@ -4771,9 +4771,9 @@ void flt_init_objects(void)
     } else {
         sky_rain_count = 0;
     }
-    if (D_800B83B4 & 0xC0000) {
+    if (flt_mission_flags & 0xC0000) {
         t = 0;
-        if (D_800B83B4 & 0x100000)
+        if (flt_mission_flags & 0x100000)
             D_800B8730 = 0x200;
         else
             D_800B8730 = 0x80;
@@ -4827,51 +4827,51 @@ void flt_init_objects(void)
         D_800B8730 = 0;
     }
 
-    n = *D_800BC0FC[0] / 3;
-    s = D_800BC0FC[0] + 1;
-    D_800B808C = sys_heap_alloc((n + 2) * 0x1C);
+    n = *sys_parts_3[0] / 3;
+    s = sys_parts_3[0] + 1;
+    obj_model_lods = sys_heap_alloc((n + 2) * 0x1C);
     for (i = 0; i < n + 2; i++) {
-        ((ModelLods *)D_800B808C)[i].w[0] = 7;
-        ((ModelLods *)D_800B808C)[i].w[4] = 0x17D78400;
-        ((ModelLods *)D_800B808C)[i].w[5] = 0x895440;
-        ((ModelLods *)D_800B808C)[i].w[6] = 0xF4240;
+        ((ModelLods *)obj_model_lods)[i].w[0] = 7;
+        ((ModelLods *)obj_model_lods)[i].w[4] = 0x17D78400;
+        ((ModelLods *)obj_model_lods)[i].w[5] = 0x895440;
+        ((ModelLods *)obj_model_lods)[i].w[6] = 0xF4240;
     }
     for (i = 0; i < n; i++, s += 3) {
-        ((ModelLods *)D_800B808C)[i].w[1] = s[0] + (int)D_800BC0FC[0];
-        ((ModelLods *)D_800B808C)[i].w[2] = s[1] + (int)D_800BC0FC[0];
-        ((ModelLods *)D_800B808C)[i].w[3] = s[2] + (int)D_800BC0FC[0];
+        ((ModelLods *)obj_model_lods)[i].w[1] = s[0] + (int)sys_parts_3[0];
+        ((ModelLods *)obj_model_lods)[i].w[2] = s[1] + (int)sys_parts_3[0];
+        ((ModelLods *)obj_model_lods)[i].w[3] = s[2] + (int)sys_parts_3[0];
     }
-    D_800B86F8 = i;
+    obj_model_lod_count = i;
     D_800B8264 = i;
-    r2 = (ModelLods *)D_800B808C + D_800B86F8;
-    D_800B86F8++;
-    s = (int *)D_800BC0F4[0];
+    r2 = (ModelLods *)obj_model_lods + obj_model_lod_count;
+    obj_model_lod_count++;
+    s = (int *)sys_parts_1[0];
     r2->w[1] = (int)s + s[2];
-    r2->w[2] = (int)D_800BC0F4[0] + s[3];
-    r2->w[3] = (int)D_800BC0F4[0] + s[4];
+    r2->w[2] = (int)sys_parts_1[0] + s[3];
+    r2->w[3] = (int)sys_parts_1[0] + s[4];
 
     plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)
-        ((Actor *)D_800B82D8)[i].flags = 0;
+        ((Actor *)obj_actors)[i].flags = 0;
 
     i = 0;
     for (j = 0; j < 1; j++) {
-        D_800BC790[i] = (int *)&plr_actor[j];
+        obj_table[i] = (int *)&plr_actor[j];
         plr_actor[j].slot = i;
         i++;
     }
     for (j = 0; j < 0x3F; j++) {
-        D_800BC790[i] = (int *)&((Actor *)D_800B82D8)[j];
-        ((Actor *)D_800B82D8)[j].slot = i;
+        obj_table[i] = (int *)&((Actor *)obj_actors)[j];
+        ((Actor *)obj_actors)[j].slot = i;
         i++;
     }
     /* PROTO: called with an argument it does not take */
     ((void (*)(int))flt_init_mission)(0);
 
-    if (D_800B8690 == 0x19 || D_800B8690 == 0x21) {
+    if (flt_mission == 0x19 || flt_mission == 0x21) {
         unsigned char *m = (unsigned char *)map_models[0x100];
         int d;
-        if (D_800B8690 == 0x19) {
+        if (flt_mission == 0x19) {
             D_800B813C = -0x1C0;
             flt_stage_model_y_ofs = -0x1C0;
             d = -0x1C0;
@@ -4886,7 +4886,7 @@ void flt_init_objects(void)
         /* FAKE(expr): the zero term gives d a fifth reference, which ranks it
            before m for its register; the original use is not known */
         v[4].vy = v[5].vy = v[6].vy = v[7].vy = d * 4 + ((d << 1) & 1);
-        if (D_800B8690 == 0x19) {
+        if (flt_mission == 0x19) {
             map_obj_init(map_objs, 0x3000400, 0x8E, 0x91, 0, -0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
             map_obj_init(map_objs + 0x48, 0x3000400, 0x8E, 0x8B, 0, 0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
         } else {
@@ -4935,8 +4935,8 @@ void flt_init_objects(void)
 }
 
 /* Sets up the player object: position and matrices, the aircraft's
-   parameters from the plr_ac_specs table, the model header at D_800BC0F0[0]
-   (extents, 16 flat triangles, part pointers and offsets), one D_800B808C
+   parameters from the plr_ac_specs table, the model header at sys_parts[0]
+   (extents, 16 flat triangles, part pointers and offsets), one obj_model_lods
    record, and the buffer at plr_muzzle_flash. */
 void flt_init_player(PS *p)
 {
@@ -4957,7 +4957,7 @@ void flt_init_player(PS *p)
 
     mat_from_angles((int *)&p->m.rot, (int *)&p->imat, (short *)&p->mat);
     {
-        int m = D_800B8690;
+        int m = flt_mission;
         p->m.speed = 0x18000;
         if (m == 0x10) {
             p->m.speed = 0x30000;
@@ -5033,7 +5033,7 @@ void flt_init_player(PS *p)
         p->roll_ret[0] = plr_ac_specs[k].roll_ret * 0xB3 / 256;
         break;
     }
-    h = D_800BC0F0[0];
+    h = sys_parts[0];
     i = 0;
     o = *(int *)(h + 4);
     p->exhaust_rgb[0] = o;
@@ -5115,7 +5115,7 @@ void flt_init_player(PS *p)
     }
     for (k = 0; k < 12; k++, q++) {
         if (*q != 0) {
-            p->parts[k] = (unsigned char *)D_800BC0F0[0] + *q;
+            p->parts[k] = (unsigned char *)sys_parts[0] + *q;
         } else {
             p->parts[k] = 0;
         }
@@ -5130,13 +5130,13 @@ void flt_init_player(PS *p)
         p->part_rot[k][1] = (short)q[1];
         p->part_rot[k][2] = (short)q[2];
     }
-    p->lod_slot = D_800B86F8;
+    p->lod_slot = obj_model_lod_count;
     {
-        ModelLods *r = (ModelLods *)D_800B808C + D_800B86F8;
-        r->w[1] = (int)(D_800BC0F0[0] + q[0]);
-        D_800B86F8++;
-        r->w[2] = (int)(D_800BC0F0[0] + q[1]);
-        r->w[3] = (int)(D_800BC0F0[0] + q[2]);
+        ModelLods *r = (ModelLods *)obj_model_lods + obj_model_lod_count;
+        r->w[1] = (int)(sys_parts[0] + q[0]);
+        obj_model_lod_count++;
+        r->w[2] = (int)(sys_parts[0] + q[1]);
+        r->w[3] = (int)(sys_parts[0] + q[2]);
     }
     buf = (int *)sys_heap_alloc(0x198);
     plr_muzzle_flash = buf;
@@ -5201,11 +5201,11 @@ top:
     return sys_next_mode;
 }
 
-/* Per-frame tail of the flight loop: unless paused (D_800B84D4), updates the
-   object distances, the position history ring at D_800B8540 and the scroll
+/* Per-frame tail of the flight loop: unless paused (sys_paused), updates the
+   object distances, the position history ring at replay_fx_buf and the scroll
    offsets map_scroll_x/map_scroll_z; then waits for the frame, puts the display
    environment, and swaps and clears the ordering tables of the eight draw
-   environments at disp_slots. The first Japanese release, when D_800B8690
+   environments at disp_slots. The first Japanese release, when flt_mission
    is 0x1E, moves two other 16x1 strips of the frame buffer every 16 frames
    instead of the one strip each frame. */
 void flt_frame(void)
@@ -5222,15 +5222,15 @@ void flt_frame(void)
     dbg_win_pick();
     if ((pad_pressed & 0x02000000)
         && ((flt_phase & 3) || ((flt_phase & 0x100) && (unsigned)(plr_stage - 3) < 2)))
-        D_800B84D4 ^= 1;
-    if (D_800B84D4 == 0) {
-        if (flt_phase == 4 && D_800B8690 == 0x21)
+        sys_paused ^= 1;
+    if (sys_paused == 0) {
+        if (flt_phase == 4 && flt_mission == 0x21)
             plr_m21_accomplished(plr_actor);
         else {
             m = flt_phase;
             if (m != 0x40) {
                 for (i = 1; i < 0x40; i++) {
-                    int *o = D_800BC790[i];
+                    int *o = obj_table[i];
 
                     if (o[0] & 0x100) {
                         int d = vec_distance(&plr_actor->m.pos.vx, o + 9);
@@ -5241,16 +5241,16 @@ void flt_frame(void)
                     }
                 }
 #ifdef REGION_JPN
-                if (D_800B8690 == 0x1E) {
-                    if ((D_800B84E0 & 0xF) == 0) {
+                if (flt_mission == 0x1E) {
+                    if ((sys_frame_count & 0xF) == 0) {
                         RECT r2;
 
-                        r2.x = D_800B84E0 & 0x70;
+                        r2.x = sys_frame_count & 0x70;
                         r2.y = 0x1E9;
                         r2.w = 0x10;
                         r2.h = 1;
                         MoveImage(&r2, 0x100, 0x1FA);
-                        r2.x = (D_800B84E0 + 0x80) & 0x70;
+                        r2.x = (sys_frame_count + 0x80) & 0x70;
                         MoveImage(&r2, 0x100, 0x1EE);
                     }
                 } else {
@@ -5259,23 +5259,23 @@ void flt_frame(void)
                     r.y = 0x1E7;
                     r.w = 0x10;
                     r.h = 1;
-                    r.x = (D_800B84E0 & 7) * 0x10 + 0x80;
+                    r.x = (sys_frame_count & 7) * 0x10 + 0x80;
                     MoveImage(&r, 0x70, 0x1E7);
                 }
 #else
                 r.y = 0x1E7;
                 r.w = 0x10;
                 r.h = 1;
-                r.x = (D_800B84E0 & 7) * 0x10 + 0x80;
+                r.x = (sys_frame_count & 7) * 0x10 + 0x80;
                 MoveImage(&r, 0x70, 0x1E7);
 #endif
                 if ((flt_phase & 3) || ((flt_phase & 0x1C) && flt_phase_time < 0x5A)) {
                     int k = replay_rec_total % replay_capacity;
 
                     replay_recording = 1;
-                    D_800B85AC = 1;
+                    replay_fx_count = 1;
                     demo_replay_frame = k;
-                    replay_fx_events = (Rec24 *)(D_800B8540 + k * 0x480);
+                    replay_fx_events = (Rec24 *)(replay_fx_buf + k * 0x480);
                 } else
                     replay_recording = 0;
                 flt_update();
@@ -5289,16 +5289,16 @@ void flt_frame(void)
                     e->a = plr_actor->m.rot.pitch;
                     e->b = plr_actor->m.rot.yaw;
                     e->c = plr_actor->m.rot.roll;
-                    if (D_800B835C >= replay_capacity) {
-                        D_800B835C = replay_capacity;
+                    if (replay_frames >= replay_capacity) {
+                        replay_frames = replay_capacity;
                         replay_start = demo_replay_frame + 1;
                         if (replay_start >= replay_capacity)
                             replay_start = 0;
                     } else {
                         replay_start = 0;
-                        D_800B835C++;
+                        replay_frames++;
                     }
-                    e->d = D_800B85AC & 0x3F;
+                    e->d = replay_fx_count & 0x3F;
                     replay_rec_total++;
                 }
             } else {
@@ -5322,7 +5322,7 @@ void flt_frame(void)
             map_scroll_x = (map_scroll_x - (*(int *)0x1F800080 >> 3)) % 0x8000;
             map_scroll_z = (map_scroll_z - (*(int *)0x1F800088 >> 3)) % 0x8000;
         }
-        D_800B84E0++;
+        sys_frame_count++;
         flt_phase_time++;
         plr_stage_time++;
     }
@@ -5339,7 +5339,7 @@ void flt_frame(void)
     DrawSync(0);
     if (w)
         disp_slot_set_envs(w);
-    D_800B8770++;
+    sys_frame_total++;
     sys_work_rcnt = GetRCnt(0xF2000001);
     sys_work_vblanks = sys_frame_vblanks;
     VSync(2);
@@ -5353,7 +5353,7 @@ void flt_frame(void)
 
         w = (char *)b + 0x6A8;
         if (map_high != 0) {
-            c = sky_high_colors[D_800B83B4 & 7][3];
+            c = sky_high_colors[flt_mission_flags & 7][3];
             *(int *)(b + 0x75C) = c;
         } else {
             c = *(int *)(b + 0x6D4);
@@ -5379,9 +5379,9 @@ void flt_frame(void)
         int n;
 
         disp_buf ^= 1;
-        n = D_800B82D4;
-        D_800B82D4 = 0;
-        D_800B8360 = n;
+        n = sys_vblank_count;
+        sys_vblank_count = 0;
+        sys_frame_ticks = n;
     }
     for (k = 0; k < 8; k++) {
         w = (char *)disp_slots + k * 0x6A8;
@@ -5428,9 +5428,9 @@ void flt_frame(void)
             dbg_win_count++;
         }
     }
-    D_800B85A8 = 0;
+    sys_prim_ofs = 0;
     D_800B8624 = 0;
-    sys_draw_ctx = (int)(D_800BC250 + disp_buf * 0x18);
+    sys_draw_ctx = (int)(sys_draw_ctxs + disp_buf * 0x18);
     prim_f3_next = prim_f3_buf[disp_buf];
     prim_f4_next = prim_f4_buf[disp_buf];
     {
@@ -5444,7 +5444,7 @@ void flt_frame(void)
     DrawSyncCallback((int)sys_drawsync_cb);
 }
 
-#define OT (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
+#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
 
 #define DRAW(c) \
     if ((c) > 0) { \
@@ -5457,7 +5457,7 @@ void flt_frame(void)
 
 /* Draws a flight frame: swaps the scratchpad state in and out of three
    buffers around sky_draw, map_draw and obj_draw_all, draws a fade quad,
-   prints the HUD text lines and, while D_800B84D4 is 1, the pause menu (pad
+   prints the HUD text lines and, while sys_paused is 1, the pause menu (pad
    type and the flt_options toggles). */
 void flt_draw(int a)
 {
@@ -5481,7 +5481,7 @@ void flt_draw(int a)
     SAVE();
     {
         int *p = *(int **)(disp_slots + 0x6E4);
-        D_800B8008 = (int)(disp_slots + 0x6A8);
+        disp_cur_slot = (int)(disp_slots + 0x6A8);
         scratch_save_buf = (int)p;
         LOAD(p);
     }
@@ -5489,7 +5489,7 @@ void flt_draw(int a)
     SAVE();
     {
         int *p = *(int **)(disp_slots + 0x1434);
-        D_800B8008 = (int)(disp_slots + 0x13F8);
+        disp_cur_slot = (int)(disp_slots + 0x13F8);
         scratch_save_buf = (int)p;
         LOAD(p);
     }
@@ -5499,9 +5499,9 @@ void flt_draw(int a)
     LOAD((int *)scratch_save_buf);
     if (flt_phase != 0x40)
         ((void (*)(int *, int *))hud_frame)(r, (int *)plr_actor);
-    if (D_800BC134[0] < -0x3298000) {
-        if ((D_800B83B4 & 0x400800) == 0x800) {
-            s = abs(D_800BC134[0] + 0x3A98000);
+    if (cam_obj_pos_y[0] < -0x3298000) {
+        if ((flt_mission_flags & 0x400800) == 0x800) {
+            s = abs(cam_obj_pos_y[0] + 0x3A98000);
             s = 0xFF - (s >> 14);
             if (s > 0) {
                 s = s * 0x10101;
@@ -5509,9 +5509,9 @@ void flt_draw(int a)
                 DRAW(s)
             }
         } else {
-            s = abs(D_800BC134[0] + 0x3A98000);
+            s = abs(cam_obj_pos_y[0] + 0x3A98000);
             s = 0xFF - (s >> 15);
-            if (!(D_800B83B4 & 0x400000) && map_high) {
+            if (!(flt_mission_flags & 0x400000) && map_high) {
                 if (s < 0x25)
                     s = 0x25;
                 if (cam_obj.m.rot.pitch > 0x200) {
@@ -5530,11 +5530,11 @@ void flt_draw(int a)
     SAVE();
     {
         int *p = *(int **)(disp_slots + 0xD8C);
-        D_800B8008 = (int)(disp_slots + 0xD50);
+        disp_cur_slot = (int)(disp_slots + 0xD50);
         scratch_save_buf = (int)p;
         LOAD(p);
     }
-    if (D_800B84D4 == 1) {
+    if (sys_paused == 1) {
         n = 1;
         if (pad_raw_repeat & 0x1000)
             pause_cursor--;
@@ -5589,15 +5589,15 @@ void flt_draw(int a)
         font_print_ascii(D_800AAA44, 0x7C, 0xD8);
     }
     if ((flt_phase & 0x1C) || ((flt_phase & 0x100) && plr_stage == 7)) {
-        if ((!(flt_phase & 4) || D_800B8690 != 0x21) && D_800B8174 == 0) {
+        if ((!(flt_phase & 4) || flt_mission != 0x21) && D_800B8174 == 0) {
             SPW(0x10) = 7;
             font_print_ascii("START~", 0xB8, USA_JPN(0xCC, 0xD4));
             SPW(0x10) = 4;
-            if ((D_800B83B4 & 0x100) && !(plr_land_flags & 0x1000000) && !(flt_phase & 0x18))
+            if ((flt_mission_flags & 0x100) && !(plr_land_flags & 0x1000000) && !(flt_phase & 0x18))
                 font_print_ascii("LANDING", SPW(0), USA_JPN(0xCC, 0xD4));
             else
                 font_print_ascii("NEXT", SPW(0), USA_JPN(0xCC, 0xD4));
-            if (flt_phase_time >= 0x1F && !(D_800B83B4 & 0x800000) && D_800B839C == 0 &&
+            if (flt_phase_time >= 0x1F && !(flt_mission_flags & 0x800000) && flt_ending == 0 &&
                 !(plr_land_flags & 0x1000000)) {
                 SPW(0x10) = 7;
                 if (pad_type == 2)
@@ -5610,7 +5610,7 @@ void flt_draw(int a)
             }
         }
     } else if (flt_phase & 0x40) {
-        if (D_800B84E0 & 0xC) {
+        if (sys_frame_count & 0xC) {
             SPW(0x10) = 0xB;
             font_print_ascii(flt_str_replay, 0xFC, 0x10);
         }

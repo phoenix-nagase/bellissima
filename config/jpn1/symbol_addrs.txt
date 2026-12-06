@@ -839,3 +839,8 @@ cdld_sync_cb = 0x801CF8DC; // type:func
 // The first of the two compressed boot images (boot_images), whose bytes
 // differ from USA's.
 boot_image0 = 0x801C8020; // type:u8
+
+// Names given with tools/rename.py, in address order.
+cdld_recover_step = 0x801CF57C; // type:func
+cdld_read_step = 0x801CF734; // type:func
+cdld_stream_step = 0x801CF830; // type:func
