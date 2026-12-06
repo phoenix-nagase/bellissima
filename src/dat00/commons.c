@@ -343,7 +343,7 @@ short brief_path_prev_y SBSS;
 int dbg_error SBSS;
 short brief_path_prev_z SBSS;
 int debrief_map_x SBSS;
-int menu_line_recs SBSS;
+char *menu_line_recs SBSS;
 int debrief_map_y SBSS;
 int brief_trail_on SBSS;
 int sys_rcnt_event SBSS;

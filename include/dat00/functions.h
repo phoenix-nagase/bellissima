@@ -652,7 +652,7 @@ extern int win_step_w(char *p);
 extern int win_step_h(char *p);
 extern int win_step_x(char *p);
 extern int win_step_y(char *p);
-extern void menu_line_update(int);
+extern void menu_line_update(char *);
 extern void menu_title_init(void);
 extern void menu_title_draw(int);
 extern void fmt_play_time(int, void *);

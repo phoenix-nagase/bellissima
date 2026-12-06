@@ -402,9 +402,9 @@ void msel_map_frame(void)
 
     if ((unsigned)(msel_grid_reveal - 1) < 0xFF) {
         idx = ((msel_grid_reveal >> 4) + 0x11) * 36;
-        *(unsigned char *)(idx + menu_line_recs + 0x2A) = 10;
-        *(unsigned char *)(idx + menu_line_recs + 0x28) = 1;
-        *(unsigned char *)(idx + menu_line_recs + 0x4) = 0;
+        *(unsigned char *)(idx + (intptr_t)menu_line_recs + 0x2A) = 10;
+        *(unsigned char *)(idx + (intptr_t)menu_line_recs + 0x28) = 1;
+        *(unsigned char *)(idx + (intptr_t)menu_line_recs + 0x4) = 0;
     }
 
     if (msel_cam_mode == 2) {
@@ -1153,13 +1153,13 @@ void msel_lines_init(void)
     for (i = 0, off = 0; i < 0x11; i++, off += 0x24) {
         RotTransPers((SVECTOR *)(msel_grid_rows[0] + i * 8), (int *)xy, (long *)&w, (long *)&h);
 
-        *(unsigned char *)(off + menu_line_recs + 4) = 0;
-        *(unsigned char *)(off + menu_line_recs + 5) = 0;
-        *(unsigned char *)(off + menu_line_recs + 6) = 3;
-        *(unsigned char *)(off + menu_line_recs + 7) = 0;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 4) = 0;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 5) = 0;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 6) = 3;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 7) = 0;
 
         {
-            unsigned short *p = (unsigned short *)(off + menu_line_recs);
+            unsigned short *p = (unsigned short *)(off + (intptr_t)menu_line_recs);
 
             p[14] = p[4];
             p[16] = p[6];
@@ -1174,13 +1174,13 @@ void msel_lines_init(void)
     for (i = 0, off = 0x264; i < 0x11; i++, off += 0x24) {
         RotTransPers((SVECTOR *)(msel_grid_rows[i]), (int *)xy, (long *)&w, (long *)&h);
 
-        *(unsigned char *)(off + menu_line_recs + 4) = 0;
-        *(unsigned char *)(off + menu_line_recs + 5) = 0;
-        *(unsigned char *)(off + menu_line_recs + 6) = 3;
-        *(unsigned char *)(off + menu_line_recs + 7) = 0;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 4) = 0;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 5) = 0;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 6) = 3;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 7) = 0;
 
         {
-            unsigned short *p = (unsigned short *)(off + menu_line_recs);
+            unsigned short *p = (unsigned short *)(off + (intptr_t)menu_line_recs);
 
             p[14] = p[4];
             p[16] = p[6];
@@ -1192,8 +1192,8 @@ void msel_lines_init(void)
         }
     }
 
-    *(unsigned short *)(menu_line_recs + 0x130) = 1;
-    *(unsigned short *)(menu_line_recs + 0x400) = 1;
+    *(unsigned short *)((intptr_t)menu_line_recs + 0x130) = 1;
+    *(unsigned short *)((intptr_t)menu_line_recs + 0x400) = 1;
     SetGeomScreen(0x180);
 }
 
@@ -1213,33 +1213,33 @@ int msel_lines_step(void)
     ofs = 0;
 
 top:
-    if (*(short *)((u8 *)(ofs + menu_line_recs) + 0x10) == 4) {
-        if (i != 0x10 && *(short *)((u8 *)(ofs + menu_line_recs) + 0x58) == 0)
-            *(short *)((u8 *)(ofs + menu_line_recs) + 0x34) = one;
+    if (*(short *)((u8 *)(ofs + (intptr_t)menu_line_recs) + 0x10) == 4) {
+        if (i != 0x10 && *(short *)((u8 *)(ofs + (intptr_t)menu_line_recs) + 0x58) == 0)
+            *(short *)((u8 *)(ofs + (intptr_t)menu_line_recs) + 0x34) = one;
 
         if (i != 0 && i != 0x11 &&
-            *(short *)((u8 *)(ofs + menu_line_recs) - 0x38) == 0)
-            *(short *)((u8 *)(ofs + menu_line_recs) - 0x14) = 1;
+            *(short *)((u8 *)(ofs + (intptr_t)menu_line_recs) - 0x38) == 0)
+            *(short *)((u8 *)(ofs + (intptr_t)menu_line_recs) - 0x14) = 1;
 
         if (i == one)
-            *(short *)((u8 *)menu_line_recs + 0x10) = 1;
+            *(short *)((u8 *)(intptr_t)menu_line_recs + 0x10) = 1;
 
         if (i == 0x12)
-            *(short *)((u8 *)menu_line_recs + 0x274) = 1;
+            *(short *)((u8 *)(intptr_t)menu_line_recs + 0x274) = 1;
     }
 
     {
         u8 c;
 
-        c = *(u8 *)((u8 *)(ofs + menu_line_recs) + 6);
+        c = *(u8 *)((u8 *)(ofs + (intptr_t)menu_line_recs) + 6);
         if (c >= 4)
-            *(u8 *)((u8 *)(ofs + menu_line_recs) + 6) = c - 1;
+            *(u8 *)((u8 *)(ofs + (intptr_t)menu_line_recs) + 6) = c - 1;
     }
 
     menu_line_update(menu_line_recs + ofs);
 
     i++;
-    sum += *(short *)((u8 *)(ofs + menu_line_recs) + 0x10);
+    sum += *(short *)((u8 *)(ofs + (intptr_t)menu_line_recs) + 0x10);
     ofs += 0x24;
 
     if (i < 0x22)
@@ -6046,25 +6046,25 @@ void brief_open_lines_init(void)
     v = 0x8E;
     off = 0x4C8;
     for (; i < 2; i++) {
-        *(unsigned char *)(off + menu_line_recs + 4) = one;
-        *(unsigned char *)(off + menu_line_recs + 5) = 0;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 4) = one;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 5) = 0;
         h = v;
-        *(unsigned char *)(off + menu_line_recs + 6) = fifteen;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 6) = fifteen;
         v = v + 0xC1;
-        *(unsigned char *)(off + menu_line_recs + 7) = 0;
-        *(unsigned short *)(off + menu_line_recs + 8) = 0;
-        *(unsigned short *)(off + menu_line_recs + 0x1C) = 0;
-        *(unsigned short *)(off + menu_line_recs + 0xC) = 0;
-        *(unsigned short *)(off + menu_line_recs + 0x20) = 0;
-        *(unsigned short *)(off + menu_line_recs + 0x16) = h;
-        *(unsigned short *)(off + menu_line_recs + 0xA) = h;
-        *(unsigned short *)(off + menu_line_recs + 0x1E) = h;
-        *(unsigned short *)(off + menu_line_recs + 0x1A) = h;
-        *(unsigned short *)(off + menu_line_recs + 0xE) = h;
-        *(unsigned short *)(off + menu_line_recs + 0x22) = h;
-        *(unsigned short *)(off + menu_line_recs + 0x14) = 0;
-        *(unsigned short *)(off + menu_line_recs + 0x18) = height;
-        *(unsigned short *)(off + menu_line_recs + 0x10) = 0;
+        *(unsigned char *)(off + (intptr_t)menu_line_recs + 7) = 0;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 8) = 0;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0x1C) = 0;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0xC) = 0;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0x20) = 0;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0x16) = h;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0xA) = h;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0x1E) = h;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0x1A) = h;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0xE) = h;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0x22) = h;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0x14) = 0;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0x18) = height;
+        *(unsigned short *)(off + (intptr_t)menu_line_recs + 0x10) = 0;
         off += 0x24;
     }
 
@@ -6075,25 +6075,25 @@ void brief_open_lines_init(void)
     v2 = 0x70;
     off2 = 0x510;
     for (; i < 2; i++) {
-        *(unsigned char *)(off2 + menu_line_recs + 4) = one2;
-        *(unsigned char *)(off2 + menu_line_recs + 5) = 0;
+        *(unsigned char *)(off2 + (intptr_t)menu_line_recs + 4) = one2;
+        *(unsigned char *)(off2 + (intptr_t)menu_line_recs + 5) = 0;
         h = v2;
-        *(unsigned char *)(off2 + menu_line_recs + 6) = fifteen2;
+        *(unsigned char *)(off2 + (intptr_t)menu_line_recs + 6) = fifteen2;
         v2 = v2 + 0x60;
-        *(unsigned char *)(off2 + menu_line_recs + 7) = 0;
-        *(unsigned short *)(off2 + menu_line_recs + 0x14) = h;
-        *(unsigned short *)(off2 + menu_line_recs + 8) = h;
-        *(unsigned short *)(off2 + menu_line_recs + 0x1C) = h;
-        *(unsigned short *)(off2 + menu_line_recs + 0x18) = h;
-        *(unsigned short *)(off2 + menu_line_recs + 0xC) = h;
-        *(unsigned short *)(off2 + menu_line_recs + 0x20) = h;
-        *(unsigned short *)(off2 + menu_line_recs + 0xA) = 0;
-        *(unsigned short *)(off2 + menu_line_recs + 0x1E) = 0;
-        *(unsigned short *)(off2 + menu_line_recs + 0xE) = 0;
-        *(unsigned short *)(off2 + menu_line_recs + 0x22) = 0;
-        *(unsigned short *)(off2 + menu_line_recs + 0x16) = 0;
-        *(unsigned short *)(off2 + menu_line_recs + 0x1A) = height2;
-        *(unsigned short *)(off2 + menu_line_recs + 0x10) = 0;
+        *(unsigned char *)(off2 + (intptr_t)menu_line_recs + 7) = 0;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0x14) = h;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 8) = h;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0x1C) = h;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0x18) = h;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0xC) = h;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0x20) = h;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0xA) = 0;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0x1E) = 0;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0xE) = 0;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0x22) = 0;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0x16) = 0;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0x1A) = height2;
+        *(unsigned short *)(off2 + (intptr_t)menu_line_recs + 0x10) = 0;
         off2 += 0x24;
     }
 }

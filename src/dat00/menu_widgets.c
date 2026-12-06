@@ -407,7 +407,7 @@ void menu_draw_button(int idx, int bright, short x, short y) {
    title. */
 void win_init(void) {
     win_recs = (Win *)sys_heap_alloc(0x420);
-    menu_line_recs = (int)sys_heap_alloc(0x900);
+    menu_line_recs = (char *)sys_heap_alloc(0x900);
     menu_boxes = (MenuBox *)sys_heap_alloc(0x2D0);
     menu_boxes_init();
     menu_line_prims_init();

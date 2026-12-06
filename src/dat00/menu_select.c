@@ -197,12 +197,12 @@ void menu_lines_init(void)
     int w1;
     int y1;
     int v1;
-    int p1;
+    intptr_t p1;
     int a2v;
     int w2;
     int y2;
     int v2;
-    int p2;
+    intptr_t p2;
     int off;
 
     i = 0;
@@ -212,14 +212,14 @@ void menu_lines_init(void)
     off = 0;
 
     for (; i < 17; i++) {
-        ((u8 *)(off + menu_line_recs))[4] = 0;
-        ((u8 *)(off + menu_line_recs))[5] = 0;
-        ((u8 *)(off + menu_line_recs))[6] = a1v;
-        ((u8 *)(off + menu_line_recs))[7] = 0;
+        ((u8 *)(off + (intptr_t)menu_line_recs))[4] = 0;
+        ((u8 *)(off + (intptr_t)menu_line_recs))[5] = 0;
+        ((u8 *)(off + (intptr_t)menu_line_recs))[6] = a1v;
+        ((u8 *)(off + (intptr_t)menu_line_recs))[7] = 0;
 
         v1 = y1;
         y1 = y1 + 20;
-        p1 = menu_line_recs;
+        p1 = (intptr_t)menu_line_recs;
 
         *(s16 *)(off + p1 + 0x1C) = v1;
         *(s16 *)(off + p1 + 0x08) = v1;
@@ -245,14 +245,14 @@ void menu_lines_init(void)
     y2 = 0x14;
 
     for (; i < 17; i++) {
-        ((u8 *)(off + menu_line_recs))[4] = 0;
-        ((u8 *)(off + menu_line_recs))[5] = 0;
-        ((u8 *)(off + menu_line_recs))[6] = a2v;
-        ((u8 *)(off + menu_line_recs))[7] = 0;
+        ((u8 *)(off + (intptr_t)menu_line_recs))[4] = 0;
+        ((u8 *)(off + (intptr_t)menu_line_recs))[5] = 0;
+        ((u8 *)(off + (intptr_t)menu_line_recs))[6] = a2v;
+        ((u8 *)(off + (intptr_t)menu_line_recs))[7] = 0;
 
         v2 = y2;
         y2 = y2 + 40;
-        p2 = menu_line_recs;
+        p2 = (intptr_t)menu_line_recs;
 
         *(s16 *)(off + p2 + 0x1C) = 0;
         *(s16 *)(off + p2 + 0x08) = 0;

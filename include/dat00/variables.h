@@ -173,7 +173,7 @@ int *title_story_models;
 int sys_exec_base;
 int * volatile title_shapes;
 int dbg_error;
-int menu_line_recs;
+char *menu_line_recs;
 int pad_repeat;
 unsigned short hud_clut;
 int menu_line_count;

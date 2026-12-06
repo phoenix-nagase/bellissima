@@ -402,7 +402,7 @@ int win_step_y(char *p) {
 /* Steps a menu line's slide (16 frames from its start to its end points,
    eased) and, unless it is off screen, adds it to ordering-table entry
    0x7FF (field 4 = 0) or entry 2 (field 4 = 1). */
-void menu_line_update(int arg)
+void menu_line_update(char *arg)
 {
     MenuLine *p = (MenuLine *)arg;
     LINE_F2 *prim;
