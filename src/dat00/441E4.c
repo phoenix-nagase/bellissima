@@ -29,7 +29,7 @@ void debrief_log_init(void)
     evt_fail_mask = 0;
     evt_goal_mask = 0;
     debrief_log_room--;
-    a = (Actor *)obj_table[0];
+    a = obj_table[0];
     debrief_log_killers = (char *)game_state->killers;
     debrief_log_end = (char *)game_state->log;
     x = a->m.pos.vx >> 11;
@@ -73,7 +73,7 @@ void tgt_frame(void)
     best = 0;
     bestval = 0x2000;
     for (i = 2; i < flt_placement_count + 1; i++) {
-        int *obj = obj_table_2[i - 2];
+        int *obj = (int *)obj_table[i];
         if ((((Actor *)obj)->flags & 0x101) == 0x101 && ((Actor *)obj)->hp > 0 && ((Actor *)obj)->plr_dist < bestval) {
             best = i;
             bestval = ((Actor *)obj)->plr_dist;
@@ -147,7 +147,7 @@ void debrief_log_track(void)
         return;
 
     debrief_log_room--;
-    p = (Actor *)obj_table[0];
+    p = obj_table[0];
 
     x = p->m.pos.vx >> 11;
     z = -p->m.pos.vz >> 11;
@@ -208,7 +208,7 @@ void debrief_log_kill(Actor *p)
 
     if (x < 0) {
         x = (p->flags & 0x60000) ? 0 : 0x7F;
-    } else if (x > 0 && (*obj_table[x] & 0x10000)) {
+    } else if (x > 0 && (obj_table[x]->flags & 0x10000)) {
         x = 0x80;
     } else if (x != 0) {
         x = x - 1;
@@ -732,14 +732,14 @@ int ai_attack_maneuvers(char *p, int i, int k)
 }
 
 /* Event kind 0: activates object i (flags 0x300, byte 0x88 = 2) if it is alive. */
-inline void evt_obj_activate(int i) { int *p = obj_table[i]; if (((Actor *)p)->hp > 0) { *(char*)((char*)p + 0x88) = 2; ((Actor *)p)->flags |= 0x300; } }
+inline void evt_obj_activate(int i) { int *p = (int *)obj_table[i]; if (((Actor *)p)->hp > 0) { *(char*)((char*)p + 0x88) = 2; ((Actor *)p)->flags |= 0x300; } }
 
 // name?: evt_obj_idle (event kind 1; clears byte 0x88, whose meaning is unknown)
 inline void func_8005DE3C(int i) { *((char *)obj_table[i] + 0x88) = 0; }
 
 /* Event kind 2: takes n hit points from object i if it is alive. */
 inline void evt_obj_damage(int i, int n) {
-    int *p = obj_table[i];
+    int *p = (int *)obj_table[i];
     if (((Actor *)p)->hp > 0) {
         ((Actor *)p)->hp -= n;
     }
@@ -804,7 +804,7 @@ inline void evt_end_mission(int a) {
 
 /* Event kind 8: removes object i from the mission targets (flag 0x800). */
 inline void evt_obj_clear_target(int i) {
-    int *p = obj_table[i];
+    int *p = (int *)obj_table[i];
     ((Actor *)p)->flags &= ~0x800;
     if (((Actor *)p)->s90 == 4) {
         ((Actor *)p)->s90 = 0;
@@ -1029,49 +1029,60 @@ int ai_run_op(Actor *pp, int arg1)
     case 2:
         ai_guard_point(p, arg1, &e->v0);
         s2 = ((Actor *)p)->script_time > e->v3;
-        goto L_check; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; each case written out with the tail copied gives retail's blocks but the copies' refs put s2 above e (s1/s2 swapped)) */
-    case 3:
-        s2 = ai_escort(p, arg1, e->v0);
-        if (s2 != 0)
-            goto L_tail;
-        if (((Actor *)p)->script_time > e->v1)
-            s2 = 1;
-        goto L_check;
-    case 4:
-        s2 = ai_goto_point(p, arg1, &e->v0);
-        goto L_minus;
-    case 5:
-        s2 = ai_goto_point_level(p, arg1, &e->v0);
-        goto L_minus;
-    case 6:
-        s2 = ai_engage(p, arg1, e->v0);
-        goto L67;
-    case 7:
-        s2 = ai_attack_obj(p, arg1, e->v0);
-    L67:
-        if (s2 != 0)
-            goto L_tail;
-        if (((Actor *)p)->script_time > e->v1)
-            s2 = -1;
-        goto L_check;
-    L_check:
-        if (s2 == 0)
-            break;
-    L_tail:
-        {
+        if (s2 != 0) {
             TgtRecord *q = tgt_records + p->tgt;
 
             if (q->target >= 0)
                 tgt_clear_target((char *)p);
         }
-        return s2;
+        break;
+    case 3:
+        s2 = ai_escort(p, arg1, e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v1)
+            s2 = 1;
+        if (s2 != 0) {
+            TgtRecord *q = tgt_records + p->tgt;
+
+            if (q->target >= 0)
+                tgt_clear_target((char *)p);
+        }
+        break;
+    case 4:
+        s2 = ai_goto_point(p, arg1, &e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v3)
+            s2 = -1;
+        break;
+    case 5:
+        s2 = ai_goto_point_level(p, arg1, &e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v3)
+            s2 = -1;
+        break;
+    case 6:
+        s2 = ai_engage(p, arg1, e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v1)
+            s2 = -1;
+        if (s2 != 0) {
+            TgtRecord *q = tgt_records + p->tgt;
+
+            if (q->target >= 0)
+                tgt_clear_target((char *)p);
+        }
+        break;
+    case 7:
+        s2 = ai_attack_obj(p, arg1, e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v1)
+            s2 = -1;
+        if (s2 != 0) {
+            TgtRecord *q = tgt_records + p->tgt;
+
+            if (q->target >= 0)
+                tgt_clear_target((char *)p);
+        }
+        break;
     case 8:
         s2 = ai_bomb_point(p, arg1, &e->v0);
-    L_minus:
-        if (s2 == 0) {
-            if (((Actor *)p)->script_time > e->v3)
-                s2 = -1;
-        }
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v3)
+            s2 = -1;
         break;
     case 9:
         s2 = ai_takeoff(p, 0);

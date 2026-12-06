@@ -110,7 +110,7 @@ void ai_update_speed(Actor *self)
     case 5:
         t = tgt_records + self->tgt;
         if (t->target >= 0) {
-            s0 = ((Actor *)obj_table[t->target])->m.speed;
+            s0 = obj_table[t->target]->m.speed;
             switch (tgt_range_band(t->to_tgt.dist)) {
             case 4:
                 s0 = s0 * 300;
@@ -170,7 +170,7 @@ void ai_update_speed(Actor *self)
         int r = tgt_tailer(self);
         s5 = 1;
         if (r >= 0) {
-            s0 = ((Actor *)obj_table[r])->m.speed;
+            s0 = obj_table[r]->m.speed;
             if (r == 0) {
                 switch (tgt_range_band(((int *)self)[3])) {
                 case 3:

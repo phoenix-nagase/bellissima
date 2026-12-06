@@ -20,15 +20,7 @@ extern char *CD_intstr[];
 extern unsigned short D_801822D6[];
 extern volatile unsigned short *_spu_RXX;
 extern unsigned char D_801EB630[];
-extern int D_801EB634;
-extern volatile unsigned short *D_801EB638;
-extern int D_801EB640;
-extern short D_801EB644;
-extern int D_801EB648;
 unsigned short pad_buttons_new[8];
-extern int D_801EB660;
-extern int D_801EB664;
-extern int D_801EB668;
 int StCdIntrFlag;
 unsigned short pad_buttons[8];
 extern volatile unsigned short D_801EB688[];
@@ -47,7 +39,5 @@ extern int D_801ECF28;
 extern int D_801ECF2C;
 extern int D_801ECF30;
 extern int D_801ECF34;
-extern char D_7FFFFF[];
-extern struct S24 { int w[6]; };
 
 #endif /* DAT01_VARIABLES_H */

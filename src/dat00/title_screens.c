@@ -6,6 +6,12 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern char D_800BCEE8[];
+extern unsigned short D_800BCF38[];
+extern unsigned short D_800BCF40[];
+extern char title_story_text_modes[];
+
 #define W game_state
 #define SYS save_sys_rec
 
@@ -1324,13 +1330,13 @@ void title_story_cam_init(int a)
         title_cam_at_path = title_cam_at_ending;
     }
 
-    menu_cam_eye_from = *(V16 *)title_cam_eye_path;
-    menu_cam_at_from = *(V16 *)title_cam_at_path;
+    menu_cam.c[0].from = *(V16 *)title_cam_eye_path;
+    menu_cam.c[1].from = *(V16 *)title_cam_at_path;
 
     title_cam_roll0 = title_cam_roll_path[0];
 
-    *(V16 *)menu_cam_eye_to = *(V16 *)(title_cam_eye_path + 4);
-    *(V16 *)menu_cam_at_to = *(V16 *)(title_cam_at_path + 4);
+    menu_cam.c[0].to = *(V16 *)(title_cam_eye_path + 4);
+    menu_cam.c[1].to = *(V16 *)(title_cam_at_path + 4);
 
     title_cam_roll1 = title_cam_roll_path[1];
 }
@@ -1346,9 +1352,9 @@ int title_story_cam_step(int unused)
     int i;
 
     n = title_cam_seg_len[title_cam_seg];
-    tmp0 = vec_lerp((VECTOR *)&menu_cam_eye_from, (VECTOR *)((char *)&menu_cam_eye_from + 0x10), title_cam_t, n);
+    tmp0 = vec_lerp((VECTOR *)&menu_cam.c[0].from, (VECTOR *)&menu_cam.c[0].to, title_cam_t, n);
     cam_view.eye = tmp0;
-    tmp1 = vec_lerp((VECTOR *)((char *)&menu_cam_eye_from + 0x24), (VECTOR *)((char *)&menu_cam_eye_from + 0x34), title_cam_t, n);
+    tmp1 = vec_lerp((VECTOR *)&menu_cam.c[1].from, (VECTOR *)&menu_cam.c[1].to, title_cam_t, n);
     cam_view.at = tmp1;
 
     cam_view.roll = (title_cam_roll1 - title_cam_roll0) * title_cam_t / n + title_cam_roll0;
@@ -1356,10 +1362,10 @@ int title_story_cam_step(int unused)
         title_cam_t = 0;
         if (++title_cam_seg == 8)
             title_cam_seg = 4;
-        *(V16 *)((char *)&menu_cam_eye_from + 0x00) = ((V16 *)title_cam_eye_path)[title_cam_seg];
-        *(V16 *)((char *)&menu_cam_eye_from + 0x24) = ((V16 *)title_cam_at_path)[title_cam_seg];
-        *(V16 *)((char *)&menu_cam_eye_from + 0x10) = ((V16 *)title_cam_eye_path)[title_cam_seg + 1];
-        *(V16 *)((char *)&menu_cam_eye_from + 0x34) = ((V16 *)title_cam_at_path)[title_cam_seg + 1];
+        menu_cam.c[0].from = ((V16 *)title_cam_eye_path)[title_cam_seg];
+        menu_cam.c[1].from = ((V16 *)title_cam_at_path)[title_cam_seg];
+        menu_cam.c[0].to = ((V16 *)title_cam_eye_path)[title_cam_seg + 1];
+        menu_cam.c[1].to = ((V16 *)title_cam_at_path)[title_cam_seg + 1];
         title_cam_roll0 = title_cam_roll_path[title_cam_seg];
         title_cam_roll1 = title_cam_roll_path[title_cam_seg + 1];
     }

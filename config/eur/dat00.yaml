@@ -416,78 +416,80 @@ segments:
       - {start: 0x9F6BC, type: .sdata, name: keycfg, linker_section_order: .data}
       - {start: 0x9F934, type: .sdata, name: 62720, linker_section_order: .data}
       # A zero word that nothing names or reaches, after 62720's "ON" and
-      # before 6991C's "Data": 62720's, 6991C's or a unit's between them,
-      # unknown which.
-      - [0x9F988, data]
+      # before 6991C's "Data": 62720's, 6991C's or that of a unit between
+      # them (65F84, 67AC4, menu_text, menu_widgets), unknown which. Not
+      # alignment: 6991C's literals start 4 bytes past a multiple of 8, and
+      # every release has the word.
+      - [0x9F988, data, sdata_62720_end]
       - {start: 0x9F98C, type: .sdata, name: 6991C, linker_section_order: .data}
       - {start: 0x9F99C, type: .sdata, name: menu_select, linker_section_order: .data}
       - {start: 0x9FA88, type: .sdata, name: 70DCC, linker_section_order: .data}
       - {start: 0x9FD88, type: .sdata, name: 80B7C, linker_section_order: .data}
       - {start: 0x9FD98, type: .sdata, name: 851C4, linker_section_order: .data}
-      # A zero word that nothing names or reaches, after 851C4's literals:
-      # the cleared data starts on a multiple of 8 (docs/dat00.md, "Cleared
-      # data").
-      - [0x9FD9C, data]
       # Cleared data, which the image does not hold, laid out as the boot
       # module's (main.yaml): each object's statics in a C file's `.sbss` or
       # `.bss`, the commons in commons.c. Every piece starts at the offset
       # where the initialised data ends and is told apart by its address.
+      # The cleared data starts on a multiple of 8 (the Makefile's
+      # ldalign.py --start): the zero word between, 0x800B792C, is the
+      # image's padding, no object's (docs/dat00.md, "Cleared data").
       # HASM(data): first the word crt0 (_start, hand-written) saves its
       # return address in (it clears from there). Each object's .sbss starts
       # on a multiple of 8 (the Makefile's
       # ldalign.py --section .sbss); a raw piece after a C object's statics
       # starts where they end, and holds the 4-byte hole before the next
       # object when there is one.
-      - {start: 0x9FDA0, type: sbss, vram: 0x800B7DA0, name: sbss_crt0}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B7DA8, name: 19078}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B7DB0, name: hud_msg}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B7E10, name: hud_draw}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B7E40, name: hud_targets}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B7E68, name: 2CF84}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B7E70, name: 441E4}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B7E88, name: 47220}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B7E98, name: sys_exec}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B7EA0, name: cd_loader}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B7EE0, name: cd_queue}
-      # Eight bytes that nothing reaches: an object between cd_queue and
-      # title_screens, or the end or start of one of them.
-      - {start: 0x9FDA0, type: sbss, vram: 0x800B7F10, name: sbss_cd_queue_end}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B7F18, name: title_screens}
-      # keycfg's statics, still commons: the unit indexes its four-byte
-      # keycfg_axes_saved, and maspsx takes an indexed access of a small
-      # static for a $gp one and puts a nop before it where retail has none.
-      - {start: 0x9FDA0, type: sbss, vram: 0x800B7F50, name: sbss_keycfg}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B8000, name: 62720}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B8030, name: 6991C}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B8038, name: menu_select}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B8050, name: 70DCC}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B8068, name: 80B7C}
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B8070, name: 851C4}
+      - {start: 0x9FD9C, type: sbss, vram: 0x800B7DA0, name: sbss_crt0}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7DA8, name: 19078}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7DB0, name: hud_msg}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7E10, name: hud_draw}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7E40, name: hud_targets}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7E68, name: 2CF84}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7E70, name: 441E4}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7E88, name: 47220}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7E98, name: sys_exec}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7EA0, name: cd_loader}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7EE0, name: cd_queue}
+      # Eight bytes that nothing reaches: statics of a unit between cd_queue
+      # and title_screens (demo_main, demo_init, sys_load, title_main) or
+      # unused ones at the start of title_screens's, unknown which. Not
+      # alignment: cd_queue's run ends on a multiple of 8. Not likely
+      # cd_queue's: its twin in the boot module ends its run with the same
+      # static, cdq_load_index, and the next object's follows unpadded.
+      - {start: 0x9FD9C, type: sbss, vram: 0x800B7F10, name: sbss_cd_queue_end}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7F18, name: title_screens}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B7F50, name: keycfg}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B8000, name: 62720}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B8030, name: 6991C}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B8038, name: menu_select}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B8050, name: 70DCC}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B8068, name: 80B7C}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B8070, name: 851C4}
       # HASM(data): the SDK objects' own (libapi's, libgpu's), which only
       # their hand-written routines reach.
-      - {start: 0x9FDA0, type: sbss, vram: 0x800B8078, name: sbss_libs}
+      - {start: 0x9FD9C, type: sbss, vram: 0x800B8078, name: sbss_libs}
       # The small commons, defined in commons.c in the original linker's
       # order (as the others below).
-      - {start: 0x9FDA0, type: .sbss, vram: 0x800B80C8, name: commons}
+      - {start: 0x9FD9C, type: .sbss, vram: 0x800B80C8, name: commons}
       # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B8BF0, name: 19078}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B8C00, name: hud_msg}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B8D80, name: hud_draw}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9030, name: 46CA4}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B90B8, name: debug_menu}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B90F8, name: cd_loader}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9108, name: cd_queue}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9BD8, name: title_screens}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9C58, name: keycfg}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9CE0, name: menu_select}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9D40, name: 70DCC}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9DA0, name: libapi}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9DB8, name: libc_printf}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9DC0, name: libgpu}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9F08, name: libcd_bios}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9F30, name: libcd_iso9660}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B8BF0, name: 19078}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B8C00, name: hud_msg}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B8D80, name: hud_draw}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B9030, name: 46CA4}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B90B8, name: debug_menu}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B90F8, name: cd_loader}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B9108, name: cd_queue}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B9BD8, name: title_screens}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B9C58, name: keycfg}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B9CE0, name: menu_select}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B9D40, name: 70DCC}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B9DA0, name: libapi}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B9DB8, name: libc_printf}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B9DC0, name: libgpu}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B9F08, name: libcd_bios}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800B9F30, name: libcd_iso9660}
       # From 0x800BBEC0 every common that is not small; the first 0x100
       # bytes are named only as the end of libcd_iso9660's sector buffer.
-      - {start: 0x9FDA0, type: .bss, vram: 0x800BC330, name: commons}
+      - {start: 0x9FD9C, type: .bss, vram: 0x800BC330, name: commons}
 
   - [0xA0000]

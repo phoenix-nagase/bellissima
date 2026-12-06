@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern unsigned short _spu_voice_centerNote[];
+
 #define CAT_(a, b) a##b
 #define CTC2_3(r, g, b) CAT_(__as, m__) volatile ("ctc2 %0,$13\n\tctc2 %1,$14\n\tctc2 %2,$15" : : "r"(r), "r"(g), "r"(b))
 #define _CAT(a, b) a##b

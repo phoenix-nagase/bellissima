@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int menu_title_mode[];
+
 /* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
    one indexes it with lui. */
 extern unsigned char msel_choice_missions[];

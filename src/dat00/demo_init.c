@@ -17,8 +17,8 @@ int D_800B8580;
    builds the floating texts for the 21 missions ("1ST MISSION" .. "FINAL
    MISSION", the title flown at each step and its time) and the three closing
    lines ("CONGRATULATIONS!" ...), then copies fields of the header at
-   sys_parts_13[0] into globals and sets up the display. */
-#define H ((u8 *)sys_parts_13[0])
+   sys_parts[13] into globals and sets up the display. */
+#define H ((u8 *)sys_parts[13])
 /* demo_init's .data, 0x800ACF60-0x800AD53C. */
 MisRow demo_text_layout[21] = {
     {
@@ -461,7 +461,7 @@ void demo_init(void)
     flt_init_globals();
     sys_load_mode();
     {
-        int m = ((u8 *)sys_parts_8[0])[3];
+        int m = ((u8 *)sys_parts[8])[3];
         flt_mission = m;
         flt_mission_flags = mission_flags_tbl[m];
     }
@@ -703,91 +703,55 @@ void demo_init(void)
    primitive pools of both frame buffers with their fixed tag bytes. */
 void demo_init_gfx(void)
 {
-    char **p0;
-    char **p1;
-    char **p2;
-    char **p3;
-    char **p4;
-    char **p5;
     char *p;
     int i;
     int j;
-    char **q;
     char *t0, *t1, *t2, *t3, *t4, *t5;
-    int n;
 
-    SetDefDispEnv((DISPENV *)(sys_draw_ctxs + 0x18), 0, 0, disp_w, disp_h);
-    SetDefDispEnv((DISPENV *)sys_draw_ctxs, 0, disp_h, disp_w, disp_h);
+    SetDefDispEnv(&sys_draw_ctxs[1].disp, 0, 0, disp_w, disp_h);
+    SetDefDispEnv(&sys_draw_ctxs[0].disp, 0, disp_h, disp_w, disp_h);
     opt_apply_screen_offset();
     SetGeomOffset(disp_w / 2, disp_h / 2);
     SetGeomScreen(0x180);
     sys_prim_ofs = 0;
-    for (i = 0, p = sys_draw_ctxs; i < 2; i++) {
+    for (i = 0, p = (char *)sys_draw_ctxs; i < 2; i++) {
         *(void **)(p + 0x14) = sys_heap_alloc(0x4000);
         p += 0x18;
     }
 
-    p5 = prim_gt4_buf;
-    n = 0;
-    p4 = prim_gt3_buf;
-    p3 = prim_ft4_buf;
-    p2 = prim_ft3_buf;
-    p1 = prim_f4_buf;
-    p0 = prim_f3_buf;
-
-top:
-    {
-        p0[0] = sys_heap_alloc(0x140);
-        p1[0] = sys_heap_alloc(0x180);
-        p2[0] = sys_heap_alloc(0xA000);
-        p3[0] = sys_heap_alloc(0xA000);
-        p4[0] = sys_heap_alloc(0x4600);
-        p5[0] = sys_heap_alloc(0x5B00);
+    for (i = 0; i < 2; i++) {
+        prim_f3_buf[i] = sys_heap_alloc(0x140);
+        prim_f4_buf[i] = sys_heap_alloc(0x180);
+        prim_ft3_buf[i] = sys_heap_alloc(0xA000);
+        prim_ft4_buf[i] = sys_heap_alloc(0xA000);
+        prim_gt3_buf[i] = sys_heap_alloc(0x4600);
+        prim_gt4_buf[i] = sys_heap_alloc(0x5B00);
 
         for (j = 0; j < 16; j++) {
-            p0[0][j * 0x14 + 3] = 4;
-            p0[0][j * 0x14 + 7] = 0x20;
+            prim_f3_buf[i][j * 0x14 + 3] = 4;
+            prim_f3_buf[i][j * 0x14 + 7] = 0x20;
         }
-        j = 0;
-        q = p1;
-        for (; j < 16; j++) {
-            q[0][j * 0x18 + 3] = 5;
-            q[0][j * 0x18 + 7] = 0x28;
+        for (j = 0; j < 16; j++) {
+            prim_f4_buf[i][j * 0x18 + 3] = 5;
+            prim_f4_buf[i][j * 0x18 + 7] = 0x28;
         }
-        j = 0;
-        q = p2;
-        for (; j < 0x500; j++) {
-            q[0][j * 0x20 + 3] = 7;
-            q[0][j * 0x20 + 7] = 0x24;
+        for (j = 0; j < 0x500; j++) {
+            prim_ft3_buf[i][j * 0x20 + 3] = 7;
+            prim_ft3_buf[i][j * 0x20 + 7] = 0x24;
         }
-        j = 0;
-        q = p3;
-        for (; j < 0x400; j++) {
-            q[0][j * 0x28 + 3] = 9;
-            q[0][j * 0x28 + 7] = 0x2C;
+        for (j = 0; j < 0x400; j++) {
+            prim_ft4_buf[i][j * 0x28 + 3] = 9;
+            prim_ft4_buf[i][j * 0x28 + 7] = 0x2C;
         }
-        j = 0;
-        q = p4;
-        for (; j < 0x1C0; j++) {
-            q[0][j * 0x28 + 3] = 9;
-            q[0][j * 0x28 + 7] = 0x34;
+        for (j = 0; j < 0x1C0; j++) {
+            prim_gt3_buf[i][j * 0x28 + 3] = 9;
+            prim_gt3_buf[i][j * 0x28 + 7] = 0x34;
         }
-        j = 0;
-        q = p5;
-        for (; j < 0x1C0; j++) {
-            q[0][j * 0x34 + 3] = 0xC;
-            q[0][j * 0x34 + 7] = 0x3C;
+        for (j = 0; j < 0x1C0; j++) {
+            prim_gt4_buf[i][j * 0x34 + 3] = 0xC;
+            prim_gt4_buf[i][j * 0x34 + 7] = 0x3C;
         }
-
-        p5++;
-        n += 4;
-        p4++;
-        p3++;
-        p2++;
-        p1++;
-        p0++;
     }
-    if (n < 8) goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; goto-closed outer loop as its sibling disp_init, not tried) */
 
     t0 = prim_f3_buf[disp_buf];
     t1 = prim_f4_buf[disp_buf];
@@ -815,19 +779,19 @@ void demo_init_light(void) {
     gte_light_matrix[0] = 0x1000;
     SetLightMatrix(gte_light_matrix);
     if (flt_mission_flags & 0x800) {
-        gte_color_matrix[6] = 0xC8;
-        gte_color_matrix[3] = 0xC8;
-        gte_color_matrix[0] = 0xC8;
+        gte_color_matrix.m[2][0] = 0xC8;
+        gte_color_matrix.m[1][0] = 0xC8;
+        gte_color_matrix.m[0][0] = 0xC8;
     } else {
-        gte_color_matrix[6] = 0x44C;
-        gte_color_matrix[3] = 0x44C;
-        gte_color_matrix[0] = 0x44C;
+        gte_color_matrix.m[2][0] = 0x44C;
+        gte_color_matrix.m[1][0] = 0x44C;
+        gte_color_matrix.m[0][0] = 0x44C;
     }
-    SetColorMatrix(gte_color_matrix);
+    SetColorMatrix(&gte_color_matrix);
 }
 
 /* Replay data linking: allocates the offset tables at map_high_models and map_models and fills them
-   with the entries of the data blocks at sys_parts_7 and sys_parts_2 made
+   with the entries of the data blocks at sys_parts[7] and sys_parts[2] made
    absolute, then allocates map_objs and clears 24 of its 0x48-byte
    records. Shorter form of flt_link_data. */
 void demo_link_data(void)
@@ -843,24 +807,24 @@ void demo_link_data(void)
 
     q = (u32 *)sys_heap_alloc(0x40);
     map_high_models = (unsigned char **)q;
-    for (i = 0, s = (char *)sys_parts_7[0] + 4, pp = sys_parts_7; i < 16; i++, s += 4)
+    for (i = 0, s = (char *)sys_parts[7] + 4, pp = (u32 **)&sys_parts[7]; i < 16; i++, s += 4)
         q[i] = *(u32 *)s + (u32)pp[0];
 
-    D_800B86A8 = (unsigned char *)(*(u32 *)s + (u32)sys_parts_7[0]);
+    D_800B86A8 = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
     s += 4;
-    D_800B86B4 = (unsigned char *)(*(u32 *)s + (u32)sys_parts_7[0]);
+    D_800B86B4 = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
 
     r = (u32 *)sys_heap_alloc(0x460);
     map_models = (short **)r;
-    t = sys_parts_2[0];
+    t = (u32 *)sys_parts[2];
     s = (char *)t + 4;
     n = (int)t[0] - 1;
     for (i = 0; i < 0x100; i++, s += 4)
-        r[i] = *(u32 *)s + (u32)sys_parts_7[-5];
-    map_cells = (unsigned char *)(*(u32 *)s + (u32)sys_parts_2[0]);
+        r[i] = *(u32 *)s + (u32)sys_parts[2];
+    map_cells = (unsigned char *)(*(u32 *)s + (u32)sys_parts[2]);
     s += 4;
     for (; i < n; i++, s += 4)
-        ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts_2[0];
+        ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts[2];
 
     map_objs = sys_heap_alloc(0x6C0);
     for (i = 0x17, w = (u32 *)(map_objs + 0x678); i >= 0; i--) {
@@ -870,7 +834,7 @@ void demo_link_data(void)
 }
 
 /* Replay object set-up: allocates and initialises the object pools: the 64 records at fx_debris,
- * the obj_model_lods table built from the sys_parts_3 data, the plr_actor and
+ * the obj_model_lods table built from the sys_parts[3] data, the plr_actor and
  * obj_actors slots indexed by obj_table, and the prim pools at fx_sprites,
  * wpn_bullets and wpn_missiles. */
 void demo_init_objects(void)
@@ -900,8 +864,8 @@ void demo_init_objects(void)
     sky_rain_count = 0;
     D_800B8730 = 0;
 
-    n = *sys_parts_3[0] / 3;
-    s1 = sys_parts_3[0] + 1;
+    n = *(int *)sys_parts[3] / 3;
+    s1 = (int *)sys_parts[3] + 1;
     obj_model_lods = sys_heap_alloc((n + 2) * 0x1C);
     for (i = 0; i < n + 2; i++) {
         ((ModelLods *)obj_model_lods)[i].w[0] = 7;
@@ -910,18 +874,18 @@ void demo_init_objects(void)
         ((ModelLods *)obj_model_lods)[i].w[6] = 0xF4240;
     }
     for (i = 0; i < n; i++, s1 += 3) {
-        ((ModelLods *)obj_model_lods)[i].w[1] = s1[0] + (int)sys_parts_3[0];
-        ((ModelLods *)obj_model_lods)[i].w[2] = s1[1] + (int)sys_parts_3[0];
-        ((ModelLods *)obj_model_lods)[i].w[3] = s1[2] + (int)sys_parts_3[0];
+        ((ModelLods *)obj_model_lods)[i].w[1] = s1[0] + (int)sys_parts[3];
+        ((ModelLods *)obj_model_lods)[i].w[2] = s1[1] + (int)sys_parts[3];
+        ((ModelLods *)obj_model_lods)[i].w[3] = s1[2] + (int)sys_parts[3];
     }
     obj_model_lod_count = i;
     D_800B8264 = i;
     r = (ModelLods *)obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
-    s1 = (int *)sys_parts_1[0];
+    s1 = (int *)sys_parts[1];
     r->w[1] = (int)s1 + s1[2];
-    r->w[2] = (int)sys_parts_1[0] + s1[3];
-    r->w[3] = (int)sys_parts_1[0] + s1[4];
+    r->w[2] = (int)sys_parts[1] + s1[3];
+    r->w[3] = (int)sys_parts[1] + s1[4];
 
     plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)
@@ -929,17 +893,16 @@ void demo_init_objects(void)
 
     i = 0;
     for (j = 0; j < 1; j++) {
-        obj_table[i] = (int *)&plr_actor[j];
+        obj_table[i] = (Actor *)&plr_actor[j];
         plr_actor[j].slot = i;
         i++;
     }
     for (j = 0; j < 0x3F; j++) {
-        obj_table[i] = (int *)&((Actor *)obj_actors)[j];
+        obj_table[i] = &((Actor *)obj_actors)[j];
         ((Actor *)obj_actors)[j].slot = i;
         i++;
     }
-    /* PROTO: called with an argument it does not take */
-    ((void (*)(int))flt_init_mission)(0);
+    flt_init_mission(0);
 
     p = map_objs;
     map_obj_count = 0;

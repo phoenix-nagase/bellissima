@@ -1346,7 +1346,7 @@ int ai_loiter_at(char *p, int v)
             }
         }
         if (!(((Actor *)p)->step_flags & 1)) {
-            if (mnv_climb_by(p, 2, rec->climb_max, rec->pitch_rate)) {
+            if (mnv_climb_by((Actor *)p, 2, rec->climb_max, rec->pitch_rate)) {
                 ((Actor *)p)->step_flags |= 1;
             }
         }
@@ -1404,7 +1404,7 @@ int ai_face_target(int pad)
         i = q->target;
         if (i < 0)
             i = 0;
-        s1 = obj_table[i];
+        s1 = (int *)obj_table[i];
         vec_bearing_noroll((Motion *)&p->m.pos.vx, (VECTOR *)((char *)s1 + 0x24), (Bearing *)buf);
         p->goal_yaw = buf[1];
         val = map_ground_height(&p->m.pos.vx);
@@ -1490,7 +1490,7 @@ short ai_fly_to_obj(char *p, int k)
         break;
 
     case 2:
-        if (mnv_climb_by(p, 1, s1->climb_max, s1->pitch_rate))
+        if (mnv_climb_by((Actor *)p, 1, s1->climb_max, s1->pitch_rate))
             A->st[i] = 3;
 
         mnv_level_roll((int)p, s1->roll_rate);
@@ -1603,7 +1603,7 @@ int mnv_keep_alt_band(char *p) {
         break;
     }
     case 2:
-        if (mnv_climb_by((int)self, 1, s1->climb_max, s1->pitch_rate) != 0) {
+        if (mnv_climb_by((Actor *)self, 1, s1->climb_max, s1->pitch_rate) != 0) {
             self->st[0] = 0;
         }
         a1 = s1->roll_rate;
@@ -1852,7 +1852,7 @@ int mnv_match_player_alt(Actor *p, int a1)
         k = rec->climb_max;
         if (n == 0)
             n = 1;
-        if (mnv_climb_by((int)p, 1, k, n) != 0)
+        if (mnv_climb_by((Actor *)p, 1, k, n) != 0)
             p->st[0] = 3;
         break;
     }
@@ -2229,7 +2229,7 @@ int mnv_op8(char *p, int a1, int a2)
 
     case 1:
         mnv_level_roll((int)p, s1->roll_rate);
-        if (mnv_climb_by(p, 1, s1->climb_max, s1->pitch_rate))
+        if (mnv_climb_by((Actor *)p, 1, s1->climb_max, s1->pitch_rate))
             ((Actor *)p)->st[0] = 2;
         break;
 
@@ -2371,7 +2371,7 @@ int mnv_op10(Actor *p, int a1, int a2)
         break;
     case 1:
         mnv_level_roll((int)p, s1->roll_rate);
-        if (mnv_climb_by((int)p, 1, s1->climb_max, s1->pitch_rate))
+        if (mnv_climb_by((Actor *)p, 1, s1->climb_max, s1->pitch_rate))
             p->st[0] = 2;
         break;
     case 2:
@@ -2482,7 +2482,7 @@ int ai_track_point(char *p, int v)
             A->c8A = 1;
         else
             A->c8A = 2;
-        if (A->goal_dy != 0 && mnv_climb_by(p, 2, s1->climb_max, s1->pitch_rate) != 0)
+        if (A->goal_dy != 0 && mnv_climb_by((Actor *)p, 2, s1->climb_max, s1->pitch_rate) != 0)
             A->goal_dy = 0;
         if (A->goal_yaw != 0) {
             if (mnv_turn_by((Actor *)p, 1, s6, s7, s5) != 0)
@@ -2606,7 +2606,7 @@ int ai_approach_point(char *p, int v)
             ((Actor *)p)->c8A = 1;
         else
             ((Actor *)p)->c8A = 2;
-        if (I(0x148) != 0 && mnv_climb_by(p, 2, s->climb_max, s->pitch_rate))
+        if (I(0x148) != 0 && mnv_climb_by((Actor *)p, 2, s->climb_max, s->pitch_rate))
             I(0x148) = 0;
         if (I(0x138) != 0) {
             if (mnv_turn_by((Actor *)p, 1, lo, sp, hi))
@@ -2787,7 +2787,7 @@ int ai_approach_obj(Actor *p, int n, int j, int flag)
     unsigned int y;
 
     e = tgt_records + p->tgt;
-    v = *(VECTOR *)&((Actor *)obj_table[j])->m.pos;
+    v = *(VECTOR *)&obj_table[j]->m.pos;
     switch (p->a[n]) {
     case 0:
         d = -10000;
@@ -2839,7 +2839,7 @@ int ai_attack_pass(Actor *p, int a1, int a2)
         TgtRecord *q;
 
         next = a1 + 1;
-        bs = obj_table[a2];
+        bs = (int *)obj_table[a2];
         idx = ((Actor *)p)->tgt;
         *(VECTOR *)tmp = *(VECTOR *)((char *)bs + 0x24);
 
@@ -2979,7 +2979,7 @@ int ai_follow_obj(Actor *p, int a)
 {
     int n = a;
     int i = 0;
-    int *t = obj_table[n];
+    int *t = (int *)obj_table[n];
     AiAcSpec *r = ai_ac_specs + p->spec;
     TgtRecord *e = tgt_records + p->tgt;
     int k;
@@ -3161,7 +3161,7 @@ int ai_escort(Actor *s0, int s4, int s2)
         if (((sys_frame_count + s0->tgt) & 0x1F) != 0)
             return 0;
         {
-            int *p = obj_table[s1];
+            int *p = (int *)obj_table[s1];
             TgtRecord *q = tgt_records + s1;
             if ((*p & 1) == 0)
                 return 0;
@@ -3607,7 +3607,7 @@ int ai_vtol_takeoff_step(int arg)
             r = tgt_attacker_rank((char *)arg) ? 0 : tgt_find_nearest((void *)arg, 0x8000, 1, 0);
         if (r < 0)
             r = 0;
-        vec_local_angles(&AP->m.rot.pitch, &AP->m.pos.vx, obj_table[r] + 9, res);
+        vec_local_angles(&AP->m.rot.pitch, &AP->m.pos.vx, &obj_table[r]->m.pos.vx, res);
         AP->goal_yaw = res[1];
         AP->st[i] = 2;
         break;
@@ -3695,7 +3695,7 @@ int ai_vertical_launch_step(int *p)
         a->base_speed = 0;
         a->accel = 0x400;
         a->set_speed = 0x14000;
-        t = obj_table[0][0x38 / 4];
+        t = obj_table[0]->m.rot.yaw;
         a->m.rot.roll = 0;
         a->m.rot.pitch = 0x3FF;
         a->m.rot.yaw = t;

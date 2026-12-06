@@ -394,7 +394,9 @@ boundary, the radar functions, `hud_init_radar` on, are an object of their
 own after the map's.
 
 The image's last word before the cleared data, `0x800B792C`, is zero and
-reached by nothing: the 8-byte alignment of the cleared data's start. The
+reached by nothing: the 8-byte alignment of the cleared data's start,
+which the linker script makes (the Makefile's `ldalign.py --start`), so the
+word is the image's padding and no object's. The
 second Japanese release, whose `.sdata` ends on a multiple of 8, has none,
 and links crt0 after the game, so its cleared data starts with `19078.c`'s
 static (its crt0 names that static's address as where it clears from).
@@ -574,7 +576,7 @@ They reach memory by one of two routes, chosen in `menu_init`:
 Either way the nine part pointers are `sys_parts[0]`-`[8]`: the aircraft
 set's two, then the mission's seven, and the heap keeps everything up to
 the mission's part 5; parts 5 and 6, TIM packs, are uploaded
-(`sys_load_tim_pack` on `sys_parts_7` and `sys_parts_8`) and given back.
+(`sys_load_tim_pack` on `sys_parts[7]` and `sys_parts[8]`) and given back.
 `hgr_unpack_aircraft(i)` decompresses picture `i` of the aircraft set with
 `lzss_decode` into the `0x9000`-byte buffer `hgr_unpack_buf`.
 

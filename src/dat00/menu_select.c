@@ -6,6 +6,22 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern POLY_FT4 *rec_sorties_icons[];
+extern POLY_F4 *rec_sorties_bars[];
+extern RecSortie rec_sorties_list[];
+extern int rec_log_values[12];
+extern int D_800BF644[];
+/* ALIAS: menu_cam.c[0].from, c[1].from and c[1].to under their own symbols,
+   for shop_open, which addresses them apart from the rest of menu_cam */
+extern V16 menu_cam_eye_from;
+extern V16 menu_cam_at_from;
+extern V16 menu_cam_at_to;
+
+/* ALIAS: the address of rec_log_values[13], the second word past its end (the second
+   entry of snd_voices), for rec_log_layout's clearing loop */
+extern int rec_log_values_13[];
+
 /* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
    one indexes it with lui and reads element 0 with $gp. */
 /* ALIAS: the common msel_choice_missions, read through $gp as a scalar */
@@ -419,7 +435,7 @@ void msel_arsenal_frame(void) {
 
 /* Stores `mode` (5 or 6 into menu_title by whether it is zero), runs
    shop_list_init and shop_layout, then sets the two view vectors at
-   cam_view_eye and their copies and step values at menu_cam_eye_from. */
+   cam_view_eye and their copies and step values at menu_cam.c[0].from. */
 void shop_open(int mode)
 {
     int v;
@@ -442,22 +458,25 @@ void shop_open(int mode)
     cam_view.at.vy = -100;
     cam_view.at.vz = 100;
 
+    /* FAKE(expr): the two starts and the look-at target of menu_cam through
+       their own symbols; through menu_cam's fields the stores share an
+       address register and the function is three instructions shorter */
     do { menu_cam_eye_from = *(V16 *)&cam_view.eye; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
     menu_cam_at_from = *(V16 *)cam_view_at;
 
     menu_ac_loaded = -1;
     D_800B8268 = -1;
-    menu_cam_eye_to_y = -800;
-    menu_cam_eye_to_z = 1600;
+    menu_cam.c[0].to.w[1] = -800;
+    menu_cam.c[0].to.w[2] = 1600;
 
     k = 384;
     acsel_takeoff_tick = 0;
     menu_move_step = 0;
     menu_scene_time = 0;
-    do { menu_cam_eye_to[0] = 800; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
-    menu_cam_at_to[0] = 0;
-    menu_cam_at_to_y[0] = -100;
-    menu_cam_at_to_z[0] = 100;
+    do { menu_cam.c[0].to.w[0] = 800; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
+    menu_cam_at_to.w[0] = 0;
+    menu_cam_at_to.w[1] = -100;
+    menu_cam_at_to.w[2] = 100;
     menu_proj_from = k;
     menu_proj_to = k;
 }
@@ -523,7 +542,6 @@ void shop_list_init(void) {
 /* Shop page: the aircraft carousel, the credit, the price and the credit
  * after it, and on confirm (asked twice) buys or sells the aircraft.
  * Declared int: retail keeps v0 live at its end. */
-/* PROTO: declared int although it returns no value; retail keeps v0 live at its end */
 int shop_frame(void)
 {
     char buf[16];
@@ -770,19 +788,19 @@ void shop_draw_aircraft(int id)
     VECTOR out2;
 
     if (id != shop_shown) {
-        menu_cam_eye_from = *(V16 *)&cam_view.eye;
-        menu_cam_at_from = *(V16 *)&cam_view.at;
+        menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+        menu_cam.c[1].from = *(V16 *)&cam_view.at;
 
         t = -id * 3000;
         menu_move_step = 0;
         menu_scene_time = 0;
         shop_shown = id;
-        menu_cam_at_to[0] = t;
-        menu_cam_at_to_y[0] = -100;
-        menu_cam_at_to_z[0] = 100;
-        menu_cam_eye_to[0] = t + 800;
-        menu_cam_eye_to_y = -800;
-        menu_cam_eye_to_z = 1600;
+        menu_cam.c[1].to.w[0] = t;
+        menu_cam.c[1].to.w[1] = -100;
+        menu_cam.c[1].to.w[2] = 100;
+        menu_cam.c[0].to.w[0] = t + 800;
+        menu_cam.c[0].to.w[1] = -800;
+        menu_cam.c[0].to.w[2] = 1600;
         menu_proj_from = 0x180;
         menu_proj_to = 0x180;
     }
@@ -791,7 +809,7 @@ void shop_draw_aircraft(int id)
         step = 0x10;
 
     if (step >= menu_move_step) {
-        p = (int *)&menu_cam_at_from;
+        p = (int *)&menu_cam.c[1].from;
         out1 = vec_lerp((VECTOR *)p, (VECTOR *)(p + 4), menu_move_step, step);
         *(V16 *)&cam_view.at = *(V16 *)&out1;
         out2 = vec_lerp((VECTOR *)(p - 9), (VECTOR *)(p - 5), menu_move_step, step);
@@ -1681,7 +1699,8 @@ void rec_log_layout(void)
     tbl = rec_log_values;
     str = menu_mission_targets(rec_log_mission);
     for (i = 11; i >= 0; i--) {
-        D_800BF644[i - 11] = 0;
+        /* FAKE(expr): rec_log_values[i + 2] through the symbol of entry 13, where the loop starts; through rec_log_values it shares tbl's register and is two instructions longer. The twelve words cleared from entry 2 run two past the end, into snd_voices. */
+        rec_log_values_13[i - 11] = 0;
     }
     for (i = 0; i < 12; i++) {
         *((char *)&win_recs[i] + 2) = 3;
@@ -1802,9 +1821,9 @@ void rec_log_layout(void)
     EN(0)[9].text = (int)str_ground_tgt;
     EN(0)[10].text = (int)str_machine_gun;
     EN(0)[11].text = (int)str_mssl_launcher;
-    rec_log_values_9[0] = save_slot_rec->f9E[rec_log_stage];
-    rec_log_values_10[0] = save_slot_rec->f72[rec_log_stage];
-    rec_log_values_11[0] = save_slot_rec->f88[rec_log_stage];
+    rec_log_values[9] = save_slot_rec->f9E[rec_log_stage];
+    rec_log_values[10] = save_slot_rec->f72[rec_log_stage];
+    rec_log_values[11] = save_slot_rec->f88[rec_log_stage];
     win_count = 0xC;
 }
 
@@ -1874,9 +1893,9 @@ void rec_log_frame(void)
     }
 
     for (; i < 10; i++) {
-        if (rec_log_values_2[i] > 0) {
+        if (rec_log_values[i + 2] > 0) {
             if (win_recs[i + 2].state == 1) {
-                fmt_int_right(rec_log_values_2[i], buf, 4);
+                fmt_int_right(rec_log_values[i + 2], buf, 4);
                 buf[0] = 0x78;
                 menu_print((int)buf, 0x10C, win_recs[i + 2].to_y + 8);
             }
@@ -3034,9 +3053,8 @@ void save_menu_draw_list(void)
 
 /* Prints two numbers and a table string for record arg0 at height arg1,
    and for the record save_menu_slot selects one or two more strings
-   (France, Germany and Japan: one caption). */
-/* PROTO: int though no value is returned; retail keeps v0 live at the
-   end as for an int function. */
+   (France, Germany and Japan: one caption). An int function with no return
+   value: retail keeps v0 live at the end. */
 #if defined(REGION_FRA_GER) || defined(REGION_JAPAN)
 int save_menu_draw_row(int arg0, int arg1, int arg2)
 {

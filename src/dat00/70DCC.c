@@ -7,6 +7,38 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern TILE *brief_blip_tiles[];
+extern unsigned char *menu_wipe_strips[];
+extern unsigned char *menu_wipe_bars[];
+extern POLY_G3 *menu_arrows[];
+extern POLY_FT4 *msel_marker_quads[];
+extern int brief_sprite_modes[];
+extern int acsel_gauge_w[];
+extern int D_800BC248[];
+extern short brief_intro_path[];
+extern Rgb4 brief_terrain_colors[];
+extern char *msel_grid_rows[];
+extern int brief_trail_last_x[];
+extern int brief_trail_last_y[];
+extern int brief_trail_last_z[];
+#ifdef REGION_JAPAN
+/* Japan only, under Rev 1's names. */
+extern POLY_FT4 *caption_glyph_sprts[]; /* the caption's 80 glyph sprites per display buffer (count caption_glyph_count) */
+extern int caption_glyph_codes[]; /* the caption glyph cache: the character code in each of 256 VRAM cells */
+#endif
+SVECTOR brief_path_dir;
+
+/* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
+   menu_select's accesses only match through these */
+extern int cam_view_eye[];
+extern int cam_view_eye_y[];
+extern int cam_view_eye_z[];
+extern int cam_view_at_y[];
+extern int cam_view_at_z[];
+
+extern CamSet acsel_saved_cams;
+
 /* Only this file reaches these. */
 extern POLY_FT4 *msel_grid_quads[];
 extern POLY_F4 *acsel_gauge_prims[];
@@ -42,8 +74,6 @@ extern unsigned char msel_choice_missions[] __asm__("msel_choice_missions+0");
 #define SCR(a) (*(int *)(0x1F800000 + (a)))
 #define BASE ((int *)0x1F800000)
 #define TBL ((short *)0x1F80027C)
-/* The two camera records starting at menu_cam_eye_from. */
-#define CAM ((CamMove *)&menu_cam_eye_from)
 #define MB win_recs
 
 /* 70DCC's data, defined further down where its strings and constants fall
@@ -391,14 +421,14 @@ void msel_map_frame(void)
     if (msel_cam_mode == 3) {
         sel = win_recs[msel_choice_count + 3].state;
         if (sel == 1) {
-            CAM[1].from = *(V16 *)&cam_view.at;
-            CAM[1].to = pos;
-            CAM[1].count = sel;
-            CAM[0].from = *(V16 *)&cam_view.eye;
-            CAM[0].to = pos;
-            CAM[0].count = sel;
-            menu_cam_eye_to_y -= 0x640;
-            menu_cam_eye_to_z -= 0x708;
+            menu_cam.c[1].from = *(V16 *)&cam_view.at;
+            menu_cam.c[1].to = pos;
+            menu_cam.c[1].count = sel;
+            menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+            menu_cam.c[0].to = pos;
+            menu_cam.c[0].count = sel;
+            menu_cam.c[0].to.w[1] -= 0x640;
+            menu_cam.c[0].to.w[2] -= 0x708;
             msel_lines_reset();
             msel_cam_mode = 0;
         }
@@ -412,15 +442,15 @@ void msel_map_frame(void)
 #else
     if ((pad_raw_pressed & 0x8F0) && msel_cam_mode != 0) {
 #endif
-        CAM[1].from = *(V16 *)&cam_view.at;
-        CAM[1].to = pos;
-        CAM[1].count = 1;
-        CAM[0].from = *(V16 *)&cam_view.eye;
-        CAM[0].to = pos;
-        CAM[0].count = 1;
+        menu_cam.c[1].from = *(V16 *)&cam_view.at;
+        menu_cam.c[1].to = pos;
+        menu_cam.c[1].count = 1;
+        menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+        menu_cam.c[0].to = pos;
+        menu_cam.c[0].count = 1;
         msel_grid_reveal = 0x100;
-        menu_cam_eye_to_y -= 0x640;
-        menu_cam_eye_to_z -= 0x708;
+        menu_cam.c[0].to.w[1] -= 0x640;
+        menu_cam.c[0].to.w[2] -= 0x708;
         msel_lines_reset();
         msel_cam_mode = 0;
     }
@@ -524,8 +554,8 @@ void msel_choice_input(void)
 
 /* Starts both camera moves: record 1 from the vector at cam_view_at towards
    the point msel_points[arg] at count 1, record 0 from cam_view_eye (its target
-   too when idle) with the target x of record 1, the offsets at menu_cam_eye_to_y and
-   menu_cam_eye_to_z chosen by msel_view. */
+   too when idle) with the target x of record 1, the offsets at menu_cam.c[0].to.w[1] and
+   menu_cam.c[0].to.w[2] chosen by msel_view. */
 void msel_cam_to_point(int arg)
 {
     V16 pos;
@@ -535,25 +565,25 @@ void msel_cam_to_point(int arg)
     pos.w[0] = v->x;
     pos.w[1] = 0;
     pos.w[2] = v->z;
-    CAM[1].from = *(V16 *)&cam_view.at;
-    CAM[1].to = pos;
-    CAM[1].count = 1;
-    CAM[0].from = *(V16 *)&cam_view.eye;
-    if (CAM[0].count == 0)
+    menu_cam.c[1].from = *(V16 *)&cam_view.at;
+    menu_cam.c[1].to = pos;
+    menu_cam.c[1].count = 1;
+    menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+    if (menu_cam.c[0].count == 0)
         /* ALIAS: cam_view_eye, named from cam_view_at so its address is not shared */
-        CAM[0].to = ((V16 *)&cam_view.at)[-1];
-    CAM[0].to.w[0] = CAM[1].to.w[0];
+        menu_cam.c[0].to = ((V16 *)&cam_view.at)[-1];
+    menu_cam.c[0].to.w[0] = menu_cam.c[1].to.w[0];
     if (msel_view == 0) {
-        menu_cam_eye_to_y = -0x640;
-        menu_cam_eye_to_z = menu_cam_at_to_z[0] - 0x708;
+        menu_cam.c[0].to.w[1] = -0x640;
+        menu_cam.c[0].to.w[2] = menu_cam.c[1].to.w[2] - 0x708;
     } else if (msel_view == 1) {
-        menu_cam_eye_to_y = -0x352;
-        menu_cam_eye_to_z = menu_cam_at_to_z[0] - 0x3E8;
+        menu_cam.c[0].to.w[1] = -0x352;
+        menu_cam.c[0].to.w[2] = menu_cam.c[1].to.w[2] - 0x3E8;
     } else if (msel_view == 2) {
-        menu_cam_eye_to_y = -0xC80;
-        menu_cam_eye_to_z = menu_cam_at_to_z[0] - 0x190;
+        menu_cam.c[0].to.w[1] = -0xC80;
+        menu_cam.c[0].to.w[2] = menu_cam.c[1].to.w[2] - 0x190;
     }
-    CAM[0].count = 1;
+    menu_cam.c[0].count = 1;
 }
 
 #ifdef REGION_JAPAN
@@ -737,8 +767,6 @@ void msel_init_prims(void)
    through a cached address. */
 extern int bd208[] __asm__("cam_view_at");
 
-/* The two camera moves at menu_cam_eye_from and menu_cam_at_from, as one array. */
-
 /* Sets up the ground grid: allocates the 17 rows of 17 vertices at
    msel_grid_rows (x from -0x800 in steps of 0x100, z = (8 - row) << 8), clears
    the vectors at cam_view_eye and cam_view_at, and starts both camera moves
@@ -789,18 +817,18 @@ void msel_grid_init(void)
     v.vy = 0;
     v.vz = q->z;
 
-    CAM[1].from = *(V16 *)&cam_view.at;
-    CAM[1].to = *(V16 *)&v;
-    CAM[1].count = 1;
-    CAM[0].from = *(V16 *)p;
-    CAM[0].to = *(V16 *)&v;
-    CAM[0].count = 1;
-    CAM[0].to.w[1] -= 0x640;
-    CAM[0].to.w[2] -= 0x708;
+    menu_cam.c[1].from = *(V16 *)&cam_view.at;
+    menu_cam.c[1].to = *(V16 *)&v;
+    menu_cam.c[1].count = 1;
+    menu_cam.c[0].from = *(V16 *)p;
+    menu_cam.c[0].to = *(V16 *)&v;
+    menu_cam.c[0].count = 1;
+    menu_cam.c[0].to.w[1] -= 0x640;
+    menu_cam.c[0].to.w[2] -= 0x708;
 }
 
 /* Draws the 16x16 ground grid: while msel_grid_reveal is 0x100 it steps the two
-   camera moves (menu_cam_at_from towards menu_cam_at_to, menu_cam_eye_from towards menu_cam_eye_to,
+   camera moves (menu_cam.c[1].from towards menu_cam.c[1].to, menu_cam.c[0].from towards menu_cam.c[0].to,
    over 20 frames) into cam_view, eases the geometry offset, projects the
    17x17 vertices at msel_grid_rows and links each on-screen quad of msel_grid_quads
    into the ordering table by its mean depth. Below 0x100 each quad's width
@@ -817,12 +845,12 @@ void msel_grid_draw(void)
 
     if (msel_grid_reveal == 0x100) {
         {
-        int *c = menu_cam_at_count;
-        if (menu_cam_at_count[0] > 0) {
-            if (menu_cam_at_count[0] >= 20) {
-                *(V16 *)&cam_view.at = *(V16 *)menu_cam_at_to;
+        int *c = &menu_cam.c[1].count;
+        if (menu_cam.c[1].count > 0) {
+            if (menu_cam.c[1].count >= 20) {
+                *(V16 *)&cam_view.at = menu_cam.c[1].to;
                 *c = 0;
-                menu_cam_dist[0] = cam_distance_xz(&cam_view);
+                menu_cam.dist = cam_distance_xz(&cam_view);
             } else {
                 tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
                 cam_view.at = tmp;
@@ -831,12 +859,12 @@ void msel_grid_draw(void)
         }
         }
         {
-        int *c = menu_cam_eye_count;
-        if (menu_cam_eye_count[0] > 0) {
-            if (menu_cam_eye_count[0] >= 20) {
-                *(V16 *)&cam_view.eye = *(V16 *)menu_cam_eye_to;
+        int *c = &menu_cam.c[0].count;
+        if (menu_cam.c[0].count > 0) {
+            if (menu_cam.c[0].count >= 20) {
+                *(V16 *)&cam_view.eye = menu_cam.c[0].to;
                 *c = 0;
-                menu_cam_dist[0] = cam_distance_xz(&cam_view);
+                menu_cam.dist = cam_distance_xz(&cam_view);
             } else {
                 tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
                 cam_view.eye = tmp;
@@ -1709,23 +1737,23 @@ void brief_info_init(void)
         rec = (unsigned char *)brief_data + USA_FRG(0x12FC, 0x183C) + (brief_point_index << 6);
     }
 
-    menu_cam_at_from.w[0] = cam_view.at.vx + brief_map_ox;
-    menu_cam_at_from.w[1] = cam_view.at.vy;
-    menu_cam_at_from.w[2] = brief_map_oz - cam_view.at.vz;
+    menu_cam.c[1].from.w[0] = cam_view.at.vx + brief_map_ox;
+    menu_cam.c[1].from.w[1] = cam_view.at.vy;
+    menu_cam.c[1].from.w[2] = brief_map_oz - cam_view.at.vz;
     s38 = *(short *)(rec + 0x38);
-    menu_cam_at_to[0] = s38;
+    menu_cam.c[1].to.w[0] = s38;
     s3A = *(short *)(rec + 0x3A);
-    menu_cam_at_to_y[0] = s3A;
+    menu_cam.c[1].to.w[1] = s3A;
     s3C = *(short *)(rec + 0x3C);
-    menu_cam_at_to_z[0] = s3C;
-    menu_cam_eye_from.w[0] = cam_view.eye.vx + brief_map_ox;
-    menu_cam_eye_from.w[1] = cam_view.eye.vy;
-    menu_cam_eye_from.w[2] = brief_map_oz - cam_view.eye.vz;
-    menu_cam_eye_to[0] = s38;
-    menu_cam_eye_to_y = s3A - 0x258;
-    menu_cam_eye_to_z = s3C + 0x190;
-    menu_cam_at_to_z[2] = 1;
-    (&menu_cam_eye_to_z)[2] = 1;
+    menu_cam.c[1].to.w[2] = s3C;
+    menu_cam.c[0].from.w[0] = cam_view.eye.vx + brief_map_ox;
+    menu_cam.c[0].from.w[1] = cam_view.eye.vy;
+    menu_cam.c[0].from.w[2] = brief_map_oz - cam_view.eye.vz;
+    menu_cam.c[0].to.w[0] = s38;
+    menu_cam.c[0].to.w[1] = s3A - 0x258;
+    menu_cam.c[0].to.w[2] = s3C + 0x190;
+    menu_cam.c[1].count = 1;
+    menu_cam.c[0].count = 1;
 
     brief_info_panel_init();
 }
@@ -1796,29 +1824,29 @@ void brief_info_frame(void) {
     r = (unsigned char *)brief_data + (brief_point_index * 64 + USA_FRG(0x12FC, 0x183C));
     if (found == 1) {
         int x, y, z;
-        menu_cam_at_from.w[0] = cam_view.at.vx + brief_map_ox;
-        menu_cam_at_from.w[1] = bd20c[0];
-        menu_cam_at_from.w[2] = brief_map_oz - cam_view.at.vz;
-        menu_cam_at_to[0] = x = *(short *)(r + 0x38);
-        menu_cam_at_to_y[0] = y = *(short *)(r + 0x3A);
-        menu_cam_at_to_z[0] = z = *(short *)(r + 0x3C);
-        menu_cam_eye_from.w[0] = bd1f8[0] + brief_map_ox;
-        menu_cam_eye_from.w[1] = bd1f8[1];
-        menu_cam_eye_from.w[2] = brief_map_oz - bd1f8[2];
-        menu_cam_eye_to[0] = x;
-        menu_cam_eye_to_y = y - 600;
-        menu_cam_eye_to_z = z + 400;
-        menu_cam_at_count[0] = found;
-        menu_cam_eye_count[0] = found;
+        menu_cam.c[1].from.w[0] = cam_view.at.vx + brief_map_ox;
+        menu_cam.c[1].from.w[1] = bd20c[0];
+        menu_cam.c[1].from.w[2] = brief_map_oz - cam_view.at.vz;
+        menu_cam.c[1].to.w[0] = x = *(short *)(r + 0x38);
+        menu_cam.c[1].to.w[1] = y = *(short *)(r + 0x3A);
+        menu_cam.c[1].to.w[2] = z = *(short *)(r + 0x3C);
+        menu_cam.c[0].from.w[0] = bd1f8[0] + brief_map_ox;
+        menu_cam.c[0].from.w[1] = bd1f8[1];
+        menu_cam.c[0].from.w[2] = brief_map_oz - bd1f8[2];
+        menu_cam.c[0].to.w[0] = x;
+        menu_cam.c[0].to.w[1] = y - 600;
+        menu_cam.c[0].to.w[2] = z + 400;
+        menu_cam.c[1].count = found;
+        menu_cam.c[0].count = found;
     }
     {
-        int *c = menu_cam_at_count;
-        if (menu_cam_at_count[0] > 0) {
+        int *c = &menu_cam.c[1].count;
+        if (menu_cam.c[1].count > 0) {
             moving = 1;
-            if (menu_cam_at_count[0] >= 20) {
-                *(V16 *)&cam_view.at = *(V16 *)menu_cam_at_to;
+            if (menu_cam.c[1].count >= 20) {
+                *(V16 *)&cam_view.at = menu_cam.c[1].to;
                 *c = 0;
-                menu_cam_dist[0] = cam_distance_xz(&cam_view);
+                menu_cam.dist = cam_distance_xz(&cam_view);
             } else {
                 tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
                 cam_view.at = tmp;
@@ -1827,13 +1855,13 @@ void brief_info_frame(void) {
         }
     }
     {
-        int *c = menu_cam_eye_count;
-        if (menu_cam_eye_count[0] > 0) {
+        int *c = &menu_cam.c[0].count;
+        if (menu_cam.c[0].count > 0) {
             moving = 1;
-            if (menu_cam_eye_count[0] >= 20) {
-                *(V16 *)&cam_view.eye = *(V16 *)menu_cam_eye_to;
+            if (menu_cam.c[0].count >= 20) {
+                *(V16 *)&cam_view.eye = menu_cam.c[0].to;
                 *c = 0;
-                menu_cam_dist[0] = cam_distance_xz(&cam_view);
+                menu_cam.dist = cam_distance_xz(&cam_view);
             } else {
                 tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
                 *(VECTOR *)bd1f8 = tmp;
@@ -1890,7 +1918,7 @@ void brief_info_frame(void) {
     menu_font = 1;
     if (!moving) {
         if (menu_page_switching == 0) {
-            cam_orbit(&cam_view, -4, menu_cam_dist[0]);
+            cam_orbit(&cam_view, -4, menu_cam.dist);
         }
     } else {
         int x = cam_view.at.vx;
@@ -2169,7 +2197,7 @@ void sup_init_prims(void)
 /* Support screen setup. Resets the state of a screen: counters and flags, copies of menu_screen_heap_mark,
    of the halfword at 0x58 of the save_slot_rec record and of the word at 0xC28
    of the brief_data block, the two vectors at cam_view_eye and cam_view_at, and
-   menu_cam_dist from cam_distance_xz; calls cdq_stream_ctl(1, 1, 2) unless
+   menu_cam.dist from cam_distance_xz; calls cdq_stream_ctl(1, 1, 2) unless
    cdq_get_stream_index returns 2. */
 void sup_init(void)
 {
@@ -2191,7 +2219,7 @@ void sup_init(void)
     cam_view.at.vx = 0;
     cam_view.at.vy = -100;
     cam_view.at.vz = 800;
-    menu_cam_dist[0] = cam_distance_xz((CamView *)(cam_view_eye - 8));
+    menu_cam.dist = cam_distance_xz((CamView *)(cam_view_eye - 8));
     if (cdq_get_stream_index() != 2)
         cdq_stream_ctl(1, 1, 2);
 }
@@ -2633,23 +2661,23 @@ int acsel_takeoff = 0;
    and sets the camera limits for the current side. */
 void sup_order_init(void) {
     sup_order_layout();
-    menu_cam_eye_from = *(V16 *)&cam_view.eye;
-    menu_cam_at_from = *(V16 *)&cam_view.at;
+    menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+    menu_cam.c[1].from = *(V16 *)&cam_view.at;
     menu_scene_time = 0;
     sup_order_cursor = 0;
     menu_title = 3;
     menu_move_step = 0;
     if (sup_wingman == 0) {
-        menu_cam_at_to[0] = 0x3C0;
-        menu_cam_eye_to[0] = -0x7F8;
+        menu_cam.c[1].to.w[0] = 0x3C0;
+        menu_cam.c[0].to.w[0] = -0x7F8;
     } else {
-        menu_cam_at_to[0] = -0x3C0;
-        menu_cam_eye_to[0] = 0x7F8;
+        menu_cam.c[1].to.w[0] = -0x3C0;
+        menu_cam.c[0].to.w[0] = 0x7F8;
     }
-    menu_cam_at_to_y[0] = -0x64;
-    menu_cam_at_to_z[0] = 0x3C0;
-    menu_cam_eye_to_y = -0x428;
-    menu_cam_eye_to_z = 0x2F8;
+    menu_cam.c[1].to.w[1] = -0x64;
+    menu_cam.c[1].to.w[2] = 0x3C0;
+    menu_cam.c[0].to.w[1] = -0x428;
+    menu_cam.c[0].to.w[2] = 0x2F8;
 }
 
 /* Wingman order list, per frame: shows the chosen wingman's aircraft for the
@@ -2789,14 +2817,14 @@ void sup_draw_aircraft(int entity, int unused)
         menu_move_step = 0;
         menu_scene_time = 0;
         if (D_800B8740 < entity)
-            menu_cam_at_from_z[0] = -0x3C0;
+            menu_cam.c[1].from.w[2] = -0x3C0;
         else
-            menu_cam_at_from_z[0] = 0x780;
+            menu_cam.c[1].from.w[2] = 0x780;
         D_800B8740 = entity;
     }
 
     if (menu_move_step < 0x11) {
-        p = (int *)&menu_cam_at_from;
+        p = (int *)&menu_cam.c[1].from;
         out1 = vec_lerp((VECTOR *)p, (VECTOR *)(p + 4), menu_move_step, 0x10);
         *(V16 *)&cam_view.at = *(V16 *)&out1;
         out2 = vec_lerp((VECTOR *)(p - 9), (VECTOR *)(p - 5), menu_move_step, 0x10);
@@ -2811,9 +2839,9 @@ void sup_draw_aircraft(int entity, int unused)
             sup_orbit_step = -3;
         cam_view_eye_y[0] =
             mat_sin(((menu_scene_time - 0x40) << 3) & 0xFF8) / 24 - 0x460;
-        cam_orbit((CamView *)&cam_view_eye_y[-9], sup_orbit_step, menu_cam_dist[0]);
+        cam_orbit((CamView *)&cam_view_eye_y[-9], sup_orbit_step, menu_cam.dist);
     } else {
-        menu_cam_dist[0] = cam_distance_xz(&cam_view);
+        menu_cam.dist = cam_distance_xz(&cam_view);
     }
 
     menu_scene_time++;
@@ -3028,17 +3056,17 @@ void acsel_init(void)
     v = -acsel_cursor * 3000;
     *p = v + 800;
     p[4] = v;
-    CAM[0].from = *(V16 *)p;
+    menu_cam.c[0].from = *(V16 *)p;
 
-    CAM[1].from = *(V16 *)&cam_view.at;
-    CAM[0].to.w[0] = -acsel_cursor * 3000 + 800;
-    CAM[0].to.w[1] = -800;
-    CAM[0].to.w[2] = 1800;
-    CAM[1].to.w[0] = -acsel_cursor * 3000;
-    CAM[1].to.w[1] = -100;
-    CAM[1].to.w[2] = 100;
+    menu_cam.c[1].from = *(V16 *)&cam_view.at;
+    menu_cam.c[0].to.w[0] = -acsel_cursor * 3000 + 800;
+    menu_cam.c[0].to.w[1] = -800;
+    menu_cam.c[0].to.w[2] = 1800;
+    menu_cam.c[1].to.w[0] = -acsel_cursor * 3000;
+    menu_cam.c[1].to.w[1] = -100;
+    menu_cam.c[1].to.w[2] = 100;
 
-    menu_cam_dist[0] = cam_distance_xz((CamView *)(p - 8));
+    menu_cam.dist = cam_distance_xz((CamView *)(p - 8));
     hgr_load_aircraft(acsel_types[acsel_cursor], acsel_cursor);
 
     if (acsel_count >= 2) {
@@ -3130,7 +3158,6 @@ void acsel_layout(void)
    0x6000000 set acsel_takeoff, bits 0x8000000 set menu_page_new and the
    menu_page_step request. Declared int: retail leaves v0 live at its exits. */
 /* Aircraft select screen (menu screen 6), per frame. */
-/* PROTO: declared int although it returns no value; retail leaves v0 live at its exits */
 int acsel_frame(void)
 {
     int i;
@@ -3269,8 +3296,7 @@ void acsel_input(void)
     }
 
     if (D_800B86A4 == 1) {
-        /* PROTO: the call passes a second argument the callee does not take. */
-        ((void (*)(int, int))hgr_unpack_aircraft)(acsel_types[acsel_load_index], acsel_load_index);
+        hgr_unpack_aircraft(acsel_types[acsel_load_index], acsel_load_index);
         D_800B86A4 = 0;
     } else if (D_800B86A4 == 0xF) {
         D_800B86A4 = 1;
@@ -3339,15 +3365,15 @@ void acsel_draw(int k, int a1)
     if (acsel_slide_dir != 0) {
         if (acsel_slide_timer == 0) {
             acsel_saved_cams = menu_cam;
-            CAM[0].from = *(V16 *)&cam_view.eye;
-            CAM[1].from = *(V16 *)&cam_view.at;
-            CAM[0].to = *(V16 *)&cam_view.eye;
-            CAM[1].to = *(V16 *)&cam_view.at;
+            menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+            menu_cam.c[1].from = *(V16 *)&cam_view.at;
+            menu_cam.c[0].to = *(V16 *)&cam_view.eye;
+            menu_cam.c[1].to = *(V16 *)&cam_view.at;
             d = 3000;
             if (acsel_slide_dir > 0)
                 d = -3000;
-            CAM[0].to.w[0] += d;
-            CAM[1].to.w[0] += d;
+            menu_cam.c[0].to.w[0] += d;
+            menu_cam.c[1].to.w[0] += d;
             acsel_saved_cams.c[0].from.w[0] += d;
             acsel_saved_cams.c[1].from.w[0] += d;
             acsel_saved_cams.c[0].to.w[0] += d;
@@ -3373,14 +3399,14 @@ void acsel_draw(int k, int a1)
             if (++acsel_path_index == 6)
                 acsel_path_index = 0;
             menu_move_step = 0;
-            CAM[0].from = acsel_path_eye[i];
-            CAM[1].from = acsel_path_target[i];
-            CAM[0].to = acsel_path_eye[acsel_path_index];
-            CAM[1].to = acsel_path_target[acsel_path_index];
-            CAM[0].from.w[0] -= k * 3000;
-            CAM[1].from.w[0] -= k * 3000;
-            CAM[0].to.w[0] -= k * 3000;
-            CAM[1].to.w[0] -= k * 3000;
+            menu_cam.c[0].from = acsel_path_eye[i];
+            menu_cam.c[1].from = acsel_path_target[i];
+            menu_cam.c[0].to = acsel_path_eye[acsel_path_index];
+            menu_cam.c[1].to = acsel_path_target[acsel_path_index];
+            menu_cam.c[0].from.w[0] -= k * 3000;
+            menu_cam.c[1].from.w[0] -= k * 3000;
+            menu_cam.c[0].to.w[0] -= k * 3000;
+            menu_cam.c[1].to.w[0] -= k * 3000;
             menu_proj_from = acsel_path_proj[i];
             menu_proj_to = acsel_path_proj[acsel_path_index];
         }
@@ -3392,9 +3418,9 @@ void acsel_draw(int k, int a1)
     }
     acsel_frames++;
     if (*cnt <= lim) {
-        ra = vec_lerp((VECTOR *)&CAM[1].from, (VECTOR *)&CAM[1].to, *cnt, lim);
+        ra = vec_lerp((VECTOR *)&menu_cam.c[1].from, (VECTOR *)&menu_cam.c[1].to, *cnt, lim);
         cam_view.at = ra;
-        rb = vec_lerp((VECTOR *)&CAM[0].from, (VECTOR *)&CAM[0].to, *cnt, lim);
+        rb = vec_lerp((VECTOR *)&menu_cam.c[0].from, (VECTOR *)&menu_cam.c[0].to, *cnt, lim);
         cam_view.eye = rb;
         menu_proj_dist = (menu_proj_to - menu_proj_from) * *cnt / lim + menu_proj_from;
         *cnt += 1;
@@ -3730,7 +3756,7 @@ void hgr_draw_props(void) { mmdl_render_ft(mmdl_models[0]); mmdl_render_ft(mmdl_
 
 /* Loads aircraft a for display slot b: unpacks its data and uploads its
    texture and palette. */
-void hgr_load_aircraft(int a, int b) { hgr_unpack_aircraft(a); hgr_upload_aircraft_tex(a, b); }
+void hgr_load_aircraft(int a, int b) { hgr_unpack_aircraft(a, b); hgr_upload_aircraft_tex(a, b); }
 
 /* Uploads the unpacked aircraft data at hgr_unpack_buf to VRAM: a 128-entry
    palette row and a 64x256 texture, at one of two places by the parity of
@@ -3751,8 +3777,9 @@ void hgr_upload_aircraft_tex(int a0, int a1) {
     DrawSync(0);
 }
 
-/* Unpacks entry a of the aircraft archive sys_parts into hgr_unpack_buf. */
-void hgr_unpack_aircraft(int a) { lzss_decode((u8 *)((int)sys_parts[0] + *(int *)((char *)sys_parts[0] + a * 4 + 4)), hgr_unpack_buf); }
+/* Unpacks entry a of the aircraft archive sys_parts into hgr_unpack_buf. Both
+   callers pass the display slot as well, which it does not use. */
+void hgr_unpack_aircraft(int a, int b) { lzss_decode((u8 *)((int)sys_parts[0] + *(int *)((char *)sys_parts[0] + a * 4 + 4)), hgr_unpack_buf); }
 
 /* Queues a box: six green TILE strokes marking its corners and edges, and
    a black semi-transparent TILE filling it. */
@@ -4522,7 +4549,7 @@ char menu_mission_target_tbl[520] = {
 };
 
 /* Makes the menu model tables absolute: D_800B8168 from the archive at
-   sys_parts_6, mmdl_models from sys_parts_5, and the sub-tables of models 12 and
+   sys_parts[6], mmdl_models from sys_parts[5], and the sub-tables of models 12 and
    13 into mmdl_badge_models and mmdl_bonus_ac_models. */
 void mmdl_init_tables(void)
 {
@@ -4535,17 +4562,17 @@ void mmdl_init_tables(void)
     mmdl_badge_models = (int *)sys_heap_alloc(0x58);
     mmdl_bonus_ac_models = (int *)sys_heap_alloc(0x40);
 
-    p = (int *)sys_parts_6[0];
+    p = (int *)sys_parts[6];
     n = *p;
     for (i = 0; i < n; i++) {
-        D_800B8168[i] = sys_parts_6[0] + p[i + 1];
+        D_800B8168[i] = (int)sys_parts[6] + p[i + 1];
     }
 
-    p = (int *)sys_parts_5[0];
+    p = (int *)sys_parts[5];
     n = *p;
     for (i = 0; i < n; i++) {
         if (n < 0x10) {
-            mmdl_models[i] = sys_parts_5[0] + p[i + 1];
+            mmdl_models[i] = (int)sys_parts[5] + p[i + 1];
         }
     }
 
@@ -4743,7 +4770,7 @@ void mmdl_render_gt(int a)
 }
 
 /* Allocates the mmdl_aircraft (32) and mmdl_aircraft_flat (16) pointer tables and
-   fills them with the entries of the table at sys_parts_1[0], made absolute;
+   fills them with the entries of the table at sys_parts[1], made absolute;
    entries from 32 on go to mmdl_aircraft_flat. */
 void mmdl_init_aircraft_tables(void)
 {
@@ -4753,13 +4780,13 @@ void mmdl_init_aircraft_tables(void)
 
     mmdl_aircraft = (int *)sys_heap_alloc(0x80);
     mmdl_aircraft_flat = (int *)sys_heap_alloc(0x40);
-    h = (int *)sys_parts_1[0];
+    h = (int *)sys_parts[1];
     n = h[0];
     for (i = 0; i < n; i++) {
         if (i < 32) {
-            mmdl_aircraft[i] = (int)sys_parts_1[0] + h[i + 1];
+            mmdl_aircraft[i] = (int)sys_parts[1] + h[i + 1];
         } else {
-            mmdl_aircraft_flat[i - 32] = (int)sys_parts_1[0] + h[i + 1];
+            mmdl_aircraft_flat[i - 32] = (int)sys_parts[1] + h[i + 1];
         }
     }
 }
@@ -6217,10 +6244,6 @@ void brief_trail_reset(void)
     }
 }
 
-/* ALIAS: the common brief_path_dir, reached through $gp by brief_trail_draw; the
-   header's view is unsized. */
-short b86c0[4] __asm__("brief_path_dir");
-
 /* Draws the two 64-point trails of brief_trails as a strip of 63 quads and a
    two-triangle marker at cam_view_at. Unless brief_trail_reset_req asks for a reset, it
    first shifts the trails when the position has moved more than 0x40 and
@@ -6284,7 +6307,7 @@ void brief_trail_draw(void)
             brief_trail_last_y[0] = h;
             brief_trail_last_z[0] = brief_map_oz - cam_view.at.vz;
             if (brief_path_key < *(short *)(brief_path + 0xC)) {
-                brief_heading = ratan2(b86c0[0], -brief_path_dir_z[0]);
+                brief_heading = ratan2(brief_path_dir.vx, -brief_path_dir.vz);
             }
         }
         sn = mat_sin(brief_heading);
@@ -6316,13 +6339,13 @@ void brief_trail_draw(void)
     q[0].vx = cam_view.at.vx - (sn >> 12);
     q[0].vz = cam_view.at.vz - (cs >> 12);
     q[1].vx = cam_view.at.vx + (sn >> 7);
-    q[1].vy = h + (brief_path_dir_y[0] >> 5);
+    q[1].vy = h + (brief_path_dir.vy >> 5);
     q[1].vz = cam_view.at.vz + (cs >> 7);
     q[2].vx = cam_view.at.vx - (cs >> 7) - (sn >> 7);
-    q[2].vy = h - (brief_path_dir_y[0] >> 5);
+    q[2].vy = h - (brief_path_dir.vy >> 5);
     q[2].vz = cam_view.at.vz + (sn >> 7) - (cs >> 7);
     q[3].vx = cam_view.at.vx + (cs >> 7) - (sn >> 7);
-    q[3].vy = h - (brief_path_dir_y[0] >> 5);
+    q[3].vy = h - (brief_path_dir.vy >> 5);
     q[3].vz = cam_view.at.vz - (sn >> 7) - (cs >> 7);
     for (i = 0; i < 4; i++) {
         sc->z[0][i] = RotTransPers((short *)&q[i], (short *)&sc->xy[0][i], &p, &f);
@@ -6400,7 +6423,7 @@ int brief_path_step(BriefPathKey *base)
         delta.vy = cur.vy - prev.vy;
 
         if (delta.vx || delta.vy || delta.vz)
-            VectorNormalSS((short *)&delta, brief_path_dir);
+            VectorNormalSS((short *)&delta, &brief_path_dir);
 
         brief_labels_on = 1;
 
@@ -6447,7 +6470,7 @@ int brief_path_step(BriefPathKey *base)
 
             if (s1->orbit_angle != 0) {
                 temp = cam_distance_xz((CamView *)&cam_view_eye[-8]);
-                menu_cam_dist[0] = temp;
+                menu_cam.dist = temp;
                 cam_orbit((CamView *)&cam_view_eye[-8],
                               (s1->orbit_angle * brief_path_tick) / s1->duration, temp);
             }
@@ -6592,7 +6615,6 @@ void brief_map_draw(void)
     LINE_F2 *l;
     int x0, y0, x1, y1;
     int cnt;
-    short b, a, c;
 
     mask = 1 << save_slot_rec->level;
     q = brief_map_quads + disp_buf;
@@ -6600,18 +6622,7 @@ void brief_map_draw(void)
         if (brief_view_tick == 0x30)
             menu_snd_queue |= 0x800;
         if (brief_view_tick < 0x10) {
-            c = 0x8E;
-            q->y0 = c;
-            q->y1 = c;
-            a = 0x70;
-            b = 0xD1;
-            c = 0x150;
-            q->x0 = a;
-            q->x1 = b;
-            q->x2 = a;
-            q->y2 = c;
-            q->x3 = b;
-            q->y3 = c;
+            setXYWH(q, 0x70, 0x8E, 0x61, 0xC2);
         } else if (brief_view_tick < 0x30) {
             int s, c2, d, a, b, a3, a0;
             s = mat_sin((brief_view_tick + 0x10) << 6) * 0x60 >> 15;
@@ -6631,39 +6642,15 @@ void brief_map_draw(void)
             q->x3 = a + 0xD0;
             q->y3 = b + 0x150;
         } else {
-            a = 8;
-            c = 0xBE;
-            b = 0x69;
-            q->y0 = c;
-            q->y1 = c;
-            c = 0x180;
-            q->x0 = a;
-            q->x1 = b;
-            q->x2 = a;
-            q->y2 = c;
-            q->x3 = b;
-            q->y3 = c;
+            setXYWH(q, 8, 0xBE, 0x61, 0xC2);
         }
         addPrim(OTP + 1, q);
         return;
     }
     last = 0;
     n = 0;
-    a = 8;
-    c = 0xBE;
     e = (u8 *)brief_data;
-    b = 0x69;
-    do { /* FAKE(block): kept from the matched draft; purpose unknown */
-        q->y0 = c;
-        q->y1 = c;
-        c = 0x180;
-        q->x0 = a;
-        q->x1 = b;
-        q->x2 = a;
-        q->y2 = c;
-        q->x3 = b;
-        q->y3 = c;
-    } while (0);
+    setXYWH(q, 8, 0xBE, 0x61, 0xC2);
     for (i = 0; i < *(int *)(e + USA_FRG(0xCF4, 0x1234)); e = (u8 *)brief_data, i++) {
         Blip *r = (Blip *)(e + USA_FRG(0xCF8, 0x1238) + i * 0xC);
         if (!(r->mask & mask))
@@ -7377,74 +7364,46 @@ void func_8009832C(void) {
 }
 
 /* Allocates two banks of 30 TILE strips (8x16 semi-transparent grey and
-   16x16 blue) for each of two buffers, then two DR_MODE packets. The colour
-   variable set twice and the counter set inside do { } while (0) give the
-   register choices of the original. */
+   16x16 blue) for each of two buffers, then two DR_MODE packets. */
 void menu_wipe_init(void)
 {
-    int c8;
-    int c16;
     int i;
     int j;
-    int y;
     TILE *t;
-    int k;
-    int c;
-    unsigned char **p1;
-    unsigned char **p2;
-    unsigned char **q1;
-    unsigned char **q2;
 
-    c8 = 8;
-    c16 = 0x10;
-    p2 = menu_wipe_bars;
-    p1 = menu_wipe_strips;
+    for (i = 0; i < 2; i++) {
+        menu_wipe_strips[i] = sys_heap_alloc(0x1E0);
+        menu_wipe_bars[i] = sys_heap_alloc(0x1E0);
 
-    for (i = 0; i < 8; i += 4) {
-        *p1 = sys_heap_alloc(0x1E0);
-        *p2 = sys_heap_alloc(0x1E0);
-
-        j = 0;
-        q1 = p1;
-        q2 = p2;
-
-        for (; j < 30; j++) {
-            y = j << 4;
-
-            t = (TILE *)(*q1 + y);
+        for (j = 0; j < 30; j++) {
+            t = (TILE *)(menu_wipe_strips[i] + j * 16);
             SetTile(t);
             SetSemiTrans(t, 1);
-            t->tag.r0 = c8;
-            t->tag.g0 = c8;
-            t->tag.b0 = c8;
+            t->tag.r0 = 8;
+            t->tag.g0 = 8;
+            t->tag.b0 = 8;
             t->x0 = 0;
-            t->y0 = y;
-            t->w = c8;
-            t->h = c16;
+            t->y0 = j * 16;
+            t->w = 8;
+            t->h = 16;
 
-            t = (TILE *)(*q2 + y);
+            t = (TILE *)(menu_wipe_bars[i] + j * 16);
             SetTile(t);
             SetSemiTrans(t, 0);
-            c = 0xA0;
-            t->tag.r0 = c;
-            t->tag.g0 = c;
-            c = 0xFF;
-            t->tag.b0 = c;
+            t->tag.r0 = 0xA0;
+            t->tag.g0 = 0xA0;
+            t->tag.b0 = 0xFF;
             t->x0 = 0;
-            t->y0 = y;
-            t->w = c16;
-            t->h = c16;
+            t->y0 = j * 16;
+            t->w = 16;
+            t->h = 16;
         }
-
-        p2++;
-        p1++;
     }
 
     menu_wipe_mode = (int)sys_heap_alloc(0x18);
 
-    do { k = 0; } while (0); /* FAKE(block): the counter set inside do { } while (0) gives the register choices of the original */
-    for (; k < 2; k++) {
-        SetDrawMode((DR_MODE *)(menu_wipe_mode + k * 0xC), 0, 0, 0x48, 0);
+    for (i = 0; i < 2; i++) {
+        SetDrawMode((DR_MODE *)(menu_wipe_mode + i * 0xC), 0, 0, 0x48, 0);
     }
 }
 
@@ -7618,8 +7577,8 @@ void caption_glyphs_clear(void)
 }
 
 /* Loads into the caption glyph cache the glyphs of a string's two-byte
-   characters (first byte 0x80 to 0x9F). */
-/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+   characters (first byte 0x80 to 0x9F). An int function with no return
+   value: retail keeps $v0 live to the end. */
 int caption_glyphs_load(unsigned char *s)
 {
     int c;
@@ -7637,8 +7596,8 @@ int caption_glyphs_load(unsigned char *s)
 /* Loads the glyph of two-byte character c into the caption glyph cache,
    unless it is there already: the first free cell takes it, its Kanji ROM
    glyph outlined and copied to VRAM (4 x 16 at 0x2C0, 0x100 on, 16 cells a
-   row). Nothing when all 256 are taken. */
-/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+   row). Nothing when all 256 are taken. An int function with no return
+   value: retail keeps $v0 live to the end. */
 int caption_glyph_load(int c)
 {
     u8 buf[0x80];
@@ -7722,8 +7681,8 @@ void caption_init_sprts(void)
 }
 
 /* Queues the glyphs of string s from (x, y): 16 pixels a two-byte
-   character, 8 a space; other one-byte characters are skipped. */
-/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+   character, 8 a space; other one-byte characters are skipped. An int
+   function with no return value: retail keeps $v0 live to the end. */
 int caption_draw_str(unsigned char *s, int x, int y)
 {
     int c;

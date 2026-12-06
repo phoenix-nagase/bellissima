@@ -204,8 +204,7 @@ typedef struct { unsigned int w0, w1; short v[8]; } Quad24;
 
 
 
-/* A camera move: from, to and a frame count (the two at menu_cam_eye_from and
-   menu_cam_at_from). */
+/* A camera move: from, to and a frame count (the two of menu_cam). */
 typedef struct { V16 from; V16 to; int count; } CamMove;
 
 
@@ -1228,6 +1227,10 @@ typedef struct {
     void *buf;
 } DispBuf;
 
+/* The runway's rectangle on the map (land_rect): plr_land copies it from the
+   mission's data and tests the touchdown against it. */
+typedef struct { int x0, z0, x1, z1; } LandRect;
+
 /* The block brief_data points to, as sup_init reads it. */
 typedef struct { char pad[USA_FRG(0xC28, 0x1208)]; int wC28; } Blk7EFC_C28; /* France and Germany: at 0x1208 */
 
@@ -1340,8 +1343,9 @@ typedef struct { unsigned char c[30]; } Order30;
 
 typedef struct { short v[4]; } Short4;
 
-/* Two camera records (eye and look-at) behind a two-word header. */
-typedef struct { int h[2]; CamMove c[2]; } CamSet;
+/* The menus' camera: the distance cam_orbit keeps and two moves, c[0] of
+   the eye and c[1] of the point looked at. */
+typedef struct { int f0; int dist; CamMove c[2]; } CamSet;
 
 typedef struct { short s[96]; } S96;
 
@@ -1514,5 +1518,34 @@ typedef struct {
     unsigned short note, sample_note;
     unsigned short adsr1, adsr2;
 } SndEntry;
+
+/* Layouts single functions cast to: two primitives, and 60- and 4-byte
+   blocks copied whole. */
+struct LineF2Raw {
+    unsigned long tag;
+    unsigned char r0;
+    unsigned char g0;
+    unsigned char b0;
+    unsigned char code;
+    short x0;
+    short y0;
+    short x1;
+    short y1;
+};
+struct S60 {
+    int data[15];
+};
+struct SprtTagW {
+    u32 tag;
+    u32 rgb_code;
+    short x0;
+    short y0;
+    u8 u0;
+    u8 v0;
+    short clut;
+    short w;
+    short h;
+};
+struct S4 { char b[4]; };
 
 #endif /* DAT00_STRUCTS_H */

@@ -6,6 +6,12 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+/* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
+   m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
+extern int cam_obj_vel_x[];
+
+
 /* Moves the sky_rain_count rain records (three streaks each, set up when
    the stage has thunder) with the view: each point is kept in a 0x4000 cube
    around the word at 0x58 of actor obj_table[cam_target] (view modes 1
@@ -88,7 +94,7 @@ int flt_update(void)
 
     cnt = 0;
     for (i = 0; i < 0x40; i++) {
-        o = obj_table[i];
+        o = (int *)obj_table[i];
         if (o[0] & 0x3000)
             o[0] &= ~0x3000;
         if (flt_phase == 1 && (o[0] & 0x200100) == 0x200000 && sys_frame_count - o[0xB4 / 4] > 0x64) {
@@ -139,16 +145,16 @@ int flt_update(void)
             m[0xD]++;
             if (m[0xD] < m[0xF] && (k = col_find_obj_swept(m, (int *)0x1F800080)) >= 0) {
                 int dead;
-                int *t = obj_table[k];
+                int *t = (int *)obj_table[k];
                 t[0] |= 0x2000;
                 dead = t[6] < 1;
                 if (m[0] & 0x40)
-                    ((Actor *)(obj_table[k]))->hp -= 10;
+                    obj_table[k]->hp -= 10;
                 else
-                    ((Actor *)(obj_table[k]))->hp -= 7;
+                    obj_table[k]->hp -= 7;
                 if (!dead && !(m[0] & 0x3F)) {
                     cam_start_kill_view(k);
-                    if (((Actor *)(obj_table[k]))->flags & 0x800)
+                    if (obj_table[k]->flags & 0x800)
                         D_800B8688 = k;
                 }
                 if ((flt_options & 8) && k == 0)
@@ -156,10 +162,10 @@ int flt_update(void)
                 snd_play_at(0x21, 0x40, m + 1);
                 if (k == 0) {
                     int t;
-                    *(int *)0x1F800080 = ((Actor *)(obj_table[k]))->m.pos.vx + ((rand() / 512 % 64 - 0x20) << 11);
-                    t = ((Actor *)(obj_table[k]))->m.pos.vy + ((rand() / 512 % 64 - 0x20) << 11);
+                    *(int *)0x1F800080 = obj_table[k]->m.pos.vx + ((rand() / 512 % 64 - 0x20) << 11);
+                    t = obj_table[k]->m.pos.vy + ((rand() / 512 % 64 - 0x20) << 11);
                     *(int *)0x1F800084 = t;
-                    t = ((Actor *)(obj_table[k]))->m.pos.vz + ((rand() / 512 % 64 - 0x20) << 11);
+                    t = obj_table[k]->m.pos.vz + ((rand() / 512 % 64 - 0x20) << 11);
                     *(int *)0x1F800088 = t;
                     fx_spawn_debris((int *)0x1F800080, 0, 0, 0x10000118);
                 }
@@ -205,9 +211,9 @@ int flt_update(void)
             }
             fx_spawn_smoke((int *)b, 0x1E, 0x2B, 1);
             kk = S32(b + 0x54);
-            if (kk >= 0 && ((Actor *)(obj_table[kk]))->hp > 0 && S16(b + 0x50) >= S16(b + 0x5C) && S16(b + 0x50) < S16(b + 0x5E)) {
+            if (kk >= 0 && obj_table[kk]->hp > 0 && S16(b + 0x50) >= S16(b + 0x5C) && S16(b + 0x50) < S16(b + 0x5E)) {
                 int v;
-                r = vec_local_angles((int *)(b + 0x10), (int *)b, obj_table[kk] + 9, sp);
+                r = vec_local_angles((int *)(b + 0x10), (int *)b, &obj_table[kk]->m.pos.vx, sp);
                 v = sp[0];
                 S32(b + 0x20) = v;
                 if (v > 7)
@@ -240,22 +246,22 @@ int flt_update(void)
                 s = col_find_obj((int *)b);
             if (s >= 0) {
                 if (flt_phase & 1) {
-                    int **e = &obj_table[s];
+                    Actor **e = &obj_table[s];
                     int hp;
-                    int *t = *e;
-                    t[0] |= 0x1000;
-                    hp = t[6];
-                    (*e)[6] -= S32(b + 0x4C) & 0x7F;
+                    Actor *t = *e;
+                    t->flags |= 0x1000;
+                    hp = t->hp;
+                    (*e)->hp -= S32(b + 0x4C) & 0x7F;
                     if (hp > 0 && !(S32(b + 0x48) & 0x3F)) {
                         cam_start_kill_view(s);
-                        if ((*e)[0] & 0x800)
+                        if ((*e)->flags & 0x800)
                             D_800B8688 = s;
                     }
                 }
                 if ((flt_options & 8) && s == 0)
                     pad_vib_start(1, 4);
                 snd_play_at(0x26, 0x40, b);
-                fx_spawn_explosion(obj_table[s] + 9, 0x32, 0x80, 0x10);
+                fx_spawn_explosion(&obj_table[s]->m.pos.vx, 0x32, 0x80, 0x10);
             } else {
                 s = col_test_world(S32(b + 0x48), (int *)b, 1);
                 if (s == 0)
@@ -401,7 +407,7 @@ int flt_update(void)
     }
 
     if (cam_mode == 3) {
-        if ((((Actor *)(obj_table[cam_target]))->flags & 0x4000100) != 0x100)
+        if ((obj_table[cam_target]->flags & 0x4000100) != 0x100)
             cam_kill_time++;
         if ((pad_pressed & 0x1F00) || cam_kill_time > 0x5A) {
             cam_target = 0;
@@ -423,9 +429,9 @@ int flt_update(void)
     }
     if (flt_mission == 0x21) {
         int *t = (int *)map_models;
-        if (t[0x374 / 4] != t[0x414 / 4] && (((Actor *)(obj_table_2[0]))->flags & 0x100) && (S32(map_objs + 0x48) & 0x400))
+        if (t[0x374 / 4] != t[0x414 / 4] && (obj_table[2]->flags & 0x100) && (S32(map_objs + 0x48) & 0x400))
             t[0x374 / 4] = t[0x414 / 4];
-        if (flt_mission == 0x21 && (((Actor *)(obj_table_2[0]))->flags & 0x100)) {
+        if (flt_mission == 0x21 && (obj_table[2]->flags & 0x100)) {
             short *a = map_models[S32(map_objs + 0x14)];
             short *c;
             /* FAKE(asm): a hard-register v keeps its load below the count shift; as a pseudo the load is scheduled first and the flt_ending constant lands above c */
@@ -481,7 +487,7 @@ int flt_update(void)
     tgt_frame();
     for (i = 1; i < 0x40; i++) {
         int f;
-        o = obj_table[i];
+        o = (int *)obj_table[i];
         f = o[0];
         if (f & 0x100) {
             q = o + 9;
@@ -510,7 +516,7 @@ int flt_update(void)
         }
     }
     if (tgt_flyby_obj != 0)
-        snd_pan_1c_at(0x60, obj_table[tgt_flyby_obj] + 9);
+        snd_pan_1c_at(0x60, &obj_table[tgt_flyby_obj]->m.pos.vx);
     else
         snd_set_volume(0x1C, 1, 1);
 
@@ -522,7 +528,7 @@ int flt_update(void)
                 int *a;
                 int d;
                 int k = f & 0x3F;
-                a = obj_table[k];
+                a = (int *)obj_table[k];
                 t[1] = a[9] + t[0xE];
                 t[2] = a[10] + t[0xF];
                 t[0x3] = a[11] + t[0x10];
@@ -531,7 +537,7 @@ int flt_update(void)
                 t[0xA] = t[2];
                 t[0xB] = t[2] + d;
                 t[0x7] = (0x81000 - (t[0x3] >> 11)) >> 12;
-                ((short *)t)[0x19] = ((Actor *)(obj_table[k]))->m.rot.yaw;
+                ((short *)t)[0x19] = obj_table[k]->m.rot.yaw;
             }
             if (replay_recording != 0) {
                 if (!(t[0] & 0x4000000)) {
@@ -552,7 +558,7 @@ int flt_update(void)
             }
         }
     }
-    if (flt_mission == 0x21 && flt_phase == 1 && ((Actor *)(obj_table_2[0]))->hp <= 0) {
+    if (flt_mission == 0x21 && flt_phase == 1 && obj_table[2]->hp <= 0) {
         flt_phase = 4;
         plr_stage_time = 0;
         plr_stage = 0;
@@ -1428,12 +1434,12 @@ void plr_update_ground(Actor *arg0, Motion *arg1)
         d2 = k - t;
 
         if (d2 > 0 && arg0->m.pos.vy > (int)0xFFDDA000) {
-            gte_color_matrix_4[0] = gte_color_matrix_5[0] = gte_color_matrix_1[0] = gte_color_matrix_2[0] = d2;
+            gte_color_matrix.m[1][1] = gte_color_matrix.m[1][2] = gte_color_matrix.m[0][1] = gte_color_matrix.m[0][2] = d2;
         } else {
-            gte_color_matrix_4[0] = gte_color_matrix_5[0] = gte_color_matrix_1[0] = gte_color_matrix_2[0] = 0;
+            gte_color_matrix.m[1][1] = gte_color_matrix.m[1][2] = gte_color_matrix.m[0][1] = gte_color_matrix.m[0][2] = 0;
         }
 
-        SetColorMatrix((short *)&gte_color_matrix);
+        SetColorMatrix(&gte_color_matrix);
     }
 
     if (arg1->pos.vy < (int)0xF4674000)
@@ -1629,7 +1635,7 @@ int plr_crash(PS *p)
             q[6] = 0;
             q[5] = 0;
             q[4] = 0;
-            vec_local_angles(q + 4, q, obj_table[0] + 9, ang);
+            vec_local_angles(q + 4, q, &obj_table[0]->m.pos.vx, ang);
             q[4] = ang[0];
             q[5] = ang[1];
             q[6] = 0;
@@ -1638,7 +1644,7 @@ int plr_crash(PS *p)
                 q[0xC] = 0x1800;
                 obj_velocity_from_matrix((int)&cam_obj.mat, q + 0xD, q[0xC]);
             } else
-                cam_circle((int)&cam_obj, (int)(obj_table[0] + 9));
+                cam_circle((int)&cam_obj, (int)(&obj_table[0]->m.pos.vx));
         } else {
             q = &p->m.pos.vx;
             plr_stage = 1;
@@ -1711,7 +1717,7 @@ int plr_crash(PS *p)
         cam_obj.m.rot.roll = 0;
         cam_obj.m.rot.yaw = 0;
         cam_obj_rot[0] = 0;
-        vec_local_angles(q + 4, q, obj_table[0] + 9, ang);
+        vec_local_angles(q + 4, q, &obj_table[0]->m.pos.vx, ang);
         {
             int a = ang[0];
             int b = ang[1];
@@ -1938,7 +1944,7 @@ void plr_orbit_view(PS *p)
         int *e;
 
         p->flags &= ~0x400;
-        e = obj_table[D_800B8688];
+        e = (int *)obj_table[D_800B8688];
         cam_circle_height = 0xBB8;
         cam_obj_vel_x[0] = e[9];
         cam_circle_radius = 0x800;
@@ -1975,11 +1981,11 @@ void plr_orbit_view(PS *p)
         cam_obj.m.path.yaw = 0;
         cam_obj_path_pitch[0] = 0;
         if ((flt_phase & 4) && flt_phase_time < NTSC_PAL(0x78, 0x64) && D_800B8688 != 0
-            && ((e = obj_table[D_800B8688])[0] & 0x100)) {
+            && ((e = (int *)obj_table[D_800B8688])[0] & 0x100)) {
             vec_local_angles(&q->path.pitch, &q->pos.vx, e + 9, r);
             cam_obj.m.rot.yaw = r[1];
         } else
-            vec_local_angles(&q->path.pitch, &q->pos.vx, obj_table[0] + 9, r);
+            vec_local_angles(&q->path.pitch, &q->pos.vx, &obj_table[0]->m.pos.vx, r);
         q->rot.pitch = r[0];
         q->rot.roll = 0;
         mat_from_angles(&q->rot.pitch, cam_obj.imat.f, (short *)&cam_obj.mat);

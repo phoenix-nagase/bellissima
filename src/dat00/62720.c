@@ -6,6 +6,10 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int *viewer_models[];
+extern DIRENTRY card_dir[];
+
 /* Declared per unit: other units index msel_choice_missions with lui; menu_init_music
    reaches it as a scalar with $gp and its second byte with lui. */
 unsigned char msel_choice_missions;
@@ -1623,7 +1627,7 @@ void menu_frame(void) {
 
     j = disp_buf;
 
-    sys_draw_ctx = (int)(sys_draw_ctxs + j * 24);
+    sys_draw_ctx = (int)&sys_draw_ctxs[j];
     *(char **)prim_ft3_next = prim_ft3_buf[j];
     prim_ft4_next = prim_ft4_buf[j];
     prim_gt3_next = prim_gt3_buf[j];

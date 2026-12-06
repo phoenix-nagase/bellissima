@@ -4,6 +4,10 @@
 #include "psyq/libgpu.h"
 #include "structs.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+/* libgpu draw queue: 64 entries of {func, param, cbdata, copied packet}. */
+extern volatile GpuQueue gpu_queue[];
+
 /* As in src/dat00/libgpu.c. */
 #define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
 
