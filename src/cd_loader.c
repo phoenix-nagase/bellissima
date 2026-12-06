@@ -38,7 +38,7 @@ static volatile int cdld_ready_result0;
 static volatile int cdld_ready_result1;
 static volatile int cdld_read_state;
 static volatile int cdld_last_sector;
-static int cdld_dest;
+static intptr_t cdld_dest;
 /* The XA filter CdControlF(13) is given: file number, then channel. */
 static struct {
     unsigned char file;

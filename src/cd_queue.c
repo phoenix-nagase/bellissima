@@ -44,11 +44,11 @@ static int cdq_fade_target;
 static int cdq_next_end_action;
 static int cdq_unused1; /* FAKE(pad): four cleared bytes no code reaches; purpose unknown */
 static volatile int cdq_stream_index;
-static int cdq_area_base;
+static intptr_t cdq_area_base;
 static int cdq_area_top;
-static int cdq_area_limit;
+static intptr_t cdq_area_limit;
 static int cdq_area_bottom;
-static int cdq_load_callback;
+static intptr_t cdq_load_callback;
 static volatile int cdq_load_index;
 
 int cdq_get_state(void) {
