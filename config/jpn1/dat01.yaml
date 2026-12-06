@@ -176,6 +176,8 @@ segments:
       - [0x2226C, .data, libspu]
       - {start: 0x22A40, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x22A44, type: .sdata, name: cd_queue, linker_section_order: .data}
+      # .sbss and .bss, from where crt0 clears, then the sector padding:
+      # all zeros, and they stay (see the comment above movie's .data).
       - [0x22A60, data]
 
   - [0x23000]
