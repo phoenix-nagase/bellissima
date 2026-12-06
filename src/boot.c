@@ -270,23 +270,12 @@ extern void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw);
 /* Set up, for both buffers, the fade tile and its drawing mode and the
    title's sprites, tiles and texture-page packets, with texture pages taken
    from three coordinate tables. */
-#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
-void boot_init_prims(void);
-/* The texture-page coordinates the routine copies to its frame: x of the
-   second screen's and of the title's pages, and y of both. */
-const int boot_tpage_x_screen2[6] = { 640, 704, 768, 640, 704, 768 };
-const int boot_tpage_x_title[6] = { 640, 768, 896, 640, 768, 896 };
-const int boot_tpage_y[6] = { 0, 0, 0, 256, 256, 256 };
-INCLUDE_REGION_ASM("asm/eur/main/nonmatchings/boot", boot_init_prims);
-#else
 void boot_init_prims(void) {
     int xs[6] = { 640, 704, 768, 640, 704, 768 };
     int xt[6] = { 640, 768, 896, 640, 768, 896 };
     int ys[6] = { 0, 0, 0, 256, 256, 256 };
     int j, i;
-    int k;
     SPRT *sp;
-    SPRT *sp2;
     DR_TPAGE *tp;
     TILE *dp;
     TILE *tile;
@@ -305,39 +294,54 @@ void boot_init_prims(void) {
         tile->h = 0x1E0;
         SetDrawMode(&boot_black_mode[j], 1, 0, GetTPage(0, 2, 0x280, 0), 0);
 
-        sp = &boot_prims[j].sprt[0];
-        tp = (DR_TPAGE *)((char *)sp + 0x3C);
+        ti = &boot_prims[j];
+        sp = ti->sprt;
+        tp = ti->mode;
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
+        for (i = 0; i < 3; i++, sp++, tp++) {
+            SetSprt(sp);
+            sp->clut = GetClut(0, 0x1E0);
+            SetDrawTPage(tp, 0, 0, GetTPage(0, 0, xs[i], ys[i]));
+        }
+        ti->sprt[0].u0 = 0; ti->sprt[0].v0 = 0;
+        ti->sprt[0].w = 0x100; ti->sprt[0].h = 0xF0;
+        ti->sprt[0].x0 = 0; ti->sprt[0].y0 = 0;
+        ti->sprt[1].u0 = 0; ti->sprt[1].v0 = 0;
+        ti->sprt[1].w = 0x100; ti->sprt[1].h = 0xF0;
+        ti->sprt[1].x0 = 0x100; ti->sprt[1].y0 = 0;
+        ti->sprt[2].u0 = 0; ti->sprt[2].v0 = 0;
+        ti->sprt[2].w = 0x80; ti->sprt[2].h = 0xF0;
+        ti->sprt[2].x0 = 0x200; ti->sprt[2].y0 = 0;
+#else
         SetSprt(sp);
         sp->clut = GetClut(0, 0x1E0);
-        sp->w = 0xB2;
         sp->u0 = 0;
         sp->v0 = 0;
+        sp->w = 0xB2;
         sp->h = 0x80;
         sp->x0 = 0xE7;
         sp->y0 = 0xB0;
-        k = GetTPage(1, 0, xt[0], ys[0]);
-        sp2 = ((Title *)sp)->b;
-        ti = (Title *)sp;
-        sp = sp2;
-        dp = ti->d;
-        SetDrawTPage(tp, 0, 0, k);
+        SetDrawTPage(tp, 0, 0, GetTPage(1, 0, xt[0], ys[0]));
+#endif
+
+        sp = ti->b;
         tp = ti->c;
+        dp = ti->d;
         for (i = 0; i < 2; i++, sp++, tp++, dp++) {
             SetSprt(sp);
             sp->clut = GetClut(0, 0x1E0);
-            SetDrawTPage(tp, 0, 0,
-                          GetTPage(0, 0, xs[i], ys[i]));
+            SetDrawTPage(tp, 0, 0, GetTPage(0, 0, xs[i], ys[i]));
             SetTile(dp);
         }
+        ti->d[0].tag.r0 = 0;
+        ti->d[0].tag.g0 = 0;
+        ti->d[0].tag.b0 = 0;
         ti->d[0].x0 = 0x50;
         ti->d[0].y0 = 0x102;
         ti->d[0].w = 0x1E0;
         ti->d[0].h = 0x1E;
         ti->d[1].y0 = 0xFF;
         ti->d[1].h = 3;
-        ti->d[0].tag.r0 = 0;
-        ti->d[0].tag.g0 = 0;
-        ti->d[0].tag.b0 = 0;
         ti->b[0].u0 = 0;
         ti->b[0].v0 = 0;
         ti->b[0].w = 0x100;
@@ -346,25 +350,23 @@ void boot_init_prims(void) {
         ti->b[1].v0 = 0;
         ti->b[1].w = 0xE0;
         ti->b[1].h = 0x1E;
+
         sp = ti->fade;
         tp = ti->fmode;
         for (i = 0; i < 6; i++, sp++, tp++) {
             SetSprt(sp);
             sp->clut = GetClut(0, 0x1E0);
-            SetDrawTPage(tp, 0, 0,
-                          GetTPage(1, 0, xt[i], ys[i]));
+            SetDrawTPage(tp, 0, 0, GetTPage(1, 0, xt[i], ys[i]));
         }
-        ti->fade[2].w = 0x80;
-        ti->fade[2].x0 = 0x200;
         ti->fade[0].u0 = 0; ti->fade[0].v0 = 0;
-        ti->fade[0].w = 0x100;
-        ti->fade[0].h = 0x100;
+        ti->fade[0].w = 0x100; ti->fade[0].h = 0x100;
         ti->fade[0].x0 = 0; ti->fade[0].y0 = 0;
         ti->fade[1].u0 = 0; ti->fade[1].v0 = 0;
         ti->fade[1].w = 0x100; ti->fade[1].h = 0x100;
         ti->fade[1].x0 = 0x100; ti->fade[1].y0 = 0;
         ti->fade[2].u0 = 0; ti->fade[2].v0 = 0;
-        ti->fade[2].h = 0x100; ti->fade[2].y0 = 0;
+        ti->fade[2].w = 0x80; ti->fade[2].h = 0x100;
+        ti->fade[2].x0 = 0x200; ti->fade[2].y0 = 0;
         ti->fade[3].u0 = 0; ti->fade[3].v0 = 0;
         ti->fade[3].w = 0x100; ti->fade[3].h = 0xF0;
         ti->fade[3].x0 = 0; ti->fade[3].y0 = 0x100;
@@ -374,9 +376,9 @@ void boot_init_prims(void) {
         ti->fade[5].u0 = 0; ti->fade[5].v0 = 0;
         ti->fade[5].w = 0x80; ti->fade[5].h = 0xF0;
         ti->fade[5].x0 = 0x200; ti->fade[5].y0 = 0x100;
+        sp = 0; /* FAKE(dead): sp has to be mentioned after the last use of ti; what the original had here is unknown */
     }
 }
-#endif
 
 /* One step of fading the title sprite in or out over 17 frames: set its
    brightness and link it and its texture-page packet into the ordering

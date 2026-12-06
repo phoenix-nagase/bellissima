@@ -398,9 +398,9 @@ What is shared and what is not:
   release ---` across rewrites; Europe's own functions go there.
   `--pieces` lists the pieces that differ, `--lookup` maps one address.
 
-Of the 58 differing pieces, everything is C but two functions:
-`boot_init_prims` (boot module; the best draft is two words off) and the BIOS
-stub `write` (assembly, as in USA). `dat01`'s `main` is C (the permuter found
+Of the 58 differing pieces, everything is C but the BIOS
+stub `write` (assembly, as in USA); `boot_init_prims` is USA's source with
+one `#if` around the title sprites. `dat01`'s `main` is C (the permuter found
 `limit = limit * 50 / 60; mov_vblank_limit = limit;`). Europe adds one function, `func_8008A1C4` (`dat00`, a caption under
 the aircraft-select gauges at difficulty 0).
 
@@ -459,7 +459,7 @@ HUD message queue's delays, and the key-configuration types.
   `INCLUDE_REGION_ASM` lines by evaluating the `REGION_` conditions.
 
 Of the 110 differing pieces each, everything is C but six functions:
-Europe's two (`boot_init_prims` and the stub `write`) and one in `dat00`,
+Europe's stub `write` and one in `dat00`,
 `keycfg_calib_update` (a near-miss draft, 4 words, a compare's operand
 order). `sup_order_layout` (FAKE(var): a copy of `rec`), `save_menu_run`
 (FAKE(block): identical `if (mode)` arms) and `dat01`'s `main` were matched
