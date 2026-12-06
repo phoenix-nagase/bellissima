@@ -7,22 +7,14 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern u16 pad_cfg_analog_6[];
 extern unsigned char D_800BC560[];
 extern u8 D_800BC564[];
-extern u16 pad_cfg_joystick_6[];
 extern u16 D_800BC730[];
 extern unsigned char D_800BC748[];
 extern u8 D_800BC74A[];
 extern u8 D_800BC74C[];
-extern unsigned short pad_analog_1[];
-extern unsigned short pad_analog_2[];
-extern unsigned short pad_analog_3[];
-extern u16 pad_cfg_negcon_2[];
-extern u16 pad_cfg_negcon_6[];
 extern unsigned char D_800BD278[];
 extern u8 D_800BD27C[];
-extern u16 pad_cfg_digital_6[];
 
 /* keycfg's .data, 0x800AD9E8-0x800AE958 in USA. */
 int keycfg_action_names[26] = {

@@ -324,7 +324,6 @@ char *prim_gt3_next;
 char *prim_ft4_next;
 unsigned char *D_800B86B4;
 char *prim_gt4_next;
-SVECTOR brief_path_dir;
 int sky_rain_count;
 int D_800B86DC;
 int tgt_player_tailing;
@@ -348,25 +347,7 @@ char *wpn_missiles;
 int sys_frame_total; /* likely: frames drawn since sys_reset_state, paused or not */
 int sys_work_rcnt;
 extern unsigned char shop_offered[];
-extern int D_800BC0D0[];
-extern int D_800BC0D4[];
-extern int D_800BC0D8[];
-extern int D_800BC0DC[];
-extern int D_800BC0E0[];
-extern int D_800BC0E4[];
-extern int D_800BC0E8[];
-extern int D_800BC0EC[];
 extern char *sys_parts[14]; /* the loaded packs' parts, filled by sys_load_pack */
-extern char *sys_parts[]; /* the loaded packs' parts, filled by sys_load_pack; sys_parts_N is entry N */
-extern u32 *sys_parts_1[];
-extern u32 *sys_parts_2[];
-extern int *sys_parts_3[];
-extern int sys_parts_5[];
-extern int sys_parts_6[];
-extern u32 *sys_parts_7[];
-extern u32 *sys_parts_8[];
-extern HudBlock *sys_parts_9[];
-extern HudBlock *sys_parts_13[];
 extern CamObj cam_obj;
 /* ALIAS: cam_obj as an array of words, for the accesses that only match that way */
 extern int cam_obj_w[] __asm__("cam_obj");
@@ -374,70 +355,26 @@ extern int cam_obj_w[] __asm__("cam_obj");
    m.rot.pitch, m.rot.yaw, m.vel.vx, m.path.pitch), for the accesses that
    only match that way: through cam_obj's fields the compiler shares one
    address register among them, which retail does not */
-extern int cam_obj_pos_y[];
-extern int cam_obj_pos_z[];
 extern int cam_obj_rot[];
-extern int cam_obj_rot_yaw[];
-extern int cam_obj_vel_x[];
 extern int cam_obj_path_pitch[];
-extern short pad_buttons_new[8];
-extern int acsel_gauge_w[];
-extern int D_800BC248[];
 extern DispBuf sys_draw_ctxs[2];
-extern short brief_intro_path[];
-extern Dev2A0 snd_common_attr;
-extern short snd_common_mvol[];
-extern DIRENTRY card_dir[];
 extern u16 pad_cfg_analog[];
-extern unsigned char D_800BC560[];
-extern u8 D_800BC564[];
-extern char D_800BC578[];
 extern CamSet menu_cam; /* the menus' camera moves */
 /* ALIAS: menu_cam.c[0].from, c[1].from and c[1].to under their own symbols,
    for shop_open, which addresses them apart from the rest of menu_cam */
-extern V16 menu_cam_eye_from;
-extern V16 menu_cam_at_from;
-extern V16 menu_cam_at_to;
-extern unsigned char snd_voice_of[];
-extern unsigned char snd_voice_of_last[];
 extern u16 pad_cfg_joystick[];
-extern u16 D_800BC730[];
-   m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
 extern int cam_obj_rot[];
 extern int cam_obj_path_pitch[];
 
-extern char sys_draw_ctxs[];
-extern char sys_draw_ctx0_isinter[];
-extern char sys_draw_ctxs_1[];
-extern char sys_draw_ctx1_isinter[];
 extern u16 pad_cfg_analog[];
 extern V16 menu_cam_eye_from;
-extern int menu_cam_eye_to[];
-extern int menu_cam_eye_to_y;
-extern int menu_cam_eye_to_z;
 extern V16 menu_cam_at_from;
-extern int menu_cam_at_to[];
-extern int menu_cam_at_to_y[];
-extern int menu_cam_at_to_z[];
 extern u16 pad_cfg_joystick[];
 extern char disp_ofs_env[];
 extern short pad_buttons[8];
 extern int tgt_near_cand_keys[];
 extern unsigned char acsel_types[];
 extern Actor *obj_table[64]; /* the 64 actors; entry 0 is the player's record */
-extern int D_800BC890[];
-extern int D_800BC894[];
-extern int D_800BC898[];
-extern int D_800BC89C[];
-extern int D_800BC8A0[];
-extern int D_800BC8A4[];
-extern int D_800BC8A8[];
-extern int D_800BC8AC[];
-extern int D_800BC8B0[];
-extern int D_800BC8B4[];
-extern int D_800BC8B8[];
-extern int *obj_table[]; /* the 64 actors; entry 0 is the player's record */
-extern int *obj_table_2[];
 extern int D_800BC8BC[];
 extern int D_800BC8C0[];
 extern int evt_radio_msg_id[];
@@ -455,56 +392,22 @@ extern int tgt_near_cands[];
 extern char title_wipe_area[];
 extern MATRIX gte_color_matrix;
 extern int tgt_tail_cands[];
-extern int brief_trail_last_x[];
-extern int brief_trail_last_y[];
-extern int brief_trail_last_z[];
-extern char D_800BCEE8[];
-extern unsigned short D_800BCF38[];
-extern unsigned short D_800BCF40[];
 extern int hud_alert_counts[20];
 /* ALIAS: hud_alert_counts[7] under its own symbol, for one store in hud_update_alerts */
-extern int hud_alert_counts_7[];
-extern unsigned char loadscr_pos[];
-extern short gte_color_matrix[];
 extern int tgt_tail_cands[];
-extern int hud_alert_counts[];
-extern int hud_alert_counts_9[];
-extern int hud_alert_counts_13[];
 extern CamView cam_view;
 /* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
    menu_select's accesses only match through these */
 extern int cam_view_at[];
 
 extern u16 pad_cfg_negcon[];
-extern unsigned char D_800BD278[];
-extern u8 D_800BD27C[];
-extern int debrief_kills[];
-extern int D_800BD2A0[];
-extern int D_800BD2CC[];
 extern u16 pad_cfg_digital[];
-extern int debrief_row_credit[];
-extern volatile GpuQueue D_800BD380[];
-extern int debrief_terms[];
-extern int D_800BD348[];
 extern Ent8 hud_msg_queue_id[];
-extern Ent8 hud_msg_queue_at[];
-extern char menu_text_static_modes[];
 extern LandRect land_rect; /* the runway plr_land lands on */
-extern char menu_text_static_sprts[];
-extern CamSet acsel_saved_cams;
-extern int rec_log_values[12];
 /* ALIAS: the address of rec_log_values[13], the second word past its end (the second
    entry of snd_voices), for rec_log_layout's clearing loop */
-extern int rec_log_values_13[];
-extern S4 snd_voices[];
-extern unsigned char snd_voices_timer[];
-extern unsigned char snd_voices_busy[];
 extern u16 pad_cfg_digital[];
 extern Ent8 hud_msg_queue_id[];
-extern int land_rect_x0;
-extern int land_rect_z0;
-extern int land_rect_x1;
-extern int land_rect_z1;
 extern char sys_heap[];
 extern DemoText *demo_texts[];
 extern int tgt_player_attackers[];

@@ -14,17 +14,9 @@ extern unsigned char *menu_wipe_bars[];
 extern POLY_G3 *menu_arrows[];
 extern POLY_FT4 *msel_marker_quads[];
 extern int brief_sprite_modes[];
-extern char brief_path_dir[];
-extern short brief_path_dir_y[];
-extern short brief_path_dir_z[];
 extern int acsel_gauge_w[];
 extern int D_800BC248[];
 extern short brief_intro_path[];
-extern CamSet menu_cam; /* the menus' camera moves; the menu_cam_ names are its fields */
-extern int menu_cam_dist[];
-extern int menu_cam_eye_count[];
-extern int menu_cam_at_from_z[];
-extern int menu_cam_at_count[];
 extern Rgb4 brief_terrain_colors[];
 extern char *msel_grid_rows[];
 extern int brief_trail_last_x[];
@@ -35,6 +27,7 @@ extern int brief_trail_last_z[];
 extern POLY_FT4 *caption_glyph_sprts[]; /* the caption's 80 glyph sprites per display buffer (count caption_glyph_count) */
 extern int caption_glyph_codes[]; /* the caption glyph cache: the character code in each of 256 VRAM cells */
 #endif
+SVECTOR brief_path_dir;
 
 /* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
    menu_select's accesses only match through these */

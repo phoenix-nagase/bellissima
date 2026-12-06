@@ -7,9 +7,6 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern u32 *sys_parts_10[];
-extern u32 *sys_parts_11[];
-extern int sys_parts_12[];
 extern unsigned char loadscr_bufs[];
 extern unsigned short D_800BC964[];
 extern unsigned short D_800BC966[];

@@ -7,7 +7,6 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern Reloc *sys_parts_4[];
 
 #define IN_RANGE(x, lo, hi) ((x) >= (lo) && (x) <= (hi))
 #define LINK2(first, last) setaddr(last, getaddr(hud_ot)), setaddr(hud_ot, first)

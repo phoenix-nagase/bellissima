@@ -11,11 +11,16 @@ extern POLY_FT4 *rec_sorties_icons[];
 extern POLY_F4 *rec_sorties_bars[];
 extern RecSortie rec_sorties_list[];
 extern int rec_log_values[12];
-extern int rec_log_values_2[];
-extern int rec_log_values_9[];
-extern int rec_log_values_10[];
-extern int rec_log_values_11[];
 extern int D_800BF644[];
+/* ALIAS: menu_cam.c[0].from, c[1].from and c[1].to under their own symbols,
+   for shop_open, which addresses them apart from the rest of menu_cam */
+extern V16 menu_cam_eye_from;
+extern V16 menu_cam_at_from;
+extern V16 menu_cam_at_to;
+
+/* ALIAS: the address of rec_log_values[13], the second word past its end (the second
+   entry of snd_voices), for rec_log_layout's clearing loop */
+extern int rec_log_values_13[];
 
 /* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
    one indexes it with lui and reads element 0 with $gp. */
