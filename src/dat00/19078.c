@@ -1004,14 +1004,10 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
     bp = (unsigned *)((char *)b + 0x10);
 
     base = (Missile *)wpn_missiles;
-    idx = 0;
-top:
-    if ((base[idx].w48 & 0x100) == 0)
-        goto out; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented free-slot search goto loop (loop.md goto-loop), not tried) */
-    idx++;
-    if (idx < 0x10)
-        goto top;
-out:
+    for (idx = 0; idx < 0x10; idx++) {
+        if (!(base[idx].w48 & 0x100))
+            break;
+    }
 
     if (idx == 0x10)
         return 0;
