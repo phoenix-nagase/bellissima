@@ -21,36 +21,6 @@
     }
 
 /* libcd_bios's .data, 0x80180D40-0x80181054. */
-extern char str_Acknowledge[];
-extern char str_CdlBackword[];
-extern char str_CdlDemute[];
-extern char str_CdlForward[];
-extern char str_CdlGetTD[];
-extern char str_CdlGetTN[];
-extern char str_CdlGetlocL[];
-extern char str_CdlGetlocP[];
-extern char str_CdlMute[];
-extern char str_CdlNop[];
-extern char str_CdlPause[];
-extern char str_CdlPlay[];
-extern char str_CdlReadN[];
-extern char str_CdlReadS[];
-extern char str_CdlReset[];
-extern char str_CdlSeekL[];
-extern char str_CdlSeekP[];
-extern char str_CdlSetfilter[];
-extern char str_CdlSetloc[];
-extern char str_CdlSetmode[];
-extern char str_CdlStandby[];
-extern char str_CdlStop[];
-extern char str_CdlSync[];
-extern char str_Complete[];
-extern char str_DataEnd[];
-extern char str_DataReady[];
-extern char str_DiskError[];
-extern char str_NoIntr[];
-extern char str_cd_bios_id[];
-extern char str_cd_unknown[];
 /* The library's "Ps" stamp: the first bytes of this object's data. */
 unsigned int D_80180D40[2] = { 0x0C047350, 0x003799DA };
 int CD_cbsync = 0;
@@ -67,18 +37,18 @@ unsigned char cd_pos_track = 0; /* no symbol: nothing refers to these bytes */
 unsigned char CD_mode = 0;
 unsigned char CD_com = 0;
 char *CD_comstr[32] = {
-    str_CdlSync, str_CdlNop, str_CdlSetloc, str_CdlPlay,
-    str_CdlForward, str_CdlBackword, str_CdlReadN, str_CdlStandby,
-    str_CdlStop, str_CdlPause, str_CdlReset, str_CdlMute,
-    str_CdlDemute, str_CdlSetfilter, str_CdlSetmode, str_cd_unknown,
-    str_CdlGetlocL, str_CdlGetlocP, str_cd_unknown, str_CdlGetTN,
-    str_CdlGetTD, str_CdlSeekL, str_CdlSeekP, str_cd_unknown,
-    str_cd_unknown, str_cd_unknown, str_cd_unknown, str_CdlReadS,
-    str_cd_unknown, str_cd_unknown, str_cd_unknown, str_cd_unknown,
+    "CdlSync", "CdlNop", "CdlSetloc", "CdlPlay",
+    "CdlForward", "CdlBackword", "CdlReadN", "CdlStandby",
+    "CdlStop", "CdlPause", "CdlReset", "CdlMute",
+    "CdlDemute", "CdlSetfilter", "CdlSetmode", "?",
+    "CdlGetlocL", "CdlGetlocP", "?", "CdlGetTN",
+    "CdlGetTD", "CdlSeekL", "CdlSeekP", "?",
+    "?", "?", "?", "CdlReadS",
+    "?", "?", "?", "?",
 };
 char *CD_intstr[8] = {
-    str_NoIntr, str_DataReady, str_Complete, str_Acknowledge,
-    str_DataEnd, str_DiskError, str_cd_unknown, str_cd_unknown,
+    "NoIntr", "DataReady", "Complete", "Acknowledge",
+    "DataEnd", "DiskError", "?", "?",
 };
 int cd_com_complete_tbl[32] = {
     0, 0, 0, 0, 0, 0, 0, 1,
@@ -114,15 +84,27 @@ volatile unsigned short *cd_spu_regs = (volatile unsigned short *)0x1F801C00;
 volatile unsigned char cd_intr_status[1] = { 0 };
 volatile unsigned char D_80181025 = 0;
 volatile unsigned char D_80181026 = 0;
-int cd_debug_addrs[6] = {
-    (int)cd_intr_status, (int)D_801E9208, (int)&CD_com, (int)&CD_status,
-    (int)&CD_pos, (int)str_cd_bios_id,
-};
-volatile unsigned int *cd_rom_delay_reg = (volatile unsigned int *)0x1F801018;
-volatile unsigned int *cd_dpcr_reg = (volatile unsigned int *)0x1F8010F0;
-volatile unsigned int *cd_dma3_madr_reg = (volatile unsigned int *)0x1F8010B0;
-volatile unsigned int *cd_dma3_bcr_reg = (volatile unsigned int *)0x1F8010B4;
-volatile unsigned int *cd_dma3_chcr_reg = (volatile unsigned int *)0x1F8010B8;
+
+/* libcd's timeout alarm, inlined where it is used: armed for 960 VSyncs,
+   it reports the stalled command and resets the drive when it expires. */
+static __inline__ void cd_set_alarm(char *name)
+{
+    D_801E9220.time = VSync(-1) + 960;
+    D_801E9220.count = 0;
+    D_801E9220.name = name;
+}
+
+static __inline__ int cd_get_alarm(void)
+{
+    if (VSync(-1) > D_801E9220.time || D_801E9220.count++ > 0x3C0000) {
+        puts("CD timeout: ");
+        printf("%s:(%s) Sync=%s, Ready=%s\n", D_801E9220.name, CD_comstr[CD_com],
+               CD_intstr[cd_intr_status[0]], CD_intstr[cd_intr_status[1]]);
+        CD_flush();
+        return -1;
+    }
+    return 0;
+}
 
 /* The CD-ROM interrupt handler's reader (the SDK's getintr): acknowledges the
    pending interrupt, reads up to eight result bytes, updates the drive status
@@ -220,27 +202,6 @@ int getintr(void) {
     }
 }
 
-/* libcd's timeout alarm, inlined where it is used: armed for 960 VSyncs,
-   it reports the stalled command and resets the drive when it expires. */
-static __inline__ void cd_set_alarm(char *name)
-{
-    D_801E9220.time = VSync(-1) + 960;
-    D_801E9220.count = 0;
-    D_801E9220.name = name;
-}
-
-static __inline__ int cd_get_alarm(void)
-{
-    if (VSync(-1) > D_801E9220.time || D_801E9220.count++ > 0x3C0000) {
-        puts(str_cd_timeout);
-        printf(fmt_cd_timeout_status, D_801E9220.name, CD_comstr[CD_com],
-               CD_intstr[cd_intr_status[0]], CD_intstr[cd_intr_status[1]]);
-        CD_flush();
-        return -1;
-    }
-    return 0;
-}
-
 static __inline__ void cd_memcpy(unsigned char *d, unsigned char *s, int n)
 {
     if (d == 0)
@@ -258,7 +219,7 @@ int CD_sync(int mode, unsigned char *result)
     int st;
     int ret;
 
-    cd_set_alarm(str_cd_sync);
+    cd_set_alarm("CD_sync");
     while (1) {
         if (cd_get_alarm())
             return -1;
@@ -292,7 +253,7 @@ int CD_ready(int mode, unsigned char *result)
     int st;
     int ret;
 
-    cd_set_alarm(str_cd_ready);
+    cd_set_alarm("CD_ready");
     while (1) {
         if (cd_get_alarm())
             return -1;
@@ -331,10 +292,10 @@ int CD_cw(unsigned char com, unsigned char *param, unsigned char *result, int mo
     int i;
 
     if (CD_debug > 1)
-        printf(fmt_cd_cw_com, CD_comstr[com]);
+        printf("%s...\n", CD_comstr[com]);
     if (cd_com_parm_num_tbl[com] && param == 0) {
         if (CD_debug > 0)
-            printf(fmt_cd_cw_no_param, CD_comstr[com]);
+            printf("%s: no param\n", CD_comstr[com]);
         return -2;
     }
     CD_sync(0, 0);
@@ -353,7 +314,7 @@ int CD_cw(unsigned char com, unsigned char *param, unsigned char *result, int mo
     *cd_reg1 = com;
     if (mode)
         return 0;
-    cd_set_alarm(str_cd_cw);
+    cd_set_alarm("CD_cw");
     while (cd_intr_status[0] == 0) {
         if (cd_get_alarm())
             return -1;
@@ -441,13 +402,23 @@ void CD_initintr(void) {
     InterruptCallback(2, (int) &callback);
 }
 
+int cd_debug_addrs[6] = {
+    (int)cd_intr_status, (int)D_801E9208, (int)&CD_com, (int)&CD_status,
+    (int)&CD_pos, (int)"$Id: bios.c,v 1.81 1996/12/16 06:24:14 makoto Exp $",
+};
+volatile unsigned int *cd_rom_delay_reg = (volatile unsigned int *)0x1F801018;
+volatile unsigned int *cd_dpcr_reg = (volatile unsigned int *)0x1F8010F0;
+volatile unsigned int *cd_dma3_madr_reg = (volatile unsigned int *)0x1F8010B0;
+volatile unsigned int *cd_dma3_bcr_reg = (volatile unsigned int *)0x1F8010B4;
+volatile unsigned int *cd_dma3_chcr_reg = (volatile unsigned int *)0x1F8010B8;
+
 /* Initialises libcd: clears its state, installs the CD-ROM interrupt
    callback, resets the controller (CD_flush's steps, inline) and sends the
    reset and init commands; -1 on failure. */
 int CD_init(void)
 {
-    puts(str_cd_init);
-    printf(fmt_cd_init_addr, cd_debug_addrs);
+    puts("CD_init:");
+    printf("addr=%08x\n", cd_debug_addrs);
     CD_com = 0;
     CD_mode = 0;
     CD_cbready = 0;
@@ -482,7 +453,7 @@ int CD_init(void)
    is set and it is still busy, -1 on timeout. */
 int CD_datasync(int mode)
 {
-    cd_set_alarm(str_cd_datasync);
+    cd_set_alarm("CD_datasync");
     while (!cd_get_alarm()) {
         if (!(*cd_dma3_chcr_reg & 0x1000000))
             return 0;

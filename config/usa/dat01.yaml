@@ -54,12 +54,15 @@ segments:
       - [0x108, .rodata, libc_printf]
       - [0x360, rodata]
       - [0x3D0, .rodata, libgpu]
-      - [0x6D4, rodata]
-      # func_8016A21C's read-only data, its jump table included: contiguous and
-      # nothing else's, between data of func_8016A7A4's unit on both sides, as
-      # main.yaml 0x3204 for its twin.
-      - [0x85C, .rodata, libcd_bios]
-      - [0x8B8, rodata]
+      - [0x6D4, .rodata, libcd_event]
+      - [0x6EC, .rodata, libcd_sys]
+      # bios.c: the command and interrupt names of its two .data tables
+      # (each table's in reverse order), the timeout alarm's two strings
+      # (inline helpers defined before getintr), getintr's strings and 5-way
+      # table, the rest of its functions' strings, with the version string
+      # of cd_debug_addrs between CD_cw's and CD_init's (as in dat00.yaml).
+      - [0x6F4, .rodata, libcd_bios]
+      - [0x944, rodata]
       # The two 8-way jump tables of func_8016F5A4, the last read-only data.
       # 0x80160C7C is 4 mod 8 and the unit before it has strings from
       # 0x801608B8, so the tables are 8-aligned only from here.
