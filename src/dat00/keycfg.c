@@ -6,160 +6,97 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-#ifdef REGION_USA /* REGION(data): defined for USA only; the other releases differ here and keep the range as assembly */
-/* keycfg's .data, 0x800AD9E8-0x800AE958. */
-extern char D_800B7254[];
-extern char D_800B7258[];
-extern char D_800B7260[];
-extern char D_800B7268[];
-extern char D_800B726C[];
-extern char D_800B7274[];
-extern char D_800B727C[];
-extern char D_800B7284[];
-extern char D_800B728C[];
-extern char D_800B7294[];
-extern char D_800B729C[];
-extern char D_800B72A4[];
-extern char D_800B72AC[];
-extern char D_800B72B4[];
-extern char D_800B72BC[];
-extern char D_800B72C4[];
-extern char D_800B72CC[];
-extern char D_800B72D0[];
-extern char D_800B72D8[];
-extern char D_800B72E0[];
-extern char D_800B72E8[];
-extern char D_800B72F0[];
-extern char D_800B72F8[];
-extern char D_800B7300[];
-extern char D_800B7308[];
-extern char D_800B7310[];
-extern char D_800B7318[];
-extern char D_800B7320[];
-extern char D_800B7328[];
-extern char D_800B7330[];
-extern char D_800B7338[];
-extern char D_800B7340[];
-extern char D_800B7348[];
-extern char D_800B7350[];
-extern char D_800B7358[];
-extern char D_800B7360[];
-extern char D_800B7368[];
-extern char D_800B7370[];
-extern char D_800B7378[];
-extern char D_800B7380[];
-extern char D_800B7388[];
-extern char D_800B7390[];
-extern char D_800B7398[];
-extern char D_800B73A0[];
-extern char D_800B73A8[];
-extern char D_800B73B0[];
-extern char D_800B73B8[];
-extern char D_800B73C0[];
-extern char D_800B73C8[];
-extern char D_800B73D0[];
-extern char D_800B7414[];
-extern char D_800B741C[];
-extern char D_800B742C[];
-extern char D_800B7430[];
-extern char D_800B7434[];
-extern char D_800B7438[];
-extern char D_800B743C[];
-extern char D_800B7448[];
-extern char D_800B7450[];
-extern char D_800B7458[];
-extern char D_800B7468[];
-extern char str_act_jp_ground_map[];
-extern char str_act_jp_lockon_next[];
-extern char str_act_jp_lockon_prev[];
-extern char str_act_jp_machine_gun[];
-extern char str_act_jp_missile[];
-extern char str_act_jp_view_switch[];
-extern char str_act_jp_yaw_shift[];
-extern char str_act_pitch_down[];
-extern char str_act_pitch_up[];
-extern char str_act_roll_yaw_l[];
-extern char str_act_roll_yaw_r[];
-extern char str_act_tgt_next[];
-extern char str_act_tgt_prev[];
-extern char str_act_thr_down[];
-extern char str_act_view_down[];
-extern char str_act_view_func0[];
-extern char str_act_view_func1[];
-extern char str_act_view_left[];
-extern char str_act_view_mode[];
-extern char str_act_view_right[];
-extern char str_act_yaw_shift[];
-int keycfg_action_names[24] = {
-    (int)str_act_pitch_up, (int)str_act_pitch_down, (int)D_800B729C, (int)D_800B7294,
-    (int)D_800B728C, (int)str_act_thr_down, (int)D_800B7284, (int)D_800B727C,
-    (int)str_act_tgt_next, (int)str_act_tgt_prev, (int)D_800B7274, (int)D_800B726C,
-    (int)D_800B7268, (int)D_800B7260, (int)str_act_view_down, (int)str_act_view_left,
-    (int)str_act_view_right, (int)str_act_view_mode, (int)str_act_view_func0, (int)str_act_view_func1,
-    (int)str_act_yaw_shift, (int)D_800B7258, (int)D_800B7254, (int)D_800B724C,
+/* keycfg's .data, 0x800AD9E8-0x800AE958 in USA. */
+int keycfg_action_names[26] = {
+    (int)"PITCH_UP",
+    (int)"PITCH_DOWN",
+    (int)"ROLL_L",
+    (int)"ROLL_R",
+    (int)"THR_UP",
+    (int)"THR_DOWN",
+    (int)"YAW_R",
+    (int)"YAW_L",
+    (int)"TGT_NEXT",
+    (int)"TGT_PREV",
+    (int)"M_GUN",
+    (int)"MISSILE",
+    (int)"MAP",
+    (int)"VIEW_UP",
+    (int)"VIEW_DOWN",
+    (int)"VIEW_LEFT",
+    (int)"VIEW_RIGHT",
+    (int)"VIEW_MODE",
+    (int)"VIEW_FUNC0",
+    (int)"VIEW_FUNC1",
+    (int)"YAW_SHIFT",
+    (int)"ROLL",
+    (int)"YAW",
+    (int)"NO USE",
+    (int)"ROLL(YAW)_L",
+    (int)"ROLL(YAW)_R",
 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int D_800ADA48[1] __attribute__((section(".data"))) = { (int)str_act_roll_yaw_l };
-int D_800ADA4C[58] = {
-    (int)str_act_roll_yaw_r,
-    (int)D_800B72CC,
-    (int)D_800B72CC,
-    (int)D_800B72CC,
-    (int)D_800B72CC,
-    (int)D_800B72C4,
-    (int)D_800B72BC,
-    (int)D_800B72CC,
-    (int)D_800B72CC,
-    (int)str_act_jp_lockon_next,
-    (int)str_act_jp_lockon_prev,
-    (int)str_act_jp_machine_gun,
-    (int)str_act_jp_missile,
-    (int)str_act_jp_ground_map,
-    (int)D_800B72CC,
-    (int)D_800B72CC,
-    (int)D_800B72CC,
-    (int)D_800B72CC,
-    (int)str_act_jp_view_switch,
-    (int)D_800B72CC,
-    (int)D_800B72CC,
-    (int)str_act_jp_yaw_shift,
-    (int)D_800B72B4,
-    (int)D_800B72AC,
-    (int)D_800B72A4,
-    (int)D_800B73D0,
-    (int)D_800B73C8,
-    (int)D_800B73C0,
-    (int)D_800B73B8,
-    (int)D_800B73B0,
-    (int)D_800B73A8,
-    (int)D_800B73A0,
-    (int)D_800B7398,
-    (int)D_800B7390,
-    (int)D_800B7388,
-    (int)D_800B7380,
-    (int)D_800B7378,
-    (int)D_800B7370,
-    (int)D_800B7368,
-    (int)D_800B7360,
-    (int)D_800B7358,
-    (int)D_800B7350,
-    (int)D_800B7348,
-    (int)D_800B7340,
-    (int)D_800B7338,
-    (int)D_800B7330,
-    (int)D_800B7328,
-    (int)D_800B7320,
-    (int)D_800B7318,
-    (int)D_800B7310,
-    (int)D_800B7308,
-    (int)D_800B7300,
-    (int)D_800B72F8,
-    (int)D_800B72F0,
-    (int)D_800B72E8,
-    (int)D_800B72E0,
-    (int)D_800B72D8,
-    (int)D_800B72D0,
+char *keycfg_action_captions[24] = {
+    "",
+    "",
+    "",
+    "",
+    USA_FRA_GER("\211\301\221\254", "Acc\351l\351rer", "Beschleunigen"),
+    USA_FRA_GER("\214\270\221\254", "Ralentir", "Verlangsamen"),
+    "",
+    "",
+    USA_FRA_GER("\203\215\203b\203N\203I\203\223\226\332\225W\220\330\202\350\221\326\202\246\201i\217\207\221\227\202\350\201j", "Changer cible (avant)", "Anderes Ziel anvisieren (vorw\344rts)"),
+    USA_FRA_GER("\203\215\203b\203N\203I\203\223\226\332\225W\220\330\202\350\221\326\202\246\201i\213t\221\227\202\350\201j", "Changer cible (arri\350re)", "Anderes Ziel anvisieren (r\374ckw\344rts)"),
+    USA_FRA_GER("\203}\203V\203\223\203K\203\223", "Mitrailleuse", "Maschinengewehr"),
+    USA_FRA_GER("\203~\203T\203C\203\213", "Missile", "Gesch\374tz"),
+    USA_FRA_GER("\221\316\222n\203}\203b\203v\225\\\216\246", "Afficher carte", "Gebietskarte anzeigen"),
+    "",
+    "",
+    "",
+    "",
+    USA_FRA_GER("\216\213\223_\220\330\202\350\221\326\202\246", "Modifier point de vue", "Perspektive wechseln"),
+    "",
+    "",
+    USA_FRG("\203\210\201[\203V\203t\203g", ""),
+    USA_FRG("\203\215\201[\203\213", ""),
+    USA_FRG("\203\210\201[", ""),
+    USA_FRA_GER("\226\242\216g\227p", "Non utilis\351 ", "Ohne Funktion"),
+}; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */
+int keycfg_btn_names[33] = {
+    (int)"START ",
+    (int)"SELECT",
+    (int)"UP    ",
+    (int)"DOWN  ",
+    (int)"LEFT  ",
+    (int)"RIGHT ",
+    (int)"SANKAK",
+    (int)"BATSU ",
+    (int)"SIKAKU",
+    (int)"MARU  ",
+    (int)"L1    ",
+    (int)"L2    ",
+    (int)"R1    ",
+    (int)"R2    ",
+    (int)"I     ",
+    (int)"II    ",
+    (int)"A     ",
+    (int)"B     ",
+    (int)"L     ",
+    (int)"R     ",
+    (int)"NEG   ",
+    (int)"R_ST_U",
+    (int)"R_ST_D",
+    (int)"R_ST_L",
+    (int)"R_ST_R",
+    (int)"L_ST_U",
+    (int)"L_ST_D",
+    (int)"L_ST_L",
+    (int)"L_ST_R",
+    (int)"HAT_U ",
+    (int)"HAT_D ",
+    (int)"HAT_L ",
+    (int)"HAT_R ",
 };
+u8 keycfg_axis_presets_analog[8] = { 0xFF, 0xFF, 1, 2, 0xFF, 0xFF, 1, 2 };
 u32 keycfg_btn_masks[34] = {
     8, 1, 0x10, 0x40, 0x80, 0x20, 0x1000, 0x4000,
     0x8000, 0x2000, 0x400, 0x100, 0x800, 0x200, 0x4000, 0x8000,
@@ -564,6 +501,102 @@ char keycfg_custom_tbl_analog[352] = {
     0x10, 0, 0x17, 0, 0x17, 0, 0x17, 0,
     0x17, 0, 0x17, 0, 0x17, 0, 0x17,
 };
+#if defined(REGION_FRA)
+char *keycfg_captions[18] = {
+    "Quitter",
+    "Commande D\351butant",
+    "Commande Expert (simulateur de vol)",
+    "Lever/Baisser : simulation de vol",
+    "Lever/Baisser : normal",
+    "Touches directionnelles pour vol en tonneau",
+    "Lever/Baisser : normal, \ntouches directionnelles pour vol en tonneau",
+    "Intervertir manettes gauche et droite ",
+    "Lever/Baisser : normal, \nintervertir manettes gauche et droite",
+    "Autre configuration de manette analogique",
+    "Touche MAJ + d\351placement du joystick \npour zigzaguer",
+    "Niveau de r\351action : rapide",
+    "Niveau de r\351action : normal",
+    "Niveau de r\351action : lent",
+    "Vibration : activ\351e",
+    "Vibration : d\351sactiv\351e",
+    "Configuration libre",
+    "Commande par d\351faut",
+}; /* captions of the key configuration: the EXIT row, 2 MODE values, 2 TYPE values, 4 for pad type 3, 1 for pad type 5, the yaw value, 3 RESPONSE and 2 VIBRATION values, the custom key list outside editing */
+char *keycfg_calib_captions[9] = {
+    "",
+    "Rel\342chez les deux manettes \net appuyez sur la touche Start.",
+    "D\351placez les deux manettes vers l'avant.",
+    "D\351placez les deux manettes vers l'arri\350re.",
+    "D\351placez les deux manettes vers la gauche.",
+    "D\351placez les deux manettes vers la droite.",
+    "Faites pivoter la moiti\351 droite vers le haut \net appuyez sur Start.",
+    "Faites pivoter la moiti\351 gauche vers le haut \net appuyez sur Start.",
+    "Laissez la manette NeGcon bien droite \net appuyez sur Start.",
+}; /* captions of the stick calibration: 2 by mode, 4 stick directions, 3 for the neGcon twist */
+#elif defined(REGION_GER)
+char *keycfg_captions[18] = {
+    "Beenden",
+    "Anf\344nger",
+    "Fortgeschrittener (Flugsimulator)",
+    "Hoch/Runter: Flugsimulation",
+    "Hoch/Runter: Normal",
+    "Richtungstasten zum Rollen",
+    "Hoch/Runter: Normal, \nRichtungstasten zum Rollen",
+    "Links- & Rechtssteuerung vertauscht",
+    "Hoch/Runter: Normal-, \nLinks- & Rechtssteuerung vertauscht",
+    "Weitere analoge Controller-Einstellung",
+    "Umschalttaste + Rollen f\374r Gierung",
+    "Reaktionsgeschwindigkeit:  Schnell",
+    "Reaktionsgeschwindigkeit:  Normal",
+    "Reaktionsgeschwindigkeit:  Langsam",
+    "Vibration:  An",
+    "Vibration:  Aus",
+    "Freie Konfiguration",
+    "Standardeinstellung",
+}; /* captions of the key configuration: the EXIT row, 2 MODE values, 2 TYPE values, 4 for pad type 3, 1 for pad type 5, the yaw value, 3 RESPONSE and 2 VIBRATION values, the custom key list outside editing */
+char *keycfg_calib_captions[9] = {
+    "",
+    "Beide Steuerkn\374ppel loslassen \n@@@@und Start-Taste dr\374cken.",
+    "Beide Steuerkn\374ppel nach oben.",
+    "Beide Steuerkn\374ppel nach unten.",
+    "Beide Steuerkn\374ppel nach links.",
+    "Beide Steuerkn\374ppel nach rechts.",
+    "Rechte H\344lfte voll nach oben ziehen \n@@@@und Start-Taste dr\374cken.",
+    "Linke H\344lfte voll nach oben ziehen \n@@@@und Start-Taste dr\374cken.",
+    "Controller NeGcon gerade lassen \n@@@@und Start-Taste dr\374cken.",
+}; /* captions of the stick calibration: 2 by mode, 4 stick directions, 3 for the neGcon twist */
+#elif defined(REGION_JAPAN)
+char *keycfg_captions[17] = {
+    "\226\337\202\351",
+    "\217\211\220S\216\322\214\374\202\257\202\314\221\200\215\354",
+    "\224\362\215s\213@\202\314\221\200\217c\202\311\212\356\202\303\202\242\202\275\221\200\215\354",
+    "\225W\217\200\221\200\215\354",
+    "\217\343\217\270\211\272\215~\202\314\221\200\215\354\202\360\224\275\223]",
+    "\225\373\214\374\203L\201[\202\305\203\215\201[\203\213",
+    "\217\343\217\270\211\272\215~\221\200\215\354\202\360\224\275\223]\201A\225\373\214\374\203L\201[\202\305\203\215\201[\203\213",
+    "\215\266\211E\203X\203e\203B\203b\203N\202\360\224\275\223]",
+    "\217\343\217\270\211\272\215~\202\314\221\200\215\354\202\306\215\266\211E\203X\203e\203B\203b\203N\202\360\224\275\223]",
+    "\202\273\202\314\221\274\202\314\203A\203i\203\215\203O\203R\203\223\203g\203\215\201[\203\211\227p",
+    "\203V\203t\203g\203L\201[\201{\203\215\201[\203\213\202\305\203\210\201[\202\311\202\310\202\350\202\334\202\267\201B",
+    "\203A\203i\203\215\203O\223\374\227\315\202\314\224\275\211\236\201F\221\254\202\242",
+    "\203A\203i\203\215\203O\223\374\227\315\202\314\224\275\211\236\201F\225W\217\200",
+    "\203A\203i\203\215\203O\223\374\227\315\202\314\224\275\211\236\201F\222x\202\242",
+    "\203R\203\223\203g\203\215\201[\203\211\202\314\220U\223\256\213@\224\\\203I\203\223",
+    "\203R\203\223\203g\203\215\201[\203\211\202\314\220U\223\256\213@\224\\\203I\203t",
+    "\215D\202\335\202\314\203{\203^\203\223\220\335\222\350\202\311\202\267\202\351",
+}; /* captions of the key configuration: the EXIT row, 2 MODE values, 2 TYPE values, 4 for pad type 3, 1 for pad type 5, the yaw value, 3 RESPONSE and 2 VIBRATION values, the custom key list outside editing */
+char *keycfg_calib_captions[9] = {
+    "\203Z\203\223\203^\201[\202\311\215\207\202\355\202\271\202\304\203X\203^\201[\203g\203{\203^\203\223\201I",
+    "\216\350\202\360\202\315\202\310\202\265\202\304\203X\203^\201[\203g\203{\203^\203\223\201I",
+    "\203X\203e\203B\203b\203N\202\360\217\343\202\311\223|\202\271",
+    "\203X\203e\203B\203b\203N\202\360\211\272\202\311\223|\202\271",
+    "\203X\203e\203B\203b\203N\202\360\215\266\202\311\223|\202\271",
+    "\203X\203e\203B\203b\203N\202\360\211E\202\311\223|\202\271",
+    "\211E\221\244\202\360\211\234\202\311\202\313\202\266\202\301\202\304\203X\203^\201[\203g\203{\203^\203\223",
+    "\215\266\221\244\202\360\211\234\202\311\202\313\202\266\202\301\202\304\203X\203^\201[\203g\203{\203^\203\223",
+    "\202\334\202\301\202\267\202\256\202\311\202\265\202\304\203X\203^\201[\203g\203{\203^\203\223\201I",
+}; /* captions of the stick calibration: 2 by mode, 4 stick directions, 3 for the neGcon twist */
+#endif
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
 char keycfg_rows_digital[4] __attribute__((section(".data"))) = { 0, 1, 2, 6 };
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
@@ -574,124 +607,12 @@ unsigned char keycfg_rows_joystick[8] __attribute__((section(".data"))) = { 0, 1
 unsigned char keycfg_rows_joystick_m1[8] __attribute__((section(".data"))) = { 0, 1, 2, 5, 3, 6 };
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
 unsigned char keycfg_rows_joystick_e[4] __attribute__((section(".data"))) = { 0, 1, 2, 3 };
+#if defined(REGION_JAPAN)
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+char keycfg_rows_analog[8] __attribute__((section(".data"))) = { 0, 1, 2, 3, 4, 6 };
+#else
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
 char keycfg_rows_analog[8] __attribute__((section(".data"))) = { 0, 1, 2, 3, 6 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int keycfg_mode_names[1] __attribute__((section(".data"))) = { (int)D_800B741C };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned int D_800AE81C __attribute__((section(".data"))) = (int)D_800B7414;
-int keycfg_type_names[5] = {
-    (int)D_800B743C, (int)D_800B7438, (int)D_800B7434, (int)D_800B7430,
-    (int)D_800B742C,
-};
-int keycfg_response_names[3] = { (int)D_800B7458, (int)D_800B7450, (int)D_800B7448 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int keycfg_vibration_names[2] __attribute__((section(".data"))) = { (int)D_800B7464, (int)D_800B7460 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int keycfg_yaw_names[2] __attribute__((section(".data"))) = { (int)D_800B7450, (int)D_800B7468 };
-int keycfg_custom_btns_digital[5] = { 6, 9, 7, 8, 1 };
-int keycfg_custom_btns_negcon[14] = {
-    9, 0xA, 8, 7, 5, 6, 3, 2,
-    7, 6, 4, 5, 8, 9,
-};
-int keycfg_custom_btns_joystick[7] = { 3, 2, 7, 6, 4, 8, 9 };
-int keycfg_custom_btns_joystick2[7] = { 3, 2, 7, 6, 4, 5, 8 };
-int keycfg_custom_btns_analog[5] = { 5, 3, 2, 4, 1 };
-u8 keycfg_calib_defaults_negcon[16] = {
-    0, 0, 0xFF, 0, 0x40, 0x80, 0xBF, 0x10,
-    0, 0, 0xFF, 0, 0, 0, 0xFF,
-};
-u8 keycfg_calib_defaults_joystick[16] = {
-    0x30, 0x7F, 0xCF, 0x10, 0x30, 0x7F, 0xCF, 0x10,
-    0x30, 0x7F, 0xCF, 0x10, 0x30, 0x7F, 0xCF, 0x10,
-};
-u8 keycfg_calib_defaults_analog[16] = {
-    0x30, 0x7F, 0xCF, 0x20, 0x30, 0x7F, 0xCF, 0x20,
-    0x30, 0x7F, 0xCF, 0x20, 0x30, 0x7F, 0xCF, 0x20,
-};
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_negcon_btns_a[8] __attribute__((section(".data"))) = { 1, 2, 3, 4, 9, 0x0B };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_negcon_btns_b[8] __attribute__((section(".data"))) = { 5, 6, 7, 8, 0x0A };
-unsigned char keycfg_joystick_body_btns[12] = {
-    0, 1, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
-    0x10, 0x11,
-};
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_joystick_stick2_btns[4] __attribute__((section(".data"))) = { 6, 7, 8, 9 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_joystick_stick1_btns[8] __attribute__((section(".data"))) = { 2, 3, 4, 5, 0x12, 0x13, 0x14, 0x15 };
-unsigned char keycfg_analog_body_btns[16] = {
-    0, 1, 2, 3, 4, 5, 6, 7,
-    8, 9, 0x12, 0x13, 0x14, 0x15,
-};
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_analog_rstick_btns[4] __attribute__((section(".data"))) = { 0x0E, 0x0F, 0x10, 0x11 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_analog_lstick_btns[4] __attribute__((section(".data"))) = { 0x0A, 0x0B, 0x0C, 0x0D };
-#else
-extern int keycfg_action_names[];
-extern int D_800ADA48[];
-extern int D_800ADA4C[];
-extern u32 keycfg_btn_masks[];
-extern u16 keycfg_presets_digital[];
-extern u16 keycfg_presets_digital_m1[];
-extern u16 keycfg_presets_negcon[];
-extern u16 keycfg_presets_negcon_m1[];
-extern u8 keycfg_axis_presets_negcon[];
-extern u16 keycfg_presets_joystick[];
-extern unsigned char keycfg_presets_joystick_e[];
-extern u8 keycfg_axis_presets_joystick[];
-extern unsigned char keycfg_axis_preset_joystick_e[];
-extern unsigned char keycfg_axis_presets_joystick_m1[];
-extern unsigned char keycfg_axis_preset_joystick_e_m1[];
-extern u16 keycfg_presets_analog[];
-extern u16 keycfg_presets_analog_m1[];
-extern char keycfg_btn_bits_digital[];
-extern char keycfg_label_pos_digital[];
-extern char keycfg_btn_points_digital[];
-extern char keycfg_custom_tbl_digital[];
-extern char keycfg_btn_bits_negcon[];
-extern char keycfg_label_pos_negcon[];
-extern char keycfg_btn_points_negcon[];
-extern char keycfg_custom_tbl_negcon[];
-extern char keycfg_btn_bits_joystick[];
-extern char keycfg_label_pos_joystick[];
-extern char keycfg_label_pos_edit_joystick[];
-extern char keycfg_btn_points_joystick[];
-extern short keycfg_e_list_pos[];
-extern char keycfg_custom_tbl_joystick[];
-extern char keycfg_btn_bits_analog[];
-extern char keycfg_label_pos_analog[];
-extern char keycfg_btn_points_analog[];
-extern char keycfg_custom_tbl_analog[352];
-extern char keycfg_rows_digital[];
-extern char keycfg_rows_negcon[];
-extern unsigned char keycfg_rows_joystick[];
-extern unsigned char keycfg_rows_joystick_m1[];
-extern unsigned char keycfg_rows_joystick_e[];
-extern char keycfg_rows_analog[];
-extern int keycfg_mode_names[];
-extern int keycfg_type_names[];
-extern int keycfg_response_names[];
-extern int keycfg_vibration_names[];
-extern int keycfg_yaw_names[];
-extern int keycfg_custom_btns_digital[];
-extern int keycfg_custom_btns_negcon[];
-extern int keycfg_custom_btns_joystick[];
-extern int keycfg_custom_btns_joystick2[];
-extern int keycfg_custom_btns_analog[];
-extern u8 keycfg_calib_defaults_negcon[];
-extern u8 keycfg_calib_defaults_joystick[];
-extern u8 keycfg_calib_defaults_analog[];
-extern unsigned char keycfg_negcon_btns_a[8];
-extern unsigned char keycfg_negcon_btns_b[8];
-extern unsigned char keycfg_joystick_body_btns[];
-extern unsigned char keycfg_joystick_stick2_btns[];
-extern unsigned char keycfg_joystick_stick1_btns[];
-extern unsigned char keycfg_analog_body_btns[];
-extern unsigned char keycfg_analog_rstick_btns[];
-extern unsigned char keycfg_analog_lstick_btns[];
 #endif
 
 /* keycfg's uninitialised data: commons, which the linker places. */
@@ -786,39 +707,39 @@ int opt_menu_update(void)
         menu_font_clut = 0;
     else
         menu_font_clut = 7;
-    menu_print((int)opt_str_exit, 0x20, 0x20);
+    menu_print((int)"EXIT", 0x20, 0x20);
 
     if (opt_cursor == 1)
         menu_font_clut = 0;
     else
         menu_font_clut = 7;
-    menu_print((int)str_key_config, 0x20, 0x40);
+    menu_print((int)"KEY CONFIG", 0x20, 0x40);
 
     if (opt_cursor == 2)
         menu_font_clut = 0;
     else
         menu_font_clut = 7;
-    menu_print((int)str_game_config, 0x20, 0x60);
+    menu_print((int)"GAME CONFIG", 0x20, 0x60);
 
     if (opt_cursor == 3)
         menu_font_clut = 0;
     else
         menu_font_clut = 7;
-    menu_print((int)str_adjust_screen, 0x20, 0x80);
+    menu_print((int)"ADJUST SCREEN", 0x20, 0x80);
 
     if (save_sys_rec->unlocks & 8) {
         if (opt_cursor == 4)
             menu_font_clut = 0;
         else
             menu_font_clut = 7;
-        menu_print((int)str_model_display, 0x20, 0xA0);
+        menu_print((int)"MODEL DISPLAY", 0x20, 0xA0);
     }
     if (save_sys_rec->unlocks & 4) {
         if (opt_cursor == 5)
             menu_font_clut = 0;
         else
             menu_font_clut = 7;
-        menu_print((int)str_music_player, 0x20, 0xC0);
+        menu_print((int)"MUSIC PLAYER", 0x20, 0xC0);
     }
 
     if (title_wipe == 0) {
@@ -1110,7 +1031,7 @@ void keycfg_update(void)
     menu_title = 0x14;
     if (pad_type == 0) {
         if (frame_counter & 0x10)
-            menu_print((int)str_no_pad, 0x60, 0xC8);
+            menu_print((int)" NO CONTROLLER", 0x60, 0xC8);
         return;
     }
 
@@ -1397,19 +1318,19 @@ int keycfg_draw_label(int idx)
     }
     if (keycfg_mode == 0) {
         if (t == 3)
-            s = (int)D_800B73E8;
+            s = (int)"TURN_R";
         else if (t == 2)
-            s = (int)D_800B73F0;
+            s = (int)"TURN_L";
         else if (t == 0x15)
-            s = (int)D_800B73F8;
+            s = (int)"TURN";
         else
             goto def; /* FAKE(goto): reaches the final else arm from two branches; kept from the matched draft (pass 2: kept; three copies of the default arm swap two saved registers (jump-reorg cross-jump)) */
     } else if (keycfg_yaw_type == 1) {
         if (t == 2) {
-            s = D_800ADA48[0];
+            s = keycfg_action_names[24];
             x -= 0x20;
         } else if (t == 3) {
-            s = D_800ADA4C[0];
+            s = keycfg_action_names[25];
         } else if ((unsigned)(t - 6) < 2) {
             return t;
         } else {
@@ -1525,11 +1446,11 @@ void keycfg_draw_labels_e(void)
         if (keycfg_mode != 0) {
             a0 = pt[a0];
         } else if (a0 == 3) {
-            a0 = (int)D_800B73E8;
+            a0 = (int)"TURN_R";
         } else if (a0 == 2) {
-            a0 = (int)D_800B73F0;
+            a0 = (int)"TURN_L";
         } else if ((unsigned)(a0 - 6) < 2) {
-            a0 = (int)D_800B724C;
+            a0 = (int)"NO USE";
         } else {
             a0 = pt[a0];
         }
@@ -1547,17 +1468,17 @@ void keycfg_draw_labels_e(void)
 
     menu_font_clut = 6;
     menu_font = 1;
-    menu_print((int)D_800B7400, 0xF0, 0xB8);
-    menu_print((int)D_800B7400, 0x50, 0xB8);
-    menu_print((int)D_800B7400, 0x9A, 0xE8);
+    menu_print((int)"+", 0xF0, 0xB8);
+    menu_print((int)"+", 0x50, 0xB8);
+    menu_print((int)"+", 0x9A, 0xE8);
     menu_font = 0;
-    menu_print((int)D_800B7404, 0x3C, 0x130);
-    menu_print((int)D_800B7408, 0x3C, 0x148);
-    menu_print((int)D_800B740C, 0x3C, 0x160);
-    menu_print((int)D_800B7410, 0x3C, 0x178);
-    menu_print((int)D_80019C20, 0x14, 0xE8);
-    menu_print((int)D_80019C2C, 0xF0, 0xE8);
-    menu_print((int)D_80019C38, 0x8C, 0xA0);
+    menu_print((int)"L1", 0x3C, 0x130);
+    menu_print((int)"R1", 0x3C, 0x148);
+    menu_print((int)"L2", 0x3C, 0x160);
+    menu_print((int)"R2", 0x3C, 0x178);
+    menu_print((int)"Left Stick", 0x14, 0xE8);
+    menu_print((int)"Right Stick", 0xF0, 0xE8);
+    menu_print((int)"Directional\nButton", 0x8C, 0xA0);
     menu_font_clut = 0;
 }
 
@@ -1566,11 +1487,11 @@ void keycfg_exit_store(void) {
     keycfg_val_count = 1;
     keycfg_val = 0;
     keycfg_save_record();
-    MENU_CAPTION(D_800B0A98);
+    MENU_CAPTION(keycfg_captions[0]);
 }
 
 /* Draws the EXIT row. */
-void keycfg_exit_draw(void) { if (keycfg_item == 0) menu_font_clut = 0; else menu_font_clut = 7; menu_print((int)opt_str_exit, 0x20, keycfg_line_y); keycfg_line_y += 0x18; }
+void keycfg_exit_draw(void) { if (keycfg_item == 0) menu_font_clut = 0; else menu_font_clut = 7; menu_print((int)"EXIT", 0x20, keycfg_line_y); keycfg_line_y += 0x18; }
 
 /* MODE row: two values, starting at keycfg_mode. */
 void keycfg_mode_enter(void) { keycfg_val_count = 2; keycfg_val = keycfg_mode; }
@@ -1591,19 +1512,26 @@ void keycfg_mode_update(void) {
     }
     if (keycfg_mode == 0) {
         pad_mode_flags |= 1;
-        MENU_CAPTION(D_800B0A9C);
+        MENU_CAPTION(keycfg_captions[1]);
     } else {
         pad_mode_flags &= ~1;
-        MENU_CAPTION(D_800B0AA0);
+        MENU_CAPTION(keycfg_captions[2]);
     }
     keycfg_apply_mode();
     keycfg_apply_type();
 }
 
+/* The MODE row's two values. */
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int keycfg_mode_names[2] __attribute__((section(".data"))) = {
+    (int)"NOVICE",
+    (int)"EXPERT",
+};
+
 /* Draws the MODE row with its two choices (keycfg_mode_names), the current one highlighted. */
 void keycfg_mode_draw(void) {
     if (keycfg_item == 1) menu_font_clut = 0; else menu_font_clut = 7;
-    menu_print((int)str_mode, 0x20, keycfg_line_y);
+    menu_print((int)"MODE", 0x20, keycfg_line_y);
     if (pad_mode_flags & 1) {
         menu_font_clut = 0;
         menu_print(keycfg_mode_names[0], 0x78, keycfg_line_y);
@@ -1677,11 +1605,11 @@ void keycfg_type_update(void)
 
 #ifdef HAS_CAPTION
     if (pad_type == 3 && keycfg_type >= 2)
-        MENU_CAPTION(D_800B0AAC[keycfg_type]);
+        MENU_CAPTION(keycfg_captions[5 + keycfg_type]);
     else if (pad_type == 5)
-        MENU_CAPTION(D_800B0ABC);
+        MENU_CAPTION(keycfg_captions[9]);
     else
-        MENU_CAPTION(D_800B0AA4[keycfg_type]);
+        MENU_CAPTION(keycfg_captions[3 + keycfg_type]);
 #endif
 
     keycfg_type = keycfg_val;
@@ -1695,6 +1623,15 @@ void keycfg_type_update(void)
     keycfg_apply_type();
 }
 
+/* The TYPE row's values. */
+int keycfg_type_names[5] = {
+    (int)"A",
+    (int)"B",
+    (int)"C",
+    (int)"D",
+    (int)"E",
+};
+
 /* Draws the list of entries, highlighting the current one. */
 void keycfg_type_draw(void) {
     int i;
@@ -1703,7 +1640,7 @@ void keycfg_type_draw(void) {
     } else {
         menu_font_clut = 7;
     }
-    menu_print((int)str_type, 0x20, keycfg_line_y);
+    menu_print((int)"TYPE", 0x20, keycfg_line_y);
     for (i = 0; i < keycfg_type_count; i++) {
         if (keycfg_type == i) {
             menu_font_clut = 0;
@@ -1731,7 +1668,7 @@ int keycfg_response_update(void) {
     }
     keycfg_response = keycfg_val;
     pad_opt_flags &= ~6;
-    MENU_CAPTION(D_800B0AC4[keycfg_response]);
+    MENU_CAPTION(keycfg_captions[11 + keycfg_response]);
     if (keycfg_response == 0) {
         pad_opt_flags &= ~4;
         pad_opt_flags |= 2;
@@ -1742,6 +1679,13 @@ int keycfg_response_update(void) {
         pad_opt_flags |= 4;
     }
 }
+
+/* The RESPONSE row's values. */
+int keycfg_response_names[3] = {
+    (int)"QUICK",
+    (int)"NORMAL",
+    (int)"SLOW",
+};
 
 /* Draws the RESPONSE row (QUICK, NORMAL, SLOW), the current one highlighted. */
 void keycfg_response_draw(void)
@@ -1754,7 +1698,7 @@ void keycfg_response_draw(void)
         menu_font_clut = 7;
     }
 
-    menu_print((int)str_response, 0x20, keycfg_line_y);
+    menu_print((int)"RESPONSE", 0x20, keycfg_line_y);
 
     for (i = 0; i < 3; i++) {
         if (keycfg_response == i) {
@@ -1783,7 +1727,7 @@ void keycfg_vibration_update(void) {
     if ((pad_pressed & 0x800000) && (pad_opt_flags & 8)) {
         pad_vib_start(1, 0x10);
     }
-    MENU_CAPTION(D_800B0AD0[keycfg_vibration]);
+    MENU_CAPTION(keycfg_captions[14 + keycfg_vibration]);
     if (keycfg_vibration == 0) {
         int *q = &game_state->flags;
         int t = *q;
@@ -1795,7 +1739,14 @@ void keycfg_vibration_update(void) {
     }
 }
 
-/* Draws the label str_vibration and the two strings of keycfg_vibration_names, the one
+/* The VIBRATION row's values. */
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int keycfg_vibration_names[2] __attribute__((section(".data"))) = {
+    (int)"ON",
+    (int)"OFF",
+};
+
+/* Draws the label "VIBRATION" and the two strings of keycfg_vibration_names, the one
  * selected by keycfg_vibration in colour 0 and the other in colour 7, then
  * advances the line position keycfg_line_y. */
 void keycfg_vibration_draw(void)
@@ -1808,7 +1759,7 @@ void keycfg_vibration_draw(void)
         menu_font_clut = 7;
     }
 
-    menu_print((int)str_vibration, 0x20, keycfg_line_y);
+    menu_print((int)"VIBRATION", 0x20, keycfg_line_y);
 
     for (i = 0; i < 2; i++) {
         if (keycfg_vibration == i) {
@@ -1836,18 +1787,65 @@ void keycfg_yaw_update(void) {
         pad_opt_flags &= ~1;
 #ifdef REGION_JAPAN
         /* Japan shows the first TYPE caption here. */
-        MENU_CAPTION(D_800B0AA4[0]);
+        MENU_CAPTION(keycfg_captions[3]);
 #else
-        MENU_CAPTION(D_800B0ADC);
+        MENU_CAPTION(keycfg_captions[17]);
 #endif
     } else {
         pad_opt_flags |= 1;
-        MENU_CAPTION(D_800B0AC0);
+        MENU_CAPTION(keycfg_captions[10]);
     }
     keycfg_apply_type();
 }
 
-/* Draws the label str_yaw_type and the two strings of keycfg_yaw_names, the one
+/* The YAW TYPE row's values, then the custom key lists, the calibration defaults and the pad pictures' button lists. */
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int keycfg_yaw_names[2] __attribute__((section(".data"))) = {
+    (int)"NORMAL",
+    (int)"SHIFT",
+};
+int keycfg_custom_btns_digital[5] = { 6, 9, 7, 8, 1 };
+int keycfg_custom_btns_negcon[14] = {
+    9, 0xA, 8, 7, 5, 6, 3, 2,
+    7, 6, 4, 5, 8, 9,
+};
+int keycfg_custom_btns_joystick[7] = { 3, 2, 7, 6, 4, 8, 9 };
+int keycfg_custom_btns_joystick2[7] = { 3, 2, 7, 6, 4, 5, 8 };
+int keycfg_custom_btns_analog[5] = { 5, 3, 2, 4, 1 };
+u8 keycfg_calib_defaults_negcon[16] = {
+    0, 0, 0xFF, 0, 0x40, 0x80, 0xBF, 0x10,
+    0, 0, 0xFF, 0, 0, 0, 0xFF,
+};
+u8 keycfg_calib_defaults_joystick[16] = {
+    0x30, 0x7F, 0xCF, 0x10, 0x30, 0x7F, 0xCF, 0x10,
+    0x30, 0x7F, 0xCF, 0x10, 0x30, 0x7F, 0xCF, 0x10,
+};
+u8 keycfg_calib_defaults_analog[16] = {
+    0x30, 0x7F, 0xCF, 0x20, 0x30, 0x7F, 0xCF, 0x20,
+    0x30, 0x7F, 0xCF, 0x20, 0x30, 0x7F, 0xCF, 0x20,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_negcon_btns_a[8] __attribute__((section(".data"))) = { 1, 2, 3, 4, 9, 0x0B };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_negcon_btns_b[8] __attribute__((section(".data"))) = { 5, 6, 7, 8, 0x0A };
+unsigned char keycfg_joystick_body_btns[12] = {
+    0, 1, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
+    0x10, 0x11,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_joystick_stick2_btns[4] __attribute__((section(".data"))) = { 6, 7, 8, 9 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_joystick_stick1_btns[8] __attribute__((section(".data"))) = { 2, 3, 4, 5, 0x12, 0x13, 0x14, 0x15 };
+unsigned char keycfg_analog_body_btns[16] = {
+    0, 1, 2, 3, 4, 5, 6, 7,
+    8, 9, 0x12, 0x13, 0x14, 0x15,
+};
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_analog_rstick_btns[4] __attribute__((section(".data"))) = { 0x0E, 0x0F, 0x10, 0x11 };
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+unsigned char keycfg_analog_lstick_btns[4] __attribute__((section(".data"))) = { 0x0A, 0x0B, 0x0C, 0x0D };
+
+/* Draws the label "YAW TYPE" and the two strings of keycfg_yaw_names, the one
  * selected by keycfg_yaw_type in colour 0 and the other in colour 7, then
  * advances the line position keycfg_line_y. */
 void keycfg_yaw_draw(void) {
@@ -1859,7 +1857,7 @@ void keycfg_yaw_draw(void) {
         menu_font_clut = 7;
     }
 
-    menu_print((int)str_yaw_type, 0x20, keycfg_line_y);
+    menu_print((int)"YAW TYPE", 0x20, keycfg_line_y);
     for (i = 0; i < 2; i++) {
         if (keycfg_yaw_type == i) {
             menu_font_clut = 0;
@@ -2091,7 +2089,7 @@ int keycfg_custom_enter(void) {
    left/right the row's setting, whose bit is moved between the keycfg_binds
    masks; then keycfg_draw_label runs for each row, flagged for the current one.
    France and Germany also print a caption: the chosen action's, or
-   D_800B0AD8 outside editing. */
+   keycfg_captions[16] outside editing. */
 void keycfg_custom_update(void)
 {
     int i;
@@ -2108,7 +2106,7 @@ void keycfg_custom_update(void)
         keycfg_row_moved = 0;
     }
     if (keycfg_custom_edit == 0) {
-        MENU_CAPTION(D_800B0AD8);
+        MENU_CAPTION(keycfg_captions[16]);
         return;
     }
     if (pad_type == 1) {
@@ -2193,7 +2191,7 @@ void keycfg_custom_update(void)
         menu_font = 0;
         menu_font_clut = 0;
     }
-    MENU_CAPTION(D_800AFCF8[val]);
+    MENU_CAPTION(keycfg_action_captions[val]);
 }
 
 /* In mode 6, passes strings to menu_print (chosen by keycfg_custom_edit and
@@ -2206,13 +2204,13 @@ void keycfg_custom_draw(void)
         menu_font_clut = 0;
         menu_font = 0;
         if (keycfg_custom_edit == 0) {
-            menu_print((int)keycfg_custom_str_prompt, 0xA0, keycfg_line_y + 8);
+            menu_print((int)"Enter: Press Start Button", 0xA0, keycfg_line_y + 8);
         } else {
-            menu_print((int)keycfg_custom_str_editing, 0xA0, keycfg_line_y + 8);
+            menu_print((int)"Exit: Press Start Button", 0xA0, keycfg_line_y + 8);
             if (pad_type == 2)
-                menu_print((int)keycfg_custom_str_help_negcon, 0xA0, 0x184);
+                menu_print((int)"Default: Press L + R Button", 0xA0, 0x184);
             else
-                menu_print((int)keycfg_custom_str_help, 0xA0, 0x184);
+                menu_print((int)"Default: Press Select Button", 0xA0, 0x184);
             t = menu_tile_prims[disp_buf] + menu_tile_count;
             t->x0 = 0xA0;
             t->y0 = 0x184;
@@ -2226,7 +2224,7 @@ void keycfg_custom_draw(void)
     } else {
         menu_font_clut = 7;
     }
-    menu_print((int)str_custom_button, 0x20, keycfg_line_y);
+    menu_print((int)"CUSTOM BUTTON", 0x20, keycfg_line_y);
     keycfg_line_y += 0x18;
 }
 
@@ -2521,8 +2519,19 @@ void keycfg_calib_reset(void) { int i; for (i = 0; i < 4; i++) { keycfg_calib_ma
    draws the prompt and, on confirm with every axis near 0x80 and its range
    wide enough, stores low, centre, high and dead zone per axis. */
 #if defined(REGION_JAPAN)
+/* The two strings the assembly reaches by name: "CANCEL: " (misspelt in
+   the first Japanese release) and "Button". */
+#ifdef REGION_JPN
+const char D_8001A514[] = "CANSEL: ";
+#else
+const char D_8001A514[] = "CANCEL: ";
+#endif
+char D_800B9248[8] = "Button";
 INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_calib_update);
 #elif defined(REGION_FRA_GER)
+/* The two strings the assembly reaches by name: "CANCEL: " and "Button". */
+const char D_8001A968[] = "CANCEL: ";
+char D_800B9908[8] = "Button";
 INCLUDE_REGION_ASM("asm/fra/dat00/nonmatchings/keycfg", keycfg_calib_update);
 #else
 int keycfg_calib_update(void)
@@ -2593,12 +2602,12 @@ int keycfg_calib_update(void)
     y = 0x1B8;
     if (pad_type == 2)
         y = 0x1A4;
-    menu_print((int)D_80019CF4, 200, y);
+    menu_print((int)"CANCEL: ", 200, y);
     if (pad_type == 2)
         menu_draw_button(9, 1, 0xFA, y - 4);
     else
         menu_draw_button(USA_EUR(5, 4), 1, 0xFA, y - 4);
-    menu_print((int)D_800B7470, 0x10E, y);
+    menu_print((int)"Button", 0x10E, y);
     w = disp_buf;
     v = menu_tile_count;
     w <<= 2;
@@ -2665,20 +2674,20 @@ INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_calib_draw_twist
 void keycfg_calib_draw_twist(int a0) {
     if (a0 == 0) {
         if (keycfg_calib_max1[0] < 0xC0) {
-            MENU_CAPTION(D_800B0AF8);
-            menu_print((int)D_80019D00, 0x40, 0x78);
-            menu_print((int)D_80019D24, 0x68, 0x96);
+            MENU_CAPTION(keycfg_calib_captions[6]);
+            menu_print((int)"Twist the right half fully upwards", 0x40, 0x78);
+            menu_print((int)"and press Start button.", 0x68, 0x96);
         } else if (keycfg_calib_min1[0] >= 0x41) {
-            MENU_CAPTION(D_800B0AFC);
-            menu_print((int)D_80019D3C, 0x40, 0x78);
-            menu_print((int)D_80019D24, 0x68, 0x96);
+            MENU_CAPTION(keycfg_calib_captions[7]);
+            menu_print((int)"Twist the left half fully upwards", 0x40, 0x78);
+            menu_print((int)"and press Start button.", 0x68, 0x96);
         }
     } else {
         if (frame_counter & 0x30) {
-            menu_print((int)D_80019D60, 0x50, 0x78);
-            menu_print((int)D_80019D24, 0x78, 0x96);
+            menu_print((int)"Leave NeGcon straight,", 0x50, 0x78);
+            menu_print((int)"and press Start button.", 0x78, 0x96);
         }
-        MENU_CAPTION(D_800B0B00);
+        MENU_CAPTION(keycfg_calib_captions[8]);
     }
     keycfg_draw_pad2();
 }
@@ -2719,22 +2728,22 @@ int keycfg_calib_draw_sticks(int mode)
     menu_font = 1;
     if (mode == 0) {
         if (lo < keycfg_calib_min[0] || lo < keycfg_calib_min2[0]) {
-            MENU_CAPTION(D_800B0AE8);
-            menu_print((int)D_80019D78, 0x48, 0xBC);
+            MENU_CAPTION(keycfg_calib_captions[2]);
+            menu_print((int)"Move both sticks to the top !", 0x48, 0xBC);
         } else if (keycfg_calib_max[0] < 0x100 - hi || keycfg_calib_max2[0] < 0x100 - hi) {
-            MENU_CAPTION(D_800B0AEC);
-            menu_print((int)D_80019D98, 0x48, 0xBC);
+            MENU_CAPTION(keycfg_calib_captions[3]);
+            menu_print((int)"Move both sticks to the bottom !", 0x48, 0xBC);
         } else if (lo < keycfg_calib_min1[0] || lo < keycfg_calib_min3[0]) {
-            MENU_CAPTION(D_800B0AF0);
-            menu_print((int)D_80019DBC, 0x48, 0xBC);
+            MENU_CAPTION(keycfg_calib_captions[4]);
+            menu_print((int)"Move both sticks to the left !", 0x48, 0xBC);
         } else if (keycfg_calib_max1[0] < 0x100 - hi || keycfg_calib_max3[0] < 0x100 - hi) {
-            MENU_CAPTION(D_800B0AF4);
-            menu_print((int)D_80019DDC, 0x48, 0xBC);
+            MENU_CAPTION(keycfg_calib_captions[5]);
+            menu_print((int)"Move both sticks to the right !", 0x48, 0xBC);
         }
     } else {
         if (frame_counter & 0x30)
-            menu_print((int)keycfg_calib_str_sticks_done, 0x20, 0xBC);
-        MENU_CAPTION(D_800B0AE0[mode]);
+            menu_print((int)"Release both sticks and press Start button !", 0x20, 0xBC);
+        MENU_CAPTION(keycfg_calib_captions[mode]);
     }
     t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 0x1C;
@@ -3165,6 +3174,56 @@ void keycfg_pan_view(int x, int y)
         cam_view.eye.vy = y - step;
 }
 
+/* The GAME CONFIG rows' labels (row 0, EXIT, is printed apart) and, where the release has captions, theirs. */
+int gamecfg_labels[9] = {
+    (int)"",
+    (int)"CAPTION",
+    (int)"HUD_UNIT",
+    (int)"HUD_DIR",
+    (int)"ADVICE",
+    (int)"TARGET VIEW",
+    (int)"SOUND MODE",
+    (int)"S.E. LEVEL",
+    (int)"MUSIC LEVEL",
+};
+#if defined(REGION_FRA)
+char *gamecfg_captions[9] = {
+    "Quitter",
+    "Messages en cours de vol : \n@@@@@@ACTIV\311 / D\311SACTIV\311",
+    "Ecran t\352te haute : M\350tres / Pieds",
+    "Direction de l'\351cran t\352te haute : NSEO / Degr\351s",
+    "Conseils du technicien radar : \n@@@@@@ACTIV\311 / D\311SACTIV\311",
+    "Param\350tres de visualisation de la cible",
+    "Mode son : St\351r\351o / Mono",
+    "Volume effets sonores et texte parl\351 ",
+    "Volume musique et instructions",
+}; /* captions of the GAME CONFIG rows */
+#elif defined(REGION_GER)
+char *gamecfg_captions[9] = {
+    "Beenden",
+    "Meldungen w\344hrend des Fluges:  AN / AUS",
+    "HUD-Einheit:  Meter / Fu\337",
+    "HUD-Richtung:  NOSW / Grad",
+    "Info des Radartechnikers: AN / AUS",
+    "Visiereinstellungen",
+    "Sound-Modus :  Stereo / Mono ",
+    "Lautst\344rke f\374r Soundeffekte und Stimmen",
+    "Lautst\344rke f\374r Musik und Text",
+}; /* captions of the GAME CONFIG rows */
+#elif defined(REGION_JAPAN)
+char *gamecfg_captions[9] = {
+    "\226\337\202\351",
+    "\203Q\201[\203\200\222\206\202\314\216\232\226\213\201F\202n\202m\201^\202n\202e\202e",
+    "\202g\202t\202c\202\314\222P\210\312\220\335\222\350\201F\203\201\201[\203g\203\213\201^\203t\203B\201[\203g",
+    "\202g\202t\202c\202\314\225\373\210\312\220\335\222\350\201F\223\214\220\274\223\354\226k\201^\223x\220\224",
+    "\203\214\201[\203_\201[\216\350\202\314\203A\203h\203o\203C\203X\201F\202n\202m\201^\202n\202e\202e",
+    "\203^\201[\203Q\203b\203g\203r\203\205\201[\202\314\203\212\203Z\203b\203g\220\335\222\350",
+    "\203T\203E\203\223\203h\220\335\222\350\201F\203X\203e\203\214\203I\201^\203\202\203m\203\211\203\213",
+    "\214\370\211\312\211\271\201A\220\272\202\314\211\271\227\312\220\335\222\350",
+    "\202a\202f\202l\201A\203i\203\214\201[\203V\203\207\203\223\202\314\211\271\227\312\220\335\222\350",
+}; /* captions of the GAME CONFIG rows */
+#endif
+
 #ifdef REGION_JAPAN
 /* Japan: loads the glyphs of the nine GAME CONFIG row captions. */
 void gamecfg_load_captions(void)
@@ -3172,7 +3231,7 @@ void gamecfg_load_captions(void)
     int i;
 
     for (i = 0; i < 9; i++)
-        caption_glyphs_load(D_800B0C90[i]);
+        caption_glyphs_load(gamecfg_captions[i]);
 }
 #endif
 
@@ -3357,18 +3416,18 @@ void gamecfg_update(void)
     if (gamecfg_cursor == 0) {
         menu_font_clut = 0;
     }
-    menu_print((int)opt_str_exit, 0x20, 0x20);
-    gamecfg_draw_choice(1, save_sys_rec->f212, 1, 0x40, (int)D_800B7464, (int)D_800B7460);
-    gamecfg_draw_choice(3, save_sys_rec->opt_hud_dir, 0, 0x80, (int)D_800B7490, (int)D_800B7498);
-    gamecfg_draw_choice(2, save_sys_rec->opt_units, 0, 0x60, (int)D_800B74A0, (int)D_800B74A8);
-    gamecfg_draw_choice(4, save_sys_rec->f211, 1, 0xA0, (int)D_800B7464, (int)D_800B7460);
-    gamecfg_draw_choice(5, save_sys_rec->opt_per_mission, 1, 0xC0, (int)D_80019E68, (int)D_800B74B0);
-    gamecfg_draw_choice(6, save_sys_rec->opt_mono, 0, 0x100, (int)gamecfg_str_stereo, (int)gamecfg_str_mono);
+    menu_print((int)"EXIT", 0x20, 0x20);
+    gamecfg_draw_choice(1, save_sys_rec->f212, 1, 0x40, (int)"ON", (int)"OFF");
+    gamecfg_draw_choice(3, save_sys_rec->opt_hud_dir, 0, 0x80, (int)"NESW", (int)"DEGREES");
+    gamecfg_draw_choice(2, save_sys_rec->opt_units, 0, 0x60, (int)"METERS", (int)"FEET");
+    gamecfg_draw_choice(4, save_sys_rec->f211, 1, 0xA0, (int)"ON", (int)"OFF");
+    gamecfg_draw_choice(5, save_sys_rec->opt_per_mission, 1, 0xC0, (int)"PER MISSION", (int)"ALL");
+    gamecfg_draw_choice(6, save_sys_rec->opt_mono, 0, 0x100, (int)"STEREO", (int)"MONO");
     gamecfg_draw_volume(7, snd_se_volume >> 7, 0x128);
     gamecfg_draw_volume(8, snd_cd_volume >> 8, 0x150);
     if (gamecfg_cursor == 8 && cdq_get_stream_index() == -1) {
         cdq_stream_ctl(0, 0xB40, 0x400);
         cdq_stream_ctl(1, 0, 3);
     }
-    MENU_CAPTION(D_800B0C90[gamecfg_cursor]);
+    MENU_CAPTION(gamecfg_captions[gamecfg_cursor]);
 }

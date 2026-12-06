@@ -4619,14 +4619,9 @@ void cam_init(void) {
 
 /* Sets the GTE light matrix's first row (0x1000, -0x1000, 0x1000) and the
    colour matrix's first column (0xC8 while bit 0x800 of D_800B83B4 is set,
-   else 0x44C), clearing its other first- and second-row entries.
-   Defined without a prototype: flt_init_player passes it two pointers into the
+   else 0x44C), clearing its other first- and second-row entries (not in
+   the first Japanese release). Defined without a prototype: flt_init_player passes it two pointers into the
    model header, which it does not read. */
-#ifdef REGION_JPN
-/* PROTO: declared as the other releases define it, unprototyped */
-void flt_init_light();
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/flt_main", flt_init_light);
-#else
 /* PROTO: defined unprototyped on purpose; flt_init_player passes it two pointers it does not read */
 void flt_init_light()
 {
@@ -4637,10 +4632,11 @@ void flt_init_light()
         gte_color_matrix[0] = gte_color_matrix[3] = gte_color_matrix[6] = 0xC8;
     else
         gte_color_matrix[0] = gte_color_matrix[3] = gte_color_matrix[6] = 0x44C;
+#ifndef REGION_JPN
     gte_color_matrix[4] = gte_color_matrix[5] = gte_color_matrix[1] = gte_color_matrix[2] = 0;
+#endif
     SetColorMatrix(gte_color_matrix);
 }
-#endif
 
 /* Turns the offset tables of two loaded data blocks into pointers (16 and
    0x100+ entries into new buffers, then single entries into globals) and
@@ -5190,17 +5186,18 @@ top:
    object distances, the position history ring at D_800B8540 and the scroll
    offsets map_scroll_x/map_scroll_z; then waits for the frame, puts the display
    environment, and swaps and clears the ordering tables of the eight draw
-   environments at disp_slots. */
-#ifdef REGION_JPN
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/flt_main", flt_frame);
-#else
+   environments at disp_slots. The first Japanese release, when D_800B8690
+   is 0x1E, moves two other 16x1 strips of the frame buffer every 16 frames
+   instead of the one strip each frame. */
 void flt_frame(void)
 {
     char *w;
     int i;
     int m;
     int k;
+#ifndef REGION_JPN
     RECT r;
+#endif
 
     w = 0;
     dbg_win_pick();
@@ -5224,11 +5221,35 @@ void flt_frame(void)
                             o[0] |= 0x200;
                     }
                 }
+#ifdef REGION_JPN
+                if (D_800B8690 == 0x1E) {
+                    if ((D_800B84E0 & 0xF) == 0) {
+                        RECT r2;
+
+                        r2.x = D_800B84E0 & 0x70;
+                        r2.y = 0x1E9;
+                        r2.w = 0x10;
+                        r2.h = 1;
+                        MoveImage(&r2, 0x100, 0x1FA);
+                        r2.x = (D_800B84E0 + 0x80) & 0x70;
+                        MoveImage(&r2, 0x100, 0x1EE);
+                    }
+                } else {
+                    RECT r;
+
+                    r.y = 0x1E7;
+                    r.w = 0x10;
+                    r.h = 1;
+                    r.x = (D_800B84E0 & 7) * 0x10 + 0x80;
+                    MoveImage(&r, 0x70, 0x1E7);
+                }
+#else
                 r.y = 0x1E7;
                 r.w = 0x10;
                 r.h = 1;
                 r.x = (D_800B84E0 & 7) * 0x10 + 0x80;
                 MoveImage(&r, 0x70, 0x1E7);
+#endif
                 if ((flt_phase & 3) || ((flt_phase & 0x1C) && flt_phase_time < 0x5A)) {
                     int k = replay_rec_total % replay_capacity;
 
@@ -5403,7 +5424,6 @@ void flt_frame(void)
     prim_gt4_next = prim_gt4_buf[disp_buf];
     DrawSyncCallback((int)sys_drawsync_cb);
 }
-#endif
 
 #define OT (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
 

@@ -8,10 +8,5 @@
 subsegment dat01 0x22A60 0x22B1C
 # keycfg's data is C for USA only (REGION(data)): its action names and
 # layouts differ here.
-raw dat00 0x959E8
 # 616E4's data is C for USA only (REGION(data)): its label pointers do not
 # map to this release's strings.
-raw dat00 0x96958
-# menu_select's data is C for USA only (REGION(data)): France, Germany and
-# Japan have save-screen captions in it that USA lacks.
-raw dat00 0x96FC4

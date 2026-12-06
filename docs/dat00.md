@@ -104,7 +104,8 @@ limit of one, and may hold several objects.
 | `hud_msg.c` | `0x80035F40`-`0x8003A8B0` | 19 | `0x80018224`-`0x8001825C` | one unit from here to its end by its interleaved `.sbss` statics (`0x800B7940`-`0x800B7998`) |
 | `hud_draw.c` | `0x8003A8B0`-`0x80041FF4` | 12 | `0x800182B4`-`0x80018314` | found: the table at `0x80018244` is followed by data of `hud_init_prims`, and everything before is one unit |
 | `29FF4.c` | `0x80041FF4`-`0x80042064` | 2 | | *between*: the table at `0x800182D4` (`hud_draw_radar`) is followed by constants of `hud_update_targets` (`0x80018314`) |
-| `2A064.c` | `0x80042064`-`0x80047C60` | 20 | `0x80018420`-`0x800184E4` | `hud_init_markers` to `hud_update_targets` share `.sbss` statics (`0x800B79D0`-`0x800B79F4`) |
+| `hud_targets.c` | `0x80042064`-`0x80044F84` | 8 | | `hud_init_markers` to `hud_update_targets` share `.sbss` statics (`0x800B79D0`-`0x800B79F4`); the object's read-only data is `hud_update_targets`'s table of message ids (`0x80018314`), and all of the old unit's `.data` and `.sdata` are its own |
+| `2CF84.c` | `0x80044F84`-`0x80047C60` | 12 | `0x80018420`-`0x800184E4` | found: the tables are 8-aligned from `hud_init_gauges`'s constants (`0x80018330`) and not from the message-id table before them, which `hud_update_targets`, the function before, reads |
 | `2FC60.c` | `0x80047C60`-`0x80048230` | 6 | | *between*: the table at `0x80018480` (`flt_init_mission`) is followed by constants of `death_update` (`0x800184E4`) |
 | `ai_air.c` | `0x80048230`-`0x8004A96C` | 9 | `0x8001850C`-`0x80018590` | last place for the boundary above |
 | `3296C.c` | `0x8004A96C`-`0x8004DF98` | 22 | | *between*: the tables at `0x8001857C` (`ai_air_update`) and `0x80018590` (`mnv_loop_step`) differ mod 8 |
@@ -121,16 +122,18 @@ limit of one, and may hold several objects.
 | `4BCA0.c` | `0x80063CA0`-`0x80065034` | 12 | | *between*: the tables at `0x80018C50` (`sys_exec_load_and_run`) and `0x80018C64` (`disp_init_slots`) differ mod 8 |
 | `disp_slots_init.c` | `0x80065034`-`0x80065834` | 1 | `0x80018C64` | last place for the boundary above |
 | `disp_slot.c` | `0x80065834`-`0x800665E0` | 4 | | *between*: the table at `0x80018C64` is followed by strings (`0x80018C8C`) that only the pointer array `dbg_menu_labels` reaches, and `dbg_menu_update`'s table follows those |
-| `debug_menu.c` | `0x800665E0`-`0x80067DA8` | 8 | `0x80018D24` | `dbg_menu_build` and `dbg_menu_update` share a `.bss` static (`0x800B8C48`). Holds another boundary, at `0x8006728C` or `0x800672A4`: the table is followed by the debug-print strings of `dbg_info_draw` |
+| `debug_menu.c` | `0x800665E0`-`0x8006728C` | 2 | `0x80018D24` | `dbg_menu_build` and `dbg_menu_update` share a `.bss` static (`0x800B8C48`) |
+| `debug_info.c` | `0x8006728C`-`0x80067DA8` | 6 | | the table at `0x80018D24` is followed by the debug-print strings of `dbg_info_draw`, so a new object starts at `0x8006728C` or `0x800672A4`. Nothing decides between the two: the function between, `dbg_info_toggle_format`, is one statement on a common, and is placed here by subject (the info window's click handler). `game_state`'s word ends the unit's `.sdata` |
 | `cd_loader.c` | `0x80067DA8`-`0x80068DC8` | 20 | `0x80018EAC` | the CD-ROM loader, twin of the boot module's `cd_loader.c`; starts on the same function |
 | `cd_queue.c` | `0x80068DC8`-`0x80069B54` | 13 | `0x80018F08` | twin of `cd_queue.c`: three error strings twice, disjoint statics, read-only slices as in the boot module |
 | `demo_main.c` | `0x80069B54`-`0x8006B6B0` | 6 | | the loader's last table is followed by later data. Ends before `demo_init` (`$gp` for `D_800B8104`/`D_800B8580`, which `demo_draw` reaches with `lui`; `docs/toolchain.md`); the boundary could as well be `0x8006B3CC` or `0x8006B5FC` |
-| `536B0.c` | `0x8006B6B0`-`0x8006DB4C` | 19 | `0x800190D0`-`0x800191C4` | the boot module's next unit (`save_card.c`) starts on the twin of a function of the original `demo_main` unit, before it was split. The unit runs to `loadscr_load`, whose string (`0x800190C0`) precedes its tables |
+| `demo_init.c` | `0x8006B6B0`-`0x8006C8C8` | 6 | | the boot module's next unit (`save_card.c`) starts on the twin of a function of the original `demo_main` unit, before it was split. The object defines `demo_mission_titles` and `demo_end_strings`, whose strings (`0x80018F1C`) are its read-only data |
+| `sys_load.c` | `0x8006C8C8`-`0x8006DB4C` | 13 | `0x800190D0`-`0x800191C4` | the tables are 8-aligned from `loadscr_load`'s string (`0x800190C0`) and not from `demo_init`'s table strings before it, and `.sdata` has a second `""` for `loadscr_load`: a new object starts after `demo_init`, at one of the six function starts from `0x8006BF70` to `0x8006C8C8`. The five functions between reach no unit-local data and only `demo_init` calls them (nothing calls `demo_init_light`), so they are placed with it |
 | `title_main.c` | `0x8006DB4C`-`0x800708E8` | 25 | | *between*: the table at `0x800191B0` (`sys_load_demo`) is followed by strings of `title_game_update` (`0x800191EC`), whose unit's tables start with `title_screen_update`'s |
 | `title_screens.c` | `0x800708E8`-`0x80072F00` | 22 | `0x80019A5C`-`0x80019A94` | last place for the boundary above; its read-only data starts at `0x800191C4` with its tables' strings, the tables 8-aligned from there in every release |
 | `5AF00.c` | `0x80072F00`-`0x80073D60` | 12 | | *between*: the table at `0x80019A7C` (`title_game_update`) is followed by strings of `opt_menu_update` (`0x80019BC8`), whose unit's tables start with `opt_update`'s |
 | `keycfg.c` | `0x80073D60`-`0x800796E4` | 57 | `0x80019E74`-`0x80019F14` | last place for the boundary above |
-| `616E4.c` | `0x800796E4`-`0x8007A720` | 13 | | *between*: the table at `0x80019EFC` (`gamecfg_update`) is followed by strings of `card_dir_count` (`0x80019F14`) |
+| `616E4.c` | `0x800796E4`-`0x8007A720` | 13 | | *between*: the table at `0x80019EFC` (`gamecfg_update`) is followed by strings of `card_dir_count` (`0x80019F14`). `gamecfg_labels`, which only `gamecfg_draw_choice` and `gamecfg_draw_volume` read, is defined in `keycfg.c` (its literals are shared with that file's and lie before its jump tables), so the boundary is after `gamecfg_draw_volume` |
 | `62720.c` | `0x8007A720`-`0x8007DF84` | 38 | | last place for the boundary above; its read-only data is strings and constants only, `0x80019F14`-`0x8001A26C`, ending with `menu_init_music`'s |
 | `65F84.c` | `0x8007DF84`-`0x8007FAC4` | 34 | | *between*: `62720.c`'s strings and `menu_update`'s table are two objects (France and Japan have 4 bytes more before the table, which follows unpadded), and nothing in between reaches read-only data |
 | `67AC4.c` | `0x8007FAC4`-`0x8007FCF0` | 1 | `0x8001A26C` | last place for the boundary above |
@@ -160,7 +163,7 @@ the Makefile names the `-G0` units of dat00 (`DAT00_G0`) and builds the rest at 
 there.
 
 Seven switch functions are converted, one each in `80B7C.c`, `menu_widgets.c`,
-`keycfg.c`, `demo_main.c`, `2A064.c`, `ai_air.c` and `38640.c`, which shows the
+`keycfg.c`, `demo_main.c`, `2CF84.c`, `ai_air.c` and `38640.c`, which shows the
 placement working for a table at the start of a slice, after padding, in the
 middle of a stretch and next to another file's slice. The other fifteen
 owning units rest on the rebuild with their tables still attached to
@@ -188,7 +191,7 @@ function reaches with `$gp` and which with `lui`). Evidence, strongest first:
    functions of the same file together.
 2. Access mode: the only small variables reached with `$gp` in one function
    and with a plain `lui` load or store in another are `D_800B8104` and
-   `D_800B8580` (`demo_main.c` against `536B0.c`). A constant offset into a small
+   `D_800B8580` (`demo_main.c` against `demo_init.c`). A constant offset into a small
    object (`title_wipe_rect`'s fields, `title_game_avail[1]`) goes through `lui` in every
    unit, so it tells nothing. All game units build with the same flags. No
    between file needs a setting of its own or of a neighbour.
@@ -210,7 +213,7 @@ at `0x800AF014` of `rec_menu_frame`).
 | `plr_flight.c` | none | 1 / 3 / 14 / 1; `flt_main.c`: `flt_check_end`, `col_find_obj`, `col_find_obj_swept`, `map_tile_height`, `snd_pan_1c_at`; `19078.c`: `cam_start_kill_view`, `plr_land` | | still open |
 | `1CEC8.c` | none | 0 / 0 / 2 / 4; `hud_msg.c`: `hud_reset_state`, `hud_phase_events`, `hud_update`, `hud_update_readouts` | | still open |
 | `29FF4.c` | none | 0 / 0 / 0 / 2 (both called only from `hud_msg.c`) | | still open |
-| `2FC60.c` | none | 0 / 2 (`death_pick_fall`, `death_pick_blast`) / 3 / 1 | `3296C.c` expands inline copies of `ai_set_state`, `obj_move_xz` and `obj_velocity_from_heading`; their record-offset helper also expands in `flt_main.c`, `hud_draw.c` and `2A064.c`, so a shared header is as likely | still open |
+| `2FC60.c` | none | 0 / 2 (`death_pick_fall`, `death_pick_blast`) / 3 / 1 | `3296C.c` expands inline copies of `ai_set_state`, `obj_move_xz` and `obj_velocity_from_heading`; their record-offset helper also expands in `flt_main.c`, `hud_draw.c` and `2CF84.c`, so a shared header is as likely | still open |
 | `3296C.c` | none; with `--data`, `vec_bearing_noroll`-`vec_bearing` share `0x800AB3F4` | 1 / 1 / 4 / 16, most from `38640.c`; `ai_air.c`: `death_update`, `ai_air_update` | the state halfwords at `+0xE4` as in `mnv_steps.c` | still open |
 | `obj_debris.c` | none | 0 / 1 / 0 / 0 | | still open |
 | `tgt.c` | none; with `--data`, `ai_fire_missile_at`-`ai_fire_missile` share `0x800AB414` | 0 / 0 / 2 / 24 | | still open |
@@ -333,7 +336,7 @@ since `sym+N` of a common goes through `lui` by itself few symbols need both
 forms. Where one does, the header has the `extern` and the unit that uses
 `$gp` a commented common: `D_800B8104` and `D_800B8580` (`demo_draw`
 reaches them with `lui`, `demo_init` with `$gp`; `demo_main` is split at
-`0x8006B6B0` for it, and `536B0.c` declares the two commons), and
+`0x8006B6B0` for it, and `demo_init.c` declares the two commons), and
 `D_800B83E8` (common in the units that read it through `$gp`).
 
 Where units had declared a symbol differently, the header holds one type and

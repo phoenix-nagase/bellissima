@@ -75,6 +75,33 @@ extern char D_8001A438[];
 extern char str_confirm_format[];
 extern char str_confirm_save[];
 extern char str_confirm_load[];
+extern char title_str_free_mission[];
+extern char title_str_play_level[];
+extern char title_str_aircrafts[];
+extern char title_str_press_any_button[];
+extern char title_str_format_card[];
+extern char D_80019350[];
+extern char title_str_save_ok[];
+extern char title_str_no_card[];
+extern char card_dir_fmt[];
+extern char card_file_fmt[];
+extern char card_dev_fmt[];
+extern char save_title[];
+extern char save_file_name[];
+extern char sndtest_streams[];
+extern char menu_mission_tracks[];
+extern char msel_gauge_levels[];
+extern char str_hold_fire[];
+extern S96 acsel_takeoff_pitch;
+extern int acsel_gauge_labels[];
+extern char str_stealth_fighter[];
+extern char str_wingman_down[];
+extern char D_8001B178[];
+extern char D_8001B18C[];
+extern char str_new_aircraft[];
+extern char str_damage_costs[];
+extern char D_8001B2F8[];
+extern char D_8001B304[];
 extern int D_800A9524[];
 extern u32 sky_high_colors[8][4];
 extern int mission_flags_tbl[];
@@ -141,6 +168,12 @@ extern char D_800B75C8[];
 extern char D_800B75D0[];
 extern char D_800B75D8[];
 extern char D_800B75E0[];
+extern int keycfg_action_names[26]; /* the button actions' names; 24 and 25 replace ROLL_L and ROLL_R where yaw is on the roll axis */
+extern int gamecfg_labels[9];
+extern char *keycfg_action_captions[24]; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */
+extern int viewer_str_slash[];
+extern char str_down[];
+extern char str_percent[];
 /* ALIAS: hud_radar_prims[1] under its own name: written as hud_radar_prims[1] the store is
    assembled with lui, where retail reaches it through $gp. */
 short hud_seeker_y;
@@ -990,46 +1023,29 @@ extern char *D_800AF7FC[8]; /* captions of the new-game choices, the levels and 
 extern char *D_800AF81C[7]; /* captions of the save prompt (title_save_prompt) and of the free mission choice */
 extern char *D_800AF8B0[]; /* captions of the prologue */
 extern char *D_800AF8F0[]; /* and of the ending */
-extern char *D_800AFCF8[]; /* captions of the button actions */
-extern char *D_800B0A98; /* caption of the key configuration's EXIT row */
+#ifdef REGION_JAPAN
+extern char *keycfg_captions[17]; /* captions of the key configuration: the EXIT row, 2 MODE values, 2 TYPE values, 4 for pad type 3, 1 for pad type 5, the yaw value, 3 RESPONSE and 2 VIBRATION values, the custom key list outside editing */
+#else
+extern char *keycfg_captions[18]; /* captions of the key configuration: the EXIT row, 2 MODE values, 2 TYPE values, 4 for pad type 3, 1 for pad type 5, the yaw value, 3 RESPONSE and 2 VIBRATION values, the custom key list outside editing, the default yaw */
+#endif
+extern char *keycfg_calib_captions[9]; /* captions of the stick calibration: 2 by mode, 4 stick directions, 3 for the neGcon twist */
 extern char *D_800B0E54[]; /* captions of the save statuses (save_status_msgs) */
-extern char *D_800B0A9C; /* captions of the key configuration's MODE values */
-extern char *D_800B0AA0;
-extern char *D_800B0AC0; /* captions of its yaw values */
-extern char *D_800B0AD8; /* caption of the custom key list outside editing */
-extern char *D_800B0ADC;
-extern char *D_800B0AE0[]; /* captions of the stick calibration */
-extern char *D_800B0AE8;
-extern char *D_800B0AEC;
-extern char *D_800B0AF0;
-extern char *D_800B0AF4;
-extern char *D_800B13AC[6];
-extern char *D_800B0AD0[];
-extern char *D_800B0AF8;
-extern char *D_800B0AFC;
-extern char *D_800B0B00;
+extern char *msel_captions[6];
 #ifdef REGION_FRA_GER
 extern int caption_modes[]; /* the caption printer's (func_800825B0) draw-mode packets, */
 extern char *caption_sprts[]; /* sprites (per display buffer) */
 int caption_count; /* and count of sprites queued */
 #endif
-extern char *D_800B0AC4[];
 extern char *D_800B16D4[]; /* the caption per aircraft type (Europe: D_800AF698) */
-extern char *D_800B0C90[]; /* captions of the GAME CONFIG rows */
+extern char *gamecfg_captions[]; /* captions of the GAME CONFIG rows */
 extern char *title_story_captions[];
-extern char *D_800B0AA4[]; /* captions of the key configuration's TYPE values, */
-extern char *D_800B0AAC[]; /* for pad type 3, */
-extern char *D_800B0ABC; /* for pad type 5 */
 extern unsigned char D_800B1234[]; /* glyph widths of the caption font */
 extern char *save_captions[11]; /* captions of the save screen (France, Germany, Japan): 0 for a record with no play time, 1-5 its states, 8-10 overwrite and format */
-extern char D_8001B59C[];
 extern char *D_800B15AC[]; /* captions of the wingman orders */
 #endif
 
 #ifdef REGION_JAPAN
 /* Japan only, under Rev 1's names. */
-extern char *D_800B0488[]; /* captions of key configuration values after D_800B0A98's 17 */
-extern char D_8001ADDC[];
 extern u8 hud_msg_kanji_pixels[]; /* the glyphs hud_msg_load_kanji draws, 0x80 bytes each */
 extern char *D_800B1A48[]; /* captions of the damage costs screen, one per 64 ticks */
 extern POLY_FT4 *caption_glyph_sprts[]; /* the caption's 80 glyph sprites per display buffer (count D_800B8170) */
