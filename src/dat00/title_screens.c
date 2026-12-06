@@ -6,6 +6,12 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern char D_800BCEE8[];
+extern unsigned short D_800BCF38[];
+extern unsigned short D_800BCF40[];
+extern char title_story_text_modes[];
+
 #define W game_state
 #define SYS save_sys_rec
 

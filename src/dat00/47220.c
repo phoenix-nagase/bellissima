@@ -1017,18 +1017,16 @@ void font_printf(char *fmt, ...)
                 break;
             }
             do {
-                int d, ch;
+                int d;
                 if (i < 0)
                     break;
                 d = v & 0xF;
                 if ((u32)d < 10)
-                    ch = d + '0';
+                    buf[i--] = d + '0';
                 else if (*p == 'x')
-                    ch = d + 'a' - 10;
+                    buf[i--] = d + 'a' - 10;
                 else
-                    ch = d + 'A' - 10;
-                /* FAKE(block): the nested blocks weight this store for the allocator */
-                do { do { buf[i--] = ch; } while (0); } while (0);
+                    buf[i--] = d + 'A' - 10;
                 v >>= 4;
             } while (v != 0);
             while (i >= 0)

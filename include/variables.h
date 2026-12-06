@@ -6,10 +6,9 @@
 #include "psyq/libgpu.h"
 #include "psyq/libcd.h"
 
-/* Module globals, declared as they are needed. The data itself still lives in
-   the split data sections; these only let C reach it. Names and types are
-   derived from how the code touches each one, so a type here means "the width
-   of the accesses seen so far", not a recovered declaration. */
+/* The boot module's globals that more than one file reads. Each object is
+   defined in the C file that owns it (the commons in commons.c); a type here
+   is the width of the accesses seen. */
 
 extern int CD_cbsync;
 extern int CD_cbready;
@@ -18,53 +17,7 @@ extern int CD_debug;
 extern WordByte CD_status;
 extern unsigned char CD_mode;
 extern unsigned char CD_com;
-
 extern unsigned char CD_pos;
-
-/* ------------------------------------------------------------------------
- * Recovered from how the code accesses each address, by tools/dataref.py:
- * the width of every load and store across the whole module, and whether an
- * index is added before the access. A type here therefore states the size of
- * the storage and nothing more. It is evidence rather than a guess, but it is
- * not a recovered declaration: signedness is only known where a sign-extending
- * load appears, an array bound is not known at all, and anything the code
- * dereferences is left out of this list because width alone cannot give its
- * target type.
- * ------------------------------------------------------------------------ */
-
-extern int D_80010000;
-extern unsigned short str_dot;
-extern short str_dotdot;
-extern signed char D_801CB49A;
 extern int CD_nopen;
-extern int D_801DF51C[];
-/* Two TIM packs: a count, then offsets to each image. */
-/* Memory-card event handles, opened at startup: four for the software card
-   driver's results (done, error, timeout, new card), then four for the
-   hardware's, in the same order. The wait routines test them in turn. */
-extern int D_801F7D00;
-/* Directory of the card last listed, as the BIOS fills it in. */
-/* The loader's executable records, three EXECs in a row: the two read at
-   startup, and the one the exit path builds from the second before handing it
-   to the BIOS. It is moved to point at that one on exit. */
-/* libgpu draw queue: 64 entries of {func, param, cbdata, copied packet}. */
-extern volatile GpuQueue D_801F7FF0[];
-
-/* ------------------------------------------------------------------------
- * Library data that the hardware and the drivers are reached through.
- *
- * Every pointer below is initialised in the image to a hardware register
- * address, and the width the code accesses it at matches the register: the
- * CD-ROM registers are bytes and are accessed with byte loads, the DMA
- * registers are words. Each library keeps its own table of these in its
- * writable data, which is why the DMA control register is pointed to four
- * times; the tables therefore also mark which library each stretch of data
- * belongs to. Register names follow the console's documented memory map.
- * ------------------------------------------------------------------------ */
-
-
-
-
-
 
 #endif /* VARIABLES_H */

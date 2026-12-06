@@ -130,8 +130,10 @@ split: $(CONFIG)
 	@# The cleared data ends on a multiple of 8 too (--end).
 	$(PYTHON) tools/ldalign.py --align 8 --end $(LD_SCRIPT) $(foreach p,$(PROGRAMS),config/$(REGION)/$(p).ld)
 	@# In dat00 each object's .sbss starts on a multiple of 8 too (docs/dat00.md,
-	@# "Cleared data"); in the boot module and dat01 it does not.
-	$(if $(filter dat00,$(PROGRAMS)),$(PYTHON) tools/ldalign.py --align 8 --section .sbss config/$(REGION)/dat00.ld)
+	@# "Cleared data"); in the boot module and dat01 it does not. dat00's
+	@# cleared data starts on one (--start); the boot module's and dat01's
+	@# raw crt0 piece holds the padding before it.
+	$(if $(filter dat00,$(PROGRAMS)),$(PYTHON) tools/ldalign.py --align 8 --section .sbss --start config/$(REGION)/dat00.ld)
 
 # src/cd_loader.c and src/cd_queue.c are the two translation units that use
 # $gp-relative addressing, so they alone were built with a non-zero small-data

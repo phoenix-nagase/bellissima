@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern short pad_buttons_new[8];
+
 /* This file's .bss, 0x800B8BC0-0x800B8C46: its statics, in this order. Each
    buffer is the two ports' (the second's follows the first's with no
    padding between). */

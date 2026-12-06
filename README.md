@@ -73,9 +73,11 @@ tools/          the toolkit (Stagecoach), as a submodule
 ## Roadmap
 
 - [x] All six releases rebuild byte-identical from one source
-- [ ] Every compiled function in C (USA: done; Japan: its rewritten functions)
-- [ ] Data in C *(current focus)*
-- [ ] Every function, global and record named and typed
+- [x] Every compiled function in C, in every release (what stays assembly
+  was hand-written: crt0 and the BIOS call stubs)
+- [x] Data in C (all but 12 bytes per release, which no evidence assigns to
+  an object; see `tools/decls.py` and `make progress`)
+- [ ] Every function, global and record named and typed *(current focus)*
 
 ## Contributing
 

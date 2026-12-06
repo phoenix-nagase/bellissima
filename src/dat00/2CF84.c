@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern Reloc *sys_parts_4[];
+
 #define IN_RANGE(x, lo, hi) ((x) >= (lo) && (x) <= (hi))
 #define LINK2(first, last) setaddr(last, getaddr(hud_ot)), setaddr(hud_ot, first)
 
@@ -981,8 +984,9 @@ void obj_respawn(Actor *p, char *src, int arg) {
    game_state names, sets the per-mission words D_800BC890..evt_radio_cue_last by
    flt_mission, then passes a nine-word block (two words from tables indexed
    by flt_mission) to cdq_set_stream_list and calls cdq_stream_ctl. France
-   and Germany number the radio messages differently (see hud_msg_post). */
-void flt_init_mission(void)
+   and Germany number the radio messages differently (see hud_msg_post).
+   Both callers pass 0, which it does not read. */
+void flt_init_mission(int arg)
 {
     int i;
     int s6;

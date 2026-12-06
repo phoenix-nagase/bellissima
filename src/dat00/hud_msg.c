@@ -6,6 +6,28 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int D_800BC890[];
+extern int D_800BC894[];
+extern int D_800BC898[];
+extern int hud_alert_counts_1[];
+extern int hud_alert_counts_2[];
+extern int hud_alert_counts_3[];
+extern int hud_alert_counts_4[];
+extern int hud_alert_counts_5[];
+extern int hud_alert_counts_6[];
+extern int hud_alert_counts_7[];
+extern int hud_alert_counts_8[];
+extern int hud_alert_counts_10[];
+extern int hud_alert_counts_11[];
+extern int hud_alert_counts_14[];
+extern int hud_alert_counts_15[];
+extern int hud_alert_counts_16[];
+extern int hud_alert_counts_17[];
+extern int hud_alert_counts_18[];
+extern int hud_alert_counts_19[];
+extern Ent8 hud_msg_queue_at[];
+
 /* hud_msg's .data, 0x800AAFB4-0x800AB1BC. */
 Pair2 hud_shake_offsets[5] = {
     { -10, 2 },
@@ -236,7 +258,7 @@ void hud_msg_load_kanji(unsigned char *s, int style)
             break;
         font_kanji_glyph16(hud_msg_kanji_pixels + n * 0x40, (s[n] << 8) | s[n + 1]);
     }
-    hud_msg_sprite_h = hud_msg_kanji_rect.h = n * 8; /* FAKE(expr): one assignment of the other; two statements compute n * 8 after the LoadImage arguments */
+    hud_msg_sprite_h = hud_msg_kanji_rect.h = n * 8;
     LoadImage(&hud_msg_kanji_rect, (u32 *)hud_msg_kanji_pixels);
     hud_msg_timer = n * 2 + 0x18;
     hud_msg_style = ((style << 4) >> 4) | 0x7800;
@@ -319,7 +341,7 @@ void hud_msg_post(int arg)
                 break;
             font_kanji_glyph16(hud_msg_kanji_pixels + n * 0x40, (p[n] << 8) | p[n + 1]);
         }
-        hud_msg_sprite_h = hud_msg_kanji_rect.h = n * 8; /* FAKE(expr): as in hud_msg_load_kanji */
+        hud_msg_sprite_h = hud_msg_kanji_rect.h = n * 8;
         LoadImage(&hud_msg_kanji_rect, (u32 *)hud_msg_kanji_pixels);
         hud_msg_timer = n * 2 + 0x18;
         hud_msg_style = a3 | 0x7800;

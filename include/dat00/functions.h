@@ -149,7 +149,7 @@ extern void tgt_clear_record(int i);
 extern void obj_init_placed(Actor *p, Placement *q, int i);
 extern void obj_reset(int *arg0);
 extern void obj_respawn(Actor *p, char *src, int arg);
-extern void flt_init_mission(void);
+extern void flt_init_mission(int arg);
 extern void ai_set_state(Actor *p, int i, int v);
 extern int death_pick_fall(Actor *p, int a);
 extern int death_pick_blast(Actor *p, int a);
@@ -171,7 +171,7 @@ extern void obj_place_relative(int *a, int *b, int *c, int *d);
 extern void obj_fold_pitch(int *a);
 extern int mnv_bank_steer(Actor *p, int a, Bearing *b, int c, int d, int e, int f, int g, int h);
 extern int mnv_pitch_by(Actor *p, int a, int b, int c);
-extern int mnv_climb_by(); /* PROTO: defined (Actor *, int, int, int); callers in 38640.c pass the actor as char * or int */
+extern int mnv_climb_by(Actor *p, int i, int sp, int rate);
 int mnv_level_attitude(int a, int b, int c);
 extern int mnv_level_roll(int, int);
 extern int mnv_level_pitch(int, int);
@@ -773,7 +773,7 @@ extern void hgr_draw_floor(void);
 extern void hgr_draw_props(void);
 extern void hgr_load_aircraft(int a, int b);
 extern void hgr_upload_aircraft_tex(int, int);
-extern void hgr_unpack_aircraft(int);
+extern void hgr_unpack_aircraft(int a, int b);
 extern void menu_draw_frame(int x, int y, int w, int h);
 extern void acsel_init_gauges(void);
 #ifdef REGION_EUR

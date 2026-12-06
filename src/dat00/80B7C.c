@@ -6,6 +6,22 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int debrief_ace_ac[];
+extern POLY_F4 *rank_gauge_polys[];
+extern int debrief_rows[];
+extern int D_800BC0E0[];
+extern int D_800BC0E4[];
+extern int D_800BC0E8[];
+extern int D_800BC0EC[];
+extern int debrief_slot_credit[];
+extern int debrief_kills[];
+extern int D_800BD2A0[];
+extern int D_800BD2CC[];
+extern int debrief_row_credit[];
+extern int debrief_terms[];
+extern int D_800BD348[];
+
 /* Only this file reaches these. */
 extern POLY_FT4 *rank_grid_quads[];
 
@@ -221,7 +237,7 @@ void debrief_init(void)
     rank_gauge_value = p863->points;
     p = (u32 *)debrief_log;
 
-    do { /* FAKE(block): holds the scan body; the goto below re-enters it, so its references weigh as in a loop */
+    do { /* FAKE(block): holds the scan body; the goto below re-enters it, so its references weigh as in a loop (without it w and p swap a1/a2) */
     top:
         w = *p;
         b0 = *(u8 *)p;
@@ -242,7 +258,7 @@ void debrief_init(void)
         }
         p++;
     } while (0);
-    if (k == 0) goto top; /* FAKE(goto): jumps into the do-while (0) body above, which closes the scan (pass 2: kept; documented phony-loop wrapper (loop.md goto-loop), not tried) */
+    if (k == 0) goto top; /* FAKE(goto): jumps into the do-while (0) body above, which closes the scan (a real do-while hoists the 95, 91 and 1 compare constants, which retail loads in the body) */
 
     if (v1max - v1min < 0x20 && a0max - a0min < 0x20) {
         debrief_zoom = 2;
@@ -1041,7 +1057,6 @@ void debrief_draw_table(int mode)
 /* Draws a two-digit count after an 'x' at (x + 0x70, y): from debrief_kills[idx]
    for type < 7, else from D_800BC0E0[type - 8] (types 8..11), first setting
    that entry's shown flag. Declared int: it returns nothing. */
-/* PROTO: declared int although it returns nothing */
 int debrief_draw_count(int type, int idx, int x, int y)
 {
     char *out;

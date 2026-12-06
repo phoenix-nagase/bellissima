@@ -6,6 +6,9 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern volatile unsigned short D_801EB688[];
+
 /* As in src/libcd.c. */
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
 

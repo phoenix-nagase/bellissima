@@ -6,6 +6,16 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern Dev2A0 snd_common_attr;
+extern short snd_common_mvol[];
+extern char D_800BC578[];
+extern unsigned char snd_voice_of[];
+extern unsigned char snd_voice_of_last[];
+extern S4 snd_voices[];
+extern unsigned char snd_voices_timer[];
+extern unsigned char snd_voices_busy[];
+
 /* 497F0's .data, 0x800AC528-0x800ACED8. */
 /* Two rising 128-byte curves; nothing names them. */
 // name?: curve_exp_log_tbl (two 128-byte 0..255 curves, one exponential, one logarithmic; no reader found)
@@ -315,9 +325,8 @@ void font_put_kana(unsigned id, u8 *ot)
         *(int *)(ot + 0x18) = (int)p;
     }
 
+    *(int *)p = 0x04000000;
     *(int *)&p->tag.r0 = 0x64808080;
-    /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
-    *(volatile int *)p = 0x04000000;
     addPrim(ot + 0x10, p);
 
     sys_prim_ofs = sys_prim_ofs + 0x14;
@@ -361,9 +370,8 @@ void font_put_char(int id, u8 *arg)
             node->used = 1;
             node->first = (int)p;
         }
+        *(int *)p = 0x04000000;
         *(int *)&((SPRT *)p)->tag.r0 = 0x64808080;
-        /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
-        *(volatile int *)p = 0x04000000;
         addPrim(&node->ot, p);
         sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)0x1F800000 =
@@ -442,9 +450,8 @@ void font_put_kana_alt(int a0, unsigned int a1)
         node->first = (int)p;
     }
 
+    *(int *)p = 0x04000000;
     *(int *)&p->tag.r0 = 0x64808080;
-    /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
-    *(volatile int *)p = 0x04000000;
     addPrim(&node->ot, p);
 
 
@@ -491,9 +498,8 @@ void font_put_char_alt(int id)
             node->used = 1;
             node->first = (int)p;
         }
+        *(int *)p = 0x04000000;
         *(int *)&((SPRT *)p)->tag.r0 = 0x64808080;
-        /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
-        *(volatile int *)p = 0x04000000;
         addPrim(&node->ot, p);
         sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)0x1F800000 =
@@ -553,8 +559,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
                 node->used = 1;
                 node->first = (int)p;
             }
-            /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
-            *(volatile int *)p = 0x04000000;
+            *(int *)p = 0x04000000;
             *(int *)&p->tag.r0 = 0x64808080;
             addPrim(&node->ot, p);
             sys_prim_ofs = sys_prim_ofs + 0x14;

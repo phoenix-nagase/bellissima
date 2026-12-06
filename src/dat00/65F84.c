@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int menu_entry_mission[];
+
 /* Declared per unit: other units index msel_choice_missions with lui; menu_init_mission
    reaches it as a scalar with $gp and its second byte with lui. */
 unsigned char msel_choice_missions;
@@ -497,7 +500,7 @@ void menu_init_mission(void) {
    bytes into the word that follows them. The first value of n is never
    read. */
 void save_slot_set_sum(SaveSlot *data) {
-    int n = 0;
+    int n = 0; /* FAKE(dead): the first value of n is never read, as in save_sys_set_sum */
     u8 *p = (u8 *)data;
     int i;
 

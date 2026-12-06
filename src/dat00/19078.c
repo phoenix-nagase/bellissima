@@ -6,6 +6,12 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int D_800BC0D0[];
+extern int D_800BC0D4[];
+extern int D_800BC0D8[];
+extern int D_800BC0DC[];
+
 /* 19078's .data, 0x800AAA50-0x800AAFB4. */
 char plr_muzzle_flash_tbl[144] = {
     0, 0x40, 0x84, 0x79, 0x4F, 0x40, 0x37, 0,
@@ -1004,14 +1010,10 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
     bp = (unsigned *)((char *)b + 0x10);
 
     base = (Missile *)wpn_missiles;
-    idx = 0;
-top:
-    if ((base[idx].w48 & 0x100) == 0)
-        goto out; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented free-slot search goto loop (loop.md goto-loop), not tried) */
-    idx++;
-    if (idx < 0x10)
-        goto top;
-out:
+    for (idx = 0; idx < 0x10; idx++) {
+        if (!(base[idx].w48 & 0x100))
+            break;
+    }
 
     if (idx == 0x10)
         return 0;
@@ -1627,7 +1629,7 @@ int plr_land(PS *s2)
                 plr_land_off_runway_frames++;
             }
             if (q[12] < 0) {
-                do { /* FAKE(block): loop depth adds a ref to q so it outranks s2 in global-alloc */
+                do { /* FAKE(block): loop depth adds a ref to q so it outranks s2 in global-alloc (q[12] is m.speed; one of the s2->m.speed reads written through q gives the allocation, but that load then uses q, which retail does not) */
                     q[12] = 0;
                 } while (0);
             }

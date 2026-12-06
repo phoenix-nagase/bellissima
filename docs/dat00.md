@@ -394,7 +394,9 @@ boundary, the radar functions, `hud_init_radar` on, are an object of their
 own after the map's.
 
 The image's last word before the cleared data, `0x800B792C`, is zero and
-reached by nothing: the 8-byte alignment of the cleared data's start. The
+reached by nothing: the 8-byte alignment of the cleared data's start,
+which the linker script makes (the Makefile's `ldalign.py --start`), so the
+word is the image's padding and no object's. The
 second Japanese release, whose `.sdata` ends on a multiple of 8, has none,
 and links crt0 after the game, so its cleared data starts with `19078.c`'s
 static (its crt0 names that static's address as where it clears from).
