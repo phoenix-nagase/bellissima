@@ -1285,7 +1285,7 @@ int mnv_level_out(Actor *p) {
    3); when there, it levels and flies on for 120 frames (4 and 5) and sets
    bit 2 of fF0, returning 1 from then on. Also the idle step of ai_air.c,
    toward the point at +0xF8. */
-int ai_loiter_at(char *p, int v)
+int ai_loiter_at(char *p, intptr_t v)
 {
     AiAcSpec *rec;
     unsigned int t0;
@@ -1377,7 +1377,7 @@ int ai_loiter_at(char *p, int v)
    object named in its tgt_records record and moves to that object's height
    (no lower than the ground, inside the height band) with mnv_rise_turn,
    then waits 120 frames and returns 1. */
-int ai_face_target(int pad)
+int ai_face_target(intptr_t pad)
 {
     Actor *p = (Actor *)pad;
     AiAcSpec *s3;
@@ -2251,7 +2251,7 @@ int mnv_op8(char *p, int a1, int a2)
    Five-state actor step (st[0]): reset, wait for mnv_level_attitude and set the
    f148 offset from the record limits, wait for mnv_climb_by, wait for
    mnv_op9_step, then report 1 and reset. */
-int mnv_op9(Actor *p, int arg1, int arg2)
+int mnv_op9(Actor *p, intptr_t arg1, int arg2)
 {
     AiAcSpec *s2;
     int ret = 0;
@@ -2296,7 +2296,7 @@ int mnv_op9(Actor *p, int arg1, int arg2)
             else
                 res = -w;
         } else {
-            arg1 = (int)&p->m.pos.vx;
+            arg1 = (intptr_t)&p->m.pos.vx;
             map_ground_height((int *)arg1);
             if ((unsigned)map_ground_height((int *)arg1) < (unsigned)s2->alt_max)
                 t = map_ground_height((int *)arg1);
@@ -2429,7 +2429,7 @@ int ai_pick_target_near(InStruct *arg0, Tail *arg1, int arg2, int arg3) {
    banked turn mnv_bank_steer until within 0x1770, levels and returns 1. The
    angles and distance to the point are refreshed every 16 frames in the
    actor's tgt_records record. */
-int ai_track_point(char *p, int v)
+int ai_track_point(char *p, intptr_t v)
 {
     AiAcSpec *s1;
     TgtRecord *s2;
@@ -2522,7 +2522,7 @@ int ai_track_point(char *p, int v)
    8 and 0x200 come from the actor's ai_ac_specs record. The state stores
    written through SETSTI weigh the state index as retail's register order
    needs. */
-int ai_approach_point(char *p, int v)
+int ai_approach_point(char *p, intptr_t v)
 {
     int pad[6]; /* FAKE(pad): frame size */
     int a[4];
@@ -3404,7 +3404,7 @@ int ai_head_to(Actor *p, int *q, int arg2, int arg3) {
 
 /* Named for the motion: descends while turning, noses up near the ground and drops out of the object table; what it shows on screen is not pinned. */
 /* Steps the three-state machine kept in the shorts at 0xE4: state 0 clears the other three and enters 1; state 1 advances and wraps the angle at 0x38, then either raises the height at 0x28 or counts up to enter 2; state 2 resets and clears flag 0x100 (returns 1). */
-int ai_sink_step(int pad) {
+int ai_sink_step(intptr_t pad) {
     Actor *p = (Actor *)pad;
     int i = 0;
     int k, x, y;
@@ -3501,7 +3501,7 @@ int ai_takeoff(void *arg0, int arg1)
    tgt_find_nearest (or the player) and raises it by 0x5DC000 with
    mnv_rise_turn, keeping bit 0 of +0xA0 set while it runs; returns 1 when
    done. */
-int ai_lift_off_step(int pad)
+int ai_lift_off_step(intptr_t pad)
 {
     char *s = (char *)pad;
     int j = 0;
@@ -3562,7 +3562,7 @@ void ai_lift_off(int pad) {
    points every other frame, turns toward the target found by tgt_find_nearest
    (or the player), then accelerates and once the speed at +0x54 passes
    0xEFFF becomes a class 1 actor (c8B = 1); returns 1 then. */
-int ai_vtol_takeoff_step(int arg)
+int ai_vtol_takeoff_step(intptr_t arg)
 {
     int i = 0;
     int r;
