@@ -12,6 +12,195 @@
     for (j = 3; j >= 0; j--) self->st[j] = 0; \
     self->turned_pitch = 0; self->turned_yaw = 0; self->turned_roll = 0; }
 
+/* Sets level i of the actor's state stack to v and clears the deeper levels,
+   the four step words and the three motion words. */
+inline void ai_set_state(Actor *p, int i, int v) {
+    p->a[i] = v;
+    for (i++; i < 6; i++) {
+        p->a[i] = 0;
+    }
+    for (i = 3; i >= 0; i--) {
+        p->st[i] = 0;
+    }
+    p->turned_pitch = 0;
+    p->turned_yaw = 0;
+    p->turned_roll = 0;
+}
+
+/* Moves the position at p by its x and z velocity, puts y on the ground when
+   flag is set, and slows the speed at p[0x30 / 4] by 0x80. No caller: it is
+   expanded in ai_surface_update. */
+inline void obj_move_xz(int *p, int flag) {
+    p[0] += p[0x34 / 4];
+    p[2] += p[0x3C / 4];
+    if (flag != 0) {
+        p[1] = map_ground_height(p) + 0x16800;
+    }
+    if (p[0x30 / 4] > 0x80) {
+        p[0x30 / 4] -= 0x80;
+    } else {
+        p[0x30 / 4] = 0;
+    }
+}
+
+/* Stores in the record for object p the offset between its transformed point and the object position. */
+void obj_map_offset(int *p) {
+    int a[3];
+    int b[26];
+    char *e;
+    char *t;
+    int id = ((Actor *)p)->map_obj;
+    if (id >= 0) {
+        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind * 12;
+        e = map_objs + id * 72;
+        a[0] = *(short *)(t + 8);
+        a[1] = *(short *)(t + 0xA);
+        a[2] = 0;
+        obj_place_relative(&((Actor *)p)->m.pos.vx, &((Actor *)p)->map_ofs_x, a, b);
+        *(int *)(e + 0x38) = b[0] - p[0x24 / 4];
+        *(int *)(e + 0x3C) = b[1] - p[0x28 / 4];
+        *(int *)(e + 0x40) = b[2] - p[0x2C / 4];
+    }
+}
+
+/* The body of obj_map_offset with the position passed in. */
+static inline void map_offset_at(int *p, int *pos) {
+    int a[3];
+    int b[26];
+    char *e;
+    char *t;
+    int id = ((Actor *)p)->map_obj;
+    if (id >= 0) {
+        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind * 12;
+        e = map_objs + id * 72;
+        a[0] = *(short *)(t + 8);
+        a[1] = *(short *)(t + 0xA);
+        a[2] = 0;
+        obj_place_relative(pos, &((Actor *)p)->map_ofs_x, a, b);
+        *(int *)(e + 0x38) = b[0] - p[0x24 / 4];
+        *(int *)(e + 0x3C) = b[1] - p[0x28 / 4];
+        *(int *)(e + 0x40) = b[2] - p[0x2C / 4];
+    }
+}
+
+/* Sets the x and z velocity of object p from its heading (f38) and speed (f54 >> 5), then stores the offset to its transformed point as obj_map_offset does. */
+inline void obj_velocity_from_heading(int *p) {
+    int ang = ((Actor *)p)->m.rot.yaw;
+    int s = ((Actor *)p)->m.speed >> 5;
+    int x, z;
+    int *pos = &((Actor *)p)->m.pos.vx;
+    x = rsin(ang) * s >> 6;
+    z = rcos(ang) * s >> 6;
+    ((Actor *)p)->m.vel.vx = x;
+    ((Actor *)p)->m.vel.vz = z;
+    map_offset_at(p, pos);
+}
+
+/* Picks and runs a falling death: death_spin_dive, death_glide, death_spiral
+   or death_blowup. When state a[a] of p is 0, picks
+   1..4 from flt_phase_time (2 when f18 is 0) and clears the later states; then
+   runs the handler of that state. Returns 1 for a state without one. */
+int death_pick_fall(Actor *p, int a)
+{
+    int i;
+
+    if (p->a[a] == 0) {
+        p->a[a] = (flt_phase_time & 3) + 1;
+
+        for (i = a + 1; i < 6; i++)
+            p->a[i] = 0;
+
+        for (i = 3; i >= 0; i--)
+            p->st[i] = 0;
+
+        p->turned_pitch = 0;
+        p->turned_yaw = 0;
+        p->turned_roll = 0;
+
+        if (p->hp == 0)
+            p->a[a] = 2;
+    }
+
+    switch (p->a[a]) {
+    case 1:
+        death_spin_dive(p);
+        break;
+    case 2:
+        death_glide(p);
+        break;
+    case 3:
+        death_spiral(p);
+        break;
+    case 4:
+        death_blowup(p, 0);
+        break;
+    default:
+        return 1;
+    }
+}
+
+/* Like death_pick_fall: when state a[a] of p is 0, picks death_blowup,
+   death_roll or (flag 0x2000, or by model 0x26-0x2F) death_chain_blasts
+   from flt_phase_time, then runs it. Returns 1 for a state without one.
+   The first Japanese release tests hp 0 instead of the flag. */
+int death_pick_blast(Actor *p, int a) {
+    int i;
+
+    if (p->a[a] == 0) {
+        p->a[a] = flt_phase_time % 3 + 1;
+
+        for (i = a + 1; i < 6; i++)
+            p->a[i] = 0;
+
+        for (i = 3; i >= 0; i--)
+            p->st[i] = 0;
+
+        p->turned_pitch = 0;
+        p->turned_yaw = 0;
+        p->turned_roll = 0;
+
+#ifdef REGION_JPN
+        if (p->hp == 0)
+            p->a[a] = 3;
+#else
+        if (p->flags & 0x2000)
+            p->a[a] = 3;
+#endif
+
+        p->a[a + 1] = -1;
+
+        if (((Actor *)p)->model == 0x28)
+            p->a[a + 1] = 0;
+        if (((Actor *)p)->model == 0x26)
+            p->a[a + 1] = 1;
+        if (((Actor *)p)->model == 0x2E)
+            p->a[a + 1] = 2;
+        if (((Actor *)p)->model == 0x2C)
+            p->a[a + 1] = 3;
+        if (((Actor *)p)->model == 0x2F)
+            p->a[a + 1] = 4;
+        if (((Actor *)p)->model == 0x27)
+            p->a[a + 1] = 5;
+
+        if (p->a[a + 1] < 0)
+            p->a[a] = (flt_phase_time & 1) + 1;
+    }
+
+    switch (p->a[a]) {
+    case 1:
+        death_blowup(p, 1);
+        break;
+    case 2:
+        death_roll(p);
+        break;
+    case 3:
+        death_chain_blasts(p, p->a[a + 1]);
+        break;
+    default:
+        return 1;
+    }
+}
+
 /* Destruction sequence of an actor in mode 1 (the short at 0xA8): state 0
    does the one-time setup, then each of states 1 to 3 runs the death_ step
    (blast, fall, burn) its 8-byte entry in D_800B817C names and moves on once
@@ -909,4 +1098,359 @@ void ai_air_update(void *arg)
         obj_turn(&self->m.rot.pitch, &self->m.rot_rate.pitch);
     if (self->flags2 & 0x10000)
         obj_velocity_from_angles(&self->m.pos.vx);
+}
+
+/* The target test of ai_surface_fire as a function of its own (no caller):
+   the nearest target (kind 1 when p has bit 0x10000, else kind 3, or the
+   player within range arg5), kept only if vec_bearing puts it within the
+   distance arg5 and the elevation a3..a2 and heading a1 limits. Returns its
+   index or -1. */
+int ai_surface_find_target(int *p, int a1, int a2, int a3, int arg5)
+{
+    int idx;
+    TgtRecord *q;
+    int d;
+    int e;
+    int pad[6]; /* FAKE(pad): frame size */
+
+    if ((((Actor *)p)->flags & 0x10000) != 0) {
+        idx = tgt_find_nearest(p, 0xEA60, 1, 0x40000);
+    } else if (((Actor *)p)->plr_dist < arg5 && ((Actor *)(D_800BC790[0]))->hp > 0) {
+        idx = 0;
+    } else {
+        idx = tgt_find_nearest(p, 0xEA60, 3, 0);
+    }
+
+    if (idx < 0)
+        return -1;
+
+    q = tgt_records + (int)((Actor *)p)->tgt;
+    vec_bearing((int *)((char *)p + 0x24),
+                  (int *)((char *)D_800BC790[idx] + 0x24),
+                  &q->to_tgt);
+
+    e = abs(q->to_tgt.dist);
+    if (arg5 < e)
+        return -1;
+
+    d = abs(q->to_tgt.pitch);
+    if (d < a3)
+        return -1;
+    if (a2 < d)
+        return -1;
+
+    d = abs(q->to_tgt.yaw);
+    if (a1 < d)
+        return -1;
+
+    return idx;
+}
+
+/* The target test of ai_fire_ahead with the limits passed in (no caller):
+   as ai_surface_find_target, searching kind 3 in both cases. */
+int ai_find_target_ahead(u8 *a0, int a1, int a2, int a3, int a4)
+{
+    int pad[6]; /* FAKE(pad): frame size */
+    int s1;
+    TgtRecord *rec;
+    int dy;
+
+    if (((Actor *)a0)->flags & 0x10000) {
+        s1 = tgt_find_nearest(a0, 0xEA60, 3, 0x40000);
+    } else if (a4 > ((Actor *)a0)->plr_dist &&
+               ((Actor *)(D_800BC790[0]))->hp > 0) {
+        s1 = 0;
+    } else {
+        s1 = tgt_find_nearest(a0, 0xEA60, 3, 0);
+    }
+
+    if (s1 < 0)
+        return -1;
+
+    rec = tgt_records + ((Actor *)a0)->tgt;
+    vec_bearing(a0 + 0x24, (u8 *)D_800BC790[s1] + 0x24, &rec->to_tgt);
+
+    if (abs(rec->to_tgt.dist) > a4)
+        return -1;
+
+    dy = abs(rec->to_tgt.pitch);
+    if (a3 > dy)
+        return -1;
+    if (dy > a2)
+        return -1;
+
+    if (abs(rec->to_tgt.yaw) > a1)
+        return -1;
+
+    return s1;
+}
+
+/* Weapons of a surface object (the ones ai_update runs through
+   ai_surface_update) while the mission is flying: finds a target inside the
+   limits of its D_800B8214 entry (by s92) and fires its weapon type from that
+   entry: types 0-1 the gun (ai_fire_gun_lead, in bursts from the timer at
+   0xCC), 2-4 a missile (ai_fire_missile_at), 5 and up a lofted one, with
+   the reload time in 0xD0. */
+void ai_surface_fire(char *p)
+{
+    int pad[6]; /* FAKE(pad): frame size */
+    TgtRecord *s1;
+    char *s3;
+    int s2;
+    int a1;
+    int s4, s5, s6, s7, fp;
+    int t, adx;
+
+    if (flt_phase != 1)
+        return;
+    if (((Actor *)p)->weapon < 0)
+        return;
+
+    s3 = D_800B8214 + ((Actor *)p)->weapon * 36;
+
+    s4 = *(int *)(s3 + 0x0);
+    fp = *(int *)(s3 + 0xC);
+    s7 = *(int *)(s3 + 0x14);
+    s6 = *(int *)(s3 + 0x10);
+    s5 = *(int *)(s3 + 0x18);
+
+    if (((Actor *)p)->flags & 0x10000) {
+        s2 = tgt_find_nearest(p, 0xEA60, 1, 0x40000);
+    } else if (((Actor *)p)->plr_dist < s5 && ((Actor *)(D_800BC790[0]))->hp > 0) {
+        s2 = 0;
+    } else {
+        s2 = tgt_find_nearest(p, 0xEA60, 3, 0);
+    }
+
+    if (s2 < 0) {
+        a1 = -1;
+    } else {
+        s1 = tgt_records + ((Actor *)p)->tgt;
+        vec_bearing(p + 0x24, (char *)D_800BC790[s2] + 0x24, &s1->to_tgt);
+
+        t = s1->to_tgt.dist;
+        if (t < 0)
+            t = -t;
+
+        a1 = -1;
+        if (s5 >= t) {
+            adx = abs(s1->to_tgt.pitch);
+
+            if (adx >= s6 && s7 >= adx) {
+                t = s1->to_tgt.yaw;
+                if (t < 0)
+                    t = -t;
+
+                if (fp < t)
+                    a1 = -1;
+                else
+                    a1 = s2;
+            }
+        }
+    }
+
+    if (a1 >= 0) {
+        if (s4 < 2) {
+            int v;
+
+            v = ((Actor *)p)->gun_timer - 1;
+            ((Actor *)p)->gun_timer = v;
+            if (v < 0)
+                ((Actor *)p)->gun_timer = 0x2D;
+
+            if (*(unsigned int *)(p + 0xCC) % (*(unsigned int *)(s3 + 0x20) + 1) == 0
+                && *(unsigned int *)(p + 0xCC) < *(unsigned int *)(s3 + 0x1C))
+                ai_fire_gun_lead(p, a1, s4);
+        } else {
+            ((Actor *)p)->target = a1;
+
+            if (((Actor *)p)->missiles_out < 2) {
+                if (((Actor *)p)->reload != 0) {
+                    ((Actor *)p)->reload = ((Actor *)p)->reload - 1;
+                } else {
+                    if (s4 < 5)
+                        ai_fire_missile_at(p, a1, s4 - 2);
+                    else
+                        ai_fire_missile_lofted(p, a1);
+
+                    ((Actor *)p)->reload = *(int *)(s3 + 0x20);
+                }
+            }
+        }
+    } else {
+        ((Actor *)p)->target = -1;
+        ((Actor *)p)->reload = *(int *)(s3 + 0x1C);
+    }
+}
+
+/* When flt_phase is 1, looks for a target with tgt_find_nearest (or takes entry 0 of
+   D_800BC790) and keeps it only if its offset from the actor, as computed by
+   vec_bearing, is within limits; then counts the actor's two timers
+   (+0xCC, +0xD0/+0xD4) and sets or clears the target index at +0x20: the
+   gun (ai_fire_gun_lead) inside 0x1A00, else a missile (ai_fire_missile_at)
+   inside 0x3800 while 0xD4 still counts any. For actor kind 5. */
+void ai_fire_ahead(Actor *p) {
+    char *s0 = (char *)p;
+    TgtRecord *s3;
+    char *s4;
+    AiAcSpec *s6;
+    TgtRecord *s1;
+    int s2;
+    int a1;
+    int lim1;
+    int lim2;
+    int lim3;
+    int t;
+    unsigned char *ub;
+    int pad[6]; /* FAKE(pad): frame size */
+
+    if (flt_phase != 1)
+        return;
+
+    lim1 = 0xE3;
+    lim2 = 0xE3;
+
+    s3 = tgt_records + ((Actor *)s0)->tgt;
+    s6 = D_800B8138 + ((Actor *)s0)->spec;
+    s4 = (char *)D_800B8208 + ((Actor *)s0)->weapon * 28;
+
+    lim3 = 0x8000;
+
+    if (((Actor *)s0)->flags & 0x10000)
+        s2 = tgt_find_nearest(s0, 0xEA60, 3, 0x40000);
+    else if (((Actor *)s0)->plr_dist < lim3
+             && ((Actor *)(D_800BC790[0]))->hp > 0)
+        s2 = 0;
+    else
+        s2 = tgt_find_nearest(s0, 0xEA60, 3, 0);
+
+    if (s2 < 0) {
+        a1 = -1;
+    } else {
+        s1 = tgt_records + ((Actor *)s0)->tgt;
+        vec_bearing(s0 + 0x24, (char *)D_800BC790[s2] + 0x24, &s1->to_tgt);
+
+        a1 = -1;
+        t = abs(s1->to_tgt.dist);
+        if (t <= lim3) {
+            t = abs(s1->to_tgt.pitch);
+            if (t >= 0 && t <= lim2) {
+                t = abs(s1->to_tgt.yaw);
+                if (t > lim1)
+                    a1 = -1;
+                else
+                    a1 = s2;
+            }
+        }
+    }
+    if (a1 >= 0) {
+        if (s3->to_tgt.dist < 0x1A00) {
+            if (--((Actor *)s0)->gun_timer < 0)
+                ((Actor *)s0)->gun_timer = 0x2D;
+            if ((((Actor *)s0)->gun_timer & 1) == 0 && ((Actor *)s0)->gun_timer < 0xA)
+                ai_fire_gun_lead(s0, a1, 0);
+        } else {
+            ((Actor *)s0)->target = a1;
+            if (((Actor *)s0)->missiles_left != 0) {
+                if (s3->to_tgt.dist < 0x3800) {
+                    if (((Actor *)s0)->reload == 0) {
+                        ai_fire_missile_at(s0, a1, s6->missile);
+                        ((Actor *)s0)->missiles_left = ((Actor *)s0)->missiles_left - 1;
+                        ((Actor *)s0)->reload = *(unsigned short *)(s4 + 0x14);
+                    } else {
+                        ((Actor *)s0)->reload = ((Actor *)s0)->reload - 1;
+                    }
+                }
+            }
+        }
+    } else {
+        ((Actor *)s0)->target = -1;
+        ((Actor *)s0)->reload = *(unsigned short *)(s4 + 0x12);
+        s3->target = -1;
+    }
+
+    if (((Actor *)s0)->missiles_out == 0) {
+        ub = (unsigned char *)D_800B8208 + ((Actor *)s0)->weapon * 28;
+        ((Actor *)s0)->missiles_left = ub[0x11];
+    }
+}
+
+/* Sub-state step of state 3: returns ai_script_step's result in sub-state 4. */
+static inline int step(Actor *p) {
+    switch (p->a[0]) {
+    case 0:
+        p->script_time = 0;
+        ai_set_state(p, 0, 4);
+        break;
+    case 4:
+        p->script_time++;
+        return ai_script_step(p, 1);
+    }
+    return 0;
+}
+
+/* Enters state s and clears the sub-states. */
+static inline void set_state(Actor *p, int s) {
+    int i;
+
+    p->mode = s;
+    for (i = 5; i >= 0; i--)
+        p->a[i] = 0;
+    for (i = 3; i >= 0; i--)
+        p->st[i] = 0;
+    p->turned_pitch = 0;
+    p->turned_yaw = 0;
+    p->turned_roll = 0;
+}
+
+/* Per-frame update of an object: state machine on byte 0x89, then either
+   follows the D_800BC790 record it is attached to or moves by its own
+   velocity. */
+void ai_surface_update(void *arg) {
+    Actor *p = (Actor *)arg;
+    if (p->mode != 1 && p->hp <= 0) {
+        set_state(p, 1);
+    } else if (p->flags & 0x1000) {
+        hit_puffs_blast((int *)p);
+    }
+
+    switch (p->mode) {
+    case 0:
+        set_state(p, 3);
+        break;
+    case 1:
+        death_update(p);
+        break;
+    case 2:
+        ai_surface_fire((char *)p);
+        break;
+    case 3:
+        ai_surface_fire((char *)p);
+        if (p->state_timer != 0)
+            p->state_timer = p->state_timer - 1;
+
+        if (step(p)) {
+            set_state(p, 2);
+        }
+        break;
+    }
+
+    if (p->parent != 0) {
+        int *s = D_800BC790[p->parent];
+        obj_place_relative((int *)((char *)s + 0x24), &p->m.vel.vx, &p->m.path.pitch, &p->m.pos.vx);
+        if (((Actor *)s)->flags & 0x100) {
+            if (((Actor *)s)->hp <= 0)
+                p->hp = ((Actor *)s)->hp;
+            if (!(((Actor *)s)->flags & 0x400))
+                p->flags &= ~0x400;
+        }
+    } else {
+        if (p->m.speed != 0) {
+            obj_move_xz(&p->m.pos.vx, p->flags2 & 4);
+            p->flags2 = p->flags2 | 0x10000;
+        }
+        if (p->flags2 & 0x10000) {
+            obj_velocity_from_heading((int *)p);
+        }
+    }
 }

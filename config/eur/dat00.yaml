@@ -200,19 +200,33 @@ segments:
       # tables 4 bytes off their 8-alignment, and the next constants
       # (0x80018330) are hud_init_gauges's, the next function.
       - [0x2D128, c, 2CF84]
-      - [0x2FE04, c, 2FC60]   # between
-      - [0x303D4, c, ai_air]
-      - [0x32B10, c, 3296C]   # between
+      # ai_air is one object from ai_set_state (0x80047C60) to
+      # ai_surface_update (0x8004B200): ai_surface_update has obj_move_xz
+      # and obj_velocity_from_heading (which nothing calls) and ai_set_state
+      # expanded in place, so those are inline functions of its object; the
+      # object's first function is the first place its boundary with 2CF84
+      # could be, so it starts there.
+      - [0x2FE04, c, ai_air]
+      - [0x337D8, c, 33634]   # between
       - [0x3613C, c, mnv_steps]
       - [0x3862C, c, obj_debris]   # between
       - [0x387E4, c, 38640]
       - [0x41CD0, c, tgt]   # between
+      # ai_speed starts at ai_step_speed (0x8005B670) or earlier: nothing
+      # calls that function and ai_update_speed has it expanded in place, so
+      # it is an inline function of ai_update_speed's object.
       # 0x8005C1E4: ai_update_speed's four tables are multiples of 8 from
       # 0x800189D0 and mnv_run_op's at 0x80018A3C is not, so a unit ends
       # between them; debrief_log_init to evt_run share .sbss statics.
-      - [0x43964, c, ai_speed]
+      - [0x43814, c, ai_speed]
       - [0x44388, c, 441E4]
-      - [0x46C0C, c, 46A68]   # between
+      # 441E4 reaches ai_script_step (0x8005EA68): it has ai_script_leaf,
+      # ai_script_next and ai_script_head expanded in place, three functions
+      # nothing calls, so they are `inline` and defined in its object (one
+      # definition compiles to both the standing copy and the expansion).
+      # pad_init to pad_set_act share .bss statics; the three functions
+      # before them and the pad code are not placed.
+      - [0x46E48, c, 46CA4]   # between
       - [0x473C4, c, 47220]
       - [0x4999C, c, 497F0]   # between
       - [0x4BC14, c, sys_exec]
@@ -334,7 +348,7 @@ segments:
       - [0x933C4, .data, hud_msg]
       - [0x935CC, .data, hud_draw]
       - [0x93610, .data, hud_targets]
-      - [0x93804, .data, 3296C]
+      - [0x93804, .data, 33634]
       - [0x93824, .data, tgt]
       - [0x9383C, .data, 47220]
       - [0x94938, .data, 497F0]
@@ -456,7 +470,7 @@ segments:
       - {start: 0x9FDA0, type: .bss, vram: 0x800B8BF0, name: 19078}
       - {start: 0x9FDA0, type: .bss, vram: 0x800B8C00, name: hud_msg}
       - {start: 0x9FDA0, type: .bss, vram: 0x800B8D80, name: hud_draw}
-      - {start: 0x9FDA0, type: .bss, vram: 0x800B9030, name: 46A68}
+      - {start: 0x9FDA0, type: .bss, vram: 0x800B9030, name: 46CA4}
       - {start: 0x9FDA0, type: .bss, vram: 0x800B90B8, name: debug_menu}
       - {start: 0x9FDA0, type: .bss, vram: 0x800B90F8, name: cd_loader}
       - {start: 0x9FDA0, type: .bss, vram: 0x800B9108, name: cd_queue}

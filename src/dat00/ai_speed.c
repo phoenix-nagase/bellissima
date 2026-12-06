@@ -6,11 +6,75 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Steps p->unk10C towards a1 by a2, the step scaled by the band of
+   p->unk54, and flags p when the value changed. */
+inline int ai_step_speed(Actor *p, int a1, int a2, int a3)
+{
+    int n;
+    int diff;
+    int d;
+
+    n = p->base_speed;
+    diff = n - a1;
+    d = abs(diff);
+
+    if (d < a2) {
+        n = a1;
+    } else if (diff > 0) {
+        int v = p->m.speed >> 11;
+
+        if (v >= 0xC9) {
+            a2 <<= 3;
+        } else if (v >= 0x97) {
+            a2 <<= 2;
+        } else if (v >= 0x51) {
+            a2 <<= 1;
+        }
+
+        if (a2 <= 0) {
+            a2 = 1;
+        }
+        n -= a2;
+    } else {
+        int v = p->m.speed >> 11;
+
+        if (v >= 0xC9) {
+            a2 >>= 6;
+        } else if (v >= 0x97) {
+            a2 >>= 4;
+        } else if (v >= 0x65) {
+            a2 >>= 3;
+        } else if (v >= 0x51) {
+            a2 >>= 2;
+        } else if (v >= 0x47) {
+            a2 >>= 1;
+        }
+
+        if (a2 <= 0) {
+            a2 = 1;
+        }
+        n += a2;
+    }
+
+    p->base_speed = n;
+
+    if (a3) {
+        n = (n * (p->m.rot.pitch + 0x1000)) / 4096;
+    }
+
+    if (diff != 0 || p->base_speed != n) {
+        p->m.speed = n;
+        p->flags2 |= 0x10000;
+    }
+
+    return diff;
+}
+
 /* Sets the actor's target speed (f10C) and its step (f110) by its mode
    (c8A): from its speed record in D_800B8138 (its speeds and accel),
    the tracked entry in tgt_records or another actor's speed, scaled by
-   f108 and clamped to the record's limits; then moves f10C toward it and,
-   when it changed, stores the result in f54 and sets 0x10000 in fA0. */
+   f108 and clamped to the record's limits; then moves f10C toward it with
+   ai_step_speed, which is expanded here. */
 void ai_update_speed(Actor *self)
 {
     AiAcSpec *sp;
@@ -18,10 +82,6 @@ void ai_update_speed(Actor *self)
     int s1;
     int s0;
     int s5;
-    int d;
-    int v;
-    int step;
-    int k;
 
     sp = D_800B8138 + self->spec;
     s1 = sp->accel;
@@ -209,44 +269,5 @@ void ai_update_speed(Actor *self)
             s0 = sp->spd_max;
         }
     }
-    v = self->base_speed;
-    step = self->accel;
-    d = v - s0;
-    if (abs(d) < step) {
-        v = s0;
-    } else if (d > 0) {
-        k = self->m.speed >> 11;
-        if (k > 200) {
-            step *= 8;
-        } else if (k > 150) {
-            step *= 4;
-        } else if (k > 80) {
-            step *= 2;
-        }
-        if (step <= 0) step = 1;
-        v = v - step;
-    } else {
-        k = self->m.speed >> 11;
-        if (k > 200) {
-            step >>= 6;
-        } else if (k > 150) {
-            step >>= 4;
-        } else if (k > 100) {
-            step >>= 3;
-        } else if (k > 80) {
-            step >>= 2;
-        } else if (k > 70) {
-            step >>= 1;
-        }
-        if (step <= 0) step = 1;
-        v = v + step;
-    }
-    self->base_speed = v;
-    if (s5 != 0) {
-        v = v * (self->m.rot.pitch + 0x1000) / 4096;
-    }
-    if (d != 0 || self->base_speed != v) {
-        self->m.speed = v;
-        self->flags2 |= 0x10000;
-    }
+    ai_step_speed(self, s0, self->accel, s5);
 }
