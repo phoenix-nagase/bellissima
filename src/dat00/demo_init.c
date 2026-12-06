@@ -936,8 +936,8 @@ void demo_init_objects(void)
         }
     }
 
-    wpn_missiles = sys_heap_alloc(0x600);
+    wpn_missiles = (Missile *)sys_heap_alloc(0x600);
     for (i = 0xF; i >= 0; i--)
-        ((Missile *)wpn_missiles)[i].w48 = 0;
+        wpn_missiles[i].flags = 0;
 }
 

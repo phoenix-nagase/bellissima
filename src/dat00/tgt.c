@@ -120,8 +120,7 @@ int tgt_player_threat(int *out)
     int t;
     int ret;
     int val;
-    char *p;
-    char *q;
+    Missile *p;
     char *obj;
     TgtRecord *v;
 
@@ -129,19 +128,18 @@ int tgt_player_threat(int *out)
     val = 0x7FFFFFFF;
     p = wpn_missiles;
     i = 0;
-    for (; i < 16; i++, p += 0x60) {
-        q = p + 0x44;
-        if (!(*(int *)(q + 4) & 0x100))
+    for (; i < 16; i++, p++) {
+        if (!(p->flags & 0x100))
             continue;
-        if (*(int *)(q + 0x10) != 0)
+        if (p->target != 0)
             continue;
         vec_bearing_noroll((Motion *)p, (VECTOR *)((char *)obj_table[0] + 0x24), (Bearing *)work);
         if (abs(work[0]) >= 0xAB) continue;
         if (abs(work[1]) >= 0xAB) continue;
-        vec_bearing_noroll((Motion *)((char *)obj_table[0] + 0x24), (VECTOR *)p, (Bearing *)work);
+        vec_bearing_noroll((Motion *)((char *)obj_table[0] + 0x24), &p->pos, (Bearing *)work);
         if (abs(work[0]) >= 0xE4) continue;
         if ((unsigned)(abs(work[1]) - 0xE4) < 0x639) continue;
-        *out = *(int *)(*(char **)q + 0xC);
+        *out = p->owner->plr_dist;
         return 0;
     }
     for (i = 2; i < flt_placement_count + 1; i++) {

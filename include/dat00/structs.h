@@ -897,28 +897,25 @@ typedef struct {
 } BriefModelWork;
 
 
-/* A missile (wpn_missiles, 0x60 bytes each), set up by wpn_spawn_missile:
-   position, attitude, speed and velocity as in Motion, then the rest. */
+/* A missile (wpn_missiles, 16 of 0x60 bytes each), set up by
+   wpn_spawn_missile and flown by plr_update_shots: position, attitude,
+   turn rate, speed and velocity laid out as the start of Motion, then the
+   rest. */
 typedef struct {
     VECTOR pos;
-    unsigned w10;        
-    unsigned w14;        
-    unsigned w18;        
-    unsigned pad1C[5];
-    unsigned w30;        
-    unsigned w34;        
-    unsigned w38;        
-    unsigned w3C;        
-    unsigned pad40;
-    void    *p44;        
-    unsigned w48;        
-    unsigned w4C;        
-    short    s50;        
-    short    s52;        
-    int      w54;        
-    unsigned w58;        
-    short    s5C;        
-    short    s5E;        
+    Angles rot;             /* 0x10 */
+    Angles rot_rate;        /* 0x20 */
+    int speed;              /* 0x30 */
+    VECTOR vel;             /* 0x34 */
+    Actor *owner;           /* 0x44 its missiles_out counts this one */
+    int flags;              /* 0x48 0x100 in use; the owner's side bits and slot */
+    int damage;             /* 0x4C taken from the hit actor's hp (low 7 bits) */
+    short age;              /* 0x50 frames flown */
+    short life;             /* 0x52 frames it flies */
+    int target;             /* 0x54 obj_table index, negative for none */
+    int max_speed;          /* 0x58 */
+    short guide_from;       /* 0x5C age from which it homes */
+    short guide_until;      /* 0x5E age at which it stops homing */
 } Missile;
 
 /* A menu panel, one of the 0x24-byte records at menu_boxes: stepped and
@@ -1055,14 +1052,6 @@ typedef struct HudTargetNode {
 typedef struct { int w[5]; } HudTargetProj;
 typedef struct { int w[7]; } HudWarnMsgs;
 
-typedef struct {
-    int pos[3];
-    int pad0C;
-    int ang[3];
-    int pad1C[11];
-    int flags;
-    int pad4C[5];
-} Obj8760;
 
 /* A gun flash of the cockpit view (plr_muzzle_flash holds two, 0xCC bytes
    each; plr_muzzle_flash_init): an animated screen quad per frame buffer. */
@@ -1265,7 +1254,7 @@ typedef struct { int n[6]; } Cnt6;
 /* Scratchpad as brief_trail_draw uses it: projected screen points and depths
    of the two 64-point trails. */
 typedef struct {
-    int xy[2][0x40];
+    DVECTOR xy[2][0x40];
     short z[2][0x40];
 } BriefTrailScratch;
 
@@ -1314,7 +1303,7 @@ typedef struct { u32 tag; u32 c; int xy0; } Tl1;
 typedef struct { int mask; SVECTOR v[3]; Tl1 t[2][3]; } Spk;
 
 
-typedef struct { int xy[9][17]; short z[9][17]; } BriefMapScratch;
+typedef struct { DVECTOR xy[9][17]; short z[9][17]; } BriefMapScratch;
 
 /* The tapes of the main HUD (hud_prims): the scale strip, five rows of
    scale numbers, the readout digits, frame lines and marks, and the drawing

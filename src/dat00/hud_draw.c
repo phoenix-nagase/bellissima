@@ -2217,7 +2217,7 @@ void hud_draw_map(void)
     int a0;
     int c;
     int sn;
-    int *e;
+    Actor *e;
     int t;
     int *pt;
     int *col;
@@ -2292,14 +2292,14 @@ void hud_draw_map(void)
     i = tgt_nearest_enemy(3, &d);
     if (i >= 0 && d > 0x33A60) {
         int cx, cy;
-        int *o;
+        Actor *o;
         int ex;
-        int *e;
+        Actor *e;
         k = i;
-        e = (int *)obj_table[k];
-        o = (int *)obj_table[0];
-        ex = e[9];
-        a = -ratan2(e[11] - o[11], ex - o[9]) - hud_map_angle;
+        e = obj_table[k];
+        o = obj_table[0];
+        ex = e->m.pos.vx;
+        a = -ratan2(e->m.pos.vz - o->m.pos.vz, ex - o->m.pos.vx) - hud_map_angle;
         a0 = a;
         if (a > 0x1000)
             a -= 0x1000;
@@ -2332,26 +2332,26 @@ void hud_draw_map(void)
     for (i = 2; i < flt_placement_count + 1; i++) {
         if (hud_map_blip_count >= 0x22)
             break;
-        e = (int *)obj_table[i];
-        if ((e[0] & 0x140) != 0x140)
+        e = obj_table[i];
+        if ((e->flags & 0x140) != 0x140)
             continue;
-        if (e[3] > 0x40000)
+        if (e->plr_dist > 0x40000)
             continue;
-        if ((e[0] & 0x20) && !((sys_frame_count & 0x3F) == *(short *)(e + 0x23) && tgt_detect_range >= e[3])
-            && (e[0] & 0x60000))
+        if ((e->flags & 0x20) && !((sys_frame_count & 0x3F) == e->tgt && tgt_detect_range >= e->plr_dist)
+            && (e->flags & 0x60000))
             continue;
-        if (e[6] <= 0)
+        if (e->hp <= 0)
             continue;
-        if ((e[0] & 0x20800) != 0x20800 && !(e[0] & 0x10000))
+        if ((e->flags & 0x20800) != 0x20800 && !(e->flags & 0x10000))
             continue;
-        if (e[0] & 0x10800)
+        if (e->flags & 0x10800)
             *col = 0x64808080;
         else
             *col = 0x66202020;
         {
             int x, y;
-            x = e[9] - hud_map_center[0];
-            y = hud_map_center[2] - e[11];
+            x = e->m.pos.vx - hud_map_center[0];
+            y = hud_map_center[2] - e->m.pos.vz;
             x >>= 11;
             y >>= 11;
             x /= 4096;
@@ -2359,12 +2359,12 @@ void hud_draw_map(void)
             v[0] = x - 1;
             v[1] = y - 1;
         }
-        t = (e[0] & 0x20000) ? 3 : 0;
-        if (e[0] & 0x40000)
+        t = (e->flags & 0x20000) ? 3 : 0;
+        if (e->flags & 0x40000)
             t = 6;
-        else if (e[0] & 2) {
+        else if (e->flags & 2) {
             t++;
-            if (e[0] & 4)
+            if (e->flags & 4)
                 t++;
         }
         v += 2;
@@ -2747,11 +2747,11 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     int cy;
     int i;
     int x, y, z;
-    int *e;
+    Actor *e;
     int fl;
     int ang;
     RadarBlip *b;
-    char *m;
+    Missile *m;
     SPRT *spr;
     SPRT *s16;
     TILE *tile;
@@ -2874,26 +2874,26 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     for (i = 2; i < flt_placement_count + 1; i++) {
         if (n >= 0x2A)
             break;
-        e = (int *)obj_table[i];
-        fl = e[0];
+        e = obj_table[i];
+        fl = e->flags;
         if ((fl & 0x140) != 0x140)
             continue;
-        if (e[6] <= 0)
+        if (e->hp <= 0)
             continue;
-        if (e[3] > 0x16A09)
+        if (e->plr_dist > 0x16A09)
             continue;
-        if ((fl & 0x20) && tgt_detect_range < e[3] && (fl & 0x60000))
+        if ((fl & 0x20) && tgt_detect_range < e->plr_dist && (fl & 0x60000))
             continue;
-        x = (e[9] - hud_map_center[0]) >> 11;
+        x = (e->m.pos.vx - hud_map_center[0]) >> 11;
         x /= 0x71D >> mode;
-        z = (e[10] - hud_map_center[1]) >> 11;
-        y = (hud_map_center[2] - e[11]) >> 11;
+        z = (e->m.pos.vy - hud_map_center[1]) >> 11;
+        y = (hud_map_center[2] - e->m.pos.vz) >> 11;
         if ((unsigned int)(x + 0x3A) >= 0x75)
             continue;
         y /= 0x71D >> mode;
         if ((unsigned int)(y + 0x3A) >= 0x75)
             continue;
-        ang = (e[14] - hud_map_angle + 0x2080) & 0xFFF;
+        ang = (e->m.rot.yaw - hud_map_angle + 0x2080) & 0xFFF;
         ang >>= 8;
         if (z < -0xFA0)
             z = 2;
@@ -2901,16 +2901,16 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
             z = z < 0xFA1;
         b->x = ((x * c - y * s) >> 12) + 0x24;
         b->y = cy + ((x * s + y * c) >> 12);
-        if (e[0] & 0x10000)
+        if (e->flags & 0x10000)
             b->kind = 0;
-        else if ((unsigned short)(((unsigned short *)e)[0x48] - 2) < 2)
+        else if ((unsigned short)(e->s90 - 2) < 2)
             b->kind = 2;
         else
             b->kind = 1;
         {
-            int f = e[0];
+            int f = e->flags;
             if (f & 1) {
-                if ((f & 0x20) && e[5] == 0 && !(f & 0x10000))
+                if ((f & 0x20) && e->missiles_out == 0 && !(f & 0x10000))
                     b->type = 2;
                 else
                     b->type = 1;
@@ -2921,15 +2921,15 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
         }
         if (i == tgt)
             b->type |= 0x80;
-        if (i == lock && !(e[0] & 0x20))
+        if (i == lock && !(e->flags & 0x20))
             b->type |= 0x40;
         if (i == sel)
             b->kind = 4;
-        if (e[0] & 0x800)
+        if (e->flags & 0x800)
             b->kind = 3;
         b->zc = z;
         b->ang = ang;
-        b->d = e[3];
+        b->d = e->plr_dist;
         b++;
         n++;
     }
@@ -2937,11 +2937,11 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
         int y;
         if (n >= 0x2A)
             break;
-        m = wpn_missiles + i * 0x60;
-        if (!(*(int *)(m + 0x48) & 0x100))
+        m = &wpn_missiles[i];
+        if (!(m->flags & 0x100))
             continue;
-        x = ((*(int *)m - hud_map_center[0]) >> 11) / (0x71D >> mode);
-        y = (hud_map_center[2] - *(int *)(m + 8)) >> 11;
+        x = ((m->pos.vx - hud_map_center[0]) >> 11) / (0x71D >> mode);
+        y = (hud_map_center[2] - m->pos.vz) >> 11;
         if ((unsigned int)(x + 0x3A) >= 0x75)
             continue;
         y /= 0x71D >> mode;

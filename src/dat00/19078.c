@@ -1011,9 +1011,9 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
 
     bp = (unsigned *)((char *)b + 0x10);
 
-    base = (Missile *)wpn_missiles;
+    base = wpn_missiles;
     for (idx = 0; idx < 0x10; idx++) {
-        if (!(base[idx].w48 & 0x100))
+        if (!(base[idx].flags & 0x100))
             break;
     }
 
@@ -1021,11 +1021,11 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
         return 0;
 
     p = &base[idx];
-    p->p44 = a;
+    p->owner = (Actor *)a;
     ((Actor *)a)->missiles_out = ((Actor *)a)->missiles_out + 1;
 
     sd = (signed char)d;
-    p->w54 = sd;
+    p->target = sd;
     if (sd < 0) {
         S.v[0] = bp[0];
         S.v[1] = bp[1];
@@ -1039,52 +1039,52 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
         S.v[1] = 0;
         S.v[0] = 0;
         S.v[2] = 0x1000;
-        RotTrans((SVECTOR *)S.v, (VECTOR *)((char *)p + 0x34), (long *)&idx);
-        p->w34 = p->w34 * 4;
-        p->w38 = p->w38 * 4;
-        p->w3C = p->w3C * 4;
-        p->w34 = p->w34 + ((Motion *)b)->vel.vx;
-        p->w38 = p->w38 + ((Motion *)b)->vel.vy;
-        p->w3C = p->w3C + ((Motion *)b)->vel.vz;
+        RotTrans((SVECTOR *)S.v, &p->vel, (long *)&idx);
+        p->vel.vx = p->vel.vx * 4;
+        p->vel.vy = p->vel.vy * 4;
+        p->vel.vz = p->vel.vz * 4;
+        p->vel.vx = p->vel.vx + ((Motion *)b)->vel.vx;
+        p->vel.vy = p->vel.vy + ((Motion *)b)->vel.vy;
+        p->vel.vz = p->vel.vz + ((Motion *)b)->vel.vz;
     }
 
     switch (((unsigned)d >> 8) & 0xF) {
-    case 1: p->w4C = 0x64; break;
-    case 2: p->w4C = 0x6E; break;
-    case 3: p->w4C = 0x3C; break;
-    default: p->w4C = 0x50; break;
+    case 1: p->damage = 0x64; break;
+    case 2: p->damage = 0x6E; break;
+    case 3: p->damage = 0x3C; break;
+    default: p->damage = 0x50; break;
     }
 
     switch (((unsigned)d >> 16) & 0xF) {
     case 1:
-        p->s5C = 0x1E;
-        p->s5E = 0x3C;
+        p->guide_from = 0x1E;
+        p->guide_until = 0x3C;
         break;
     case 2:
-        p->s5C = 0x1E;
-        p->s5E = 0xFF;
+        p->guide_from = 0x1E;
+        p->guide_until = 0xFF;
         break;
     default:
-        p->s5C = 0x5;
-        p->s5E = 0xFF;
+        p->guide_from = 0x5;
+        p->guide_until = 0xFF;
         break;
     }
 
-    p->w48 = (((Actor *)a)->flags & 0xF0000) | 0x500 | (((Actor *)a)->slot & 0x3F);
+    p->flags = (((Actor *)a)->flags & 0xF0000) | 0x500 | (((Actor *)a)->slot & 0x3F);
 
     p->pos = *(VECTOR *)c;
 
-    p->w10 = ((Motion *)b)->rot.pitch;
-    p->w14 = ((Motion *)b)->rot.yaw;
-    p->w18 = 0;
-    p->s50 = 0;
-    p->s52 = 0x5A;
+    p->rot.pitch = ((Motion *)b)->rot.pitch;
+    p->rot.yaw = ((Motion *)b)->rot.yaw;
+    p->rot.roll = 0;
+    p->age = 0;
+    p->life = 0x5A;
 
-    p->w30 = ((Actor *)a)->m.speed + 0x2000;
+    p->speed = ((Actor *)a)->m.speed + 0x2000;
     idx = (unsigned)d >> 24;
     if (idx < 4)
         idx = 0x11C;
-    p->w58 = ((Actor *)a)->m.speed + (idx << 11);
+    p->max_speed = ((Actor *)a)->m.speed + (idx << 11);
 }
 
 /* Fires a bullet from `a` into the first free one of the 64 0x60-byte

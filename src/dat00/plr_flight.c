@@ -186,61 +186,61 @@ int flt_update(void)
     }
 
     for (i = 0; i < 0x10; i++) {
-        char *b;
+        Missile *b;
         int s;
         int kk;
-        if (!(S32(wpn_missiles + i * 0x60 + 0x48) & 0x100))
+        if (!(wpn_missiles[i].flags & 0x100))
             continue;
-        b = wpn_missiles + i * 0x60;
-        if (S16(b + 0x50) < S16(b + 0x52)) {
+        b = &wpn_missiles[i];
+        if (b->age < b->life) {
             s = -1;
             if (replay_recording != 0) {
                 int n = replay_fx_count;
                 if (n < 0x30) {
                     Rec24 *rec = replay_fx_events + n;
                     rec->w0 = 0x503;
-                    rec->x = S32(b + 0);
-                    rec->y = S32(b + 4);
-                    rec->z = S32(b + 8);
-                    rec->a = S32(b + 0x10);
-                    rec->b = S32(b + 0x14);
-                    rec->c = S32(b + 0x18);
+                    rec->x = b->pos.vx;
+                    rec->y = b->pos.vy;
+                    rec->z = b->pos.vz;
+                    rec->a = b->rot.pitch;
+                    rec->b = b->rot.yaw;
+                    rec->c = b->rot.roll;
                     replay_fx_count = n + 1;
                 }
             }
             fx_spawn_smoke((int *)b, 0x1E, 0x2B, 1);
-            kk = S32(b + 0x54);
-            if (kk >= 0 && obj_table[kk]->hp > 0 && S16(b + 0x50) >= S16(b + 0x5C) && S16(b + 0x50) < S16(b + 0x5E)) {
+            kk = b->target;
+            if (kk >= 0 && obj_table[kk]->hp > 0 && b->age >= b->guide_from && b->age < b->guide_until) {
                 int v;
-                r = vec_local_angles((int *)(b + 0x10), (int *)b, &obj_table[kk]->m.pos.vx, sp);
+                r = vec_local_angles(&b->rot.pitch, (int *)b, &obj_table[kk]->m.pos.vx, sp);
                 v = sp[0];
-                S32(b + 0x20) = v;
+                b->rot_rate.pitch = v;
                 if (v > 7)
-                    S32(b + 0x20) = 7;
+                    b->rot_rate.pitch = 7;
                 else if (v < -7)
-                    S32(b + 0x20) = -7;
+                    b->rot_rate.pitch = -7;
                 v = sp[1];
-                S32(b + 0x24) = v;
+                b->rot_rate.yaw = v;
                 if (v > 7)
-                    S32(b + 0x24) = 7;
+                    b->rot_rate.yaw = 7;
                 else if (v < -7)
-                    S32(b + 0x24) = -7;
-                S32(b + 0x28) = 0;
-                obj_turn((int *)(b + 0x10), (int *)(b + 0x20));
-                if (r < (S32(b + 0x30) >> 11) && abs(S32(b + 0x20)) < 0x24 && abs(S32(b + 0x24)) < 0x24)
-                    s = S32(b + 0x54);
+                    b->rot_rate.yaw = -7;
+                b->rot_rate.roll = 0;
+                obj_turn(&b->rot.pitch, &b->rot_rate.pitch);
+                if (r < (b->speed >> 11) && abs(b->rot_rate.pitch) < 0x24 && abs(b->rot_rate.yaw) < 0x24)
+                    s = b->target;
                 obj_velocity_from_angles(b);
                 obj_move((int *)b);
             } else {
                 obj_velocity_from_angles(b);
-                S32(b + 0) += S32(b + 0x34);
-                S32(b + 4) += S32(b + 0x38);
-                S32(b + 8) += S32(b + 0x3C);
+                b->pos.vx += b->vel.vx;
+                b->pos.vy += b->vel.vy;
+                b->pos.vz += b->vel.vz;
             }
-            S32(b + 0x30) += 0xB2A;
-            if (S32(b + 0x58) < S32(b + 0x30))
-                S32(b + 0x30) = S32(b + 0x58);
-            S16(b + 0x50)++;
+            b->speed += 0xB2A;
+            if (b->max_speed < b->speed)
+                b->speed = b->max_speed;
+            b->age++;
             if (s < 0)
                 s = col_find_obj((int *)b);
             if (s >= 0) {
@@ -250,8 +250,8 @@ int flt_update(void)
                     Actor *t = *e;
                     t->flags |= 0x1000;
                     hp = t->hp;
-                    (*e)->hp -= S32(b + 0x4C) & 0x7F;
-                    if (hp > 0 && !(S32(b + 0x48) & 0x3F)) {
+                    (*e)->hp -= b->damage & 0x7F;
+                    if (hp > 0 && !(b->flags & 0x3F)) {
                         cam_start_kill_view(s);
                         if ((*e)->flags & 0x800)
                             plr_view_target = s;
@@ -262,7 +262,7 @@ int flt_update(void)
                 snd_play_at(0x26, 0x40, b);
                 fx_spawn_explosion(&obj_table[s]->m.pos.vx, 0x32, 0x80, 0x10);
             } else {
-                s = col_test_world(S32(b + 0x48), (int *)b, 1);
+                s = col_test_world(b->flags, (int *)b, 1);
                 if (s == 0)
                     continue;
                 snd_play_at(0x26, 0x40, b);
@@ -272,8 +272,8 @@ int flt_update(void)
                     fx_spawn_explosion((int *)b, 0x32, 0x80, 0x10);
             }
         }
-        (*(int **)(b + 0x44))[5]--;
-        S32(b + 0x48) = 0;
+        b->owner->missiles_out--;
+        b->flags = 0;
     }
 
     if (flt_phase == 2) {

@@ -1785,11 +1785,11 @@ void obj_draw_all(void)
     i = 0;
     lim = 0xF423F;
     for (; i < 0x10; i++) {
-        if (((Obj8760 *)wpn_missiles)[i].flags & 0x100) {
-            Obj8760 *b = &((Obj8760 *)wpn_missiles)[i];
-            x = (b->pos[0] - w->top.pos[0]) >> 12;
-            y = (b->pos[1] - w->top.pos[1]) >> 12;
-            z = (b->pos[2] - w->top.pos[2]) >> 12;
+        if (wpn_missiles[i].flags & 0x100) {
+            Missile *b = &wpn_missiles[i];
+            x = (b->pos.vx - w->top.pos[0]) >> 12;
+            y = (b->pos.vy - w->top.pos[1]) >> 12;
+            z = (b->pos.vz - w->top.pos[2]) >> 12;
             if (abs(x) + abs(y) + abs(z) <= 0xAFFF) {
                 w->dist = x * x + y * y + z * z;
                 if (w->dist <= 0x120F7800) {
@@ -1807,9 +1807,9 @@ void obj_draw_all(void)
                     gte_rtv0();
                     gte_stlvnl(&w->view.m[5]);
                     gte_SetTransMatrix(w->view.m);
-                    w->sv[0] = b->ang[0];
-                    w->sv[1] = b->ang[1];
-                    w->sv[2] = b->ang[2];
+                    w->sv[0] = b->rot.pitch;
+                    w->sv[1] = b->rot.yaw;
+                    w->sv[2] = b->rot.roll;
                     RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
                     SetMulMatrix((MATRIX *)w->view.m, (MATRIX *)m);
                     if (w->dist <= lim)
@@ -4947,9 +4947,9 @@ void flt_init_objects(void)
         }
     }
 
-    wpn_missiles = sys_heap_alloc(0x600);
+    wpn_missiles = (Missile *)sys_heap_alloc(0x600);
     for (i = 0xF; i >= 0; i--)
-        ((Missile *)wpn_missiles)[i].w48 = 0;
+        wpn_missiles[i].flags = 0;
 }
 
 /* Sets up the player object: position and matrices, the aircraft's

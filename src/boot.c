@@ -729,11 +729,11 @@ int sys_load_tim_block(u32 *block, int mode) {
     RECT rect;
     int len = block[0];
 
-    rect.x = ((short *)block)[2];
-    rect.y = ((short *)block)[3];
-    rect.w = ((short *)block)[4];
-    rect.h = ((short *)block)[5];
-    LoadImage(&rect, (u_long *)(block + 3));
+    rect.x = ((TimBlock *)block)->rect.x;
+    rect.y = ((TimBlock *)block)->rect.y;
+    rect.w = ((TimBlock *)block)->rect.w;
+    rect.h = ((TimBlock *)block)->rect.h;
+    LoadImage(&rect, ((TimBlock *)block)->data);
     return len;
 }
 

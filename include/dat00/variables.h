@@ -344,7 +344,7 @@ int hud_msg_strings;
 int D_800B874C;
 int hud_map_angle;
 int *plr_shadow;
-char *wpn_missiles;
+Missile *wpn_missiles;
 int sys_frame_total; /* likely: frames drawn since sys_reset_state, paused or not */
 int sys_work_rcnt;
 extern unsigned char shop_offered[];
