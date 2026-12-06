@@ -2052,7 +2052,7 @@ void obj_draw_all(void)
         w->sv[0] = o->m.rot.pitch;
         w->sv[1] = o->m.rot.yaw;
         w->sv[2] = o->m.rot.roll;
-        RotMatrixYXZ(w->sv, m);
+        RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
         SetMulMatrix(w->view.m, m);
         if (w->dist < t->dist2_near && (t->flags & 4))
             mdl_draw_gt(t->lod_near, w);
@@ -2541,9 +2541,9 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
             w->sv[0] = r->rot_x;
             w->sv[1] = r->rot_y;
             w->sv[2] = r->rot_z;
-            RotMatrixYXZ(w->sv, w->s.map.zero_m);
-            MulMatrix0(w->s.map.cell_m, w->s.map.zero_m, w->s.map.sub);
-            SetRotMatrix(w->s.map.sub);
+            RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)w->s.map.zero_m);
+            MulMatrix0((MATRIX *)w->s.map.cell_m, (MATRIX *)w->s.map.zero_m, (MATRIX *)w->s.map.sub);
+            SetRotMatrix((MATRIX *)w->s.map.sub);
         }
         m = (MapModel *)map_models[r->model];
         if (m->tag != 0x5907) {
@@ -3904,7 +3904,7 @@ int col_test_world(int self, int *pos, int mode) {
             dz = (o->z - pos[2]) >> 11;
             } while (0);
             if (f & 0x40000000) {
-                RotMatrixYXZ(&o->rot_x, (int *)0x1F800098);
+                RotMatrixYXZ((SVECTOR *)&o->rot_x, (MATRIX *)0x1F800098);
                 TransposeMatrix((int *)0x1F800098, (int *)0x1F8000B8);
                 SetRotMatrix((void *)0x1F8000B8);
                 *(int *)0x1F8000D4 = 0;
@@ -5368,8 +5368,8 @@ void flt_frame(void)
             *(int *)&b[1].env[1].isbg = c;
         }
         *(int *)&b[1].env[0].isbg = c;
-        SetDrawEnv(w->drenv[0], &w->env[0]);
-        SetDrawEnv(w->drenv[1], &w->env[1]);
+        SetDrawEnv((DR_ENV *)w->drenv[0], &w->env[0]);
+        SetDrawEnv((DR_ENV *)w->drenv[1], &w->env[1]);
     }
     if (disp_slots[1].flags & 2)
         disp_slot_draw(&disp_slots[1]);
@@ -5395,20 +5395,20 @@ void flt_frame(void)
         w = disp_slots + k;
 
         if (w->flags & 0x102) {
-            ClearOTagR(w->ot[disp_buf], w->depth);
+            ClearOTagR((u_long *)w->ot[disp_buf], w->depth);
             if (w->flags & 4) {
                 for (i = 0; i < 1; i++) {
                     /* FAKE(expr): the index goes first; &w->mode[disp_buf][i] swaps the operands of the add */
                     Mode1C *rec = (Mode1C *)(i * 0x1C + (int)w->mode[disp_buf]);
 
                     if (rec->flag == 1) {
-                        ClearOTagR(rec->ot, 2);
+                        ClearOTagR((u_long *)rec->ot, 2);
                         w->mode[disp_buf][i].flag = 0;
                     }
                 }
             }
             if (w->flags & 8)
-                ClearOTagR(&w->ot1[disp_buf], 1);
+                ClearOTagR((u_long *)&w->ot1[disp_buf], 1);
             {
                 Rec4C *v = w->rec;
 

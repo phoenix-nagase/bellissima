@@ -7090,7 +7090,7 @@ void brief_draw_labels(void)
         v[0] = ((BriefPoint *)r)->x - brief_map_ox;
         v[1] = ((BriefPoint *)r)->y;
         v[2] = brief_map_oz - ((BriefPoint *)r)->z;
-        RotTransPers(v, (short *)sxy, &p, &flag);
+        RotTransPers((SVECTOR *)v, (int *)sxy, (long *)&p, (long *)&flag);
         if ((unsigned)(sxy[0] - 0x78) >= 0x8D)
             continue;
         if ((unsigned)(sxy[1] - 0x8C) >= 0xF1)
