@@ -116,7 +116,17 @@ segments:
       # sit 8-aligned from 0x8001A2C0, so the object starts there, with that
       # string. The other releases' piece starts with their own table
       # strings (France: "Retour au menu" ...), which their C names, so
-      # this stays raw until those have a form per release.
+      # this stays raw until those have a form per release. The form is
+      # known (tools/datac.py --releases; docs/workflow.md, "One source for
+      # data the releases do not share"): the six captions are one table at
+      # the top of the file, and save_captions (eleven pointers, France,
+      # Germany, Japan) with str_card_checking and save_menu_levels is
+      # defined before save_menu_load, since its strings lie between
+      # "CODENAME" and "PRESS ANY BUTTON" there. Left to do: the function
+      # literals of 0x8001A2CC-0x8001A474 and of .sdata 0x9F54C, the two
+      # copied constants (rec_times_order, 30 bytes from 0x8001A304;
+      # save_menu_col_x), and Japan's three assembly functions, which name
+      # elements of save_captions and their own strings.
       - [0x327C, rodata]
       - [0x35EC, .rodata, menu_select]
       - [0x3638, rodata]
@@ -300,12 +310,27 @@ segments:
       - [0x977FC, data]
       - [0x97BE4, .data, 5AF00]
       - [0x97C90, data]
+      # 616E4's one object, gamecfg_labels, belongs to keycfg.c's object (#11):
+      # its strings ("MUSIC LEVEL" ... "HUD_UNIT", 0x80019E2C-0x80019E68) lie
+      # before keycfg's jump tables, in reverse as an initialiser's literals
+      # do, its first element is the "" at 0x800B72CC, 0x1AC before its
+      # other short strings and among those of keycfg's tables (cc1 shares
+      # equal literals within one file), and the caption
+      # table France, Germany and Japan have right after it is read only by
+      # keycfg.c's functions. So gamecfg_draw_choice's file starts no later
+      # than keycfg.c; the two units' data must become C together.
       - [0x98C6C, data]
       - [0x98CB4, data]
       - [0x98FDC, .data, menu_text]
       - [0x9900C, .data, menu_widgets]
-      - [0x992B4, data]
-      - [0x993C4, data]
+      - [0x992B4, .data, 6991C]
+      # 6991C's data ends with its two tab names in every release; the six
+      # menu captions France, Germany and Japan have next are menu_select's
+      # (only it reads them; 6991C.c's loader walks all six), and their
+      # strings open menu_select's read-only data there, before "Best Rank".
+      # So 6991C (#11) is not menu_widgets' object: nothing of it lies
+      # before menu_widgets' tables.
+      - [0x993AC, data]
       - [0x994D4, data]
       - [0x9A164, .data, libapi]
       - [0x9A188, .data, libc_printf]

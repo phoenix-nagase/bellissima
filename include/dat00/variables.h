@@ -1045,10 +1045,8 @@ extern char *D_800B0AE8;
 extern char *D_800B0AEC;
 extern char *D_800B0AF0;
 extern char *D_800B0AF4;
-extern char *D_800B13AC[];
-extern char *D_800B13B4[];
+extern char *D_800B13AC[6];
 extern char *D_800B0AD0[];
-extern char *D_800B13BC[];
 extern char *D_800B0AF8;
 extern char *D_800B0AFC;
 extern char *D_800B0B00;
@@ -1065,9 +1063,7 @@ extern char *D_800B0AA4[]; /* captions of the key configuration's TYPE values, *
 extern char *D_800B0AAC[]; /* for pad type 3, */
 extern char *D_800B0ABC; /* for pad type 5 */
 extern unsigned char D_800B1234[]; /* glyph widths of the caption font */
-extern char *D_800B1458; /* caption for a save record with no play time */
-extern char *D_800B145C, *D_800B1460, *D_800B1464, *D_800B1468, *D_800B146C; /* captions of the save screen's states */
-extern char *D_800B1478, *D_800B147C, *D_800B1480;
+extern char *save_captions[11]; /* captions of the save screen (France, Germany, Japan): 0 for a record with no play time, 1-5 its states, 8-10 overwrite and format */
 extern char D_8001B59C[];
 extern char *D_800B15AC[]; /* captions of the wingman orders */
 #endif
@@ -1075,7 +1071,6 @@ extern char *D_800B15AC[]; /* captions of the wingman orders */
 #ifdef REGION_JAPAN
 /* Japan only, under Rev 1's names. */
 extern char *D_800B0488[]; /* captions of key configuration values after D_800B0A98's 17 */
-extern char *D_800B0D80[]; /* captions of the save screen */
 extern char D_8001ADDC[];
 extern u8 hud_msg_kanji_pixels[]; /* the glyphs hud_msg_load_kanji draws, 0x80 bytes each */
 extern char *D_800B1A48[]; /* captions of the damage costs screen, one per 64 ticks */

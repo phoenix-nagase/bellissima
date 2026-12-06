@@ -78,6 +78,18 @@
 #define USA_FRA_GER(u, f, g) (u)
 #endif
 
+/* USA_FRA_GER_JPN(u, f, g, j): a text in the four languages: u in USA and
+   Europe (English), f in France, g in Germany, j in the Japanese releases. */
+#if defined(REGION_FRA)
+#define USA_FRA_GER_JPN(u, f, g, j) (f)
+#elif defined(REGION_GER)
+#define USA_FRA_GER_JPN(u, f, g, j) (g)
+#elif defined(REGION_JAPAN)
+#define USA_FRA_GER_JPN(u, f, g, j) (j)
+#else
+#define USA_FRA_GER_JPN(u, f, g, j) (u)
+#endif
+
 /* USA_JPN(u, j): a constant that differs between USA and the Japanese
    releases. */
 #if defined(REGION_JAPAN)

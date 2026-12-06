@@ -31,9 +31,9 @@ raw dat00 0x96958
 # 62720's data is C for USA only (REGION(data)): France, Germany and Japan
 # have save-status captions in it that USA lacks.
 raw dat00 0x9697C
-# 6991C's data is C for USA only (REGION(data)): its title tab table has
-# other entries here.
-raw dat00 0x96ECC
+# menu_select's data starts with three pairs of menu captions that USA lacks,
+# after 6991C's two tab names.
+subsegment dat00 0x96FC4 0x993AC
 # menu_select's data is C for USA only (REGION(data)): France, Germany and
 # Japan have save-screen captions in it that USA lacks.
 raw dat00 0x96FC4
