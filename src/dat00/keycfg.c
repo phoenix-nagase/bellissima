@@ -2223,7 +2223,7 @@ void keycfg_custom_draw(void)
             t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
             t->h = 0xC;
             t->tag.code |= 2;
-            addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 1, t);
+            addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1, t);
             menu_tile_count++;
         }
     } else {
@@ -2518,7 +2518,7 @@ void keycfg_exit_update(void) {
 /* Starts the stick calibration: every axis's max at 0x90 and min at 0x70. */
 void keycfg_calib_reset(void) { int i; for (i = 0; i < 4; i++) { keycfg_calib_max[i] = 0x90; keycfg_calib_min[i] = 0x70; } }
 
-#define OT(i) (((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + (i))
+#define OT(i) (((DispSlot *)disp_cur_slot)->ot[disp_buf] + (i))
 
 /* Tracks the lowest and highest value seen on each input axis (pad_analog),
    draws the prompt and, on confirm with every axis near 0x80 and its range

@@ -18,7 +18,7 @@
     SP(0x14) = q->f[5]; SP(0x18) = q->f[6]; SP(0x1C) = q->f[7]; SP(0x24) = q->f[9]; SP(0x28) = q->f[10]; \
     SP(0x20) = q->f[8]; SP(0x2C) = q->f[11]; SP(0x30) = q->f[12]; SP(0x34) = q->f[13]; SP(0x38) = q->f[14]; \
     SP(0x3C) = q->f[15]; SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
-#define OT (((Slot6A8 *)disp_cur_slot)->ot[disp_buf])
+#define OT (((DispSlot *)disp_cur_slot)->ot[disp_buf])
 #define DRAW(c) \
     if ((c) > 0) { \
         POLY_F4 *q = &flt_fade_quads[disp_buf]; \
@@ -111,7 +111,7 @@ int demo_run(void) {
 void demo_frame(void)
 {
     u8 *pp;
-    Slot6A8 *q;
+    DispSlot *q;
     SVECTOR *v;
     int t;
     int z;
@@ -195,8 +195,8 @@ void demo_frame(void)
         }
         *(int *)&q[1].env[0].isbg = t;
 
-        SetDrawEnv(((Slot6A8 *)pp)->drenv[0], &((Slot6A8 *)pp)->env[0]);
-        SetDrawEnv(((Slot6A8 *)pp)->drenv[1], &((Slot6A8 *)pp)->env[1]);
+        SetDrawEnv(((DispSlot *)pp)->drenv[0], &((DispSlot *)pp)->env[0]);
+        SetDrawEnv(((DispSlot *)pp)->drenv[1], &((DispSlot *)pp)->env[1]);
     }
 
     if (disp_slots[1].flags & 2) {
@@ -211,7 +211,7 @@ void demo_frame(void)
 
     for (i = dbg_win_count - 1; i >= 0; i--) {
         e = (int *)dbg_win_list[i];
-        if (((Slot6A8 *)e)->flags & 2) {
+        if (((DispSlot *)e)->flags & 2) {
             disp_slot_draw(e);
         }
     }
@@ -230,44 +230,44 @@ void demo_frame(void)
     for (k = 0; k < 8; k++) {
         pp = (u8 *)disp_slots + k * 0x6A8;
 
-        if (((Slot6A8 *)pp)->flags & 0x102) {
-            ClearOTagR(((Slot6A8 *)pp)->ot[disp_buf], ((Slot6A8 *)pp)->depth);
+        if (((DispSlot *)pp)->flags & 0x102) {
+            ClearOTagR(((DispSlot *)pp)->ot[disp_buf], ((DispSlot *)pp)->depth);
 
-            if (((Slot6A8 *)pp)->flags & 4) {
+            if (((DispSlot *)pp)->flags & 4) {
                 for (z = 0, i = 0; z < 1; z++, i += 0x1C) {
-                    if (*(int *)(i + (int)((Slot6A8 *)pp)->mode[disp_buf]) == 1) {
-                        ClearOTagR((u32 *)((char *)(i + (int)((Slot6A8 *)pp)->mode[disp_buf]) + 0x10), 2);
-                        *(int *)(i + (int)((Slot6A8 *)pp)->mode[disp_buf]) = 0;
+                    if (*(int *)(i + (int)((DispSlot *)pp)->mode[disp_buf]) == 1) {
+                        ClearOTagR((u32 *)((char *)(i + (int)((DispSlot *)pp)->mode[disp_buf]) + 0x10), 2);
+                        *(int *)(i + (int)((DispSlot *)pp)->mode[disp_buf]) = 0;
                     }
                 }
             }
 
-            if (((Slot6A8 *)pp)->flags & 8) {
-                ClearOTagR(&((Slot6A8 *)pp)->ot1[disp_buf], 1);
+            if (((DispSlot *)pp)->flags & 8) {
+                ClearOTagR(&((DispSlot *)pp)->ot1[disp_buf], 1);
             }
 
-            ((Slot6A8 *)pp)->rec->x = ((Slot6A8 *)pp)->rec->home_x;
-            ((Slot6A8 *)pp)->rec->y = ((Slot6A8 *)pp)->rec->home_y;
+            ((DispSlot *)pp)->rec->x = ((DispSlot *)pp)->rec->home_x;
+            ((DispSlot *)pp)->rec->y = ((DispSlot *)pp)->rec->home_y;
 
-            if (((Slot6A8 *)pp)->flags & 0x100) {
-                ((Slot6A8 *)pp)->flags = ((Slot6A8 *)pp)->flags & ~0x100;
+            if (((DispSlot *)pp)->flags & 0x100) {
+                ((DispSlot *)pp)->flags = ((DispSlot *)pp)->flags & ~0x100;
             }
         }
 
-        if (((Slot6A8 *)pp)->flags & 0x200) {
+        if (((DispSlot *)pp)->flags & 0x200) {
             int flags;
             u32 *p;
-            Slot6A8 *elem;
-            Slot6A8 *head;
+            DispSlot *elem;
+            DispSlot *head;
 
-            flags = ((Slot6A8 *)pp)->flags & ~0x200;
+            flags = ((DispSlot *)pp)->flags & ~0x200;
             m = dbg_win_count;
-            ((Slot6A8 *)pp)->flags = flags | 3;
+            ((DispSlot *)pp)->flags = flags | 3;
 
             if (m > 0) {
                 p = (u32 *)(m * 4 + (int)dbg_win_list);
                 do {
-                    elem = (Slot6A8 *)p[-1];
+                    elem = (DispSlot *)p[-1];
                     *p = (u32)elem;
                     elem->order = elem->order + 1;
                     p--;
@@ -276,7 +276,7 @@ void demo_frame(void)
             }
 
             dbg_win_list[0] = (u32)pp;
-            head = (Slot6A8 *)dbg_win_list[0];
+            head = (DispSlot *)dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
             head->order = 0;
         }

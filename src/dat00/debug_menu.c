@@ -83,7 +83,7 @@ void dbg_menu_build(void) {
    the block from dbg_cursor_x and dbg_cursor_y and calls disp_slot_set_envs. */
 int dbg_menu_update(void)
 {
-    Slot6A8 *b = disp_slots;
+    DispSlot *b = disp_slots;
     int fl = b[5].flags;
     u8 *rec = (u8 *)&b[5];
     int sel;
@@ -156,7 +156,7 @@ int dbg_menu_update(void)
             if ((dbg_cursor_buttons & 0x200000) && sel >= 0) {
                 switch (dbg_menu_items[sel]) {
                 case 2: {
-                    Slot6A8 *e = disp_slots;
+                    DispSlot *e = disp_slots;
                     int f = e[4].flags;
                     if (f & 2)
                         disp_slot_close(&e[4]);
@@ -310,7 +310,7 @@ int dbg_menu_update(void)
                     sys_next_mode = 5;
                     break;
                 case 8: {
-                    Slot6A8 *e = (Slot6A8 *)(dbg_map_win * 0x6A8 + (int)disp_slots);
+                    DispSlot *e = (DispSlot *)(dbg_map_win * 0x6A8 + (int)disp_slots);
                     int f = e->flags;
                     if (f & 2)
                         disp_slot_close(e);
@@ -323,7 +323,7 @@ int dbg_menu_update(void)
                     cam_target = 0;
                     return;
                 case 1:
-                    disp_slot_close((Slot6A8 *)rec);
+                    disp_slot_close((DispSlot *)rec);
                     return;
                 }
             }

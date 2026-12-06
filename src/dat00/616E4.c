@@ -53,7 +53,7 @@ void gamecfg_init_bars(void) {
     }
 }
 
-#define OT(i) (((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + (i))
+#define OT(i) (((DispSlot *)disp_cur_slot)->ot[disp_buf] + (i))
 
 /* GAME CONFIG volume row (7: sound effects, 8: CD music, from the callers):
    passes row a0's entry of gamecfg_labels to menu_print at (0x20, a2) and

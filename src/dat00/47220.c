@@ -36,7 +36,7 @@
         *(int *)0x1F800048 = r->wide_w;
 #define ISDIGIT(x) ((x) >= '0' && (x) <= '9')
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
-#define FONTS ((char *)((Slot6A8 *)disp_cur_slot)->mode[disp_buf])
+#define FONTS ((char *)((DispSlot *)disp_cur_slot)->mode[disp_buf])
 
 #define READ_AXES(tbl) \
     pad_scale_axes(buf, (tbl) + 0x22); \

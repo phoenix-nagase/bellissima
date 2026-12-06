@@ -835,7 +835,7 @@ void debrief_draw_mark(int x, int y, int mode)
         }
 
         i++;
-        addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf], (LINE_F2 *)p);
+        addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], (LINE_F2 *)p);
         menu_line_count++;
     }
 }
@@ -916,7 +916,7 @@ int debrief_draw_marks(void)
                 tile->tag.b0 = 0;
             }
 
-            addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf], tile);
+            addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], tile);
             stop = *(unsigned short *)(idx * 4 + debrief_log + 2) & 1;
             menu_tile_count = menu_tile_count + 1;
             if (stop == 1)
@@ -944,7 +944,7 @@ void debrief_draw_track(int x0, int y0, int x1, int y1) {
         p->y0 = y0;
         p->x1 = x1;
         p->y1 = y1;
-        addPrim((P_TAG *)((Slot6A8 *)disp_cur_slot)->ot[disp_buf], p);
+        addPrim((P_TAG *)((DispSlot *)disp_cur_slot)->ot[disp_buf], p);
         menu_line_count++;
     }
 }
@@ -1711,7 +1711,7 @@ void rank_frame(void)
         t->tag.g0 = 0xC4;
         t->tag.b0 = 0xFF;
         t->tag.code &= ~2;
-        addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 0x7FF, t);
+        addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x7FF, t);
         menu_tile_count++;
     }
     if (rank_state == 4) {

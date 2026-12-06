@@ -17,7 +17,7 @@ void dbg_info_draw(void)
 {
     int *save;
     int *src;
-    Slot6A8 *base;
+    DispSlot *base;
     int v2, v3, v7, v8, v13, v18;
 
     save = (int *)scratch_save_buf;
@@ -128,7 +128,7 @@ void dbg_info_stats(void)
     }
     font_printf("%5d.%02d.%01d\n", frame_counter / 3600, frame_counter / 60 - frame_counter / 3600 * 60, frame_counter / 6 - frame_counter / 60 * 10);
     font_printf("%5d.%02d.%01d\n", sys_frame_count / 1800, sys_frame_count / 30 - sys_frame_count / 1800 * 60, sys_frame_count / 3 - sys_frame_count / 30 * 10);
-    limit = ((Slot6A8 *)disp_cur_slot)->h;
+    limit = ((DispSlot *)disp_cur_slot)->h;
     if (FONT_CUR->y >= limit)
         return;
     if (dbg_info_format & 4)
@@ -201,7 +201,7 @@ void dbg_info_camera(void)
     font_printf(fmt, dbg_count_4, dbg_count_5);
 
     if ((unsigned)(sys_mode - 4) < 2) {
-        if (FONT_CUR->y < ((Slot6A8 *)disp_cur_slot)->h) {
+        if (FONT_CUR->y < ((DispSlot *)disp_cur_slot)->h) {
             font_printf("STAGE%d\n", flt_mission);
 
             font_printf("ALT(%d)=%d %2d\n", plr_debug_cell, abs(plr_debug_ground_y / 10) >> 11, plr_debug_ground_hits);

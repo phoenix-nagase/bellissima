@@ -277,7 +277,7 @@ void hud_frame(int *arg)
 {
     int c;
 
-    hud_ot = (P_TAG *)((Slot6A8 *)disp_cur_slot)->ot[disp_buf];
+    hud_ot = (P_TAG *)((DispSlot *)disp_cur_slot)->ot[disp_buf];
 
     hud_data->flags = 0;
     if (flt_phase & 0x19F)

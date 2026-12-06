@@ -33,7 +33,7 @@ void disp_slots_setup(void)
     }
 
     base = (u8 *)disp_slots;
-    q = (u32 *)((Slot6A8 *)base)->rec;
+    q = (u32 *)((DispSlot *)base)->rec;
 
     t0 = q[0];
     t1 = q[1];
@@ -88,7 +88,7 @@ void disp_slots_setup(void)
    clut 0x7843 when the display's id is dbg_win_hover. */
 void disp_slot_draw(void *arg)
 {
-    Slot6A8 *p = arg;
+    DispSlot *p = arg;
     char *prim;
     int *rec;
     char *head;
@@ -143,7 +143,7 @@ void disp_slot_draw(void *arg)
    and with flag 8 a second, larger pair (+0x570, +0x5CC) and the vertex
    coordinates in the two 0x1B8-byte blocks from +0x200. */
 void disp_slot_set_envs(void *arg) {
-    Slot6A8 *p = arg;
+    DispSlot *p = arg;
     int x0, y0, cx, cy, x1, y1, w, h, v;
     int wb, hb;
     int i;
@@ -358,7 +358,7 @@ void disp_slot_set_envs(void *arg) {
 #undef QW
 #undef QH
 
-void disp_slot_close(Slot6A8 *p)
+void disp_slot_close(DispSlot *p)
 {
     int flags;
     int arg;
@@ -368,9 +368,9 @@ void disp_slot_close(Slot6A8 *p)
     int n;
     int end;
     int *t;
-    Slot6A8 *r;
+    DispSlot *r;
     int *rec;
-    Slot6A8 **q;
+    DispSlot **q;
 
     flags = p->flags;
     arg = p->depth;
@@ -399,7 +399,7 @@ void disp_slot_close(Slot6A8 *p)
         n = dbg_win_count - 1;
         if (i < n) {
             end = n;
-            q = (Slot6A8 **)((i << 2) + (int)dbg_win_list);
+            q = (DispSlot **)((i << 2) + (int)dbg_win_list);
             do {
                 r = q[1];
                 q[0] = r;

@@ -6,7 +6,7 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-#define OTP ((u32 *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 8))
+#define OTP ((u32 *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8))
 
 /* 5AF00's uninitialised data: commons, which the linker places. */
 POLY_FT4 *title_mission_pic;

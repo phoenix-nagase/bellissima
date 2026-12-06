@@ -269,7 +269,7 @@ void func_8007E6AC(void) {
    and clears the colour of the tile packets of slots 4 and 5. */
 void menu_init_slots(void)
 {
-    Slot6A8 *s;
+    DispSlot *s;
     FontState *r;
     int i;
 

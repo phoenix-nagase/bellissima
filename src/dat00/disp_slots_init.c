@@ -9,7 +9,7 @@
 #define UV4(p, a, b, c, d, e, f, g, h) \
     ((p)[0xC] = (a), (p)[0xD] = (b), (p)[0x14] = (c), (p)[0x15] = (d), \
      (p)[0x1C] = (e), (p)[0x1D] = (f), (p)[0x24] = (g), (p)[0x25] = (h))
-#define SL ((Slot6A8 *)disp_cur_slot)
+#define SL ((DispSlot *)disp_cur_slot)
 
 /* Allocates the slots at disp_slots (n of them; the first eight are set up)
    with their ordering-table depths from d (a default list when 0), and sets
@@ -21,13 +21,13 @@ int disp_init_slots(int w, int h, int n, int d)
     int tpage;
     int i, j, k;
     int ofs, top, mid, low, bot;
-    Slot6A8 *s;
+    DispSlot *s;
     FontState *r;
     unsigned char *p;
     int *depth = (int *)d;
 
     tpage = GetTPage(0, 0, 0x100, 0x100);
-    disp_slots = (Slot6A8 *)sys_heap_alloc(n * 0x6A8);
+    disp_slots = (DispSlot *)sys_heap_alloc(n * 0x6A8);
     dbg_win_list = (u32 *)sys_heap_alloc(n * 4);
     if (depth == 0) {
         depth = (int *)sys_heap_alloc(n * 4);
@@ -104,7 +104,7 @@ int disp_init_slots(int w, int h, int n, int d)
             SetDefDrawEnv(&SL->env[1], 0, 0, w, h);
         }
         {
-            Slot6A8 *q = SL;
+            DispSlot *q = SL;
             q->env[1].isbg = 0;
             q->env[0].isbg = 0;
             q->env[0].tpage = q->env[1].tpage = tpage;

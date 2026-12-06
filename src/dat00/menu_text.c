@@ -232,12 +232,12 @@ void menu_text_flush(void) {
     if (menu_text_count != 0) {
 #endif
         CatPrim((int *)(menu_text_sprts[disp_buf] + (menu_text_count * 20 - 0x14)), menu_text_modes[disp_buf] + 0xC);
-        AddPrims((P_TAG *)(int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf], (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));
+        AddPrims((P_TAG *)(int)((DispSlot *)disp_cur_slot)->ot[disp_buf], (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));
     }
 #ifdef REGION_FRA_GER
     if (caption_count > 0) {
         CatPrim((int *)(caption_sprts[disp_buf] + (caption_count * 20 - 0x14)), caption_modes[disp_buf] + 0xC);
-        AddPrims((P_TAG *)(int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf], (P_TAG *)caption_modes[disp_buf], (P_TAG *)(caption_modes[disp_buf] + 0xC));
+        AddPrims((P_TAG *)(int)((DispSlot *)disp_cur_slot)->ot[disp_buf], (P_TAG *)caption_modes[disp_buf], (P_TAG *)(caption_modes[disp_buf] + 0xC));
     }
 #endif
 }

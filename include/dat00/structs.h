@@ -767,7 +767,7 @@ typedef struct { u32 w[10]; } PrimWords;
 /* Saved copy of the first 19 scratchpad words. */
 typedef struct { int w[19]; } ScratchSave;
 
-/* A text state (0x4C bytes, one of font_states per display slot, Slot6A8.rec):
+/* A text state (0x4C bytes, one of font_states per display slot, DispSlot.rec):
    the cursor, the colour and the font with its glyph cell and texture
    origins copied out of its FontEntry. The first 0x4C bytes of the scratchpad
    hold the one in use; scratch_save_buf points at the record it came from. */
@@ -812,7 +812,10 @@ typedef struct {
     int pad;
 } Mode1C;
 
-/* One of the 0x6A8-byte slots at disp_slots (disp_init_slots). */
+/* A display slot (0x6A8 bytes, eight at disp_slots; disp_init_slots): a
+   screen area with its own drawing environments, ordering tables and text
+   state, drawn by disp_slot_draw when flag 2 is set. Slots 4 and 5 are the
+   debug windows. */
 typedef struct {
     int id, flags;
     int order;          /* its index in dbg_win_list, -1 when not listed */
@@ -833,7 +836,7 @@ typedef struct {
     u32 ot1[2];
     DRAWENV env2[2];
     u32 drenv2[2][16];
-} Slot6A8;
+} DispSlot;
 
 typedef struct {
     int flags;

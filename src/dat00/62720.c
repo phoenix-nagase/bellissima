@@ -1541,7 +1541,7 @@ void menu_frame(void) {
     }
 
     for (s0 = dbg_win_count - 1; s0 >= 0; s0--) {
-        if (((Slot6A8 *)dbg_win_list[s0])->flags & 2) {
+        if (((DispSlot *)dbg_win_list[s0])->flags & 2) {
             disp_slot_draw((void *)dbg_win_list[s0]);
         }
     }
@@ -1560,57 +1560,57 @@ void menu_frame(void) {
     do {
         s1 = (u8 *)disp_slots + s3;
 
-        if (((Slot6A8 *)s1)->flags & 0x102) {
-            ClearOTagR((void *)((Slot6A8 *)s1)->ot[disp_buf],
-                          ((Slot6A8 *)s1)->depth);
+        if (((DispSlot *)s1)->flags & 0x102) {
+            ClearOTagR((void *)((DispSlot *)s1)->ot[disp_buf],
+                          ((DispSlot *)s1)->depth);
 
-            if (((Slot6A8 *)s1)->flags & 4) {
+            if (((DispSlot *)s1)->flags & 4) {
                 s2 = 0;
                 s0 = 0;
                 do {
-                    p = (u32 *)(s0 + (int)((Slot6A8 *)s1)->mode[disp_buf]);
+                    p = (u32 *)(s0 + (int)((DispSlot *)s1)->mode[disp_buf]);
                     if (*p == s5) {
                         ClearOTagR((void *)(p + 4), 2);
-                        *(int *)(s0 + (int)((Slot6A8 *)s1)->mode[disp_buf]) = 0;
+                        *(int *)(s0 + (int)((DispSlot *)s1)->mode[disp_buf]) = 0;
                     }
                     s2++;
                     s0 += 0x1C;
                 } while (s2 <= 0);
             }
 
-            if (((Slot6A8 *)s1)->flags & 8) {
-                ClearOTagR(&((Slot6A8 *)s1)->ot1[disp_buf], 1);
+            if (((DispSlot *)s1)->flags & 8) {
+                ClearOTagR(&((DispSlot *)s1)->ot1[disp_buf], 1);
             }
 
-            v1 = (int)((Slot6A8 *)s1)->rec;
+            v1 = (int)((DispSlot *)s1)->rec;
             ((FontState *)v1)->x = ((FontState *)v1)->home_x;
-            v1 = (int)((Slot6A8 *)s1)->rec;
+            v1 = (int)((DispSlot *)s1)->rec;
             ((FontState *)v1)->y = ((FontState *)v1)->home_y;
 
-            v1 = ((Slot6A8 *)s1)->flags;
+            v1 = ((DispSlot *)s1)->flags;
             if (v1 & 0x100) {
-                ((Slot6A8 *)s1)->flags = v1 & ~0x100;
+                ((DispSlot *)s1)->flags = v1 & ~0x100;
             }
         }
 
-        v1 = ((Slot6A8 *)s1)->flags;
+        v1 = ((DispSlot *)s1)->flags;
         if (v1 & 0x200) {
             i = dbg_win_count;
-            ((Slot6A8 *)s1)->flags = (v1 & ~0x200) | 3;
+            ((DispSlot *)s1)->flags = (v1 & ~0x200) | 3;
             if (i > 0) {
                 p = (u32 *)((i << 2) + (int)dbg_win_list);
                 do {
                     t = p[-1];
                     i--;
                     *p = t;
-                    ((Slot6A8 *)t)->order += 1;
+                    ((DispSlot *)t)->order += 1;
                     p--;
                 } while (i > 0);
             }
             dbg_win_list[0] = (u32)s1;
             v1 = dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
-            ((Slot6A8 *)v1)->order = 0;
+            ((DispSlot *)v1)->order = 0;
         }
 
         s4++;
