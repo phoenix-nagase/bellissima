@@ -171,10 +171,10 @@ void map_draw_tris(MapFaceT *a, int n, Scratch3F24 *w)
             d = m - 0x780;
             if (d >= 0x100)
                 continue;
-            *(int *)&prim->tag.r0 = 0x24808080;
+            *(int *)&prim->r0 = 0x24808080;
             *(int *)&prim->u0 = ((int *)a)[k] + ((d << 12) & 0xF0000);
         } else {
-            *(int *)&prim->tag.r0 = a->col;
+            *(int *)&prim->r0 = a->col;
             *(int *)&prim->u0 = ((int *)a)[k];
         }
         *(int *)&prim->u1 = ((int *)a)[k + 1];
@@ -406,10 +406,10 @@ void map_draw_quads(MapFaceQ *a, int n, Scratch3F24 *w)
             d = m - 0x780;
             if (d >= 0x100)
                 continue;
-            *(int *)&prim->tag.r0 = 0x2C808080;
+            *(int *)&prim->r0 = 0x2C808080;
             *(int *)&prim->u0 = ((int *)a)[k] + ((d << 12) & 0xF0000);
         } else {
-            *(int *)&prim->tag.r0 = a->col;
+            *(int *)&prim->r0 = a->col;
             *(int *)&prim->u0 = ((int *)a)[k];
         }
         *(int *)&prim->u1 = ((int *)a)[k + 1];
@@ -604,7 +604,7 @@ void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F24 *w)
             continue;
         prim = (POLY_FT4 *)prim_ft4_next;
         prim_ft4_next = (char *)(prim + 1);
-        *(int *)&prim->tag.r0 = a->col;
+        *(int *)&prim->r0 = a->col;
         *(int *)&prim->u0 = a->uv[0][0];
         *(int *)&prim->u1 = a->uv[0][1];
         *(int *)&prim->u2 = a->uv[0][2];
@@ -677,7 +677,7 @@ void map_subdiv_quad(void *a, void *b, void *c, void *d, u32 ta, u32 tb, u32 tc,
         if (VIS(0x1B)) {
             gte_stopz(&s->otz.z);
             if (s->otz.z > 0) {
-                *(u32 *)&p->tag.r0 = s->s.map.sub_code;
+                *(u32 *)&p->r0 = s->s.map.sub_code;
                 *(u32 *)&p->u0 = ta | s->s.map.sub_clut;
                 *(u32 *)&p->u1 = m->uv[0] | s->s.map.sub_tpage;
                 *(u32 *)&p->u2 = m->uv[1];
@@ -695,7 +695,7 @@ void map_subdiv_quad(void *a, void *b, void *c, void *d, u32 ta, u32 tb, u32 tc,
         if (VIS(0x36)) {
             gte_stopz(&s->otz.z);
             if (s->otz.z > 0) {
-                *(u32 *)&p->tag.r0 = s->s.map.sub_code;
+                *(u32 *)&p->r0 = s->s.map.sub_code;
                 *(u32 *)&p->u0 = m->uv[0] | s->s.map.sub_clut;
                 *(u32 *)&p->u1 = tb | s->s.map.sub_tpage;
                 *(u32 *)&p->u2 = m->uv[2];
@@ -713,7 +713,7 @@ void map_subdiv_quad(void *a, void *b, void *c, void *d, u32 ta, u32 tb, u32 tc,
         if (VIS(0xD8)) {
             gte_stopz(&s->otz.z);
             if (s->otz.z > 0) {
-                *(u32 *)&p->tag.r0 = s->s.map.sub_code;
+                *(u32 *)&p->r0 = s->s.map.sub_code;
                 *(u32 *)&p->u0 = m->uv[1] | s->s.map.sub_clut;
                 *(u32 *)&p->u1 = m->uv[2] | s->s.map.sub_tpage;
                 *(u32 *)&p->u2 = tc;
@@ -731,7 +731,7 @@ void map_subdiv_quad(void *a, void *b, void *c, void *d, u32 ta, u32 tb, u32 tc,
         if (VIS(0x1B0)) {
             gte_stopz(&s->otz.z);
             if (s->otz.z > 0) {
-                *(u32 *)&p->tag.r0 = s->s.map.sub_code;
+                *(u32 *)&p->r0 = s->s.map.sub_code;
                 *(u32 *)&p->u0 = m->uv[2] | s->s.map.sub_clut;
                 *(u32 *)&p->u1 = m->uv[3] | s->s.map.sub_tpage;
                 *(u32 *)&p->u2 = m->uv[4];
@@ -815,7 +815,7 @@ void map_draw_tris_near(MapFaceT *a, unsigned char *u, int n, Scratch3F24 *w)
         if (w->otz.z <= 0)
             continue;
         prim = (POLY_FT3 *)GetPrimFT3(0x20);
-        *(int *)&prim->tag.r0 = a->col;
+        *(int *)&prim->r0 = a->col;
         *(int *)&prim->u0 = a->uv[0][0];
         *(int *)&prim->u1 = a->uv[0][1];
         *(int *)&prim->u2 = a->uv[0][2];
@@ -1345,7 +1345,7 @@ unsigned char *mdl_draw_ft3(MdlFaceFT3 *a, int n, Scratch3F24 *w)
             continue;
         prim = prim_ft3_next[0];
         *(unsigned char **)prim_ft3_next = (unsigned char *)(prim + 1);
-        *(int *)&prim->tag.r0 = a->col;
+        *(int *)&prim->r0 = a->col;
         *(int *)&prim->u0 = a->uv[0];
         *(int *)&prim->u1 = a->uv[1];
         *(int *)&prim->u2 = a->uv[2];
@@ -1432,7 +1432,7 @@ unsigned char *mdl_draw_ft4(MdlFaceFT4 *a, int n, Scratch3F24 *w)
             continue;
         prim = (POLY_FT4 *)prim_ft4_next;
         prim_ft4_next = (char *)(prim + 1);
-        *(int *)&prim->tag.r0 = a->col;
+        *(int *)&prim->r0 = a->col;
         *(int *)&prim->u0 = a->uv[0];
         *(int *)&prim->u1 = a->uv[1];
         *(int *)&prim->u2 = a->uv[2];
@@ -1480,7 +1480,7 @@ unsigned char *mdl_draw_gt3(MdlFaceGT3 *a, int n, Scratch3F24 *w)
             continue;
         prim = (POLY_GT3 *)prim_gt3_next;
         prim_gt3_next = (char *)(prim + 1);
-        *(int *)&prim->tag.r0 = a->col[0];
+        *(int *)&prim->r0 = a->col[0];
         *(int *)&prim->r1 = a->col[1];
         *(int *)&prim->r2 = a->col[2];
         *(int *)&prim->u0 = a->uv[0];
@@ -1569,7 +1569,7 @@ unsigned char *mdl_draw_gt4(MdlFaceGT4 *a, int n, Scratch3F24 *w)
             continue;
         prim = (POLY_GT4 *)prim_gt4_next;
         prim_gt4_next = (char *)(prim + 1);
-        *(int *)&prim->tag.r0 = a->col[0];
+        *(int *)&prim->r0 = a->col[0];
         *(int *)&prim->r1 = a->col[1];
         *(int *)&prim->r2 = a->col[2];
         *(int *)&prim->r3 = a->col[3];
@@ -1629,7 +1629,7 @@ unsigned char *mdl_draw_lit_gt3(MdlFaceLT3 *a, int n, unsigned char *u, Scratch3
         gte_nct();
         *(int *)&prim->u0 = a->uv[0];
         *(int *)&prim->u1 = a->uv[1];
-        gte_strgb3(&prim->tag.r0, &prim->r1, &prim->r2);
+        gte_strgb3(&prim->r0, &prim->r1, &prim->r2);
         *(int *)&prim->u2 = a->uv[2];
         *(int *)&prim->x0 = w->s.mdl.sxy[i0];
         *(int *)&prim->x1 = w->s.mdl.sxy[i1];
@@ -1728,7 +1728,7 @@ unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u, Scratc
             gte_nct();
             *(int *)&prim->u0 = a->uv[0];
             *(int *)&prim->u1 = a->uv[1];
-            gte_strgb3(&prim->tag.r0, &prim->r1, &prim->r2);
+            gte_strgb3(&prim->r0, &prim->r1, &prim->r2);
             gte_ldv0(u + ((u32)nv >> 24) * 8);
             gte_ncs();
             *(int *)&prim->u2 = a->uv[2];
@@ -1744,7 +1744,7 @@ unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u, Scratc
 
             prim = (POLY_F4 *)prim_f4_next;
             prim_f4_next = (char *)(prim + 1);
-            *(int *)&prim->tag.r0 = a->nv;
+            *(int *)&prim->r0 = a->nv;
             *(int *)&prim->x0 = w->s.map.sxy[i0];
             *(int *)&prim->x1 = w->s.map.sxy[i1];
             *(int *)&prim->x2 = w->s.map.sxy[i2];
@@ -2265,25 +2265,25 @@ void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w)
     *(int *)&p->x0 = w->s.obj.sxy[0];
     *(int *)&p->x1 = w->s.obj.sxy[1];
     *(int *)&p->x2 = w->s.obj.sxy[2];
-    *(int *)&p->tag.r0 = color;
+    *(int *)&p->r0 = color;
     addPrim(w->ot + z, p);
     q = p;
     p++;
     *(int *)&p->x0 = w->s.obj.sxy[0];
     *(int *)&p->x1 = w->s.obj.sxy[2];
     *(int *)&p->x2 = w->s.obj.sxy[3];
-    *(int *)&p->tag.r0 = color;
+    *(int *)&p->r0 = color;
     addPrim(w->ot + z, p);
     *(int *)&q[2].x0 = w->s.obj.sxy[0];
     *(int *)&q[2].x1 = w->s.obj.sxy[3];
     *(int *)&q[2].x2 = w->s.obj.sxy[4];
-    *(int *)&q[2].tag.r0 = color;
+    *(int *)&q[2].r0 = color;
     p = q + 2;
     addPrim(w->ot + z, p);
     *(int *)&q[3].x0 = w->s.obj.sxy[0];
     *(int *)&q[3].x1 = w->s.obj.sxy[4];
     *(int *)&q[3].x2 = w->s.obj.sxy[1];
-    *(int *)&q[3].tag.r0 = color;
+    *(int *)&q[3].r0 = color;
     p = q + 3;
     addPrim(w->ot + z, p);
     addPrim(w->ot + z, ((char **)&plr_exhaust_tpages)[d] + k * 8);
@@ -3061,21 +3061,21 @@ void sky_init(void)
 
         f = &sky_low_f4[i];
         PRIM_W(f, 4) = 0x28000000;
-        f->tag.r0 = sky_top_r;
-        f->tag.g0 = sky_top_g;
-        f->tag.b0 = sky_top_b;
+        f->r0 = sky_top_r;
+        f->g0 = sky_top_g;
+        f->b0 = sky_top_b;
         PRIM_W(f, 0) = 0x05000000;
 
         f = &sky_high_f4[i];
         PRIM_W(f, 0) = 0x05000000;
-        *(u32 *)&f->tag.r0 = sky_high_colors[flt_mission_flags & 7][0] | 0x28000000;
+        *(u32 *)&f->r0 = sky_high_colors[flt_mission_flags & 7][0] | 0x28000000;
 
         g = &sky_low_g4[i];
         PRIM_W(g, 0) = 0x08000000;
         PRIM_W(g, 4) = 0x38000000;
-        g->tag.r0 = sky_top_r;
-        g->tag.g0 = sky_top_g;
-        g->tag.b0 = sky_top_b;
+        g->r0 = sky_top_r;
+        g->g0 = sky_top_g;
+        g->b0 = sky_top_b;
         g->r1 = sky_top_r;
         g->g1 = sky_top_g;
         g->b1 = sky_top_b;
@@ -3089,16 +3089,16 @@ void sky_init(void)
         g = &sky_high_g4[i];
         j = flt_mission_flags & 7;
         PRIM_W(g, 0) = 0x08000000;
-        *(u32 *)&g->tag.r0 = sky_high_colors[j][0] | 0x38000000;
+        *(u32 *)&g->r0 = sky_high_colors[j][0] | 0x38000000;
         *(u32 *)&g->r1 = sky_high_colors[j][0];
         *(u32 *)&g->r2 = sky_high_colors[j][1];
         *(u32 *)&g->r3 = sky_high_colors[j][1];
 
         g = &sky_low_g4_fog[i];
         PRIM_W(g, 4) = 0x38000000;
-        g->tag.r0 = sky_mid_r;
-        g->tag.g0 = sky_mid_g;
-        g->tag.b0 = sky_mid_b;
+        g->r0 = sky_mid_r;
+        g->g0 = sky_mid_g;
+        g->b0 = sky_mid_b;
         g->r1 = sky_mid_r;
         g->g1 = sky_mid_g;
         g->b1 = sky_mid_b;
@@ -3113,17 +3113,17 @@ void sky_init(void)
         g = &sky_high_g4_fog[i];
         j = flt_mission_flags & 7;
         PRIM_W(g, 0) = 0x08000000;
-        *(u32 *)&g->tag.r0 = sky_high_colors[j][1] | 0x38000000;
+        *(u32 *)&g->r0 = sky_high_colors[j][1] | 0x38000000;
         *(u32 *)&g->r1 = sky_high_colors[j][1];
         *(u32 *)&g->r2 = sky_high_colors[j][2];
         *(u32 *)&g->r3 = sky_high_colors[j][2];
 
         f = &sky_flash_f4[i];
-        *(u32 *)&f->tag.r0 = 0x28888888;
+        *(u32 *)&f->r0 = 0x28888888;
         PRIM_W(f, 0) = 0x05000000;
 
         g = &sky_flash_g4[i];
-        *(u32 *)&g->tag.r0 = 0x38888888;
+        *(u32 *)&g->r0 = 0x38888888;
         *(u32 *)&g->r3 = 0x888888;
         *(u32 *)&g->r2 = 0x888888;
         *(u32 *)&g->r1 = 0x888888;
@@ -3131,7 +3131,7 @@ void sky_init(void)
 
         g = &sky_flash_g4_fog[i];
         PRIM_W(g, 0) = 0x08000000;
-        *(u32 *)&g->tag.r0 = 0x38888888;
+        *(u32 *)&g->r0 = 0x38888888;
         *(u32 *)&g->r3 = 0x888888;
         *(u32 *)&g->r2 = 0x888888;
         *(u32 *)&g->r1 = 0x888888;
@@ -3140,14 +3140,14 @@ void sky_init(void)
         *(u32 *)&t->u0 = 0x7A000000;
         *(u32 *)&t->u2 = 0x3F00;
         PRIM_W(t, 0) = 0x09000000;
-        *(u32 *)&t->tag.r0 = 0x2E808080;
+        *(u32 *)&t->r0 = 0x2E808080;
         *(u32 *)&t->u1 = 0x38003F;
         *(u32 *)&t->u3 = 0x3F3F;
 
         for (j = 0; j < 6; j++) {
             t = &sky_body_quads[i][j];
             PRIM_W(t, 0) = 0x09000000;
-            *(u32 *)&t->tag.r0 = sky_body_colors[j] | 0x2E000000;
+            *(u32 *)&t->r0 = sky_body_colors[j] | 0x2E000000;
             *(u32 *)&t->u0 = sky_body_uv0[j];
             *(u32 *)&t->u1 = 0x38403F;
             *(u32 *)&t->u2 = 0x7F00;
@@ -3156,7 +3156,7 @@ void sky_init(void)
 
         for (j = 0; j < 8; j++) {
             t = &sky_horizon_quads[i][j];
-            *(u32 *)&t->tag.r0 = 0x2E808080;
+            *(u32 *)&t->r0 = 0x2E808080;
             PRIM_W(t, 0) = 0x09000000;
             switch (j & 3) {
             case 0:
@@ -5065,9 +5065,9 @@ void flt_init_player(PS *p)
             for (k = 0; k < 4; k++) {
                 POLY_F3 *f = &p->exhaust[i][j][k];
                 SetPolyF3(f);
-                f->tag.r0 = c;
-                f->tag.g0 = c;
-                f->tag.b0 = 0;
+                f->r0 = c;
+                f->g0 = c;
+                f->b0 = 0;
             }
         }
     }

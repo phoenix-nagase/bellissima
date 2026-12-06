@@ -426,9 +426,9 @@ void menu_line_prims_init(void) {
             *(unsigned *)p = 0x3000000;
             ((unsigned *)p)[1] = 0x40000000;
             SetSemiTrans(p, 0);
-            p->tag.g0 = 0xFF;
-            p->tag.r0 = 0;
-            p->tag.b0 = 0;
+            p->g0 = 0xFF;
+            p->r0 = 0;
+            p->b0 = 0;
         }
     }
 }
@@ -544,10 +544,10 @@ void menu_box_draw_crosshair(MenuBox *src)
     p = (TILE *)((u8 *)menu_tile_prims[disp_buf] + menu_tile_count * 0x10);
 
     for (i = 0; i < 6; i++) {
-        p[i].tag.code &= 0xFD;
-        p[i].tag.r0 = src->r;
-        p[i].tag.g0 = src->g;
-        p[i].tag.b0 = src->b;
+        p[i].code &= 0xFD;
+        p[i].r0 = src->r;
+        p[i].g0 = src->g;
+        p[i].b0 = src->b;
     }
 
     p->x0 = x0;
@@ -648,10 +648,10 @@ void menu_box_draw_frame(MenuBox *s)
         p->w = w2;
         p->h = h1;
     }
-    p->tag.code &= 0xFD;
-    p->tag.r0 = s->r;
-    p->tag.g0 = s->g;
-    p->tag.b0 = s->b;
+    p->code &= 0xFD;
+    p->r0 = s->r;
+    p->g0 = s->g;
+    p->b0 = s->b;
 
     p++;
     p->x0 = t0 + 1;
@@ -664,10 +664,10 @@ void menu_box_draw_frame(MenuBox *s)
     if (hv <= 0) hv = 1;
     p->w = w2;
     p->h = hv;
-    p->tag.r0 = 0;
-    p->tag.g0 = 0;
-    p->tag.b0 = 0;
-    p->tag.code &= 0xFD;
+    p->r0 = 0;
+    p->g0 = 0;
+    p->b0 = 0;
+    p->code &= 0xFD;
 
     menu_tile_count = menu_tile_count + 1;
     p++;
@@ -689,10 +689,10 @@ void menu_box_draw_frame(MenuBox *s)
         p->h = hv;
         p->x0 = ux;
     }
-    p->tag.code &= 0xFD;
-    p->tag.r0 = s->r;
-    p->tag.g0 = s->g;
-    p->tag.b0 = s->b;
+    p->code &= 0xFD;
+    p->r0 = s->r;
+    p->g0 = s->g;
+    p->b0 = s->b;
     menu_tile_count = menu_tile_count + 1;
     p++;
 
@@ -713,10 +713,10 @@ void menu_box_draw_frame(MenuBox *s)
         p->h = hv;
         p->y0 = uy;
     }
-    p->tag.code &= 0xFD;
-    p->tag.r0 = s->r;
-    p->tag.g0 = s->g;
-    p->tag.b0 = s->b;
+    p->code &= 0xFD;
+    p->r0 = s->r;
+    p->g0 = s->g;
+    p->b0 = s->b;
     menu_tile_count = menu_tile_count + 1;
 
     if (s->flags & 2) {
@@ -798,32 +798,32 @@ void menu_box_band(MenuBox *src, int a1, int a2)
 
     dst->w = src->w - 2;
     dst->h = src->h / 4 - 4;
-    dst->tag.code &= 0xFD;
+    dst->code &= 0xFD;
 
     if (a2 == 5) {
-        dst->tag.r0 = 0xFF;
-        dst->tag.g0 = 0x9F;
-        dst->tag.b0 = 0x3F;
+        dst->r0 = 0xFF;
+        dst->g0 = 0x9F;
+        dst->b0 = 0x3F;
     } else if (a2 == 4) {
-        dst->tag.r0 = 0xFF;
-        dst->tag.g0 = 0x67;
-        dst->tag.b0 = 0x3F;
+        dst->r0 = 0xFF;
+        dst->g0 = 0x67;
+        dst->b0 = 0x3F;
     } else if (a2 == 8) {
-        dst->tag.r0 = 0xE7;
-        dst->tag.g0 = 0xD7;
-        dst->tag.b0 = 0x3F;
+        dst->r0 = 0xE7;
+        dst->g0 = 0xD7;
+        dst->b0 = 0x3F;
     } else if (a2 == 0) {
-        dst->tag.r0 = 0;
-        dst->tag.g0 = 0xFF;
-        dst->tag.b0 = 0;
+        dst->r0 = 0;
+        dst->g0 = 0xFF;
+        dst->b0 = 0;
     } else if (a2 == 6) {
-        dst->tag.r0 = 0xFF;
-        dst->tag.g0 = 0xFF;
-        dst->tag.b0 = 0xFF;
+        dst->r0 = 0xFF;
+        dst->g0 = 0xFF;
+        dst->b0 = 0xFF;
     } else if (a2 == -0x16E) {
-        dst->tag.r0 = 0;
-        dst->tag.g0 = 0xEF;
-        dst->tag.b0 = 0xEF;
+        dst->r0 = 0;
+        dst->g0 = 0xEF;
+        dst->b0 = 0xEF;
     }
 
     addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, dst);

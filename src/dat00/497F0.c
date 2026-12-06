@@ -326,7 +326,7 @@ void font_put_kana(unsigned id, u8 *ot)
     }
 
     *(int *)p = 0x04000000;
-    *(int *)&p->tag.r0 = 0x64808080;
+    *(int *)&p->r0 = 0x64808080;
     addPrim(ot + 0x10, p);
 
     sys_prim_ofs = sys_prim_ofs + 0x14;
@@ -371,7 +371,7 @@ void font_put_char(int id, u8 *arg)
             node->first = (int)p;
         }
         *(int *)p = 0x04000000;
-        *(int *)&((SPRT *)p)->tag.r0 = 0x64808080;
+        *(int *)&((SPRT *)p)->r0 = 0x64808080;
         addPrim(&node->ot, p);
         sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)0x1F800000 =
@@ -451,7 +451,7 @@ void font_put_kana_alt(int a0, unsigned int a1)
     }
 
     *(int *)p = 0x04000000;
-    *(int *)&p->tag.r0 = 0x64808080;
+    *(int *)&p->r0 = 0x64808080;
     addPrim(&node->ot, p);
 
 
@@ -499,7 +499,7 @@ void font_put_char_alt(int id)
             node->first = (int)p;
         }
         *(int *)p = 0x04000000;
-        *(int *)&((SPRT *)p)->tag.r0 = 0x64808080;
+        *(int *)&((SPRT *)p)->r0 = 0x64808080;
         addPrim(&node->ot, p);
         sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)0x1F800000 =
@@ -560,7 +560,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
                 node->first = (int)p;
             }
             *(int *)p = 0x04000000;
-            *(int *)&p->tag.r0 = 0x64808080;
+            *(int *)&p->r0 = 0x64808080;
             addPrim(&node->ot, p);
             sys_prim_ofs = sys_prim_ofs + 0x14;
             cur += step;

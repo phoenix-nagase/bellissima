@@ -601,8 +601,8 @@ void caption_print(char *s)
     t->y0 = 0x198;
     t->w = 0x130;
     t->h = 0x30;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
-    t->tag.code |= 2;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
+    t->code |= 2;
     addPrim(OTP + 2, t);
     menu_tile_count++;
     t = menu_tile_prims[disp_buf] + menu_tile_count;
@@ -610,8 +610,8 @@ void caption_print(char *s)
     t->y0 = 0x19C;
     t->w = 0x12C;
     t->h = 0x28;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
-    t->tag.code |= 2;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
+    t->code |= 2;
     addPrim(OTP + 2, t);
     menu_tile_count++;
 }
@@ -637,18 +637,18 @@ void caption_print_font1(int s)
     t->y0 = 0x1AA;
     t->w = 0x12E;
     t->h = 0x2C;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
-    t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
-    t->tag.code &= ~2;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
+    t->r0 = 0; t->g0 = 0; t->b0 = 0;
+    t->code &= ~2;
     addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, t);
     menu_tile_count++;
 
     t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 8;
     t->y0 = 0x1A8;
-    t->tag.code &= ~2;
+    t->code &= ~2;
     t->w = 0x130;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
     t->h = 0x30;
     addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, t);
     menu_tile_count++;
@@ -667,9 +667,9 @@ void caption_print_boxed(char *s)
     t->y0 = 0x19A;
     t->w = 0xFE;
     t->h = 0x42;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0; /* then black */
-    t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
-    t->tag.code &= ~2;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0; /* then black */
+    t->r0 = 0; t->g0 = 0; t->b0 = 0;
+    t->code &= ~2;
     addPrim(OTP + 2, t);
     menu_tile_count++;
     t = menu_tile_prims[disp_buf] + menu_tile_count;
@@ -677,8 +677,8 @@ void caption_print_boxed(char *s)
     t->y0 = 0x198;
     t->w = 0x100;
     t->h = 0x46;
-    t->tag.code &= ~2;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
+    t->code &= ~2;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
     addPrim(OTP + 2, t);
     menu_tile_count++;
 }
@@ -696,7 +696,7 @@ void msel_init_prims(void)
     for (i = 0; i < 2; i++) {
         p = msel_gauge_prims + i;
         *(u32 *)&p->tag = 0x09000000;
-        *(u32 *)&p->tag.r0 = 0x2C606060;
+        *(u32 *)&p->r0 = 0x2C606060;
         p->clut = 0x7951;
         p->tpage = 0x1C;
         p->x0 = 0x10;
@@ -724,7 +724,7 @@ void msel_init_prims(void)
 
             p = msel_grid_quads[i] + j;
             *(u32 *)&p->tag = 0x09000000;
-            *(u32 *)&p->tag.r0 = 0x2C606060;
+            *(u32 *)&p->r0 = 0x2C606060;
             p->clut = 0x7810;
             p->tpage = 0x85;
 
@@ -749,7 +749,7 @@ void msel_init_prims(void)
             p = msel_marker_quads[i] + j;
             *(u32 *)&p->tag = 0x09000000;
             p->clut = 0x7950;
-            *(u32 *)&p->tag.r0 = 0x2C808080;
+            *(u32 *)&p->r0 = 0x2C808080;
             p->tpage = 0x8;
             SetSemiTrans(p, 0);
             p->u0 = 0x10;
@@ -1005,9 +1005,9 @@ Pair2 *msel_project_point(Pair2 *out, int idx, int n)
     poly->y0 = prev.y; \
     poly->x1 = cur.x; \
     poly->y1 = cur.y; \
-    poly->tag.r0 = 0xFF; \
-    poly->tag.g0 = 0; \
-    poly->tag.b0 = 0; \
+    poly->r0 = 0xFF; \
+    poly->g0 = 0; \
+    poly->b0 = 0; \
     addPrim(OT_8008AC28 + 3, poly); \
     menu_line_count = menu_line_count + 1
 
@@ -1092,10 +1092,10 @@ void msel_draw_mission_info(void)
     sp->x0 = 0x98;
     sp->y0 = 0x11C;
     sp->w = a + 8;
-    sp->tag.r0 = 0;
-    sp->tag.g0 = 0;
-    sp->tag.b0 = 0;
-    sp->tag.code = sp->tag.code | 2;
+    sp->r0 = 0;
+    sp->g0 = 0;
+    sp->b0 = 0;
+    sp->code = sp->code | 2;
     sp->h = 0x40;
 
     t = getaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1);
@@ -2961,24 +2961,24 @@ void sup_draw_wingmen(void)
         }
 
         tile = menu_tile_prims[disp_buf] + menu_tile_count;
-        tile->tag.code &= ~2;
+        tile->code &= ~2;
         tile->x0 = x;
         tile->y0 = y;
         tile->w = w;
         tile->h = 2;
-        tile->tag.r0 = 0xC0;
-        tile->tag.g0 = 0xE0;
-        tile->tag.b0 = 0xC0;
+        tile->r0 = 0xC0;
+        tile->g0 = 0xE0;
+        tile->b0 = 0xC0;
         addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, tile);
         menu_tile_count++;
 
         tile = menu_tile_prims[disp_buf] + menu_tile_count;
-        tile->tag.code &= ~2;
+        tile->code &= ~2;
         tile->x0 = x + 1;
         tile->y0 = y;
         tile->w = 0x3C;
         tile->h = 0x118 - menu_move_step;
-        tile->tag.r0 = tile->tag.g0 = tile->tag.b0 = 0;
+        tile->r0 = tile->g0 = tile->b0 = 0;
         addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, tile);
         menu_tile_count++;
     }
@@ -3645,12 +3645,12 @@ void hgr_init_floor(void)
         while (j < 0x20) {
             q = (POLY_G4 *)*(void **)base + j;
             *(u32 *)&q->tag = 0x08000000;
-            *(u32 *)&q->tag.r0 = 0x38000000;
+            *(u32 *)&q->r0 = 0x38000000;
 
             if (j < 0x10) {
-                q->tag.r0    = col[0][0];
-                q->tag.g0    = col[0][1];
-                q->tag.b0    = col[0][2];
+                q->r0    = col[0][0];
+                q->g0    = col[0][1];
+                q->b0    = col[0][2];
                 q->r1  = col[1][0];
                 q->g1  = col[1][1];
                 q->b1  = col[1][2];
@@ -3661,9 +3661,9 @@ void hgr_init_floor(void)
                 q->g3 = col[1][1];
                 q->b3 = col[1][2];
             } else {
-                q->tag.r0    = col[1][0];
-                q->tag.g0    = col[1][1];
-                q->tag.b0    = col[1][2];
+                q->r0    = col[1][0];
+                q->g0    = col[1][1];
+                q->b0    = col[1][2];
                 q->r1  = col[2][0];
                 q->g1  = col[2][1];
                 q->b1  = col[2][2];
@@ -4078,9 +4078,9 @@ void acsel_draw_gauges(int arg0)
         p = &acsel_gauge_prims[disp_buf][i * 2];
         p->y2 = y + 0x18;
         p->y3 = y + 0x18;
-        p->tag.r0 = r - 0x50;
-        p->tag.g0 = g - 0x50;
-        p->tag.b0 = b - 0x50;
+        p->r0 = r - 0x50;
+        p->g0 = g - 0x50;
+        p->b0 = b - 0x50;
         p->x0 = 0;
         p->y0 = y + 0x12;
         p->x1 = h;
@@ -4091,9 +4091,9 @@ void acsel_draw_gauges(int arg0)
         p = &acsel_gauge_prims[disp_buf][i * 2 + 1];
         if (h < 8)
             h = 8;
-        p->tag.r0 = r;
-        p->tag.g0 = g;
-        p->tag.b0 = b;
+        p->r0 = r;
+        p->g0 = g;
+        p->b0 = b;
         p->x0 = 0;
         p->y0 = y + 0x12;
         p->x1 = h;
@@ -5050,7 +5050,7 @@ unsigned char *mmdl_draw_ft3(MdlFaceFT3 *p, int count)
         *(u32 *)&prim->tag = 0x07000000;
         w = p->col;
         sys_prim_ofs = t + 0x20;
-        *(u32 *)&prim->tag.r0 = w;
+        *(u32 *)&prim->r0 = w;
         *(u32 *)&prim->u0 = p->uv[0];
         *(u32 *)&prim->u1 = p->uv[1];
         *(u32 *)&prim->u2 = p->uv[2];
@@ -5100,7 +5100,7 @@ unsigned char *mmdl_draw_ft4(MdlFaceFT4 *p, int n)
             *(int *)&prim->tag = 0x09000000;
             w = p->col;
             sys_prim_ofs = t + 0x28;
-            *(int *)&prim->tag.r0 = w;
+            *(int *)&prim->r0 = w;
             *(int *)&prim->u0 = p->uv[0];
             *(int *)&prim->u1 = p->uv[1];
             *(int *)&prim->u2 = p->uv[2];
@@ -5175,7 +5175,7 @@ unsigned char *mmdl_draw_f3(MdlFaceF *p, int n)
             *(int *)&prim->tag = 0x04000000;
             w = p->col;
             sys_prim_ofs = t + 0x14;
-            *(int *)&prim->tag.r0 = w;
+            *(int *)&prim->r0 = w;
             *(int *)&prim->x0 = BASE[SCR(0x3B8)];
             *(int *)&prim->x1 = BASE[SCR(0x3BC)];
             *(int *)&prim->x2 = BASE[SCR(0x3C0)];
@@ -5220,7 +5220,7 @@ unsigned char *mmdl_draw_f4(MdlFaceF *p, int n)
             *(int *)&prim->tag = 0x05000000;
             w = p->col;
             sys_prim_ofs = t + 0x18;
-            *(int *)&prim->tag.r0 = w;
+            *(int *)&prim->r0 = w;
             *(int *)&prim->x0 = BASE[SCR(0x3B8)];
             *(int *)&prim->x1 = BASE[SCR(0x3BC)];
             *(int *)&prim->x2 = BASE[SCR(0x3C0)];
@@ -5299,7 +5299,7 @@ unsigned char *mmdl_draw_dark_ft3(MdlFaceGT3 *rec, int count, int id, int flag)
         prim = (POLY_FT3 *)(*(int *)0x1F8003DC + t);
         sys_prim_ofs = t + 0x20;
         *(u32 *)&prim->tag = 0x07000000;
-        *(u32 *)&prim->tag.r0 = 0x24101010;
+        *(u32 *)&prim->r0 = 0x24101010;
         *(u32 *)&prim->u0 = rec->uv[0];
         *(u32 *)&prim->u1 = rec->uv[1];
         *(u32 *)&prim->u2 = rec->uv[2];
@@ -5351,7 +5351,7 @@ unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int flag)
         prim = (POLY_FT4 *)(*(int *)0x1F8003DC + t);
         sys_prim_ofs = t + 0x28;
         *(u32 *)&prim->tag = 0x09000000;
-        *(u32 *)&prim->tag.r0 = 0x2C101010;
+        *(u32 *)&prim->r0 = 0x2C101010;
         *(u32 *)&prim->u0 = rec->uv[0];
         *(u32 *)&prim->u1 = rec->uv[1];
         *(u32 *)&prim->u2 = rec->uv[2];
@@ -5446,7 +5446,7 @@ unsigned char *mmdl_draw_gt3(MdlFaceGT3 *rec, int count, int arg2, int arg3)
 
         prim = (POLY_GT3 *)GetPrim(0x28);
 
-        *(u32 *)&prim->tag.r0 = rec->col[0];
+        *(u32 *)&prim->r0 = rec->col[0];
         *(u32 *)&prim->r1 = rec->col[1];
         *(u32 *)&prim->r2 = rec->col[2];
         *(u32 *)&prim->u0 = rec->uv[0];
@@ -5505,7 +5505,7 @@ unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3)
 
         prim = (POLY_GT4 *)GetPrim34();
 
-        *(u32 *)&prim->tag.r0 = rec->col[0];
+        *(u32 *)&prim->r0 = rec->col[0];
         *(u32 *)&prim->r1 = rec->col[1];
         *(u32 *)&prim->r2 = rec->col[2];
         *(u32 *)&prim->r3 = rec->col[3];
@@ -5744,7 +5744,7 @@ void brief_init_prims(void)
 
             p = brief_terrain_tris[i] + j;
             *(u32 *)&p->tag = 0x04000000;
-            *(u32 *)&p->tag.r0 = 0x20000000;
+            *(u32 *)&p->r0 = 0x20000000;
         }
     }
 
@@ -5756,9 +5756,9 @@ void brief_init_prims(void)
 
             p = brief_terrain_lines[i] + j;
             SetLineF4(p);
-            p->tag.g0 = 0x80;
-            p->tag.r0 = 0;
-            p->tag.b0 = 0;
+            p->g0 = 0x80;
+            p->r0 = 0;
+            p->b0 = 0;
 
             if (j < 0xFF) {
                 CatPrim((int *)p,
@@ -5775,7 +5775,7 @@ void brief_init_prims(void)
         p = brief_open_quads + i;
 
         *(u32 *)&p->tag = 0x09000000;
-        *(u32 *)&p->tag.r0 = 0x2C808080;
+        *(u32 *)&p->r0 = 0x2C808080;
         p->clut = 0x7B50;
         p->tpage = 0x000E;
         p->x0 = 0x0030;
@@ -5804,7 +5804,7 @@ void brief_init_prims(void)
         p = brief_map_quads + i;
 
         *(u32 *)&p->tag = 0x09000000;
-        *(u32 *)&p->tag.r0 = 0x2C808080;
+        *(u32 *)&p->r0 = 0x2C808080;
         p->clut = 0x7B50;
         p->tpage = 0x000E;
         p->x0 = 0x0008;
@@ -5991,9 +5991,9 @@ void brief_open_draw(void) {
     lp->y0 = y0 - 2;
     lp->x1 = x1 + USA_JPN(2, 0);
     lp->y1 = y0 - 2;
-    lp->tag.r0 = 0;
-    lp->tag.g0 = 0x80;
-    lp->tag.b0 = 0x40;
+    lp->r0 = 0;
+    lp->g0 = 0x80;
+    lp->b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
     lp++;
@@ -6001,9 +6001,9 @@ void brief_open_draw(void) {
     lp->y0 = y1 + USA_JPN(2, 0);
     lp->x1 = x1 + 2;
     lp->y1 = y0 - USA_JPN(2, 0);
-    lp->tag.r0 = 0;
-    lp->tag.g0 = 0x80;
-    lp->tag.b0 = 0x40;
+    lp->r0 = 0;
+    lp->g0 = 0x80;
+    lp->b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
     lp++;
@@ -6011,9 +6011,9 @@ void brief_open_draw(void) {
     lp->y0 = y1 + 2;
     lp->x1 = x0 - USA_JPN(2, 0);
     lp->y1 = y1 + 2;
-    lp->tag.r0 = 0;
-    lp->tag.g0 = 0x80;
-    lp->tag.b0 = 0x40;
+    lp->r0 = 0;
+    lp->g0 = 0x80;
+    lp->b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
     lp++;
@@ -6021,9 +6021,9 @@ void brief_open_draw(void) {
     lp->y0 = y0 - USA_JPN(2, 0);
     lp->x1 = x0 - 2;
     lp->y1 = y1 + USA_JPN(2, 0);
-    lp->tag.r0 = 0;
-    lp->tag.g0 = 0x80;
-    lp->tag.b0 = 0x40;
+    lp->r0 = 0;
+    lp->g0 = 0x80;
+    lp->b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
 }
@@ -6195,10 +6195,10 @@ void brief_trail_init_prims(void)
         for (j = 0; j < 0x40; j++) {
             p = brief_trail_polys[i] + j;
             *(u32 *)&p->tag = 0x05000000;
-            *(u32 *)&p->tag.r0 = 0x28808080;
-            p->tag.r0 = 0xFF;
-            p->tag.g0 = 0xFF;
-            p->tag.b0 = 0;
+            *(u32 *)&p->r0 = 0x28808080;
+            p->r0 = 0xFF;
+            p->g0 = 0xFF;
+            p->b0 = 0;
         }
     }
 
@@ -6208,10 +6208,10 @@ void brief_trail_init_prims(void)
         for (j = 0; j < 2; j++) {
             t = brief_marker_polys[i] + j;
             *(u32 *)&t->tag = 0x04000000;
-            *(u32 *)&t->tag.r0 = 0x20808080;
-            t->tag.r0 = 0xFF;
-            t->tag.g0 = 0xFF;
-            t->tag.b0 = 0;
+            *(u32 *)&t->r0 = 0x20808080;
+            t->r0 = 0xFF;
+            t->g0 = 0xFF;
+            t->b0 = 0;
         }
     }
 }
@@ -6668,21 +6668,21 @@ void brief_map_draw(void)
             t->y0 = ((yy >> 7) * 3 >> 1) + 0xBE;
         }
         if (r->type == 0x54) {
-            t->tag.r0 = 0xFF;
-            t->tag.g0 = 0;
-            t->tag.b0 = 0;
+            t->r0 = 0xFF;
+            t->g0 = 0;
+            t->b0 = 0;
         } else if (r->type == 0x52 || r->type == 0x45 || r->type == 0x47) {
-            t->tag.r0 = 0xFF;
-            t->tag.g0 = 0xFF;
-            t->tag.b0 = 0xFF;
+            t->r0 = 0xFF;
+            t->g0 = 0xFF;
+            t->b0 = 0xFF;
         } else if (r->type == 0x4D) {
-            t->tag.r0 = 0;
-            t->tag.g0 = 0;
-            t->tag.b0 = 0xFF;
+            t->r0 = 0;
+            t->g0 = 0;
+            t->b0 = 0xFF;
         } else if (r->type == 0x50) {
-            t->tag.r0 = 0xFF;
-            t->tag.g0 = 0xFF;
-            t->tag.b0 = 0;
+            t->r0 = 0xFF;
+            t->g0 = 0xFF;
+            t->b0 = 0;
         }
         CatPrim((int *)(last ? last : (TILE *)q), (int)t);
         last = t;
@@ -6715,9 +6715,9 @@ void brief_map_draw(void)
         l->y0 = y0;
         l->x1 = x1;
         l->y1 = y1;
-        l->tag.r0 = 0xFF;
-        l->tag.g0 = 0xFF;
-        l->tag.b0 = 0;
+        l->r0 = 0xFF;
+        l->g0 = 0xFF;
+        l->b0 = 0;
         if (i == 0) {
             if (last == 0)
                 CatPrim((int *)q, (int)l);
@@ -6755,10 +6755,10 @@ void brief_map_draw(void)
             t->w = 0x68;
             t->h = 2;
         }
-        t->tag.r0 = 0x40;
-        t->tag.g0 = 0xC0;
-        t->tag.b0 = 0x80;
-        t->tag.code &= ~2;
+        t->r0 = 0x40;
+        t->g0 = 0xC0;
+        t->b0 = 0x80;
+        t->code &= ~2;
         if (i == 0)
             setaddr(l, t);
         else
@@ -6768,13 +6768,13 @@ void brief_map_draw(void)
     }
     t->w = 0xC;
     t->h = 0x18;
-    t->tag.r0 = 0x80;
-    t->tag.g0 = 0x60;
-    t->tag.b0 = 0x60;
+    t->r0 = 0x80;
+    t->g0 = 0x60;
+    t->b0 = 0x60;
     t->x0 = x1;
     t->y0 = y1;
     setaddr(t - 1, t);
-    t->tag.code |= 2;
+    t->code |= 2;
     t++;
     menu_tile_count++;
     for (i = 0; i < 4; i++) {
@@ -6799,10 +6799,10 @@ void brief_map_draw(void)
             t->w = 0x68;
             t->h = 1;
         }
-        t->tag.g0 = 0x80;
-        t->tag.b0 = 0x40;
-        t->tag.r0 = 0;
-        t->tag.code &= ~2;
+        t->g0 = 0x80;
+        t->b0 = 0x40;
+        t->r0 = 0;
+        t->code &= ~2;
         setaddr(t - 1, t);
         t++;
         menu_tile_count++;
@@ -6895,7 +6895,7 @@ void brief_terrain_draw(void)
                 us = (menu_tick + (z >> 2)) * 2 % 128;
             else
                 us = -0x80 - (menu_tick + (z >> 2)) * 2 % 128;
-            prim->tag.g0 = (us >> 1) + 0x60;
+            prim->g0 = (us >> 1) + 0x60;
             if (h0 == h1 && h0 == h3 && h0 == h2) {
                 *(int *)&prim->x0 = *cc;
                 *(int *)&prim->x1 = *a;
@@ -6954,9 +6954,9 @@ void brief_terrain_draw(void)
                             } while (0);
                             *(int *)&tri->x2 = *cc;
                         }
-                        tri->tag.r0 = r;
-                        tri->tag.g0 = gg;
-                        tri->tag.b0 = b;
+                        tri->r0 = r;
+                        tri->g0 = gg;
+                        tri->b0 = b;
                         if ((unsigned)(z - 2) < 0x3FE)
                             addPrim(ote, tri);
                         s++;
@@ -7156,9 +7156,9 @@ void brief_draw_labels(void)
         l->y0 = sxy[1];
         l->x1 = a[0];
         l->y1 = a[1];
-        l->tag.g0 = 0xC0;
-        l->tag.r0 = 0;
-        l->tag.b0 = 0;
+        l->g0 = 0xC0;
+        l->r0 = 0;
+        l->b0 = 0;
         addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), l);
         menu_line_count++;
         l = menu_line_prims[disp_buf] + menu_line_count;
@@ -7166,16 +7166,16 @@ void brief_draw_labels(void)
         l->y0 = a[1];
         l->x1 = b[0];
         l->y1 = b[1];
-        l->tag.g0 = 0xC0;
-        l->tag.r0 = 0;
-        l->tag.b0 = 0;
+        l->g0 = 0xC0;
+        l->r0 = 0;
+        l->b0 = 0;
         addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), l);
         menu_line_count++;
         t = menu_tile_prims[disp_buf] + menu_tile_count;
-        t->tag.r0 = 0;
-        t->tag.g0 = 0;
-        t->tag.b0 = 0;
-        t->tag.code |= 2;
+        t->r0 = 0;
+        t->g0 = 0;
+        t->b0 = 0;
+        t->code |= 2;
         if (r[2] < 2) {
             t->x0 = a[0] - 2;
             t->y0 = a[1] - 0x14;
@@ -7206,9 +7206,9 @@ void brief_sprites_init(void) {
             SetSprt(s);
             s->w = 0x40;
             s->h = 0x40;
-            s->tag.r0 = 0x40;
-            s->tag.g0 = 0x40;
-            s->tag.b0 = 0x40;
+            s->r0 = 0x40;
+            s->g0 = 0x40;
+            s->b0 = 0x40;
             SetSemiTrans(s, 1);
         }
     }
@@ -7320,9 +7320,9 @@ void menu_bg_init(void) {
         t = menu_bg_tiles + i;
         SetTile(t);
         SetSemiTrans(t, 1);
-        t->tag.r0 = 8;
-        t->tag.g0 = 8;
-        t->tag.b0 = 8;
+        t->r0 = 8;
+        t->g0 = 8;
+        t->b0 = 8;
         t->w = 0x140;
         t->x0 = 0;
         t->y0 = 0;
@@ -7350,9 +7350,9 @@ void menu_draw_bg(int a)
         } else {
             SetSemiTrans(t, 1);
         }
-        t->tag.r0 = a;
-        t->tag.g0 = a;
-        t->tag.b0 = a;
+        t->r0 = a;
+        t->g0 = a;
+        t->b0 = a;
         CatPrim((int *)p, (int)t);
         CatPrim((int *)t, q);
         AddPrims((P_TAG *)(*(int *)(disp_buf * 4 + disp_cur_slot + 0x178) + 0x1FFC), (P_TAG *)p, (P_TAG *)q);
@@ -7380,9 +7380,9 @@ void menu_wipe_init(void)
             t = (TILE *)(menu_wipe_strips[i] + j * 16);
             SetTile(t);
             SetSemiTrans(t, 1);
-            t->tag.r0 = 8;
-            t->tag.g0 = 8;
-            t->tag.b0 = 8;
+            t->r0 = 8;
+            t->g0 = 8;
+            t->b0 = 8;
             t->x0 = 0;
             t->y0 = j * 16;
             t->w = 8;
@@ -7391,9 +7391,9 @@ void menu_wipe_init(void)
             t = (TILE *)(menu_wipe_bars[i] + j * 16);
             SetTile(t);
             SetSemiTrans(t, 0);
-            t->tag.r0 = 0xA0;
-            t->tag.g0 = 0xA0;
-            t->tag.b0 = 0xFF;
+            t->r0 = 0xA0;
+            t->g0 = 0xA0;
+            t->b0 = 0xFF;
             t->x0 = 0;
             t->y0 = j * 16;
             t->w = 16;
@@ -7474,9 +7474,9 @@ int menu_wipe_step(int arg0, int arg1)
             SetSemiTrans(p, 0);
         else
             SetSemiTrans(p, 1);
-        p->tag.r0 = arg1;
-        p->tag.g0 = arg1;
-        p->tag.b0 = arg1;
+        p->r0 = arg1;
+        p->g0 = arg1;
+        p->b0 = arg1;
         if (i > 0)
             CatPrim((int *)(base2[disp_buf] + off2), (int)p);
         off2 += 0x10;
@@ -7541,11 +7541,11 @@ void menu_draw_arrow(int i, int x, int y)
 
     if (i < 2) {
         if (d > 0) {
-            p->tag.r0 = 0x20, p->tag.g0 = 0xFF, p->tag.b0 = 0x20;
+            p->r0 = 0x20, p->g0 = 0xFF, p->b0 = 0x20;
             p->r1 = 0x20, p->g1 = 0xFF, p->b1 = 0x20;
             p->r2 = 0, p->g2 = 0xFF, p->b2 = 0;
         } else {
-            p->tag.r0 = 0xA0, p->tag.g0 = 0xFF, p->tag.b0 = 0xA0;
+            p->r0 = 0xA0, p->g0 = 0xFF, p->b0 = 0xA0;
             p->r1 = 0xA0, p->g1 = 0xFF, p->b1 = 0xA0;
             p->r2 = 0x80, p->g2 = 0xFF, p->b2 = 0x80;
         }
@@ -7553,11 +7553,11 @@ void menu_draw_arrow(int i, int x, int y)
         addPrim((u32 *)*(int *)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
     } else {
         if (d > 0) {
-            p->tag.r0 = 0x20, p->tag.g0 = 0x80, p->tag.b0 = 0x20;
+            p->r0 = 0x20, p->g0 = 0x80, p->b0 = 0x20;
             p->r1 = 0x20, p->g1 = 0x80, p->b1 = 0x20;
             p->r2 = 0, p->g2 = 0x80, p->b2 = 0;
         } else {
-            p->tag.r0 = 0, p->tag.g0 = 0, p->tag.b0 = 0;
+            p->r0 = 0, p->g0 = 0, p->b0 = 0;
             p->r1 = 0, p->g1 = 0, p->b1 = 0;
             p->r2 = 0, p->g2 = 0x10, p->b2 = 0;
         }
@@ -7675,7 +7675,7 @@ void caption_init_sprts(void)
         for (j = 0; j < 0x50; j++) {
             p = caption_glyph_sprts[i] + j;
             *(u32 *)&p->tag = 0x09000000;
-            *(u32 *)&p->tag.r0 = 0x2C808080;
+            *(u32 *)&p->r0 = 0x2C808080;
             p->tpage = 0x1B;
         }
     }

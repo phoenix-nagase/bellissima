@@ -62,7 +62,6 @@ extern void sys_load_tim_pack(u32 *pack);
 /* TIM handling. OpenTIM records the image to read and ReadTIM
    reads its description, returning -1 on failure; the shapes are those of the
    library's OpenTIM and ReadTIM. */
-extern int OpenTIM(u32 *tim);
 extern TIM_IMAGE *ReadTIM(TIM_IMAGE *image);
 extern int ClearImage(RECT *rect, int r, int g, int b);
 /* printf, with the error messages it is given here. */
@@ -203,7 +202,7 @@ void sys_load_tim_list(u32 **list, u16 count) {
     u16 i;
 
     for (i = 0; i < count; i++, list++) {
-        if (OpenTIM(*list) == -1) {
+        if (OpenTIM((u_long *)*list) == -1) {
             printf("Can't open TIM\n");
         }
         if (ReadTIM(&image) == (TIM_IMAGE *)-1) {
@@ -225,7 +224,7 @@ void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy) {
     RECT rect;
     RECT *r;
 
-    if (OpenTIM((u32 *)tim) == -1) {
+    if (OpenTIM((u_long *)tim) == -1) {
         printf("Can't open TIM\n");
     }
     if (ReadTIM(&image) == (TIM_IMAGE *)-1) {
@@ -285,9 +284,9 @@ void boot_init_prims(void) {
         tile = &boot_black_tile[j];
         SetTile(tile);
         SetSemiTrans(tile, 1);
-        boot_black_tile[j].tag.r0 = 0x10;
-        boot_black_tile[j].tag.g0 = 0x10;
-        boot_black_tile[j].tag.b0 = 0x10;
+        boot_black_tile[j].r0 = 0x10;
+        boot_black_tile[j].g0 = 0x10;
+        boot_black_tile[j].b0 = 0x10;
         tile->w = 0x280;
         tile->x0 = 0;
         tile->y0 = 0;
@@ -333,9 +332,9 @@ void boot_init_prims(void) {
             SetDrawTPage(tp, 0, 0, GetTPage(0, 0, xs[i], ys[i]));
             SetTile(dp);
         }
-        ti->d[0].tag.r0 = 0;
-        ti->d[0].tag.g0 = 0;
-        ti->d[0].tag.b0 = 0;
+        ti->d[0].r0 = 0;
+        ti->d[0].g0 = 0;
+        ti->d[0].b0 = 0;
         ti->d[0].x0 = 0x50;
         ti->d[0].y0 = 0x102;
         ti->d[0].w = 0x1E0;
@@ -403,29 +402,29 @@ int boot_logo_fade(int fade_in) {
         c = 0;
     }
 #if defined(REGION_EUROPE) || defined(REGION_JAPAN)
-    sp->tag.r0 = c;
-    sp->tag.g0 = c;
-    sp->tag.b0 = c;
+    sp->r0 = c;
+    sp->g0 = c;
+    sp->b0 = c;
     addPrim(disp_ot, sp);
     sp++;
     addPrim(disp_ot, mode);
     mode++;
-    sp->tag.r0 = c;
-    sp->tag.g0 = c;
-    sp->tag.b0 = c;
+    sp->r0 = c;
+    sp->g0 = c;
+    sp->b0 = c;
     addPrim(disp_ot, sp);
     sp++;
     addPrim(disp_ot, mode);
     mode++;
-    sp->tag.r0 = c;
-    sp->tag.g0 = c;
-    sp->tag.b0 = c;
+    sp->r0 = c;
+    sp->g0 = c;
+    sp->b0 = c;
     addPrim(disp_ot, sp);
     addPrim(disp_ot, mode);
 #else
-    t->sprt[0].tag.r0 = c;
-    t->sprt[0].tag.g0 = c;
-    t->sprt[0].tag.b0 = c;
+    t->sprt[0].r0 = c;
+    t->sprt[0].g0 = c;
+    t->sprt[0].b0 = c;
     addPrim(disp_ot, &t->sprt[0]);
     addPrim(disp_ot, mode);
 #endif
@@ -474,9 +473,9 @@ int boot_screen2_step(int arg) {
             if (v > 0xFF) {
                 v = 0xFF;
             }
-            d->tag.r0 = v;
-            d->tag.g0 = v;
-            d->tag.b0 = v;
+            d->r0 = v;
+            d->g0 = v;
+            d->b0 = v;
             addPrim(disp_ot, d);
             if (--boot_screen2_t < 0) {
                 boot_screen2_t = 0x23;
@@ -496,23 +495,23 @@ int boot_screen2_step(int arg) {
             if (w > 0xFF) {
                 w = 0xFF;
             }
-            d->tag.r0 = w;
-            d->tag.g0 = w;
-            d->tag.b0 = w;
+            d->r0 = w;
+            d->g0 = w;
+            d->b0 = w;
             addPrim(disp_ot, d);
             y = 0xE1 + v * 234375 / 1000000;
-            b->tag.r0 = 0x80;
-            b->tag.g0 = 0x80;
-            b->tag.b0 = 0x80;
+            b->r0 = 0x80;
+            b->g0 = 0x80;
+            b->b0 = 0x80;
             b->x0 = 0x50;
             b->y0 = y;
             addPrim(disp_ot, b);
             b++;
             addPrim(disp_ot, c);
             c++;
-            b->tag.r0 = 0x80;
-            b->tag.g0 = 0x80;
-            b->tag.b0 = 0x80;
+            b->r0 = 0x80;
+            b->g0 = 0x80;
+            b->b0 = 0x80;
             b->x0 = 0x150;
             b->y0 = y;
             addPrim(disp_ot, b);
@@ -539,18 +538,18 @@ int boot_screen2_step(int arg) {
         } else if (v < 0) {
             v = 0;
         }
-        b->tag.r0 = v;
-        b->tag.g0 = v;
-        b->tag.b0 = v;
+        b->r0 = v;
+        b->g0 = v;
+        b->b0 = v;
         b->x0 = 0x50;
         b->y0 = 0xE1;
         addPrim(disp_ot, b);
         b++;
         addPrim(disp_ot, c);
         c++;
-        b->tag.r0 = v;
-        b->tag.g0 = v;
-        b->tag.b0 = v;
+        b->r0 = v;
+        b->g0 = v;
+        b->b0 = v;
         b->x0 = 0x150;
         b->y0 = 0xE1;
         addPrim(disp_ot, b);
@@ -584,9 +583,9 @@ int boot_full_fade(int fade_in) {
         c = 0;
     }
 #define FADE_STEP \
-    s->tag.r0 = c; \
-    s->tag.g0 = c; \
-    s->tag.b0 = c; \
+    s->r0 = c; \
+    s->g0 = c; \
+    s->b0 = c; \
     addPrim(disp_ot, s); \
     s++; \
     addPrim(disp_ot, m); \

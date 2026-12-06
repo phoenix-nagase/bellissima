@@ -164,9 +164,9 @@ int hud_msg_draw_text(int x0, unsigned char *s, int clut, int a3)
         }
         setlen(p, 4);
         setcode(p, 0x64);
-        p->tag.r0 = 0x80;
-        p->tag.g0 = 0x80;
-        p->tag.b0 = 0x80;
+        p->r0 = 0x80;
+        p->g0 = 0x80;
+        p->b0 = 0x80;
         *(int *)&p->u0 = (clut << 16) | (g->v << 8) | g->u;
         *(int *)&p->w = (g->h << 16) | g->w;
         addPrim(hud_ot, p);
@@ -712,7 +712,7 @@ int hud_banner_draw(void)
                         }
                         break;
                     }
-                    p->tag.r0 = c0; p->tag.g0 = c0; p->tag.b0 = c0;
+                    p->r0 = c0; p->g0 = c0; p->b0 = c0;
                     p->r1 = c1; p->g1 = c1; p->b1 = c1;
                     p->r2 = c2; p->g2 = c2; p->b2 = c2;
                     p->r3 = c3; p->g3 = c3; p->b3 = c3;
@@ -886,9 +886,9 @@ void hud_msg_draw_box(int a0, int a1, unsigned short a2, int a3)
 
     r->clut = a2;
     r->h = a3;
-    s0->tag.r0 = a1;
-    s0->tag.g0 = a1;
-    s0->tag.b0 = a1;
+    s0->r0 = a1;
+    s0->g0 = a1;
+    s0->b0 = a1;
 
     addPrim(hud_ot, s2);
     s2++;

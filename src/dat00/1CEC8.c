@@ -504,9 +504,9 @@ void hud_init_packets(void)
         SetTile(tile);
         SetSemiTrans((void *)tile, 1);
 #ifdef REGION_JAPAN
-        tile->tag.r0 = 0x80;
-        tile->tag.g0 = 0x80;
-        tile->tag.b0 = 0x80;
+        tile->r0 = 0x80;
+        tile->g0 = 0x80;
+        tile->b0 = 0x80;
 #endif
         *(u32 *)&tile->x0 = USA_JPN(0x00DB004F, 0x000F0122);
         *(u32 *)&tile->w = USA_JPN(0x000C00A1, 0x00D10011);
@@ -516,9 +516,9 @@ void hud_init_packets(void)
         ((u8 *)&ent->tag)[3] = 1;
         ent->code[0] = USA_JPN(0xE1000459, 0xE1000419);
         SetSprt(spr);
-        spr->tag.r0 = 0x80;
-        spr->tag.g0 = 0x80;
-        spr->tag.b0 = 0x80;
+        spr->r0 = 0x80;
+        spr->g0 = 0x80;
+        spr->b0 = 0x80;
         *(u32 *)&spr->x0 = USA_JPN(0x00DD0050, 0x00100123);
         *(u32 *)&spr->u0 = 0x780700F0;
         *(u32 *)&spr->w = 0x00D00010;

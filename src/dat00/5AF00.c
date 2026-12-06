@@ -402,16 +402,16 @@ void opt_init_prims(void)
             g4->x3 = 0x100 + j * 16;
             g4->y3 = 0x1C0;
             if (j == 0) {
-                g4->tag.r0 = 0xFF; g4->tag.g0 = 0; g4->tag.b0 = 0;
+                g4->r0 = 0xFF; g4->g0 = 0; g4->b0 = 0;
                 g4->r1 = 0xFF; g4->g1 = 0; g4->b1 = 0;
             } else if (j == 1) {
-                g4->tag.r0 = 0; g4->tag.g0 = 0xFF; g4->tag.b0 = 0;
+                g4->r0 = 0; g4->g0 = 0xFF; g4->b0 = 0;
                 g4->r1 = 0; g4->g1 = 0xFF; g4->b1 = 0;
             } else if (j == 2) {
-                g4->tag.r0 = 0; g4->tag.g0 = 0; g4->tag.b0 = 0xFF;
+                g4->r0 = 0; g4->g0 = 0; g4->b0 = 0xFF;
                 g4->r1 = 0; g4->g1 = 0; g4->b1 = 0xFF;
             } else if (j == 3) {
-                g4->tag.r0 = 0xFF; g4->tag.g0 = 0xFF; g4->tag.b0 = 0xFF;
+                g4->r0 = 0xFF; g4->g0 = 0xFF; g4->b0 = 0xFF;
                 g4->r1 = 0xFF; g4->g1 = 0xFF; g4->b1 = 0xFF;
             }
             g4->r2 = 0; g4->g2 = 0; g4->b2 = 0;
@@ -423,14 +423,14 @@ void opt_init_prims(void)
             INIT_PRIM(f4, 5, 0x28808080);
             if (j == 0) {
                 setXYWH(f4, 0, 2, 0x140, 0x1DE);
-                f4->tag.r0 = 0x20;
-                f4->tag.g0 = 0x40;
-                f4->tag.b0 = 0x20;
+                f4->r0 = 0x20;
+                f4->g0 = 0x40;
+                f4->b0 = 0x20;
             } else {
                 setXYWH(f4, 8, 0x20, 0x130, 0x1A0);
-                f4->tag.r0 = 0;
-                f4->tag.g0 = 0;
-                f4->tag.b0 = 0;
+                f4->r0 = 0;
+                f4->g0 = 0;
+                f4->b0 = 0;
             }
         }
 
@@ -442,7 +442,7 @@ void opt_init_prims(void)
         for (j = 0; j < 8; j++) {
             g3 = &opt_stick_fan_red[i][j];
             INIT_PRIM(g3, 6, 0x30808080);
-            g3->tag.r0 = 0; g3->tag.g0 = 0; g3->tag.b0 = 0;
+            g3->r0 = 0; g3->g0 = 0; g3->b0 = 0;
             g3->r1 = 0xFF; g3->g1 = 0; g3->b1 = 0;
             g3->r2 = 0xFF; g3->g2 = 0; g3->b2 = 0;
             if (j < 4) {
@@ -481,7 +481,7 @@ void opt_init_prims(void)
             }
             g3 = &opt_stick_fan_green[i][j];
             INIT_PRIM(g3, 6, 0x30808080);
-            g3->tag.r0 = 0; g3->tag.g0 = 0xFF; g3->tag.b0 = 0;
+            g3->r0 = 0; g3->g0 = 0xFF; g3->b0 = 0;
             g3->r1 = 0; g3->g1 = 0; g3->b1 = 0;
             g3->r2 = 0; g3->g2 = 0; g3->b2 = 0;
             if (j < 4)

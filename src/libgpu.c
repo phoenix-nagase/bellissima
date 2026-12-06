@@ -16,7 +16,7 @@ void DMACallback(int a, int b);
 int get_dx(DRAWENV *env);
 
 extern int get_tmd_addr(int *a, int i, int *out_prim, int *out_vert, int *out_norm);
-extern int get_tim_addr(unsigned *p, TIM_IMAGE *out);
+extern int get_tim_addr(u_long *p, TIM_IMAGE *out);
 extern unsigned int get_ofs(short x, short y);
 extern int _addque2(int (*func)(), unsigned long *param, int size, int cbdata);
 extern unsigned char *memcpy(unsigned char *d, unsigned char *s, int n);
@@ -39,7 +39,7 @@ static unsigned long gpu_clr_packet[9];
 static unsigned long gpu_clr_tail[8];
 static unsigned char gpu_ctlbuf[0x100];
 static int D_801E14F4; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
-static u32 *gpu_tim_addr;
+static u_long *gpu_tim_addr;
 static int gpu_tmd_vert;
 static int gpu_tmd_norm;
 static int gpu_tmd_prim;
@@ -1596,7 +1596,7 @@ unsigned char *memcpy(unsigned char *d, unsigned char *s, int n) {
     return r;
 }
 
-int OpenTIM(u32 *addr) {
+int OpenTIM(u_long *addr) {
     gpu_tim_addr = addr;
     return 0;
 }
@@ -1671,7 +1671,7 @@ TMD_PRIM *ReadTMD(TMD_PRIM *tmdprim)
     return tmdprim;
 }
 
-int get_tim_addr(unsigned *p, TIM_IMAGE *out)
+int get_tim_addr(u_long *p, TIM_IMAGE *out)
 {
     unsigned w;
     unsigned w2;

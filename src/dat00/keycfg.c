@@ -1363,11 +1363,11 @@ int keycfg_draw_label(int idx)
     p->x0 = x - 2;
     p->y0 = y - 4;
     p->w = w + 4;
-    p->tag.r0 = 0;
-    p->tag.g0 = 0;
-    p->tag.b0 = 0;
+    p->r0 = 0;
+    p->g0 = 0;
+    p->b0 = 0;
     p->h = 0x14;
-    p->tag.code |= 2;
+    p->code |= 2;
     addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 1, p);
     menu_tile_count++;
     if (x + w < lx)
@@ -1377,15 +1377,15 @@ int keycfg_draw_label(int idx)
     k = 2;
     do {
         p = menu_tile_prims[disp_buf] + menu_tile_count;
-        p->tag.code &= ~2;
+        p->code &= ~2;
         if (menu_font_clut == 5) {
-            p->tag.r0 = 0x80;
-            p->tag.g0 = 0x80;
-            p->tag.b0 = 0;
+            p->r0 = 0x80;
+            p->g0 = 0x80;
+            p->b0 = 0;
         } else {
-            p->tag.r0 = 0;
-            p->tag.g0 = 0x80;
-            p->tag.b0 = 0;
+            p->r0 = 0;
+            p->g0 = 0x80;
+            p->b0 = 0;
         }
         if (j == 0) {
             if (ly < y) {
@@ -2220,9 +2220,9 @@ void keycfg_custom_draw(void)
             t->x0 = 0xA0;
             t->y0 = 0x184;
             t->w = 0xA0;
-            t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
+            t->r0 = 0; t->g0 = 0; t->b0 = 0;
             t->h = 0xC;
-            t->tag.code |= 2;
+            t->code |= 2;
             addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, t);
             menu_tile_count++;
         }
@@ -2730,9 +2730,9 @@ int keycfg_calib_update(void)
     t->x0 = 0xC4;
     t->y0 = y - 4;
     t->w = 0x78;
-    t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
+    t->r0 = 0; t->g0 = 0; t->b0 = 0;
     t->h = 0x18;
-    t->tag.code |= 2;
+    t->code |= 2;
     addPrim(OT(1), t);
     menu_tile_count++;
     if (pad_pressed & 0x8000000) {
@@ -2862,9 +2862,9 @@ int keycfg_calib_update(void)
     t->x0 = 0xC4;
     t->y0 = y - 4;
     t->w = 0x78;
-    t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
+    t->r0 = 0; t->g0 = 0; t->b0 = 0;
     t->h = 0x18;
-    t->tag.code |= 2;
+    t->code |= 2;
     addPrim(OT(1), t);
     menu_tile_count++;
     if (pad_pressed & 0x8000000) {
@@ -3016,9 +3016,9 @@ int keycfg_calib_draw_sticks(int mode)
     t->x0 = 0x1C;
     t->y0 = 0xB4;
     t->w = 0x108;
-    t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
+    t->r0 = 0; t->g0 = 0; t->b0 = 0;
     t->h = 0x20;
-    t->tag.code |= 2;
+    t->code |= 2;
     addPrim(OT(1), t);
     menu_tile_count++;
 #endif
@@ -3036,12 +3036,12 @@ int keycfg_calib_draw_sticks(int mode)
         x = (pad_analog[0][i + 1] - 0x80) / 4 - (i - 5) * 40 - 2;
         q = (pad_analog[0][i] - 0x80) / 2 + 0x74;
         t = menu_tile_prims[disp_buf] + menu_tile_count;
-        t->tag.r0 = 0xFF; t->tag.g0 = 0xFF; t->tag.b0 = 0xFF;
+        t->r0 = 0xFF; t->g0 = 0xFF; t->b0 = 0xFF;
         t->x0 = x;
         t->y0 = q;
         t->w = 4;
         t->h = 8;
-        t->tag.code &= ~2;
+        t->code &= ~2;
         addPrim(OT(0x7FC), t);
         menu_tile_count++;
     }

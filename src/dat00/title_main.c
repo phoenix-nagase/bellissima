@@ -988,26 +988,26 @@ void title_draw_tiles(void)
         p = title_tile_prims[disp_buf] + i;
         if (title_project_tile((short *)p, (title_tile_scroll + ((i & 0xF) << 5)) & 0x1FF,
                           (i & 0xF0) << 2) != 1) {
-            p->tag.r0 = mode;
- p->tag.g0 = mode;
- p->tag.b0 = mode;
+            p->r0 = mode;
+ p->g0 = mode;
+ p->b0 = mode;
             addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 3, p);
         }
     }
 
     p = title_strip_prims[disp_buf] + 3;
-    p->tag.r0 = mode;
- p->tag.g0 = mode;
- p->tag.b0 = mode;
+    p->r0 = mode;
+ p->g0 = mode;
+ p->b0 = mode;
     addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 4, p);
 
     mode = mode >> 2;
 
     for (i = 0; i < 3; i++) {
         p = title_strip_prims[disp_buf] + i;
-        p->tag.r0 = mode;
- p->tag.g0 = mode;
- p->tag.b0 = mode;
+        p->r0 = mode;
+ p->g0 = mode;
+ p->b0 = mode;
 
         if (i == 0) {
             y = title_strip_scroll;
