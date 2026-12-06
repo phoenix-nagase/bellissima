@@ -47,6 +47,10 @@ u16 hud_map_cx = 0x0044;
 u16 D_800B70F2 = 0x00AA;
 u32 hud_map_bg_color = 0;
 
+/* hud_draw's uninitialised data: commons, which the linker places. */
+Pair2 *hud_circle;
+HudPrims *hud_prims[2];
+
 /* Allocates and sets up the main HUD prims (hud_prims, one 0xFD8-byte half
    per frame buffer, drawn by hud_draw_main and hud_draw_alerts) and the
    48 points of hud_circle, a circle of radius hud_data->circle_r. */

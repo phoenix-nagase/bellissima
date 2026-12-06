@@ -128,6 +128,15 @@ static char *title_story_captions[USA_FRA_GER(27, 15, 15)];
 unsigned char title_game_avail[3];
 int title_rank_state;
 int title_save_state;
+int title_game_state;
+int title_game_choice;
+int title_level_sel;
+int title_game_wait;
+int title_free_choice;
+int title_rank_shown;
+int title_ending_state;
+int title_aircraft_sel;
+int title_save_timer;
 
 /* Title-mode frame: runs the screen chosen by title_screen (0 the top menu,
    1 the game-start menu, 2 loading a save, 3 the options, 6 the ending text,

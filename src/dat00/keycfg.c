@@ -659,6 +659,19 @@ short keycfg_stick1_rot;
 short keycfg_stick1_rot_z;
 short keycfg_stick2_rot;
 short keycfg_stick2_rot_z;
+/* Stick calibration: highest and lowest reading seen per axis, two static
+   arrays of four. The elements reached singly (through $gp) are declared as
+   arrays of one each. */
+unsigned char keycfg_calib_mid2[1];
+unsigned char keycfg_calib_max1[1];
+unsigned char keycfg_calib_max2[1];
+unsigned char keycfg_calib_max3[1];
+unsigned char keycfg_calib_min1[1];
+unsigned char keycfg_calib_min2[1];
+unsigned char keycfg_calib_min3[1];
+short keycfg_pad_rot_y;
+short keycfg_stick1_rot_y;
+short keycfg_stick2_rot_y;
 
 /* Options screen (title menu entry 3): runs the sub-screen chosen by
    opt_screen (1 KEY CONFIG, 2 GAME CONFIG, 3 ADJUST SCREEN, 4 MODEL DISPLAY,
