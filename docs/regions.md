@@ -592,7 +592,7 @@ first release; in the boot module the remaining rewritten functions and
 Rev 1's own, with `write`. Of those, the ones close to a release's C differ
 in code, not only in constants: statements added or dropped
 (`death_update`, `hud_reset_state`, `title_save_prompt` without
-`title_save_msg_busy2`), and, in the first release, `death_pick_blast`,
+the last of `title_save_msgs`), and, in the first release, `death_pick_blast`,
 `keycfg_draw_label` and `flt_init_light`. Rev 1's boot `cdvol_fade`, `cdvol_mute` and `cdld_ready_cb` are `dat00`'s
 C (`src/dat00/cd_loader.c`) rather than the boot module's, under
 `#ifdef REGION_JPN1` (`cdld_ready_cb` twice, once where Rev 1 links it); both

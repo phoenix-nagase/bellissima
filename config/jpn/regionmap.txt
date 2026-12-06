@@ -14,7 +14,7 @@ subsegment dat00 0x9E728 0xA0544
 # 5AF00.c starts at disp_clear_frame, as in Rev 1.
 subsegment dat00 0x5AF00 0x5BDB0
 #
-# The strings after menu_widgets.c's and 70DCC.c's jump tables, and after
+# The strings after menu_widgets.c's and 80B7C.c's jump tables, and after
 # sys_load.c's: this release's own come first, as in Rev 1.
 subsegment dat00 0x22C0 0x2B64
 subsegment dat00 0x3240 0x3DDC
@@ -26,24 +26,15 @@ names-from jpn1
 # The data after sys_load's: this release has caption pointers there (title
 # screens) that USA lacks, so the raw split starts at them, not at title_game_labels.
 subsegment dat00 0x955E0 0x971BC
-# title_screens's data is C for USA only (REGION(data)): the story texts,
-# their timings and the captions differ here.
-raw dat00 0x955E0
 # keycfg's data is C for USA only (REGION(data)): its action names and
 # layouts differ here.
 # 616E4's data is C for USA only (REGION(data)): its label pointers do not
 # map to this release's strings.
-# 62720's data is C for USA only (REGION(data)): France, Germany and Japan
-# have save-status captions in it that USA lacks.
-raw dat00 0x9697C
 # menu_select's data starts with three pairs of menu captions that USA lacks,
 # after 6991C's two tab names.
 subsegment dat00 0x96FC4 0x98D2C
 # menu_select's data is C for USA only (REGION(data)): France, Germany and
 # Japan have save-screen captions in it that USA lacks.
-# 70DCC's data is C for USA only (REGION(data)): its string tables point
-# at other strings and Japan has other entries here.
-raw dat00 0x970A8
 #
 # cdvol_mono is uninitialised here (in .sbss): cd_loader's .sdata piece is
 # empty, at the start of small data ($gp), where cd_queue's begins.

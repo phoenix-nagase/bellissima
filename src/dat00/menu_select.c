@@ -1037,8 +1037,7 @@ void rec_frame(void) {
 }
 
 /* The two headings of the rank line, and labels of the record screens. */
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int rec_rank_labels[2] __attribute__((section(".data"))) = {
+int rec_rank_labels[] = {
     (int)"Rank",
     (int)"Best Rank",
 };

@@ -6,15 +6,12 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* As in src/libetc.c. */
-#define intrEnv (*(IntrEnv *)intr_env)
-
 extern volatile int Vcount; /* defined below, with INTR.OBJ's data */
 
 /* libetc's .data, 0x800B5620-0x800B6728: VSYNC.OBJ's here, the rest below. */
-unsigned short *restartIntr(void);
-unsigned short *startIntr(void);
-unsigned short *stopIntr(void);
+IntrEnv *restartIntr(void);
+IntrEnv *startIntr(void);
+IntrEnv *stopIntr(void);
 /* The library's "Ps" stamp: the first bytes of VSYNC.OBJ's data. */
 unsigned int D_800B5620[2] = { 0x0C067350, 0x00379BDA };
 volatile int *vsync_gpu_stat_reg = (volatile int *)0x1F801814;
@@ -77,19 +74,12 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/libetc", ChangeClearRCnt); /* HASM: hand
 
 /* INTR.OBJ's data on, defined where its version string falls among the
    literals of the functions around it. */
-unsigned short intr_env[1] = { 0 };
-unsigned short D_800B563A = 0;
-unsigned int intr_handlers[11] = { 0 };
-unsigned char intr_en_mask[2] = { 0 };
-unsigned short D_800B566A = 0;
-int intr_env_saved_dpcr = 0;
-unsigned int intr_jmpbuf = 0;
-unsigned char intr_stack[4140] = { 0 };
+IntrEnv intrEnv = { 0 };
 /* The interrupt module's table: its version string, entry points and
    environment. */
 unsigned int intr_callbacks[8] = {
     (int)"$Id: intr.c,v 1.74 1996/12/04 07:30:16 makoto Exp $", 0, (int)setIntr, (int)startIntr,
-    (int)stopIntr, 0, (int)restartIntr, (int)intr_env,
+    (int)stopIntr, 0, (int)restartIntr, (int)&intrEnv,
 };
 /* Six thin wrappers below each call one entry of the table through this. */
 void (**intr_callbacks_ptr)(void) = (void (**)(void))intr_callbacks;
@@ -139,7 +129,7 @@ void RestartCallback(void) {
 }
 
 int CheckCallback(void) {
-    return D_800B563A;
+    return intrEnv.inInterrupt;
 }
 
 unsigned short GetIntrMask(void) {
@@ -154,34 +144,28 @@ int SetIntrMask(int value) {
     return previous;
 }
 
-unsigned short *startIntr(void)
+IntrEnv *startIntr(void)
 {
-    volatile unsigned short *p0;
-    volatile unsigned short *p1;
-
-    if (intr_env[0] != 0)
+    if (intrEnv.started)
         return 0;
 
-    p0 = intr_i_stat_reg;
-    p1 = intr_i_mask_reg;
-    *p1 = 0;
-    *p0 = *p1;
+    *intr_i_stat_reg = *intr_i_mask_reg = 0;
     *intr_dpcr_reg = 0x33333333;
 
-    intr_memclr((int *)intr_env, 0x41A);
-    if (setjmp(intr_env + 0x1C))
+    intr_memclr((int *)&intrEnv, sizeof(intrEnv) / sizeof(int));
+    if (setjmp(intrEnv.jmpbuf))
         trapIntr();
 
-    *(unsigned int *)intr_stack = (unsigned int)(intr_stack + 0xFDC);
-    HookEntryInt((unsigned short *)(intr_stack - 4));
+    intrEnv.jmpbuf[1] = (int)&intrEnv.stack[1004];
+    HookEntryInt(intrEnv.jmpbuf);
 
-    *(unsigned short *)(intr_stack - 0x3C) = 1;
+    intrEnv.started = 1;
     ((int *)intr_callbacks_ptr)[5] = (int)(startIntrVSync());
     ((int *)intr_callbacks_ptr)[1] = (int)(startIntrDMA());
     _96_remove((void *)intr_callbacks_ptr);
     ExitCriticalSection();
 
-    return (unsigned short *)(intr_stack - 0x3C);
+    return &intrEnv;
 }
 
 /* Interrupt dispatcher: while enabled interrupts are pending, acknowledges
@@ -202,8 +186,8 @@ void trapIntr(void)
         for (i = 0; mask && i < 11; i++, mask >>= 1) {
             if (mask & 1) {
                 *intr_i_stat_reg = ~(1 << i);
-                if ((&intrEnv.handlers[0])[i])
-                    (&intrEnv.handlers[0])[i]();
+                if (intrEnv.handlers[i])
+                    intrEnv.handlers[i]();
             }
         }
     }
@@ -224,25 +208,19 @@ void trapIntr(void)
    bit in the interrupt mask; returns the previous handler. */
 void *setIntr(int index, void *func)
 {
-    void (**h)(void);
-    IntrEnv *env;
     void *prev;
     int mask;
 
-    /* FAKE(asm): hides the handler table's address from cse, so the fields
-       stay offsets from its register as in retail */
-    __asm__("" : "=r"(h) : "0"(intrEnv.handlers));
-    env = (IntrEnv *)((unsigned short *)h - 2);
-    prev = h[index];
-    if (func != prev && env->started) {
+    prev = intrEnv.handlers[index];
+    if (func != prev && intrEnv.started) {
         mask = *intr_i_mask_reg;
         *intr_i_mask_reg = 0;
         if (func) {
-            h[index] = func;
+            intrEnv.handlers[index] = func;
             mask |= 1 << index;
-            env->enMask |= 1 << index;
+            intrEnv.enMask |= 1 << index;
         } else {
-            h[index] = 0;
+            intrEnv.handlers[index] = 0;
             mask &= ~(1 << index);
             intrEnv.enMask &= ~(1 << index);
         }
@@ -261,49 +239,34 @@ void *setIntr(int index, void *func)
     return prev;
 }
 
-unsigned short *stopIntr(void)
+IntrEnv *stopIntr(void)
 {
-    unsigned short *q;
-    volatile unsigned short *p;
-    volatile unsigned short *r;
-    int t;
-
-    q = intr_env;
-    if (q[0] == 0)
+    if (intrEnv.started == 0)
         return 0;
 
     EnterCriticalSection();
-
-    p = intr_i_mask_reg;
-    D_800B566A = *p;
-    t = *intr_dpcr_reg;
-    r = intr_i_stat_reg;
-    intr_env_saved_dpcr = t;
-    *p = 0;
-    *r = *p;
-    *intr_dpcr_reg = *intr_dpcr_reg & 0x77777777;
-
+    intrEnv.saveMask = *intr_i_mask_reg;
+    intrEnv.savePcr = *intr_dpcr_reg;
+    *intr_i_stat_reg = *intr_i_mask_reg = 0;
+    *intr_dpcr_reg &= 0x77777777;
     ResetEntryInt();
-
-    q[0] = 0;
-    return q;
+    intrEnv.started = 0;
+    return &intrEnv;
 }
 
-/* One-shot init of the intr_env block; returns it, or 0 when already initialised. */
-unsigned short *restartIntr(void) {
-    unsigned short *p = intr_env;
-    unsigned short *r;
-    if (p[0] == 0) {
-        HookEntryInt(p + 0x1C);
-        p[0] = 1;
-        *intr_i_mask_reg = D_800B566A;
-        *intr_dpcr_reg = intr_env_saved_dpcr;
-        ExitCriticalSection();
-        r = p;
-    } else {
-        r = 0;
-    }
-    return r;
+/* Re-hooks the handler and restores the masks stopIntr saved; returns the
+   environment, or 0 when interrupts are already started. */
+IntrEnv *restartIntr(void)
+{
+    if (intrEnv.started)
+        return 0;
+
+    HookEntryInt(intrEnv.jmpbuf);
+    intrEnv.started = 1;
+    *intr_i_mask_reg = intrEnv.saveMask;
+    *intr_dpcr_reg = intrEnv.savePcr;
+    ExitCriticalSection();
+    return &intrEnv;
 }
 
 /* Clears n words forward from p. Three identical copies of this helper exist

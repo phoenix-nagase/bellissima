@@ -138,7 +138,7 @@ int prnt(int fd, char *fmt0, int *argp) {
             if (!sign) {
                 sign = ' ';
             }
-            goto rflag; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: the formatter's rflag/number/pforw labels) */
+            goto rflag; /* rflag, nosign, number and pforw are the labels of BSD's _doprnt, whose code this is */
         case '#':
             flags |= 8;
             goto rflag;

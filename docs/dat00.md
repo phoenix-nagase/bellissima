@@ -130,16 +130,20 @@ limit of one, and may hold several objects.
 | `demo_init.c` | `0x8006B6B0`-`0x8006C8C8` | 6 | | the boot module's next unit (`save_card.c`) starts on the twin of a function of the original `demo_main` unit, before it was split. The object defines `demo_mission_titles` and `demo_end_strings`, whose strings (`0x80018F1C`) are its read-only data |
 | `sys_load.c` | `0x8006C8C8`-`0x8006DB4C` | 13 | `0x800190D0`-`0x800191C4` | the tables are 8-aligned from `loadscr_load`'s string (`0x800190C0`) and not from `demo_init`'s table strings before it, and `.sdata` has a second `""` for `loadscr_load`: a new object starts after `demo_init`, at one of the six function starts from `0x8006BF70` to `0x8006C8C8`. The five functions between reach no unit-local data and only `demo_init` calls them (nothing calls `demo_init_light`), so they are placed with it |
 | `title_main.c` | `0x8006DB4C`-`0x800708E8` | 25 | | *between*: the table at `0x800191B0` (`sys_load_demo`) is followed by strings of `title_game_update` (`0x800191EC`), whose unit's tables start with `title_screen_update`'s |
-| `title_screens.c` | `0x800708E8`-`0x80072F00` | 22 | `0x80019A5C`-`0x80019A94` | last place for the boundary above |
+| `title_screens.c` | `0x800708E8`-`0x80072F00` | 22 | `0x80019A5C`-`0x80019A94` | last place for the boundary above; its read-only data starts at `0x800191C4` with its tables' strings, the tables 8-aligned from there in every release |
 | `5AF00.c` | `0x80072F00`-`0x80073D60` | 12 | | *between*: the table at `0x80019A7C` (`title_game_update`) is followed by strings of `opt_menu_update` (`0x80019BC8`), whose unit's tables start with `opt_update`'s |
 | `keycfg.c` | `0x80073D60`-`0x800796E4` | 57 | `0x80019E74`-`0x80019F14` | last place for the boundary above |
 | `616E4.c` | `0x800796E4`-`0x8007A720` | 13 | | *between*: the table at `0x80019EFC` (`gamecfg_update`) is followed by strings of `card_dir_count` (`0x80019F14`). `gamecfg_labels`, which only `gamecfg_draw_choice` and `gamecfg_draw_volume` read, is defined in `keycfg.c` (its literals are shared with that file's and lie before its jump tables), so the boundary is after `gamecfg_draw_volume` |
-| `62720.c` | `0x8007A720`-`0x8007FCF0` | 73 | `0x8001A26C` | last place for the boundary above |
+| `62720.c` | `0x8007A720`-`0x8007DF84` | 38 | | last place for the boundary above; its read-only data is strings and constants only, `0x80019F14`-`0x8001A26C`, ending with `menu_init_music`'s |
+| `65F84.c` | `0x8007DF84`-`0x8007FAC4` | 34 | | *between*: `62720.c`'s strings and `menu_update`'s table are two objects (France and Japan have 4 bytes more before the table, which follows unpadded), and nothing in between reaches read-only data |
+| `67AC4.c` | `0x8007FAC4`-`0x8007FCF0` | 1 | `0x8001A26C` | last place for the boundary above |
 | `menu_text.c` | `0x8007FCF0`-`0x80080428` | 9 | | *between*: the tables at `0x8001A26C` (`menu_update`) and `0x8001A288` (`menu_print`) differ mod 8 |
 | `menu_widgets.c` | `0x80080428`-`0x8008191C` | 15 | `0x8001A288`-`0x8001A2C0` | last place for the boundary above |
 | `6991C.c` | `0x8008191C`-`0x80083530` | 27 | | *between*: the table at `0x8001A2A8` (`win_update`) is followed by strings of `rec_menu_frame` (`0x8001A2CC`), whose unit starts by `msel_frame` |
 | `menu_select.c` | `0x80083530`-`0x80088DCC` | 54 | `0x8001A478`-`0x8001A4C4` | one unit from here to its end: `msel_frame`'s table follows `menu_draw_confirm`'s strings |
-| `70DCC.c` | `0x80088DCC`-`0x8009D5DC` | 170 | `0x8001B1B4`-`0x8001B240` | found: `NONE` in `.sdata` twice, for `save_menu_layout` and `save_write_slot`; `0x80083530` up to here is one unit |
+| `70DCC.c` | `0x80088DCC`-`0x80098B7C` | 122 | `0x8001A4C4`-`0x8001B10C` | found: `NONE` in `.sdata` twice, for `save_menu_layout` and `save_write_slot`; `0x80083530` up to here is one unit. Its read-only data is constants and strings, the last those of the tables `menu_init_tables` reads |
+| `80B7C.c` | `0x80098B7C`-`0x8009D1C4` | 46 | `0x8001B10C`-`0x8001B240` | found: the tables at `0x8001B1B4` are 8-aligned from `0x8001B10C` in every release, from `0x8001A4C4` not in Europe; its data, from `debrief_row_labels`, is read by the debriefing alone. The cut may be one function later, at `debrief_init` |
+| `851C4.c` | `0x8009D1C4`-`0x8009D5DC` | 2 | `0x8001B240`-`0x8001B318` | found: its strings follow `80B7C.c`'s tables, and it has its own `NOW LOADING` and `PRESS ANY BUTTON`. The cut may be earlier, after `rank_frame` |
 | `libapi.c` | `0x8009D5DC`-`0x8009DEC4` | 53 |  | the SDK, `-G0` from here to the end: no `$gp` from here on; the BIOS call stubs start here; its statics follow all the game's |
 | `libc_printf.c` | `0x8009DEC4`-`0x8009E6EC` | 6 | `0x8001B318` | `printf`, the twin of the function that starts the boot module's `libc_printf.c` |
 | `libc_sprintf.c` | `0x8009E6EC`-`0x8009EF48` | 1 | `0x8001B52C` | the second formatter, as the boot module's `libc_sprintf.c`: digit strings twice, table aligned from its own strings |
@@ -158,14 +162,14 @@ The game units are `-G8` and the SDK units, `libapi.c` to the end, `-G0`;
 the Makefile names the `-G0` units of dat00 (`DAT00_G0`) and builds the rest at 8, so a new game unit needs no change
 there.
 
-Seven switch functions are converted, one each in `70DCC.c`, `menu_widgets.c`,
+Seven switch functions are converted, one each in `80B7C.c`, `menu_widgets.c`,
 `keycfg.c`, `demo_main.c`, `2CF84.c`, `ai_air.c` and `38640.c`, which shows the
 placement working for a table at the start of a slice, after padding, in the
 middle of a stretch and next to another file's slice. The other fifteen
 owning units rest on the rebuild with their tables still attached to
 assembly. `tools/batch.py dat00` lists the 53 left, marked `switch`.
 
-The *between* files hold 233 functions.
+The *between* files hold 267 functions.
 
 ### The between files
 
@@ -224,7 +228,11 @@ at `0x800AF014` of `rec_menu_frame`).
 | `6991C.c` | `.sbss` `menu_title_fade` (`menu_title_draw`) and `.sdata` `Data`, `System` (`msel_tabs_init`) lie between `62720.c`'s and `menu_select.c`'s, as either side allows | 6 / 3 / 10 / 8; the six include the five handlers `win_update` (`menu_widgets.c`) dispatches to; `menu_widgets.c`: `menu_print_nth_char` | `menu_title_fade` is followed by a 4-byte hole before `menu_select.c`'s statics; if a hole ends an object (unproven, below) the boundary is after `menu_title_draw` | still open |
 
 No range has evidence of the first two kinds, so none is merged, split or
-renamed: all sixteen files stay *between*. What would settle one is unit-local
+renamed: all sixteen files stay *between*. A seventeenth, `65F84.c`, was
+cut later from `62720.c` when that unit's data became C in every release:
+its strings and constants and `menu_update`'s jump table cannot be one
+object in France and Japan, whose save status captions put the table 4
+bytes off the alignment it has from the strings. What would settle one is unit-local
 data in common with a neighbour, and these functions have almost none; the
 realistic sources are another build of the game (a demo or another region)
 whose link puts these functions elsewhere, or a symbol file. The five other
@@ -517,7 +525,7 @@ None of this is code. The parts are reached only as data through
 
 ## Open
 
-- The 16 *between* files: which neighbour, or which object of their own,
+- The 17 *between* files: which neighbour, or which object of their own,
   each function belongs to ("The between files" above).
 - The game units are still several objects each. Further boundaries are
   listed by `tools/analysis/units.py` (duplicated strings, mostly), each

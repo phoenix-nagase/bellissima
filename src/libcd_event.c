@@ -19,15 +19,13 @@ extern int CdReadCallback(int value);
    callbacks; returns 1, or 0 when every reset failed. */
 int CdInit(void)
 {
-    int i;
+    int i = 4;
 
-    i = 4;
-loop:
-    if (CdReset(1) != 1) {
-        if (--i != -1)
-            goto loop; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; do-while/for hoists the 1 and -1 out of the loop) */
-        printf("CdInit: Init failed\n");
-        return 0;
+    while (CdReset(1) != 1) {
+        if (i-- == 0) {
+            printf("CdInit: Init failed\n");
+            return 0;
+        }
     }
     CdSyncCallback((int)def_cbsync);
     CdReadyCallback((int)def_cbready);

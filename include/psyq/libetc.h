@@ -10,6 +10,9 @@ typedef struct {
     void (*handlers[11])(void);
     unsigned short enMask;
     unsigned short saveMask;
+    int savePcr;
+    int jmpbuf[12];
+    int stack[1024];
 } IntrEnv;
 
 #endif /* PSYQ_LIBETC_H */

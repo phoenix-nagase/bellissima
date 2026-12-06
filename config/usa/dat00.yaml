@@ -91,24 +91,29 @@ segments:
       - [0xF1C, .rodata, demo_init]
       # sys_load.c: loadscr_load's string, then the jump tables.
       - [0x10C0, .rodata, sys_load]
-      - [0x11C4, rodata]
-      - [0x1A5C, .rodata, title_screens]
+      # title_screens.c: its .data's strings, its literals, then its jump tables.
+      - [0x11C4, .rodata, title_screens]
       # keycfg.c's table strings and literals, then its jump tables. The
       # GAME CONFIG labels' strings and "PER MISSION" are among them, before
       # the tables, so the GAME CONFIG functions up to gamecfg_draw are this
       # object's.
       - [0x1A94, .rodata, keycfg]
-      - [0x1F14, rodata]
-      - [0x226C, .rodata, 62720]
+      - [0x1F14, .rodata, 62720]
+      - [0x226C, .rodata, 67AC4]
       - [0x2288, .rodata, menu_widgets]
       # menu_select.c's table strings, literals and copied constants, then
       # its jump tables. The object starts here: its tables sit 8-aligned
       # from 0x8001A2C0. In France, Germany and Japan the piece starts with
       # the strings of the six menu captions (msel_captions).
       - [0x22C0, .rodata, menu_select]
-      - [0x24C4, rodata]
-      - [0x31B4, .rodata, 70DCC]
-      - [0x3240, rodata]
+      # 70DCC's constants and strings, then 80B7C's strings and jump tables:
+      # in Europe the tables are 8-aligned from 80B7C's first string, not
+      # from 0x8001A4C4. The strings after the tables are 851C4's: a -G8
+      # unit's tables follow all its literals, and "NOW LOADING" and "PRESS
+      # ANY BUTTON" are there a second time.
+      - [0x24C4, .rodata, 70DCC]
+      - [0x310C, .rodata, 80B7C]
+      - [0x3240, .rodata, 851C4]
       # The SDK's read-only data, 0x8001B318 to the start of code. The SDK is
       # -G0, so each object's strings and jump tables are in function order,
       # and a table is 8-aligned from the start of its object's slice. Five
@@ -240,6 +245,14 @@ segments:
       - [0x5BD60, c, keycfg]
       - [0x616E4, c, 616E4]   # between
       - [0x62720, c, 62720]
+      # 62720.c's strings and constants (0x80019F14-0x8001A26C) and
+      # menu_update's jump table (0x8001A26C) are two objects: France's and
+      # Japan's save status captions put 4 bytes more before the table, which
+      # then follows unpadded, so its object starts at the table. The
+      # strings end with menu_init_music's constant; nothing from
+      # menu_init_sync to menu_update reaches read-only data.
+      - [0x65F84, c, 65F84]   # between
+      - [0x67AC4, c, 67AC4]
       - [0x67CF0, c, menu_text]   # between
       - [0x68428, c, menu_widgets]
       - [0x6991C, c, 6991C]   # between
@@ -250,6 +263,15 @@ segments:
       # strings), which leaves 0x80088DCC.
       - [0x6B530, c, menu_select]
       - [0x70DCC, c, 70DCC]
+      # The debriefing and the rank screen, from debrief_init_prims (or
+      # debrief_init, the first to use its data): menu_init_tables reads
+      # 70DCC's tables up to menu_mission_target_tbl, the debriefing those
+      # from debrief_row_labels on (read-only data above).
+      - [0x80B7C, c, 80B7C]
+      # The damage costs screen, from dmgcost_init: its strings follow
+      # 80B7C's jump tables (above). The cut could be as early as after
+      # rank_frame, whose literal is the last before the tables.
+      - [0x851C4, c, 851C4]
       # 0x8009D5DC-0x800AA874: the SDK, -G0. Nothing from here on uses $gp;
       # the function before ends exactly here, where the BIOS call stubs
       # begin (twins of the boot module's 0x801D0E20), and the SDK's .sbss
@@ -332,6 +354,8 @@ segments:
       # before menu_widgets' tables.
       - [0x96FC4, .data, menu_select]
       - [0x970A8, .data, 70DCC]
+      - [0x97B94, .data, 80B7C]
+      - [0x97C94, .data, 851C4]
       - [0x97CB8, .data, libapi]
       - [0x97CDC, .data, libc_printf]
       - [0x97D60, .data, libc_sprintf]
@@ -363,31 +387,23 @@ segments:
       - {start: 0x9F1D4, type: .sdata, name: demo_init, linker_section_order: .data}
       # loadscr_load's "", a second one after demo_mission_titles'.
       - {start: 0x9F200, type: .sdata, name: sys_load, linker_section_order: .data}
-      # title_level_labels' and title_aircraft_labels' strings ("HARD" to
-      # "EXTRA"): literals of title_screens.c's .data, which is C for USA
-      # only (REGION(data)), so they stay raw while that does.
-      - [0x9F204, data]
-      - {start: 0x9F224, type: .sdata, name: title_screens, linker_section_order: .data}
+      - {start: 0x9F204, type: .sdata, name: title_screens, linker_section_order: .data}
       # Empty in USA: in Japan the two strings only the assembly of
       # title_save_prompt names ("NO@@:", "Button") lie here, after
       # title_screens' literals and before keycfg's.
       - [0x9F24C, data]
       - {start: 0x9F24C, type: .sdata, name: keycfg, linker_section_order: .data}
-      # 62720's table strings and variables, among its functions' literals:
-      # the tables are C for USA only (REGION(data)), so the literals they
-      # hold stay raw with them.
-      - [0x9F4C4, data]
-      - {start: 0x9F4F4, type: .sdata, name: 62720, linker_section_order: .data}
+      - {start: 0x9F4C4, type: .sdata, name: 62720, linker_section_order: .data}
       # A zero word that nothing names or reaches, after 62720's "ON" and
-      # before 6991C's "Data": 62720's or 6991C's, unknown which.
+      # before 6991C's "Data": 62720's, 6991C's or a unit's between them,
+      # unknown which.
       - [0x9F518, data]
       - {start: 0x9F51C, type: .sdata, name: 6991C, linker_section_order: .data}
       - {start: 0x9F52C, type: .sdata, name: menu_select, linker_section_order: .data}
       - {start: 0x9F618, type: .sdata, name: 70DCC, linker_section_order: .data}
-      # From "EDGE": 70DCC's table strings (its .data is C for USA only)
-      # among its variables and later literals; "Power" and "Defense"
-      # (0x800B7688, 0x800B7690) nothing reaches. Then .sbss and .bss, from
-      # 0x800B7930, which stay.
-      - [0x9F664, data]
+      - {start: 0x9F918, type: .sdata, name: 80B7C, linker_section_order: .data}
+      - {start: 0x9F928, type: .sdata, name: 851C4, linker_section_order: .data}
+      # .sbss and .bss, from 0x800B7930, which stay.
+      - [0x9F92C, data]
 
   - [0xA0000]

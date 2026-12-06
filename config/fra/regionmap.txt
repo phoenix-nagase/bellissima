@@ -5,7 +5,7 @@
 # USA's first ("Best Rank"), reached from .data, not from code.
 subsegment dat00 0x22C0 0x327C
 #
-# The strings after 70DCC.c's jump tables (translated, so not equal bytes).
+# 851C4.c's strings, after 80B7C.c's jump tables (translated, so not equal bytes).
 subsegment dat00 0x3240 0x4920
 #
 # The strings after sys_load.c's jump tables: translated ones come first.
@@ -19,24 +19,15 @@ subsegment dat01 0x22A60 0x22B1C
 # The data after sys_load's: this release has caption pointers there (title
 # screens) that USA lacks, so the raw split starts at them, not at title_game_labels.
 subsegment dat00 0x955E0 0x977FC
-# title_screens's data is C for USA only (REGION(data)): the story texts,
-# their timings and the captions differ here.
-raw dat00 0x955E0
 # keycfg's data is C for USA only (REGION(data)): its action names and
 # layouts differ here.
 # 616E4's data is C for USA only (REGION(data)): its label pointers do not
 # map to this release's strings.
-# 62720's data is C for USA only (REGION(data)): France, Germany and Japan
-# have save-status captions in it that USA lacks.
-raw dat00 0x9697C
 # menu_select's data starts with three pairs of menu captions that USA lacks,
 # after 6991C's two tab names.
 subsegment dat00 0x96FC4 0x993AC
 # menu_select's data is C for USA only (REGION(data)): France, Germany and
 # Japan have save-screen captions in it that USA lacks.
-# 70DCC's data is C for USA only (REGION(data)): its string tables point
-# at other strings and Japan has other entries here.
-raw dat00 0x970A8
 #
 # title_screens.c's .sdata starts with a "" its captions here point to
 # (USA has no such captions), after sys_load.c's.
