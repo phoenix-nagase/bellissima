@@ -130,7 +130,7 @@ char *menu_obj_values;
 int replay_start;
 int cam_mode_saved;
 int sys_draw_ctx;
-int disp_cur_slot;
+int disp_cur_slot; /* the disp_slots entry being drawn into; its ordering tables are at 0x178 */
 int D_800B8010;
 unsigned char *menu_targets;
 int menu_tick;
@@ -177,7 +177,7 @@ int *mmdl_models;
 int caption_glyph_count;
 int D_800B8174;
 short D_800B8178;
-char *death_specs;
+char *death_specs; /* likely: the mission's death records, whose bytes pick the stages of a death */
 short D_800B8180;
 int sys_heap_mark;
 int menu_proj_from;
@@ -191,11 +191,11 @@ int pad_repeat;
 unsigned short hud_clut;
 int menu_line_count;
 int snd_cd_volume;
-int rec_kind;
-int ai_pilot_specs;
+int rec_kind; /* likely: which record the records screens show (rec_open's argument) */
+int ai_pilot_specs; /* likely: 28-byte records by an aircraft's weapon field: attack time and the evasion sequences */
 /* 2 intro, 1 flying, 4 accomplished, 8 shot down, 0x10 failed, also 0x40 and 0x100. */
 int flt_phase;
-char *ai_surface_specs;
+char *ai_surface_specs; /* likely: 36-byte records by a surface actor's weapon field: firing limits and weapon type */
 int hud_flags;
 int font_kanji_cache;
 int scratch_save_buf;
@@ -216,7 +216,7 @@ int tgt_attacker_max;
 char *msel_mission_names;
 short **map_models;
 extern POLY_FT4 *rec_sorties_icons[];
-int menu_scene_time;
+int menu_scene_time; /* likely: frames since the hangar or shop scene began */
 int demo_replay_view_prev;
 int D_800B82B8;
 int D_800B82C0;
@@ -224,7 +224,7 @@ int D_800B82C4;
 int cam_kill_time;
 char *msel_mission_rewards;
 int D_800B82D0;
-int sys_vblank_count;
+int sys_vblank_count; /* vertical blanks since the last frame (sys_vsync_cb counts, each frame clears) */
 char *obj_actors;
 int D_800B82DC;
 int D_800B82E4;
@@ -239,21 +239,21 @@ int *keycfg_pad3_models;
 int demo_text_count;
 int disp_ofs_y;
 int replay_frames;
-int sys_frame_ticks;
+int sys_frame_ticks; /* vertical blanks the last frame took */
 char title_cursor;
 extern LINE_F2 *menu_line_prims[];
 char *menu_ac_types;
 char *menu_obj_names;
 RECT title_wipe_rect;
-int flt_level;
-int flt_ending;
+int flt_level; /* game_state->level, kept within 0..2 */
+int flt_ending; /* likely: set when the flight is to end; flt_check_end tests it */
 int menu_font;
 int menu_font_clut;
 int sys_prev_mode;
-int flt_mission_flags;
+int flt_mission_flags; /* mission_flags_tbl[flt_mission] */
 u8 *hgr_unpack_buf;
 int pad_type;
-int menu_move_step;
+int menu_move_step; /* likely: step of the camera move or cover animation under way */
 int menu_tile_count;
 extern POLY_FT4 *menu_button_quads[];
 char *msel_choice_names;
@@ -279,16 +279,16 @@ int sys_mode_done;
 int pad_raw_repeat;
 int *plr_brake_tab;
 int menu_screen_heap_mark;
-int sys_paused;
+int sys_paused; /* 1 while the flight is paused (flt_frame toggles it) */
 unsigned char *map_cells;
 int dbg_win_hit_part;
-int sys_frame_count;
+int sys_frame_count; /* frames stepped since the mode began; stands still while paused */
 int pad_repeat_timer;
 extern POLY_F4 *rank_gauge_polys[];
 unsigned char msel_tab;
 char title_screen;
 int sys_draw_rcnt;
-char msel_option_cursor;
+char msel_option_cursor; /* likely: the option the cursor is on, below msel_option_count */
 int dbg_win_count;
 extern int title_line_prims[];
 char *replay_fx_buf;
@@ -303,14 +303,14 @@ int *hud_map_center;
 extern char *prim_f3_buf[];
 extern int D_800B8580;
 extern char *prim_f4_buf[];
-int tgt_detect_range;
+int tgt_detect_range; /* likely: the distance past which an actor with flag 0x20 is not shown or targeted; set by level */
 Win *win_recs;
 /* FAKE(expr): window record i by byte arithmetic on the pointer; the uses
    left only match this way, not as &win_recs[i] */
 #define EN(i) ((Win *)((i) * 0x2C + (int)win_recs))
 int sys_draw_vblanks;
 int menu_print_only;
-int sys_prim_ofs;
+int sys_prim_ofs; /* likely: bytes used of the draw context's primitive buffer */
 int replay_fx_count;
 int D_800B85B0;
 extern char *title_label_prims[];
@@ -326,21 +326,21 @@ int *D_800B85F8;
 int pad_opt_flags;
 extern POLY_G3 *menu_arrows[];
 char title_wipe_count;
-char menu_page_new;
+char menu_page_new; /* likely: 1 on the first frame of a menu page */
 int D_800B8624;
 extern POLY_FT4 *D_800B8630[];
 SaveSlot *save_slot_rec;
 extern POLY_FT4 *msel_marker_quads[];
 volatile int menu_load_done; /* set by the load callback menu_load_done_cb */
-int brief_mode_new;
-int msel_tab_new;
+int brief_mode_new; /* likely: 1 on the first frame of a briefing mode */
+int msel_tab_new; /* likely: 1 on the first frame of a mission-select tab */
 extern int brief_sprite_modes[];
 SaveSys *save_sys_rec;
 int D_800B8674;
 extern TILE *menu_tile_prims[];
 int D_800B8688;
 int cam_mode;
-int flt_mission;
+int flt_mission; /* the mission number, byte 3 of the mission's data */
 int D_800B8694;
 int flt_options;
 /* Primitive cursor. An array of one: declared as a scalar, its update in
@@ -375,7 +375,7 @@ int D_800B874C;
 int hud_map_angle;
 int *plr_shadow;
 char *wpn_missiles;
-int sys_frame_total;
+int sys_frame_total; /* likely: frames drawn since sys_reset_state, paused or not */
 int sys_work_rcnt;
 extern int D_800BBEC0;
 extern int debrief_rows[];
@@ -390,7 +390,7 @@ extern int D_800BC0E0[];
 extern int D_800BC0E4[];
 extern int D_800BC0E8[];
 extern int D_800BC0EC[];
-extern char *sys_parts[];
+extern char *sys_parts[]; /* the loaded packs' parts, filled by sys_load_pack; sys_parts_N is entry N */
 extern u32 *sys_parts_1[];
 extern u32 *sys_parts_2[];
 extern int *sys_parts_3[];
@@ -436,7 +436,7 @@ extern u16 pad_cfg_analog_6[];
 extern unsigned char D_800BC560[];
 extern u8 D_800BC564[];
 extern char D_800BC578[];
-extern CamSet menu_cam;
+extern CamSet menu_cam; /* the menus' camera moves; the menu_cam_ names are its fields */
 extern int menu_cam_dist[];
 extern V16 menu_cam_eye_from;
 extern int menu_cam_eye_from_y;
@@ -464,7 +464,7 @@ extern u8 D_800BC74C[];
 extern short pad_buttons[8];
 extern int tgt_near_cand_keys[];
 extern unsigned char acsel_types[];
-extern int *obj_table[];
+extern int *obj_table[]; /* the 64 actors; entry 0 is the player's record */
 extern int *obj_table_2[];
 extern int D_800BC890[];
 extern int D_800BC894[];
