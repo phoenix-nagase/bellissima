@@ -17,6 +17,15 @@ typedef struct CdlFILE {
     char name[16];
 } CdlFILE;
 
+/* libcd's CdlATV: the CD audio mixing volumes CdMix takes, left to left,
+   left to right, right to right and right to left. */
+typedef struct CdlATV {
+    unsigned char val0;
+    unsigned char val1;
+    unsigned char val2;
+    unsigned char val3;
+} CdlATV;
+
 /* libcd's timeout alarm (BIOS.OBJ): the VSync count to give up at, a
    polling count, and the name of the waiting function. */
 typedef struct CdAlarm {

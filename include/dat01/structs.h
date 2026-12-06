@@ -46,8 +46,6 @@ typedef struct {
     int isdone;
 } DecEnv;
 
-typedef struct { int v[4]; } Ids4;
-
 typedef struct { int a; int b; } Pair;
 
 #endif /* DAT01_STRUCTS_H */

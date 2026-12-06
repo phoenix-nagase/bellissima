@@ -49,25 +49,37 @@ segments:
     start: 0x0
     vram: 0x80160000
     subsegments:
-      - [0x0, rodata]
+      - [0x0, .rodata, movie]
       # The read-only data of the two $gp units, as in the boot module
       # (main.yaml 0x2884 and 0x28E0): each slice is the unit's strings, which
       # the C writes as literals, and then its jump table (under -G a unit's
       # tables come after its other read-only data).
       - [0x40, .rodata, cd_loader]
       - [0xAC, .rodata, cd_queue]
+      # timeout's status lines come before its "%s timeout:" line: they are
+      # an inline helper's, defined ahead of it (libc_printf.c).
       - [0x108, .rodata, libc_printf]
-      - [0x360, rodata]
       - [0x3D0, .rodata, libgpu]
-      - [0x6D4, rodata]
-      # func_8016A21C's read-only data, its jump table included: contiguous and
-      # nothing else's, between data of func_8016A7A4's unit on both sides, as
-      # main.yaml 0x3204 for its twin.
-      - [0x85C, .rodata, libcd_bios]
-      - [0x8B8, rodata]
+      # From here the strings of each object, in the order of its functions
+      # and data, as in dat00.yaml; libetc's INTR.OBJ version string, which
+      # its interrupt table points to, falls between VSync's and the
+      # interrupt functions'.
+      - [0x6D4, .rodata, libcd_event]
+      - [0x6EC, .rodata, libcd_sys]
+      # bios.c: the command and interrupt names of its two .data tables
+      # (each table's in reverse order), the timeout alarm's two strings
+      # (inline helpers defined before getintr), getintr's strings and 5-way
+      # table, the rest of its functions' strings, with the version string
+      # of cd_debug_addrs between CD_cw's and CD_init's (as in dat00.yaml).
+      - [0x6F4, .rodata, libcd_bios]
+      - [0x944, .rodata, libcd_iso9660]
+      - [0xB30, .rodata, libcd_cdread]
+      - [0xB74, .rodata, libcd_stream]
+      - [0xB8C, .rodata, libetc]
+      - [0xC34, .rodata, libspu]
       # The two 8-way jump tables of func_8016F5A4, the last read-only data.
-      # 0x80160C7C is 4 mod 8 and the unit before it has strings from
-      # 0x801608B8, so the tables are 8-aligned only from here.
+      # 0x80160C7C is 4 mod 8 and libspu's strings end there, so the
+      # tables are 8-aligned only from here.
       - [0xC7C, .rodata, libspu_common_attr]
       # Code starts with an empty function at 0x80160CBC, then crt0 at the
       # entry point, the same arrangement as the resident module's (boot.c).
@@ -96,9 +108,10 @@ segments:
       - [0x42D8, c, libapi]
       # 0x8016491C-0x80165CDC: SDK, -G0, from the twin of src/libc_printf.c's first
       # function: printf and its formatter, character and memory helpers, the
-      # MDEC library and the start of the graphics library. The formatter's
-      # read-only data (0x80160108-0x8016031C, its jump table included) is the
-      # unit's own. Coarse: the end is libgpu's start.
+      # MDEC library and the start of the graphics library. Its read-only
+      # data (0x80160108-0x801603D0: the formatter's strings and jump table,
+      # then the MDEC functions' strings) is the unit's own. Coarse: the end
+      # is libgpu's start.
       - [0x49D8, c, libc_printf]
       # 0x80165CDC-0x80169968: twins of 0x801D2464-0x801D60F0 in src/libgpu.c
       # (EXT, PRIM, SYS, GPU_cw, memcpy); the TIM and TMD helpers and libgte
@@ -163,6 +176,8 @@ segments:
       - [0x22328, .data, libspu]
       - {start: 0x22AFC, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x22B00, type: .sdata, name: cd_queue, linker_section_order: .data}
+      # .sbss and .bss, from where crt0 clears, then the sector padding:
+      # all zeros, and they stay (see the comment above movie's .data).
       - [0x22B1C, data]
 
   - [0x23000]

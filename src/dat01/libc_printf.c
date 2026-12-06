@@ -593,20 +593,20 @@ int MDEC_status(void) {
     return *mdec_ctrl_reg;
 }
 
-int timeout(char *name)
+/* timeout's DMA and MDEC status lines, inlined there; defined ahead of it,
+   as their strings come before its own in the read-only data. */
+static __inline__ void timeout_status(void)
 {
     unsigned int s0;
 
-    printf(fmt_mdec_timeout, (int)name);
-
     s0 = *mdec_ctrl_reg;
-    printf(fmt_mdec_timeout_dma,
+    printf("\t DMA=(%d,%d), ADDR=(0x%08x->0x%08x)\n",
         (*mdec_dma0_chcr_reg >> 24) & 1,
         (*mdec_dma1_chcr_reg >> 24) & 1,
         *mdec_dma0_madr_reg,
         *mdec_dma1_madr_reg);
 
-    printf(fmt_mdec_timeout_status,
+    printf("\t FIFO=(%d,%d),BUSY=%d,DREQ=(%d,%d),RGB24=%d,STP=%d\n",
         (~s0) >> 31,
         (s0 >> 30) & 1,
         (s0 >> 29) & 1,
@@ -614,6 +614,12 @@ int timeout(char *name)
         (s0 >> 27) & 1,
         (s0 >> 25) & 1,
         (s0 >> 23) & 1);
+}
+
+int timeout(char *name)
+{
+    printf("%s timeout:\n", (int)name);
+    timeout_status();
 
     *mdec_ctrl_reg = 0x80000000;
     *mdec_dma0_chcr_reg = 0;
