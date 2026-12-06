@@ -4,3 +4,6 @@ include/include_asm.h:^__asm__\(".include  # INCLUDE_ASM support: feeds the macr
 src/dat00/libapi.c:\(volatile (unsigned short|u32) \*\)  # libapi root-counter functions: the registers are hardware, volatile as in the SDK
 src/dat01/libapi.c:\(volatile (unsigned short|u32) \*\)  # same libapi root-counter functions in dat01
 src/dat00/62720.c:\(volatile int \*\)&menu_load_done  # real: a flag set by a callback and polled in a loop
+src/libc_printf.c:goto (rflag|nosign|number|pforw);  # prnt is BSD's _doprnt: these gotos and labels are the original's
+src/dat00/libc_printf.c:goto (rflag|nosign|number|pforw);  # the same prnt in dat00
+src/dat01/libc_printf.c:goto (rflag|nosign|number|pforw);  # the same prnt in dat01

@@ -45,8 +45,7 @@ int mission_flags_tbl[34] = {
     0x1104, 0x00084807, 0x300, 4, 0x00080807, 5, 0x000C0907, 0x00488806,
     0x000C0807, 1,
 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-char flt_str_replay[8] __attribute__((section(".data"))) = { 0x81, 0x82, 0x83, 0x84, 0x85, 0x86 };
+char flt_str_replay[] = { 0x81, 0x82, 0x83, 0x84, 0x85, 0x86 };
 // name?: flt_str_cam_view (custom-glyph string printed only while cam_mode is 3; which view is not pinned)
 char D_800AAA44[12] = {
     0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A,

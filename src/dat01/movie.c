@@ -5,8 +5,18 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
-#define AFC_R (((int *)&mov_vblanks)[1])
-#define B00_R (((int *)&mov_vblanks)[2])
+
+/* movie's .bss, 0x80182AF8-0x801E8540: its statics, in this order. */
+static volatile int mov_vblanks;
+static volatile int mov_vblank_limit; /* re-read right after each store in main */
+static volatile int mov_stall_from;
+static int mov_unused; /* FAKE(pad): four cleared bytes no code reaches; purpose unknown */
+static DecEnv mov_dec;
+static char mov_ring[0x10000];
+static int mov_vlcbuf0[0x28000 / 4];
+static int mov_vlcbuf1[0x28000 / 4];
+static int mov_imgbuf0[0x2D00 / 4];
+static int mov_imgbuf1[0x2D00 / 4];
 
 /* movie's .data, 0x8016F938-0x8016F94C. */
 unsigned char *mov_game_data = (unsigned char *)0x80010000;
@@ -14,6 +24,14 @@ int mov_last_frame = 0x7FFFFFFF;
 volatile int mov_start_vblank = 0;
 int mov_width = 0;
 int mov_height = 0;
+
+/* movie's uninitialised data: commons, which the linker places. */
+int mov_screen_x;
+int mov_screen_y;
+unsigned int mov_end_frame;
+volatile int mov_end;
+int mov_frame_no;
+unsigned char *sys_exec;
 
 void __main(void) {
 }

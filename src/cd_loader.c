@@ -22,33 +22,42 @@ typedef struct {
 } SectorEnt;
 
 /* cd_loader's .sdata, 0x801DEBF4-0x801DEBF8. */
-#ifdef REGION_JPN
-/* Uninitialised in this release: it is in .sbss, after cd_queue's small
-   data, and cd_loader has no .sdata. */
-volatile unsigned short cdvol_mono;
-#else
-volatile unsigned short cdvol_mono = 0;
+#ifndef REGION_JPN
+static volatile unsigned short cdvol_mono = 0;
 #endif
 
-/* cd_loader's uninitialised data: commons, which the linker places. The
+/* cd_loader's .sbss, 0x801DEC1C-0x801DEC58: its statics, in this order. The
    volatile ones are the loader's state that its interrupt-driven callbacks
    update; the set is the one with which every function of the unit
    matches. */
-volatile int cdld_mode;
-volatile int cdld_stage;
-volatile int cdld_error;
-volatile int cdld_remaining;
-int cdld_start_sector;
-volatile int cdld_frames;
-volatile int cdld_ready_count;
-volatile int cdld_ready_result0;
-volatile int cdld_ready_result1;
-volatile int cdld_read_state;
-volatile int cdld_last_sector;
-int cdld_dest;
-unsigned char cdld_filter_file;
-volatile unsigned short cdvol_level;
-unsigned short cdvol_start_level;
+static volatile int cdld_mode;
+static volatile int cdld_stage;
+static volatile int cdld_error;
+static volatile int cdld_remaining;
+static int cdld_start_sector;
+static volatile int cdld_frames;
+static volatile int cdld_ready_count;
+static volatile int cdld_ready_result0;
+static volatile int cdld_ready_result1;
+static volatile int cdld_read_state;
+static volatile int cdld_last_sector;
+static int cdld_dest;
+/* The XA filter CdControlF(13) is given: file number, then channel. */
+static struct {
+    unsigned char file;
+    volatile unsigned char channel;
+} cdld_filter;
+static volatile unsigned short cdvol_level;
+static unsigned short cdvol_start_level;
+/* cd_loader's .bss: the request being served, which cdld_start copies
+   here. */
+static CdldRequest cdld_request;
+
+#ifdef REGION_JPN
+/* Uninitialised in this release: the last of the unit's .sbss, and
+   cd_loader has no .sdata. */
+static volatile unsigned short cdvol_mono;
+#endif
 
 /* Points the file tables (counts, then entry arrays) at p, as filetab_read
    does. Same as dat00's filetab_set. */
@@ -197,7 +206,7 @@ void cdld_init(void) {
     cdvol_set(0);
 #endif
     cdvol_set_start(0x1000);
-    cdld_filter_file = 1;
+    cdld_filter.file = 1;
     VSyncCallback((int) cdld_vsync);
 }
 
@@ -252,7 +261,7 @@ void cdld_sync_cb(unsigned char ev) {
     case 1:
         switch (cdld_stage) {
         case 1:
-            CdControlF(0xD, (unsigned char *)&cdld_filter_file);
+            CdControlF(0xD, (unsigned char *)&cdld_filter);
             cdld_stage = 2;
             break;
         case 2:
@@ -387,7 +396,7 @@ void func_801CF830(void) {
     unsigned char arg;
     switch (cdld_stage) {
     case 1:
-        CdControlF(0xD, (unsigned char *)&cdld_filter_file);
+        CdControlF(0xD, (unsigned char *)&cdld_filter);
         cdld_stage = 2;
         break;
     case 2:
@@ -646,7 +655,7 @@ int cdld_start(CdldRequest *q) {
         len = len * 50 / 60;
 #endif
         cdld_remaining = len;
-        cdld_filter_channel = ((FileEnt *)q->entry)->type;
+        cdld_filter.channel = ((FileEnt *)q->entry)->type;
         cdvol_mute(1);
         cdvol_level = cdvol_start_level;
         cdld_stage = n;
@@ -761,8 +770,8 @@ int cdld_set_channel(CdldRequest *r) {
             }
             cdld_stage = 4;
             cdld_request = *r;
-            cdld_filter_channel = (*r->entry >> 28) & 7;
-            CdControlF(13, (unsigned char *)&cdld_filter_file);
+            cdld_filter.channel = (*r->entry >> 28) & 7;
+            CdControlF(13, (unsigned char *)&cdld_filter);
         }
     }
     return 1;
