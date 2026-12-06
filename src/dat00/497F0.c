@@ -1071,7 +1071,7 @@ void font_init_kanji_cache(void) {
     int i;
 
     p = (KanjiCache *)sys_heap_alloc(0x838);
-    font_kanji_cache = (intptr_t)p;
+    font_kanji_cache = (char *)p;
     p->h = 0x10;
     p->w = 0x10;
     r = GetTPage(0, 0, 0x140, 0x100);

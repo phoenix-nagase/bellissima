@@ -365,7 +365,7 @@ int ai_surface_specs SBSS;
 int hud_flags SBSS;
 int col_tile_kind2_end SBSS;
 int pad_repeat_count SBSS;
-int font_kanji_cache SBSS;
+char *font_kanji_cache SBSS;
 char *scratch_save_buf SBSS;
 int debrief_type_points SBSS;
 int flt_phase_time SBSS;

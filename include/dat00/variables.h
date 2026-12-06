@@ -184,7 +184,7 @@ AiPilotSpec *ai_pilot_specs; /* by an aircraft's weapon field */
 int flt_phase;
 AiSurfaceSpec *ai_surface_specs; /* by a surface actor's weapon field */
 int hud_flags;
-int font_kanji_cache;
+char *font_kanji_cache;
 char *scratch_save_buf;
 short *debrief_type_points;
 int flt_phase_time;
