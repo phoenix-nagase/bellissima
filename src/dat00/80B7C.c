@@ -177,7 +177,7 @@ void debrief_init(void)
     int b0, b1;
     unsigned char t;
     int u;
-    int base;
+    intptr_t base;
     SaveSlot *p863;
     char *str;
     u32 *p;
@@ -210,7 +210,7 @@ void debrief_init(void)
     a0min = 0xFF;
     limit = 0x60;
 
-    base = (int)debrief_terms;
+    base = (intptr_t)debrief_terms;
     debrief_ground_credit = (int *)(base + 4);
     debrief_gun_credit = (int *)(base + 8);
     debrief_launcher_credit = (int *)(base + 0xC);
@@ -1452,7 +1452,9 @@ void rank_init(void) { menu_title = 0xC; D_800B7EB0 = 0x18; D_800B7EB4 = 0x38; m
  * to drop), and fills in the last entry. */
 void rank_rows_init(void)
 {
-    int i, v, n, c, off;
+    int i, v, n, c;
+
+    intptr_t off;
     int *q;
     Win *p;
 
@@ -1868,7 +1870,7 @@ void rank_grid_layout(void)
     int w;
     int h;
     int xb;
-    int off;
+    intptr_t off;
     int a3, a2, a1, a0;
     int x, y;
     MenuBox *p;
@@ -2098,7 +2100,7 @@ void rank_draw_ac_model(int idx, int x, int y, int d)
     SetMulRotMatrix((MATRIX *)m);
     SetGeomOffset(x, y);
     SetGeomScreen(0x180);
-    mmdl_render_ft(mmdl_bonus_ac_models[idx]);
+    mmdl_render_ft((unsigned char *)mmdl_bonus_ac_models[idx]);
     SetGeomOffset(0xA0, 0xF0);
 }
 
@@ -2177,9 +2179,9 @@ void rank_draw_badge(int x, int y, int idx, int d)
     SetMulRotMatrix((MATRIX *)m);
     SetGeomOffset(x, y);
     SetGeomScreen(0x180);
-    mmdl_render_f(mmdl_badge_models[idx]);
+    mmdl_render_f((unsigned char *)mmdl_badge_models[idx]);
     if (idx == 0x14)
-        mmdl_render_f(mmdl_badge_models[21]);
+        mmdl_render_f((unsigned char *)mmdl_badge_models[21]);
     SetGeomOffset(0xA0, 0xF0);
 }
 

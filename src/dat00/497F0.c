@@ -589,13 +589,13 @@ int font_print(u8 *str, int a1, int a2) {
     u8 *s1 = 0;
     u8 *s3;
     u8 *base;
-    int a3;
+    intptr_t a3;
     int idx;
     u8 c;
 
     idx = *(int *)0x1F800024;
     base = (u8 *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x180));
-    a3 = (int)((Rec4C *)scratch_save_buf)->src;
+    a3 = (intptr_t)((Rec4C *)scratch_save_buf)->src;
     s3 = base + idx * 28;
 
     if (((FontEntry *)a3)->alt_set != 0)
@@ -682,10 +682,10 @@ void snd_cd_enable(int a) {
 
 /* Uploads b bytes from a to SPU address 0x697D0, the end of the bank
    snd_init uploads, and waits for the transfer. */
-void snd_upload_extra(int a, int b) { SpuSetTransferStartAddr(0x697D0); SpuWrite((unsigned char *)a, b); SpuIsTransferCompleted(1); }
+void snd_upload_extra(intptr_t a, int b) { SpuSetTransferStartAddr(0x697D0); SpuWrite((unsigned char *)a, b); SpuIsTransferCompleted(1); }
 
 /* Uploads c bytes from b to SPU address a and waits for the transfer. */
-void snd_upload(int a, int b, int c) { SpuSetTransferStartAddr(a); SpuWrite((unsigned char *)b, c); SpuIsTransferCompleted(1); }
+void snd_upload(int a, intptr_t b, int c) { SpuSetTransferStartAddr(a); SpuWrite((unsigned char *)b, c); SpuIsTransferCompleted(1); }
 
 /* Per frame: lowers the master volume while sys_paused is 1, then reads
    every voice's key status, frees the voices whose sound has ended (or whose
@@ -969,7 +969,7 @@ void sys_init_globals(void) { sys_heap_used = 0; sys_heap_mark = 0; dbg_count_5 
 void sys_init_data_block(void)
 {
     int *h;
-    int size;
+    intptr_t size;
     int n;
     int i;
     u32 *p;

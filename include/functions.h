@@ -48,7 +48,7 @@ extern int disp_init_state(void);
 extern void sys_init(void);
 extern int lzss_decode(int, int);
 extern int lzss_decode_step(int, int, int);  /* callee 3, callers 0 */
-extern int filetab_read(int, int, int, int);
+extern int filetab_read(intptr_t, int, int, int);
 extern int filetab_entry(int, int, int, int);  /* callee 2, callers 4 */
 extern void cdld_init(void);
 extern int cdld_sync_cb(int);  /* callee 1, callers 0 */

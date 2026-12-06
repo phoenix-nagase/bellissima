@@ -1204,11 +1204,11 @@ int title_story_text_draw(int a0, int a1)
 {
     int t1;
     int s1;
-    int addr;
+    intptr_t addr;
     TILE *t;
     u32 *tp;
     u32 *ot2;
-    int v;
+    intptr_t v;
     int c;
 
     t1 = a1;
@@ -1252,7 +1252,7 @@ int title_story_text_draw(int a0, int a1)
         /* FAKE(expr): the second half of addPrim through a plain word, not P_TAG */
         *tp = (*tp & 0xFF000000) | ((u32)t & 0xFFFFFF);
         menu_tile_count = menu_tile_count + 1;
-        v = (int)title_story_text_modes;
+        v = (intptr_t)title_story_text_modes;
         ot2 = (u32 *)(disp_buf * 12 + v);
         addPrim(tp, ot2);
 
@@ -1374,7 +1374,7 @@ int title_story_cam_step(int unused)
     SetGeomScreen(0xA0);
     cam_apply(&cam_view, (int)&cam_view.eye);
     for (i = 0; i < 11; i++)
-        mmdl_render_ft(title_story_models[i]);
+        mmdl_render_ft((unsigned char *)title_story_models[i]);
     SetGeomScreen(0x180);
     return title_cam_seg;
 }

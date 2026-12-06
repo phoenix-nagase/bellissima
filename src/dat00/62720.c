@@ -1272,7 +1272,7 @@ int sndtest_draw(void)
     int v;
     TILE *t;
     LINE_F2 *l;
-    int off;
+    intptr_t off;
 
     menu_font_clut = 0;
     menu_font = 0;
@@ -1481,16 +1481,16 @@ top:
 /* End of frame: flips the buffer index disp_buf, submits the primitive lists of the eight 0x6A8-byte slots, clears the per-frame counters and selects the next buffer's tables. */
 void menu_frame(void) {
     u8 *s1;
-    int s0;
+    intptr_t s0;
     int s2;
     int s3;
     int s4;
     int s5;
-    int v1;
+    intptr_t v1;
     int i;
     int j;
     u32 *p;
-    u32 t;
+    intptr_t t;
 
     dbg_win_pick();
     func_80064008();
@@ -1522,7 +1522,7 @@ void menu_frame(void) {
     ResetGraph(1);
 
     if (disp_ofs_on == 1) {
-        s0 = (int)disp_ofs_env;
+        s0 = (intptr_t)disp_ofs_env;
         SetDefDispEnv((DISPENV *)s0, disp_ofs_x >> 8, disp_ofs_y >> 8, 0x140, 0xF0);
         PutDispEnv((DISPENV *)s0);
     } else {

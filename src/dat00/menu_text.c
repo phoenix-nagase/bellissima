@@ -243,7 +243,7 @@ void menu_text_flush(void) {
 }
 
 /* As menu_text_flush into the ordering table entry a. */
-void menu_text_flush_ot(int a) {
+void menu_text_flush_ot(intptr_t a) {
     if (menu_text_count != 0) {
         CatPrim((int *)(menu_text_sprts[disp_buf] + (menu_text_count * 20 - 0x14)), (void *)(menu_text_modes[disp_buf] + 0xC));
         AddPrims((P_TAG *)a, (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));

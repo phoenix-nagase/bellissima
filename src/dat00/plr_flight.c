@@ -583,10 +583,10 @@ void plr_update_matrices(PS *p)
     if (game_state->expert_ctrl == 1 || (p->plr_flags & 1)) {
         mat_from_angles((int *)(&p->m.rot), (int *)(&p->imat), (short *)(&p->mat));
         mat_from_angles((int *)(&p->m.path), (int *)(&p->path_imat), (short *)(&p->path_mat));
-        obj_velocity_from_matrix((int)(&p->path_mat), &p->m.vel.vx, p->m.speed);
+        obj_velocity_from_matrix((void *)((&p->path_mat)), &p->m.vel.vx, p->m.speed);
     } else {
         mat_rotate_local((int *)&p->m.path_rate, (int *)(&p->path_imat), (short *)(&p->path_mat), (int)(&p->m.path));
-        obj_velocity_from_matrix((int)(&p->path_mat), &p->m.vel.vx, p->m.speed);
+        obj_velocity_from_matrix((void *)((&p->path_mat)), &p->m.vel.vx, p->m.speed);
         p->imat = p->path_imat;
         p->mat = p->path_mat;
         q->rot = q->path;
@@ -1642,7 +1642,7 @@ int plr_crash(PS *p)
             mat_from_angles(q + 4, cam_obj.imat.f, (short *)&cam_obj.mat);
             if (flt_mission_flags & 0x400) {
                 q[0xC] = 0x1800;
-                obj_velocity_from_matrix((int)&cam_obj.mat, q + 0xD, q[0xC]);
+                obj_velocity_from_matrix((void *)&cam_obj.mat, q + 0xD, q[0xC]);
             } else
                 cam_circle((int)&cam_obj, (int)(&obj_table[0]->m.pos.vx));
         } else {
@@ -1658,7 +1658,7 @@ int plr_crash(PS *p)
                 p->path_imat = p->imat;
                 p->path_mat = p->mat;
                 q[0xC] = 0xC800;
-                obj_velocity_from_matrix((int)&p->path_mat, q + 0xD, q[0xC]);
+                obj_velocity_from_matrix((void *)&p->path_mat, q + 0xD, q[0xC]);
                 q = &cam_obj.m.pos.vx;
                 q[0] = p->m.pos.vx + 0x1F4000;
                 cam_obj.m.pos.vy = p->m.pos.vy - 0x1F4000;
@@ -1681,7 +1681,7 @@ int plr_crash(PS *p)
                 if (p->m.path.pitch > 0x100) {
                     p->m.path.pitch = 0x100;
                     mat_from_angles(&p->m.path.pitch, p->path_imat.f, (short *)&p->path_mat);
-                    obj_velocity_from_matrix((int)&p->path_mat, q + 0xD, q[0xC]);
+                    obj_velocity_from_matrix((void *)&p->path_mat, q + 0xD, q[0xC]);
                 }
                 cam_obj.m = *(Motion *)q;
                 q = &cam_obj.m.pos.vx;
@@ -1932,11 +1932,11 @@ void plr_orbit_view(PS *p)
     }
     if (!(flt_mission_flags & 0x400)) {
         if (!(flt_phase & 4) || flt_phase_time >= 0x3C) {
-            obj_velocity_from_matrix((int)&p->path_mat, &q->vel.vx, q->speed);
+            obj_velocity_from_matrix((void *)&p->path_mat, &q->vel.vx, q->speed);
             obj_move(&p->m.pos.vx);
         }
     } else if (flt_phase == 0x10) {
-        obj_velocity_from_matrix((int)&p->path_mat, &q->vel.vx, q->speed);
+        obj_velocity_from_matrix((void *)&p->path_mat, &q->vel.vx, q->speed);
         obj_move(&p->m.pos.vx);
     }
     cam_mode = 0;

@@ -461,7 +461,7 @@ void pad_read(void)
 }
 
 /* Extracts three angles from the short rotation matrix a into the int triple at b. */
-void mat_to_angles(short *a, int b)
+void mat_to_angles(short *a, int *b)
 {
     LBlk16 bufLow;
     LBlk16 bufHigh = { 0x1000, 0, 0, 0 };
@@ -481,12 +481,12 @@ void mat_to_angles(short *a, int b)
     v2 = ((Mat *)a)->s[2];
     v8 = ((Mat *)a)->s[8];
     v5 = ((Mat *)a)->s[5];
-    RotMatrixY(((int *)b)[1] = ratan2(v2, v8), (MATRIX *)0x1F800098);
+    RotMatrixY(b[1] = ratan2(v2, v8), (MATRIX *)0x1F800098);
     ApplyMatrixLV((MATRIX *)0x1F800098, (VECTOR *)&bufHigh, (VECTOR *)&bufLow);
     TransposeMatrix((MATRIX *)a, (MATRIX *)0x1F800098);
     ApplyMatrixLV((MATRIX *)0x1F800098, (VECTOR *)&bufLow, (VECTOR *)&bufHigh);
-    ((int *)b)[2] = -ratan2(bufHigh.w[1], bufHigh.w[0]);
-    ((int *)b)[0] = -ratan2(v5, SquareRoot0(v8 * v8 + v2 * v2));
+    b[2] = -ratan2(bufHigh.w[1], bufHigh.w[0]);
+    b[0] = -ratan2(v5, SquareRoot0(v8 * v8 + v2 * v2));
 }
 
 /* Builds the rotation matrix for the angles a (Z, then X, then Y) in m
@@ -530,14 +530,14 @@ void mat_rotate_local(int *a, int *out, short *o, int c) {
     mat_mul(out, (int)m);
     mat_orthonormalize(a, m, out);
     mat_to_short(out, o);
-    mat_to_angles(o, c);
+    mat_to_angles(o, (int *)c);
 }
 
 /* Loads the rotation matrix a into the GTE with no translation, rotates
    (0, 0, r >> 5) into m and scales it by 64: the velocity for speed r along
    the matrix's Z axis (as obj_velocity_from_angles). */
-void obj_velocity_from_matrix(int a, int *m, int r) {
-    SetRotMatrix((void *)a);
+void obj_velocity_from_matrix(void *a, int *m, int r) {
+    SetRotMatrix(a);
     *(int *)0x1F8000B4 = 0;
     *(int *)0x1F8000B0 = 0;
     *(int *)0x1F8000AC = 0;
@@ -677,7 +677,8 @@ void vec_cross(int *a, int *b, int *out) {
 void mat_orthonormalize(int *a, int *m, int *out)
 {
     int v0[4], v1[4], v2[4], v3[4];
-    int off, i;
+    int i;
+    intptr_t off;
 
     if (a[0] == 0 && a[1] == 0 && a[2] == 0)
         return;

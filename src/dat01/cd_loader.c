@@ -55,7 +55,8 @@ int *filetab_read(int *tab, unsigned char *n0, unsigned char *n1, unsigned char 
     CdlFILE file;
     int tmp;
     int *buf;
-    int i, k, n, cnt, base;
+    int k, n, cnt, base;
+    intptr_t i;
     int *e;
 
     buf = tab + 6;
@@ -124,7 +125,7 @@ int *filetab_read(int *tab, unsigned char *n0, unsigned char *n1, unsigned char 
 /* The address of entry idx of table type (0 to 3, 8 bytes an entry), or null
    when either is out of range. */
 int *filetab_entry(unsigned int type, unsigned int idx) {
-    unsigned int off;
+    intptr_t off;
 
     if (type < 4) {
         off = idx * 8;

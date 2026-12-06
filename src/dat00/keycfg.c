@@ -2308,7 +2308,8 @@ void keycfg_record_defaults(u8 *p)
 void keycfg_save_record(void)
 {
     SaveSys *r;
-    int flag, i, j, k;
+    int flag, i, j;
+    intptr_t k;
     u8 *q;
     u8 *src0, *src1, *src2;
     u8 *r0, *r1, *r2;
@@ -2382,7 +2383,7 @@ void keycfg_load_record(void)
     unsigned char *q;
     int i;
     int j;
-    int off;
+    intptr_t off;
     unsigned char *s1;
     unsigned char *s2;
     unsigned char *s3;
@@ -2784,7 +2785,7 @@ int keycfg_calib_update(void)
     int i, y;
     int v; /* FAKE(var): holds the tile index, then the 1 stored to menu_font; the reuse keeps that store below the tile address */
     TILE *t;
-    int w; /* FAKE(var): one variable for the tile table offset and the calibration table address */
+    intptr_t w; /* FAKE(var): one variable for the tile table offset and the calibration table address */
     char pad[8]; /* FAKE(pad): frame size */
 
     cam_view.eye.vz = -0xAF0;
@@ -2890,11 +2891,11 @@ int keycfg_calib_update(void)
         title_wipe = 2;
         keycfg_calib_needed = 0;
         if (pad_type == 2)
-            w = (int)pad_cfg_negcon_calib;
+            w = (intptr_t)pad_cfg_negcon_calib;
         else if (pad_type == 3 || pad_type == 5)
-            w = (int)pad_cfg_joystick_calib;
+            w = (intptr_t)pad_cfg_joystick_calib;
         else if (pad_type == 4)
-            w = (int)pad_cfg_analog_calib;
+            w = (intptr_t)pad_cfg_analog_calib;
         else
             RETURN_UNSET;
         for (i = start; i < n; i++) {

@@ -283,7 +283,7 @@ void plr_m21_accomplished(PS *s2)
         plr_actor->path_mat = plr_actor->mat;
         plr_actor->m.path = plr_actor->m.rot;
         plr_actor->m.speed = 0x3C000;
-        obj_velocity_from_matrix((int)&plr_actor->path_mat, &plr_actor->m.vel.vx, plr_actor->m.speed);
+        obj_velocity_from_matrix((void *)&plr_actor->path_mat, &plr_actor->m.vel.vx, plr_actor->m.speed);
         cam_obj.m.pos.vx = 0xFA444000;
         cam_obj.m.pos.vy = 0xFEC78000;
         cam_obj.m.pos.vz = 0x7524000;
@@ -294,7 +294,7 @@ void plr_m21_accomplished(PS *s2)
         cam_obj.path_imat = cam_obj.imat;
         cam_obj.path_mat = cam_obj.mat;
         cam_obj.m.speed = 0x25800;
-        obj_velocity_from_matrix((int)&cam_obj.path_mat, &cam_obj.m.vel.vx, 0x25800);
+        obj_velocity_from_matrix((void *)&cam_obj.path_mat, &cam_obj.m.vel.vx, 0x25800);
         plr_stage_time = 0;
         plr_stage++;
     case 4:
@@ -353,7 +353,7 @@ void plr_m21_accomplished(PS *s2)
         plr_actor->path_mat = plr_actor->mat;
         plr_actor->m.path = plr_actor->m.rot;
         plr_actor->m.speed = 0x18000;
-        obj_velocity_from_matrix((int)&plr_actor->path_mat, &plr_actor->m.vel.vx, plr_actor->m.speed);
+        obj_velocity_from_matrix((void *)&plr_actor->path_mat, &plr_actor->m.vel.vx, plr_actor->m.speed);
         p = &cam_obj.m.vel.vx;
         q = p - 9;
         p[0] = s2->m.pos.vx;
@@ -588,7 +588,7 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
 void fx_sprite_update(void)
 {
     int i;
-    int off;
+    intptr_t off;
     int neg;
     FxSprite *q;
     FxSprite *p;
@@ -1189,7 +1189,7 @@ void cam_start_kill_view(int n) {
 /* Circles the camera block cam_obj around the point cam_obj.m.vel at
    cam_circle_radius and height cam_circle_height, stepping cam_circle_angle;
    when a1 is set it turns the camera towards that position. */
-void cam_circle(int a0, int a1)
+void cam_circle(int a0, intptr_t a1)
 {
     int a;
     int b;

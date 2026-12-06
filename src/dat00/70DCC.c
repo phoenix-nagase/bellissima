@@ -986,7 +986,7 @@ Pair2 *msel_project_point(Pair2 *out, int idx, int n)
     SetRotMatrix((MATRIX *)t);
 
     if (n >= 0)
-        mmdl_render_f(mmdl_models[n + 9]);
+        mmdl_render_f((unsigned char *)(mmdl_models[n + 9]));
 
     cam_set_eye(t, m);
     SetTransMatrix((MATRIX *)t);
@@ -3089,16 +3089,16 @@ void acsel_init(void)
 void acsel_layout(void)
 {
     int idx;
-    int cd;
+    intptr_t cd;
     int i;
-    int b;
+    intptr_t b;
 
     if (sup_wingman == 0)
         idx = 0;
     else
         idx = sup_order_cursor;
     cd = acsel_cursor;
-    b = (int)win_recs;
+    b = (intptr_t)win_recs;
     {
         Win *d = (Win *)(cd * 0x2C + b);
         Win *s = (Win *)(idx * 0x2C + b);
@@ -3112,7 +3112,7 @@ void acsel_layout(void)
         win_recs[i].state = 4;
         {
             Win *p;
-            b = (int)win_recs;
+            b = (intptr_t)win_recs;
             cd = i * 0x2C + b;
             p = (Win *)cd;
             idx = acsel_cursor;
@@ -3508,7 +3508,7 @@ void acsel_draw(int k, int a1)
         mmdl_render_aircraft(acsel_types[k] + 0x10, k, 0);
         mmdl_render_aircraft(acsel_types[k] + 0x20, k, 0);
     } else {
-        mmdl_render_ft(mmdl_models[2]);
+        mmdl_render_ft((unsigned char *)mmdl_models[2]);
         mmdl_render_dark(acsel_types[k], k, 0);
     }
 
@@ -3546,7 +3546,7 @@ void acsel_draw(int k, int a1)
             acsel_load_index = -1;
         }
         mmdl_render_dark(acsel_types[k], k, 0);
-        mmdl_render_ft(mmdl_models[2]);
+        mmdl_render_ft((unsigned char *)mmdl_models[2]);
         if (menu_tick & 0x20)
             func_8009029C(k, -0x3E8, -0x1388);
         else
@@ -3570,7 +3570,7 @@ void func_8009029C(int i, int x, int y) {
     cam_set_eye((int *)&cam_view, v);
     SetTransMatrix((MATRIX *)&cam_view);
     SetRotMatrix((MATRIX *)&cam_view);
-    mmdl_render_ft(mmdl_models[4]);
+    mmdl_render_ft((unsigned char *)mmdl_models[4]);
 }
 
 /* Allocates the hangar floor: two rings of 16 points (and a centre) at
@@ -3747,7 +3747,7 @@ void hgr_draw_floor(void)
 }
 
 /* Draws the hangar models mmdl_models[0], [1] and [3]. */
-void hgr_draw_props(void) { mmdl_render_ft(mmdl_models[0]); mmdl_render_ft(mmdl_models[1]); mmdl_render_ft(mmdl_models[3]); }
+void hgr_draw_props(void) { mmdl_render_ft((unsigned char *)mmdl_models[0]); mmdl_render_ft((unsigned char *)mmdl_models[1]); mmdl_render_ft((unsigned char *)mmdl_models[3]); }
 
 /* Loads aircraft a for display slot b: unpacks its data and uploads its
    texture and palette. */
@@ -4585,7 +4585,7 @@ void mmdl_init_tables(void)
 }
 
 /* Like mmdl_render_ft, for mmdl_draw_f; also clears mmdl_flat_at_back before the call. */
-void mmdl_render_f(int arg)
+void mmdl_render_f(unsigned char *arg)
 {
     int *p;
     int *q;
@@ -4620,7 +4620,7 @@ void mmdl_render_f(int arg)
     *(int *)0x1F8003D8 = t;
     *(int *)0x1F8003DC = u;
 
-    mmdl_draw_f((unsigned char *)arg);
+    mmdl_draw_f(arg);
 
     q = (int *)scratch_save_buf;
     *(int *)0x1F800000 = q[0];
@@ -4646,7 +4646,7 @@ void mmdl_render_f(int arg)
 
 /* Saves the scratchpad words 0..0x48 (except 0x1C) into scratch_save_buf, sets up
    the camera slots at 0x1F8003D8..E8, runs mmdl_draw_ft and restores them. */
-void mmdl_render_ft(int arg)
+void mmdl_render_ft(unsigned char *arg)
 {
     int *p;
     int *q;
@@ -4680,7 +4680,7 @@ void mmdl_render_ft(int arg)
     *(int *)0x1F8003D8 = t;
     *(int *)0x1F8003DC = u;
 
-    mmdl_draw_ft((unsigned char *)arg);
+    mmdl_draw_ft(arg);
 
     q = (int *)scratch_save_buf;
     *(int *)0x1F800000 = q[0];
@@ -4926,15 +4926,15 @@ void mmdl_draw_ft(unsigned char *arg)
     int i;
     int n;
     unsigned char *p;
-    int zoff;
-    int sxyoff;
-    int sxybase;
-    int z0;
-    int sz0;
-    int z1;
-    int sz1;
-    int z2;
-    int sz2;
+    intptr_t zoff;
+    intptr_t sxyoff;
+    intptr_t sxybase;
+    intptr_t z0;
+    intptr_t sz0;
+    intptr_t z1;
+    intptr_t sz1;
+    intptr_t z2;
+    intptr_t sz2;
     unsigned char *q;
 
     a = (MdlHead *)arg;
@@ -5274,7 +5274,7 @@ unsigned char *mmdl_draw_dark_ft3(MdlFaceGT3 *rec, int count, int id, int flag)
         u32 b1 = (v >> 8) & 0xFF;
         u32 b2 = (v >> 16) & 0xFF;
         POLY_FT3 *prim;
-        int t;
+        intptr_t t;
 
         if (NormalClip(((u32 *)0x1F800000)[b0], ((u32 *)0x1F800000)[b1], ((u32 *)0x1F800000)[b2]) < 0)
             continue;
@@ -5324,7 +5324,7 @@ unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int flag)
         u32 b2 = (v >> 16) & 0xFF;
         u32 b3 = v >> 24;
         POLY_FT4 *prim;
-        int t;
+        intptr_t t;
 
         if (NormalClip(((u32 *)0x1F800000)[b0], ((u32 *)0x1F800000)[b1], ((u32 *)0x1F800000)[b2]) < 0)
             continue;
@@ -5367,12 +5367,12 @@ unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int flag)
 /* Projects the vertex triples of a record through the GTE into the scratchpad
    (screen XY, depths), then runs its two optional follow-up routines with a
    mode of 0xC or 0xD from the low bit of a1 (when a1 >= 0). */
-void mmdl_draw_gt(int a0, int a1, int a2)
+void mmdl_draw_gt(intptr_t a0, int a1, int a2)
 {
     MdlHead *p;
     int n;
     u8 *src;
-    int base;
+    intptr_t base;
     int i;
 
     p = (MdlHead *)a0;
@@ -5399,7 +5399,7 @@ void mmdl_draw_gt(int a0, int a1, int a2)
     base = a0 + p->faces;
 
     if (p->ntri != 0)
-        base = (int)mmdl_draw_gt3((MdlFaceGT3 *)base, p->ntri, a1, a2);
+        base = (intptr_t)mmdl_draw_gt3((MdlFaceGT3 *)base, p->ntri, a1, a2);
 
     if (p->nquad != 0)
         mmdl_draw_gt4((MdlFaceGT4 *)base, p->nquad, a1, a2);
@@ -5607,7 +5607,7 @@ void cam_set_eye(int *a, int *b) {
 
 /* Builds the view of camera view p (cam_look_at, cam_set_eye with the
    eye n) and loads it into the GTE. */
-void cam_apply(CamView *p, int n) {
+void cam_apply(CamView *p, intptr_t n) {
     S32 t;
     cam_look_at(p, n);
     cam_set_eye((int *)p, (int *)n);
@@ -7042,9 +7042,9 @@ void brief_draw_models(void)
         SetMulRotMatrix((MATRIX *)w.m);
 
         if (idx < 12)
-            mmdl_render_ft(brief_models[idx]);
+            mmdl_render_ft((unsigned char *)brief_models[idx]);
         else
-            mmdl_render_f(brief_models[p->index]);
+            mmdl_render_f((unsigned char *)brief_models[p->index]);
 
         SetRotMatrix((void *)&cam_view);
     }
@@ -7332,7 +7332,9 @@ void menu_bg_init(void) {
    previous picture); nothing when a is negative. */
 void menu_draw_bg(int a)
 {
-    int p, q;
+    intptr_t q;
+
+    intptr_t p;
     TILE *t;
 
     if (a >= 0) {
@@ -7408,7 +7410,8 @@ void menu_wipe_init(void)
    counter has passed 0x200 / arg1 + 0x28. */
 int menu_wipe_step(int arg0, int arg1)
 {
-    int v10, v18;
+    intptr_t v10, v18;
+
     int size;
     int i, off, off2, s7, s72, t;
     unsigned char **base;

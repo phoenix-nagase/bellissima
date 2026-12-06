@@ -107,7 +107,7 @@ void menu_link_parts_by_ids(void)
 {
     int o1, o2;
     int i;
-    int b;
+    intptr_t b;
 
     menu_entry_ids(&o1, &o2, 0);
     {
@@ -131,7 +131,7 @@ void menu_link_parts_by_ids(void)
    sys_heap_used to the mission's part 5 (sys_parts[7]). */
 void menu_link_parts(void) {
     int i;
-    int b = menu_entry_ac;
+    intptr_t b = menu_entry_ac;
     for (i = 0; i < 2; i++) {
         sys_parts[i] = (char *)(b + ((int *)b)[2 + i]);
     }
@@ -188,7 +188,7 @@ void menu_alloc_prims(void)
     int i;
     int k;
     int j;
-    int off;
+    intptr_t off;
     int c1;
     int c2;
     int c3;

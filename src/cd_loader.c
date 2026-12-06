@@ -162,7 +162,7 @@ int *filetab_read(int *buf, char *a, char *b, char *c)
 /* The address of entry idx of table type (0 to 3, 8 bytes an entry), or null
    when either is out of range. */
 int *filetab_entry(unsigned int type, unsigned int idx) {
-    unsigned int off;
+    intptr_t off;
 
     if (type < 4) {
         off = idx * 8;

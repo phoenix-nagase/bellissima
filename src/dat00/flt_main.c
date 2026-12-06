@@ -3864,11 +3864,16 @@ int col_test_world(int self, int *pos, int mode) {
     int c;
     short *t;
     int lim, y;
-    int ax, az, bx, bz, ix, iz, cz;
+    int ax, az, ix, iz, cz;
+    intptr_t bz;
+    intptr_t bx;
     int r;
     int *q;
     int g;
-    int c4, base, v, cb;
+    intptr_t base;
+    intptr_t c4;
+    intptr_t cb;
+    intptr_t v;
     short *sp;
 
     hit = 0;
@@ -3966,12 +3971,12 @@ int col_test_world(int self, int *pos, int mode) {
                 iz = (az / 512) & 7;
                 bx = (ax / 128) & 3;
                 bz = ((az / 128) << 2) & 0xC;
-                base = (int)sys_parts[5];
+                base = (intptr_t)sys_parts[5];
                 v = base + c4;
                 v = *(int *)(v + 4);
                 sp = (short *)(v + base + (iz * 8 + ix) * 2);
                 cz = *sp;
-                cb = (int)sys_parts[6];
+                cb = (intptr_t)sys_parts[6];
                 lim = -(*(unsigned char *)((cz << 4) + cb + bz + bx) << 16);
                 if (mode == 0)
                     lim -= 0x20000;
@@ -4051,14 +4056,21 @@ int map_tile_height(int *p) {
    address first and the result later. */
 int map_ground_height(int *p)
 {
-    int x, z, t0;
+    int x, z;
+
+    intptr_t t0;
     unsigned char tile;
     short *q;
     short *sp;
     int A, C, t1;
-    int row, col, hi, lo;
-    int base, off, gridval;
-    int colorbase, v;
+    int row, col;
+    intptr_t lo;
+    intptr_t hi;
+    int gridval;
+    intptr_t base;
+    intptr_t off;
+    intptr_t colorbase;
+    intptr_t v;
     unsigned char color;
 
     x = (0x80000 + (p[0] >> 11)) >> 12;
@@ -4090,13 +4102,13 @@ int map_ground_height(int *p)
     lo = (A / 128) & 3;
     hi = ((C / 128) << 2) & 0xC;
 
-    base = (int)sys_parts[5];
+    base = (intptr_t)sys_parts[5];
     v = base + t0;
     off = *(int *)(v + 4);
     sp = (short *)(off + base + (row * 8 + col) * 2);
     gridval = *sp;
 
-    colorbase = (int)sys_parts[6];
+    colorbase = (intptr_t)sys_parts[6];
     color = *(unsigned char *)((gridval << 4) + colorbase + hi + lo);
 
     v = -((int)color << 16);
@@ -4971,7 +4983,7 @@ void flt_init_player(PS *p)
             p->m.speed = 0x30000;
         }
     }
-    obj_velocity_from_matrix((int)&p->mat, &p->m.vel.vx, p->m.speed);
+    obj_velocity_from_matrix((void *)&p->mat, &p->m.vel.vx, p->m.speed);
     *(u32 *)&p->model = game_state->aircraft;
     if (*(u32 *)&p->model >= 0x18) {
         *(u32 *)&p->model = 1;

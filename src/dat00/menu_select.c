@@ -307,7 +307,7 @@ void msel_mission_init(void) {
 void msel_mission_frame(void)
 {
     int i;
-    int off;
+    intptr_t off;
     int tmp;
 
     if (msel_tab_new == 1) {
@@ -851,7 +851,7 @@ void shop_draw_aircraft(int id)
             mmdl_render_aircraft(acsel_types[id] + 0x10, id, 0);
             mmdl_render_aircraft(acsel_types[id] + 0x20, id, 0);
         } else {
-            mmdl_render_ft(mmdl_models[2]);
+            mmdl_render_ft((unsigned char *)mmdl_models[2]);
             mmdl_render_dark(acsel_types[id], id, 0);
         }
         acsel_draw_gauges(acsel_types[id]);
@@ -977,8 +977,8 @@ void rec_panels_reset(void) { rec_panels_init(); menu_boxes[1].state = 1; menu_b
 void rec_menu_layout(int a0)
 {
     int i;
-    int off;
-    int t;
+    intptr_t off;
+    intptr_t t;
     int y;
 
     win_active = 0;
@@ -1683,8 +1683,8 @@ void rec_log_panel_init(void)
 void rec_log_layout(void)
 {
     int i;
-    int k;
-    int off;
+    intptr_t k;
+    intptr_t off;
     int y;
     int *tbl;
     int *out;
@@ -2285,13 +2285,13 @@ void save_menu_layout(void)
 {
     int i;
     int x;
-    int y;
+    intptr_t y;
     int z;
     int w;
-    int b;
-    int b2;
-    int b3;
-    int b4;
+    intptr_t b;
+    intptr_t b2;
+    intptr_t b3;
+    intptr_t b4;
     short t;
     int v;
     char *p2;
@@ -2311,7 +2311,7 @@ void save_menu_layout(void)
         ((Win *)(y + (int)win_recs))->mode = 0;
         ((Win *)(y + (int)win_recs))->style = 0;
 
-        b = (int)win_recs;
+        b = (intptr_t)win_recs;
         ((Win *)(y + b))->to_x = 0x10;
         ((Win *)(y + b))->to_y = x;
         ((Win *)(y + b))->to_w = 0x48;
@@ -2334,14 +2334,14 @@ void save_menu_layout(void)
         ((Win *)(y + b))->text_mode = 0;
         ((Win *)(y + b))->step = 0;
 
-        b2 = (int)win_recs;
+        b2 = (intptr_t)win_recs;
         ((Win *)(y + b2))->text_dx = 0xC;
         ((Win *)(y + b2))->clut = 7;
 
-        b3 = (int)win_recs;
+        b3 = (intptr_t)win_recs;
         ((Win *)(y + b3))->text_dy = 9;
 
-        b4 = (int)win_recs;
+        b4 = (intptr_t)win_recs;
         ((Win *)(y + b4))->text_pos = 0;
         ((Win *)(y + b4))->bright = 0xA;
 

@@ -115,7 +115,7 @@ void demo_frame(void)
     SVECTOR *v;
     int t;
     int z;
-    int i;
+    intptr_t i;
     int k;
     int m;
     int *e;

@@ -183,7 +183,7 @@ void pad_set_act(int a0, unsigned int a1)
 {
     u8 *p;
     u8 *q;
-    int i;
+    intptr_t i;
 
     if (a0 < 4) {
         q = pad_send_buf[0];

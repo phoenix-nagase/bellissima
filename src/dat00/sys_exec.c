@@ -20,7 +20,7 @@ void sys_exec_load_done_cb(void) { sys_exec_load_done = 1; }
 
 void sys_exec_load_and_run(void)
 {
-    int base;
+    intptr_t base;
     int *s0;
     RECT rect;
     DISPENV env;

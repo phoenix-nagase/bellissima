@@ -378,7 +378,7 @@ void mov_out_cb(void) {
    VLC data into the other VLC buffer and frees the ring sector. Returns 0 on
    timeout or mov_end. The shape of the library sample's strNextVlc. */
 int mov_next_vlc(int *a0) {
-    int s1;
+    intptr_t s1;
     int s0;
     int t;
 
@@ -495,7 +495,7 @@ void mov_sync(DecEnv *self)
 
 /* Seeks to CD position a0 and starts the stream read, retrying until both
    are accepted. The shape of the library sample's strKickCD. */
-void mov_kick_cd(int a0) {
+void mov_kick_cd(intptr_t a0) {
     while (1) {
         if (CdControl(2, (unsigned char *)a0, 0) && CdRead2(0x1C0))
             break;

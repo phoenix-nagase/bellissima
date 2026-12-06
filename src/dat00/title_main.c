@@ -81,19 +81,19 @@ void title_frame(void) {
     u8 *base;
     u8 *s0;
     u8 *r;
-    int d;
+    intptr_t d;
     int n;
-    int off;
+    intptr_t off;
     int s2;
     int s3;
     int s4;
     int s5;
     int v0;
-    int v1;
+    intptr_t v1;
     int i;
     int j;
     u32 *p;
-    u32 t;
+    intptr_t t;
 
     dbg_win_pick();
     func_80064008();
@@ -165,7 +165,7 @@ void title_frame(void) {
     ResetGraph(1);
 
     if (disp_ofs_on == 1) {
-        d = (int)disp_ofs_env;
+        d = (intptr_t)disp_ofs_env;
         SetDefDispEnv((DISPENV *)d, disp_ofs_x >> 8, disp_ofs_y >> 8, 0x140, 0xF0);
         PutDispEnv((DISPENV *)d);
     } else {

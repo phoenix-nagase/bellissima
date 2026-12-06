@@ -48,7 +48,7 @@ void filetab_set(int *p) {
 /* Finds the three files a1..a3 with CdSearchFile, reads the tables of the
    first two into base, points the file tables at them and turns each entry's
    sector offset into a disc position. Returns the address after the tables. */
-int filetab_read(int base, int a1, int a2, int a3)
+int filetab_read(intptr_t base, int a1, int a2, int a3)
 {
     int buf[8];
     char tmp[24];
@@ -56,8 +56,8 @@ int filetab_read(int base, int a1, int a2, int a3)
     char *cp;
     int *p;
     int *q;
-    int idx;
-    int i;
+    intptr_t idx;
+    intptr_t i;
     int off;
     char *s3p;
     int s3r;
@@ -68,7 +68,9 @@ int filetab_read(int base, int a1, int a2, int a3)
     int cnt;
     int *pp;
     int k;
-    int tA, tB, z;
+    int z;
+    intptr_t tA;
+    intptr_t tB;
 
     cp = (char *)(base + 0x18);
     p = buf;
@@ -115,8 +117,8 @@ cont1:
         if (idx < n) {
             idx = n;
         } else {
-            tA = (int)filetab_count;
-            tB = (int)filetab_entries;
+            tA = (intptr_t)filetab_count;
+            tB = (intptr_t)filetab_entries;
             *(int *)(i + tA) = v;
             *(int *)(i + tB) = (int)(cp + 8);
             i += 4;
@@ -124,8 +126,8 @@ cont1:
         }
     } while (i < 8);
 
-    tA = (int)filetab_count;
-    tB = (int)filetab_entries;
+    tA = (intptr_t)filetab_count;
+    tB = (intptr_t)filetab_entries;
     *(int *)(tA + 8) = 0;
     z = *(int *)(cp + 8);
     idx = 0;
@@ -158,7 +160,7 @@ cont1:
 /* The address of entry idx of table type (0 to 3, 8 bytes an entry), or null
    when either is out of range. */
 int *filetab_entry(unsigned int type, unsigned int idx) {
-    unsigned int off;
+    intptr_t off;
 
     if (type < 4) {
         off = idx * 8;

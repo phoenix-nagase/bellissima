@@ -659,7 +659,7 @@ int mnv_climb_by(Actor *p, int i, int sp, int rate)
         break;
     case 2:
         p->climbed = p->climbed + p->m.vel.vy;
-        if (mnv_level_pitch((int)p, rate)) {
+        if (mnv_level_pitch((Actor *)p, rate)) {
             p->st[i] = 0;
             return 1;
         }
@@ -670,23 +670,23 @@ int mnv_climb_by(Actor *p, int i, int sp, int rate)
 
 /* One step of levelling both roll (mnv_level_roll at rate c) and pitch
    (mnv_level_pitch at rate b); returns 1 when both are level. */
-int mnv_level_attitude(int a, int b, int c) { int x = mnv_level_roll(a, c); return x & mnv_level_pitch(a, b); }
+int mnv_level_attitude(int a, int b, int c) { int x = mnv_level_roll((Actor *)a, c); return x & mnv_level_pitch((Actor *)a, b); }
 
 /* Levels the roll. Moves the angle at +0x3C by the rate at +0x4C, which is stepped toward a1
    (or toward +-3 when the angle is near zero), and wraps the angle to
    +-0x800. Returns 1 and clears both when the angle is within 3 of zero. */
-int mnv_level_roll(int a0, int a1)
+int mnv_level_roll(Actor *a0, int a1)
 {
     int apos;
     int pos;
     int q;
 
-    pos = ((Actor *)a0)->m.rot.roll;
+    pos = a0->m.rot.roll;
     apos = abs(pos);
 
     if (apos < 4) {
-        ((Actor *)a0)->m.rot_rate.roll = 0;
-        ((Actor *)a0)->m.rot.roll = 0;
+        a0->m.rot_rate.roll = 0;
+        a0->m.rot.roll = 0;
         return 1;
     }
 
@@ -698,47 +698,47 @@ int mnv_level_roll(int a0, int a1)
 
     if (q < apos) {
         int m;
-        pos = ((Actor *)a0)->m.rot_rate.roll;
+        pos = a0->m.rot_rate.roll;
         apos = pos - a1;
         m = abs(apos);
         if (m < 5)
-            ((Actor *)a0)->m.rot_rate.roll = a1;
+            a0->m.rot_rate.roll = a1;
         else if (apos < 0)
-            ((Actor *)a0)->m.rot_rate.roll = pos + 5;
+            a0->m.rot_rate.roll = pos + 5;
         else
-            ((Actor *)a0)->m.rot_rate.roll = pos - 5;
+            a0->m.rot_rate.roll = pos - 5;
     } else if (a1 < 0) {
         int m;
-        a1 = ((Actor *)a0)->m.rot_rate.roll;
+        a1 = a0->m.rot_rate.roll;
         pos = a1 + 3;
         apos = -3;
         m = abs(pos);
         if (m < 3) {
-            ((Actor *)a0)->m.rot_rate.roll = apos;
+            a0->m.rot_rate.roll = apos;
         } else if (pos >= 0)
-            ((Actor *)a0)->m.rot_rate.roll = a1 - 3;
+            a0->m.rot_rate.roll = a1 - 3;
         else
-            ((Actor *)a0)->m.rot_rate.roll = pos;
+            a0->m.rot_rate.roll = pos;
     } else {
         int m;
-        a1 = ((Actor *)a0)->m.rot_rate.roll;
+        a1 = a0->m.rot_rate.roll;
         pos = a1 - 3;
         apos = 3;
         m = abs(pos);
         if (m < 3) {
-            ((Actor *)a0)->m.rot_rate.roll = apos;
+            a0->m.rot_rate.roll = apos;
         } else if (pos < 0)
-            ((Actor *)a0)->m.rot_rate.roll = a1 + 3;
+            a0->m.rot_rate.roll = a1 + 3;
         else
-            ((Actor *)a0)->m.rot_rate.roll = pos;
+            a0->m.rot_rate.roll = pos;
     }
 
-    pos = ((Actor *)a0)->m.rot.roll + ((Actor *)a0)->m.rot_rate.roll;
-    ((Actor *)a0)->m.rot.roll = pos;
+    pos = a0->m.rot.roll + a0->m.rot_rate.roll;
+    a0->m.rot.roll = pos;
     if (pos < -0x800)
-        ((Actor *)a0)->m.rot.roll = pos + 0x1000;
+        a0->m.rot.roll = pos + 0x1000;
     else if (pos >= 0x800)
-        ((Actor *)a0)->m.rot.roll = pos - 0x1000;
+        a0->m.rot.roll = pos - 0x1000;
 
     return 0;
 }
@@ -747,21 +747,21 @@ int mnv_level_roll(int a0, int a1)
    scaled by the angle at +0x3C (or toward +-2 when a1 is small), and wraps the
    value to +-0x800. Sets bit 0x10000 in +0xA0; returns 1 and clears both when
    the value is within 3 of zero. */
-int mnv_level_pitch(int a0, int a1)
+int mnv_level_pitch(Actor *a0, int a1)
 {
     int apos;
     int pos;
     int ang;
     int q;
 
-    pos = ((Actor *)a0)->m.rot.pitch;
-    ang = ((Actor *)a0)->m.rot.roll;
+    pos = a0->m.rot.pitch;
+    ang = a0->m.rot.roll;
     apos = abs(pos);
 
     if (apos < 4) {
-        ((Actor *)a0)->m.rot_rate.pitch = 0;
-        ((Actor *)a0)->m.rot.pitch = 0;
-        ((Actor *)a0)->flags2 |= 0x10000;
+        a0->m.rot_rate.pitch = 0;
+        a0->m.rot.pitch = 0;
+        a0->flags2 |= 0x10000;
         return 1;
     } else {
         ang = abs(ang);
@@ -775,43 +775,43 @@ int mnv_level_pitch(int a0, int a1)
             a1 = -a1;
         q = a1 * a1 / 4;
         if (q < apos) {
-            pos = ((Actor *)a0)->m.rot_rate.pitch;
+            pos = a0->m.rot_rate.pitch;
             ang = pos - a1;
             if (abs(ang) < 4)
-                ((Actor *)a0)->m.rot_rate.pitch = a1;
+                a0->m.rot_rate.pitch = a1;
             else if (ang < 0)
-                ((Actor *)a0)->m.rot_rate.pitch = pos + 4;
+                a0->m.rot_rate.pitch = pos + 4;
             else
-                ((Actor *)a0)->m.rot_rate.pitch = pos - 4;
+                a0->m.rot_rate.pitch = pos - 4;
         } else if (a1 < 0) {
-            pos = ((Actor *)a0)->m.rot_rate.pitch;
+            pos = a0->m.rot_rate.pitch;
             a1 = pos + 2;
             ang = -2;
             if (abs(a1) < 2)
-                ((Actor *)a0)->m.rot_rate.pitch = ang;
+                a0->m.rot_rate.pitch = ang;
             else if (a1 >= 0)
-                ((Actor *)a0)->m.rot_rate.pitch = pos - 2;
+                a0->m.rot_rate.pitch = pos - 2;
             else
-                ((Actor *)a0)->m.rot_rate.pitch = a1;
+                a0->m.rot_rate.pitch = a1;
         } else {
-            pos = ((Actor *)a0)->m.rot_rate.pitch;
+            pos = a0->m.rot_rate.pitch;
             a1 = pos - 2;
             ang = 2;
             if (abs(a1) < 2)
-                ((Actor *)a0)->m.rot_rate.pitch = ang;
+                a0->m.rot_rate.pitch = ang;
             else if (a1 < 0)
-                ((Actor *)a0)->m.rot_rate.pitch = pos + 2;
+                a0->m.rot_rate.pitch = pos + 2;
             else
-                ((Actor *)a0)->m.rot_rate.pitch = a1;
+                a0->m.rot_rate.pitch = a1;
         }
-        a1 = ((Actor *)a0)->m.rot.pitch + ((Actor *)a0)->m.rot_rate.pitch;
-        ((Actor *)a0)->m.rot.pitch = a1;
+        a1 = a0->m.rot.pitch + a0->m.rot_rate.pitch;
+        a0->m.rot.pitch = a1;
         if (a1 < -0x800)
-            ((Actor *)a0)->m.rot.pitch = a1 + 0x1000;
+            a0->m.rot.pitch = a1 + 0x1000;
         else if (a1 >= 0x800)
-            ((Actor *)a0)->m.rot.pitch = a1 - 0x1000;
+            a0->m.rot.pitch = a1 - 0x1000;
     }
-    ((Actor *)a0)->flags2 |= 0x10000;
+    a0->flags2 |= 0x10000;
     return 0;
 }
 
@@ -1230,21 +1230,21 @@ int mnv_bank_turn_step(char *base, int index, int rate, int speed)
 /* Rolls through dir full turns (dir << 12 of roll, counted in 0x11C) with
    the roll rate at 0x4C ramped toward power; returns 1 in state 2 (used by
    mnv_roll). */
-int mnv_roll_step(int base, int idx, int power, int dir)
+int mnv_roll_step(Actor *base, int idx, int power, int dir)
 {
     int t, spd, vel, ang, accel, diff, adiff, angle;
 
-    switch (((Actor *)base)->st[idx]) {
+    switch (base->st[idx]) {
     case 0:
-        ((Actor *)base)->m.rot_rate.roll = 0;
-        ((Actor *)base)->turned_roll = 0;
-        ((Actor *)base)->st[idx] = 1;
+        base->m.rot_rate.roll = 0;
+        base->turned_roll = 0;
+        base->st[idx] = 1;
         break;
 
     case 1:
         spd = power * power;
 
-        t = ((Actor *)base)->turned_roll;
+        t = base->turned_roll;
         vel = (t >= 0) ? t : -t;
 
         t = dir << 12;
@@ -1256,31 +1256,31 @@ int mnv_roll_step(int base, int idx, int power, int dir)
         if (dir < 0)
             power = -power;
 
-        accel = ((Actor *)base)->m.rot_rate.roll;
+        accel = base->m.rot_rate.roll;
         diff = accel - power;
         adiff = (diff >= 0) ? diff : -diff;
 
         if (adiff < 2)
-            ((Actor *)base)->m.rot_rate.roll = power;
+            base->m.rot_rate.roll = power;
         else if (diff >= 0)
-            ((Actor *)base)->m.rot_rate.roll = accel - 2;
+            base->m.rot_rate.roll = accel - 2;
         else
-            ((Actor *)base)->m.rot_rate.roll = accel + 2;
+            base->m.rot_rate.roll = accel + 2;
 
-        ((Actor *)base)->turned_roll = ((Actor *)base)->turned_roll + ((Actor *)base)->m.rot_rate.roll;
-        angle = ((Actor *)base)->m.rot.roll + ((Actor *)base)->m.rot_rate.roll;
-        ((Actor *)base)->m.rot.roll = angle;
+        base->turned_roll = base->turned_roll + base->m.rot_rate.roll;
+        angle = base->m.rot.roll + base->m.rot_rate.roll;
+        base->m.rot.roll = angle;
         if (angle < -0x800)
-            ((Actor *)base)->m.rot.roll = angle + 0x1000;
+            base->m.rot.roll = angle + 0x1000;
         else if (angle >= 0x800)
-            ((Actor *)base)->m.rot.roll = angle - 0x1000;
+            base->m.rot.roll = angle - 0x1000;
 
-        if (power == 0 && ((Actor *)base)->m.rot_rate.roll == 0)
-            ((Actor *)base)->st[idx] = 2;
+        if (power == 0 && base->m.rot_rate.roll == 0)
+            base->st[idx] = 2;
         break;
 
     case 2:
-        ((Actor *)base)->st[idx] = 0;
+        base->st[idx] = 0;
         return 1;
     }
 

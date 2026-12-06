@@ -16,7 +16,7 @@
    up each slot's record, draw environments, ordering tables and packets.
    Declared int: the exit keeps v0 live, though nothing is returned. */
 /* PROTO: declared int although it returns no value; the exit keeps v0 live */
-int disp_init_slots(int w, int h, int n, int d)
+int disp_init_slots(int w, int h, int n, intptr_t d)
 {
     int tpage;
     int i, j, k;
