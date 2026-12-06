@@ -40,9 +40,6 @@ typedef struct {
     (p)->u0 = (_u0), (p)->v0 = (_v0), (p)->u1 = (_u0) + (_w), (p)->v1 = (_v0), \
     (p)->u2 = (_u0), (p)->v2 = (_v0) + (_h), (p)->u3 = (_u0) + (_w), (p)->v3 = (_v0) + (_h)
 
-/* A polyline is terminated by this word rather than by its length alone. */
-#define GPU_POLYLINE_END 0x55555555
-
 /* Flat-shaded polygons: one colour for the whole primitive. */
 typedef struct {
     u_long tag;
@@ -300,13 +297,6 @@ typedef struct {
     u_long code[2];
 } DR_OFFSET;
 
-/* A drawing-priority packet: the mask-bit (0xE6) command word and a word
-   of zero. */
-typedef struct {
-    u_long tag;
-    u_long code[2];
-} DR_PRIO;
-
 /* A frame-buffer load packet: the copy command, the rectangle's position
    and size, then room for up to 12 words of pixels and the terminator. */
 typedef struct {
@@ -357,22 +347,6 @@ typedef struct {
     u_char pad0, pad1;
 } DISPENV;
 
-/* The two buffers are allocated as a pair so that one can be drawn into while
-   the other is displayed. */
-typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-} GpuBuffer;
-
-/* libgpu draw queue entry: the function, its parameter, the callback data
-   and a copy of the packet (64 entries in each program). */
-typedef struct GpuQueue {
-    int (*func)();
-    unsigned long *param;
-    int cbdata;
-    unsigned long buf[21];
-} GpuQueue;
-
 /* One TMD primitive as ReadTMD returns it, every type in one layout: the
    packet's header word, four colours, the texture page and palette, four
    texture coordinates, the four vertices and normals (filled in from the
@@ -393,143 +367,6 @@ typedef struct {
     u_short vert0, vert1, vert2, vert3;
     u_short norm0, norm1, norm2, norm3;
 } TMD_PRIM;
-
-/* An object of a TMD file, in the table after its header: where its
-   vertices, normals and primitives start (offsets from the table) and how
-   many there are of each, and its scale. */
-typedef struct {
-    int vert_top;
-    int n_vert;
-    int normal_top;
-    int n_normal;
-    int prim_top;
-    int n_prim;
-    int scale;
-} TmdObject;
-
-/* A primitive packet of a TMD file, as the TMD reader takes it apart: the
-   header word (lengths, flags, mode), then by type the colours, texture
-   coordinates with the palette and texture page, and the normal and vertex
-   indices. Members are named after the reader's debug labels: F flat, G one
-   colour or normal per vertex, T textured, 3 or 4 vertices, L lit (with
-   normals). */
-typedef union {
-    unsigned int id;
-    struct {
-        unsigned int id;
-        u_char r0, g0, b0, p0;
-        u_short norm0, vert0, vert1, vert2;
-    } f3l;
-    struct {
-        unsigned int id;
-        u_char r0, g0, b0, p0;
-        u_short norm0, vert0, norm1, vert1, norm2, vert2;
-    } g3l;
-    struct {
-        unsigned int id;
-        u_char u0, v0; u_short clut;
-        u_char u1, v1; u_short tpage;
-        u_char u2, v2; u_short pad;
-        u_short norm0, vert0, vert1, vert2;
-    } ft3l;
-    struct {
-        unsigned int id;
-        u_char u0, v0; u_short clut;
-        u_char u1, v1; u_short tpage;
-        u_char u2, v2; u_short pad;
-        u_short norm0, vert0, norm1, vert1, norm2, vert2;
-    } gt3l;
-    struct {
-        unsigned int id;
-        u_char r0, g0, b0, p0;
-        u_short vert0, vert1, vert2, pad;
-    } f3;
-    struct {
-        unsigned int id;
-        u_char r0, g0, b0, p0;
-        u_char r1, g1, b1, p1;
-        u_char r2, g2, b2, p2;
-        u_short vert0, vert1, vert2, pad;
-    } g3;
-    struct {
-        unsigned int id;
-        u_char u0, v0; u_short clut;
-        u_char u1, v1; u_short tpage;
-        u_char u2, v2; u_short pad0;
-        u_char r0, g0, b0, p0;
-        u_short vert0, vert1, vert2, pad1;
-    } ft3;
-    struct {
-        unsigned int id;
-        u_char u0, v0; u_short clut;
-        u_char u1, v1; u_short tpage;
-        u_char u2, v2; u_short pad0;
-        u_char r0, g0, b0, p0;
-        u_char r1, g1, b1, p1;
-        u_char r2, g2, b2, p2;
-        u_short vert0, vert1, vert2, pad1;
-    } gt3;
-    struct {
-        unsigned int id;
-        u_char r0, g0, b0, p0;
-        u_short norm0, vert0, vert1, vert2, vert3, pad;
-    } f4l;
-    struct {
-        unsigned int id;
-        u_char r0, g0, b0, p0;
-        u_short norm0, vert0, norm1, vert1, norm2, vert2, norm3, vert3;
-    } g4l;
-    struct {
-        unsigned int id;
-        u_char u0, v0; u_short clut;
-        u_char u1, v1; u_short tpage;
-        u_char u2, v2; u_short pad0;
-        u_char u3, v3; u_short pad1;
-        u_short norm0, vert0, vert1, vert2, vert3, pad2;
-    } ft4l;
-    struct {
-        unsigned int id;
-        u_char u0, v0; u_short clut;
-        u_char u1, v1; u_short tpage;
-        u_char u2, v2; u_short pad0;
-        u_char u3, v3; u_short pad1;
-        u_short norm0, vert0, norm1, vert1, norm2, vert2, norm3, vert3;
-    } gt4l;
-    struct {
-        unsigned int id;
-        u_char r0, g0, b0, p0;
-        u_short vert0, vert1, vert2, vert3;
-    } f4;
-    struct {
-        unsigned int id;
-        u_char r0, g0, b0, p0;
-        u_char r1, g1, b1, p1;
-        u_char r2, g2, b2, p2;
-        u_char r3, g3, b3, p3;
-        u_short vert0, vert1, vert2, vert3;
-    } g4;
-    struct {
-        unsigned int id;
-        u_char u0, v0; u_short clut;
-        u_char u1, v1; u_short tpage;
-        u_char u2, v2; u_short pad0;
-        u_char u3, v3; u_short pad1;
-        u_char r0, g0, b0, p0;
-        u_short vert0, vert1, vert2, vert3;
-    } ft4;
-    struct {
-        unsigned int id;
-        u_char u0, v0; u_short clut;
-        u_char u1, v1; u_short tpage;
-        u_char u2, v2; u_short pad0;
-        u_char u3, v3; u_short pad1;
-        u_char r0, g0, b0, p0;
-        u_char r1, g1, b1, p1;
-        u_char r2, g2, b2, p2;
-        u_char r3, g3, b3, p3;
-        u_short vert0, vert1, vert2, vert3;
-    } gt4;
-} TmdPacket;
 
 /* Prototypes, as the SDK declares them. */
 extern int OpenTIM(u_long *addr);

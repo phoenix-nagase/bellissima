@@ -136,7 +136,7 @@ void hud_init_prims(void)
         }
         SetLineF2(&p->spd.mark[0]);
         SetLineF2(&p->spd.mark[1]);
-        ((u8 *)&p->spd.area.tag)[3] = 2;
+        setlen(&p->spd.area, 2);
         {
         int y = i ? 0xF0 : 0;
         p->spd.area.code[0] = 0xE3000000 | (y << 10);
@@ -198,7 +198,7 @@ void hud_init_prims(void)
         }
         SetLineF2(&p->alt.mark[0]);
         SetLineF2(&p->alt.mark[1]);
-        ((u8 *)&p->alt.area.tag)[3] = 2;
+        setlen(&p->alt.area, 2);
         {
         int y = i ? 0xF0 : 0;
         p->alt.area.code[0] = 0xE3000000 | (y << 10);
@@ -256,7 +256,7 @@ void hud_init_prims(void)
         }
         SetLineF2(&p->hdg.mark[0]);
         SetLineF2(&p->hdg.mark[1]);
-        ((u8 *)&p->hdg.area.tag)[3] = 2;
+        setlen(&p->hdg.area, 2);
         {
         int y = i ? 0xF0 : 0;
         p->hdg.area.code[0] = 0xE3000000 | (y << 10);
@@ -290,7 +290,7 @@ void hud_init_prims(void)
             }
             l += 0x18;
         }
-        ((u8 *)&p->area.tag)[3] = 2;
+        setlen(&p->area, 2);
         {
         int y = i ? 0xF0 : 0;
         p->area.code[0] = 0xE3000000 | (y << 10);
@@ -351,11 +351,11 @@ void hud_init_prims(void)
         p->alert_bg[9].x0 = 0x70;
         p->alert[9].w = 0x60;
         p->alert_bg[9].w = 0x60;
-        ((u8 *)&p->alert_tpage[0].tag)[3] = 1;
+        setlen(&p->alert_tpage[0], 1);
         p->alert_tpage[0].code[0] = 0xE1000439;
-        ((u8 *)&p->alert_tpage[1].tag)[3] = 1;
+        setlen(&p->alert_tpage[1], 1);
         p->alert_tpage[1].code[0] = 0xE1000439;
-        ((u8 *)&p->alert_tpage[2].tag)[3] = 1;
+        setlen(&p->alert_tpage[2], 1);
         p->alert_tpage[2].code[0] = 0xE1000419;
 
         q = &p->fDE4[0];
@@ -391,7 +391,7 @@ void hud_init_prims(void)
         p->fDE4[3].b0 = 0x40;
         *(int *)&p->fDE4[3].u0 = 0xABAE;
         *(int *)&p->fDE4[3].w = 0x7001E;
-        CatPrim((int *)&p->fDE4[2].tag, (void *)q);
+        CatPrim((int *)&p->fDE4[2], (void *)q);
 
         t = p->fE34;
         for (j = 0; j < 10; j++, t++) {
@@ -446,7 +446,7 @@ void hud_init_prims(void)
         p->fED4[1].v2 = -0x38 - hud_data->circle_r;
         p->fED4[1].u3 = 0xDE;
         p->fED4[1].v3 = hud_data->circle_r - 0x60;
-        CatPrim((int *)&p->fED4[0].tag, (void *)f);
+        CatPrim((int *)&p->fED4[0], (void *)f);
 
         g3 = &p->fF24[0];
         SetPolyF3(g3);
@@ -1890,14 +1890,14 @@ void hud_draw_range_bar(int xy, int flag, int idx)
             *(int *)&p->bar_line.x1 = (y1 << 16) | x1;
             *(int *)&p->bar_line.x2 = (y2 << 16) | x0;
             *(int *)&p->bar_line.r0 = c | 0x4A000000;
-            addPrim(hud_ot, (u32 *)&p->bar_line.tag);
+            addPrim(hud_ot, (u32 *)&p->bar_line);
         } else {
             int c = hud_color;
             *(int *)&p->bar_arrow.x0 = (y0 << 16) | x0;
             *(int *)&p->bar_arrow.x1 = (y1 << 16) | x1;
             *(int *)&p->bar_arrow.x2 = (y2 << 16) | x0;
             *(int *)&p->bar_arrow.r0 = c | 0x22000000;
-            addPrim(hud_ot, (u32 *)&p->bar_arrow.tag);
+            addPrim(hud_ot, (u32 *)&p->bar_arrow);
         }
     }
 
@@ -1911,28 +1911,28 @@ void hud_draw_range_bar(int xy, int flag, int idx)
     color |= 0x62000000;
     { int d = h - 0x48; ya = sy - d; }
     *(int *)&p->bar[0].r0 = color;
-    t = (u32 *)&p->bar[0].tag;
+    t = (u32 *)&p->bar[0];
     addPrim(hud_ot, t);
 
     *(int *)&p->bar[1].r0 = color;
     *(int *)&p->bar[1].x0 = (ya << 16) | xs;
-    t = (u32 *)&p->bar[1].tag;
+    t = (u32 *)&p->bar[1];
     addPrim(hud_ot, t);
 
     *(int *)&p->bar[2].r0 = color;
     *(int *)&p->bar[2].x0 = ((sy + 0x48) << 16) | xs;
-    t = (u32 *)&p->bar[2].tag;
+    t = (u32 *)&p->bar[2];
     addPrim(hud_ot, t);
 
     *(int *)&p->bar[3].r0 = color;
     *(int *)&p->bar[3].x0 = ((sy + 1) << 16) | xs;
-    t = (u32 *)&p->bar[3].tag;
+    t = (u32 *)&p->bar[3];
     addPrim(hud_ot, t);
 
     *(int *)&p->bar[4].r0 = color;
     *(int *)&p->bar[4].x0 = ((ya + 1) << 16) | (xs + 1);
     *(int *)&p->bar[4].w = ((h - 1) << 16) | 1;
-    t = (u32 *)&p->bar[4].tag;
+    t = (u32 *)&p->bar[4];
     addPrim(hud_ot, t);
     }
 }
@@ -2065,9 +2065,9 @@ void hud_init_map(void)
         SetLineF4(&p->north);
 
         *(u32 *)&p->north.r0 = 0x4EFFFFFF;
-        ((u8 *)&p->tpage[0].tag)[3] = 1;
+        setlen(&p->tpage[0], 1);
         p->tpage[0].code[0] = 0xE1000039;
-        ((u8 *)&p->tpage[1].tag)[3] = 1;
+        setlen(&p->tpage[1], 1);
         p->tpage[1].code[0] = 0xE1000019;
         SetSprt(&p->plr);
 
@@ -2140,7 +2140,7 @@ void hud_init_map(void)
             p->frame[1].y2 = y - 0x3C;
         }
 
-        CatPrim((int *)&p->frame[0].tag, (void *)q);
+        CatPrim((int *)&p->frame[0], (void *)q);
 
         q = &p->edge[0];
         SetLineF3(q);
@@ -2148,7 +2148,7 @@ void hud_init_map(void)
         *(u32 *)&p->edge[0].r0 = 0x4A10FF30;
         SetLineF3(q);
         *(u32 *)&p->edge[1].r0 = 0x4A10FF30;
-        CatPrim((int *)&p->edge[0].tag, (void *)q);
+        CatPrim((int *)&p->edge[0], (void *)q);
 
         q = &p->bound[0];
         SetLineF3(q);
@@ -2156,7 +2156,7 @@ void hud_init_map(void)
         *(u32 *)&p->bound[0].r0 = 0x4A10FF30;
         SetLineF3(q);
         *(u32 *)&p->bound[1].r0 = 0x4A10FF30;
-        CatPrim((int *)&p->bound[0].tag, (void *)q);
+        CatPrim((int *)&p->bound[0], (void *)q);
 
         SetTile(&p->bg);
         p->bg.w = 0x77;
@@ -2588,7 +2588,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->fov[2].x0 = 0x7;
         *(unsigned int *)&p->fov[2].x1 = 0x320024;
         *(unsigned int *)&p->fov[2].x2 = 0x41;
-        sp = (SPRT *)&p->arc[0][0].tag;
+        sp = (SPRT *)&p->arc[0][0];
         SetLineF4((void *)sp);
         *(unsigned int *)&p->arc[0][0].r0 = 0x4E00FF00;
         *(unsigned int *)&p->arc[0][0].x0 = 0x14001B;
@@ -2643,7 +2643,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->box[0].x0 = 0x9C0008;
         *(unsigned int *)&p->box[0].x1 = 0x9C0052;
         *(unsigned int *)&p->box[0].x2 = 0xE60052;
-        sp = (SPRT *)&p->box[1].tag;
+        sp = (SPRT *)&p->box[1];
         SetLineF3((void *)sp);
         *(unsigned int *)&p->box[1].r0 = 0x4A00FF00;
         *(unsigned int *)&p->box[1].x0 = 0xE60052;

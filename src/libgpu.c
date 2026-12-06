@@ -5,6 +5,7 @@
 #include "psyq/libapi.h"
 #include "psyq/libetc.h"
 #include "structs.h"
+#include "sdk_internal.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 /* libgpu draw queue: 64 entries of {func, param, cbdata, copied packet}. */

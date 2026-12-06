@@ -6,6 +6,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/libapi.h"
 #include "variables.h"
+#include "sdk_internal.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 /* Memory-card event handles, opened at startup: four for the software card

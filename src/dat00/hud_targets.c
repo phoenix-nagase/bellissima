@@ -466,7 +466,7 @@ void hud_draw_ring_pointer(int a0)
     *(unsigned int *)&obj->ring_ptr.x1 = *(unsigned int *)&out[2];
     *(unsigned int *)&obj->ring_ptr.x2 = *(unsigned int *)&out[4];
 
-    addPrim(hud_ot, &obj->ring_ptr.tag);
+    addPrim(hud_ot, &obj->ring_ptr);
 }
 
 /* Scales the vector (a[0], a[1]) into b so that its larger component becomes

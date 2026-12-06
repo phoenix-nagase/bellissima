@@ -32,31 +32,6 @@ typedef struct {
     u_char val3;
 } CdlATV;
 
-/* libcd's timeout alarm (BIOS.OBJ): the VSync count to give up at, a
-   polling count, and the name of the waiting function. */
-typedef struct CdAlarm {
-    int time;
-    int count;
-    char *name;
-} CdAlarm;
-
-/* libcd's CdRead state (CDREAD.OBJ): sectors requested, destination,
-   current address, mode, sector size in words, sectors left, last and
-   first VSync, current sector, and the callbacks CdRead replaced. */
-typedef struct CdReadState {
-    volatile int nsector;
-    volatile int addr;
-    volatile int buf;
-    volatile int mode;
-    volatile int sectsize;
-    volatile int remain;
-    volatile int ltime;
-    int start;
-    volatile int pos;
-    volatile int oldsync;
-    volatile int oldready;
-} CdReadState;
-
 /* Prototypes, as the SDK declares them. */
 extern char *CdComstr(u_char com);
 extern int CdControl(u_char com, u_char *param, u_char *result);

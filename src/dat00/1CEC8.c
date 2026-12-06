@@ -487,9 +487,9 @@ void hud_init_packets(void)
         }
     }
 
-    ((u8 *)&hud_data->text_tpage[0].tag)[3] = 1;
+    setlen(&hud_data->text_tpage[0], 1);
     hud_data->text_tpage[0].code[0] = 0xE1000439;
-    ((u8 *)&hud_data->text_tpage[1].tag)[3] = 1;
+    setlen(&hud_data->text_tpage[1], 1);
     hud_data->text_tpage[1].code[0] = 0xE1000439;
 
     for (i = 0; i < 2; i++) {
@@ -510,10 +510,10 @@ void hud_init_packets(void)
 #endif
         *(u32 *)&tile->x0 = USA_JPN(0x00DB004F, 0x000F0122);
         *(u32 *)&tile->w = USA_JPN(0x000C00A1, 0x00D10011);
-        ((u8 *)&ent->tag)[3] = 1;
+        setlen(ent, 1);
         ent->code[0] = 0xE1000439;
         ent++;
-        ((u8 *)&ent->tag)[3] = 1;
+        setlen(ent, 1);
         ent->code[0] = USA_JPN(0xE1000459, 0xE1000419);
         SetSprt(spr);
         spr->r0 = 0x80;

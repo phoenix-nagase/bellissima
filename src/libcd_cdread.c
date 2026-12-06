@@ -5,6 +5,7 @@
 #include "structs.h"
 #include "psyq/libgpu.h"
 #include "variables.h"
+#include "sdk_internal.h"
 
 extern int cd_read_retry(int);
 extern void puts(char *s);

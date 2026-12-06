@@ -5,6 +5,7 @@
 #include "dat01/structs.h"
 #include "dat01/variables.h"
 #include "dat01/functions.h"
+#include "sdk_internal.h"
 
 /* libcd_cdread's .data, 0x8018105C-0x8018108C. */
 int cd_read_callback = 0;

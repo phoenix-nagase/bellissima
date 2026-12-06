@@ -5,6 +5,7 @@
 #include "dat00/structs.h"
 #include "dat00/variables.h"
 #include "dat00/functions.h"
+#include "sdk_internal.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern volatile GpuQueue gpu_queue[];

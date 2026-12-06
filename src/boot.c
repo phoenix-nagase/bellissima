@@ -22,6 +22,13 @@ static int lzss_st_len;      /* copy length */
 static int lzss_st_copied;      /* bytes copied so far */
 static unsigned char lzss_st_flags;    /* flag byte */
 
+/* The two buffers are allocated as a pair so that one can be drawn into while
+   the other is displayed. */
+typedef struct {
+    DRAWENV draw;
+    DISPENV disp;
+} GpuBuffer;
+
 GpuBuffer disp_env[2];
 /* Which of the two buffers is currently being drawn into, and pointers to the
    selected buffer and its ordering table. */
