@@ -53,14 +53,20 @@ segments:
     start: 0x0
     vram: 0x801C8000
     subsegments:
-      # Read-only data, one slice per code unit. The boundaries are where the
-      # unit referencing the data changes over: 0x801CA82C is first referenced
-      # by the $gp unit and 0x801CA8F4 by the unit from 0x801CFC00.
-      - [0x0, rodata, rodata_3610]
-      # The jump tables of the unit's two switch functions, contiguous and in
-      # the same order as the functions. Marked as boot.c's own read-only data,
-      # so a converted switch's table lands here rather than after the code.
-      - [0x3D70, .rodata, boot]
+      # Read-only data, one slice per code unit, in the order of the units'
+      # code. Every object from the start of the image to 0x801CA82C is
+      # reached from boot.c alone, so the first slice is all boot.c's: the
+      # TIM error strings (sys_load_tim_list), the two compressed title
+      # images (0x801C8020 and 0x801C9F48, which only boot.c's own
+      # boot_images points to), the three coordinate tables boot_init_prims
+      # copies, disp_clear's rectangle, the three file names of
+      # sys_init_files, boot_load_step's two messages and then the jump
+      # tables of boot_load_step and boot_frame, that is, in the order of the
+      # functions that use them. 0x801CA82C is the first address the first
+      # $gp unit reaches and 0x801CA8F4 the first of the unit from 0x801CFC00.
+      # The images' bytes are not in the C: the build writes them from the
+      # image being matched (the Makefile's ASSETS).
+      - [0x0, .rodata, boot]
       # The two $gp units' slices. Each ends in its unit's one jump table,
       # marked as the C file's own so a converted switch's table lands there;
       # the strings before it stay assembly data. Each table follows four bytes

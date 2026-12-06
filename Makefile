@@ -41,13 +41,13 @@ SDATA_G     ?= 0
 MASPSXFLAGS = --aspsx-version=$(ASPSX_VER) --dont-expand-li --use-comm-section \
               --max-comm-alignment=4 -G$(SDATA_G)
 CC1FLAGS    = -quiet -O2 -G$(SDATA_G)
-CPPFLAGS    := -lang-c -undef -D__GNUC__=2 -Iinclude $(REGION_DEF)
+CPPFLAGS    := -lang-c -undef -D__GNUC__=2 -Iinclude -Ibuild/$(REGION) $(REGION_DEF)
 # A syntax-only pass with the host compiler before the period one. cc1 2.7.2
 # segfaults on an undeclared variable, a call with no prototype in scope or a
 # conflicting declaration, naming a line but not the cause; clang names it.
 # Set SYNTAX_CHECK= to skip. (Not LINT: make predefines that as `lint`.)
 SYNTAX_CHECK = clang --target=mipsel-unknown-none-elf -std=gnu89 -fsyntax-only \
-               -Iinclude -D__GNUC__=2 $(REGION_DEF) -Wno-everything \
+               -Iinclude -Ibuild/$(REGION) -D__GNUC__=2 $(REGION_DEF) -Wno-everything \
                -Werror=implicit-function-declaration -Werror=implicit-int \
                -Werror=incompatible-pointer-types -Werror=int-conversion
 AS          := $(CROSS)as
@@ -92,6 +92,17 @@ O_FILES     := $(addprefix $(BUILD)/,$(addsuffix .o,$(S_FILES) $(C_FILES)))
 HEADERS     := $(shell find include -name '*.h' 2>/dev/null)
 STUB_ASM    := $(shell find asm/$(REGION)/main -path '*/nonmatchings/*' -name '*.s' 2>/dev/null)
 $(addprefix $(BUILD)/,$(addsuffix .o,$(C_FILES))): $(HEADERS) $(STUB_ASM)
+
+# Binary objects a C file defines without their bytes in the source: the C
+# includes assets/<name>.inc as the array's initialiser, and that list is
+# written here from the image being matched, from the object's pinned address
+# to the next one (tools/bininc.py).
+ASSETS      := boot_image0 boot_image1
+ASSET_INC   := $(ASSETS:%=$(BUILD)/assets/%.inc)
+$(BUILD)/assets/%.inc: $(TARGET) config/$(REGION)/symbol_addrs.txt
+	@mkdir -p $(dir $@)
+	$(PYTHON) tools/bininc.py $(TARGET) $(LOAD_ADDR) config/$(REGION)/symbol_addrs.txt $* -o $@
+$(BUILD)/src/boot.c.o: $(ASSET_INC)
 
 .PHONY: all setup toolchain split build verify clean distclean diff progress
 .DEFAULT_GOAL := all
