@@ -15,10 +15,10 @@ extern int hud_seek_frames[];
 extern int hud_seek_msg_target[];
 extern int hud_call_bits[];
 extern int hud_call_timer[];
-// name?: three frame counts that time radio messages 7 to 10 in hud_update_targets (the conditions they count are local tallies not yet understood)
-extern int D_800BC8AC[];
-extern int D_800BC8B0[];
-extern int D_800BC8B4[];
+/* Named for the radio messages they time in hud_update_targets (7; 8; 9 and 10): frame counts of conditions that are local tallies not yet understood. */
+extern int hud_msg7_frames[];
+extern int hud_msg8_frames[];
+extern int hud_msg9_frames[];
 
 /* hud_targets's .data, 0x800AB200-0x800AB3F4. */
 u16 hud_icon_tex_tbl[168] = {
@@ -1199,27 +1199,27 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             }
         }
         if (n118 == 0) {
-            D_800BC8AC[0]++;
+            hud_msg7_frames[0]++;
         } else {
-            if (D_800BC8AC[0] >= 0x1C3)
+            if (hud_msg7_frames[0] >= 0x1C3)
                 hud_msg_post(7);
-            D_800BC8AC[0] = 0;
+            hud_msg7_frames[0] = 0;
         }
         if (n120 == 0) {
-            D_800BC8B4[0] = 0;
-            D_800BC8B0[0]++;
+            hud_msg9_frames[0] = 0;
+            hud_msg8_frames[0]++;
         } else {
-            if (D_800BC8B0[0] >= 0x97)
+            if (hud_msg8_frames[0] >= 0x97)
                 hud_msg_post(8);
-            D_800BC8B0[0] = 0;
+            hud_msg8_frames[0] = 0;
             if ((hud_data->event_flags & 2) && flt_phase_time >= 0x3D) {
                 hud_banner_post(4);
                 hud_data->event_flags &= ~2;
             }
             if (n128 != 0 && abs(tgt_records->hdg_diff) < 0x31C) {
-                if (++D_800BC8B4[0] == 0x5A)
+                if (++hud_msg9_frames[0] == 0x5A)
                     hud_msg_post(9);
-                if (D_800BC8B4[0] == 0xD2)
+                if (hud_msg9_frames[0] == 0xD2)
                     hud_msg_post(0xA);
             }
         }

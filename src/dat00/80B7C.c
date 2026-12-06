@@ -65,9 +65,9 @@ unsigned char *rank_owned;
 int debrief_state;
 int *debrief_nontgt_credit;
 int debrief_points;
-// name?: debrief_slide_pos (debrief_frame steps it from 0xA8 down to 0x18 before the tally; only stepped, never drawn with here)
-int D_800B7EB0;
-// name?: debrief_slide_pos2 (set to 0x38 beside D_800B7EB0; nothing reads it here)
+/* ? */ /* debrief_frame steps it from 0xA8 down to 0x18 before the tally; only stepped, never drawn with here. */
+int debrief_slide_pos;
+// name?: debrief_slide_pos2 (set to 0x38 beside debrief_slide_pos; nothing reads it here)
 int D_800B7EB4;
 int *debrief_damage_cost;
 int *debrief_reward;
@@ -185,7 +185,7 @@ void debrief_init(void)
     int k;
 
     menu_title = 0xE;
-    D_800B7EB0 = 0xA8;
+    debrief_slide_pos = 0xA8;
     menu_page_new = 0;
     debrief_state = 0;
     debrief_tick = 0;
@@ -417,9 +417,9 @@ void debrief_frame(void)
         mode = -(x != 0);
     } else {
         if (debrief_state == x) {
-            if (D_800B7EB0 >= 0x19) {
-                D_800B7EB0 = D_800B7EB0 - 8;
-                if (D_800B7EB0 == 0x18) {
+            if (debrief_slide_pos >= 0x19) {
+                debrief_slide_pos = debrief_slide_pos - 8;
+                if (debrief_slide_pos == 0x18) {
                     debrief_window_tally();
                     menu_title = 0xE;
                     debrief_state = 2;
@@ -1445,7 +1445,7 @@ void rank_init_prims(int pad) {
 
 /* Rank screen setup: resets rank_state and the loaded-aircraft id, then sets
    up the rows and the window. */
-void rank_init(void) { menu_title = 0xC; D_800B7EB0 = 0x18; D_800B7EB4 = 0x38; menu_page_new = 0; rank_state = 0; win_count = 0; menu_ac_loaded = -1; rank_rows_init(); rank_window_init(); }
+void rank_init(void) { menu_title = 0xC; debrief_slide_pos = 0x18; D_800B7EB4 = 0x38; menu_page_new = 0; rank_state = 0; win_count = 0; menu_ac_loaded = -1; rank_rows_init(); rank_window_init(); }
 
 /* Initialises the 16 entries of the list at win_recs: copies each entry's start
  * rectangle to its second set, places the rows' vertical positions (or marks the ones

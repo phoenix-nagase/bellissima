@@ -34,7 +34,7 @@ extern void _ExitCard(void);
 static unsigned long gpu_clr_packet[9];
 static unsigned long gpu_clr_tail[8];
 static unsigned char gpu_ctlbuf[0x100];
-static int D_801E14F4; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
+static int libgpu_bss_pad; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
 static u_long *gpu_tim_addr;
 static int gpu_tmd_vert;
 static int gpu_tmd_norm;

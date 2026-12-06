@@ -9,7 +9,7 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern Dev2A0 snd_common_attr;
 extern short snd_common_mvol[];
-extern char D_800BC578[];
+extern char sys_unused_sprts[]; /* two 8x8 SPRT sys_init_timer_light fills in; nothing draws them */
 extern unsigned char snd_voice_of[];
 extern unsigned char snd_voice_of_last[];
 extern S4 snd_voices[];
@@ -1099,7 +1099,7 @@ void font_init_kanji_cache(void) {
     p->glyph_size = (p->w * p->h) / 2;
 }
 
-/* Sets up the root-counter event, the two sprite primitives at D_800BC578 and the default colour and light matrices. */
+/* Sets up the root-counter event, the two sprite primitives at sys_unused_sprts and the default colour and light matrices. */
 void sys_init_timer_light(void)
 {
     struct SprtTagW *p;
@@ -1111,7 +1111,7 @@ void sys_init_timer_light(void)
     SetRCnt(0xF2000001, 0x7FFF, 0x1000);
     ExitCriticalSection();
     for (i = 0; i < 2; i++) {
-        p = (struct SprtTagW *)D_800BC578 + i;
+        p = (struct SprtTagW *)sys_unused_sprts + i;
         p->tag = 0x4000000;
         p->rgb_code = 0x64808080;
         p->x0 = 0xA0;

@@ -7,9 +7,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-extern void (*D_800B7C1C)(void);
+extern void (*send_pad_func)(void);
 
 void _SendPAD(void)
 {
-    D_800B7C1C();
+    send_pad_func();
 }

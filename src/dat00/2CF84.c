@@ -980,7 +980,7 @@ void obj_respawn(Actor *p, char *src, int arg) {
 /* Start-of-mission setup: fills two tables in game_state with 0xFF, clamps
    its word 0x20 to 0..2 into flt_level and sets tgt_detect_range from it,
    initialises the entries of obj_table, flags the ones the selection in
-   game_state names, sets the per-mission words D_800BC890..evt_radio_cue_last by
+   game_state names, sets the per-mission words hud_msg4_frames..evt_radio_cue_last by
    flt_mission, then passes a nine-word block (two words from tables indexed
    by flt_mission) to cdq_set_stream_list and calls cdq_stream_ctl. France
    and Germany number the radio messages differently (see hud_msg_post).

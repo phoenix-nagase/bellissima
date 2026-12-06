@@ -10,8 +10,8 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern unsigned char map_high_cells[];
 extern POLY_FT4 *sky_body_quads[];
-// name?: sky_tpages (two DR_TPAGE set up in sky_init beside the fade and exhaust ones; no reader found)
-extern char *D_800B7F14;
+/* ? */ /* Two DR_TPAGE set up in sky_init beside the fade and exhaust ones; no reader found. */
+extern char *sky_tpages;
 extern POLY_FT4 *sky_horizon_quads[];
 
 /* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
@@ -58,8 +58,8 @@ int mission_flags_tbl[34] = {
     0x000C0807, 1,
 };
 char flt_str_replay[] = { 0x81, 0x82, 0x83, 0x84, 0x85, 0x86 };
-// name?: flt_str_cam_view (custom-glyph string printed only while cam_mode is 3; which view is not pinned)
-char D_800AAA44[12] = {
+/* ? */ /* Custom-glyph string printed only while cam_mode is 3; which view that is, is not pinned. */
+char flt_cam3_label[12] = {
     0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A,
     0x9B,
 };
@@ -75,7 +75,7 @@ char *sky_stars;
 int flt_clear_b;
 int flt_clear_g;
 int flt_clear_r;
-int D_800B813C;
+int flt_stage_model_y_ofs_copy; /* set with flt_stage_model_y_ofs to the same value; nothing reads it */
 int col_tile_kind1_end;
 int flt_start_pad_type;
 int col_tile_kind2_end;
@@ -3036,7 +3036,7 @@ void sky_init(void)
     flt_fade_quads = (POLY_F4 *)sys_heap_alloc(0x30);
     flt_fade_tpages = sys_heap_alloc(0x10);
     plr_exhaust_tpages = sys_heap_alloc(0x10);
-    D_800B7F14 = sys_heap_alloc(0x10);
+    sky_tpages = sys_heap_alloc(0x10);
     sky_high_quad = (POLY_FT4 *)sys_heap_alloc(0x50);
     for (j = 0; j < 2; j++)
         sky_body_quads[j] = (POLY_FT4 *)sys_heap_alloc(0xF0);
@@ -3057,7 +3057,7 @@ void sky_init(void)
         f->y3 = 0xF0;
         SetDrawTPage((DR_TPAGE *)(flt_fade_tpages + i * 8), 0, 1, 0x20);
         SetDrawTPage((DR_TPAGE *)(plr_exhaust_tpages + i * 8), 0, 1, 0x20);
-        SetDrawTPage((DR_TPAGE *)(D_800B7F14 + i * 8), 0, 1, 0x20);
+        SetDrawTPage((DR_TPAGE *)(sky_tpages + i * 8), 0, 1, 0x20);
 
         f = &sky_low_f4[i];
         PRIM_W(f, 4) = 0x28000000;
@@ -4742,7 +4742,7 @@ void flt_init_objects(void)
     int n;
     SVECTOR *v;
 
-    D_800B8270 = sys_heap_alloc(0x40);
+    flt_unused_buf = sys_heap_alloc(0x40);
     plr_actor = (PS *)sys_heap_alloc(0x3F8);
     obj_actors = sys_heap_alloc(0x5B8C);
     fx_debris = (u32)sys_heap_alloc(0x2A00);
@@ -4880,11 +4880,11 @@ void flt_init_objects(void)
         unsigned char *m = (unsigned char *)map_models[0x100];
         int d;
         if (flt_mission == 0x19) {
-            D_800B813C = -0x1C0;
+            flt_stage_model_y_ofs_copy = -0x1C0;
             flt_stage_model_y_ofs = -0x1C0;
             d = -0x1C0;
         } else {
-            D_800B813C = -0x12A;
+            flt_stage_model_y_ofs_copy = -0x12A;
             flt_stage_model_y_ofs = -0x12A;
             d = -0x12A;
         }
@@ -5595,7 +5595,7 @@ void flt_draw(int a)
     }
     if (cam_mode == 3) {
         SPW(0x10) = 0xB;
-        font_print_ascii(D_800AAA44, 0x7C, 0xD8);
+        font_print_ascii(flt_cam3_label, 0x7C, 0xD8);
     }
     if ((flt_phase & 0x1C) || ((flt_phase & 0x100) && plr_stage == 7)) {
         if ((!(flt_phase & 4) || flt_mission != 0x21) && flt_start_locked == 0) {

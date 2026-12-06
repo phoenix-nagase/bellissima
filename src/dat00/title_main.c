@@ -21,11 +21,11 @@ int pad_repeat_count;
 int title_phase;
 int title_tile_scroll;
 int title_intro_hold;
-u8 *D_800B84F4;
+u8 *title_upper_quad; /* ? */ /* one POLY_FT4 per buffer, 80x20 at y 0x198 of the title screen; what it shows is not pinned */
 int title_intro_timer;
 int D_800B8558;
 int title_fade;
-u8 *D_800B85CC;
+u8 *title_lower_quad; /* ? */ /* one POLY_FT4 per buffer, 16 high at y 0x1B8 of the title screen; what it shows is not pinned */
 
 /* Clears the disp_w x 480 frame buffer area, waiting a frame after each of
    two passes. */
@@ -785,8 +785,8 @@ void title_reset(void)
 /* Allocates the menu's primitive buffers, one of each per draw buffer, and
  * fills in their constant fields: 3 background quads (title_pic_prims), 48 tiles
  * cut 32x63 from an 8-column texture grid (title_tile_prims), 4 quads of which the
- * last is a full-width strip (title_strip_prims), one quad each in D_800B84F4 and
- * D_800B85CC, and 1024 green lines (title_line_prims; Japan sets up 2048
+ * last is a full-width strip (title_strip_prims), one quad each in title_upper_quad and
+ * title_lower_quad, and 1024 green lines (title_line_prims; Japan sets up 2048
  * in the same 0x4000 bytes, and places the two quads differently). */
 void title_init_bg_prims(void)
 {
@@ -801,8 +801,8 @@ void title_init_bg_prims(void)
         title_tile_prims[i] = (POLY_FT4 *)sys_heap_alloc(0x780);
     for (i = 0; i < 2; i++)
         title_strip_prims[i] = (POLY_FT4 *)sys_heap_alloc(0xA0);
-    D_800B85CC = sys_heap_alloc(0x50);
-    D_800B84F4 = sys_heap_alloc(0x50);
+    title_lower_quad = sys_heap_alloc(0x50);
+    title_upper_quad = sys_heap_alloc(0x50);
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 3; j++) {
@@ -860,7 +860,7 @@ void title_init_bg_prims(void)
             }
         }
 
-        p = (PolyFT4W *)(D_800B84F4 + i * 0x28);
+        p = (PolyFT4W *)(title_upper_quad + i * 0x28);
         p->tag = 0x09000000;
         p->code = 0x2C808080;
         p->tpage = 0x18;
@@ -868,7 +868,7 @@ void title_init_bg_prims(void)
         setUVWH(p, 0, 0, 0x50, 0x14);
         setXYWH(p, USA_JPN_JPN1(0x7A, 0x7A, 0x7C), 0x198, 0x50, 0x14);
 
-        p = (PolyFT4W *)(D_800B85CC + i * 0x28);
+        p = (PolyFT4W *)(title_lower_quad + i * 0x28);
         p->tag = 0x09000000;
         p->code = 0x2C606060;
         p->tpage = 0x18;
@@ -931,10 +931,10 @@ int title_draw(void)
             title_fade = c + 8;
 
         off = disp_buf * 0x28;
-        p = (u32 *)(D_800B85CC + off);
+        p = (u32 *)(title_lower_quad + off);
         addPrim(ot, p);
 
-        p = (u32 *)(D_800B84F4 + off);
+        p = (u32 *)(title_upper_quad + off);
         addPrim(ot, p);
 
         if (title_phase == 1)
