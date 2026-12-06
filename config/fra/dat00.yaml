@@ -210,8 +210,14 @@ segments:
       # 0x8005C1E4: ai_update_speed's four tables are multiples of 8 from
       # 0x800189D0 and mnv_run_op's at 0x80018A3C is not, so a unit ends
       # between them; debrief_log_init to evt_run share .sbss statics.
-      - [0x44E80, c, ai_speed]
+      - [0x44D30, c, ai_speed]
       - [0x458A4, c, 441E4]
+      # 441E4 reaches ai_script_step (0x8005EA68): it has ai_script_leaf,
+      # ai_script_next and ai_script_head expanded in place, three functions
+      # nothing calls, so they are `inline` and defined in its object (one
+      # definition compiles to both the standing copy and the expansion).
+      # pad_init to pad_set_act share .bss statics; the three functions
+      # before them and the pad code are not placed.
       - [0x48364, c, 46CA4]   # between
       - [0x488E0, c, 47220]
       - [0x4AEB8, c, 497F0]   # between

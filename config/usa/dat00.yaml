@@ -202,10 +202,13 @@ segments:
       - [0x38488, c, obj_debris]   # between
       - [0x38640, c, 38640]
       - [0x41B2C, c, tgt]   # between
+      # ai_speed starts at ai_step_speed (0x8005B670) or earlier: nothing
+      # calls that function and ai_update_speed has it expanded in place, so
+      # it is an inline function of ai_update_speed's object.
       # 0x8005C1E4: ai_update_speed's four tables are multiples of 8 from
       # 0x800189D0 and mnv_run_op's at 0x80018A3C is not, so a unit ends
       # between them; debrief_log_init to evt_run share .sbss statics.
-      - [0x437C0, c, ai_speed]
+      - [0x43670, c, ai_speed]
       - [0x441E4, c, 441E4]
       # 441E4 reaches ai_script_step (0x8005EA68): it has ai_script_leaf,
       # ai_script_next and ai_script_head expanded in place, three functions
