@@ -25,7 +25,6 @@ static unsigned char gpu_ctlbuf[0x100];
    unsigned short. The original units declared it differently. */
 extern int SetIntrMask(int arg);
 
-extern int (*GPU_printf)(); /* defined below, with the rest of sys.c's data */
 
 /* Uploads a w-wide image (w in pixels, converted to 16-bit words by the colour
    depth tp) to (x, y) and returns the texture-page id for tp, abr, x, y. */
@@ -407,7 +406,7 @@ GpuDriver gpu_driver_tbl = {
     },
 };
 GpuDriver *gpu_driver_ptr = &gpu_driver_tbl;
-int (*GPU_printf)() = (int (*)())printf;
+int (*GPU_printf)(const char *fmt, ...) = (int (*)(const char *, ...))printf;
 unsigned char gpu_env_type = 0;
 unsigned char gpu_env_que = 0;
 unsigned char gpu_env_debug = 0;
@@ -684,7 +683,7 @@ void DrawOTag(u_long *ot)
 {
     if (gpu_env_debug >= 2)
         GPU_printf("DrawOTag(%08x)...\n", ot);
-    return gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], ot, 0, 0);
+    gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], ot, 0, 0);
 }
 
 DRAWENV *PutDrawEnv(DRAWENV *env)

@@ -66,7 +66,7 @@ int CdRead2(int arg)
         } else {
             D_801EB660 = 1;
         }
-        CdDataCallback((int)data_ready_callback);
+        CdDataCallback((void (*)())data_ready_callback);
         CdReadyCallback((CdlCB)StCdInterrupt2);
     }
     return CdControl(0x1B, 0, 0);

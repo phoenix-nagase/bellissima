@@ -368,6 +368,9 @@ typedef struct {
     u_short norm0, norm1, norm2, norm3;
 } TMD_PRIM;
 
+/* The library's print hook. */
+extern int (*GPU_printf)(const char *fmt, ...);
+
 /* Prototypes, as the SDK declares them. */
 extern int OpenTIM(u_long *addr);
 extern void AddPrim(void *ot, void *p);

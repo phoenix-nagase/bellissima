@@ -101,7 +101,6 @@ extern char *memcpy(char *dst, char *src, int n);
 extern void def_cbsync(void);
 extern void def_cbready(void);
 extern void def_cbread(void);
-extern void CdDataCallback(int value);
 extern int getintr(void);
 extern int CD_sync(int mode, unsigned char *result);
 extern int CD_ready(int mode, unsigned char *result);
