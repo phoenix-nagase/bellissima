@@ -3496,4 +3496,3 @@ save_captions = 0x800B0D80; // size:0x2C
 keycfg_captions = 0x800B0444;
 keycfg_calib_captions = 0x800B0488;
 gamecfg_captions = 0x800B0638;
-D_8001ADDC = 0x8001ADDC; // menu_select.c's literal for the cleared stage, for the assembly (save_menu_draw_row)
