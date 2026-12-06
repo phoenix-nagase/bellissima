@@ -536,9 +536,10 @@ void hud_init_prims(void)
 #define W(p, o) (*(int *)((char *)(p) + (o)))
 #define LINK(t, p) setaddr(t, getaddr(hud_ot)), setaddr(hud_ot, p)
 
-/* FAKE(block): the four line ends of a rung whose value is 0, -18 or 18; the
-   do-while (0) weights the rung pointer's references so that it is allocated
-   before the sign of d % 72 */
+/* The four line ends of a rung whose value is 0, -18 or 18, as one
+   statement in the usual do-while (0) form. The loop notes it leaves weight
+   the rung pointer's references so that it is allocated before the sign of
+   d % 72; written as bare statements it is not. */
 #define RUNG_FLAT(k, y) do { \
     sc[(k) - 5] = ((y) << 16) | 0xFFD4; \
     sc[(k) - 4] = ((y) << 16) | 0xFFF3; \
