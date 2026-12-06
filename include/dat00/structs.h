@@ -1227,6 +1227,10 @@ typedef struct {
     void *buf;
 } DispBuf;
 
+/* The runway's rectangle on the map (land_rect): plr_land copies it from the
+   mission's data and tests the touchdown against it. */
+typedef struct { int x0, z0, x1, z1; } LandRect;
+
 /* The block brief_data points to, as sup_init reads it. */
 typedef struct { char pad[USA_FRG(0xC28, 0x1208)]; int wC28; } Blk7EFC_C28; /* France and Germany: at 0x1208 */
 

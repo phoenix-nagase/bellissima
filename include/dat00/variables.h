@@ -518,10 +518,7 @@ extern int D_800BD348[];
 extern Ent8 hud_msg_queue_id[];
 extern Ent8 hud_msg_queue_at[];
 extern char menu_text_static_modes[];
-extern int land_rect_x0;
-extern int land_rect_z0;
-extern int land_rect_x1;
-extern int land_rect_z1;
+extern LandRect land_rect; /* the runway plr_land lands on */
 extern char menu_text_static_sprts[];
 extern CamSet acsel_saved_cams;
 extern int rec_log_values[12];

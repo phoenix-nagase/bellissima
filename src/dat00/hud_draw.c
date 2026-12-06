@@ -2809,11 +2809,11 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     }
     ln = &p->la;
     if (flt_phase == 0x100) {
-        type = (land_rect_x0 + land_rect_x1) >> 1;
-        pt[0].y = land_rect_z0;
+        type = (land_rect.x0 + land_rect.x1) >> 1;
+        pt[0].y = land_rect.z0;
         pt[0].x = type;
         pt[1].x = type;
-        pt[1].y = land_rect_z1;
+        pt[1].y = land_rect.z1;
         if (plr_land_flags & 0x10000000) {
             int t = type + 0x42000;
             pt[0].x = t;

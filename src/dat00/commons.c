@@ -783,10 +783,7 @@ char D_800BD348[8] BSS ALIGN8; /* size: to the next name */
 char hud_msg_queue_id[0x30] BSS ALIGN8; /* size: to the next name */
 char D_800BD380[0x1800] BSS ALIGN8; /* size: to the next name */
 char menu_text_static_modes[0x38] BSS ALIGN8; /* size: to the next name */
-int land_rect_x0 BSS;
-int land_rect_z0 BSS;
-int land_rect_x1 BSS;
-int land_rect_z1 BSS;
+char land_rect[0x10] BSS ALIGN8;
 char menu_text_static_sprts[0xA00] BSS ALIGN8; /* size: to the next name */
 char acsel_saved_cams[0x48] BSS ALIGN8; /* size: to the next name */
 char rec_log_values[0x30] BSS ALIGN8;

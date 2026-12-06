@@ -180,11 +180,11 @@ char fx_expl_frames_3[128] = {
     0xE0, 0x3F, 0, 0, -1, 0x3F,
 };
 int plr_land_mission_ids[5] = { 0xF, 0x18, 0x1A, 0x1E };
-Blk16 plr_land_runways[4] = {
-    { { 0x00282000, 0xCB112000, 0x00497000, 0xCB72C000 } },
-    { { 0xFFBFF000, 0x277EF000, 0xFFD2B000, 0x2A7FB000 } },
-    { { 0x00282000, 0xCB112000, 0x00497000, 0xCB72C000 } },
-    { { 0x0F806000, 0x01FFD800, 0x0F9F3800, 0x04FF6000 } },
+LandRect plr_land_runways[4] = {
+    { 0x00282000, 0xCB112000, 0x00497000, 0xCB72C000 },
+    { 0xFFBFF000, 0x277EF000, 0xFFD2B000, 0x2A7FB000 },
+    { 0x00282000, 0xCB112000, 0x00497000, 0xCB72C000 },
+    { 0x0F806000, 0x01FFD800, 0x0F9F3800, 0x04FF6000 },
 };
 
 /* 19078's .sbss, 0x800B7938-0x800B793C. */
@@ -1360,15 +1360,13 @@ void cam_follow(void)
     }
 }
 
-/* ALIAS: land_rect_x0..C4 as one 16-byte block, not small data, so the block copies keep their own address */
-extern Blk16 BEBB8_blk __asm__("land_rect_x0");
 #define W(p, o) (*(int *)((char *)(p) + (o)))
 
 /* Landing (flt_phase 0x100), by plr_stage 0..8 for the player object s2,
    with cam_circle around it: stage 2 sets up the approach to the runway
-   rectangle land_rect_x0..C4; stage 4 steers it, a touchdown inside the
+   rectangle land_rect; stage 4 steers it, a touchdown inside the
    rectangle starts the roll-out (stages 5, 6, tyre smoke and braking) and
-   anything else crashes (flt_phase 8); stage 7 ends the flight. Stage 2 picks the Blk16 of plr_land_runways whose id in plr_land_mission_ids equals flt_mission. */
+   anything else crashes (flt_phase 8); stage 7 ends the flight. Stage 2 picks the rectangle of plr_land_runways whose id in plr_land_mission_ids equals flt_mission. */
 int plr_land(PS *s2)
 {
     short h[2];
@@ -1451,8 +1449,8 @@ int plr_land(PS *s2)
             snd_play(0x1A, 0x30, 0x30);
             {
                 int i;
-                Blk16 *t = plr_land_runways;
-                BEBB8_blk = *t;
+                LandRect *t = plr_land_runways;
+                land_rect = *t;
                 /* FAKE(var): v shared by the constants, the table guard and the rand() results keeps the guard load below the stores and in v0 */
                 v = 1;
                 cam_mode = v;
@@ -1462,7 +1460,7 @@ int plr_land(PS *s2)
                 q = &s2->m.pos.vx;
                 for (i = 0; (v = plr_land_mission_ids[i]) != 0; i++, t++) {
                     if (flt_mission == plr_land_mission_ids[i]) {
-                        BEBB8_blk = *t;
+                        land_rect = *t;
                         if (flt_mission_flags & 0x200) {
                             plr_land_flags |= 0x10000000;
                         }
@@ -1470,10 +1468,10 @@ int plr_land(PS *s2)
                     }
                 }
             }
-            D_800BC0D0[0] = land_rect_x0 + 0xFD8F0000;
-            D_800BC0D4[0] = land_rect_z0 + 0xFD8F0000;
-            D_800BC0D8[0] = land_rect_x1 + 0x2710000;
-            D_800BC0DC[0] = land_rect_z1 + 0x2710000;
+            D_800BC0D0[0] = land_rect.x0 + 0xFD8F0000;
+            D_800BC0D4[0] = land_rect.z0 + 0xFD8F0000;
+            D_800BC0D8[0] = land_rect.x1 + 0x2710000;
+            D_800BC0DC[0] = land_rect.z1 + 0x2710000;
             if (plr_land_flags & 0x10000000) {
                 D_800B8700 = 0xFFF80000;
             } else {
@@ -1486,29 +1484,29 @@ int plr_land(PS *s2)
             {
             int c = game_state->level;
             if (c == 0) {
-                q[0] = (land_rect_x0 + land_rect_x1) / 2;
-                q[2] = land_rect_z1 + 0x4000000;
+                q[0] = (land_rect.x0 + land_rect.x1) / 2;
+                q[2] = land_rect.z1 + 0x4000000;
                 W(q, 0x14) = 0x800;
             } else if ((flt_mission_flags & 0x200) && c >= 2) {
                 v = rand() / 0x4000;
                 if (v & 1) {
-                    q[0] = land_rect_x0 + 0x1380000;
+                    q[0] = land_rect.x0 + 0x1380000;
                     W(q, 0x14) = -0xCF;
                 } else {
-                    q[0] = land_rect_x0 + 0xFEC80000;
+                    q[0] = land_rect.x0 + 0xFEC80000;
                     W(q, 0x14) = 0xCF;
                 }
-                q[2] = land_rect_z1 + 0xFC000000;
+                q[2] = land_rect.z1 + 0xFC000000;
             } else {
                 v = rand() / 0x4000;
                 if (v & 1) {
-                    q[0] = land_rect_x0 + 0x1380000;
+                    q[0] = land_rect.x0 + 0x1380000;
                     W(q, 0x14) = -0x76C;
                 } else {
-                    q[0] = land_rect_x0 + 0xFEC80000;
+                    q[0] = land_rect.x0 + 0xFEC80000;
                     W(q, 0x14) = 0x76C;
                 }
-                q[2] = land_rect_z1 + 0x4000000;
+                q[2] = land_rect.z1 + 0x4000000;
             }
             }
             mat_from_angles(q + 4, s2->imat.f, (short *)&s2->mat);
@@ -1590,7 +1588,7 @@ int plr_land(PS *s2)
                 snd_play(0x27, 0x40, 0x40);
             }
             q = &s2->m.pos.vx;
-            if (s2->m.pos.vx > land_rect_x0 && s2->m.pos.vx < land_rect_x1 && s2->m.pos.vz > land_rect_z0 && s2->m.pos.vz < land_rect_z1) {
+            if (s2->m.pos.vx > land_rect.x0 && s2->m.pos.vx < land_rect.x1 && s2->m.pos.vz > land_rect.z0 && s2->m.pos.vz < land_rect.z1) {
                 s3 = 1;
             }
             if (s3 != 0) {
@@ -1741,7 +1739,7 @@ int plr_land(PS *s2)
         }
         n = 0;
         p = &s2->m.pos.vx;
-        if (s2->m.pos.vx > land_rect_x0 && s2->m.pos.vx < land_rect_x1 && s2->m.pos.vz > land_rect_z0 && s2->m.pos.vz < land_rect_z1) {
+        if (s2->m.pos.vx > land_rect.x0 && s2->m.pos.vx < land_rect.x1 && s2->m.pos.vz > land_rect.z0 && s2->m.pos.vz < land_rect.z1) {
             ta = 0x80;
             n = 1;
             tb = 0x100;
@@ -1757,7 +1755,7 @@ int plr_land(PS *s2)
             if (n != 0) {
                 plr_land_flags |= 0x4000000;
             }
-            if ((plr_land_flags & 0x10000000) && abs(s2->m.rot.yaw) > 0x700 && abs(p[2] - land_rect_z1) < 0x1F4000) {
+            if ((plr_land_flags & 0x10000000) && abs(s2->m.rot.yaw) > 0x700 && abs(p[2] - land_rect.z1) < 0x1F4000) {
                 plr_land_flags |= 0x20000000;
             }
             return;

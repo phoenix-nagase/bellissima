@@ -1775,7 +1775,7 @@ void hud_update(void)
 /* HUD readouts: altitude and speed (feet or metres by hud_flags sign),
    time left, fills fields of hud_data from the object p (scaled p[1] and p[12],
    counters from sys_frame_count), updates the hud_flags bits, and when
-   plr_stage is 3 or 4 sets a point (f64) between land_rect_x0..C4 and the
+   plr_stage is 3 or 4 sets a point (f64) between land_rect and the
    results of vec_distance/vec_local_angles for it (f58-f60). */
 void hud_update_readouts(int *arg) {
     short sv[2];
@@ -1841,26 +1841,26 @@ void hud_update_readouts(int *arg) {
                     int d, h, m;
                     hud_reset_state();
                     hud_flags = (hud_flags & 0xFFD9FFFF) | 0x188000;
-                    d = land_rect_x0 - land_rect_x1;
-                    h = (d < 0 ? land_rect_x1 - land_rect_x0 : d) / 2;
-                    hud_data->runway_x = (land_rect_x0 < land_rect_x1 ? land_rect_x0 : land_rect_x1) + h;
+                    d = land_rect.x0 - land_rect.x1;
+                    h = (d < 0 ? land_rect.x1 - land_rect.x0 : d) / 2;
+                    hud_data->runway_x = (land_rect.x0 < land_rect.x1 ? land_rect.x0 : land_rect.x1) + h;
                     if (plr_land_flags & 0x10000000) {
                         hud_data->runway_x += 0x42000;
                     }
                     hud_data->runway_y = map_ground_height(&hud_data->runway_x);
                 }
             }
-            d = land_rect_z0 - land_rect_z1;
+            d = land_rect.z0 - land_rect.z1;
             if (d >= 0) {
                 k = d * 98 / 100;
             } else {
-                k = (land_rect_z1 - land_rect_z0) * 98 / 100;
+                k = (land_rect.z1 - land_rect.z0) * 98 / 100;
             }
-            if ((land_rect_z0 + land_rect_z1) >> 1 < p[2] || (plr_land_flags & 0x10000000)) {
+            if ((land_rect.z0 + land_rect.z1) >> 1 < p[2] || (plr_land_flags & 0x10000000)) {
                 HudData *g = hud_data;
-                int m = land_rect_z0;
-                if (m < land_rect_z1) {
-                    m = land_rect_z1;
+                int m = land_rect.z0;
+                if (m < land_rect.z1) {
+                    m = land_rect.z1;
                 }
                 g->runway_z = m - k;
                 if (g->runway_z < o[11]) {
@@ -1874,9 +1874,9 @@ void hud_update_readouts(int *arg) {
                 }
             } else {
                 HudData *g = hud_data;
-                int m = land_rect_z0;
-                if (land_rect_z1 < m) {
-                    m = land_rect_z1;
+                int m = land_rect.z0;
+                if (land_rect.z1 < m) {
+                    m = land_rect.z1;
                 }
                 g->runway_z = m + k;
                 if (o[11] < g->runway_z) {
