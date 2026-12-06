@@ -866,26 +866,26 @@ void demo_init_objects(void)
 
     n = *(int *)sys_parts[3] / 3;
     s1 = (int *)sys_parts[3] + 1;
-    obj_model_lods = sys_heap_alloc((n + 2) * 0x1C);
+    obj_model_lods = (ModelLods *)sys_heap_alloc((n + 2) * 0x1C);
     for (i = 0; i < n + 2; i++) {
-        ((ModelLods *)obj_model_lods)[i].w[0] = 7;
-        ((ModelLods *)obj_model_lods)[i].w[4] = 0x17D78400;
-        ((ModelLods *)obj_model_lods)[i].w[5] = 0x895440;
-        ((ModelLods *)obj_model_lods)[i].w[6] = 0xF4240;
+        obj_model_lods[i].flags = 7;
+        obj_model_lods[i].dist2_far = 0x17D78400;
+        obj_model_lods[i].dist2_mid = 0x895440;
+        obj_model_lods[i].dist2_near = 0xF4240;
     }
     for (i = 0; i < n; i++, s1 += 3) {
-        ((ModelLods *)obj_model_lods)[i].w[1] = s1[0] + (int)sys_parts[3];
-        ((ModelLods *)obj_model_lods)[i].w[2] = s1[1] + (int)sys_parts[3];
-        ((ModelLods *)obj_model_lods)[i].w[3] = s1[2] + (int)sys_parts[3];
+        obj_model_lods[i].lod_far = (unsigned char *)(s1[0] + (int)sys_parts[3]);
+        obj_model_lods[i].lod_mid = (unsigned char *)(s1[1] + (int)sys_parts[3]);
+        obj_model_lods[i].lod_near = (unsigned char *)(s1[2] + (int)sys_parts[3]);
     }
     obj_model_lod_count = i;
     obj_wingman_model_lod = i;
-    r = (ModelLods *)obj_model_lods + obj_model_lod_count;
+    r = obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
     s1 = (int *)sys_parts[1];
-    r->w[1] = (int)s1 + s1[2];
-    r->w[2] = (int)sys_parts[1] + s1[3];
-    r->w[3] = (int)sys_parts[1] + s1[4];
+    r->lod_far = (unsigned char *)((int)s1 + s1[2]);
+    r->lod_mid = (unsigned char *)((int)sys_parts[1] + s1[3]);
+    r->lod_near = (unsigned char *)((int)sys_parts[1] + s1[4]);
 
     plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)

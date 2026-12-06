@@ -271,7 +271,7 @@ typedef struct {
    here, a matrix in PS). */
 typedef struct {
     int flags;
-    int f4;
+    int lod_slot;       /* its entry in obj_model_lods */
     int model;
     int plr_dist;       /* distance to the player */
     int slot;           /* own index in obj_table */
@@ -1251,11 +1251,19 @@ typedef struct {
     u16 padA;
 } Blip;
 
-/* An object's model set (obj_model_lods, indexed by an actor's f4), filled by
-   flt_init_objects: w[1..3] point into the loaded model data; w[0] is 7 and
-   w[4..6] are 20000, 3000 and 1000 squared, probably the distances at which
-   the three models switch. */
-typedef struct { int w[7]; } ModelLods;
+/* An object's model set (obj_model_lods, indexed by an actor's lod_slot),
+   filled by flt_init_objects: three models in the loaded model data and the
+   squared distances inside which the nearer two are drawn (20000, 3000 and
+   1000 squared; the first is not read). */
+typedef struct {
+    int flags;                  /* 7; bit 1 the middle model is used, bit 2 the near one */
+    unsigned char *lod_far;
+    unsigned char *lod_mid;
+    unsigned char *lod_near;    /* drawn shaded (mdl_draw_gt) */
+    int dist2_far;
+    int dist2_mid;
+    int dist2_near;
+} ModelLods;
 
 typedef struct { int f[19]; } Ctx;
 

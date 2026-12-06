@@ -879,9 +879,9 @@ void obj_init_placed(Actor *p, Placement *q, int i)
     }
     p->model = ((Placement *)q)->model;
     if (((Placement *)q)->fB != 0xFF) {
-        p->f4 = ((Placement *)q)->fB;
+        p->lod_slot = ((Placement *)q)->fB;
     } else {
-        p->f4 = 0;
+        p->lod_slot = 0;
         p->flags &= ~0x400;
     }
     {
@@ -1078,7 +1078,7 @@ void flt_init_mission(int arg)
                 int t = obj_wingman_model_lod;
                 ((char *)p)[0x88] = 2;
                 ((Actor *)p)->flags |= 0x300;
-                ((Actor *)p)->f4 = t;
+                ((Actor *)p)->lod_slot = t;
                 q = game_state;
                 if (q->wingman_ac >= 0) {
                     p[2] = q->wingman_ac;

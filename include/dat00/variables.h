@@ -136,7 +136,7 @@ int pad_raw_pressed;
 int hud_color;
 int menu_title;
 int tgt_attacker_cap_40000;
-char *obj_model_lods;
+ModelLods *obj_model_lods;
 int tgt_attacker_cap_default;
 unsigned flt_placement_count;
 int cam_target;

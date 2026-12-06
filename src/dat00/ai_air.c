@@ -280,8 +280,8 @@ int death_update(Actor *self)
         }
         if (r == 0)
             break;
-        if (e[3] != 0xFF && self->f4 != e[3]) {
-            self->f4 = e[3];
+        if (e[3] != 0xFF && self->lod_slot != e[3]) {
+            self->lod_slot = e[3];
             self->flags2 |= 8;
         }
         { int s = 2;

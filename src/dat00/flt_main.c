@@ -2013,30 +2013,30 @@ void obj_draw_all(void)
     else
         i = 0;
     for (; i < 0x40; i++) {
-        int *o;
-        char *t;
+        Actor *o;
+        ModelLods *t;
         int dx, dz;
         if ((obj_table[i]->flags & 0x500) != 0x500)
             continue;
-        o = (int *)obj_table[i];
-        dx = o[9] - w->top.pos[0];
+        o = obj_table[i];
+        dx = o->m.pos.vx - w->top.pos[0];
         x = dx >> 12;
-        y = (o[10] - w->top.pos[1]) >> 12;
-        dz = o[11] - w->top.pos[2];
+        y = (o->m.pos.vy - w->top.pos[1]) >> 12;
+        dz = o->m.pos.vz - w->top.pos[2];
         z = dz >> 12;
         if (abs(x) + abs(y) + abs(z) > 0xAFFF)
             continue;
         w->dist = x * x + y * y + z * z;
         if (w->dist > 0x120F7800)
             continue;
-        t = obj_model_lods + o[1] * 0x1C;
+        t = obj_model_lods + o->lod_slot;
         gte_SetRotMatrix(w->view.m);
-        if (o[0] & 0x1000000) {
+        if (o->flags & 0x1000000) {
             x -= dx >> 19;
             y += SquareRoot0(w->dist) >> 7;
             z -= dz >> 19;
         }
-        if (w->dist < *(int *)(t + 0x18)) {
+        if (w->dist < t->dist2_near) {
             w->sv[0] = x << 2;
             w->sv[1] = y << 2;
             w->sv[2] = z << 2;
@@ -2049,17 +2049,17 @@ void obj_draw_all(void)
         gte_rtv0();
         gte_stlvnl(&w->view.m[5]);
         gte_SetTransMatrix(w->view.m);
-        w->sv[0] = o[13];
-        w->sv[1] = o[14];
-        w->sv[2] = o[15];
+        w->sv[0] = o->m.rot.pitch;
+        w->sv[1] = o->m.rot.yaw;
+        w->sv[2] = o->m.rot.roll;
         RotMatrixYXZ(w->sv, m);
         SetMulMatrix(w->view.m, m);
-        if (w->dist < *(int *)(t + 0x18) && (*(int *)t & 4))
-            mdl_draw_gt(*(unsigned char **)(t + 0xC), w);
-        else if (w->dist < *(int *)(t + 0x14) && (*(int *)t & 2))
-            mdl_draw_ft(*(unsigned char **)(t + 8), w);
+        if (w->dist < t->dist2_near && (t->flags & 4))
+            mdl_draw_gt(t->lod_near, w);
+        else if (w->dist < t->dist2_mid && (t->flags & 2))
+            mdl_draw_ft(t->lod_mid, w);
         else
-            mdl_draw_ft(*(unsigned char **)(t + 4), w);
+            mdl_draw_ft(t->lod_far, w);
     }
     if (*plr_muzzle_flash & 0x100) {
         int f = (((Obj7C94 *)plr_muzzle_flash)->t >> 8) % ((Obj7C94 *)plr_muzzle_flash)->n;
@@ -4838,26 +4838,26 @@ void flt_init_objects(void)
 
     n = *(int *)sys_parts[3] / 3;
     s = (int *)sys_parts[3] + 1;
-    obj_model_lods = sys_heap_alloc((n + 2) * 0x1C);
+    obj_model_lods = (ModelLods *)sys_heap_alloc((n + 2) * 0x1C);
     for (i = 0; i < n + 2; i++) {
-        ((ModelLods *)obj_model_lods)[i].w[0] = 7;
-        ((ModelLods *)obj_model_lods)[i].w[4] = 0x17D78400;
-        ((ModelLods *)obj_model_lods)[i].w[5] = 0x895440;
-        ((ModelLods *)obj_model_lods)[i].w[6] = 0xF4240;
+        obj_model_lods[i].flags = 7;
+        obj_model_lods[i].dist2_far = 0x17D78400;
+        obj_model_lods[i].dist2_mid = 0x895440;
+        obj_model_lods[i].dist2_near = 0xF4240;
     }
     for (i = 0; i < n; i++, s += 3) {
-        ((ModelLods *)obj_model_lods)[i].w[1] = s[0] + (int)sys_parts[3];
-        ((ModelLods *)obj_model_lods)[i].w[2] = s[1] + (int)sys_parts[3];
-        ((ModelLods *)obj_model_lods)[i].w[3] = s[2] + (int)sys_parts[3];
+        obj_model_lods[i].lod_far = (unsigned char *)(s[0] + (int)sys_parts[3]);
+        obj_model_lods[i].lod_mid = (unsigned char *)(s[1] + (int)sys_parts[3]);
+        obj_model_lods[i].lod_near = (unsigned char *)(s[2] + (int)sys_parts[3]);
     }
     obj_model_lod_count = i;
     obj_wingman_model_lod = i;
-    r2 = (ModelLods *)obj_model_lods + obj_model_lod_count;
+    r2 = obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
     s = (int *)sys_parts[1];
-    r2->w[1] = (int)s + s[2];
-    r2->w[2] = (int)sys_parts[1] + s[3];
-    r2->w[3] = (int)sys_parts[1] + s[4];
+    r2->lod_far = (unsigned char *)((int)s + s[2]);
+    r2->lod_mid = (unsigned char *)((int)sys_parts[1] + s[3]);
+    r2->lod_near = (unsigned char *)((int)sys_parts[1] + s[4]);
 
     plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)
@@ -5140,11 +5140,11 @@ void flt_init_player(PS *p)
     }
     p->lod_slot = obj_model_lod_count;
     {
-        ModelLods *r = (ModelLods *)obj_model_lods + obj_model_lod_count;
-        r->w[1] = (int)(sys_parts[0] + q[0]);
+        ModelLods *r = obj_model_lods + obj_model_lod_count;
+        r->lod_far = (unsigned char *)(sys_parts[0] + q[0]);
         obj_model_lod_count++;
-        r->w[2] = (int)(sys_parts[0] + q[1]);
-        r->w[3] = (int)(sys_parts[0] + q[2]);
+        r->lod_mid = (unsigned char *)(sys_parts[0] + q[1]);
+        r->lod_near = (unsigned char *)(sys_parts[0] + q[2]);
     }
     buf = (int *)sys_heap_alloc(0x198);
     plr_muzzle_flash = buf;
