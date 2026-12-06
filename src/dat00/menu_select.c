@@ -1393,10 +1393,10 @@ void rec_sorties_panel_init(void) {
     p->flags = 7;
     q->kind = 1;
     q->timer = 0;
-    q->sx = (u16)q->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
-    q->sy = (u16)q->y;
-    q->sw = (u16)q->w;
-    q->sh = (u16)q->h;
+    q->sx = q->x;
+    q->sy = q->y;
+    q->sw = q->w;
+    q->sh = q->h;
 }
 
 /* Sets up the rec_sorties_count 0x2C-byte menu entries at win_recs: the first
