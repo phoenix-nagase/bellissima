@@ -844,3 +844,5 @@ boot_image0 = 0x801C8020; // type:u8
 cdld_recover_step = 0x801CF57C; // type:func
 cdld_read_step = 0x801CF734; // type:func
 cdld_stream_step = 0x801CF830; // type:func
+cdq_cmp_pos = 0x801D052C; // type:func
+cdq_swap = 0x801D0570; // type:func

@@ -170,8 +170,8 @@ void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h) {
    the other releases inline them. */
 #ifdef REGION_JPN1
 #define CDQ_HELPER
-#define compare_records func_801D052C
-#define swap_records func_801D0570
+#define compare_records cdq_cmp_pos
+#define swap_records cdq_swap
 #else
 #define CDQ_HELPER static inline
 #endif
