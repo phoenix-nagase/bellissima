@@ -2794,10 +2794,8 @@ void keycfg_calib_draw_twist(int a0) {
    reached, otherwise the prompt to release them and press Start; a marker
    per stick and the triangles showing both sticks' range; then the scene's
    camera in modes 3 and 4. France and Germany add a caption to each
-   prompt, and one per mode outside mode 0. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_calib_draw_sticks);
-#else
+   prompt, and one per mode outside mode 0; Japan shows only the captions
+   (the one outside mode 0 blinking), without the tile behind them. */
 int keycfg_calib_draw_sticks(int mode)
 {
     int lo, hi;
@@ -2821,6 +2819,20 @@ int keycfg_calib_draw_sticks(int mode)
         lo = 0x30;
         break;
     }
+#ifdef REGION_JAPAN
+    if (mode == 0) {
+        if (lo < keycfg_calib_min[0] || lo < keycfg_calib_min2[0])
+            MENU_CAPTION(keycfg_calib_captions[2]);
+        else if (keycfg_calib_max[0] < 0x100 - hi || keycfg_calib_max2[0] < 0x100 - hi)
+            MENU_CAPTION(keycfg_calib_captions[3]);
+        else if (lo < keycfg_calib_min1[0] || lo < keycfg_calib_min3[0])
+            MENU_CAPTION(keycfg_calib_captions[4]);
+        else if (keycfg_calib_max1[0] < 0x100 - hi || keycfg_calib_max3[0] < 0x100 - hi)
+            MENU_CAPTION(keycfg_calib_captions[5]);
+    } else if (frame_counter & 0x20) {
+        MENU_CAPTION(keycfg_calib_captions[mode]);
+    }
+#else
     menu_font = 1;
     if (mode == 0) {
         if (lo < keycfg_calib_min[0] || lo < keycfg_calib_min2[0]) {
@@ -2850,6 +2862,7 @@ int keycfg_calib_draw_sticks(int mode)
     t->tag.code |= 2;
     addPrim(OT(1), t);
     menu_tile_count++;
+#endif
 
     b[0] = (keycfg_calib_min[0] - 0x80) / 2;
     b[1] = (keycfg_calib_max[0] - 0x80) / 2;
@@ -2933,7 +2946,6 @@ int keycfg_calib_draw_sticks(int mode)
         keycfg_draw_pad4();
     }
 }
-#endif
 
 /* Draws the model of the connected pad (pad_type), except on the analog pad's TYPE E. */
 void keycfg_draw_pad(void)
