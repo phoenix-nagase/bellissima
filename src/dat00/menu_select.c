@@ -1225,8 +1225,8 @@ void rec_sorties_init_icons(void)
         rec_sorties_icons[i] = (POLY_FT4 *)sys_heap_alloc(0x3C0);
         for (j = 0; j < 24; j++) {
             p = &rec_sorties_icons[i][j];
-            *(int *)p = 0x09000000;
-            *(int *)&p->r0 = 0x2C808080;
+            p->tag = 0x09000000;
+            *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x18;
             if (j < 16) {
                 c = ((j * 16 + 0x100) >> 4) + 0x7C40;

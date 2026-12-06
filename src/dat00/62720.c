@@ -731,8 +731,8 @@ void viewer_init_bg(void) {
     viewer_bg = (POLY_FT4 *)sys_heap_alloc(0x50);
     for (i = 0; i < 2; i++) {
         POLY_FT4 *p = viewer_bg + i;
-        *(unsigned *)p = 0x9000000;
-        ((unsigned *)p)[1] = 0x2C505860;
+        p->tag = 0x9000000;
+        *(u_long *)&p->r0 = 0x2C505860;
         p->tpage = 5;
         p->clut = 0x7B90;
         p->u0 = 0;
@@ -1084,9 +1084,9 @@ void sndtest_init(void)
     for (i = 0; i < 2; i++) {
         sndtest_lines[i] = sys_heap_alloc(0x2800);
         for (j = 0; j < 0x280; j++) {
-            int *r = (int *)(sndtest_lines[i] + j * 16);
-            r[0] = 0x03000000;
-            r[1] = 0x40000000;
+            LINE_F2 *r = (LINE_F2 *)(sndtest_lines[i] + j * 16);
+            r->tag = 0x03000000;
+            *(u_long *)&r->r0 = 0x40000000;
         }
     }
 

@@ -144,7 +144,7 @@ void debrief_init_prims(void) {
     for (i = 0; i < 2; i++) {
         POLY_FT4 *p = b + i;
         *(u32 *)&p->tag = 0x09000000;
-        *(u32 *)&p->r0 = 0x2C808080;
+        *(u_long *)&p->r0 = 0x2C808080;
         p->tpage = 5;
         p->clut = 0x7B40;
         p->x0 = 0x10;
@@ -1764,9 +1764,9 @@ void rank_grid_init_prims(void)
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 32; j++) {
             p = &rank_grid_quads[i][j];
-            *(u32 *)p = 0x09000000;
+            p->tag = 0x09000000;
             p->tpage = 9;
-            *(u32 *)&p->r0 = 0x2C808080;
+            *(u_long *)&p->r0 = 0x2C808080;
             if (j < 16)
                 p->clut = ((j * 16 + 0x100) >> 4) + 0x78C0;
             else

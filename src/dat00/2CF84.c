@@ -450,7 +450,7 @@ void hud_draw_gauges(void)
 
     p = &base->s[25];
     i = Fade(hud_data->hp, 0xFF, 0x800);
-    *(int *)&p->r0 = i | 0x66000000;
+    *(u_long *)&p->r0 = i | 0x66000000;
     if (hud_data->hp >= 0x19A || (sys_frame_count & 1))
         addPrim(hud_ot, p);
     addPrim(hud_ot, d);

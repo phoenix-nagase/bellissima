@@ -696,7 +696,7 @@ void msel_init_prims(void)
     for (i = 0; i < 2; i++) {
         p = msel_gauge_prims + i;
         *(u32 *)&p->tag = 0x09000000;
-        *(u32 *)&p->r0 = 0x2C606060;
+        *(u_long *)&p->r0 = 0x2C606060;
         p->clut = 0x7951;
         p->tpage = 0x1C;
         p->x0 = 0x10;
@@ -724,7 +724,7 @@ void msel_init_prims(void)
 
             p = msel_grid_quads[i] + j;
             *(u32 *)&p->tag = 0x09000000;
-            *(u32 *)&p->r0 = 0x2C606060;
+            *(u_long *)&p->r0 = 0x2C606060;
             p->clut = 0x7810;
             p->tpage = 0x85;
 
@@ -749,7 +749,7 @@ void msel_init_prims(void)
             p = msel_marker_quads[i] + j;
             *(u32 *)&p->tag = 0x09000000;
             p->clut = 0x7950;
-            *(u32 *)&p->r0 = 0x2C808080;
+            *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x8;
             SetSemiTrans(p, 0);
             p->u0 = 0x10;
@@ -2047,8 +2047,8 @@ void sup_init_prims(void)
         sup_label_quads[i] = (POLY_FT4 *)sys_heap_alloc(0x50);
 
         p = sup_flicker_quads + i;
-        *(u32 *)p = 0x09000000;
-        *(u32 *)((u8 *)p + 4) = 0x2C808080;
+        p->tag = 0x09000000;
+        *(u_long *)&p->r0 = 0x2C808080;
         p->tpage = 0x3C;
         SetSemiTrans(p, 1);
         p->clut = 0x7A8E;
@@ -2063,8 +2063,8 @@ void sup_init_prims(void)
 
         for (j = 0; j < 3; j++) {
             p = sup_icon_quads[i] + j;
-            *(u32 *)p = 0x09000000;
-            *(u32 *)((u8 *)p + 4) = 0x2C808080;
+            p->tag = 0x09000000;
+            *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x1C;
             p->clut = 0x7A88;
             p->u0 = 0;
@@ -2105,8 +2105,8 @@ void sup_init_prims(void)
             }
 
             p = sup_marker_quads[i] + j;
-            *(u32 *)p = 0x09000000;
-            *(u32 *)((u8 *)p + 4) = 0x2C808080;
+            p->tag = 0x09000000;
+            *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x1C;
             if (j == 0) {
                 p->clut = 0x7A8D;
@@ -2159,8 +2159,8 @@ void sup_init_prims(void)
 
         for (j = 0; j < 2; j++) {
             p = sup_label_quads[i] + j;
-            *(u32 *)p = 0x09000000;
-            *(u32 *)((u8 *)p + 4) = 0x2C808080;
+            p->tag = 0x09000000;
+            *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x1C;
             if (j == 0) {
                 p->clut = 0x7A8D;
@@ -3639,7 +3639,7 @@ void hgr_init_floor(void)
         while (j < 0x20) {
             q = (POLY_G4 *)*(void **)base + j;
             *(u32 *)&q->tag = 0x08000000;
-            *(u32 *)&q->r0 = 0x38000000;
+            *(u_long *)&q->r0 = 0x38000000;
 
             if (j < 0x10) {
                 q->r0    = col[0][0];
@@ -5044,7 +5044,7 @@ unsigned char *mmdl_draw_ft3(MdlFaceFT3 *p, int count)
         *(u32 *)&prim->tag = 0x07000000;
         w = p->col;
         sys_prim_ofs = t + 0x20;
-        *(u32 *)&prim->r0 = w;
+        *(u_long *)&prim->r0 = w;
         *(u32 *)&prim->u0 = p->uv[0];
         *(u32 *)&prim->u1 = p->uv[1];
         *(u32 *)&prim->u2 = p->uv[2];
@@ -5094,7 +5094,7 @@ unsigned char *mmdl_draw_ft4(MdlFaceFT4 *p, int n)
             *(int *)&prim->tag = 0x09000000;
             w = p->col;
             sys_prim_ofs = t + 0x28;
-            *(int *)&prim->r0 = w;
+            *(u_long *)&prim->r0 = w;
             *(int *)&prim->u0 = p->uv[0];
             *(int *)&prim->u1 = p->uv[1];
             *(int *)&prim->u2 = p->uv[2];
@@ -5169,7 +5169,7 @@ unsigned char *mmdl_draw_f3(MdlFaceF *p, int n)
             *(int *)&prim->tag = 0x04000000;
             w = p->col;
             sys_prim_ofs = t + 0x14;
-            *(int *)&prim->r0 = w;
+            *(u_long *)&prim->r0 = w;
             *(int *)&prim->x0 = BASE[SCR(0x3B8)];
             *(int *)&prim->x1 = BASE[SCR(0x3BC)];
             *(int *)&prim->x2 = BASE[SCR(0x3C0)];
@@ -5214,7 +5214,7 @@ unsigned char *mmdl_draw_f4(MdlFaceF *p, int n)
             *(int *)&prim->tag = 0x05000000;
             w = p->col;
             sys_prim_ofs = t + 0x18;
-            *(int *)&prim->r0 = w;
+            *(u_long *)&prim->r0 = w;
             *(int *)&prim->x0 = BASE[SCR(0x3B8)];
             *(int *)&prim->x1 = BASE[SCR(0x3BC)];
             *(int *)&prim->x2 = BASE[SCR(0x3C0)];
@@ -5293,7 +5293,7 @@ unsigned char *mmdl_draw_dark_ft3(MdlFaceGT3 *rec, int count, int id, int flag)
         prim = (POLY_FT3 *)(*(int *)0x1F8003DC + t);
         sys_prim_ofs = t + 0x20;
         *(u32 *)&prim->tag = 0x07000000;
-        *(u32 *)&prim->r0 = 0x24101010;
+        *(u_long *)&prim->r0 = 0x24101010;
         *(u32 *)&prim->u0 = rec->uv[0];
         *(u32 *)&prim->u1 = rec->uv[1];
         *(u32 *)&prim->u2 = rec->uv[2];
@@ -5345,7 +5345,7 @@ unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int flag)
         prim = (POLY_FT4 *)(*(int *)0x1F8003DC + t);
         sys_prim_ofs = t + 0x28;
         *(u32 *)&prim->tag = 0x09000000;
-        *(u32 *)&prim->r0 = 0x2C101010;
+        *(u_long *)&prim->r0 = 0x2C101010;
         *(u32 *)&prim->u0 = rec->uv[0];
         *(u32 *)&prim->u1 = rec->uv[1];
         *(u32 *)&prim->u2 = rec->uv[2];
@@ -5440,7 +5440,7 @@ unsigned char *mmdl_draw_gt3(MdlFaceGT3 *rec, int count, int arg2, int arg3)
 
         prim = (POLY_GT3 *)GetPrim(0x28);
 
-        *(u32 *)&prim->r0 = rec->col[0];
+        *(u_long *)&prim->r0 = rec->col[0];
         *(u32 *)&prim->r1 = rec->col[1];
         *(u32 *)&prim->r2 = rec->col[2];
         *(u32 *)&prim->u0 = rec->uv[0];
@@ -5499,7 +5499,7 @@ unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3)
 
         prim = (POLY_GT4 *)GetPrim34();
 
-        *(u32 *)&prim->r0 = rec->col[0];
+        *(u_long *)&prim->r0 = rec->col[0];
         *(u32 *)&prim->r1 = rec->col[1];
         *(u32 *)&prim->r2 = rec->col[2];
         *(u32 *)&prim->r3 = rec->col[3];
@@ -5738,7 +5738,7 @@ void brief_init_prims(void)
 
             p = brief_terrain_tris[i] + j;
             *(u32 *)&p->tag = 0x04000000;
-            *(u32 *)&p->r0 = 0x20000000;
+            *(u_long *)&p->r0 = 0x20000000;
         }
     }
 
@@ -5769,7 +5769,7 @@ void brief_init_prims(void)
         p = brief_open_quads + i;
 
         *(u32 *)&p->tag = 0x09000000;
-        *(u32 *)&p->r0 = 0x2C808080;
+        *(u_long *)&p->r0 = 0x2C808080;
         p->clut = 0x7B50;
         p->tpage = 0x000E;
         p->x0 = 0x0030;
@@ -5798,7 +5798,7 @@ void brief_init_prims(void)
         p = brief_map_quads + i;
 
         *(u32 *)&p->tag = 0x09000000;
-        *(u32 *)&p->r0 = 0x2C808080;
+        *(u_long *)&p->r0 = 0x2C808080;
         p->clut = 0x7B50;
         p->tpage = 0x000E;
         p->x0 = 0x0008;
@@ -6189,7 +6189,7 @@ void brief_trail_init_prims(void)
         for (j = 0; j < 0x40; j++) {
             p = brief_trail_polys[i] + j;
             *(u32 *)&p->tag = 0x05000000;
-            *(u32 *)&p->r0 = 0x28808080;
+            *(u_long *)&p->r0 = 0x28808080;
             p->r0 = 0xFF;
             p->g0 = 0xFF;
             p->b0 = 0;
@@ -6202,7 +6202,7 @@ void brief_trail_init_prims(void)
         for (j = 0; j < 2; j++) {
             t = brief_marker_polys[i] + j;
             *(u32 *)&t->tag = 0x04000000;
-            *(u32 *)&t->r0 = 0x20808080;
+            *(u_long *)&t->r0 = 0x20808080;
             t->r0 = 0xFF;
             t->g0 = 0xFF;
             t->b0 = 0;
@@ -7669,7 +7669,7 @@ void caption_init_sprts(void)
         for (j = 0; j < 0x50; j++) {
             p = caption_glyph_sprts[i] + j;
             *(u32 *)&p->tag = 0x09000000;
-            *(u32 *)&p->r0 = 0x2C808080;
+            *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x1B;
         }
     }
