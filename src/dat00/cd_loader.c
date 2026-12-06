@@ -450,12 +450,12 @@ int cdld_start(CdldRequest *q)
 int cdld_request_count(CdldRequest *p) {
     int r = -1;
 
-    switch (p->mode) { /* FAKE(expr): the entry word is read as int here (signed divide), unlike cdld_start */
+    switch (p->mode) {
     case 0:
-        r = ((unsigned int)((*(int *)p->entry & 0xFFFFFFF) * 4) - 1) / 2048 + 1;
+        r = ((((unsigned int)((FileEnt *)p->entry)->len << 2) - 1) >> 11) + 1;
         break;
     case 1:
-        r = (*(int *)p->entry & 0xFFFFFFF) * 48 / 15;
+        r = ((FileEnt *)p->entry)->len * 48 / 15;
 #ifdef REGION_PAL
         r = r * 50 / 60;
 #endif

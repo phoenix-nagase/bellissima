@@ -74,13 +74,13 @@ int ai_update(char *obj)
    out[0] the elevation, out[1] the heading, out[2] 0. */
 void vec_angles_to(void *va, int *b, int *out) {
     int *a = va;
-    int x0 = a[0] >> 11;
     int dx;
     int dz;
     int dy;
     int d;
     int r;
-    dx = (b[0] >> 11) - x0;
+    dx = (a[0] >> 11) - (b[0] >> 11);
+    dx = -dx;
     dz = (a[2] >> 11) - (b[2] >> 11);
     dy = (a[1] >> 11) - (b[1] >> 11);
     d = SquareRoot0(dx * dx + dz * dz);
@@ -92,13 +92,10 @@ void vec_angles_to(void *va, int *b, int *out) {
     r = -catan((dx << 12) / dz);
     out[1] = r;
     if (dz >= 0) {
-        /* FAKE(block): a do-while (0) block, as a macro expands: it weights dx's test, so dx ranks above dy in global-alloc (without it dx has 5 refs over 31 insns against dy's 2 over 6) */
-        do {
-            if (dx >= 0)
-                r += 0x800;
-            else
-                r -= 0x800;
-        } while (0);
+        if (dx >= 0)
+            r += 0x800;
+        else
+            r -= 0x800;
         out[1] = r;
     }
     out[2] = 0;
@@ -1052,27 +1049,26 @@ int mnv_yaw_by(Actor *p, int idx, int dir)
 
     case 2:
         if (dir < 0) {
+            dir = -1;
             c = p->m.rot_rate.yaw;
-            x = c + 1;
+            x = c - dir;
             if (abs(x) <= 0) {
-                dir = -1;
-                goto set; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; the store written in this arm is not cross-jumped into the other arm's; the update gotos became returns) */
-            } else if (x < 0) {
-                p->m.rot_rate.yaw = x;
-            } else {
-                p->m.rot_rate.yaw = c - 1;
-            }
-        } else {
-            c = p->m.rot_rate.yaw;
-            x = c - 1;
-            if (abs(x) <= 0) {
-                dir = 1;
-            set:
                 p->m.rot_rate.yaw = dir;
             } else if (x < 0) {
                 p->m.rot_rate.yaw = c + 1;
             } else {
-                p->m.rot_rate.yaw = x;
+                p->m.rot_rate.yaw = c - 1;
+            }
+        } else {
+            dir = 1;
+            c = p->m.rot_rate.yaw;
+            x = c - dir;
+            if (abs(x) <= 0) {
+                p->m.rot_rate.yaw = dir;
+            } else if (x < 0) {
+                p->m.rot_rate.yaw = c + 1;
+            } else {
+                p->m.rot_rate.yaw = c - 1;
             }
         }
 

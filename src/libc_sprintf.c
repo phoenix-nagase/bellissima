@@ -46,7 +46,14 @@ extern int CD_ready(int mode, unsigned char *result);
 extern int CD_datasync(int mode);
 extern void StopPAD(void);
 
-#define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
+/* The SDK's stdarg.h. Its va_arg steps AP with `(char *)(AP) += size`, a
+   cast used as an lvalue; that is the store through AP's address below,
+   which the build's syntax check accepts. */
+typedef void *va_list;
+#define __va_rounded_size(TYPE) (((sizeof(TYPE) + sizeof(int) - 1) / sizeof(int)) * sizeof(int))
+#define va_start(AP, LASTARG) (AP = ((char *)&(LASTARG) + __va_rounded_size(LASTARG)))
+#define va_arg(AP, TYPE) \
+    (*(char **)&(AP) += __va_rounded_size(TYPE), *((TYPE *)((char *)(AP) - __va_rounded_size(TYPE))))
 
 extern unsigned char *memchr(unsigned char *s, int c, int n);
 extern int strlen(char *s);
@@ -64,7 +71,7 @@ unsigned int D_801DCDA8[6] = { /* no symbol: nothing refers to these bytes */
 int sprintf(char *buf, char *fmt, ...) {
     char tmp[512];
     FmtSpec spec;
-    char *ap;
+    va_list ap;
     char *p;
     int len;
     int n;
@@ -72,8 +79,7 @@ int sprintf(char *buf, char *fmt, ...) {
     unsigned int val;
     char *digits;
 
-    (void)&ap; /* FAKE(expr): the argument pointer is kept on the stack */
-    ap = (char *)&fmt + sizeof(fmt);
+    va_start(ap, fmt);
     n = 0;
     for (c = *(unsigned char *)fmt; c != 0; c = *(unsigned char *)++fmt) {
         if (c != '%') {
