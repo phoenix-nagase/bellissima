@@ -131,6 +131,14 @@ static int sndtest_view;
 int viewer_entry;
 int viewer_text;
 int viewer_mdl;
+POLY_FT4 *viewer_bg;
+char *viewer_buf;
+int viewer_model_count;
+int save_status;
+short viewer_rot[3];
+int viewer_load_delay;
+int viewer_rot_x;
+int viewer_mode;
 
 /* Number of files on the card in port, slot: reads the directory
    (firstfile/nextfile on "bu%1d%1d:*") into card_dir. */

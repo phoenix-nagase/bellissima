@@ -13,6 +13,11 @@ char loadscr_str_bonus[16] = "BONUS ATTRACT";
 char loadscr_str_menu[48] = "Memory Allocation... OK\nData Transfer... OK\n...";
 char loadscr_str_menu_restart[56] = "Data Transfer... OK\nGarbage Collecting...\nRestart.\n...";
 
+/* sys_load's uninitialised data: commons, which the linker places. */
+int sys_load_done;
+unsigned char *loadscr_cur;
+unsigned char loadscr_tick;
+
 /* Loads the files of the state in sys_mode behind the loading screen, then
    clears the display. */
 void sys_load_mode(void) {

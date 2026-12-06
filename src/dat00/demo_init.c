@@ -449,6 +449,9 @@ char *demo_end_strings[3] = {
 
 /* demo_init's uninitialised data: commons, which the linker places. */
 Item38 *demo_mission_texts;
+Item38 *demo_title_texts;
+Item38 *demo_time_texts;
+Item38 *demo_end_texts;
 
 void demo_init(void)
 {

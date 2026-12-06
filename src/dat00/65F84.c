@@ -42,6 +42,10 @@ extern unsigned char D_800B83E9[];
         *(int *)0x1F800044 = r->f44; \
         *(int *)0x1F800048 = r->f48;
 
+/* 65F84's uninitialised data: commons, which the linker places. */
+int menu_heap_mark;
+int menu_entry_ac;
+
 /* Loads the scene's two CD entries behind the loading screen
    (sys_load_mode), then sets up the slots, the menu state and the music. */
 void menu_init_sync(void) {

@@ -10,6 +10,11 @@
 static int dmgcost_percent;
 static int dmgcost_amount;
 
+/* 851C4's uninitialised data: commons, which the linker places. */
+int dmgcost_tick;
+int dmgcost_text_done;
+int dmgcost_text_len;
+
 /* The damage costs screen. Its read-only data follows 70DCC.c's jump
    tables, and it has its own "NOW LOADING" and "PRESS ANY BUTTON", which one
    file would share: a file of its own. */

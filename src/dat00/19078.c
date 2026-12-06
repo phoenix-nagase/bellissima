@@ -196,6 +196,9 @@ static UvQuad D_800B8780[1];
 
 /* 19078's uninitialised data: commons, which the linker places. */
 int plr_land_off_runway_frames;
+int D_800B80B4;
+int D_800B84F8;
+int D_800B8700;
 
 /* Mission 0x21's accomplished sequence (flt_frame runs it while flt_phase
    is 4 and D_800B8690 is 0x21), by plr_stage; most stages fall through to the next when done. Sets the start values of the object in

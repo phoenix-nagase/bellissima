@@ -13,6 +13,9 @@ static short pad_buttons_prev[8];
 static char pad_recv_buf[2 * 0x22];
 static unsigned char pad_send_buf[2][25];
 
+/* 46A68's uninitialised data: commons, which the linker places. */
+unsigned char pad_multitap;
+
 /* Copies of ai_script_leaf, ai_script_next and ai_script_head (441E4): retail
    has them expanded in ai_script_step. */
 static inline int lk634(int a, int b) {

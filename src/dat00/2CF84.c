@@ -18,6 +18,16 @@ char *flt_map_obj_places;
 Placement *flt_placements;
 int flt_mission_block;
 char *flt_points;
+int D_800B8004;
+int D_800B8024;
+int D_800B8050;
+int D_800B805C;
+int D_800B80A8;
+int D_800B80EC;
+int D_800B82B4;
+int D_800B8338;
+int D_800B8408;
+int D_800B840C;
 
 /* Allocates the two 0x3C0-byte HUD panel prim blocks (hud_gauge_prims) and
    initialises the primitives of both: two F3 lines, an F4

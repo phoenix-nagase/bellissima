@@ -208,6 +208,9 @@ static int pad_vib_tick;
 /* 47220's .sdata, 0x800B7100-0x800B7104. */
 int pad_held_prev = 0;
 
+/* 47220's uninitialised data: commons, which the linker places. */
+int pad_vib_on;
+
 /* Starts vibration pattern a of pad_vib_patterns for b frames, unless a
    pattern with a lower number is already running (pad_read plays it on an
    's' pad while bit 3 of pad_opt_flags, VIBRATION OFF, is clear). */

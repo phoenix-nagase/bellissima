@@ -40,6 +40,9 @@ unsigned char map_high_cells[64] = {
     0x0E, 0x0F, 0, 1, 0x0E, 0x0F, 4, 5,
 };
 
+/* debug_menu's uninitialised data: commons, which the linker places. */
+int dbg_map_win;
+
 /* Builds the debug ROOT MENU (labels in dbg_menu_labels: 0 the title, 2 debug
    window on/off, 4 font, 5-7 and 10 start the title, briefing, game or
    attract mode, 8 ground map, 11 free camera).

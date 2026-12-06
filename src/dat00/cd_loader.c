@@ -35,6 +35,9 @@ int *filetab_count;
 /* cd_loader's .sdata, 0x800B71AC-0x800B71B0. */
 volatile unsigned short cdvol_mono = 0;
 
+/* cd_loader's uninitialised data: commons, which the linker places. */
+int *filetab_entries;
+
 /* Points the file tables (counts, then entry arrays, of ACE2.DAT and
    ACE2.STH) at p; start-up passes the tables the boot module read. */
 void filetab_set(int *p) {

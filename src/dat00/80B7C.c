@@ -59,6 +59,20 @@ int D_800B7EB4;
 int *debrief_damage_cost;
 int *debrief_reward;
 int *debrief_wingman_pay;
+int debrief_tick;
+int debrief_map_x;
+int debrief_map_y;
+int rank_gauge_value;
+int D_800B82F8;
+int D_800B8384;
+int D_800B83CC;
+int debrief_bonus_ac[2];
+int debrief_ace_down;
+int *debrief_total;
+int debrief_new_ac;
+int debrief_zoom;
+int rank_cursor;
+int debrief_log;
 
 /* The debriefing and the rank screen. Their strings and data follow
    70DCC.c's, and the jump tables after them are 8-aligned from this file's

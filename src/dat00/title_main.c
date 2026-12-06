@@ -9,6 +9,17 @@
 /* title_main's uninitialised data: commons, which the linker places. */
 int title_strip_scroll;
 int title_line_count;
+int title_intro_phase;
+short D_800B810C;
+int pad_repeat_count;
+int title_phase;
+int title_tile_scroll;
+int title_intro_hold;
+u8 *D_800B84F4;
+int title_intro_timer;
+int D_800B8558;
+int title_fade;
+u8 *D_800B85CC;
 
 /* Clears the disp_w x 480 frame buffer area, waiting a frame after each of
    two passes. */
