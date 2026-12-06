@@ -28,6 +28,19 @@ extern void StopCARD2(void);
 extern void _patch_card2(void);
 extern void _ExitCard(void);
 
+/* libgpu's .bss, 0x801E13B0-0x801E150C: sys.c's packet for _clr and its
+   drawing-area tail, and the 256-byte table at 0x801E13F4; then the TIM and
+   TMD walkers' cursors. */
+static unsigned long D_801E13B0[9];
+static unsigned long D_801E13D4[8];
+static unsigned char D_801E13F4[0x100];
+static int D_801E14F4; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
+static u32 *D_801E14F8;
+static int D_801E14FC;
+static int D_801E1500;
+static int D_801E1504;
+static int D_801E1508;
+
 /* Used before they are defined or converted. */
 extern int SetIntrMask(int arg);
 extern void gpu_memset(unsigned char *p, int v, int n);
