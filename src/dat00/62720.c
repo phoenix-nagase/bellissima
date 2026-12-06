@@ -8,7 +8,7 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern int *viewer_models[];
-extern DIRENTRY card_dir[];
+extern struct DIRENTRY card_dir[];
 
 /* Declared per unit: other units index msel_choice_missions with lui; menu_init_music
    reaches it as a scalar with $gp and its second byte with lui. */
@@ -148,7 +148,7 @@ int viewer_mode;
    (firstfile/nextfile on "bu%1d%1d:*") into card_dir. */
 int card_dir_count(int port, int slot) {
     char path[32];
-    DIRENTRY *dir;
+    struct DIRENTRY *dir;
     int count = 0;
 
     sprintf(path, "bu%1d%1d:*", port, slot);
@@ -1148,7 +1148,7 @@ void sndtest_update(void)
         pad_pressed = 0;
     }
 
-    sndtest_wave_half = SpuReadDecodedData((u8 *)sndtest_wave_buf, 5);
+    sndtest_wave_half = SpuReadDecodedData((SpuDecodedData *)sndtest_wave_buf, 5);
 
     t = cdq_get_stream_index();
     if (t == -1) {
@@ -1362,17 +1362,17 @@ int sndtest_draw(void)
                 x = 0x12A;
             }
             for (i = 0; i < cnt; i++) {
-                t->tag.code &= 0xFD;
+                t->code &= 0xFD;
                 t->x0 = x;
                 t->y0 = 0x190 - i * 8;
                 t->w = 6;
                 t->h = 4;
                 if (i >= 9)
-                    t->tag.r0 = 0xC0;
+                    t->r0 = 0xC0;
                 else
-                    t->tag.r0 = 0;
-                t->tag.g0 = 0x80;
-                t->tag.b0 = 0;
+                    t->r0 = 0;
+                t->g0 = 0x80;
+                t->b0 = 0;
                 addPrim(ot, t);
                 menu_tile_count++;
                 t++;
@@ -1389,9 +1389,9 @@ int sndtest_draw(void)
                 l->y0 = c0;
                 l->x1 = i / 2 + 0xA2;
                 l->y1 = c1;
-                l->tag.r0 = 0;
-                l->tag.g0 = 0xC0;
-                l->tag.b0 = 0;
+                l->r0 = 0;
+                l->g0 = 0xC0;
+                l->b0 = 0;
                 addPrim(ot, l);
                 sndtest_line_count++;
                 l++;
@@ -1414,15 +1414,15 @@ int sndtest_draw(void)
                 if (j == 1)
                     a = b;
                 c0 = (a * sa) / 56 >> 16;
-                l->tag.g0 = (a & 0x3E0) >> 2;
-                l->tag.r0 = 0;
+                l->g0 = (a & 0x3E0) >> 2;
+                l->r0 = 0;
                 c1 = (a * sb) / 56 >> 16;
                 v = c0 + 0xA0;
                 l->x0 = v;
                 l->x1 = v;
                 l->y0 = c1 + 0xF0;
                 l->y1 = c1 + 0xF1;
-                l->tag.b0 = (a & 0x7C00) >> 7;
+                l->b0 = (a & 0x7C00) >> 7;
                 sndtest_line_count++;
                 addPrim(ot, l);
                 l++;
@@ -1579,7 +1579,7 @@ void menu_frame(void) {
             }
 
             if (((DispSlot *)s1)->flags & 8) {
-                ClearOTagR(&((DispSlot *)s1)->ot1[disp_buf], 1);
+                ClearOTagR((u_long *)&((DispSlot *)s1)->ot1[disp_buf], 1);
             }
 
             v1 = (int)((DispSlot *)s1)->rec;
@@ -1801,7 +1801,7 @@ void menu_init(void)
     }
 
     off = disp_buf * 0x5C + 0x40;
-    PutDrawEnv(disp_cur_slot + off);
+    PutDrawEnv((DRAWENV *)(disp_cur_slot + off));
     PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }

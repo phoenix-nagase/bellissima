@@ -147,7 +147,7 @@ void demo_frame(void)
         v->vy = 0;
         v->vx = 0;
         v->vz = z << 3;
-        ApplyRotMatrix(v, (int *)0x1F800080);
+        ApplyRotMatrix(v, (VECTOR *)0x1F800080);
 
         map_scroll_x = (map_scroll_x - (*(int *)0x1F800080 >> 3)) % 0x8000;
         map_scroll_z = (map_scroll_z - (*(int *)0x1F800088 >> 3)) % 0x8000;
@@ -195,8 +195,8 @@ void demo_frame(void)
         }
         *(int *)&q[1].env[0].isbg = t;
 
-        SetDrawEnv(((DispSlot *)pp)->drenv[0], &((DispSlot *)pp)->env[0]);
-        SetDrawEnv(((DispSlot *)pp)->drenv[1], &((DispSlot *)pp)->env[1]);
+        SetDrawEnv((DR_ENV *)((DispSlot *)pp)->drenv[0], &((DispSlot *)pp)->env[0]);
+        SetDrawEnv((DR_ENV *)((DispSlot *)pp)->drenv[1], &((DispSlot *)pp)->env[1]);
     }
 
     if (disp_slots[1].flags & 2) {
@@ -231,19 +231,19 @@ void demo_frame(void)
         pp = (u8 *)disp_slots + k * 0x6A8;
 
         if (((DispSlot *)pp)->flags & 0x102) {
-            ClearOTagR(((DispSlot *)pp)->ot[disp_buf], ((DispSlot *)pp)->depth);
+            ClearOTagR((u_long *)((DispSlot *)pp)->ot[disp_buf], ((DispSlot *)pp)->depth);
 
             if (((DispSlot *)pp)->flags & 4) {
                 for (z = 0, i = 0; z < 1; z++, i += 0x1C) {
                     if (*(int *)(i + (int)((DispSlot *)pp)->mode[disp_buf]) == 1) {
-                        ClearOTagR((u32 *)((char *)(i + (int)((DispSlot *)pp)->mode[disp_buf]) + 0x10), 2);
+                        ClearOTagR((u_long *)((char *)(i + (int)((DispSlot *)pp)->mode[disp_buf]) + 0x10), 2);
                         *(int *)(i + (int)((DispSlot *)pp)->mode[disp_buf]) = 0;
                     }
                 }
             }
 
             if (((DispSlot *)pp)->flags & 8) {
-                ClearOTagR(&((DispSlot *)pp)->ot1[disp_buf], 1);
+                ClearOTagR((u_long *)&((DispSlot *)pp)->ot1[disp_buf], 1);
             }
 
             ((DispSlot *)pp)->rec->x = ((DispSlot *)pp)->rec->home_x;
@@ -295,7 +295,7 @@ void demo_frame(void)
     prim_gt4_next = prim_gt4_buf[t];
     }
 
-    DrawSyncCallback((int)sys_drawsync_cb);
+    DrawSyncCallback((void (*)(void))sys_drawsync_cb);
 }
 
 /* Draws a replay frame (the counterpart of flt_draw): switches the scratchpad draw context between the

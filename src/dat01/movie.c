@@ -31,7 +31,7 @@ int mov_screen_y;
 unsigned int mov_end_frame;
 volatile int mov_end;
 int mov_frame_no;
-EXEC *sys_exec;
+struct EXEC *sys_exec;
 
 void __main(void) {
 }
@@ -46,7 +46,7 @@ void snd_cd_setup(int a0, int a1)
     SpuCommonAttr s;
     CdlATV atv[2] = { { 0x7F, 0, 0x7F, 0 }, { 0x44, 0x44, 0x44, 0x44 } };
 
-    CdMix(a0 == 0 ? (int)&atv[0] : (int)&atv[1]);
+    CdMix((CdlATV *)(a0 == 0 ? (int)&atv[0] : (int)&atv[1]));
 
     s.mask = 0x2C3;
     s.mvol.left = 0x3FFF;
@@ -55,7 +55,7 @@ void snd_cd_setup(int a0, int a1)
     s.cd.volume.right = a1;
     s.cd.mix = 1;
 
-    SpuSetCommonAttr((Dev2A0 *)(&s));
+    SpuSetCommonAttr((SpuCommonAttr *)(&s));
 }
 
 /* Sets the master and CD audio volumes to 0 and CD audio off. */
@@ -109,12 +109,12 @@ void mov_watchdog_cb(void)
    which sys_exec then points at. */
 void sys_init_files(void)
 {
-    EXEC *p;
+    struct EXEC *p;
 
     filetab_set((void *)0x80016804);
     cdld_init();
 
-    p = (EXEC *)D_80016800;
+    p = (struct EXEC *)D_80016800;
     sys_exec = p;
     p[2] = p[0];
     sys_exec = sys_exec + 2;
@@ -243,10 +243,10 @@ void main(void) {
         mov_stall_from = NTSC_PAL(600, 500);
     }
     mov_vblank_limit = mov_vblank_limit - NTSC_PAL(6, 5);
-    VSyncCallback((int)mov_watchdog_cb);
+    VSyncCallback((void (*)(void))mov_watchdog_cb);
     mov_play((int)q, n, mask);
     snd_mute();
-    SetDefDispEnv((short *)&env, 0, 0, 0x140, 0x1E0);
+    SetDefDispEnv((DISPENV *)&env, 0, 0, 0x140, 0x1E0);
     env.screen.w = 0x100;
     env.screen.h = 0xF0;
     env.isinter = 1;
@@ -286,7 +286,7 @@ void mov_play(int a, unsigned int end, short mask) {
     mov_end = 0;
     for (;;) {
         DecDCTin((u32 *)mov_dec.vlcbuf[mov_dec.vlcid], 3);
-        DecDCTout(mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
+        DecDCTout((u_int *)mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
         mov_next_vlc(&mov_dec);
         ((void (*)(DecEnv *, int))mov_sync)(&mov_dec, 0);
         if (mov_end == 1) {
@@ -298,7 +298,7 @@ void mov_play(int a, unsigned int end, short mask) {
         VSync(0);
         pad_decode_all();
         id = mov_dec.rectid == 0;
-        SetDefDispEnv((short *)(&env), 0x200, id * 240, 0x1E0, 0xF0);
+        SetDefDispEnv((DISPENV *)(&env), 0x200, id * 240, 0x1E0, 0xF0);
         env.disp.w = env.disp.w * 2 / 3;
         env.isrgb24 = 1;
         env.screen.w = 0x100;
@@ -341,8 +341,8 @@ void mov_set_dec_env(DecEnv *p, int a1, int a2, int a3, int a4) {
 void mov_init(int a, int b)
 {
     DecDCTReset(0);
-    DecDCToutCallback(b);
-    StSetRing((int)mov_ring, 0x20);
+    DecDCToutCallback((void (*)())b);
+    StSetRing((u_int *)mov_ring, 0x20);
     StSetStream(1, 1, -1, 0, 0);
     mov_kick_cd(a);
 }
@@ -364,14 +364,14 @@ void mov_out_cb(void) {
     mov_dec.imgid = mov_dec.imgid == 0;
     mov_dec.slice.x += mov_dec.slice.w;
     if (mov_dec.slice.x < mov_dec.rect[mov_dec.rectid].x + mov_dec.rect[mov_dec.rectid].w) {
-        DecDCTout(mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
+        DecDCTout((u_int *)mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
     } else {
         mov_dec.isdone = 1;
         mov_dec.rectid = mov_dec.rectid == 0;
         mov_dec.slice.x = mov_dec.rect[mov_dec.rectid].x;
         mov_dec.slice.y = mov_dec.rect[mov_dec.rectid].y;
     }
-    LoadImage(&snap, mov_dec.imgbuf[id]);
+    LoadImage(&snap, (u_long *)mov_dec.imgbuf[id]);
 }
 
 /* Waits for the next stream frame (mov_next), with a timeout, decodes its
@@ -394,8 +394,8 @@ int mov_next_vlc(DecEnv *a0) {
     }
     t = !a0->vlcid;
     a0->vlcid = t;
-    DecDCTvlc(s1, a0->vlcbuf[t]);
-    StFreeRing((unsigned long *)s1);
+    DecDCTvlc((u_int *)s1, (u_int *)a0->vlcbuf[t]);
+    StFreeRing((u_int *)s1);
     return 1;
 }
 
@@ -415,7 +415,7 @@ int mov_next(DecEnv *s1)
     unsigned int u;
 
     i = 0x800000;
-    while (StGetNext((unsigned long **)(&loc.a), (unsigned long **)(&loc.b)) != 0) {
+    while (StGetNext((u_int **)(&loc.a), (u_int **)(&loc.b)) != 0) {
         if (mov_end != 0)
             return 0;
         if (--i == 0)

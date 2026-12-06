@@ -2,7 +2,10 @@
 #include "psyq/kernel.h"
 #include "variables.h"
 #include "psyq/libgpu.h"
+#include "psyq/libapi.h"
+#include "psyq/libetc.h"
 #include "structs.h"
+#include "sdk_internal.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 /* libgpu draw queue: 64 entries of {func, param, cbdata, copied packet}. */
@@ -16,18 +19,11 @@ void DMACallback(int a, int b);
 int get_dx(DRAWENV *env);
 
 extern int get_tmd_addr(int *a, int i, int *out_prim, int *out_vert, int *out_norm);
-extern int get_tim_addr(unsigned *p, TIM_IMAGE *out);
+extern int get_tim_addr(u_long *p, TIM_IMAGE *out);
 extern unsigned int get_ofs(short x, short y);
 extern int _addque2(int (*func)(), unsigned long *param, int size, int cbdata);
 extern unsigned char *memcpy(unsigned char *d, unsigned char *s, int n);
 extern void StartCARD2(void);
-extern void _card_write(int, int, int);
-extern void _new_card(void);
-extern int VSync(int arg);
-extern int DrawOTag(void *ot);
-extern void ChangeClearPAD(int);
-extern void ExitCriticalSection(void);
-extern void EnterCriticalSection(void);
 extern void StopCARD2(void);
 extern void _patch_card2(void);
 extern void _ExitCard(void);
@@ -39,7 +35,7 @@ static unsigned long gpu_clr_packet[9];
 static unsigned long gpu_clr_tail[8];
 static unsigned char gpu_ctlbuf[0x100];
 static int D_801E14F4; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
-static u32 *gpu_tim_addr;
+static u_long *gpu_tim_addr;
 static int gpu_tmd_vert;
 static int gpu_tmd_norm;
 static int gpu_tmd_prim;
@@ -50,14 +46,10 @@ extern int SetIntrMask(int arg);
 extern void gpu_memset(unsigned char *p, int v, int n);
 extern int _version(int);
 extern int _exeque(void);
-extern unsigned short GetTPage(int tp, int abr, int x, int y);
 extern void set_alarm(void);
 extern int get_alarm(void);
 extern void InitCARD2(int mode);
 extern void _patch_card(void);
-extern void LoadImage(RECT *rect, u32 *data);
-extern int GetClut(int x, int y);
-extern int GetVideoMode(void);
 extern int GetGraphType(void);
 extern unsigned int get_mode(int dfe, int dtd, unsigned int tpage);
 extern unsigned int get_tw(RECT *tw);
@@ -69,7 +61,6 @@ extern void putchar(unsigned char c);
 extern void checkRECT(const char *name, RECT *r);
 extern void SetDrawEnv2(DR_ENV *outArg, DRAWENV *srcArg);
 extern void printf(char *fmt, ...);
-extern int GetGraphDebug(void);
 
 extern unsigned char gpu_env_type;
 extern volatile unsigned int *gpu_gp0_reg;
@@ -80,7 +71,6 @@ extern volatile unsigned int *gpu_dma_chcr_reg;
 
 
 extern GpuDriver *gpu_driver_ptr;
-extern int (*GPU_printf)();
 extern unsigned char gpu_env_que;
 extern unsigned char gpu_env_debug;
 extern short gpu_env_w;
@@ -88,7 +78,6 @@ extern short gpu_env_h;
 extern int _param(int value);
 extern void _cwc(unsigned long *p);
 extern void GPU_cw(unsigned int val);
-extern void ResetCallback(void);
 extern int _reset(int mode);
 
 /* Copies n bytes, backwards when the destination lies above the source;
@@ -120,7 +109,7 @@ INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _card_info); /* HASM: hand-writt
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _card_load); /* HASM: hand-written assembly */
 
-void _card_clear(int value) {
+int _card_clear(int value) {
     _new_card();
     _card_write(value, 0x3F, 0);
 }
@@ -140,14 +129,14 @@ void InitCARD(int mode) {
 }
 
 /* Runs its one step with interrupts masked. */
-void StartCARD(void) {
+int StartCARD(void) {
     EnterCriticalSection();
     StartCARD2();
     ChangeClearPAD(0);
     ExitCriticalSection();
 }
 
-void StopCARD(void) {
+int StopCARD(void) {
     StopCARD2();
     _patch_card2();
     _ExitCard();
@@ -172,7 +161,7 @@ INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", func_801D23C0); /* HASM: hand-wr
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _ExitCard); /* HASM: hand-written assembly */
 
 /* Psy-Q LoadTPage: loads a 4, 8 or 16-bit texture image at (x, y) and returns its texture page word. */
-unsigned short LoadTPage(unsigned int *pix, int tp, int abr, int x, int y, int w, int h) {
+u_short LoadTPage(u_long *pix, int tp, int abr, int x, int y, int w, int h) {
     RECT rect;
     rect.x = x;
     rect.y = y;
@@ -193,7 +182,7 @@ unsigned short LoadTPage(unsigned int *pix, int tp, int abr, int x, int y, int w
 }
 
 /* LoadClut: uploads a 256-entry palette and returns its id. */
-u16 LoadClut(u32 *data, int x, int y)
+u_short LoadClut(u_long *data, int x, int y)
 {
     RECT rect;
 
@@ -206,7 +195,7 @@ u16 LoadClut(u32 *data, int x, int y)
 }
 
 /* LoadClut2: as LoadClut for a 16-entry palette. */
-int LoadClut2(u32 *data, int x, int y)
+u_short LoadClut2(u_long *data, int x, int y)
 {
     RECT rect;
     rect.w = 0x10;
@@ -264,7 +253,7 @@ DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h) {
 
 /* Texture-page attribute for a page at (x, y) with colour mode tp and
    semi-transparency abr, in the layout of the GPU type in use. */
-unsigned short GetTPage(int tp, int abr, int x, int y)
+u_short GetTPage(int tp, int abr, int x, int y)
 {
     return (GetGraphType() == 1 || GetGraphType() == 2)
         ? (((tp & 3) << 9) | ((abr & 3) << 7) | ((y & 0x300) >> 3) | ((x & 0x3FF) >> 6))
@@ -273,11 +262,11 @@ unsigned short GetTPage(int tp, int abr, int x, int y)
 
 /* Packs a colour-lookup-table id from a frame buffer position: the y
    coordinate in the upper bits, x in units of 16 in the lower six. */
-int GetClut(int x, int y) {
+u_short GetClut(int x, int y) {
     return ((y << 6) | ((x >> 4) & 0x3F)) & 0xFFFF;
 }
 
-void DumpTPage(unsigned short tpage)
+void DumpTPage(u_short tpage)
 {
     if (GetGraphType() == 1 || GetGraphType() == 2) {
         GPU_printf("tpage: (%d,%d,%d,%d)\n",
@@ -294,38 +283,38 @@ void DumpTPage(unsigned short tpage)
     }
 }
 
-void DumpClut(int value) {
+void DumpClut(u_short value) {
     GPU_printf("clut: (%d,%d)\n", (value & 0x3F) * 0x10,
                (unsigned int) (value & 0xFFFF) >> 6);
 }
 
 /* The link field of a packet tag holds only the low 24 bits of an address;
    these three recover, test and set it. */
-int NextPrim(int *tag) {
-    return (*tag & 0xFFFFFF) | 0x80000000;
+void *NextPrim(void *tag) {
+    return (void *)((*(int *)tag & 0xFFFFFF) | 0x80000000);
 }
 
-int IsEndPrim(int *tag) {
-    return (*tag & 0xFFFFFF) == 0xFFFFFF;
+int IsEndPrim(void *tag) {
+    return (*(int *)tag & 0xFFFFFF) == 0xFFFFFF;
 }
 
 /* AddPrim: link a packet in at the head of an ordering-table entry. */
-void AddPrim(P_TAG *ot, P_TAG *p) {
+void AddPrim(void *ot, void *p) {
     addPrim(ot, p);
 }
 
 /* AddPrims: link the chain p0..p1 in at the head of an ordering-table entry. */
-void AddPrims(P_TAG *ot, P_TAG *p0, P_TAG *p1) {
+void AddPrims(void *ot, void *p0, void *p1) {
     setaddr(p1, getaddr(ot));
     setaddr(ot, p0);
 }
 
-void CatPrim(int *tag, int address) {
-    *tag = (*tag & 0xFF000000) | (address & 0xFFFFFF);
+void CatPrim(void *tag, void *address) {
+    *(int *)tag = (*(int *)tag & 0xFF000000) | ((int)address & 0xFFFFFF);
 }
 
-void TermPrim(int *p) {
-    *p |= 0xFFFFFF;
+void TermPrim(void *p) {
+    *(int *)p |= 0xFFFFFF;
 }
 
 void SetSemiTrans(void *p, int flag) {
@@ -489,12 +478,12 @@ void SetDrawLoad(DR_LOAD *p, RECT *r) {
 
 /* MargePrim: append p1 to p0 when the combined packet stays within 16 words;
    returns 0 on success, -1 otherwise. */
-int MargePrim(P_TAG *p0, P_TAG *p1) {
-    int n = p0->len + p1->len + 1;
+int MargePrim(void *p0, void *p1) {
+    int n = ((P_TAG *)p0)->len + ((P_TAG *)p1)->len + 1;
     if (n > 16) {
         return -1;
     }
-    p0->len = n;
+    ((P_TAG *)p0)->len = n;
     *(unsigned int *)p1 = 0;
     return 0;
 }
@@ -552,7 +541,7 @@ GpuDriver gpu_driver_tbl = {
     },
 };
 GpuDriver *gpu_driver_ptr = &gpu_driver_tbl;                /* -> gpu_driver_tbl */
-int (*GPU_printf)() = (int (*)())printf;                  /* print hook, -> printf at 0x801D0F60 */
+int (*GPU_printf)(const char *fmt, ...) = (int (*)(const char *, ...))printf;                  /* print hook, -> printf at 0x801D0F60 */
 unsigned char gpu_env_type = 0;
 unsigned char gpu_env_que = 0;
 unsigned char gpu_env_debug = 0;
@@ -687,7 +676,7 @@ int GetGraphDebug(void) {
     return gpu_env_debug;
 }
 
-int DrawSyncCallback(int arg)
+u_int DrawSyncCallback(void (*arg)(void))
 {
     int old;
 
@@ -696,7 +685,7 @@ int DrawSyncCallback(int arg)
     }
 
     old = gpu_env_drawsync_cb;
-    gpu_env_drawsync_cb = arg;
+    gpu_env_drawsync_cb = (int)arg;
     return old;
 }
 
@@ -714,7 +703,7 @@ void SetDispMask(int arg)
     gpu_driver_ptr->call[3](arg ? 0x3000000 : 0x3000001);
 }
 
-void DrawSync(int arg)
+int DrawSync(int arg)
 {
     if (gpu_env_debug >= 2) {
         GPU_printf("DrawSync(%d)...\n", arg);
@@ -746,7 +735,7 @@ void checkRECT(const char *name, RECT *r)
     }
 }
 
-int ClearImage(RECT *r, u8 a1, u8 a2, u8 a3)
+int ClearImage(RECT *r, u_char a1, u_char a2, u_char a3)
 {
     checkRECT("ClearImage", r);
     return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], r, 8,
@@ -755,14 +744,14 @@ int ClearImage(RECT *r, u8 a1, u8 a2, u8 a3)
 
 /* Fills a frame-buffer rectangle with a colour, as ClearImage but with the
    command's top bit set. */
-int ClearImage2(int a0, u8 a1, u8 a2, u8 a3)
+int ClearImage2(RECT *a0, u_char a1, u_char a2, u_char a3)
 {
-    checkRECT("ClearImage", (RECT *)a0);
+    checkRECT("ClearImage", a0);
     return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], a0, 8,
         0x80000000 | (a3 << 16) | (a2 << 8) | a1);
 }
 
-void LoadImage(RECT *rect, u32 *data) {
+int LoadImage(RECT *rect, u_long *data) {
     GpuDriver *driver;
 
     checkRECT("LoadImage", rect);
@@ -770,7 +759,7 @@ void LoadImage(RECT *rect, u32 *data) {
     driver->call[1](driver->call[7], rect, 8, data);
 }
 
-void StoreImage(RECT *rect, u32 *data)
+int StoreImage(RECT *rect, u_long *data)
 {
     GpuDriver *d;
 
@@ -794,7 +783,7 @@ int MoveImage(RECT *rect, int x, int y)
 }
 
 /* Links an ordering table front to back and terminates it. */
-u32 *ClearOTag(u32 *ot, int n)
+u_long *ClearOTag(u_long *ot, int n)
 {
     if (gpu_env_debug >= 2)
         GPU_printf("ClearOTag(%08x,%d)...\n", ot, n);
@@ -808,7 +797,7 @@ u32 *ClearOTag(u32 *ot, int n)
     return ot;
 }
 
-u32 *ClearOTagR(u32 *ot, int n)
+u_long *ClearOTagR(u_long *ot, int n)
 {
     if (gpu_env_debug >= 2)
     {
@@ -825,11 +814,11 @@ void DrawPrim(void *p) {
     gpu_driver_ptr->call[4]((u32 *)p + 1, n);
 }
 
-int DrawOTag(void *ot)
+void DrawOTag(u_long *ot)
 {
     if (gpu_env_debug >= 2)
         GPU_printf("DrawOTag(%08x)...\n", ot);
-    return gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], ot, 0, 0);
+    gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], ot, 0, 0);
 }
 
 DRAWENV *PutDrawEnv(DRAWENV *env)
@@ -848,7 +837,7 @@ DRAWENV *PutDrawEnv(DRAWENV *env)
     return env;
 }
 
-void DrawOTagEnv(u32 *ot, DRAWENV *env) {
+void DrawOTagEnv(u_long *ot, DRAWENV *env) {
     unsigned char *s3;
     DR_ENV *s0;
     DR_ENV *arg1;
@@ -880,7 +869,7 @@ void DrawOTagEnv(u32 *ot, DRAWENV *env) {
     *(DRAWENV *)(s3 + 0xE) = *env;
 }
 
-int GetDrawEnv(int arg) {
+DRAWENV *GetDrawEnv(DRAWENV *arg) {
     memcpy((unsigned char *)arg, (unsigned char *)&gpu_env_drawenv, 0x5C);
     return arg;
 }
@@ -966,13 +955,13 @@ DISPENV *PutDispEnv(DISPENV *env)
     return env;
 }
 
-int GetDispEnv(int arg) {
+DISPENV *GetDispEnv(DISPENV *arg) {
     memcpy((unsigned char *)arg, (unsigned char *)&gpu_env_dispenv, 0x14);
     return arg;
 }
 
 /* Calls entry 13 of the driver table and returns the top bit of its result. */
-unsigned int GetODE(void) {
+int GetODE(void) {
     return (unsigned int)gpu_driver_ptr->call[13]() >> 31;
 }
 
@@ -991,9 +980,9 @@ void SetDrawArea(DR_AREA *p, RECT *r) {
 }
 
 /* SetDrawOffset: packet that sets the drawing offset to at. */
-void SetDrawOffset(DR_OFFSET *p, Point16 *at) {
+void SetDrawOffset(DR_OFFSET *p, u_short *at) {
     setlen(p, 2);
-    p->code[0] = get_ofs(at->x, at->y);
+    p->code[0] = get_ofs(at[0], at[1]);
     p->code[1] = 0;
 }
 
@@ -1019,7 +1008,7 @@ void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw) {
     p->code[1] = get_tw(tw);
 }
 
-void SetDrawEnv(void *arg0, void *arg1)
+void SetDrawEnv(DR_ENV *arg0, DRAWENV *arg1)
 {
     DRAWENV   *s0;
     DR_ENV *s1;
@@ -1596,7 +1585,7 @@ unsigned char *memcpy(unsigned char *d, unsigned char *s, int n) {
     return r;
 }
 
-int OpenTIM(u32 *addr) {
+int OpenTIM(u_long *addr) {
     gpu_tim_addr = addr;
     return 0;
 }
@@ -1614,7 +1603,7 @@ TIM_IMAGE *ReadTIM(TIM_IMAGE *timimg)
 }
 
 /* Passes its own two arguments straight through and adds three pointers. */
-void OpenTMD(int a, int b) {
+int OpenTMD(u_long *a, int b) {
     gpu_tmd_nprim = get_tmd_addr((int *)a, b, &gpu_tmd_prim, &gpu_tmd_vert, &gpu_tmd_norm);
 }
 
@@ -1671,7 +1660,7 @@ TMD_PRIM *ReadTMD(TMD_PRIM *tmdprim)
     return tmdprim;
 }
 
-int get_tim_addr(unsigned *p, TIM_IMAGE *out)
+int get_tim_addr(u_long *p, TIM_IMAGE *out)
 {
     unsigned w;
     unsigned w2;

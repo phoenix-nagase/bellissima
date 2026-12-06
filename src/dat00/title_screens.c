@@ -1221,16 +1221,16 @@ int title_story_text_draw(int a0, int a1)
 
     if (a0 == 1 || t1 >= 4) {
         t = (TILE *)(menu_tile_prims[disp_buf] + menu_tile_count);
-        t->tag.code |= 2;
+        t->code |= 2;
 
         if (a0 == 0) {
             t->x0 = 0x10;
             t->y0 = 0x20;
             t->w = 0x120;
             t->h = 0x138;
-            t->tag.r0 = 0x30;
-            t->tag.g0 = 0x40;
-            t->tag.b0 = 0x30;
+            t->r0 = 0x30;
+            t->g0 = 0x40;
+            t->b0 = 0x30;
         } else {
             t->w = 0x140;
             t->x0 = 0;
@@ -1241,9 +1241,9 @@ int title_story_text_draw(int a0, int a1)
             if (v > 0x80)
                 v = 0x100 - v;
 
-            t->tag.r0 = 0;
-            t->tag.b0 = v + 0x20;
-            t->tag.g0 = v + 0x20;
+            t->r0 = 0;
+            t->b0 = v + 0x20;
+            t->g0 = v + 0x20;
         }
 
         setaddr(t, getaddr(tp));

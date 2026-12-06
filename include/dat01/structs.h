@@ -5,11 +5,14 @@
    unit that first needed it. WordByte comes from the boot module's structs.h. */
 
 #include "../structs.h"
-#include "../psyq/libgpu.h"
-#include "../psyq/kernel.h"
-#include "../psyq/libcd.h"
-#include "../psyq/libspu.h"
-#include "../psyq/libetc.h"
+#include "psyq/libgpu.h"
+#include "psyq/kernel.h"
+#include "psyq/libcd.h"
+#include "psyq/libspu.h"
+#include "psyq/libetc.h"
+#include "psyq/libgte.h"
+#include "psyq/libapi.h"
+#include "psyq/libpress.h"
 
 typedef struct {
     short type;

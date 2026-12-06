@@ -224,7 +224,7 @@ void title_frame(void) {
             }
 
             if (((DispSlot *)s0)->flags & 8) {
-                ClearOTagR(&((DispSlot *)s0)->ot1[disp_buf], 1);
+                ClearOTagR((u_long *)&((DispSlot *)s0)->ot1[disp_buf], 1);
             }
 
             v1 = (int)((DispSlot *)s0)->rec;
@@ -389,11 +389,11 @@ void title_init(void) {
     disp_init_slots(disp_w, disp_h, 8, (int)v);
     title_init_slots();
     disp_slots_setup();
-    VSyncCallback((int)sys_vsync_cb);
+    VSyncCallback((void (*)(void))sys_vsync_cb);
     title_start_stream();
     title_init_state();
     t = disp_buf * 92 + 0x40;
-    PutDrawEnv(disp_cur_slot + t);
+    PutDrawEnv((DRAWENV *)(disp_cur_slot + t));
     PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }
@@ -979,33 +979,33 @@ void title_draw_tiles(void)
 
     ((void (*)(int *))cam_look_at)(q - 8);
     cam_set_eye(q - 8, q);
-    SetTransMatrix(q - 8);
-    SetRotMatrix(q - 8);
+    SetTransMatrix((MATRIX *)(q - 8));
+    SetRotMatrix((MATRIX *)(q - 8));
 
     for (i = 0; i < 0x30; i++) {
         p = title_tile_prims[disp_buf] + i;
         if (title_project_tile((short *)p, (title_tile_scroll + ((i & 0xF) << 5)) & 0x1FF,
                           (i & 0xF0) << 2) != 1) {
-            p->tag.r0 = mode;
- p->tag.g0 = mode;
- p->tag.b0 = mode;
+            p->r0 = mode;
+ p->g0 = mode;
+ p->b0 = mode;
             addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 3, p);
         }
     }
 
     p = title_strip_prims[disp_buf] + 3;
-    p->tag.r0 = mode;
- p->tag.g0 = mode;
- p->tag.b0 = mode;
+    p->r0 = mode;
+ p->g0 = mode;
+ p->b0 = mode;
     addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 4, p);
 
     mode = mode >> 2;
 
     for (i = 0; i < 3; i++) {
         p = title_strip_prims[disp_buf] + i;
-        p->tag.r0 = mode;
- p->tag.g0 = mode;
- p->tag.b0 = mode;
+        p->r0 = mode;
+ p->g0 = mode;
+ p->b0 = mode;
 
         if (i == 0) {
             y = title_strip_scroll;
@@ -1073,7 +1073,7 @@ int title_project_tile(short *s, int x, int y)
     in[3][1] = y + 0xC0;
     in[3][2] = 0;
     for (i = 0; i < 4; i++)
-        RotTransPers(in[i], out[i], &p, &q);
+        RotTransPers((SVECTOR *)in[i], (int *)out[i], (long *)&p, (long *)&q);
     s[4] = out[0][0];
     s[5] = out[0][1];
     s[8] = out[1][0];

@@ -66,17 +66,16 @@ int CdRead2(int arg)
         } else {
             D_801EB660 = 1;
         }
-        CdDataCallback((int)data_ready_callback);
-        CdReadyCallback((int)StCdInterrupt2);
+        CdDataCallback((void (*)())data_ready_callback);
+        CdReadyCallback((CdlCB)StCdInterrupt2);
     }
     return CdControl(0x1B, 0, 0);
 }
 
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
-   turn the tail call into a jump, so it saves $ra, calls, and restores. Its
-   argument reaches StCdInterrupt untouched, in the same register. */
-void StCdInterrupt2(int pad) {
-    StCdInterrupt(pad);
+   turn the tail call into a jump, so it saves $ra, calls, and restores. */
+void StCdInterrupt2(void) {
+    StCdInterrupt();
 }
 
 void StClearRing(void)
@@ -121,11 +120,11 @@ void data_ready_callback(void)
     st_frame_done = 0;
 }
 
-int StGetBackloc(unsigned char *a0) {
+int StGetBackloc(CdlLOC *a0) {
     int ret;
 
     if (D_801EB660 == 0) {
-        CdIntToPos(CdPosToInt(st_back_loc) + 1, a0);
+        CdIntToPos(CdPosToInt((CdlLOC *)st_back_loc) + 1, a0);
         ret = st_back_frame;
     } else {
         ret = -1;
@@ -133,11 +132,11 @@ int StGetBackloc(unsigned char *a0) {
     return ret;
 }
 
-void StSetStream(int a0, int a1, int a2, int a3, int a4) {
+void StSetStream(u_int a0, u_int a1, u_int a2, void (*a3)(), void (*a4)()) {
     int s0 = a0;
-    int s1 = a3;
-    int s2 = a4;
-    StSetMask(1);
+    int s1 = (int)a3;
+    int s2 = (int)a4;
+    StSetMask(1, a1, a2);
     s0 = s0 & 1;
     st_mem_src = 0;
     st_func1 = s1;
@@ -151,7 +150,7 @@ void StSetStream(int a0, int a1, int a2, int a3, int a4) {
 
 /* Psy-Q StFreeRing: frees the ring sectors of the frame whose data starts at
    base; returns 1 if that slot does not hold a frame start, else 0. */
-int StFreeRing(unsigned long *base)
+u_int StFreeRing(u_int *base)
 {
     int idx;
     int i;
@@ -159,7 +158,7 @@ int StFreeRing(unsigned long *base)
     short *p;
     short *q;
 
-    idx = (base - (unsigned long *)(st_ring_addr + st_ring_size * 32)) / 504;
+    idx = (base - (u_int *)(st_ring_addr + st_ring_size * 32)) / 504;
     p = (short *)(st_ring_addr + idx * 32);
     n = p[3];
     if (p[0] != 4)
@@ -186,10 +185,10 @@ void init_ring_status(unsigned int a0, unsigned int a1)
     } while (i < a1);
 }
 
-int StGetNext(unsigned long **a0, unsigned long **a1)
+u_int StGetNext(u_int **a0, u_int **a1)
 {
     volatile unsigned short *p;
-    unsigned long *q;
+    u_int *q;
 
     p = (unsigned short *)(st_ring_addr + st_ring_idx_get * 32);
     if (*p == 1) {
@@ -202,9 +201,9 @@ int StGetNext(unsigned long **a0, unsigned long **a1)
 
     if (*p == 2) {
         *p = 4;
-        q = (unsigned long *)(st_ring_addr + st_ring_size * 32 + st_ring_idx_get * 2016);
+        q = (u_int *)(st_ring_addr + st_ring_size * 32 + st_ring_idx_get * 2016);
         *a0 = q;
-        *a1 = (unsigned long *)p;
+        *a1 = (u_int *)p;
         return 0;
     }
     return 1;
@@ -214,7 +213,7 @@ int StGetNext(unsigned long **a0, unsigned long **a1)
    StCdInterrupt checks; StSetStream calls it first with 1 and its own start
    and end frames, as libcd's StSetStream calls StSetMask, and a library
    signature agrees. */
-void StSetMask(int a0, int a1, int a2)
+void StSetMask(u_int a0, u_int a1, u_int a2)
 {
     st_mask = a0;
     st_start_frame = a1;
@@ -225,7 +224,7 @@ void StSetMask(int a0, int a1, int a2)
    ring slot (by DMA from the drive, or from memory when st_mem_src is set),
    checks it against the frame in progress, then starts the transfer of the
    sector's data. st_intr_exit_code records how it ended. */
-void StCdInterrupt(int pad)
+void StCdInterrupt(void)
 {
     volatile unsigned short st0; /* FAKE(pad): unused: places the others in the frame */
     volatile unsigned short st;

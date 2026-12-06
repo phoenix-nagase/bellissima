@@ -505,7 +505,7 @@ void SpuQuit(void) {
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libspu", DisableEvent); /* HASM: hand-written assembly */
 
-int SpuReadDecodedData(u8 *ptr, int mode)
+int SpuReadDecodedData(SpuDecodedData *ptr, int mode)
 {
     int size;
 
@@ -515,7 +515,7 @@ int SpuReadDecodedData(u8 *ptr, int mode)
         size = 0x20;
         break;
     case 6:
-        ptr += 0x800;
+        ptr = (SpuDecodedData *)((u8 *)ptr + 0x800);
         mode = 0x100;
         size = 0x20;
         break;
@@ -530,7 +530,7 @@ int SpuReadDecodedData(u8 *ptr, int mode)
 
 /* Psy-Q SpuSetKey: keys the voices in voice_bit on (on_off 1) or off (0),
    directly or, in the deferred mode, through the request words. */
-void SpuSetKey(long on_off, unsigned long voice_bit)
+void SpuSetKey(int on_off, unsigned int voice_bit)
 {
     unsigned short v_lo;
     unsigned short v_hi;
@@ -574,7 +574,7 @@ void SpuSetKey(long on_off, unsigned long voice_bit)
     }
 }
 
-void SpuSetKeyOnWithAttr(void *arg)
+void SpuSetKeyOnWithAttr(SpuVoiceAttr *arg)
 {
     void *p;
     int r;
@@ -586,11 +586,11 @@ void SpuSetKeyOnWithAttr(void *arg)
 
 /* libspu SpuWrite: clamps size to 0x7EFF0 and starts the transfer; _spu_inTransfer
    (in transfer) is cleared when no transfer callback (spu_dma_callback) is set. */
-unsigned int SpuWrite(int a, unsigned int size) {
+unsigned int SpuWrite(unsigned char *a, unsigned int size) {
     if (size > 0x7EFF0) {
         size = 0x7EFF0;
     }
-    _spu_write(a, size);
+    _spu_write((int)a, size);
     if (spu_dma_callback == 0) {
         _spu_inTransfer = 0;
     }

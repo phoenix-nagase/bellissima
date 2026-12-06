@@ -80,12 +80,12 @@ void gamecfg_draw_volume(int a0, int a1, int a2)
     p = gamecfg_bar_quads[disp_buf] + idx;
 
     setXYWH(p, x, y2, w, 8);
-    p->tag.r0 = 0;
+    p->r0 = 0;
     if (gamecfg_cursor == a0)
-        p->tag.g0 = 0xA0;
+        p->g0 = 0xA0;
     else
-        p->tag.g0 = 0x60;
-    p->tag.b0 = 0;
+        p->g0 = 0x60;
+    p->b0 = 0;
     addPrim(OT(0), p);
     p++;
 
@@ -97,22 +97,22 @@ void gamecfg_draw_volume(int a0, int a1, int a2)
     p->y2 = y - 4;
     p->x3 = x + w + 4;
     p->y3 = y - 4;
-    p->tag.r0 = 0;
+    p->r0 = 0;
     if (gamecfg_cursor == a0)
-        p->tag.g0 = 0xE0;
+        p->g0 = 0xE0;
     else
-        p->tag.g0 = 0xA0;
-    p->tag.b0 = 0;
+        p->g0 = 0xA0;
+    p->b0 = 0;
     addPrim(OT(0), p);
     p++;
 
     setXYWH(p, x2, y2, w2, 8);
-    p->tag.r0 = 0;
+    p->r0 = 0;
     if (gamecfg_cursor == a0)
-        p->tag.g0 = 0x30;
+        p->g0 = 0x30;
     else
-        p->tag.g0 = 0x20;
-    p->tag.b0 = 0;
+        p->g0 = 0x20;
+    p->b0 = 0;
     addPrim(OT(0), p);
     p++;
 
@@ -124,12 +124,12 @@ void gamecfg_draw_volume(int a0, int a1, int a2)
     p->y2 = y2 - 4;
     p->x3 = x2 + w2 + 4;
     p->y3 = y2 - 4;
-    p->tag.r0 = 0;
+    p->r0 = 0;
     if (gamecfg_cursor == a0)
-        p->tag.g0 = 0x50;
+        p->g0 = 0x50;
     else
-        p->tag.g0 = 0x40;
-    p->tag.b0 = 0;
+        p->g0 = 0x40;
+    p->b0 = 0;
     addPrim(OT(0), p);
     p++;
 
@@ -142,19 +142,19 @@ void gamecfg_draw_volume(int a0, int a1, int a2)
     p->x3 = x2 + w2 + 4;
     p->y3 = y2 + 4;
     if (w2 == 0) {
-        p->tag.r0 = 0;
+        p->r0 = 0;
         if (gamecfg_cursor == a0)
-            p->tag.g0 = 0xA0;
+            p->g0 = 0xA0;
         else
-            p->tag.g0 = 0x80;
-        p->tag.b0 = 0;
+            p->g0 = 0x80;
+        p->b0 = 0;
     } else {
-        p->tag.r0 = 0;
+        p->r0 = 0;
         if (gamecfg_cursor == a0)
-            p->tag.g0 = 0x40;
+            p->g0 = 0x40;
         else
-            p->tag.g0 = 0x30;
-        p->tag.b0 = 0;
+            p->g0 = 0x30;
+        p->b0 = 0;
     }
     addPrim(OT(0), p);
 }
@@ -216,40 +216,40 @@ void opt_adjust_screen(void)
         cy = 0xF0;
         p = opt_arrow_tris[disp_buf] + i;
         if ((m >> i) & 1) {
-            p->tag.r0 = 0xC4;
-            p->tag.g0 = 0;
+            p->r0 = 0xC4;
+            p->g0 = 0;
         } else {
-            p->tag.r0 = 0;
-            p->tag.g0 = 0xC4;
+            p->r0 = 0;
+            p->g0 = 0xC4;
         }
-        p->tag.b0 = 0;
+        p->b0 = 0;
         if (i == 0) {
             p->x0 = cx + 24; p->y0 = cy;
             p->x1 = cx + 10; p->y1 = cy + 16;
             p->x2 = cx + 10; p->y2 = cy - 16;
             if (save_sys_rec->scr_x == 0x20) {
-                p->tag.r0 = 0; p->tag.g0 = 0x40; p->tag.b0 = 0;
+                p->r0 = 0; p->g0 = 0x40; p->b0 = 0;
             }
         } else if (i == 1) {
             p->x0 = cx - 24; p->y0 = cy;
             p->x1 = cx - 10; p->y1 = cy - 16;
             p->x2 = cx - 10; p->y2 = cy + 16;
             if (save_sys_rec->scr_x == -0xC) {
-                p->tag.r0 = 0; p->tag.g0 = 0x40; p->tag.b0 = 0;
+                p->r0 = 0; p->g0 = 0x40; p->b0 = 0;
             }
         } else if (i == 2) {
             p->x0 = cx; p->y0 = cy + 48;
             p->x1 = cx - 8; p->y1 = cy + 20;
             p->x2 = cx + 8; p->y2 = cy + 20;
             if (save_sys_rec->scr_y == 0x20) {
-                p->tag.r0 = 0; p->tag.g0 = 0x40; p->tag.b0 = 0;
+                p->r0 = 0; p->g0 = 0x40; p->b0 = 0;
             }
         } else if (i == 3) {
             p->x0 = cx; p->y0 = cy - 48;
             p->x1 = cx + 8; p->y1 = cy - 20;
             p->x2 = cx - 8; p->y2 = cy - 20;
             if (save_sys_rec->scr_y == 0) {
-                p->tag.r0 = 0; p->tag.g0 = 0x40; p->tag.b0 = 0;
+                p->r0 = 0; p->g0 = 0x40; p->b0 = 0;
             }
         }
         addPrim(OT(0), p);
@@ -262,8 +262,8 @@ void opt_adjust_screen(void)
         t->y0 = 2;
         t->w = 2;
         t->h = 0x1DE;
-        t->tag.r0 = 0; t->tag.g0 = 0x60; t->tag.b0 = 0;
-        t->tag.code &= ~2;
+        t->r0 = 0; t->g0 = 0x60; t->b0 = 0;
+        t->code &= ~2;
         addPrim(OT(1), t);
         menu_tile_count++;
     }
@@ -273,8 +273,8 @@ void opt_adjust_screen(void)
         t->x0 = 0;
         t->w = 0x140;
         t->h = 4;
-        t->tag.r0 = 0; t->tag.g0 = 0x60; t->tag.b0 = 0;
-        t->tag.code &= ~2;
+        t->r0 = 0; t->g0 = 0x60; t->b0 = 0;
+        t->code &= ~2;
         addPrim(OT(1), t);
         menu_tile_count++;
     }

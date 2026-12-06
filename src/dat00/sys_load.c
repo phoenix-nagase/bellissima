@@ -573,7 +573,7 @@ void loadscr_load(void *a0, int a1, char *a2)
         if (loadscr_cur == q)
             q += 0x228;
         loadscr_cur = q;
-        ClearOTag((u32 *)(q + 0x1C8), 0x10);
+        ClearOTag((u_long *)(q + 0x1C8), 0x10);
 
         pos = (short *)loadscr_pos;
         i = 0;
@@ -638,8 +638,8 @@ void loadscr_load(void *a0, int a1, char *a2)
         DrawSync(0);
         VSync(0);
         PutDispEnv((DISPENV *)(loadscr_cur + 0x5C));
-        PutDrawEnv((int)loadscr_cur);
-        DrawOTag((u32 *)(loadscr_cur + 0x1C8));
+        PutDrawEnv((DRAWENV *)loadscr_cur);
+        DrawOTag((u_long *)(loadscr_cur + 0x1C8));
         loadscr_cur[0x18] = 0;
         count++;
     }

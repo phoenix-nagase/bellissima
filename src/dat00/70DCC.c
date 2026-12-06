@@ -601,8 +601,8 @@ void caption_print(char *s)
     t->y0 = 0x198;
     t->w = 0x130;
     t->h = 0x30;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
-    t->tag.code |= 2;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
+    t->code |= 2;
     addPrim(OTP + 2, t);
     menu_tile_count++;
     t = menu_tile_prims[disp_buf] + menu_tile_count;
@@ -610,8 +610,8 @@ void caption_print(char *s)
     t->y0 = 0x19C;
     t->w = 0x12C;
     t->h = 0x28;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
-    t->tag.code |= 2;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
+    t->code |= 2;
     addPrim(OTP + 2, t);
     menu_tile_count++;
 }
@@ -637,18 +637,18 @@ void caption_print_font1(int s)
     t->y0 = 0x1AA;
     t->w = 0x12E;
     t->h = 0x2C;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
-    t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
-    t->tag.code &= ~2;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
+    t->r0 = 0; t->g0 = 0; t->b0 = 0;
+    t->code &= ~2;
     addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, t);
     menu_tile_count++;
 
     t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 8;
     t->y0 = 0x1A8;
-    t->tag.code &= ~2;
+    t->code &= ~2;
     t->w = 0x130;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
     t->h = 0x30;
     addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, t);
     menu_tile_count++;
@@ -667,9 +667,9 @@ void caption_print_boxed(char *s)
     t->y0 = 0x19A;
     t->w = 0xFE;
     t->h = 0x42;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0; /* then black */
-    t->tag.r0 = 0; t->tag.g0 = 0; t->tag.b0 = 0;
-    t->tag.code &= ~2;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0; /* then black */
+    t->r0 = 0; t->g0 = 0; t->b0 = 0;
+    t->code &= ~2;
     addPrim(OTP + 2, t);
     menu_tile_count++;
     t = menu_tile_prims[disp_buf] + menu_tile_count;
@@ -677,8 +677,8 @@ void caption_print_boxed(char *s)
     t->y0 = 0x198;
     t->w = 0x100;
     t->h = 0x46;
-    t->tag.code &= ~2;
-    t->tag.r0 = 0xA0; t->tag.g0 = 0xC0; t->tag.b0 = 0xA0;
+    t->code &= ~2;
+    t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
     addPrim(OTP + 2, t);
     menu_tile_count++;
 }
@@ -696,7 +696,7 @@ void msel_init_prims(void)
     for (i = 0; i < 2; i++) {
         p = msel_gauge_prims + i;
         *(u32 *)&p->tag = 0x09000000;
-        *(u32 *)&p->tag.r0 = 0x2C606060;
+        *(u32 *)&p->r0 = 0x2C606060;
         p->clut = 0x7951;
         p->tpage = 0x1C;
         p->x0 = 0x10;
@@ -724,7 +724,7 @@ void msel_init_prims(void)
 
             p = msel_grid_quads[i] + j;
             *(u32 *)&p->tag = 0x09000000;
-            *(u32 *)&p->tag.r0 = 0x2C606060;
+            *(u32 *)&p->r0 = 0x2C606060;
             p->clut = 0x7810;
             p->tpage = 0x85;
 
@@ -749,7 +749,7 @@ void msel_init_prims(void)
             p = msel_marker_quads[i] + j;
             *(u32 *)&p->tag = 0x09000000;
             p->clut = 0x7950;
-            *(u32 *)&p->tag.r0 = 0x2C808080;
+            *(u32 *)&p->r0 = 0x2C808080;
             p->tpage = 0x8;
             SetSemiTrans(p, 0);
             p->u0 = 0x10;
@@ -895,7 +895,7 @@ void msel_grid_draw(void)
     SetGeomOffset(msel_ofs_x, msel_ofs_y);
     for (j = 0; j < 17; j++)
         for (i = 0; i < 17; i++)
-            z[j][i] = RotTransPers((short *)(msel_grid_rows[j] + i * 8), (short *)&sxy[j][i], &p, &flag);
+            z[j][i] = RotTransPers((SVECTOR *)(msel_grid_rows[j] + i * 8), (int *)&sxy[j][i], (long *)&p, (long *)&flag);
 
     ot = *(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 3;
     for (j = 0; j < 256; j++) {
@@ -982,17 +982,17 @@ Pair2 *msel_project_point(Pair2 *out, int idx, int n)
     vec.vz = cam_view.eye.vz - msel_points[idx].z;
 
     cam_set_eye(t, (int *)&vec);
-    SetTransMatrix(t);
-    SetRotMatrix(t);
+    SetTransMatrix((MATRIX *)t);
+    SetRotMatrix((MATRIX *)t);
 
     if (n >= 0)
         mmdl_render_f(mmdl_models[n + 9]);
 
     cam_set_eye(t, m);
-    SetTransMatrix(t);
-    SetRotMatrix(t);
+    SetTransMatrix((MATRIX *)t);
+    SetRotMatrix((MATRIX *)t);
 
-    RotTransPers((short *)(&sv), proj, &a, &b);
+    RotTransPers((SVECTOR *)(&sv), (int *)proj, (long *)&a, (long *)&b);
 
     *out = *(Pair2 *)proj;
     return out;
@@ -1005,9 +1005,9 @@ Pair2 *msel_project_point(Pair2 *out, int idx, int n)
     poly->y0 = prev.y; \
     poly->x1 = cur.x; \
     poly->y1 = cur.y; \
-    poly->tag.r0 = 0xFF; \
-    poly->tag.g0 = 0; \
-    poly->tag.b0 = 0; \
+    poly->r0 = 0xFF; \
+    poly->g0 = 0; \
+    poly->b0 = 0; \
     addPrim(OT_8008AC28 + 3, poly); \
     menu_line_count = menu_line_count + 1
 
@@ -1092,10 +1092,10 @@ void msel_draw_mission_info(void)
     sp->x0 = 0x98;
     sp->y0 = 0x11C;
     sp->w = a + 8;
-    sp->tag.r0 = 0;
-    sp->tag.g0 = 0;
-    sp->tag.b0 = 0;
-    sp->tag.code = sp->tag.code | 2;
+    sp->r0 = 0;
+    sp->g0 = 0;
+    sp->b0 = 0;
+    sp->code = sp->code | 2;
     sp->h = 0x40;
 
     t = getaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1);
@@ -1125,7 +1125,7 @@ void msel_draw_place_names(void)
         local.in1 = 0;
         local.in2 = p[1];
         cam_apply(&cam_view, (int)&cam_view.eye);
-        RotTransPers(&local.in0, &local.outx, &local.r30, &local.r34);
+        RotTransPers((SVECTOR *)&local.in0, (int *)&local.outx, (long *)&local.r30, (long *)&local.r34);
         if ((unsigned)(local.outy - 200) < 201
             && (unsigned)(local.outx - 24) < 137) {
             menu_print(msel_place_names + i * 0x18 + 4,
@@ -1151,7 +1151,7 @@ void msel_lines_init(void)
     SetGeomScreen(0xC0);
 
     for (i = 0, off = 0; i < 0x11; i++, off += 0x24) {
-        RotTransPers((short *)(msel_grid_rows[0] + i * 8), xy, &w, &h);
+        RotTransPers((SVECTOR *)(msel_grid_rows[0] + i * 8), (int *)xy, (long *)&w, (long *)&h);
 
         *(unsigned char *)(off + menu_line_recs + 4) = 0;
         *(unsigned char *)(off + menu_line_recs + 5) = 0;
@@ -1172,7 +1172,7 @@ void msel_lines_init(void)
     }
 
     for (i = 0, off = 0x264; i < 0x11; i++, off += 0x24) {
-        RotTransPers((short *)(msel_grid_rows[i]), xy, &w, &h);
+        RotTransPers((SVECTOR *)(msel_grid_rows[i]), (int *)xy, (long *)&w, (long *)&h);
 
         *(unsigned char *)(off + menu_line_recs + 4) = 0;
         *(unsigned char *)(off + menu_line_recs + 5) = 0;
@@ -2470,12 +2470,6 @@ void sup_show_wingmen(void) {
     menu_move_step = 0;
 }
 
-#define setUV4(p, _u0, _v0, _u1, _v1, _u2, _v2, _u3, _v3) \
-    (p)->u0 = (_u0), (p)->v0 = (_v0), (p)->u1 = (_u1), (p)->v1 = (_v1), \
-    (p)->u2 = (_u2), (p)->v2 = (_v2), (p)->u3 = (_u3), (p)->v3 = (_v3)
-#define setXY4(p, _x0, _y0, _x1, _y1, _x2, _y2, _x3, _y3) \
-    (p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x1), (p)->y1 = (_y1), \
-    (p)->x2 = (_x2), (p)->y2 = (_y2), (p)->x3 = (_x3), (p)->y3 = (_y3)
 #define OTD (((Disp8008 *)disp_cur_slot)->ot[disp_buf])
 
 /* Support choice page, per frame: "No Support" / "With Support" (page
@@ -2879,7 +2873,7 @@ void sup_draw_aircraft(int entity, int unused)
         mmdl_render_dark(entity, entity, 1);
     }
 
-    SetRotMatrix(&cam_view);
+    SetRotMatrix((MATRIX *)&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0x180);
 }
@@ -2934,7 +2928,7 @@ void sup_draw_wingmen(void)
         mmdl_render_gt(mmdl_models[8]);
     }
 
-    SetRotMatrix(&cam_view);
+    SetRotMatrix((MATRIX *)&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0x180);
 
@@ -2961,24 +2955,24 @@ void sup_draw_wingmen(void)
         }
 
         tile = menu_tile_prims[disp_buf] + menu_tile_count;
-        tile->tag.code &= ~2;
+        tile->code &= ~2;
         tile->x0 = x;
         tile->y0 = y;
         tile->w = w;
         tile->h = 2;
-        tile->tag.r0 = 0xC0;
-        tile->tag.g0 = 0xE0;
-        tile->tag.b0 = 0xC0;
+        tile->r0 = 0xC0;
+        tile->g0 = 0xE0;
+        tile->b0 = 0xC0;
         addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, tile);
         menu_tile_count++;
 
         tile = menu_tile_prims[disp_buf] + menu_tile_count;
-        tile->tag.code &= ~2;
+        tile->code &= ~2;
         tile->x0 = x + 1;
         tile->y0 = y;
         tile->w = 0x3C;
         tile->h = 0x118 - menu_move_step;
-        tile->tag.r0 = tile->tag.g0 = tile->tag.b0 = 0;
+        tile->r0 = tile->g0 = tile->b0 = 0;
         addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, tile);
         menu_tile_count++;
     }
@@ -3436,8 +3430,8 @@ void acsel_draw(int k, int a1)
     v[1] = cam_view.eye.vy;
     v[2] = cam_view.eye.vz;
     cam_set_eye((int *)&cam_view, v);
-    SetTransMatrix(&cam_view);
-    SetRotMatrix(&m);
+    SetTransMatrix((MATRIX *)&cam_view);
+    SetRotMatrix((MATRIX *)&m);
     if (acsel_load_index == k) {
         hgr_upload_aircraft_tex(acsel_types[k], k);
         acsel_load_index = -1;
@@ -3508,8 +3502,8 @@ void acsel_draw(int k, int a1)
         r[2] = 0;
         r[1] = 0;
         r[0] = 0;
-        RotMatrix(r, &m2);
-        SetRotMatrix(&m);
+        RotMatrix((SVECTOR *)r, (MATRIX *)&m2);
+        SetRotMatrix((MATRIX *)&m);
         SetMulRotMatrix(&m2);
         mmdl_render_aircraft(acsel_types[k] + 0x10, k, 0);
         mmdl_render_aircraft(acsel_types[k] + 0x20, k, 0);
@@ -3545,8 +3539,8 @@ void acsel_draw(int k, int a1)
         v[1] = cam_view.eye.vy;
         v[2] = cam_view.eye.vz;
         cam_set_eye((int *)&cam_view, v);
-        SetTransMatrix(&cam_view);
-        SetRotMatrix(&m);
+        SetTransMatrix((MATRIX *)&cam_view);
+        SetRotMatrix((MATRIX *)&m);
         if (acsel_load_index == k) {
             hgr_upload_aircraft_tex(acsel_types[k], k);
             acsel_load_index = -1;
@@ -3558,7 +3552,7 @@ void acsel_draw(int k, int a1)
         else
             func_8009029C(k, 0x3E8, -0x1B58);
     }
-    SetRotMatrix(&cam_view);
+    SetRotMatrix((MATRIX *)&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0x180);
 }
@@ -3574,8 +3568,8 @@ void func_8009029C(int i, int x, int y) {
     v[1] = cam_view.eye.vy;
     v[2] = cam_view.eye.vz;
     cam_set_eye((int *)&cam_view, v);
-    SetTransMatrix((S32 *)&cam_view);
-    SetRotMatrix((S32 *)&cam_view);
+    SetTransMatrix((MATRIX *)&cam_view);
+    SetRotMatrix((MATRIX *)&cam_view);
     mmdl_render_ft(mmdl_models[4]);
 }
 
@@ -3645,12 +3639,12 @@ void hgr_init_floor(void)
         while (j < 0x20) {
             q = (POLY_G4 *)*(void **)base + j;
             *(u32 *)&q->tag = 0x08000000;
-            *(u32 *)&q->tag.r0 = 0x38000000;
+            *(u32 *)&q->r0 = 0x38000000;
 
             if (j < 0x10) {
-                q->tag.r0    = col[0][0];
-                q->tag.g0    = col[0][1];
-                q->tag.b0    = col[0][2];
+                q->r0    = col[0][0];
+                q->g0    = col[0][1];
+                q->b0    = col[0][2];
                 q->r1  = col[1][0];
                 q->g1  = col[1][1];
                 q->b1  = col[1][2];
@@ -3661,9 +3655,9 @@ void hgr_init_floor(void)
                 q->g3 = col[1][1];
                 q->b3 = col[1][2];
             } else {
-                q->tag.r0    = col[1][0];
-                q->tag.g0    = col[1][1];
-                q->tag.b0    = col[1][2];
+                q->r0    = col[1][0];
+                q->g0    = col[1][1];
+                q->b0    = col[1][2];
                 q->r1  = col[2][0];
                 q->g1  = col[2][1];
                 q->b1  = col[2][2];
@@ -3708,8 +3702,8 @@ void hgr_draw_floor(void)
     i = 0;
     for (; i < 2; i++) {
         for (j = 0; j < 17; j++) {
-            s.out[i][j] = RotTransPers((short *)((u8 *)hgr_floor_rings[i] + j * 8),
-                                        s.uv[i][j], &t0, &t1);
+            s.out[i][j] = RotTransPers((SVECTOR *)((u8 *)hgr_floor_rings[i] + j * 8),
+                                        (int *)s.uv[i][j], (long *)&t0, (long *)&t1);
         }
     }
 
@@ -3769,12 +3763,12 @@ void hgr_upload_aircraft_tex(int a0, int a1) {
     r.y = 0x1EA;
     r.w = 0x80;
     r.h = 1;
-    LoadImage(&r, (u32 *)(p + 0x14));
+    LoadImage(&r, (u_long *)(p + 0x14));
     r2.x = (a1 & 1) ? 0x340 : 0x300;
     r2.y = 0;
     r2.w = 0x40;
     r2.h = 0x100;
-    LoadImage(&r2, (u32 *)(p + ((*(unsigned *)(p + 8) >> 2) << 2) + 0x14));
+    LoadImage(&r2, (u_long *)((p + ((*(unsigned *)(p + 8) >> 2) << 2) + 0x14)));
     DrawSync(0);
 }
 
@@ -4078,9 +4072,9 @@ void acsel_draw_gauges(int arg0)
         p = &acsel_gauge_prims[disp_buf][i * 2];
         p->y2 = y + 0x18;
         p->y3 = y + 0x18;
-        p->tag.r0 = r - 0x50;
-        p->tag.g0 = g - 0x50;
-        p->tag.b0 = b - 0x50;
+        p->r0 = r - 0x50;
+        p->g0 = g - 0x50;
+        p->b0 = b - 0x50;
         p->x0 = 0;
         p->y0 = y + 0x12;
         p->x1 = h;
@@ -4091,9 +4085,9 @@ void acsel_draw_gauges(int arg0)
         p = &acsel_gauge_prims[disp_buf][i * 2 + 1];
         if (h < 8)
             h = 8;
-        p->tag.r0 = r;
-        p->tag.g0 = g;
-        p->tag.b0 = b;
+        p->r0 = r;
+        p->g0 = g;
+        p->b0 = b;
         p->x0 = 0;
         p->y0 = y + 0x12;
         p->x1 = h;
@@ -5050,7 +5044,7 @@ unsigned char *mmdl_draw_ft3(MdlFaceFT3 *p, int count)
         *(u32 *)&prim->tag = 0x07000000;
         w = p->col;
         sys_prim_ofs = t + 0x20;
-        *(u32 *)&prim->tag.r0 = w;
+        *(u32 *)&prim->r0 = w;
         *(u32 *)&prim->u0 = p->uv[0];
         *(u32 *)&prim->u1 = p->uv[1];
         *(u32 *)&prim->u2 = p->uv[2];
@@ -5100,7 +5094,7 @@ unsigned char *mmdl_draw_ft4(MdlFaceFT4 *p, int n)
             *(int *)&prim->tag = 0x09000000;
             w = p->col;
             sys_prim_ofs = t + 0x28;
-            *(int *)&prim->tag.r0 = w;
+            *(int *)&prim->r0 = w;
             *(int *)&prim->u0 = p->uv[0];
             *(int *)&prim->u1 = p->uv[1];
             *(int *)&prim->u2 = p->uv[2];
@@ -5175,7 +5169,7 @@ unsigned char *mmdl_draw_f3(MdlFaceF *p, int n)
             *(int *)&prim->tag = 0x04000000;
             w = p->col;
             sys_prim_ofs = t + 0x14;
-            *(int *)&prim->tag.r0 = w;
+            *(int *)&prim->r0 = w;
             *(int *)&prim->x0 = BASE[SCR(0x3B8)];
             *(int *)&prim->x1 = BASE[SCR(0x3BC)];
             *(int *)&prim->x2 = BASE[SCR(0x3C0)];
@@ -5220,7 +5214,7 @@ unsigned char *mmdl_draw_f4(MdlFaceF *p, int n)
             *(int *)&prim->tag = 0x05000000;
             w = p->col;
             sys_prim_ofs = t + 0x18;
-            *(int *)&prim->tag.r0 = w;
+            *(int *)&prim->r0 = w;
             *(int *)&prim->x0 = BASE[SCR(0x3B8)];
             *(int *)&prim->x1 = BASE[SCR(0x3BC)];
             *(int *)&prim->x2 = BASE[SCR(0x3C0)];
@@ -5299,7 +5293,7 @@ unsigned char *mmdl_draw_dark_ft3(MdlFaceGT3 *rec, int count, int id, int flag)
         prim = (POLY_FT3 *)(*(int *)0x1F8003DC + t);
         sys_prim_ofs = t + 0x20;
         *(u32 *)&prim->tag = 0x07000000;
-        *(u32 *)&prim->tag.r0 = 0x24101010;
+        *(u32 *)&prim->r0 = 0x24101010;
         *(u32 *)&prim->u0 = rec->uv[0];
         *(u32 *)&prim->u1 = rec->uv[1];
         *(u32 *)&prim->u2 = rec->uv[2];
@@ -5351,7 +5345,7 @@ unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int flag)
         prim = (POLY_FT4 *)(*(int *)0x1F8003DC + t);
         sys_prim_ofs = t + 0x28;
         *(u32 *)&prim->tag = 0x09000000;
-        *(u32 *)&prim->tag.r0 = 0x2C101010;
+        *(u32 *)&prim->r0 = 0x2C101010;
         *(u32 *)&prim->u0 = rec->uv[0];
         *(u32 *)&prim->u1 = rec->uv[1];
         *(u32 *)&prim->u2 = rec->uv[2];
@@ -5446,7 +5440,7 @@ unsigned char *mmdl_draw_gt3(MdlFaceGT3 *rec, int count, int arg2, int arg3)
 
         prim = (POLY_GT3 *)GetPrim(0x28);
 
-        *(u32 *)&prim->tag.r0 = rec->col[0];
+        *(u32 *)&prim->r0 = rec->col[0];
         *(u32 *)&prim->r1 = rec->col[1];
         *(u32 *)&prim->r2 = rec->col[2];
         *(u32 *)&prim->u0 = rec->uv[0];
@@ -5505,7 +5499,7 @@ unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3)
 
         prim = (POLY_GT4 *)GetPrim34();
 
-        *(u32 *)&prim->tag.r0 = rec->col[0];
+        *(u32 *)&prim->r0 = rec->col[0];
         *(u32 *)&prim->r1 = rec->col[1];
         *(u32 *)&prim->r2 = rec->col[2];
         *(u32 *)&prim->r3 = rec->col[3];
@@ -5550,7 +5544,7 @@ void cam_look_at(CamView *v, int arg1)
     v->m.m[2][1] = 0;
     v->m.m[2][2] = 0x1000;
 
-    RotMatrixZ(-t, (Blk32 *)v);
+    RotMatrixZ(-t, (MATRIX *)v);
 
     L.dx = v->at.vx - v->eye.vx;
     L.dy = v->at.vy - v->eye.vy;
@@ -5573,7 +5567,7 @@ void cam_look_at(CamView *v, int arg1)
     L.m[6] = 0;
     L.m[7] = s0v;
     L.m[8] = c;
-    MulMatrix((S32 *)v, (Blk32 *)L.m);
+    MulMatrix((MATRIX *)v, (MATRIX *)L.m);
 
     if (s3v != 0) {
         a = (L.dz << 12) / s3v;
@@ -5587,7 +5581,7 @@ void cam_look_at(CamView *v, int arg1)
         L.m[6] = b;
         L.m[7] = 0;
         L.m[8] = a;
-        MulMatrix((S32 *)v, (Blk32 *)L.m);
+        MulMatrix((MATRIX *)v, (MATRIX *)L.m);
     }
 
     v->m.m[0][0] = v->m.m[0][0] >> 1;
@@ -5605,7 +5599,7 @@ void cam_set_eye(int *a, int *b) {
     neg[0] = -b[0];
     neg[1] = -b[1];
     neg[2] = -b[2];
-    ApplyMatrixLV(a, neg, out);
+    ApplyMatrixLV((MATRIX *)a, (VECTOR *)neg, (VECTOR *)out);
     a[5] = out[0];
     a[6] = out[1];
     a[7] = out[2];
@@ -5618,8 +5612,8 @@ void cam_apply(CamView *p, int n) {
     cam_look_at(p, n);
     cam_set_eye((int *)p, (int *)n);
     t = *(S32 *)p;
-    SetTransMatrix(p);
-    SetRotMatrix(&t);
+    SetTransMatrix((MATRIX *)p);
+    SetRotMatrix((MATRIX *)&t);
 }
 
 /* Loads the GTE for a model at offset a1 from the eye of view a0, turned by
@@ -5638,9 +5632,9 @@ void cam_model_matrix(CamView *a0, int *a1, void *a2)
     a1[2] = a0->eye.vz + a1[2];
 
     cam_set_eye((int *)&s, a1);
-    SetTransMatrix(&s);
-    RotMatrix(a2, &m);
-    SetRotMatrix(&r);
+    SetTransMatrix((MATRIX *)&s);
+    RotMatrix(a2, (MATRIX *)&m);
+    SetRotMatrix((MATRIX *)&r);
     SetMulRotMatrix(&m);
 }
 
@@ -5660,16 +5654,16 @@ void cam_model_matrix_local(CamView *src, int *dst, void *rot)
     s.m0 = *(Blk32 *)src;
     s.m2 = *src;
 
-    RotMatrix(rot, &s.m1);
-    ApplyMatrixLV((int *)&s.m1, dst, (int *)&s.v);
+    RotMatrix(rot, (MATRIX *)&s.m1);
+    ApplyMatrixLV((MATRIX *)&s.m1, (VECTOR *)dst, (VECTOR *)&s.v);
 
     dst[0] = src->eye.vx + s.v.w[0];
     dst[1] = src->eye.vy + s.v.w[1];
     dst[2] = src->eye.vz + s.v.w[2];
 
     cam_set_eye((int *)&s.m2, dst);
-    SetTransMatrix(&s.m2);
-    SetRotMatrix(&s.m0);
+    SetTransMatrix((MATRIX *)&s.m2);
+    SetRotMatrix((MATRIX *)&s.m0);
     SetMulRotMatrix(&s.m1);
 }
 
@@ -5744,7 +5738,7 @@ void brief_init_prims(void)
 
             p = brief_terrain_tris[i] + j;
             *(u32 *)&p->tag = 0x04000000;
-            *(u32 *)&p->tag.r0 = 0x20000000;
+            *(u32 *)&p->r0 = 0x20000000;
         }
     }
 
@@ -5756,13 +5750,13 @@ void brief_init_prims(void)
 
             p = brief_terrain_lines[i] + j;
             SetLineF4(p);
-            p->tag.g0 = 0x80;
-            p->tag.r0 = 0;
-            p->tag.b0 = 0;
+            p->g0 = 0x80;
+            p->r0 = 0;
+            p->b0 = 0;
 
             if (j < 0xFF) {
                 CatPrim((int *)p,
-                              (int)(brief_terrain_lines[i] + (j + 1)));
+                              (void *)(brief_terrain_lines[i] + (j + 1)));
             }
         }
     }
@@ -5775,7 +5769,7 @@ void brief_init_prims(void)
         p = brief_open_quads + i;
 
         *(u32 *)&p->tag = 0x09000000;
-        *(u32 *)&p->tag.r0 = 0x2C808080;
+        *(u32 *)&p->r0 = 0x2C808080;
         p->clut = 0x7B50;
         p->tpage = 0x000E;
         p->x0 = 0x0030;
@@ -5804,7 +5798,7 @@ void brief_init_prims(void)
         p = brief_map_quads + i;
 
         *(u32 *)&p->tag = 0x09000000;
-        *(u32 *)&p->tag.r0 = 0x2C808080;
+        *(u32 *)&p->r0 = 0x2C808080;
         p->clut = 0x7B50;
         p->tpage = 0x000E;
         p->x0 = 0x0008;
@@ -5991,9 +5985,9 @@ void brief_open_draw(void) {
     lp->y0 = y0 - 2;
     lp->x1 = x1 + USA_JPN(2, 0);
     lp->y1 = y0 - 2;
-    lp->tag.r0 = 0;
-    lp->tag.g0 = 0x80;
-    lp->tag.b0 = 0x40;
+    lp->r0 = 0;
+    lp->g0 = 0x80;
+    lp->b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
     lp++;
@@ -6001,9 +5995,9 @@ void brief_open_draw(void) {
     lp->y0 = y1 + USA_JPN(2, 0);
     lp->x1 = x1 + 2;
     lp->y1 = y0 - USA_JPN(2, 0);
-    lp->tag.r0 = 0;
-    lp->tag.g0 = 0x80;
-    lp->tag.b0 = 0x40;
+    lp->r0 = 0;
+    lp->g0 = 0x80;
+    lp->b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
     lp++;
@@ -6011,9 +6005,9 @@ void brief_open_draw(void) {
     lp->y0 = y1 + 2;
     lp->x1 = x0 - USA_JPN(2, 0);
     lp->y1 = y1 + 2;
-    lp->tag.r0 = 0;
-    lp->tag.g0 = 0x80;
-    lp->tag.b0 = 0x40;
+    lp->r0 = 0;
+    lp->g0 = 0x80;
+    lp->b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
     lp++;
@@ -6021,9 +6015,9 @@ void brief_open_draw(void) {
     lp->y0 = y0 - USA_JPN(2, 0);
     lp->x1 = x0 - 2;
     lp->y1 = y1 + USA_JPN(2, 0);
-    lp->tag.r0 = 0;
-    lp->tag.g0 = 0x80;
-    lp->tag.b0 = 0x40;
+    lp->r0 = 0;
+    lp->g0 = 0x80;
+    lp->b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
 }
@@ -6163,8 +6157,8 @@ int brief_view_frame(void)
     p = &cam_view;
     ((void (*)(void *))cam_look_at)(p);
     cam_set_eye((int *)p, &p->eye.vx);
-    SetTransMatrix(p);
-    SetRotMatrix(p);
+    SetTransMatrix((MATRIX *)p);
+    SetRotMatrix((MATRIX *)p);
     SetGeomOffset(0xB4, 0x104);
     brief_terrain_draw();
     flag = 1;
@@ -6195,10 +6189,10 @@ void brief_trail_init_prims(void)
         for (j = 0; j < 0x40; j++) {
             p = brief_trail_polys[i] + j;
             *(u32 *)&p->tag = 0x05000000;
-            *(u32 *)&p->tag.r0 = 0x28808080;
-            p->tag.r0 = 0xFF;
-            p->tag.g0 = 0xFF;
-            p->tag.b0 = 0;
+            *(u32 *)&p->r0 = 0x28808080;
+            p->r0 = 0xFF;
+            p->g0 = 0xFF;
+            p->b0 = 0;
         }
     }
 
@@ -6208,10 +6202,10 @@ void brief_trail_init_prims(void)
         for (j = 0; j < 2; j++) {
             t = brief_marker_polys[i] + j;
             *(u32 *)&t->tag = 0x04000000;
-            *(u32 *)&t->tag.r0 = 0x20808080;
-            t->tag.r0 = 0xFF;
-            t->tag.g0 = 0xFF;
-            t->tag.b0 = 0;
+            *(u32 *)&t->r0 = 0x20808080;
+            t->r0 = 0xFF;
+            t->g0 = 0xFF;
+            t->b0 = 0;
         }
     }
 }
@@ -6325,7 +6319,7 @@ void brief_trail_draw(void)
             v.vx = brief_trails[i][j].vx - brief_map_ox;
             v.vy = brief_trails[i][j].vy;
             v.vz = brief_map_oz - brief_trails[i][j].vz;
-            sc->z[i][j] = RotTransPers((short *)&v, (short *)&sc->xy[i][j], &p, &f);
+            sc->z[i][j] = RotTransPers((SVECTOR *)&v, (int *)&sc->xy[i][j], (long *)&p, (long *)&f);
         }
     }
     for (i = 0; i < 0x3F; i++) {
@@ -6349,7 +6343,7 @@ void brief_trail_draw(void)
     q[3].vy = h - (brief_path_dir.vy >> 5);
     q[3].vz = cam_view.at.vz - (sn >> 7) - (cs >> 7);
     for (i = 0; i < 4; i++) {
-        sc->z[0][i] = RotTransPers((short *)&q[i], (short *)&sc->xy[0][i], &p, &f);
+        sc->z[0][i] = RotTransPers((SVECTOR *)&q[i], (int *)&sc->xy[0][i], (long *)&p, (long *)&f);
     }
     tr = brief_marker_polys[disp_buf];
     tr->x0 = ((short *)sc)[0];
@@ -6668,23 +6662,23 @@ void brief_map_draw(void)
             t->y0 = ((yy >> 7) * 3 >> 1) + 0xBE;
         }
         if (r->type == 0x54) {
-            t->tag.r0 = 0xFF;
-            t->tag.g0 = 0;
-            t->tag.b0 = 0;
+            t->r0 = 0xFF;
+            t->g0 = 0;
+            t->b0 = 0;
         } else if (r->type == 0x52 || r->type == 0x45 || r->type == 0x47) {
-            t->tag.r0 = 0xFF;
-            t->tag.g0 = 0xFF;
-            t->tag.b0 = 0xFF;
+            t->r0 = 0xFF;
+            t->g0 = 0xFF;
+            t->b0 = 0xFF;
         } else if (r->type == 0x4D) {
-            t->tag.r0 = 0;
-            t->tag.g0 = 0;
-            t->tag.b0 = 0xFF;
+            t->r0 = 0;
+            t->g0 = 0;
+            t->b0 = 0xFF;
         } else if (r->type == 0x50) {
-            t->tag.r0 = 0xFF;
-            t->tag.g0 = 0xFF;
-            t->tag.b0 = 0;
+            t->r0 = 0xFF;
+            t->g0 = 0xFF;
+            t->b0 = 0;
         }
-        CatPrim((int *)(last ? last : (TILE *)q), (int)t);
+        CatPrim((int *)(last ? last : (TILE *)q), (void *)t);
         last = t;
         n++;
     }
@@ -6715,16 +6709,16 @@ void brief_map_draw(void)
         l->y0 = y0;
         l->x1 = x1;
         l->y1 = y1;
-        l->tag.r0 = 0xFF;
-        l->tag.g0 = 0xFF;
-        l->tag.b0 = 0;
+        l->r0 = 0xFF;
+        l->g0 = 0xFF;
+        l->b0 = 0;
         if (i == 0) {
             if (last == 0)
-                CatPrim((int *)q, (int)l);
+                CatPrim((int *)q, (void *)l);
             else
-                CatPrim((int *)t, (int)l);
+                CatPrim((int *)t, (void *)l);
         } else {
-            CatPrim((int *)&menu_line_prims[disp_buf][menu_line_count - 1], (int)l);
+            CatPrim((int *)&menu_line_prims[disp_buf][menu_line_count - 1], (void *)l);
         }
         x0 = x1;
         y0 = y1;
@@ -6755,10 +6749,10 @@ void brief_map_draw(void)
             t->w = 0x68;
             t->h = 2;
         }
-        t->tag.r0 = 0x40;
-        t->tag.g0 = 0xC0;
-        t->tag.b0 = 0x80;
-        t->tag.code &= ~2;
+        t->r0 = 0x40;
+        t->g0 = 0xC0;
+        t->b0 = 0x80;
+        t->code &= ~2;
         if (i == 0)
             setaddr(l, t);
         else
@@ -6768,13 +6762,13 @@ void brief_map_draw(void)
     }
     t->w = 0xC;
     t->h = 0x18;
-    t->tag.r0 = 0x80;
-    t->tag.g0 = 0x60;
-    t->tag.b0 = 0x60;
+    t->r0 = 0x80;
+    t->g0 = 0x60;
+    t->b0 = 0x60;
     t->x0 = x1;
     t->y0 = y1;
     setaddr(t - 1, t);
-    t->tag.code |= 2;
+    t->code |= 2;
     t++;
     menu_tile_count++;
     for (i = 0; i < 4; i++) {
@@ -6799,10 +6793,10 @@ void brief_map_draw(void)
             t->w = 0x68;
             t->h = 1;
         }
-        t->tag.g0 = 0x80;
-        t->tag.b0 = 0x40;
-        t->tag.r0 = 0;
-        t->tag.code &= ~2;
+        t->g0 = 0x80;
+        t->b0 = 0x40;
+        t->r0 = 0;
+        t->code &= ~2;
         setaddr(t - 1, t);
         t++;
         menu_tile_count++;
@@ -6871,7 +6865,7 @@ void brief_terrain_draw(void)
                 v[0] = (k - 8) << 7;
                 v[2] = (t - i) << 7;
                 v[1] = -(*(u8 *)(brief_terrain_cells + s + k) & 0xF) << 6;
-                SC->z[i][k] = RotTransPers(v, (short *)(brief_map_scratch + i * 0x44 + k * 4), &p, &flag);
+                SC->z[i][k] = RotTransPers((SVECTOR *)v, (int *)(brief_map_scratch + i * 0x44 + k * 4), (long *)&p, (long *)&flag);
             }
         }
 
@@ -6895,7 +6889,7 @@ void brief_terrain_draw(void)
                 us = (menu_tick + (z >> 2)) * 2 % 128;
             else
                 us = -0x80 - (menu_tick + (z >> 2)) * 2 % 128;
-            prim->tag.g0 = (us >> 1) + 0x60;
+            prim->g0 = (us >> 1) + 0x60;
             if (h0 == h1 && h0 == h3 && h0 == h2) {
                 *(int *)&prim->x0 = *cc;
                 *(int *)&prim->x1 = *a;
@@ -6954,9 +6948,9 @@ void brief_terrain_draw(void)
                             } while (0);
                             *(int *)&tri->x2 = *cc;
                         }
-                        tri->tag.r0 = r;
-                        tri->tag.g0 = gg;
-                        tri->tag.b0 = b;
+                        tri->r0 = r;
+                        tri->g0 = gg;
+                        tri->b0 = b;
                         if ((unsigned)(z - 2) < 0x3FE)
                             addPrim(ote, tri);
                         s++;
@@ -7042,7 +7036,7 @@ void brief_draw_models(void)
         w.rot[2] = 0;
         w.rot[0] = 0;
         w.rot[1] = p->d;
-        RotMatrix(w.rot, w.m);
+        RotMatrix((SVECTOR *)w.rot, (MATRIX *)w.m);
 
         SetRotMatrix((void *)(cam_view_eye - 8));
         SetMulRotMatrix(w.m);
@@ -7087,8 +7081,8 @@ void brief_draw_labels(void)
         dz = (((BriefPoint *)r)->z >> 7) - brief_map_cz;
         cam_look_at(&cam_view, (int)&cam_view.eye);
         cam_set_eye((int *)&cam_view, &cam_view.eye.vx);
-        SetTransMatrix(&cam_view);
-        SetRotMatrix(&cam_view);
+        SetTransMatrix((MATRIX *)&cam_view);
+        SetRotMatrix((MATRIX *)&cam_view);
         if ((unsigned)dx >= 0x10)
             continue;
         if ((unsigned)dz >= 0x10)
@@ -7096,7 +7090,7 @@ void brief_draw_labels(void)
         v[0] = ((BriefPoint *)r)->x - brief_map_ox;
         v[1] = ((BriefPoint *)r)->y;
         v[2] = brief_map_oz - ((BriefPoint *)r)->z;
-        RotTransPers(v, (short *)sxy, &p, &flag);
+        RotTransPers((SVECTOR *)v, (int *)sxy, (long *)&p, (long *)&flag);
         if ((unsigned)(sxy[0] - 0x78) >= 0x8D)
             continue;
         if ((unsigned)(sxy[1] - 0x8C) >= 0xF1)
@@ -7156,9 +7150,9 @@ void brief_draw_labels(void)
         l->y0 = sxy[1];
         l->x1 = a[0];
         l->y1 = a[1];
-        l->tag.g0 = 0xC0;
-        l->tag.r0 = 0;
-        l->tag.b0 = 0;
+        l->g0 = 0xC0;
+        l->r0 = 0;
+        l->b0 = 0;
         addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), l);
         menu_line_count++;
         l = menu_line_prims[disp_buf] + menu_line_count;
@@ -7166,16 +7160,16 @@ void brief_draw_labels(void)
         l->y0 = a[1];
         l->x1 = b[0];
         l->y1 = b[1];
-        l->tag.g0 = 0xC0;
-        l->tag.r0 = 0;
-        l->tag.b0 = 0;
+        l->g0 = 0xC0;
+        l->r0 = 0;
+        l->b0 = 0;
         addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), l);
         menu_line_count++;
         t = menu_tile_prims[disp_buf] + menu_tile_count;
-        t->tag.r0 = 0;
-        t->tag.g0 = 0;
-        t->tag.b0 = 0;
-        t->tag.code |= 2;
+        t->r0 = 0;
+        t->g0 = 0;
+        t->b0 = 0;
+        t->code |= 2;
         if (r[2] < 2) {
             t->x0 = a[0] - 2;
             t->y0 = a[1] - 0x14;
@@ -7206,9 +7200,9 @@ void brief_sprites_init(void) {
             SetSprt(s);
             s->w = 0x40;
             s->h = 0x40;
-            s->tag.r0 = 0x40;
-            s->tag.g0 = 0x40;
-            s->tag.b0 = 0x40;
+            s->r0 = 0x40;
+            s->g0 = 0x40;
+            s->b0 = 0x40;
             SetSemiTrans(s, 1);
         }
     }
@@ -7264,15 +7258,15 @@ void brief_draw_sprites(void)
         work = (S32 *)&cam_view;
         cam_look_at((CamView *)work, (int)(work + 1));
         cam_set_eye((int *)work, (int *)(work + 1));
-        SetTransMatrix(work);
-        SetRotMatrix(work);
+        SetTransMatrix((MATRIX *)work);
+        SetRotMatrix((MATRIX *)work);
 
         L.a[0] = e->x - brief_map_ox;
         L.a[1] = e->y;
         t2 = brief_map_oz;
         t2 -= e->z;
         L.a[2] = t2;
-        RotTransPers(L.a, (short *)L.b, &L.c, &L.d);
+        RotTransPers((SVECTOR *)L.a, (int *)L.b, (long *)&L.c, (long *)&L.d);
 
         if ((unsigned)(L.b[0] - 0x78) >= 0x8D)
             continue;
@@ -7320,9 +7314,9 @@ void menu_bg_init(void) {
         t = menu_bg_tiles + i;
         SetTile(t);
         SetSemiTrans(t, 1);
-        t->tag.r0 = 8;
-        t->tag.g0 = 8;
-        t->tag.b0 = 8;
+        t->r0 = 8;
+        t->g0 = 8;
+        t->b0 = 8;
         t->w = 0x140;
         t->x0 = 0;
         t->y0 = 0;
@@ -7350,11 +7344,11 @@ void menu_draw_bg(int a)
         } else {
             SetSemiTrans(t, 1);
         }
-        t->tag.r0 = a;
-        t->tag.g0 = a;
-        t->tag.b0 = a;
-        CatPrim((int *)p, (int)t);
-        CatPrim((int *)t, q);
+        t->r0 = a;
+        t->g0 = a;
+        t->b0 = a;
+        CatPrim((int *)p, (void *)t);
+        CatPrim((int *)t, (void *)q);
         AddPrims((P_TAG *)(*(int *)(disp_buf * 4 + disp_cur_slot + 0x178) + 0x1FFC), (P_TAG *)p, (P_TAG *)q);
     }
 }
@@ -7380,9 +7374,9 @@ void menu_wipe_init(void)
             t = (TILE *)(menu_wipe_strips[i] + j * 16);
             SetTile(t);
             SetSemiTrans(t, 1);
-            t->tag.r0 = 8;
-            t->tag.g0 = 8;
-            t->tag.b0 = 8;
+            t->r0 = 8;
+            t->g0 = 8;
+            t->b0 = 8;
             t->x0 = 0;
             t->y0 = j * 16;
             t->w = 8;
@@ -7391,9 +7385,9 @@ void menu_wipe_init(void)
             t = (TILE *)(menu_wipe_bars[i] + j * 16);
             SetTile(t);
             SetSemiTrans(t, 0);
-            t->tag.r0 = 0xA0;
-            t->tag.g0 = 0xA0;
-            t->tag.b0 = 0xFF;
+            t->r0 = 0xA0;
+            t->g0 = 0xA0;
+            t->b0 = 0xFF;
             t->x0 = 0;
             t->y0 = j * 16;
             t->w = 16;
@@ -7448,13 +7442,13 @@ int menu_wipe_step(int arg0, int arg1)
             else
                 p->x0 = size;
             if (i > 0)
-                CatPrim((int *)(base[disp_buf] + off2), (int)p);
+                CatPrim((int *)(base[disp_buf] + off2), (void *)p);
             off2 += 0x10;
             i++;
             off += 0x10;
         } while (i < 0x1E);
         if (i > 0) {
-            CatPrim((int *)p, (int)menu_wipe_strips[disp_buf]);
+            CatPrim((int *)p, (void *)menu_wipe_strips[disp_buf]);
         }
         i = 0;
     }
@@ -7474,23 +7468,23 @@ int menu_wipe_step(int arg0, int arg1)
             SetSemiTrans(p, 0);
         else
             SetSemiTrans(p, 1);
-        p->tag.r0 = arg1;
-        p->tag.g0 = arg1;
-        p->tag.b0 = arg1;
+        p->r0 = arg1;
+        p->g0 = arg1;
+        p->b0 = arg1;
         if (i > 0)
-            CatPrim((int *)(base2[disp_buf] + off2), (int)p);
+            CatPrim((int *)(base2[disp_buf] + off2), (void *)p);
         off2 += 0x10;
         i++;
         off += 0x10;
     } while (i < 0x1E);
 
     if (arg0 == 0) {
-        CatPrim((int *)v10, (int)menu_wipe_bars[disp_buf]);
+        CatPrim((int *)v10, (void *)menu_wipe_bars[disp_buf]);
     } else if (arg0 == 1) {
-        CatPrim((int *)v10, (int)menu_wipe_strips[disp_buf]);
+        CatPrim((int *)v10, (void *)menu_wipe_strips[disp_buf]);
     }
 
-    CatPrim((int *)(menu_wipe_strips[disp_buf] + 0x1D0), (int)v18);
+    CatPrim((int *)(menu_wipe_strips[disp_buf] + 0x1D0), (void *)v18);
 
     AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
                   (P_TAG *)v10, (P_TAG *)v18);
@@ -7541,11 +7535,11 @@ void menu_draw_arrow(int i, int x, int y)
 
     if (i < 2) {
         if (d > 0) {
-            p->tag.r0 = 0x20, p->tag.g0 = 0xFF, p->tag.b0 = 0x20;
+            p->r0 = 0x20, p->g0 = 0xFF, p->b0 = 0x20;
             p->r1 = 0x20, p->g1 = 0xFF, p->b1 = 0x20;
             p->r2 = 0, p->g2 = 0xFF, p->b2 = 0;
         } else {
-            p->tag.r0 = 0xA0, p->tag.g0 = 0xFF, p->tag.b0 = 0xA0;
+            p->r0 = 0xA0, p->g0 = 0xFF, p->b0 = 0xA0;
             p->r1 = 0xA0, p->g1 = 0xFF, p->b1 = 0xA0;
             p->r2 = 0x80, p->g2 = 0xFF, p->b2 = 0x80;
         }
@@ -7553,11 +7547,11 @@ void menu_draw_arrow(int i, int x, int y)
         addPrim((u32 *)*(int *)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
     } else {
         if (d > 0) {
-            p->tag.r0 = 0x20, p->tag.g0 = 0x80, p->tag.b0 = 0x20;
+            p->r0 = 0x20, p->g0 = 0x80, p->b0 = 0x20;
             p->r1 = 0x20, p->g1 = 0x80, p->b1 = 0x20;
             p->r2 = 0, p->g2 = 0x80, p->b2 = 0;
         } else {
-            p->tag.r0 = 0, p->tag.g0 = 0, p->tag.b0 = 0;
+            p->r0 = 0, p->g0 = 0, p->b0 = 0;
             p->r1 = 0, p->g1 = 0, p->b1 = 0;
             p->r2 = 0, p->g2 = 0x10, p->b2 = 0;
         }
@@ -7622,7 +7616,7 @@ int caption_glyph_load(int c)
         rect.y = (i & 0xF0) + 0x100;
         rect.w = 4;
         rect.h = 16;
-        LoadImage(&rect, (u32 *)buf);
+        LoadImage(&rect, (u_long *)buf);
         DrawSync(0);
     }
 }
@@ -7675,7 +7669,7 @@ void caption_init_sprts(void)
         for (j = 0; j < 0x50; j++) {
             p = caption_glyph_sprts[i] + j;
             *(u32 *)&p->tag = 0x09000000;
-            *(u32 *)&p->tag.r0 = 0x2C808080;
+            *(u32 *)&p->r0 = 0x2C808080;
             p->tpage = 0x1B;
         }
     }

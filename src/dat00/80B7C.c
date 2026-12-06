@@ -48,9 +48,6 @@ extern POLY_FT4 *rank_grid_quads[];
     p->u3 = (U) + (W); \
     p->v3 = (V) + (H)
 #define PUT_NUM2(base, k) do { int *b = (base); int *q = b + (k); debrief_count_buf[2] = *q / 10 + 0x30; debrief_count_buf[3] = *q % 10 + 0x30; menu_print((int)out, x + 0x70, y); } while (0)
-#define setXY4(p, _x0, _y0, _x1, _y1, _x2, _y2, _x3, _y3) \
-    (p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x1), (p)->y1 = (_y1), \
-    (p)->x2 = (_x2), (p)->y2 = (_y2), (p)->x3 = (_x3), (p)->y3 = (_y3)
 
 /* 80B7C's .sbss, 0x800B7BF8-0x800B7BFD: the text of a count ("x" and
    digits). */
@@ -147,7 +144,7 @@ void debrief_init_prims(void) {
     for (i = 0; i < 2; i++) {
         POLY_FT4 *p = b + i;
         *(u32 *)&p->tag = 0x09000000;
-        *(u32 *)&p->tag.r0 = 0x2C808080;
+        *(u32 *)&p->r0 = 0x2C808080;
         p->tpage = 5;
         p->clut = 0x7B40;
         p->x0 = 0x10;
@@ -896,24 +893,24 @@ int debrief_draw_marks(void)
             tile->y0 = y - 2;
             tile->w = 2;
             tile->h = 4;
-            tile->tag.code &= 0xFD;
+            tile->code &= 0xFD;
 
             c = debrief_killers[cnt];
             if ((unsigned)(op - 0x47) < 3)
                 c = 1;
 
             if (c == 0 || c == 0x7F) {
-                tile->tag.r0 = 0xFF;
-                tile->tag.g0 = 0;
-                tile->tag.b0 = 0;
+                tile->r0 = 0xFF;
+                tile->g0 = 0;
+                tile->b0 = 0;
             } else if (c == 0x80) {
-                tile->tag.r0 = 0;
-                tile->tag.g0 = 0;
-                tile->tag.b0 = 0xFF;
+                tile->r0 = 0;
+                tile->g0 = 0;
+                tile->b0 = 0xFF;
             } else {
-                tile->tag.r0 = 0xFF;
-                tile->tag.g0 = 0xFF;
-                tile->tag.b0 = 0;
+                tile->r0 = 0xFF;
+                tile->g0 = 0xFF;
+                tile->b0 = 0;
             }
 
             addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], tile);
@@ -937,9 +934,9 @@ void debrief_draw_track(int x0, int y0, int x1, int y1) {
     if ((unsigned)(x0 - 0x10) <= 0x80 && (unsigned)(y0 - 0xB0) <= 0x100 &&
         (unsigned)(x1 - 0x10) <= 0x80 && (unsigned)(y1 - 0xB0) <= 0x100) {
         p = menu_line_prims[disp_buf] + menu_line_count;
-        p->tag.r0 = 0;
-        p->tag.g0 = 0xFF;
-        p->tag.b0 = 0xFF;
+        p->r0 = 0;
+        p->g0 = 0xFF;
+        p->b0 = 0xFF;
         p->x0 = x0;
         p->y0 = y0;
         p->x1 = x1;
@@ -1707,10 +1704,10 @@ void rank_frame(void)
         t->y0 = 0x64;
         t->w = 2;
         t->h = 2;
-        t->tag.r0 = 0xC4;
-        t->tag.g0 = 0xC4;
-        t->tag.b0 = 0xFF;
-        t->tag.code &= ~2;
+        t->r0 = 0xC4;
+        t->g0 = 0xC4;
+        t->b0 = 0xFF;
+        t->code &= ~2;
         addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x7FF, t);
         menu_tile_count++;
     }
@@ -1769,7 +1766,7 @@ void rank_grid_init_prims(void)
             p = &rank_grid_quads[i][j];
             *(u32 *)p = 0x09000000;
             p->tpage = 9;
-            *(u32 *)&p->tag.r0 = 0x2C808080;
+            *(u32 *)&p->r0 = 0x2C808080;
             if (j < 16)
                 p->clut = ((j * 16 + 0x100) >> 4) + 0x78C0;
             else
@@ -2092,12 +2089,12 @@ void rank_draw_ac_model(int idx, int x, int y, int d)
     u.roll = 0;
     ((void (*)(S32 *))cam_look_at)((S32 *)&u);
     cam_set_eye((int *)&u, &u.eye.vx);
-    SetTransMatrix(&u);
+    SetTransMatrix((MATRIX *)&u);
     r[1] = mat_sin(0x400 - ((menu_tick << 4) & 0xFFF)) >> 6;
     r[2] = 0;
     r[0] = 0;
-    RotMatrix(r, m);
-    SetRotMatrix(&u);
+    RotMatrix((SVECTOR *)r, (MATRIX *)m);
+    SetRotMatrix((MATRIX *)&u);
     SetMulRotMatrix(m);
     SetGeomOffset(x, y);
     SetGeomScreen(0x180);
@@ -2133,14 +2130,14 @@ void rank_draw_new_ac(void)
 
     ((void (*)(S32 *))cam_look_at)((S32 *)q);
     cam_set_eye(q, p);
-    SetTransMatrix(q);
+    SetTransMatrix((MATRIX *)q);
 
     rot[1] = (menu_tick << 3) & 0xFFF;
     rot[2] = 0;
     rot[0] = 0;
-    RotMatrix(rot, &m);
+    RotMatrix((SVECTOR *)rot, (MATRIX *)&m);
 
-    SetRotMatrix(q);
+    SetRotMatrix((MATRIX *)q);
     SetMulRotMatrix(&m);
 
     SetGeomOffset(0xFA, 0x140);
@@ -2171,12 +2168,12 @@ void rank_draw_badge(int x, int y, int idx, int d)
     u.roll = 0;
     ((void (*)(S32 *))cam_look_at)((S32 *)&u);
     cam_set_eye((int *)&u, &u.eye.vx);
-    SetTransMatrix(&u);
+    SetTransMatrix((MATRIX *)&u);
     r[1] = mat_sin(0x400 - ((frame_counter << 4) & 0xFFF)) >> 5;
     r[2] = 0;
     r[0] = 0;
-    RotMatrix(r, m);
-    SetRotMatrix(&u);
+    RotMatrix((SVECTOR *)r, (MATRIX *)m);
+    SetRotMatrix((MATRIX *)&u);
     SetMulRotMatrix(m);
     SetGeomOffset(x, y);
     SetGeomScreen(0x180);
@@ -2226,7 +2223,7 @@ int rank_gauge_draw(int v)
     h = v * 172 / 40000 + 8;
     y = 400;
     setXY4(p, 0, y, h, y, 0, y + 8, h, y + 8);
-    p->tag.r0 = 0; p->tag.g0 = 0; p->tag.b0 = 0x60;
+    p->r0 = 0; p->g0 = 0; p->b0 = 0x60;
     addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
 
     p = rank_gauge_polys[disp_buf] + 1;
@@ -2234,7 +2231,7 @@ int rank_gauge_draw(int v)
     if (h < 4)
         h = 4;
     setXY4(p, 0, ya, h, ya, 0, ya - 4, h - 4, ya - 4);
-    p->tag.r0 = 0; p->tag.g0 = 0; p->tag.b0 = 0xA0;
+    p->r0 = 0; p->g0 = 0; p->b0 = 0xA0;
     addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
 
     k = rank_from_points(v);
@@ -2245,7 +2242,7 @@ int rank_gauge_draw(int v)
     y = 360;
     p = rank_gauge_polys[disp_buf] + 2;
     setXY4(p, 0, y, h, y, 0, y + 8, h, y + 8);
-    p->tag.r0 = 0; p->tag.g0 = 0x40; p->tag.b0 = 0;
+    p->r0 = 0; p->g0 = 0x40; p->b0 = 0;
     addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
 
     p = rank_gauge_polys[disp_buf] + 3;
@@ -2253,7 +2250,7 @@ int rank_gauge_draw(int v)
     if (h < 4)
         h = 4;
     setXY4(p, 0, yb, h, yb, 0, yb - 4, h - 4, yb - 4);
-    p->tag.r0 = 0; p->tag.g0 = 0x80; p->tag.b0 = 0;
+    p->r0 = 0; p->g0 = 0x80; p->b0 = 0;
     addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
     return rank_gauge_value;
 }

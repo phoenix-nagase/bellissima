@@ -832,8 +832,8 @@ void shop_draw_aircraft(int id)
     pt[1] = cam_view.eye.vy;
     pt[2] = cam_view.eye.vz;
     cam_set_eye((int *)s, pt);
-    SetTransMatrix(s);
-    SetRotMatrix(&copy);
+    SetTransMatrix((MATRIX *)s);
+    SetRotMatrix((MATRIX *)&copy);
 
     if (menu_ac_loaded != id) {
         hgr_load_aircraft(acsel_types[id], id);
@@ -857,7 +857,7 @@ void shop_draw_aircraft(int id)
         acsel_draw_gauges(acsel_types[id]);
     }
 
-    SetRotMatrix(&cam_view);
+    SetRotMatrix((MATRIX *)&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0x180);
 }
@@ -1130,10 +1130,10 @@ void rec_menu_frame(void)
         t->y0 = 0xC4;
         t->w = 4;
         t->h = 0x16;
-        t->tag.b0 = 0;
-        t->tag.r0 = 0;
-        t->tag.g0 = 0x80;
-        t->tag.code &= 0xFD;
+        t->b0 = 0;
+        t->r0 = 0;
+        t->g0 = 0x80;
+        t->code &= 0xFD;
         addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], t);
         menu_tile_count++;
         menu_box_band(menu_boxes, 0, 5);
@@ -1226,7 +1226,7 @@ void rec_sorties_init_icons(void)
         for (j = 0; j < 24; j++) {
             p = &rec_sorties_icons[i][j];
             *(int *)p = 0x09000000;
-            *(int *)&p->tag.r0 = 0x2C808080;
+            *(int *)&p->r0 = 0x2C808080;
             p->tpage = 0x18;
             if (j < 16) {
                 c = ((j * 16 + 0x100) >> 4) + 0x7C40;
@@ -1299,11 +1299,11 @@ void rec_sorties_draw_bar(int a0, int a1, int a2)
     if (b < 0)
         b = 0;
     m = 0xFFFFFF;
-    p->tag.r0 = r;
+    p->r0 = r;
     r >>= 1;
-    p->tag.g0 = g;
+    p->g0 = g;
     g >>= 1;
-    p->tag.b0 = b;
+    p->b0 = b;
     b >>= 1;
     setaddr(p, getaddr(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 2) & m);
     setaddr(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 2, p);
@@ -1318,9 +1318,9 @@ void rec_sorties_draw_bar(int a0, int a1, int a2)
     p->y2 = a1 + 6;
     p->x3 = x1;
     p->y3 = a1 + 6;
-    p->tag.r0 = r;
-    p->tag.g0 = g;
-    p->tag.b0 = b;
+    p->r0 = r;
+    p->g0 = g;
+    p->b0 = b;
     addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 2, p);
     rec_sorties_nbars++;
 }
@@ -2042,10 +2042,10 @@ void rec_times_frame(void)
         t->y0 = ys.v[i];
         t->w = 4;
         t->h = 0x14;
-        t->tag.b0 = 0;
-        t->tag.r0 = 0;
-        t->tag.g0 = 0x3F;
-        t->tag.code &= ~2;
+        t->b0 = 0;
+        t->r0 = 0;
+        t->g0 = 0x3F;
+        t->code &= ~2;
         addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 1, t);
         menu_tile_count++;
     }
@@ -2091,10 +2091,10 @@ void rec_times_frame(void)
         rec_times_bump++;
     t->w = w + 0x14;
     t->h = 2;
-    t->tag.b0 = 0;
-    t->tag.r0 = 0;
-    t->tag.g0 = 0xC0;
-    t->tag.code &= ~2;
+    t->b0 = 0;
+    t->r0 = 0;
+    t->g0 = 0xC0;
+    t->code &= ~2;
     addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 1, t);
     menu_tile_count++;
     t = menu_tile_prims[disp_buf] + menu_tile_count;
@@ -2106,10 +2106,10 @@ void rec_times_frame(void)
         rec_times_bump++;
     t->w = 0xF0;
     t->h = 2;
-    t->tag.b0 = 0;
-    t->tag.r0 = 0;
-    t->tag.g0 = 0xC0;
-    t->tag.code &= ~2;
+    t->b0 = 0;
+    t->r0 = 0;
+    t->g0 = 0xC0;
+    t->code &= ~2;
     addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 1, t);
     menu_tile_count++;
     menu_font = 2;
@@ -2658,8 +2658,8 @@ int save_menu_run(int mode)
     t->y0 = 0x198;
     t->w = 0x140;
     t->h = 0x47;
-    t->tag.b0 = 0; t->tag.g0 = 0; t->tag.r0 = 0;
-    t->tag.code &= ~2;
+    t->b0 = 0; t->g0 = 0; t->r0 = 0;
+    t->code &= ~2;
     addPrim(OT(2), t);
     menu_tile_count++;
 #endif
@@ -2958,8 +2958,8 @@ int save_menu_run(int mode)
     t->y0 = 0x198;
     t->w = 0x140;
     t->h = 0x47;
-    t->tag.b0 = 0; t->tag.g0 = 0; t->tag.r0 = 0;
-    t->tag.code &= ~2;
+    t->b0 = 0; t->g0 = 0; t->r0 = 0;
+    t->code &= ~2;
     addPrim(OT(2), t);
     menu_tile_count++;
     if (ret > 0) {
@@ -3003,14 +3003,14 @@ void save_menu_draw_list(void)
     do {
         i++;
         t = menu_tile_prims[disp_buf] + menu_tile_count;
-        t->tag.code &= 0xFD;
+        t->code &= 0xFD;
         t->x0 = pos[j] - 6;
         t->y0 = 0x14;
         t->w = 4;
         t->h = 0x20;
-        t->tag.r0 = 0;
-        t->tag.g0 = 0x3C;
-        t->tag.b0 = 0;
+        t->r0 = 0;
+        t->g0 = 0x3C;
+        t->b0 = 0;
         addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, t);
         menu_tile_count++;
         j++;
@@ -3031,10 +3031,10 @@ void save_menu_draw_list(void)
     t->y0 = 0x168;
     t->w = 4;
     t->h = 0x20;
-    t->tag.r0 = 0;
-    t->tag.g0 = 0x3C;
-    t->tag.b0 = 0;
-    t->tag.code &= 0xFD;
+    t->r0 = 0;
+    t->g0 = 0x3C;
+    t->b0 = 0;
+    t->code &= 0xFD;
 
     menu_font_clut = 0;
     menu_font_prop = 1;
@@ -3229,10 +3229,10 @@ void menu_draw_confirm(int arg0)
         p->y0 = 0xB8 + i * 4;
         p->w = 0x8C - i * 4;
         p->h = 0x88 - i * 8;
-        p->tag.r0 = 0xA0;
-        p->tag.g0 = 0xC0;
-        p->tag.b0 = 0xA0;
-        p->tag.code |= 2;
+        p->r0 = 0xA0;
+        p->g0 = 0xC0;
+        p->b0 = 0xA0;
+        p->code |= 2;
         addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1, p);
         menu_tile_count++;
     }

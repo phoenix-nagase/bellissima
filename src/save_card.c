@@ -1,6 +1,7 @@
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
+#include "psyq/libapi.h"
 #include "variables.h"
 extern int get_tmd_addr(int a, int b, int *p, int *q, int *r);
 
@@ -16,8 +17,8 @@ const char save_title[] = "\x82\x60\x82\x62\x82\x64\x82\x62\x82\x6E"
    sets, not from a declaration anywhere, so they are provisional. */
 extern unsigned int get_ofs(short x, short y);
 extern int _addque2(int (*func)(), unsigned long *param, int size, int cbdata);
-extern void CD_vol(void);
-extern int CD_getsector(void);
+extern int CD_vol(unsigned char *a);
+extern int CD_getsector(int a0, int a1);
 extern int strncmp(int a, int b, int c);
 extern void SysDeqIntRP(int arg, void *p);
 extern void _SpuInit(int arg);
@@ -29,41 +30,14 @@ extern void memcpy(int arg, void *src, int size);
 extern int filetab_entry(int, int);
 extern void cdld_request_count(int *record);
 
-/* BIOS calls, by table and number: TestEvent (B 0x0B), format (B 0x41),
-   firstfile (B 0x42) and nextfile (B 0x43). */
-extern int TestEvent(int event);
-extern int format(char *name);
-extern DIRENTRY *firstfile(char *name, DIRENTRY *dir);
-extern DIRENTRY *nextfile(DIRENTRY *dir);
 /* sprintf-shaped: a buffer, a format, then the values. */
 extern int sprintf(char *buf, char *fmt, ...);
-extern void _card_info(int chan);
 extern int card_wait_sw_event(void);
 extern int card_wait_hw_event(void);
 extern void card_clear_hw_events(void);
-/* More BIOS calls: CloseEvent (B 0x09), ExitCriticalSection (syscall 2),
-   and the file calls open, read, write and close (B 0x32, 0x34-0x36). */
-extern int CloseEvent(int event);
-extern void EnterCriticalSection(void);
-extern void ExitCriticalSection(void);
-extern int open(char *name, int mode);
-extern int read(int fd, void *buf, int n);
-extern int write(int fd, void *buf, int n);
-extern int close(int fd);
-extern void _card_clear(int chan);
-extern void _card_load(int chan);
-extern void StopCARD(void);
 extern int card_load_dir(int port, int slot);
 extern void card_clear_sw_events(void);
 extern int card_test_sw_event(void);
-/* _bu_init (A 0x70), OpenEvent (B 0x08), EnableEvent (B 0x0C) and
-   ChangeClearPad (B 0x5B); the card driver's init and start. */
-extern void _bu_init(void);
-extern int OpenEvent(u32 desc, int spec, int mode, void *handler);
-extern int EnableEvent(int event);
-extern void ChangeClearPAD(int mode);
-extern void InitCARD(int pad);
-extern void StartCARD(void);
 /* The save is read into a buffer past the end of the module (a SaveFile),
    then copied out in three parts. */
 /* save_card's .bss, 0x801DF7E8-0x801E13A8. */
@@ -83,25 +57,16 @@ extern char *CD_comstr[];
 extern char *CD_intstr[];
 
 extern void StartCARD2(void);
-extern void _card_write(int, int, int);
-extern void _new_card(void);
-extern int VSync(int arg);
-extern void EnablePAD(void);
 extern void StartPAD2(void);
-extern void DrawOTag(void *table);
 extern void PAD_dr(void);
 extern void InitPAD2(int, int, int, int);
 extern void SetPatchPad(void);
 extern void _patch_pad(void);
-extern void ChangeClearPAD(int);
-extern void ExitCriticalSection(void);
-extern void EnterCriticalSection(void);
 extern void PAD_init2(int, int, int, int);
 
 extern void StopCARD2(void);
 extern void _patch_card2(void);
 extern void _ExitCard(void);
-extern void DeliverEvent(unsigned int, int);
 extern void StopPAD2(void);
 extern void DesablePAD(void);
 
@@ -113,7 +78,6 @@ extern void CD_flush(void);
 extern int CD_sync(int mode, unsigned char *result);
 extern int CD_ready(int mode, unsigned char *result);
 extern int CD_datasync(int mode);
-extern void StopPAD(void);
 
 /* save_card's .data, 0x801DCB74-0x801DCD18. */
 /* Pieces of the save file's header: the colour table and three icon frames. */
@@ -202,7 +166,7 @@ int card_ev_hw_ioe;
 int card_ev_hw_error;
 int card_ev_hw_timeout;
 int card_ev_hw_new;
-DIRENTRY card_dir[15];
+struct DIRENTRY card_dir[15];
 
 /* Builds a two-field record on the stack and hands it over. The frame is
    larger than the two fields need, so the local is wider than it is used.
@@ -466,7 +430,7 @@ void card_clear_hw_events(void) {
 /* List a card's files into the directory table; returns how many there are. */
 int card_dir_count(int port, int slot) {
     char path[32];
-    DIRENTRY *dir;
+    struct DIRENTRY *dir;
     int count = 0;
 
     sprintf(path, "bu%1d%1d:*", port, slot);

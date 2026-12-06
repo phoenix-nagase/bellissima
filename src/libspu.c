@@ -4,15 +4,12 @@
 #include "psyq/libetc.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
+#include "psyq/libapi.h"
+#include "psyq/libspu.h"
 #include "variables.h"
 extern void DMACallback(int a, int b);
 
-void ResetCallback(void);
 extern void _spu_FiDMA(void);
-extern int OpenEvent(int, int, int, int);
-extern void EnableEvent(int);
-extern void CloseEvent(int);
-extern void DisableEvent(int);
 extern void _SpuDataCallback(int);
 void _spu_FwaitFs(void);
 void _spu_FsetDelayR(void);
@@ -20,14 +17,10 @@ void _spu_FsetDelayW(void);
 extern int _spu_writeByIO(unsigned short *src, unsigned int size);
 extern void _SpuInit(int arg);
 extern unsigned short D_801DE48A[];
-void SpuStart(void);
 extern void _spu_FsetRXX(int i, unsigned int v, int shr);
 extern int _spu_init(int);
 /* Volatile: the loop that clears it keeps its counter and counts up. */
 extern volatile unsigned short _spu_RQ[];
-extern void ExitCriticalSection(void);
-extern void EnterCriticalSection(void);
-extern void DeliverEvent(unsigned int, int);
 extern void printf(char *fmt, ...);
 
 /* va_arg for the stack-passed arguments, as in src/libc_sprintf.c. */
@@ -526,11 +519,11 @@ void SpuQuit(void) {
 INCLUDE_ASM("asm/usa/main/nonmatchings/libspu", DisableEvent); /* HASM: hand-written assembly */
 
 /* Clamps size to 0x7EFF0 and passes it on; _spu_inTransfer is cleared when _spu_transferCallback is 0. */
-unsigned int SpuWrite(int a, unsigned int size) {
+unsigned int SpuWrite(unsigned char *a, unsigned int size) {
     if (size > 0x7EFF0) {
         size = 0x7EFF0;
     }
-    _spu_write(a, size);
+    _spu_write((int)a, size);
     if (_spu_transferCallback == 0) {
         _spu_inTransfer = 0;
     }
@@ -549,8 +542,8 @@ unsigned int SpuSetTransferStartAddr(unsigned int addr) {
 /* Sets the callback _spu_FiDMA calls when an SPU transfer completes (it
    delivers an event when there is none), as libspu's SpuSetTransferCallback;
    a library signature agrees. */
-void SpuSetTransferCallback(int value) {
-    if (value != _spu_transferCallback) {
-        _spu_transferCallback = value;
+SpuTransferCallbackProc SpuSetTransferCallback(SpuTransferCallbackProc value) {
+    if ((int)value != _spu_transferCallback) {
+        _spu_transferCallback = (int)value;
     }
 }

@@ -71,7 +71,7 @@ void sys_exec_load_and_run(void)
             s0[9] = 0;
             FlushCache();
             EnterCriticalSection();
-            Exec(s0, 1, 0);
+            Exec((struct EXEC *)s0, 1, 0);
             break;
         }
     }

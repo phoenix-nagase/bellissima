@@ -4,7 +4,9 @@
 #include "psyq/libetc.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
+#include "psyq/libapi.h"
 #include "variables.h"
+#include "sdk_internal.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 /* Memory-card event handles, opened at startup: four for the software card
@@ -12,8 +14,6 @@
    hardware's, in the same order. The wait routines test them in turn. */
 extern int PadIdentifier;
 
-void ResetCallback(void);
-void StopPAD(void);
 int RemovePatchPad(void);
 extern void trapIntrDMA(void);
 extern void trapIntrVSync(void);
@@ -28,15 +28,11 @@ extern void SysEnqIntRP(int, void *);
 extern void HookEntryInt(int *);
 void PAD_init(); /* PROTO: defined with 4 arguments; the caller passes 2 */
 extern void SysDeqIntRP(int arg, void *p);
-extern void EnablePAD(void);
 extern void StartPAD2(void);
 extern void PAD_dr(void);
 extern void InitPAD2(int, int, int, int);
 extern int SetPatchPad(void);
 extern void _patch_pad(void);
-extern void ChangeClearPAD(int);
-extern void ExitCriticalSection(void);
-extern void EnterCriticalSection(void);
 extern void PAD_init2(int, int, int, int);
 extern void StopPAD2(void);
 extern void DesablePAD(void);
@@ -44,9 +40,7 @@ extern void puts(char *s);
 extern void ChangeClearRCnt(int, int);
 extern void printf(char *fmt, ...);
 extern void trapIntr(void);
-extern void ReturnFromException(void);
 extern void intr_memclr(int *p, int n);
-extern void _96_remove(void *);
 extern void ResetEntryInt(void);
 extern int setjmp(int *);
 extern void *startIntrVSync(void);
@@ -86,7 +80,7 @@ void PadInit(int a) {
     ChangeClearPAD(0);
 }
 
-int PadRead(void) {
+u_int PadRead(int id) {
     PAD_dr();
     return ~pad_buf;
 }
@@ -118,17 +112,17 @@ void PAD_init(int a, int b, int c, int d) {
     init_pad_flag = 1;
 }
 
-void InitPAD(int a, int b, int c, int d) {
+int InitPAD(char *a, int b, char *c, int d) {
     EnterCriticalSection();
     _patch_pad();
     ExitCriticalSection();
     ChangeClearPAD(0);
     SetPatchPad();
-    InitPAD2(a, b, c, d);
+    InitPAD2((int)a, b, (int)c, d);
     init_pad_flag = 1;
 }
 
-void StartPAD(void) {
+int StartPAD(void) {
     StartPAD2();
     ChangeClearPAD(0);
     EnablePAD();
@@ -280,7 +274,7 @@ int intr_dma_callbacks[8] = { 0 };
 volatile int *intr_dma_madr_regs = (volatile int *)0x1F801080;              /* 0x1F801080  DMA channel registers */
 int video_mode = 0;
 
-void ResetCallback(void) {
+int ResetCallback(void) {
     intr_callbacks_ptr[3]();
 }
 
@@ -298,19 +292,19 @@ void DMACallback(int a, int b) {
     ((void (*)(int, int))intr_callbacks_ptr[1])(a, b);
 }
 
-void VSyncCallback(int a) {
-    ((void (*)(int, int))intr_callbacks_ptr[5])(4, a);
+int VSyncCallback(void(*a)(void)) {
+    ((void (*)(int, int))intr_callbacks_ptr[5])(4, (int)a);
 }
 
 void VSyncCallbacks(void) {
     intr_callbacks_ptr[5]();
 }
 
-void StopCallback(void) {
+int StopCallback(void) {
     intr_callbacks_ptr[4]();
 }
 
-void RestartCallback(void) {
+int RestartCallback(void) {
     intr_callbacks_ptr[6]();
 }
 
@@ -348,7 +342,8 @@ IntrEnv *startIntr(void)
     intrEnv.started = 1;
     ((int *)intr_callbacks_ptr)[5] = (int)(startIntrVSync());
     ((int *)intr_callbacks_ptr)[1] = (int)(startIntrDMA());
-    _96_remove((void *)intr_callbacks_ptr);
+    /* PROTO: _96_remove takes no argument; the library passes one */
+    ((void (*)())_96_remove)((void *)intr_callbacks_ptr);
     ExitCriticalSection();
 
     return &intrEnv;

@@ -31,7 +31,7 @@ extern unsigned char D_800BB74C[] __asm__("cd_iso_load_buf+140");
 int cd_cached_dir = 0;
 int cd_search_nopen = -1;
 
-void *CdSearchFile(void *fpp, unsigned char *name)
+CdlFILE *CdSearchFile(CdlFILE *fpp, char *name)
 {
     unsigned char dir[32];
     unsigned char *p;
@@ -245,7 +245,7 @@ int CD_cachefile(int dir)
             if (*p == 0)
                 break;
             lba = *(B4 *)(p + 2);
-            CdIntToPos(*(int *)&lba, (unsigned char *)&cd_iso_files[i].pos);
+            CdIntToPos(*(int *)&lba, (CdlLOC *)&cd_iso_files[i].pos);
             *(B4 *)&cd_iso_files[i].size = *(B4 *)(p + 10);
             switch (i) {
             case 0:
@@ -282,9 +282,9 @@ int cd_read(int a0, int a1, int a2)
 {
     unsigned char buf[8];
 
-    CdIntToPos(a1, buf);
+    CdIntToPos(a1, (CdlLOC *)buf);
     CdControl(2, buf, 0);
-    CdRead(a0, a2, 0x80);
+    CdRead(a0, (u_long *)a2, 0x80);
     return CdReadSync(0, 0) == 0;
 }
 

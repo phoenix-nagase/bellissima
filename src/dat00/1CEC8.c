@@ -59,7 +59,7 @@ void demo_replay_camera(void)
         D_1F800080[8] = s1->m.rot.pitch;
         D_1F800080[9] = s1->m.rot.yaw;
         D_1F800080[10] = s1->m.rot.roll;
-        RotMatrixYXZ((short *)0x1F800090, (int *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
         SetRotMatrix((void *)0x1F800098);
         *(int *)0x1F8000B4 = 0;
         *(int *)0x1F8000B0 = 0;
@@ -77,7 +77,7 @@ void demo_replay_camera(void)
             D_1F800080[10] = 0xA0;
         }
         D_1F800080[8] = 0x20;
-        RotTrans((short *)0x1F800090, &cam_obj.m.vel.vx, (int *)0x1F8000D8);
+        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)&cam_obj.m.vel.vx, (long *)0x1F8000D8);
         cam_obj.m.pos.vx -= cam_obj.m.vel.vx << 11;
         cam_obj.m.pos.vy -= cam_obj.m.vel.vy << 11;
         cam_obj.m.pos.vz -= cam_obj.m.vel.vz << 11;
@@ -487,9 +487,9 @@ void hud_init_packets(void)
         }
     }
 
-    ((u8 *)&hud_data->text_tpage[0].tag)[3] = 1;
+    setlen(&hud_data->text_tpage[0], 1);
     hud_data->text_tpage[0].code[0] = 0xE1000439;
-    ((u8 *)&hud_data->text_tpage[1].tag)[3] = 1;
+    setlen(&hud_data->text_tpage[1], 1);
     hud_data->text_tpage[1].code[0] = 0xE1000439;
 
     for (i = 0; i < 2; i++) {
@@ -504,21 +504,21 @@ void hud_init_packets(void)
         SetTile(tile);
         SetSemiTrans((void *)tile, 1);
 #ifdef REGION_JAPAN
-        tile->tag.r0 = 0x80;
-        tile->tag.g0 = 0x80;
-        tile->tag.b0 = 0x80;
+        tile->r0 = 0x80;
+        tile->g0 = 0x80;
+        tile->b0 = 0x80;
 #endif
         *(u32 *)&tile->x0 = USA_JPN(0x00DB004F, 0x000F0122);
         *(u32 *)&tile->w = USA_JPN(0x000C00A1, 0x00D10011);
-        ((u8 *)&ent->tag)[3] = 1;
+        setlen(ent, 1);
         ent->code[0] = 0xE1000439;
         ent++;
-        ((u8 *)&ent->tag)[3] = 1;
+        setlen(ent, 1);
         ent->code[0] = USA_JPN(0xE1000459, 0xE1000419);
         SetSprt(spr);
-        spr->tag.r0 = 0x80;
-        spr->tag.g0 = 0x80;
-        spr->tag.b0 = 0x80;
+        spr->r0 = 0x80;
+        spr->g0 = 0x80;
+        spr->b0 = 0x80;
         *(u32 *)&spr->x0 = USA_JPN(0x00DD0050, 0x00100123);
         *(u32 *)&spr->u0 = 0x780700F0;
         *(u32 *)&spr->w = 0x00D00010;

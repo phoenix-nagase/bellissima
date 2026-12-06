@@ -153,10 +153,10 @@ void win_draw_outlined(void *p)
     t->y0 = s->y;
     t->w = s->w;
     t->h = 2;
-    t->tag.g0 = s->bright << 4;
-    t->tag.b0 = 0;
-    t->tag.r0 = 0;
-    t->tag.code &= ~2;
+    t->g0 = s->bright << 4;
+    t->b0 = 0;
+    t->r0 = 0;
+    t->code &= ~2;
     menu_tile_count++;
 
     t++;
@@ -164,11 +164,11 @@ void win_draw_outlined(void *p)
     t->y0 = s->y;
     t->w = 1;
     t->h = s->h;
-    t->tag.g0 = s->bright << 4;
-    t->tag.b0 = 0;
-    t->tag.r0 = 0;
-    t->tag.code &= ~2;
-    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (int)t);
+    t->g0 = s->bright << 4;
+    t->b0 = 0;
+    t->r0 = 0;
+    t->code &= ~2;
+    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (void *)t);
     menu_tile_count++;
 
     t++;
@@ -176,11 +176,11 @@ void win_draw_outlined(void *p)
     t->y0 = s->y;
     t->w = 1;
     t->h = s->h;
-    t->tag.g0 = s->bright << 4;
-    t->tag.b0 = 0;
-    t->tag.r0 = 0;
-    t->tag.code &= ~2;
-    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (int)t);
+    t->g0 = s->bright << 4;
+    t->b0 = 0;
+    t->r0 = 0;
+    t->code &= ~2;
+    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (void *)t);
     menu_tile_count++;
 
     t++;
@@ -188,23 +188,23 @@ void win_draw_outlined(void *p)
     t->y0 = s->y + s->h;
     t->w = s->w + 1;
     t->h = 2;
-    t->tag.g0 = s->bright << 4;
-    t->tag.b0 = 0;
-    t->tag.r0 = 0;
-    t->tag.code &= ~2;
-    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (int)t);
+    t->g0 = s->bright << 4;
+    t->b0 = 0;
+    t->r0 = 0;
+    t->code &= ~2;
+    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (void *)t);
     AddPrims((P_TAG *)((Disp8008 *)disp_cur_slot)->ot[disp_buf], (P_TAG *)(menu_tile_prims[disp_buf] + (++menu_tile_count - 4)), (P_TAG *)t);
 
     t++;
-    t->tag.code |= 2;
+    t->code |= 2;
     if (s->mode == 0) {
-        t->tag.r0 = 0;
-        t->tag.g0 = 0;
-        t->tag.b0 = 0;
+        t->r0 = 0;
+        t->g0 = 0;
+        t->b0 = 0;
     } else {
-        t->tag.r0 = 0;
-        t->tag.g0 = (15 - (s->bright >> 2)) << 4;
-        t->tag.b0 = 0;
+        t->r0 = 0;
+        t->g0 = (15 - (s->bright >> 2)) << 4;
+        t->b0 = 0;
     }
     t->x0 = s->x;
     t->y0 = s->y;
@@ -214,10 +214,10 @@ void win_draw_outlined(void *p)
     menu_tile_count++;
 
     t++;
-    t->tag.r0 = 0;
-    t->tag.g0 = 0;
-    t->tag.b0 = 0;
-    t->tag.code |= 2;
+    t->r0 = 0;
+    t->g0 = 0;
+    t->b0 = 0;
+    t->code |= 2;
     t->x0 = s->x;
     t->y0 = s->y;
     t->w = s->w;
@@ -237,16 +237,16 @@ void win_draw_solid(void *arg)
     u8 *tp;
 
     prim = menu_tile_prims[disp_buf] + menu_tile_count;
-    prim->tag.code &= 0xFD;
+    prim->code &= 0xFD;
     tp = arg;
     if (tp[1] == 0) {
-        prim->tag.r0 = 0;
-        prim->tag.g0 = 0;
-        prim->tag.b0 = 0;
+        prim->r0 = 0;
+        prim->g0 = 0;
+        prim->b0 = 0;
     } else {
-        prim->tag.r0 = 0;
-        prim->tag.g0 = (0xF - (tp[3] >> 2)) << 4;
-        prim->tag.b0 = 0;
+        prim->r0 = 0;
+        prim->g0 = (0xF - (tp[3] >> 2)) << 4;
+        prim->b0 = 0;
     }
     prim->x0 = *(u16 *)(tp + 4) + 1;
     prim->y0 = *(u16 *)(tp + 6) + 2;
@@ -260,10 +260,10 @@ void win_draw_solid(void *arg)
     }
 
     prim++;
-    prim->tag.code &= 0xFD;
-    prim->tag.r0 = 0;
-    prim->tag.g0 = tp[3] << 4;
-    prim->tag.b0 = 0;
+    prim->code &= 0xFD;
+    prim->r0 = 0;
+    prim->g0 = tp[3] << 4;
+    prim->b0 = 0;
     prim->x0 = *(u16 *)(tp + 4);
     prim->y0 = *(u16 *)(tp + 6);
     prim->w = *(u16 *)(tp + 8);
@@ -435,9 +435,9 @@ void menu_line_update(int arg)
     prim->y0 = p->y0;
     prim->x1 = p->x1;
     prim->y1 = p->y1;
-    prim->tag.r0 = p->r << 4;
-    prim->tag.g0 = p->g << 4;
-    prim->tag.b0 = p->b << 4;
+    prim->r0 = p->r << 4;
+    prim->g0 = p->g << 4;
+    prim->b0 = p->b << 4;
 
     if (p->layer == 0) {
         addPrim((u32 *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (u32 *)prim);
@@ -467,9 +467,9 @@ void menu_title_init(void) {
         SetSprt(s);
         s->w = 0x40;
         s->h = 0x20;
-        s->tag.r0 = 0x80;
-        s->tag.g0 = 0x80;
-        s->tag.b0 = 0x80;
+        s->r0 = 0x80;
+        s->g0 = 0x80;
+        s->b0 = 0x80;
     }
 }
 
@@ -521,9 +521,9 @@ void menu_title_draw(int idx)
     if (menu_title_fade != 0)
         menu_title_fade = menu_title_fade - 4;
 
-    spr->tag.r0 = menu_title_fade - 0x80;
-    spr->tag.g0 = menu_title_fade - 0x80;
-    spr->tag.b0 = menu_title_fade - 0x80;
+    spr->r0 = menu_title_fade - 0x80;
+    spr->g0 = menu_title_fade - 0x80;
+    spr->b0 = menu_title_fade - 0x80;
     spr->x0 = val;
     spr->y0 = *(u16 *)(menu_title_tab_y + off);
     spr->u0 = *(u16 *)(menu_title_tab_y + 4 + off);
