@@ -325,8 +325,8 @@ in C.
 
 The `.sbss` and `.bss` are placed by the link as in the boot module and
 dat01 (`tools/docs/workflow.md`, "Cleared data"): each unit's statics are
-defined in its C file in address order, the commons stay labels in raw
-`sbss`/`bss` pieces. One difference: here each object's `.sbss` starts on a
+defined in its C file in address order, the commons in `commons.c` in the
+original linker's order (`FAKE(link)`). One difference: here each object's `.sbss` starts on a
 multiple of 8, as its `.bss` does (every unit's run starts on one, and a
 unit whose run ends 4 bytes past one is followed by a 4-byte hole), so the
 Makefile aligns the `.sbss` of each C object of dat00 too (`ldalign.py

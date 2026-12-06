@@ -376,10 +376,10 @@ segments:
       - [0x9DA58, .data, libcd_iso9660]
       - [0x9DA60, .data, libcd_cdread]
       - [0x9DA90, .data, libetc]
-      # crt0's two words (_start, in flt_main.c, reads the first, 0x8000, as
-      # the stack size): linked between libetc's and libspu's data, where the
-      # Japanese release links crt0's code too, so no unit here owns them.
-      - [0x9EB98, data]
+      # HASM(data): crt0's two words (_start, hand-written, in flt_main.c,
+      # reads the first, 0x8000, as the stack size): linked between libetc's
+      # and libspu's data, where the Japanese release links crt0's code too.
+      - [0x9EB98, data, crt0]
       - [0x9EBA0, .data, libspu]
       - [0x9F374, .data, libspu_voice]
       - {start: 0x9F4F8, type: .sdata, name: flt_main, linker_section_order: .data}
@@ -416,11 +416,11 @@ segments:
       - [0x9FD9C, data]
       # Cleared data, which the image does not hold, laid out as the boot
       # module's (main.yaml): each object's statics in a C file's `.sbss` or
-      # `.bss`, the commons as labels in raw splits. Every piece starts at
-      # the offset where the initialised data ends and is told apart by its
-      # address.
-      # First the word crt0 saves its return address in (it clears from
-      # there). Each object's .sbss starts on a multiple of 8 (the Makefile's
+      # `.bss`, the commons in commons.c. Every piece starts at the offset
+      # where the initialised data ends and is told apart by its address.
+      # HASM(data): first the word crt0 (_start, hand-written) saves its
+      # return address in (it clears from there). Each object's .sbss starts
+      # on a multiple of 8 (the Makefile's
       # ldalign.py --section .sbss); a raw piece after a C object's statics
       # starts where they end, and holds the 4-byte hole before the next
       # object when there is one.
@@ -449,9 +449,12 @@ segments:
       - {start: 0x9FDA0, type: .sbss, vram: 0x800B8050, name: 70DCC}
       - {start: 0x9FDA0, type: .sbss, vram: 0x800B8068, name: 80B7C}
       - {start: 0x9FDA0, type: .sbss, vram: 0x800B8070, name: 851C4}
-      # The SDK objects' own (libapi's, libgpu's), then from 0x800B7C58 the
-      # small commons.
+      # HASM(data): the SDK objects' own (libapi's, libgpu's), which only
+      # their hand-written routines reach.
       - {start: 0x9FDA0, type: sbss, vram: 0x800B8078, name: sbss_libs}
+      # The small commons, defined in commons.c in the original linker's
+      # order (as the others below).
+      - {start: 0x9FDA0, type: .sbss, vram: 0x800B80C8, name: commons}
       # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
       - {start: 0x9FDA0, type: .bss, vram: 0x800B8BF0, name: 19078}
       - {start: 0x9FDA0, type: .bss, vram: 0x800B8C00, name: hud_msg}
@@ -464,8 +467,13 @@ segments:
       - {start: 0x9FDA0, type: .bss, vram: 0x800B9C58, name: keycfg}
       - {start: 0x9FDA0, type: .bss, vram: 0x800B9CE0, name: menu_select}
       - {start: 0x9FDA0, type: .bss, vram: 0x800B9D40, name: 70DCC}
-      # The SDK objects' own .bss (libapi to libcd's ISO9660.OBJ), then from
-      # 0x800BBFC0 every common that is not small.
-      - {start: 0x9FDA0, type: bss, vram: 0x800B9DA0, name: bss_libs}
+      - {start: 0x9FDA0, type: .bss, vram: 0x800B9DA0, name: libapi}
+      - {start: 0x9FDA0, type: .bss, vram: 0x800B9DB8, name: libc_printf}
+      - {start: 0x9FDA0, type: .bss, vram: 0x800B9DC0, name: libgpu}
+      - {start: 0x9FDA0, type: .bss, vram: 0x800B9F08, name: libcd_bios}
+      - {start: 0x9FDA0, type: .bss, vram: 0x800B9F30, name: libcd_iso9660}
+      # From 0x800BBEC0 every common that is not small; the first 0x100
+      # bytes are named only as the end of libcd_iso9660's sector buffer.
+      - {start: 0x9FDA0, type: .bss, vram: 0x800BC330, name: commons}
 
   - [0xA0000]
