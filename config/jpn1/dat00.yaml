@@ -439,10 +439,12 @@ segments:
       - {start: 0xA1700, type: .sbss, vram: 0x800B97E8, name: sys_exec}
       - {start: 0xA1700, type: .sbss, vram: 0x800B97F0, name: cd_loader}
       - {start: 0xA1700, type: .sbss, vram: 0x800B9830, name: cd_queue}
-      # Eight bytes that nothing reaches (an object between cd_queue and
-      # title_screens, or the end or start of one of them), then
-      # title_screens's and keycfg's statics.
-      - {start: 0xA1700, type: sbss, vram: 0x800B9860, name: sbss_title_keycfg}
+      # Eight bytes that nothing reaches: an object between cd_queue and
+      # title_screens, or the end or start of one of them.
+      - {start: 0xA1700, type: sbss, vram: 0x800B9860, name: sbss_cd_queue_end}
+      - {start: 0xA1700, type: .sbss, vram: 0x800B9868, name: title_screens}
+      # keycfg's statics.
+      - {start: 0xA1700, type: sbss, vram: 0x800B98A0, name: sbss_keycfg}
       - {start: 0xA1700, type: .sbss, vram: 0x800B9950, name: 62720}
       - {start: 0xA1700, type: .sbss, vram: 0x800B9980, name: 6991C}
       # menu_select's and 70DCC's statics.
@@ -460,8 +462,9 @@ segments:
       - {start: 0xA1700, type: .bss, vram: 0x800BB088, name: debug_menu}
       - {start: 0xA1700, type: .bss, vram: 0x800BB0C8, name: cd_loader}
       - {start: 0xA1700, type: .bss, vram: 0x800BB0D8, name: cd_queue}
-      # title_screens's, keycfg's, menu_select's and 70DCC's statics.
-      - {start: 0xA1700, type: bss, vram: 0x800BBBA8, name: bss_title_menus}
+      - {start: 0xA1700, type: .bss, vram: 0x800BBBA8, name: title_screens}
+      # keycfg's, menu_select's and 70DCC's statics.
+      - {start: 0xA1700, type: bss, vram: 0x800BBC30, name: bss_keycfg_menus}
       # The SDK objects' own .bss (libapi to libcd's ISO9660.OBJ), then from
       # 0x800BBFC0 every common that is not small.
       - {start: 0xA1700, type: bss, vram: 0x800BBD78, name: bss_libs}

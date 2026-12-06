@@ -3098,7 +3098,6 @@ cdld_request = 0x800BB138; // segment:dat00
 cdq_sector = 0x800BB148; // segment:dat00
 cdq_list = 0x800BB948; // segment:dat00
 title_story_msgs = 0x800BBC18; // segment:dat00
-D_800B9778 = 0x800BBC28; // segment:dat00
 D_800B97E8 = 0x800BBC68; // segment:dat00
 D_800B97EA = 0x800BBC6A; // segment:dat00
 keycfg_binds_saved = 0x800BBCC0; // segment:dat00

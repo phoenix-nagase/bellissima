@@ -468,8 +468,6 @@ char *wpn_missiles;
 void *hgr_floor_rings[2];
 int D_800B8770;
 int sys_work_rcnt;
-extern int title_story_msgs[];
-extern int D_800B9778[];
 extern char D_800B97E8[];
 extern char D_800B97EA[]; /* ALIAS: D_800B97E8 + 2: the y halves of its pairs, read under its own name in keycfg_draw_label */
 extern unsigned short keycfg_binds_saved[];
@@ -752,7 +750,6 @@ int caption_count; /* and count of sprites queued */
 #endif
 extern char *D_800B16D4[]; /* the caption per aircraft type (Europe: D_800AF698) */
 extern char *gamecfg_captions[]; /* captions of the GAME CONFIG rows */
-extern char *title_story_captions[];
 extern unsigned char D_800B1234[]; /* glyph widths of the caption font */
 extern char *save_captions[11]; /* captions of the save screen (France, Germany, Japan): 0 for a record with no play time, 1-5 its states, 8-10 overwrite and format */
 extern char *D_800B15AC[]; /* captions of the wingman orders */
