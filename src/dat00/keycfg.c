@@ -2422,7 +2422,7 @@ top:
         out++;
         d4++;
     }
-    if ((int)out < (int)pend) goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto loop with hand-written steps (loop.md goto-loop), not tried) */
+    if ((int)out < (int)pend) goto top; /* FAKE(goto): an unoptimised loop; as a do-while the record pointer is reduced to one at +776 and the test is unsigned, as a for with a counter the counter stays */
 
     i = 0;
     q = D_800BC748;

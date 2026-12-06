@@ -433,8 +433,7 @@ void debrief_frame(void)
     }
 
     if (debrief_state == 2) {
-        /* FAKE(expr): volatile access keeps the load out of the preceding delay slot */
-        if (*(volatile int *)&menu_load_done == 1) {
+        if (menu_load_done == 1) {
             debrief_state = 3;
         }
     }
@@ -1570,10 +1569,10 @@ void rank_window_init(void) {
     q->tw = 0x78;
     q->timer = 0;
     q->th = 0xF0;
-    q->sx = (u16)q->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
-    q->sy = (u16)q->y;
-    q->sw = (u16)q->w;
-    q->sh = (u16)q->h;
+    q->sx = q->x;
+    q->sy = q->y;
+    q->sw = q->w;
+    q->sh = q->h;
 }
 
 /* Sets up the two 0x24-byte records at menu_boxes (type 7, state 3, the
@@ -1583,20 +1582,14 @@ void rank_windows_new_ac(void)
     int i;
 
     for (i = 0; i < 2; i++) {
-        {
-            MenuBox *r = (MenuBox *)(i * 0x24 + (int)menu_boxes); /* FAKE(expr): integer address arithmetic keeps the operand order of the addu */
-            r->flags = 7;
-            r->state = 3;
-        }
-        {
-            MenuBox *r = (MenuBox *)(i * 0x24 + (int)menu_boxes); /* FAKE(expr): integer address arithmetic keeps the operand order of the addu */
-            r->kind = 1;
-            r->timer = 0;
-            r->sx = (u16)menu_boxes->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
-            r->sy = (u16)menu_boxes->y;
-            r->sw = (u16)menu_boxes->w;
-            r->sh = (u16)menu_boxes->h;
-        }
+        menu_boxes[i].flags = 7;
+        menu_boxes[i].state = 3;
+        menu_boxes[i].kind = 1;
+        menu_boxes[i].timer = 0;
+        menu_boxes[i].sx = menu_boxes->x;
+        menu_boxes[i].sy = menu_boxes->y;
+        menu_boxes[i].sw = menu_boxes->w;
+        menu_boxes[i].sh = menu_boxes->h;
     }
     menu_boxes->tx = 0xFA;
     menu_boxes->ty = 0x112;

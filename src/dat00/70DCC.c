@@ -1454,7 +1454,7 @@ void brief_text_frame(void)
             if ((pad_pressed & 0x4000000) ? brief_page == brief_pages - 1
                                          : (pad_pressed & 0x2000000) != 0) {
 #endif
-                do { /* FAKE(block): kept from the matched draft; purpose unknown */
+                do { /* FAKE(block): doubles the weight of v, which then takes a0 before the earlier brief_text_state load; without it the two swap a0/a1 (5 words) */
                 D_800B8521 = 0;
                 D_800B864C = v;
                 brief_mode++;
@@ -1564,7 +1564,7 @@ void brief_menu_init(void)
    selection on the up/down bits of pad_pressed and acts on a confirm. */
 void brief_menu_frame(void)
 {
-    int i, r;
+    int i;
     int d78;
     unsigned char sel;
 
@@ -1599,13 +1599,12 @@ void brief_menu_frame(void)
         D_800B86D4 = -1;
         if (menu_wipe_step(1, 0x10) == 1) {
             if (*(int *)(brief_data + USA_FRG(0xC28, 0x1208)) == 0 || (save_slot_rec->wingman_down[0] != 0 && save_slot_rec->stage_mission[0] != 0))
-                r = 2;
+                menu_page_step = 2;
             else
-                r = 1;
-            *(volatile int *)&menu_page_step = r; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+                menu_page_step = 1;
             D_800B8620 = 1;
             brief_trail_on = 0;
-            brief_path = *(volatile int *)&brief_data + USA_FRG(0x3900, 0x3B80); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+            brief_path = brief_data + USA_FRG(0x3900, 0x3B80);
         }
     }
 
@@ -1773,7 +1772,6 @@ void brief_info_frame(void) {
     int m;
     unsigned char *r;
     unsigned char *q;
-    unsigned char *b;
 
     m = 1 << save_slot_rec->level;
     if (D_800B864C == 1) {
@@ -1782,36 +1780,17 @@ void brief_info_frame(void) {
     win_count = 1;
     if (pad_pressed & 0x5000000) {
         menu_snd_queue |= 0x80;
-        if (++D_800B8330 == ((N12F8 *)brief_data)->n) {
-            if (pad_pressed & 0x4000000) {
-            quit:
-                brief_info_exit();
-                return;
-            }
-            D_800B8330 = 0;
+        STEP_UP();
+        while (q[USA_FRG(0x12FD, 0x183D)] == 0x55 || !(q[USA_FRG(0x12FC, 0x183C)] & m)) {
+            STEP_UP();
         }
-        q = (unsigned char *)brief_data + D_800B8330 * 64;
-        goto up_test; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: up/down scans closed by backward gotos) */
-    up_next:
-        b = (unsigned char *)brief_data;
-        if (++D_800B8330 == ((N12F8 *)b)->n) {
-            if (pad_pressed & 0x4000000) goto quit;
-            D_800B8330 = 0;
-        }
-        q = b + D_800B8330 * 64;
-    up_test:
-        if (q[USA_FRG(0x12FD, 0x183D)] == 0x55) goto up_next;
-        if (!(q[USA_FRG(0x12FC, 0x183C)] & m)) goto up_next;
         found = 1;
     } else if (pad_pressed & 0x800000) {
         menu_snd_queue |= 0x80;
         STEP_DOWN();
-        goto down_test;
-    down_next:
-        STEP_DOWN();
-    down_test:
-        if (q[USA_FRG(0x12FD, 0x183D)] == 0x55) goto down_next;
-        if (!(q[USA_FRG(0x12FC, 0x183C)] & m)) goto down_next;
+        while (q[USA_FRG(0x12FD, 0x183D)] == 0x55 || !(q[USA_FRG(0x12FC, 0x183C)] & m)) {
+            STEP_DOWN();
+        }
         found = 1;
     }
     r = (unsigned char *)brief_data + (D_800B8330 * 64 + USA_FRG(0x12FC, 0x183C));
@@ -3513,7 +3492,7 @@ void acsel_draw(int k, int a1)
     }
 
     if (acsel_takeoff_tick == 0 && menu_page_step == 0
-        && win_recs->y == ((short *)win_recs)[0xD]) { /* FAKE(expr): to_y read signed; the field is unsigned for its other users */
+        && win_recs->y == win_recs->to_y) {
         acsel_draw_gauges(D_800BC780[k++]);
     } else {
         if (acsel_takeoff_tick == 1) {
@@ -3522,7 +3501,7 @@ void acsel_draw(int k, int a1)
                 win_active = -1;
                 if (j != k) {
                     Win *e = EN(j);
-                    *(short *)&e->to_y = -0x40;
+                    e->to_y = -0x40;
                     e->state = 3;
                     e->from_x = e->x;
                     e->from_y = e->y;
@@ -5365,8 +5344,7 @@ unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int flag)
 
 /* Projects the vertex triples of a record through the GTE into the scratchpad
    (screen XY, depths), then runs its two optional follow-up routines with a
-   mode of 0xC or 0xD from the low bit of a1 (when a1 >= 0). The unsigned
-   entry test keeps a reference to i that the plain n != 0 drops. */
+   mode of 0xC or 0xD from the low bit of a1 (when a1 >= 0). */
 void mmdl_draw_gt(int a0, int a1, int a2)
 {
     MdlHead *p;
@@ -5375,22 +5353,18 @@ void mmdl_draw_gt(int a0, int a1, int a2)
     int base;
     int i;
 
-    i = 0;
     p = (MdlHead *)a0;
     n = p->nvert;
     src = (u8 *)(p + 1);
 
-    if ((unsigned)i < n) { /* FAKE(expr): the unsigned entry test keeps a reference to i that a plain n != 0 drops */
-        do {
-            gte_ldv3c(src + i * 8);
-            gte_rtpt();
-            gte_stsxy3c((u32 *)0x1F800000 + i);
-            gte_stsz3c((u32 *)0x1F8003EC);
-            ((u16 *)0x1F80027C)[i] = *(u32 *)0x1F8003EC;
-            ((u16 *)0x1F80027E)[i] = *(u32 *)0x1F8003F0;
-            ((u16 *)0x1F800280)[i] = *(u32 *)0x1F8003F4;
-            i += 3;
-        } while (i < n);
+    for (i = 0; i < n; i += 3) {
+        gte_ldv3c(src + i * 8);
+        gte_rtpt();
+        gte_stsxy3c((u32 *)0x1F800000 + i);
+        gte_stsz3c((u32 *)0x1F8003EC);
+        ((u16 *)0x1F80027C)[i] = *(u32 *)0x1F8003EC;
+        ((u16 *)0x1F80027E)[i] = *(u32 *)0x1F8003F0;
+        ((u16 *)0x1F800280)[i] = *(u32 *)0x1F8003F4;
     }
 
     if (a1 >= 0) {
@@ -5444,7 +5418,7 @@ unsigned char *mmdl_draw_gt3(MdlFaceGT3 *rec, int count, int arg2, int arg3)
 
         prim = (POLY_GT3 *)GetPrim(0x28);
 
-        *(u32 *)&prim->tag.r0 = rec->col[0]; do {} while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
+        *(u32 *)&prim->tag.r0 = rec->col[0];
         *(u32 *)&prim->r1 = rec->col[1];
         *(u32 *)&prim->r2 = rec->col[2];
         *(u32 *)&prim->u0 = rec->uv[0];
@@ -5503,7 +5477,7 @@ unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3)
 
         prim = (POLY_GT4 *)GetPrim34();
 
-        *(u32 *)&prim->tag.r0 = rec->col[0]; do {} while (0); /* FAKE(block): keeps the buffer-pointer store ahead of the copies, as in mmdl_draw_gt3 */
+        *(u32 *)&prim->tag.r0 = rec->col[0];
         *(u32 *)&prim->r1 = rec->col[1];
         *(u32 *)&prim->r2 = rec->col[2];
         *(u32 *)&prim->r3 = rec->col[3];

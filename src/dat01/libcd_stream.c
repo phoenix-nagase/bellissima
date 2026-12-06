@@ -8,9 +8,9 @@
 
 /* libcd_stream's .data, 0x8018108C-0x8018115C. */
 unsigned int st_cd_reg_tbl[4] = { 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803 }; /* no symbol: nothing refers to these bytes */
-char *st_ring_cd_reg0 = (char *)0x1F801800;
+volatile unsigned char *st_ring_cd_reg0 = (unsigned char *)0x1F801800;
 unsigned int st_ring_cd_reg1_2[2] = { 0x1F801801, 0x1F801802 }; /* no symbol: nothing refers to these bytes */
-char *st_ring_cd_reg3 = (char *)0x1F801803;
+volatile unsigned char *st_ring_cd_reg3 = (unsigned char *)0x1F801803;
 unsigned int st_cd_reg_sets[24] = {
     0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803, 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803,
     0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803, 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803,
@@ -74,8 +74,7 @@ void StUnSetRing(void)
     CdDataCallback(0);
     CdReadyCallback(0);
     *st_ring_cd_reg0 = 0;
-    /* FAKE(expr): volatile keeps the store from being hoisted into the call's delay slot */
-    *(volatile char *)st_ring_cd_reg3 = 0;
+    *st_ring_cd_reg3 = 0;
     ExitCriticalSection();
 }
 
@@ -169,13 +168,13 @@ int StGetNext(unsigned long **a0, unsigned long **a1)
     volatile unsigned short *p;
     unsigned long *q;
 
-    p = (volatile unsigned short *)(D_801ECF30 + D_801ECF1C * 32); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    p = (unsigned short *)(D_801ECF30 + D_801ECF1C * 32);
     if (*p == 1) {
         D_801ECF1C = 0;
         if (D_801ECF24) {
             *p = 0;
         }
-        p = (volatile unsigned short *)(D_801ECF30 + D_801ECF1C * 32); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+        p = (unsigned short *)(D_801ECF30 + D_801ECF1C * 32);
     }
 
     if (*p == 2) {
@@ -237,7 +236,7 @@ void StCdInterrupt(int pad)
         return;
     }
 
-    D_801EB638 = (volatile unsigned short *)(D_801ECF30 + (D_801ECF10 << 5)); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    D_801EB638 = (unsigned short *)(D_801ECF30 + (D_801ECF10 << 5));
     if (D_801EB638[0] != 0) {
         if (D_801ECF20 != 0)
             D_801EB6F8++;
@@ -355,7 +354,7 @@ void StCdInterrupt(int pad)
                 i++;
                 dst++;
             } while (i < 8);
-            D_801EB638 = (volatile unsigned short *)D_801ECF30; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+            D_801EB638 = (unsigned short *)D_801ECF30;
         }
         D_801ECF14 = D_801ECF10;
     }
@@ -409,6 +408,8 @@ void mem2mem(u32 *dst, u32 *src, unsigned int n)
     }
 }
 
+#define DMA_CH ((DmaChannel *)0x1F801080)
+
 /* PROTO: old-style definition, to agree with the unprototyped declaration
    its callers use (6 or 7 arguments, the second a pointer or an int) */
 void dma_execute(ch, madr, bs, bc, chcr, flag)
@@ -426,10 +427,9 @@ unsigned char flag;
     unsigned char b;
     int sh;
 
-    /* FAKE(expr): volatile reads of the channel's control register */
-    for (i = 0; *(volatile unsigned long *)(0x1F801088 + (ch << 4)) & 0x01000000; i++) {
+    for (i = 0; DMA_CH[ch].chcr & 0x01000000; i++) {
         if (i == 0x10000) {
-            printf("DMA STATUS ERROR %x\n", *(volatile unsigned long *)(0x1F801088 + (ch << 4)));  /* FAKE(expr): volatile read of the control register */
+            printf("DMA STATUS ERROR %x\n", DMA_CH[ch].chcr);
             break;
         }
     }
@@ -452,7 +452,7 @@ unsigned char flag;
     sh += 3;
     en = 1;
     en <<= sh;
-    p = (volatile unsigned long *)(0x1F801080 + (ch << 4));  /* FAKE(expr): volatile pointer to the channel's registers */
+    p = &DMA_CH[ch].madr;
     sh = *st_dpcr_reg;
     sh |= en;
     *st_dpcr_reg = sh;

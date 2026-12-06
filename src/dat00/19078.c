@@ -826,7 +826,9 @@ int fx_spawn_shadow(int *v, int a, int b)
     if (i == 0x20)
         return 0;
 
-    /* FAKE(dead): dead, but keeps b live to here, which is what puts v and a in t1/t2 */
+    /* The clamp fx_spawn_smoke and fx_spawn_explosion have at this point; b
+       is not used after it, but keeping it live to here is what puts v and a
+       in t1/t2. */
     if (b <= 0)
         b = 1;
 

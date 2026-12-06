@@ -1180,16 +1180,13 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
                         }
                     }
                 }
-                if (D_800BC8A8[0] == 0)
-                    goto done8;  /* FAKE(goto): leaves the nested loops for the common exit done8 (pass 2: kept; not tried: skips the following if from inside an earlier if body) */
             }
-            if (--D_800BC8A8[0] == 0 && (D_800BC8A4[0] & 0x1F)) {
+            if (D_800BC8A8[0] != 0 && --D_800BC8A8[0] == 0 && (D_800BC8A4[0] & 0x1F)) {
                 if (D_800BC8A4[0] & 0x20)
                     hud_msg_post(0x1C);
                 if (D_800BC8A0[1] & 0x40)
                     hud_msg_post(0x1D);
             }
-        done8:;
         }
         if (n118 == 0) {
             D_800BC8AC[0]++;

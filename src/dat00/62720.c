@@ -764,11 +764,11 @@ void viewer_load(int arg) {
     int i;
 
     cdq_set_load_area((int)viewer_buf, 0, 0x100000, 0);
-    *(volatile int *)&menu_load_done = 0; /* volatile: the callback below sets this flag */
+    menu_load_done = 0;
     viewer_entry = viewer_sel + 0xB3;
     cdq_load_list(&viewer_entry, 1, (int)menu_load_done_cb);
     /* The flag is set by the callback; read it on every pass. */
-    while (*(volatile int *)&menu_load_done == 0) {
+    while (menu_load_done == 0) {
     }
     sys_load_tim((int *)(viewer_buf + ((int *)viewer_buf)[1]));
     p = (int *)viewer_buf;
@@ -1274,12 +1274,7 @@ int sndtest_draw(void)
     menu_font = 0;
     sndtest_line_count = 0;
     off = (sndtest_wave_half == 0) << 9;
-    {
-        /* FAKE(var): the second buffer's offset as its own sum; written inline the
-           add order differs */
-        int o2 = off + 0x400;
-        s6 = (short *)(sndtest_wave_buf + o2);
-    }
+    s6 = (short *)(sndtest_wave_buf + 0x400 + off);
     s5 = (short *)(sndtest_wave_buf + off);
     ot = ((Disp8008 *)D_800B8008)->ot[disp_buf];
     if (snd_mono == 1)
@@ -1487,7 +1482,6 @@ void menu_frame(void) {
     int s3;
     int s4;
     int s5;
-    int v0;
     int v1;
     int i;
     int j;
@@ -1553,12 +1547,10 @@ void menu_frame(void) {
 
     s4 = 0;
     s5 = 1;
-    v0 = *(volatile int *)&disp_buf ^ 1; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
-    v1 = *(volatile int *)&D_800B82D4;
     s3 = 0;
+    disp_buf ^= 1;
+    D_800B8360 = D_800B82D4;
     D_800B82D4 = 0;
-    disp_buf = v0;
-    D_800B8360 = v1;
 
     do {
         s1 = disp_slots + s3;
