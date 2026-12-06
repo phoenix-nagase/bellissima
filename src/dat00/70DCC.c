@@ -1159,15 +1159,15 @@ void msel_lines_init(void)
         ((MenuLine *)(off + menu_line_recs))->b = 0;
 
         {
-            unsigned short *p = (unsigned short *)(off + menu_line_recs);
+            MenuLine *p = (MenuLine *)(off + menu_line_recs);
 
-            p[14] = p[4];
-            p[16] = p[6];
-            p[15] = p[5];
-            p[17] = p[7];
-            p[10] = xy[0];
-            p[12] = xy[0];
-            p[8] = 0;
+            p->from_x0 = p->x0;
+            p->from_x1 = p->x1;
+            p->from_y0 = p->y0;
+            p->from_y1 = p->y1;
+            p->to_x0 = xy[0];
+            p->to_x1 = xy[0];
+            p->step = 0;
         }
     }
 
@@ -1180,15 +1180,15 @@ void msel_lines_init(void)
         ((MenuLine *)(off + menu_line_recs))->b = 0;
 
         {
-            unsigned short *p = (unsigned short *)(off + menu_line_recs);
+            MenuLine *p = (MenuLine *)(off + menu_line_recs);
 
-            p[14] = p[4];
-            p[16] = p[6];
-            p[15] = p[5];
-            p[17] = p[7];
-            p[11] = xy[1] + 0x50;
-            p[13] = xy[1] + 0x50;
-            p[8] = 0;
+            p->from_x0 = p->x0;
+            p->from_x1 = p->x1;
+            p->from_y0 = p->y0;
+            p->from_y1 = p->y1;
+            p->to_y0 = xy[1] + 0x50;
+            p->to_y1 = xy[1] + 0x50;
+            p->step = 0;
         }
     }
 
@@ -3786,44 +3786,44 @@ void menu_draw_frame(int x, int y, int w, int h)
 
     for (i = 0; i < 6; i++) {
         tile = menu_tile_prims[disp_buf] + menu_tile_count;
-        code = *((u8 *)tile + 7);
-        *((u8 *)tile + 4) = 0;
-        *((u8 *)tile + 5) = 0xFF;
-        *((u8 *)tile + 6) = 0;
+        code = tile->code;
+        tile->r0 = 0;
+        tile->g0 = 0xFF;
+        tile->b0 = 0;
 
         code &= 0xFD;
-        *((u8 *)tile + 7) = code;
+        tile->code = code;
 
         if (i == 0) {
-            *((u16 *)((u8 *)tile + 8)) = x;
-            *((u16 *)((u8 *)tile + 10)) = y + h;
-            *((u16 *)((u8 *)tile + 12)) = w;
-            *((u16 *)((u8 *)tile + 14)) = 2;
+            tile->x0 = x;
+            tile->y0 = y + h;
+            tile->w = w;
+            tile->h = 2;
         } else if (i == 1) {
-            *((u16 *)((u8 *)tile + 8)) = x + w / 2;
-            *((u16 *)((u8 *)tile + 10)) = y + h - 8;
-            *((u16 *)((u8 *)tile + 12)) = i;
-            *((u16 *)((u8 *)tile + 14)) = 8;
+            tile->x0 = x + w / 2;
+            tile->y0 = y + h - 8;
+            tile->w = i;
+            tile->h = 8;
         } else if (i == 2) {
-            *((u16 *)((u8 *)tile + 8)) = x + w - 1;
-            *((u16 *)((u8 *)tile + 10)) = y + h - 0x10;
-            *((u16 *)((u8 *)tile + 12)) = 1;
-            *((u16 *)((u8 *)tile + 14)) = 0x10;
+            tile->x0 = x + w - 1;
+            tile->y0 = y + h - 0x10;
+            tile->w = 1;
+            tile->h = 0x10;
         } else if (i == 3) {
-            *((u16 *)((u8 *)tile + 8)) = x;
-            *((u16 *)((u8 *)tile + 10)) = y;
-            *((u16 *)((u8 *)tile + 12)) = w;
-            *((u16 *)((u8 *)tile + 14)) = 2;
+            tile->x0 = x;
+            tile->y0 = y;
+            tile->w = w;
+            tile->h = 2;
         } else if (i == 4) {
-            *((u16 *)((u8 *)tile + 8)) = x + w / 2;
-            *((u16 *)((u8 *)tile + 10)) = y + 2;
-            *((u16 *)((u8 *)tile + 12)) = 1;
-            *((u16 *)((u8 *)tile + 14)) = 8;
+            tile->x0 = x + w / 2;
+            tile->y0 = y + 2;
+            tile->w = 1;
+            tile->h = 8;
         } else if (i == 5) {
-            *((u16 *)((u8 *)tile + 8)) = x + w - 1;
-            *((u16 *)((u8 *)tile + 10)) = y + 2;
-            *((u16 *)((u8 *)tile + 12)) = 1;
-            *((u16 *)((u8 *)tile + 14)) = 0x10;
+            tile->x0 = x + w - 1;
+            tile->y0 = y + 2;
+            tile->w = 1;
+            tile->h = 0x10;
         }
 
         addPrim((u32 *)(*(u32 **)((disp_buf << 2) + disp_cur_slot + 0x178) + 2),
@@ -3832,15 +3832,15 @@ void menu_draw_frame(int x, int y, int w, int h)
     }
 
     tile = menu_tile_prims[disp_buf] + menu_tile_count;
-    *((u8 *)tile + 4) = 0;
-    *((u8 *)tile + 5) = 0;
-    *((u8 *)tile + 6) = 0;
-    *((u16 *)((u8 *)tile + 8)) = x;
-    *((u16 *)((u8 *)tile + 10)) = y;
-    *((u16 *)((u8 *)tile + 12)) = w;
-    *((u16 *)((u8 *)tile + 14)) = h;
+    tile->r0 = 0;
+    tile->g0 = 0;
+    tile->b0 = 0;
+    tile->x0 = x;
+    tile->y0 = y;
+    tile->w = w;
+    tile->h = h;
 
-    *((u8 *)tile + 7) |= 2;
+    tile->code |= 2;
 
     addPrim((u32 *)(*(u32 **)((disp_buf << 2) + disp_cur_slot + 0x178) + 3),
             (u32 *)tile);

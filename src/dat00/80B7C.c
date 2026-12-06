@@ -2045,17 +2045,17 @@ void rank_grid_frame(void)
 
                 p = rank_grid_quads[disp_buf] + i;
                 if (i == rank_cursor) {
-                    *(u32 *)((u8 *)p + 4) = 0x2C808080;
+                    *(u_long *)&p->r0 = 0x2C808080;
                 } else {
-                    *(u32 *)((u8 *)p + 4) = 0x2C303030;
+                    *(u_long *)&p->r0 = 0x2C303030;
                 }
                 addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
 
                 p = rank_grid_quads[disp_buf] + (i + 16);
                 if (i == rank_cursor) {
-                    *(u32 *)((u8 *)p + 4) = 0x2C808080;
+                    *(u_long *)&p->r0 = 0x2C808080;
                 } else {
-                    *(u32 *)((u8 *)p + 4) = 0x2C303030;
+                    *(u_long *)&p->r0 = 0x2C303030;
                 }
                 addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
             }
