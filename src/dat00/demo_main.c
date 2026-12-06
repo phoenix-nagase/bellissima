@@ -188,15 +188,15 @@ void demo_frame(void)
 
         if (map_high) {
             t = sky_high_colors[flt_mission_flags & 7][3];
-            *(int *)(q + 0x75C) = t;
+            *(int *)&((Slot6A8 *)q)[1].env[1].isbg = t;
         } else {
-            t = *(int *)(q + 0x6D4);
-            *(int *)(q + 0x75C) = t;
+            t = ((Slot6A8 *)q)[1].f2C;
+            *(int *)&((Slot6A8 *)q)[1].env[1].isbg = t;
         }
-        *(int *)(q + 0x700) = t;
+        *(int *)&((Slot6A8 *)q)[1].env[0].isbg = t;
 
-        SetDrawEnv(pp + 0xF8, pp + 0x40);
-        SetDrawEnv(pp + 0x138, pp + 0x9C);
+        SetDrawEnv(((Slot6A8 *)pp)->drenv[0], &((Slot6A8 *)pp)->env[0]);
+        SetDrawEnv(((Slot6A8 *)pp)->drenv[1], &((Slot6A8 *)pp)->env[1]);
     }
 
     if (disp_slots[1].flags & 2) {
@@ -211,7 +211,7 @@ void demo_frame(void)
 
     for (i = dbg_win_count - 1; i >= 0; i--) {
         e = (int *)dbg_win_list[i];
-        if (*(int *)((char *)e + 4) & 2) {
+        if (((Slot6A8 *)e)->flags & 2) {
             disp_slot_draw(e);
         }
     }
@@ -230,55 +230,55 @@ void demo_frame(void)
     for (k = 0; k < 8; k++) {
         pp = (u8 *)disp_slots + k * 0x6A8;
 
-        if (*(int *)(pp + 4) & 0x102) {
-            ClearOTagR(*(void **)(pp + 0x178 + disp_buf * 4), *(int *)(pp + 0xC));
+        if (((Slot6A8 *)pp)->flags & 0x102) {
+            ClearOTagR(((Slot6A8 *)pp)->ot[disp_buf], ((Slot6A8 *)pp)->depth);
 
-            if (*(int *)(pp + 4) & 4) {
+            if (((Slot6A8 *)pp)->flags & 4) {
                 for (z = 0, i = 0; z < 1; z++, i += 0x1C) {
-                    if (*(int *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) == 1) {
-                        ClearOTagR((u32 *)((char *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) + 0x10), 2);
-                        *(int *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) = 0;
+                    if (*(int *)(i + (int)((Slot6A8 *)pp)->mode[disp_buf]) == 1) {
+                        ClearOTagR((u32 *)((char *)(i + (int)((Slot6A8 *)pp)->mode[disp_buf]) + 0x10), 2);
+                        *(int *)(i + (int)((Slot6A8 *)pp)->mode[disp_buf]) = 0;
                     }
                 }
             }
 
-            if (*(int *)(pp + 4) & 8) {
-                ClearOTagR((u32 *)(pp + 0x568 + disp_buf * 4), 1);
+            if (((Slot6A8 *)pp)->flags & 8) {
+                ClearOTagR(&((Slot6A8 *)pp)->ot1[disp_buf], 1);
             }
 
-            *(int *)(*(int *)(pp + 0x3C) + 0) = *(int *)(*(int *)(pp + 0x3C) + 8);
-            *(int *)(*(int *)(pp + 0x3C) + 4) = *(int *)(*(int *)(pp + 0x3C) + 12);
+            ((Slot6A8 *)pp)->rec->f0 = ((Slot6A8 *)pp)->rec->f8;
+            ((Slot6A8 *)pp)->rec->f4 = ((Slot6A8 *)pp)->rec->fC;
 
-            if (*(int *)(pp + 4) & 0x100) {
-                *(int *)(pp + 4) = *(int *)(pp + 4) & ~0x100;
+            if (((Slot6A8 *)pp)->flags & 0x100) {
+                ((Slot6A8 *)pp)->flags = ((Slot6A8 *)pp)->flags & ~0x100;
             }
         }
 
-        if (*(int *)(pp + 4) & 0x200) {
+        if (((Slot6A8 *)pp)->flags & 0x200) {
             int flags;
             u32 *p;
-            int *elem;
-            int *head;
+            Slot6A8 *elem;
+            Slot6A8 *head;
 
-            flags = *(int *)(pp + 4) & ~0x200;
+            flags = ((Slot6A8 *)pp)->flags & ~0x200;
             m = dbg_win_count;
-            *(int *)(pp + 4) = flags | 3;
+            ((Slot6A8 *)pp)->flags = flags | 3;
 
             if (m > 0) {
                 p = (u32 *)(m * 4 + (int)dbg_win_list);
                 do {
-                    elem = (int *)p[-1];
+                    elem = (Slot6A8 *)p[-1];
                     *p = (u32)elem;
-                    elem[2] = elem[2] + 1;
+                    elem->f8 = elem->f8 + 1;
                     p--;
                     m--;
                 } while (m > 0);
             }
 
             dbg_win_list[0] = (u32)pp;
-            head = (int *)dbg_win_list[0];
+            head = (Slot6A8 *)dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
-            head[2] = 0;
+            head->f8 = 0;
         }
     }
 

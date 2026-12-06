@@ -371,15 +371,16 @@ void save_init(int a)
     p = (char *)game_state;
     q = p + 0xE30;
 
-    p[0xE30] = 0x53;
-    p[0xE31] = 0x43;
+    ((GameState *)p)->file.head.magic[0] = 0x53;
+    ((GameState *)p)->file.head.magic[1] = 0x43;
 #ifdef REGION_EUROPE
-    p[0xE32] = 0x11;
+    ((GameState *)p)->file.head.icon_flag = 0x11;
 #else
-    p[0xE32] = 0x13;
+    ((GameState *)p)->file.head.icon_flag = 0x13;
 #endif
-    p[0xE33] = 0x01;
+    ((GameState *)p)->file.head.blocks = 0x01;
 
+    /* FAKE(expr): the file header (SaveHead) title, palette and icon frames through char pointers, so the inline copies do not assume them aligned */
     memcpy(p + 0xE34, "\202`\202b\202d\202b\202n\202l\202a\202`\202s\202Q", 0x15);
 
     r = p + 0xE4B;
@@ -1540,7 +1541,7 @@ void menu_frame(void) {
     }
 
     for (s0 = dbg_win_count - 1; s0 >= 0; s0--) {
-        if (*(int *)((u8 *)dbg_win_list[s0] + 4) & 2) {
+        if (((Slot6A8 *)dbg_win_list[s0])->flags & 2) {
             disp_slot_draw((void *)dbg_win_list[s0]);
         }
     }
@@ -1559,57 +1560,57 @@ void menu_frame(void) {
     do {
         s1 = (u8 *)disp_slots + s3;
 
-        if (*(int *)(s1 + 4) & 0x102) {
-            ClearOTagR((void *)*(u32 *)(s1 + disp_buf * 4 + 0x178),
-                          *(int *)(s1 + 0xC));
+        if (((Slot6A8 *)s1)->flags & 0x102) {
+            ClearOTagR((void *)((Slot6A8 *)s1)->ot[disp_buf],
+                          ((Slot6A8 *)s1)->depth);
 
-            if (*(int *)(s1 + 4) & 4) {
+            if (((Slot6A8 *)s1)->flags & 4) {
                 s2 = 0;
                 s0 = 0;
                 do {
-                    p = (u32 *)(s0 + *(int *)(s1 + disp_buf * 4 + 0x180));
+                    p = (u32 *)(s0 + (int)((Slot6A8 *)s1)->mode[disp_buf]);
                     if (*p == s5) {
                         ClearOTagR((void *)(p + 4), 2);
-                        *(int *)(s0 + *(int *)(s1 + disp_buf * 4 + 0x180)) = 0;
+                        *(int *)(s0 + (int)((Slot6A8 *)s1)->mode[disp_buf]) = 0;
                     }
                     s2++;
                     s0 += 0x1C;
                 } while (s2 <= 0);
             }
 
-            if (*(int *)(s1 + 4) & 8) {
-                ClearOTagR((void *)(s1 + (disp_buf * 4 + 0x568)), 1);
+            if (((Slot6A8 *)s1)->flags & 8) {
+                ClearOTagR(&((Slot6A8 *)s1)->ot1[disp_buf], 1);
             }
 
-            v1 = *(int *)(s1 + 0x3C);
-            *(int *)v1 = *(int *)(v1 + 8);
-            v1 = *(int *)(s1 + 0x3C);
-            *(int *)(v1 + 4) = *(int *)(v1 + 0xC);
+            v1 = (int)((Slot6A8 *)s1)->rec;
+            ((Rec4C *)v1)->f0 = ((Rec4C *)v1)->f8;
+            v1 = (int)((Slot6A8 *)s1)->rec;
+            ((Rec4C *)v1)->f4 = ((Rec4C *)v1)->fC;
 
-            v1 = *(int *)(s1 + 4);
+            v1 = ((Slot6A8 *)s1)->flags;
             if (v1 & 0x100) {
-                *(int *)(s1 + 4) = v1 & ~0x100;
+                ((Slot6A8 *)s1)->flags = v1 & ~0x100;
             }
         }
 
-        v1 = *(int *)(s1 + 4);
+        v1 = ((Slot6A8 *)s1)->flags;
         if (v1 & 0x200) {
             i = dbg_win_count;
-            *(int *)(s1 + 4) = (v1 & ~0x200) | 3;
+            ((Slot6A8 *)s1)->flags = (v1 & ~0x200) | 3;
             if (i > 0) {
                 p = (u32 *)((i << 2) + (int)dbg_win_list);
                 do {
                     t = p[-1];
                     i--;
                     *p = t;
-                    *(int *)(t + 8) += 1;
+                    ((Slot6A8 *)t)->f8 += 1;
                     p--;
                 } while (i > 0);
             }
             dbg_win_list[0] = (u32)s1;
             v1 = dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
-            *(int *)(v1 + 8) = 0;
+            ((Slot6A8 *)v1)->f8 = 0;
         }
 
         s4++;
