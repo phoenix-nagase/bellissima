@@ -408,6 +408,8 @@ void mem2mem(u32 *dst, u32 *src, unsigned int n)
     }
 }
 
+#define DMA_CH ((DmaChannel *)0x1F801080)
+
 /* PROTO: old-style definition, to agree with the unprototyped declaration
    its callers use (6 or 7 arguments, the second a pointer or an int) */
 void dma_execute(ch, madr, bs, bc, chcr, flag)
@@ -425,10 +427,9 @@ unsigned char flag;
     unsigned char b;
     int sh;
 
-    /* FAKE(expr): volatile reads of the channel's control register */
-    for (i = 0; *(volatile unsigned long *)(0x1F801088 + (ch << 4)) & 0x01000000; i++) {
+    for (i = 0; DMA_CH[ch].chcr & 0x01000000; i++) {
         if (i == 0x10000) {
-            printf("DMA STATUS ERROR %x\n", *(volatile unsigned long *)(0x1F801088 + (ch << 4)));  /* FAKE(expr): volatile read of the control register */
+            printf("DMA STATUS ERROR %x\n", DMA_CH[ch].chcr);
             break;
         }
     }
@@ -451,7 +452,7 @@ unsigned char flag;
     sh += 3;
     en = 1;
     en <<= sh;
-    p = (volatile unsigned long *)(0x1F801080 + (ch << 4));  /* FAKE(expr): volatile pointer to the channel's registers */
+    p = &DMA_CH[ch].madr;
     sh = *st_dpcr_reg;
     sh |= en;
     *st_dpcr_reg = sh;

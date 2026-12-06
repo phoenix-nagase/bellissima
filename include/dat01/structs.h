@@ -48,4 +48,13 @@ typedef struct {
 
 typedef struct { int a; int b; } Pair;
 
+/* One DMA channel's registers (base address, block control, channel
+   control), 16 bytes per channel from 0x1F801080. */
+typedef struct {
+    volatile unsigned long madr;
+    volatile unsigned long bcr;
+    volatile unsigned long chcr;
+    volatile unsigned long pad;
+} DmaChannel;
+
 #endif /* DAT01_STRUCTS_H */
