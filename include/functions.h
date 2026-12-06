@@ -201,7 +201,7 @@ extern void GPU_cw(int);  /* callee 0, callers 1 */
 extern int memcpy(int, int, int);
 extern TIM_IMAGE *ReadTIM(TIM_IMAGE *timimg);
 extern int ReadTMD(int);  /* callee 1, callers 0 */
-extern int get_tim_addr(unsigned *p, unsigned *out);
+extern int get_tim_addr(u_long *p, TIM_IMAGE *out);
 extern int get_tmd_addr(int, int, int, int);  /* callee 4, callers 0 */
 extern int unpack_packet(unsigned char *s, unsigned char *d);
 extern int memset(int, int, int);
@@ -355,7 +355,6 @@ extern int _param(int value);
 extern void _addque(int (*func)(), unsigned long *param, int cbdata);
 extern void set_alarm(void);
 extern void gpu_memset(unsigned char *p, int v, int n);
-extern int OpenTIM(u32 *addr);
 extern void OpenTMD(int a, int b);
 extern void def_cbsync(void);
 extern void def_cbready(void);

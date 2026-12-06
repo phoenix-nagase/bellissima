@@ -1,5 +1,8 @@
 #include "common.h"
 #include "psyq/libgpu.h"
+#include "psyq/libapi.h"
+#include "psyq/libetc.h"
+#include "psyq/libspu.h"
 #include "variables.h"
 
 /* boot's .bss, 0x801DECD0-0x801DED04: its statics, in this order. */
@@ -19,6 +22,13 @@ static int lzss_st_len;      /* copy length */
 static int lzss_st_copied;      /* bytes copied so far */
 static unsigned char lzss_st_flags;    /* flag byte */
 
+/* The two buffers are allocated as a pair so that one can be drawn into while
+   the other is displayed. */
+typedef struct {
+    DRAWENV draw;
+    DISPENV disp;
+} GpuBuffer;
+
 GpuBuffer disp_env[2];
 /* Which of the two buffers is currently being drawn into, and pointers to the
    selected buffer and its ordering table. */
@@ -27,26 +37,8 @@ GpuBuffer *disp_cur;
 void *disp_ot;
 unsigned char disp_ots[0x20];
 
-extern void ClearOTagR(void *table, int size);
-extern void DrawOTag(void *table);
-extern void DrawSync(int arg);
-extern void VSyncCallback(int arg);
-extern void SpuQuit(void);
 extern void card_stop(void);
-extern void ResetGraph(int arg);
-extern void CdFlush(void);
-extern void PadStop(void);
-extern void StopCallback(void);
 
-/* BIOS calls, by their A-table and syscall numbers: FlushCache (A 0x44),
-   EnterCriticalSection (syscall 1) and Exec (A 0x43). */
-extern void FlushCache(void);
-extern void EnterCriticalSection(void);
-extern int Exec(EXEC *exec, int argc, int argv);
-/* Put a display / drawing environment, by their use on each buffer's halves. */
-extern DISPENV *PutDispEnv(DISPENV *env);
-extern void PutDrawEnv(DRAWENV *env);
-extern void LoadImage(RECT *rect, u32 *data);
 extern void disp_present(void);
 extern void disp_draw_ot(void);
 extern void boot_frame(void);
@@ -59,23 +51,9 @@ extern void sys_init_files(void);
 extern void sys_shutdown(void);
 extern void sys_load_tim_pack(u32 *pack);
 
-/* TIM handling. OpenTIM records the image to read and ReadTIM
-   reads its description, returning -1 on failure; the shapes are those of the
-   library's OpenTIM and ReadTIM. */
-extern int OpenTIM(u32 *tim);
-extern TIM_IMAGE *ReadTIM(TIM_IMAGE *image);
-extern int ClearImage(RECT *rect, int r, int g, int b);
 /* printf, with the error messages it is given here. */
 extern void printf(char *fmt, ...);
 u8 boot_image_buf[0x14000];
-extern void ResetCallback(void);
-extern void SetVideoMode(int arg);
-extern void SpuInit(void);
-extern int CdInit(void);
-extern void SetDispMask(int arg);
-extern void PadInit(int arg);
-extern void SetGraphDebug(int arg);
-extern void InitGeom(void);
 extern void disp_clear(void);
 extern void disp_set_640x480i(void);
 extern u8 *lzss_decode(u8 *src, u8 *dst);
@@ -97,17 +75,6 @@ typedef struct {
     DR_TPAGE fmode[6];
 } Title;
 Title boot_prims[2];
-extern void SetGeomOffset(int a, int b);
-/* Has the shape of the library's vertical-blank counter: called with -1, it
-   returns the number of frames since startup. */
-extern int VSync(int mode);
-
-/* Fill a drawing / display environment for a region of the frame buffer. The
-   argument shape and the struct sizes match the library's SetDefDrawEnv and
-   SetDefDispEnv; left named by address until the callees are converted. */
-extern void SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h);
-extern void SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
-
 
 /* boot's .data, 0x801DCB38-0x801DCB74. */
 /* The two LZSS-compressed images boot_show_image decodes. */
@@ -139,7 +106,7 @@ volatile int boot_spu_data;
 u32 *volatile boot_tim_pack0;
 u32 *volatile boot_tim_pack1;
 u32 *boot_hdr_cursor;
-EXEC *sys_exec;
+struct EXEC *sys_exec;
 int disp_frames;
 
 /* Empty: the first thing main calls. */
@@ -178,7 +145,7 @@ void disp_flip(void) {
 /* Draws the current ordering table, from its last entry (ClearOTagR builds
    it in reverse). */
 void disp_draw_ot(void) {
-    DrawOTag((char *) disp_ot + 0xC);
+    DrawOTag((u_long *)((char *) disp_ot + 0xC));
 }
 
 /* main: set up, run the state machine once a frame until it sets the quit
@@ -203,17 +170,17 @@ void sys_load_tim_list(u32 **list, u16 count) {
     u16 i;
 
     for (i = 0; i < count; i++, list++) {
-        if (OpenTIM(*list) == -1) {
+        if (OpenTIM((u_long *)*list) == -1) {
             printf("Can't open TIM\n");
         }
         if (ReadTIM(&image) == (TIM_IMAGE *)-1) {
             printf("Can't read TIM\n");
         }
         if (image.paddr) {
-            LoadImage(image.prect, (u32 *)image.paddr);
+            LoadImage(image.prect, (u_long *)image.paddr);
         }
         if (image.caddr) {
-            LoadImage(image.crect, (u32 *)image.caddr);
+            LoadImage(image.crect, (u_long *)image.caddr);
         }
     }
 }
@@ -225,7 +192,7 @@ void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy) {
     RECT rect;
     RECT *r;
 
-    if (OpenTIM((u32 *)tim) == -1) {
+    if (OpenTIM((u_long *)tim) == -1) {
         printf("Can't open TIM\n");
     }
     if (ReadTIM(&image) == (TIM_IMAGE *)-1) {
@@ -237,7 +204,7 @@ void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy) {
         rect.x = px;
         rect.y = py;
         image.prect = &rect;
-        LoadImage(&rect, (u32 *)image.paddr);
+        LoadImage(&rect, (u_long *)image.paddr);
     }
     if (image.caddr) {
         r = image.crect;
@@ -245,7 +212,7 @@ void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy) {
         rect.x = cx;
         rect.y = cy;
         image.crect = &rect;
-        LoadImage(&rect, (u32 *)image.caddr);
+        LoadImage(&rect, (u_long *)image.caddr);
     }
 }
 
@@ -259,13 +226,6 @@ const u8 boot_image1[] = {
 #include "assets/boot_image1.inc"
 };
 
-extern void SetTile(TILE *p);
-extern void SetSprt(SPRT *p);
-extern void SetSemiTrans(void *p, int flag);
-extern unsigned short GetTPage(int tp, int abr, int x, int y);
-extern int GetClut(int x, int y);
-extern void SetDrawTPage(DR_TPAGE *p, int dfe, int dtd, int tpage);
-extern void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw);
 
 /* Set up, for both buffers, the fade tile and its drawing mode and the
    title's sprites, tiles and texture-page packets, with texture pages taken
@@ -285,9 +245,9 @@ void boot_init_prims(void) {
         tile = &boot_black_tile[j];
         SetTile(tile);
         SetSemiTrans(tile, 1);
-        boot_black_tile[j].tag.r0 = 0x10;
-        boot_black_tile[j].tag.g0 = 0x10;
-        boot_black_tile[j].tag.b0 = 0x10;
+        boot_black_tile[j].r0 = 0x10;
+        boot_black_tile[j].g0 = 0x10;
+        boot_black_tile[j].b0 = 0x10;
         tile->w = 0x280;
         tile->x0 = 0;
         tile->y0 = 0;
@@ -333,9 +293,9 @@ void boot_init_prims(void) {
             SetDrawTPage(tp, 0, 0, GetTPage(0, 0, xs[i], ys[i]));
             SetTile(dp);
         }
-        ti->d[0].tag.r0 = 0;
-        ti->d[0].tag.g0 = 0;
-        ti->d[0].tag.b0 = 0;
+        ti->d[0].r0 = 0;
+        ti->d[0].g0 = 0;
+        ti->d[0].b0 = 0;
         ti->d[0].x0 = 0x50;
         ti->d[0].y0 = 0x102;
         ti->d[0].w = 0x1E0;
@@ -403,29 +363,29 @@ int boot_logo_fade(int fade_in) {
         c = 0;
     }
 #if defined(REGION_EUROPE) || defined(REGION_JAPAN)
-    sp->tag.r0 = c;
-    sp->tag.g0 = c;
-    sp->tag.b0 = c;
+    sp->r0 = c;
+    sp->g0 = c;
+    sp->b0 = c;
     addPrim(disp_ot, sp);
     sp++;
     addPrim(disp_ot, mode);
     mode++;
-    sp->tag.r0 = c;
-    sp->tag.g0 = c;
-    sp->tag.b0 = c;
+    sp->r0 = c;
+    sp->g0 = c;
+    sp->b0 = c;
     addPrim(disp_ot, sp);
     sp++;
     addPrim(disp_ot, mode);
     mode++;
-    sp->tag.r0 = c;
-    sp->tag.g0 = c;
-    sp->tag.b0 = c;
+    sp->r0 = c;
+    sp->g0 = c;
+    sp->b0 = c;
     addPrim(disp_ot, sp);
     addPrim(disp_ot, mode);
 #else
-    t->sprt[0].tag.r0 = c;
-    t->sprt[0].tag.g0 = c;
-    t->sprt[0].tag.b0 = c;
+    t->sprt[0].r0 = c;
+    t->sprt[0].g0 = c;
+    t->sprt[0].b0 = c;
     addPrim(disp_ot, &t->sprt[0]);
     addPrim(disp_ot, mode);
 #endif
@@ -474,9 +434,9 @@ int boot_screen2_step(int arg) {
             if (v > 0xFF) {
                 v = 0xFF;
             }
-            d->tag.r0 = v;
-            d->tag.g0 = v;
-            d->tag.b0 = v;
+            d->r0 = v;
+            d->g0 = v;
+            d->b0 = v;
             addPrim(disp_ot, d);
             if (--boot_screen2_t < 0) {
                 boot_screen2_t = 0x23;
@@ -496,23 +456,23 @@ int boot_screen2_step(int arg) {
             if (w > 0xFF) {
                 w = 0xFF;
             }
-            d->tag.r0 = w;
-            d->tag.g0 = w;
-            d->tag.b0 = w;
+            d->r0 = w;
+            d->g0 = w;
+            d->b0 = w;
             addPrim(disp_ot, d);
             y = 0xE1 + v * 234375 / 1000000;
-            b->tag.r0 = 0x80;
-            b->tag.g0 = 0x80;
-            b->tag.b0 = 0x80;
+            b->r0 = 0x80;
+            b->g0 = 0x80;
+            b->b0 = 0x80;
             b->x0 = 0x50;
             b->y0 = y;
             addPrim(disp_ot, b);
             b++;
             addPrim(disp_ot, c);
             c++;
-            b->tag.r0 = 0x80;
-            b->tag.g0 = 0x80;
-            b->tag.b0 = 0x80;
+            b->r0 = 0x80;
+            b->g0 = 0x80;
+            b->b0 = 0x80;
             b->x0 = 0x150;
             b->y0 = y;
             addPrim(disp_ot, b);
@@ -539,18 +499,18 @@ int boot_screen2_step(int arg) {
         } else if (v < 0) {
             v = 0;
         }
-        b->tag.r0 = v;
-        b->tag.g0 = v;
-        b->tag.b0 = v;
+        b->r0 = v;
+        b->g0 = v;
+        b->b0 = v;
         b->x0 = 0x50;
         b->y0 = 0xE1;
         addPrim(disp_ot, b);
         b++;
         addPrim(disp_ot, c);
         c++;
-        b->tag.r0 = v;
-        b->tag.g0 = v;
-        b->tag.b0 = v;
+        b->r0 = v;
+        b->g0 = v;
+        b->b0 = v;
         b->x0 = 0x150;
         b->y0 = 0xE1;
         addPrim(disp_ot, b);
@@ -584,9 +544,9 @@ int boot_full_fade(int fade_in) {
         c = 0;
     }
 #define FADE_STEP \
-    s->tag.r0 = c; \
-    s->tag.g0 = c; \
-    s->tag.b0 = c; \
+    s->r0 = c; \
+    s->g0 = c; \
+    s->b0 = c; \
     addPrim(disp_ot, s); \
     s++; \
     addPrim(disp_ot, m); \
@@ -759,7 +719,7 @@ void sys_init_files(void) {
     save_init(1);
     *(int *)0x80016800 = filetab_read((void *)0x80016804, "\\ACE2.DAT;1", "\\ACE2.STH;1", "\\ACE2.STP;1");
     cdld_init();
-    sys_exec = *(EXEC **)0x80016800;
+    sys_exec = *(struct EXEC **)0x80016800;
     boot_init_prims();
 }
 
@@ -773,7 +733,7 @@ int sys_load_tim_block(u32 *block, int mode) {
     rect.y = ((short *)block)[3];
     rect.w = ((short *)block)[4];
     rect.h = ((short *)block)[5];
-    LoadImage(&rect, block + 3);
+    LoadImage(&rect, (u_long *)(block + 3));
     return len;
 }
 
@@ -808,13 +768,10 @@ void sys_load_done_cb(void) {
     sys_load_done = 0x1;
 }
 
-extern int cdq_read_exec_header(int idx, EXEC *dest);
+extern int cdq_read_exec_header(int idx, struct EXEC *dest);
 extern void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h);
 extern int cdq_load_list(u32 **ids, unsigned int n, void (*cb)(void));
-extern int cdq_load_entry(int idx, EXEC *src, void (*cb)(void));
-extern void SpuSetTransferCallback(void (*cb)(void));
-extern int SpuSetTransferStartAddr(int);
-extern int SpuWrite(int, int);
+extern int cdq_load_entry(int idx, struct EXEC *src, void (*cb)(void));
 
 /* The start-up load, one step per call, with boot_load_state as the step. Steps
    0 and 1 fetch two loader records into sys_exec[0] and [1]; step 2 places
@@ -869,7 +826,7 @@ int boot_load_step(void) {
         sys_load_done = 0;
         SpuSetTransferCallback(sys_load_done_cb);
         SpuSetTransferStartAddr(0x1010);
-        SpuWrite(boot_spu_data, 0x7EFF0);
+        SpuWrite((unsigned char *)boot_spu_data, 0x7EFF0);
         boot_load_state = 5;
         break;
     case 5:

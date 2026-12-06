@@ -5,6 +5,7 @@
 #include "dat00/structs.h"
 #include "dat00/variables.h"
 #include "dat00/functions.h"
+#include "sdk_internal.h"
 
 /* libcd_cdread's .data, 0x800B55F0-0x800B5620. */
 int cd_read_callback = 0;
@@ -21,7 +22,7 @@ void cb_read(unsigned char intr, unsigned char *result)
         if (cd_read_state.remain > 0) {
             if (cd_read_state.sectsize == 0x200) {
                 CdGetSector(p, 3);
-                if (CdPosToInt((unsigned char *)p) != cd_read_state.pos) {
+                if (CdPosToInt((CdlLOC *)p) != cd_read_state.pos) {
                     puts("CdRead: sector error\n");
                     cd_read_state.remain = -1;
                 }
@@ -40,8 +41,8 @@ void cb_read(unsigned char intr, unsigned char *result)
     if (VSync(-1) > cd_read_state.start + 1200)
         cd_read_state.remain = -1;
     if (cd_read_state.remain == 0 || VSync(-1) > cd_read_state.start + 1200) {
-        CdSyncCallback(cd_read_state.oldsync);
-        CdReadyCallback(cd_read_state.oldready);
+        CdSyncCallback((CdlCB)cd_read_state.oldsync);
+        CdReadyCallback((CdlCB)cd_read_state.oldready);
         CdControl(9, 0, 0);
         if (cd_read_callback)
             ((void (*)(int, unsigned char *))cd_read_callback)(cd_read_state.remain == 0 ? 2 : 5, result);
@@ -70,7 +71,7 @@ int cd_read_retry(int mode)
     if (mode) {
         puts("CdRead: retry...\n");
         CdControl(9, 0, 0);
-        if (CdControl(2, CdLastPos(), 0) == 0) {
+        if (CdControl(2, (u_char *)(CdLastPos()), 0) == 0) {
             cd_read_state.remain = -1;
             return cd_read_state.remain;
         }
@@ -85,7 +86,7 @@ int cd_read_retry(int mode)
         }
     }
     cd_read_state.pos = CdPosToInt(CdLastPos());
-    CdReadyCallback((int)cb_read);
+    CdReadyCallback((CdlCB)cb_read);
     cd_read_state.buf = cd_read_state.addr;
     CdControlF(6, 0);
     cd_read_state.remain = cd_read_state.nsector;
@@ -95,13 +96,13 @@ int cd_read_retry(int mode)
 
 void CdReadBreak(void) {
     cd_read_state.remain = 0;
-    CdSyncCallback(cd_read_state.oldsync);
-    CdReadyCallback(cd_read_state.oldready);
+    CdSyncCallback((CdlCB)cd_read_state.oldsync);
+    CdReadyCallback((CdlCB)cd_read_state.oldready);
     CdControl(9, 0, 0);
 }
 
 /* Stores the CD mode c and derives the timing word from its speed bits, records a and b, and reads the clocks; returns whether cd_read_retry reports success. */
-int CdRead(int a, int b, int c) {
+int CdRead(int a, u_long *b, int c) {
     int m;
     cd_read_state.mode = c;
     m = cd_read_state.mode & 0x30;
@@ -117,10 +118,10 @@ int CdRead(int a, int b, int c) {
         break;
     }
     cd_read_state.mode |= 0x20;
-    cd_read_state.addr = b;
+    cd_read_state.addr = (int)b;
     cd_read_state.nsector = a;
-    cd_read_state.oldsync = CdSyncCallback(0);
-    cd_read_state.oldready = CdReadyCallback(0);
+    cd_read_state.oldsync = (int)CdSyncCallback(0);
+    cd_read_state.oldready = (int)CdReadyCallback(0);
     cd_read_state.start = VSync(-1);
     if (CdStatus() & 0xE0) {
         CdControlB(9, 0, 0);
@@ -128,7 +129,7 @@ int CdRead(int a, int b, int c) {
     return cd_read_retry(0) > 0;
 }
 
-int CdReadSync(int a, int b) {
+int CdReadSync(int a, u_char *b) {
     int r;
     do {
         r = -1;
@@ -145,9 +146,9 @@ int CdReadSync(int a, int b) {
     return r;
 }
 
-int CdReadCallback(int value) {
+CdlCB CdReadCallback(CdlCB value) {
     int previous = cd_read_callback;
 
-    cd_read_callback = value;
-    return previous;
+    cd_read_callback = (int)value;
+    return (CdlCB)previous;
 }

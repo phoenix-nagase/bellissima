@@ -144,7 +144,7 @@ void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h) {
     cdq_flags |= 0x40000000;
 }
 
-int cdq_cmp_pos(CdldRequest *a, CdldRequest *b) { int x = CdPosToInt((unsigned char *)(a->entry + 1)); return x - CdPosToInt((unsigned char *)(b->entry + 1)); }
+int cdq_cmp_pos(CdldRequest *a, CdldRequest *b) { int x = CdPosToInt((CdlLOC *)(a->entry + 1)); return x - CdPosToInt((CdlLOC *)(b->entry + 1)); }
 
 void cdq_swap(CdldRequest **v, int i, int j) { CdldRequest *t = v[i]; v[i] = v[j]; v[j] = t; }
 
@@ -288,7 +288,7 @@ int cdq_read_exec_header(int idx, Blob *dest) {
         cdq_exec_stage = 1;
         return 0;
     case 1:
-        while (CdRead(1, cdq_sector_buf, 0x80) == 0) {
+        while (CdRead(1, (u_long *)cdq_sector_buf, 0x80) == 0) {
             puts("CdRead Falut");
         }
         cdq_exec_stage = 2;
@@ -308,7 +308,7 @@ int cdq_read_exec_header(int idx, Blob *dest) {
         *dest = *(Blob *)(cdq_sector_buf + 0x10);
         p = filetab_entry(0, idx);
         p[0] = (p[0] & 0xF0000000) | ((p[0] & 0xFFFFFFF) - 0x200 & 0xFFFFFFF);
-        CdIntToPos(CdPosToInt((unsigned char *)((int) (p + 1))) + 1, (unsigned char *)(p + 1));
+        CdIntToPos(CdPosToInt((CdlLOC *)((int) (p + 1))) + 1, (CdlLOC *)(p + 1));
         cdq_exec_stage = 0;
         return 1;
     }

@@ -332,7 +332,7 @@ int flt_update(void)
             *(short *)0x1F800090 = S32((char *)q + 0x10);
             *(short *)0x1F800092 = S32((char *)q + 0x14);
             *(short *)0x1F800094 = S32((char *)q + 0x18);
-            RotMatrixYXZ((short *)0x1F800090, (int *)0x1F800098);
+            RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
             SetRotMatrix((void *)0x1F800098);
             *(int *)0x1F8000B4 = 0;
             *(int *)0x1F8000B0 = 0;
@@ -361,7 +361,7 @@ int flt_update(void)
                 *(short *)0x1F800090 = 0;
                 break;
             }
-            RotTrans((short *)0x1F800090, (int *)0x1F800080, (int *)0x1F8000D8);
+            RotTrans((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080, (long *)0x1F8000D8);
             {
                 int *o = (int *)0x1F800080;
                 o[0] = q[0] + (o[0] << 11);
@@ -393,7 +393,7 @@ int flt_update(void)
                 }
                 *(short *)0x1F800092 = 0x14;
                 *(short *)0x1F800094 = 0;
-                RotTrans((short *)0x1F800090, (int *)0x1F800080, (int *)0x1F8000D8);
+                RotTrans((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080, (long *)0x1F8000D8);
                 {
                     int *o = (int *)0x1F800080;
                     o[0] = q[0] + (o[0] << 11);

@@ -525,7 +525,7 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
         g->vy = p->angle2;
         g->vz = 0;
 
-        RotMatrixYXZ((short *)0x1F800090, (int *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
         SetRotMatrix((void *)0x1F800098);
         *(int *)0x1F8000B4 = 0;
         *(int *)0x1F8000B0 = 0;
@@ -535,7 +535,7 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
         g->vy = 0;
         g->vx = 0;
         g->vz = a2;
-        RotTrans((short *)0x1F800090, (int *)0x1F800080, (int *)0x1F8000D8);
+        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080, (long *)0x1F8000D8);
 
         *(int *)((char *)p + 0x20) = *(int *)0x1F800080 << 11;
         *(int *)((char *)p + 0x24) = *(int *)0x1F800084 << 11;
@@ -1030,16 +1030,16 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
         S.v[0] = bp[0];
         S.v[1] = bp[1];
         S.v[2] = bp[2];
-        RotMatrixYXZ(S.v, S.m);
-        SetRotMatrix(S.m);
+        RotMatrixYXZ((SVECTOR *)S.v, (MATRIX *)S.m);
+        SetRotMatrix((MATRIX *)S.m);
         S.m[7] = 0;
         S.m[6] = 0;
         S.m[5] = 0;
-        SetTransMatrix(S.m);
+        SetTransMatrix((MATRIX *)S.m);
         S.v[1] = 0;
         S.v[0] = 0;
         S.v[2] = 0x1000;
-        RotTrans(S.v, (int *)((char *)p + 0x34), &idx);
+        RotTrans((SVECTOR *)S.v, (VECTOR *)((char *)p + 0x34), (long *)&idx);
         p->w34 = p->w34 * 4;
         p->w38 = p->w38 * 4;
         p->w3C = p->w3C * 4;
@@ -1118,7 +1118,7 @@ int wpn_spawn_bullet(char *a, char *b, char *c, int d)
 
     p = &((SP *)wpn_bullets)[i];
 
-    RotMatrixYXZ(vec, (int *)&m);
+    RotMatrixYXZ((SVECTOR *)vec, (MATRIX *)&m);
     SetRotMatrix(&m);
     m.t[2] = 0;
     m.t[1] = 0;
@@ -1128,7 +1128,7 @@ int wpn_spawn_bullet(char *a, char *b, char *c, int d)
     vec[1] = 0;
     vec[0] = 0;
     vec[2] = 0x1000;
-    RotTrans(vec, &p->vel_x, &i);
+    RotTrans((SVECTOR *)vec, (VECTOR *)&p->vel_x, (long *)&i);
 
     k = 0x500;
     p->f24 = p->vel_x >> 5;
@@ -1291,7 +1291,7 @@ void cam_follow(void)
             s[0x49] = q[14];
             s[0x4A] = q[15];
         }
-        RotMatrixYXZ((short *)0x1F800090, (int *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
         SetRotMatrix((void *)0x1F800098);
         *(int *)0x1F8000B4 = 0;
         *(int *)0x1F8000B0 = 0;
@@ -1313,7 +1313,7 @@ void cam_follow(void)
             short *s = (short *)0x1F800000;
             s[0x48] = 0;
         }
-        RotTrans((short *)0x1F800090, sp2 + 13, (int *)0x1F8000D8);
+        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)(sp2 + 13), (long *)0x1F8000D8);
 
         sp2[0] -= sp2[13] << 11;
         sp2[1] -= sp2[14] << 11;
@@ -1334,7 +1334,7 @@ void cam_follow(void)
             sv[1] = v[1];
         }
 
-        RotMatrixYXZ((short *)0x1F800090, (int *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
         SetRotMatrix((void *)0x1F800098);
         *(int *)0x1F8000B4 = 0;
         *(int *)0x1F8000B0 = 0;
@@ -1347,7 +1347,7 @@ void cam_follow(void)
             sv[0] = 0;
             sv[2] = 0x180;
         }
-        RotTrans((short *)0x1F800090, (int *)0x1F800080, (int *)0x1F8000D8);
+        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080, (long *)0x1F8000D8);
 
         pp = base - 51;
         pp[0] = m->m.pos.vx - (*(int *)0x1F800080 << 11);

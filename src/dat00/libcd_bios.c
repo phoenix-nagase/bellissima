@@ -5,6 +5,7 @@
 #include "dat00/structs.h"
 #include "dat00/variables.h"
 #include "dat00/functions.h"
+#include "sdk_internal.h"
 
 /* As in src/libcd_bios.c. */
 #define COPY8(dst, src)                             \

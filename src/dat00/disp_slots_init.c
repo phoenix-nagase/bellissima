@@ -115,17 +115,17 @@ int disp_init_slots(int w, int h, int n, int d)
         SL->env[1].r0 = SL->r;
         SL->env[1].g0 = SL->g;
         SL->env[1].b0 = SL->b;
-        SetDrawEnv(SL->drenv[0], &SL->env[0]);
-        SetDrawEnv(SL->drenv[1], &SL->env[1]);
+        SetDrawEnv((DR_ENV *)SL->drenv[0], &SL->env[0]);
+        SetDrawEnv((DR_ENV *)SL->drenv[1], &SL->env[1]);
         SL->ot[0] = (u32 *)sys_heap_alloc(SL->depth * 4);
         SL->ot[1] = (u32 *)sys_heap_alloc(SL->depth * 4);
-        ClearOTagR(SL->ot[0], SL->depth);
-        ClearOTagR(SL->ot[1], SL->depth);
+        ClearOTagR((u_long *)SL->ot[0], SL->depth);
+        ClearOTagR((u_long *)SL->ot[1], SL->depth);
         for (j = 0; j < 2; j++) {
             SL->mode[j] = (Mode1C *)sys_heap_alloc(0x1C);
             for (k = 0; k < 1; k++) {
                 SL->mode[j][k].flag = 0;
-                ClearOTagR(SL->mode[j][k].ot, 2);
+                ClearOTagR((u_long *)SL->mode[j][k].ot, 2);
                 SetDrawMode(&SL->mode[j][k].dm, 0, 0, k + 0x15, 0);
             }
         }
@@ -187,15 +187,15 @@ int disp_init_slots(int w, int h, int n, int d)
                 }
             }
         }
-        ClearOTagR(&SL->ot1[0], 1);
-        ClearOTagR(&SL->ot1[1], 1);
+        ClearOTagR((u_long *)&SL->ot1[0], 1);
+        ClearOTagR((u_long *)&SL->ot1[1], 1);
         SetDefDrawEnv(&SL->env2[0], 0, 0, w, h);
         if (disp_interlace == 0) {
             SetDefDrawEnv(&SL->env2[1], 0, h, w, h);
         } else {
             SetDefDrawEnv(&SL->env2[1], 0, 0, w, h);
         }
-        SetDrawEnv(SL->drenv2[0], &SL->env2[0]);
-        SetDrawEnv(SL->drenv2[1], &SL->env2[1]);
+        SetDrawEnv((DR_ENV *)SL->drenv2[0], &SL->env2[0]);
+        SetDrawEnv((DR_ENV *)SL->drenv2[1], &SL->env2[1]);
     }
 }

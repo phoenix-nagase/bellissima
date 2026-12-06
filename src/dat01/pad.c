@@ -46,7 +46,7 @@ void pad_init(void)
             p[j] = 0;
         }
     }
-    InitPAD((int)pad_recv_buf[0], 0x22, (int)pad_recv_buf[1], 0x22);
+    InitPAD((char *)pad_recv_buf[0], 0x22, (char *)pad_recv_buf[1], 0x22);
     SendPAD(pad_send_buf[0], 7, pad_send_buf[1], 7);
     StartPAD();
     ChangeClearPAD(0);

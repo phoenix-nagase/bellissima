@@ -5,6 +5,7 @@
 #include "structs.h"
 #include "psyq/libgpu.h"
 #include "variables.h"
+#include "sdk_internal.h"
 
 /* Copies the eight result bytes, if there is somewhere to put them. */
 #define COPY8(dst, src)                             \
@@ -20,16 +21,13 @@
         }                                           \
     }
 
-void ResetCallback(void);
 void InterruptCallback(int a, int b);
 extern void callback(void);
-extern int VSync(int a);
 extern void CD_flush(void);
 extern void puts(char *s);
 extern int CD_debug;
 extern int CD_nopen;
 extern void printf(char *fmt, ...);
-extern int CheckCallback(void);
 
 /* libcd_bios's .bss, 0x801E1510-0x801E1534: three 8-byte results and the
    timeout alarm. */

@@ -1,17 +1,10 @@
 #include "common.h"
+#include "psyq/libapi.h"
 #include "structs.h"
 #include "variables.h"
 
-extern int CdSync(int a, int b);
-extern int CdPosToInt(int a);
-extern int CdControl(unsigned char com, unsigned char *param, unsigned char *result);
 extern void puts(char *s);
-extern int CdRead(int a, int b, int c);
-extern int CdReadSync(int a, int b);
-extern int CdIntToPos(int a, void *b);
 extern int *filetab_entry(int a, int b);
-extern void SystemError(int a, int b);
-extern void ChangeTh(int a);
 extern void exit(int a) __attribute__((noreturn));
 
 
@@ -179,7 +172,7 @@ void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h) {
 /* Compares two records by the disc position stored 4 bytes into each
    record's entry. */
 CDQ_HELPER int compare_records(CdldRequest *a, CdldRequest *b) {
-    return CdPosToInt((int)(a->entry + 1)) - CdPosToInt((int)(b->entry + 1));
+    return CdPosToInt((CdlLOC *)(a->entry + 1)) - CdPosToInt((CdlLOC *)(b->entry + 1));
 }
 
 /* Swaps the record pointers v[i] and v[j]. */
@@ -332,7 +325,7 @@ int cdq_read_exec_header(int idx, Blob *dest) {
         cdq_exec_stage = 1;
         return 0;
     case 1:
-        while (CdRead(1, cdq_sector_buf, 0x80) == 0) {
+        while (CdRead(1, (u_long *)cdq_sector_buf, 0x80) == 0) {
             puts("CdRead Falut");
         }
         cdq_exec_stage = 2;
@@ -352,7 +345,7 @@ int cdq_read_exec_header(int idx, Blob *dest) {
         *dest = *(Blob *)(cdq_sector_buf + 0x10);
         p = filetab_entry(0, idx);
         p[0] = (p[0] & 0xF0000000) | ((p[0] & 0xFFFFFFF) - 0x200 & 0xFFFFFFF);
-        CdIntToPos(CdPosToInt((int) (p + 1)) + 1, p + 1);
+        CdIntToPos(CdPosToInt((CdlLOC *)(p + 1)) + 1, (CdlLOC *)(p + 1));
         cdq_exec_stage = 0;
         return 1;
     }

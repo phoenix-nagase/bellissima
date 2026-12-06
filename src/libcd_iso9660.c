@@ -6,10 +6,6 @@
 #include "psyq/libgpu.h"
 #include "variables.h"
 
-extern int CdControl(unsigned char com, unsigned char *param, unsigned char *result);
-extern int CdIntToPos(int, void *);
-extern int CdRead(int, int, int);
-extern int CdReadSync(int, int);
 extern int strncmp(unsigned char *a, unsigned char *b, int n);
 extern int strcmp(int a0, int a1);
 extern int cd_read(int a, int b, int c);
@@ -48,7 +44,7 @@ extern int cd_iso_load_buf_end __asm__("cd_iso_load_buf+2048");
 int cd_cached_dir = 0;
 int cd_search_nopen = -1;
 
-void *CdSearchFile(void *fpp, unsigned char *name)
+CdlFILE *CdSearchFile(CdlFILE *fpp, char *name)
 {
     unsigned char dir[32];
     unsigned char *p;
@@ -298,9 +294,9 @@ int CD_cachefile(int dir)
 /* Reads a record via CdIntToPos, runs CdRead on it with size 0x80, and returns whether CdReadSync reports 0. */
 int cd_read(int a, int b, int c) {
     int buf[2];
-    CdIntToPos(b, buf);
+    CdIntToPos(b, (CdlLOC *)buf);
     CdControl(2, (unsigned char *)buf, 0);
-    CdRead(a, c, 0x80);
+    CdRead(a, (u_long *)c, 0x80);
     return CdReadSync(0, 0) == 0;
 }
 

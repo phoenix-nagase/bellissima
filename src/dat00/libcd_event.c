@@ -18,9 +18,9 @@ int CdInit(void)
             return 0;
         }
     }
-    CdSyncCallback((int)def_cbsync);
-    CdReadyCallback((int)def_cbready);
-    CdReadCallback((int)def_cbread);
+    CdSyncCallback((CdlCB)def_cbsync);
+    CdReadyCallback((CdlCB)def_cbready);
+    CdReadCallback((CdlCB)def_cbread);
     return 1;
 }
 

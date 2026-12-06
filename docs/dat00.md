@@ -409,6 +409,13 @@ includes the shared `include/structs.h` and the SDK's `include/psyq/*.h`),
 `include/dat00/functions.h` (prototypes, by address). Each unit includes them
 after `common.h`; its own file declares nothing. New work adds to the headers.
 
+The SDK's functions are declared once, in `include/psyq/<library>.h`, with
+the SDK's signatures and types (`u_long *`, `RECT *`, `MATRIX *`, `CdlLOC *`);
+a call that passes something else casts at the call. Headers and units reach
+them as `psyq/<library>.h` through the include path, so a port can put the
+SDK's own headers first. Types of the libraries' own objects, which the SDK
+does not declare, are in `include/sdk_internal.h`, for the library units only.
+
 One declaration per symbol is enough because a declaration's form only matters
 for the small-data units: a small common (`int X;`) is reached with `$gp`, an
 `extern` with `lui` (see `docs/toolchain.md`, "Small data and $gp"), and

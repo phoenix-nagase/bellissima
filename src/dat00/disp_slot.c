@@ -116,7 +116,7 @@ void disp_slot_draw(void *arg)
         addPrim(prim, p + 0x188 + disp_buf * 16);
 
     addPrim(prim, p + 0xF8 + disp_buf * 64);
-    DrawOTag(*(int **)(p + 0x178 + disp_buf * 4) + *(int *)(p + 0xC) - 1);
+    DrawOTag((u_long *)(*(int **)(p + 0x178 + disp_buf * 4) + *(int *)(p + 0xC) - 1));
 
     if (*(int *)(p + 4) & 8) {
         code = 0x7842;
@@ -129,7 +129,7 @@ void disp_slot_draw(void *arg)
             addPrim(t2, p + 0x1F8 + d * 440 + i * 40);
         }
         addPrim(t2, p + 0x628 + disp_buf * 64);
-        DrawOTag(t2);
+        DrawOTag((u_long *)t2);
     }
 }
 
@@ -211,8 +211,8 @@ void disp_slot_set_envs(void *arg) {
         W(0xB4) = v;
         W(0x58) = v;
     }
-    SetDrawEnv(p + 0xF8, p + 0x40);
-    SetDrawEnv(p + 0x138, p + 0x9C);
+    SetDrawEnv((DR_ENV *)(p + 0xF8), (DRAWENV *)(p + 0x40));
+    SetDrawEnv((DR_ENV *)(p + 0x138), (DRAWENV *)(p + 0x9C));
 
     if (W(4) & 0x10) {
         W(0x1B0) = 0;
@@ -261,8 +261,8 @@ void disp_slot_set_envs(void *arg) {
         H(0x578) = x0;
         H(0x57A) = y0;
         H(0x5D4) = x0;
-        SetDrawEnv(p + 0x628, p + 0x570);
-        SetDrawEnv(p + 0x668, p + 0x5CC);
+        SetDrawEnv((DR_ENV *)(p + 0x628), (DRAWENV *)(p + 0x570));
+        SetDrawEnv((DR_ENV *)(p + 0x668), (DRAWENV *)(p + 0x5CC));
         for (i = 0; i < 2; i++) {
             q = p + i * 0x1B8;
             QH(0x200) = 2;
@@ -378,13 +378,13 @@ void disp_slot_close(char *p)
     idx = disp_buf;
     *(int *)(p + 4) = flags | 0x100;
     t = *(int **)(p + 0x178 + idx * 4);
-    ClearOTagR(t, arg);
+    ClearOTagR((u_long *)t, arg);
 
     if (*(int *)(p + 4) & 4) {
         for (i = 0; i < 1; i++) {
             rec = (int *)(*(int *)(p + 0x180 + disp_buf * 4) + i * 0x1C);
             if (*rec == 1) {
-                ClearOTagR((u32 *)((char *)rec + 0x10), 2);
+                ClearOTagR((u_long *)((char *)rec + 0x10), 2);
                 *rec = 0;
             }
         }

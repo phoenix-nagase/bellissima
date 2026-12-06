@@ -177,7 +177,7 @@ void menu_text_begin(int type) {
     menu_print_reveal = 0;
     menu_font_prop = 1;
 
-    CatPrim((int *)menu_text_modes[idx], (int)menu_text_sprts[idx]);
+    CatPrim((int *)menu_text_modes[idx], (void *)menu_text_sprts[idx]);
 
     if (type == 1) {
         p = menu_text_modes;
@@ -202,7 +202,7 @@ void menu_text_begin(int type) {
     }
 #ifdef REGION_FRA_GER
     caption_count = 0;
-    CatPrim((int *)caption_modes[disp_buf], (int)caption_sprts[disp_buf]);
+    CatPrim((int *)caption_modes[disp_buf], (void *)caption_sprts[disp_buf]);
 #endif
 }
 
@@ -215,7 +215,7 @@ void menu_text_begin_clut(void) {
     menu_print_reveal = 0;
     menu_font_prop = 0;
     menu_font = 5;
-    CatPrim((int *)menu_text_modes[disp_buf], (int)menu_text_sprts[disp_buf]);
+    CatPrim((int *)menu_text_modes[disp_buf], (void *)menu_text_sprts[disp_buf]);
     for (i = 0; i < 2; i++) {
         SetDrawMode((DR_MODE *)menu_text_modes[i], 0, 0, 0x15, 0);
         SetDrawMode((DR_MODE *)(menu_text_modes[i] + 0xC), 0, 1, 0x15, 0);
@@ -231,12 +231,12 @@ void menu_text_flush(void) {
 #else
     if (menu_text_count != 0) {
 #endif
-        CatPrim((int *)(menu_text_sprts[disp_buf] + (menu_text_count * 20 - 0x14)), menu_text_modes[disp_buf] + 0xC);
+        CatPrim((int *)(menu_text_sprts[disp_buf] + (menu_text_count * 20 - 0x14)), (void *)(menu_text_modes[disp_buf] + 0xC));
         AddPrims((P_TAG *)*(int *)(disp_buf * 4 + disp_cur_slot + 0x178), (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));
     }
 #ifdef REGION_FRA_GER
     if (caption_count > 0) {
-        CatPrim((int *)(caption_sprts[disp_buf] + (caption_count * 20 - 0x14)), caption_modes[disp_buf] + 0xC);
+        CatPrim((int *)(caption_sprts[disp_buf] + (caption_count * 20 - 0x14)), (void *)(caption_modes[disp_buf] + 0xC));
         AddPrims((P_TAG *)*(int *)(disp_buf * 4 + disp_cur_slot + 0x178), (P_TAG *)caption_modes[disp_buf], (P_TAG *)(caption_modes[disp_buf] + 0xC));
     }
 #endif
@@ -245,7 +245,7 @@ void menu_text_flush(void) {
 /* As menu_text_flush into the ordering table entry a. */
 void menu_text_flush_ot(int a) {
     if (menu_text_count != 0) {
-        CatPrim((int *)(menu_text_sprts[disp_buf] + (menu_text_count * 20 - 0x14)), menu_text_modes[disp_buf] + 0xC);
+        CatPrim((int *)(menu_text_sprts[disp_buf] + (menu_text_count * 20 - 0x14)), (void *)(menu_text_modes[disp_buf] + 0xC));
         AddPrims((P_TAG *)a, (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));
     }
 }

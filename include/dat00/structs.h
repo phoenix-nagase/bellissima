@@ -6,12 +6,14 @@
    module's structs.h. */
 
 #include "../structs.h"
-#include "../psyq/libgpu.h"
-#include "../psyq/kernel.h"
-#include "../psyq/libcd.h"
-#include "../psyq/libspu.h"
-#include "../psyq/libetc.h"
-#include "../psyq/libgte.h"
+#include "psyq/libgpu.h"
+#include "psyq/kernel.h"
+#include "psyq/libcd.h"
+#include "psyq/libspu.h"
+#include "psyq/libetc.h"
+#include "psyq/libgte.h"
+#include "psyq/libapi.h"
+#include "psyq/libpress.h"
 
 typedef struct { int w[4]; } V16;
 
@@ -697,30 +699,6 @@ typedef struct {
 } Quad;
 
 typedef struct { int r, g, b; u16 a; } ClutRGB;
-
-typedef struct {
-    unsigned int voice;
-    unsigned int mask;
-    SpuVolume volume;
-    SpuVolume volmode;
-    SpuVolume volumex;
-    unsigned short pitch;
-    unsigned short note;
-    unsigned short sample_note;
-    short envx;
-    unsigned int addr;
-    unsigned int loop_addr;
-    int a_mode;
-    int s_mode;
-    int r_mode;
-    unsigned short ar;
-    unsigned short dr;
-    unsigned short sr;
-    unsigned short rr;
-    unsigned short sl;
-    unsigned short adsr1;
-    unsigned short adsr2;
-} SpuVoiceAttr;
 
 typedef struct { int w[9]; } Copy24;
 

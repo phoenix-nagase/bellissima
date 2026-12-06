@@ -24,6 +24,9 @@ and their arrangement follows from the command.
 
 The definitions live in [`include/psyq/libgpu.h`](../include/psyq/libgpu.h),
 reconstructed from the recovered `(len, code)` pairs and the command encoding.
+Their members have the SDK's names and order (the link word `tag`, then
+`r0, g0, b0, code`), so that the C which fills them in also compiles against
+the SDK's own header.
 
 ## The initialisers
 

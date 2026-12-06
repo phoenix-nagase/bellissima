@@ -73,7 +73,7 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/libapi", Krom2RawAdd); /* HASM: hand-wri
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libapi", ChangeClearPAD); /* HASM: hand-written assembly */
 
-int SetRCnt(int a0, short a1, int a2) {
+int SetRCnt(int a0, unsigned short a1, int a2) {
     int a3;
     int t;
     int c;
@@ -130,9 +130,9 @@ int StartRCnt(int a0)
     return t < 3;
 }
 
-int StopRCnt(unsigned short idx)
+int StopRCnt(int idx)
 {
-    *(volatile u32 *)&rcnt_intr_reg_base[1] &= ~rcnt_intr_mask_tbl[idx];
+    *(volatile u32 *)&rcnt_intr_reg_base[1] &= ~rcnt_intr_mask_tbl[idx & 0xFFFF];
     return 1;
 }
 
@@ -169,17 +169,17 @@ void PAD_init(int a, int b, int c, int d) {
 
 /* Brackets its setup in a critical section, then hands its four arguments to
    a handler. The pair differ only in which handler that is. */
-void InitPAD(int a, int b, int c, int d) {
+int InitPAD(char *a, int b, char *c, int d) {
     EnterCriticalSection();
     _patch_pad();
     ExitCriticalSection();
     ChangeClearPAD(0);
     SetPatchPad();
-    InitPAD2(a, b, c, d);
+    InitPAD2((int)a, b, (int)c, d);
     pad_init_flag = 1;
 }
 
-void StartPAD(void) {
+int StartPAD(void) {
     StartPAD2();
     ChangeClearPAD(0);
     EnablePAD();

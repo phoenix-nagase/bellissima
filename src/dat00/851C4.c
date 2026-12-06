@@ -66,7 +66,7 @@ void dmgcost_init(void) {
     r.y = 0x1E4;
     r.w = 0x10;
     r.h = 1;
-    LoadImage(&r, dmgcost_clut);
+    LoadImage(&r, (u_long *)dmgcost_clut);
     DrawSync(0);
 #ifdef REGION_JAPAN
     caption_glyphs_clear();

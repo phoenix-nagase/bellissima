@@ -687,10 +687,10 @@ void demo_init(void)
     flt_phase_before_replay = 0;
     demo_replay_view = 0;
     demo_replay_frame = replay_start = ((Hdr *)H)->start_frame;
-    VSyncCallback((int)sys_vsync_cb);
+    VSyncCallback((void (*)(void))sys_vsync_cb);
     {
         int off = disp_buf * 0x5C + 0x40;
-        PutDrawEnv(disp_cur_slot + off);
+        PutDrawEnv((DRAWENV *)(disp_cur_slot + off));
     }
     PutDispEnv((DISPENV *)sys_draw_ctx);
     cam_mode = 0;
@@ -777,7 +777,7 @@ void demo_init_light(void) {
     gte_light_matrix[1] = -0x1000;
     gte_light_matrix[2] = 0x1000;
     gte_light_matrix[0] = 0x1000;
-    SetLightMatrix(gte_light_matrix);
+    SetLightMatrix((MATRIX *)gte_light_matrix);
     if (flt_mission_flags & 0x800) {
         gte_color_matrix.m[2][0] = 0xC8;
         gte_color_matrix.m[1][0] = 0xC8;
