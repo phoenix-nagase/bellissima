@@ -20,10 +20,6 @@ typedef struct {
 } Obj;
 
 typedef struct {
-    u32 w[15];
-} S60;
-
-typedef struct {
     int pad0[2];
     unsigned int frame_count;
     int pad1;
