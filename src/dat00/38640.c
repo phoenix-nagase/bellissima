@@ -1346,7 +1346,7 @@ int ai_loiter_at(char *p, int v)
             }
         }
         if (!(((Actor *)p)->step_flags & 1)) {
-            if (mnv_climb_by(p, 2, rec->climb_max, rec->pitch_rate)) {
+            if (mnv_climb_by((Actor *)p, 2, rec->climb_max, rec->pitch_rate)) {
                 ((Actor *)p)->step_flags |= 1;
             }
         }
@@ -1490,7 +1490,7 @@ short ai_fly_to_obj(char *p, int k)
         break;
 
     case 2:
-        if (mnv_climb_by(p, 1, s1->climb_max, s1->pitch_rate))
+        if (mnv_climb_by((Actor *)p, 1, s1->climb_max, s1->pitch_rate))
             A->st[i] = 3;
 
         mnv_level_roll((int)p, s1->roll_rate);
@@ -1603,7 +1603,7 @@ int mnv_keep_alt_band(char *p) {
         break;
     }
     case 2:
-        if (mnv_climb_by((int)self, 1, s1->climb_max, s1->pitch_rate) != 0) {
+        if (mnv_climb_by((Actor *)self, 1, s1->climb_max, s1->pitch_rate) != 0) {
             self->st[0] = 0;
         }
         a1 = s1->roll_rate;
@@ -1852,7 +1852,7 @@ int mnv_match_player_alt(Actor *p, int a1)
         k = rec->climb_max;
         if (n == 0)
             n = 1;
-        if (mnv_climb_by((int)p, 1, k, n) != 0)
+        if (mnv_climb_by((Actor *)p, 1, k, n) != 0)
             p->st[0] = 3;
         break;
     }
@@ -2229,7 +2229,7 @@ int mnv_op8(char *p, int a1, int a2)
 
     case 1:
         mnv_level_roll((int)p, s1->roll_rate);
-        if (mnv_climb_by(p, 1, s1->climb_max, s1->pitch_rate))
+        if (mnv_climb_by((Actor *)p, 1, s1->climb_max, s1->pitch_rate))
             ((Actor *)p)->st[0] = 2;
         break;
 
@@ -2371,7 +2371,7 @@ int mnv_op10(Actor *p, int a1, int a2)
         break;
     case 1:
         mnv_level_roll((int)p, s1->roll_rate);
-        if (mnv_climb_by((int)p, 1, s1->climb_max, s1->pitch_rate))
+        if (mnv_climb_by((Actor *)p, 1, s1->climb_max, s1->pitch_rate))
             p->st[0] = 2;
         break;
     case 2:
@@ -2482,7 +2482,7 @@ int ai_track_point(char *p, int v)
             A->c8A = 1;
         else
             A->c8A = 2;
-        if (A->goal_dy != 0 && mnv_climb_by(p, 2, s1->climb_max, s1->pitch_rate) != 0)
+        if (A->goal_dy != 0 && mnv_climb_by((Actor *)p, 2, s1->climb_max, s1->pitch_rate) != 0)
             A->goal_dy = 0;
         if (A->goal_yaw != 0) {
             if (mnv_turn_by((Actor *)p, 1, s6, s7, s5) != 0)
@@ -2606,7 +2606,7 @@ int ai_approach_point(char *p, int v)
             ((Actor *)p)->c8A = 1;
         else
             ((Actor *)p)->c8A = 2;
-        if (I(0x148) != 0 && mnv_climb_by(p, 2, s->climb_max, s->pitch_rate))
+        if (I(0x148) != 0 && mnv_climb_by((Actor *)p, 2, s->climb_max, s->pitch_rate))
             I(0x148) = 0;
         if (I(0x138) != 0) {
             if (mnv_turn_by((Actor *)p, 1, lo, sp, hi))

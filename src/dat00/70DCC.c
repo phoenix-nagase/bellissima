@@ -3130,7 +3130,6 @@ void acsel_layout(void)
    0x6000000 set acsel_takeoff, bits 0x8000000 set menu_page_new and the
    menu_page_step request. Declared int: retail leaves v0 live at its exits. */
 /* Aircraft select screen (menu screen 6), per frame. */
-/* PROTO: declared int although it returns no value; retail leaves v0 live at its exits */
 int acsel_frame(void)
 {
     int i;
@@ -3269,8 +3268,7 @@ void acsel_input(void)
     }
 
     if (D_800B86A4 == 1) {
-        /* PROTO: the call passes a second argument the callee does not take. */
-        ((void (*)(int, int))hgr_unpack_aircraft)(acsel_types[acsel_load_index], acsel_load_index);
+        hgr_unpack_aircraft(acsel_types[acsel_load_index], acsel_load_index);
         D_800B86A4 = 0;
     } else if (D_800B86A4 == 0xF) {
         D_800B86A4 = 1;
@@ -3730,7 +3728,7 @@ void hgr_draw_props(void) { mmdl_render_ft(mmdl_models[0]); mmdl_render_ft(mmdl_
 
 /* Loads aircraft a for display slot b: unpacks its data and uploads its
    texture and palette. */
-void hgr_load_aircraft(int a, int b) { hgr_unpack_aircraft(a); hgr_upload_aircraft_tex(a, b); }
+void hgr_load_aircraft(int a, int b) { hgr_unpack_aircraft(a, b); hgr_upload_aircraft_tex(a, b); }
 
 /* Uploads the unpacked aircraft data at hgr_unpack_buf to VRAM: a 128-entry
    palette row and a 64x256 texture, at one of two places by the parity of
@@ -3751,8 +3749,9 @@ void hgr_upload_aircraft_tex(int a0, int a1) {
     DrawSync(0);
 }
 
-/* Unpacks entry a of the aircraft archive sys_parts into hgr_unpack_buf. */
-void hgr_unpack_aircraft(int a) { lzss_decode((u8 *)((int)sys_parts[0] + *(int *)((char *)sys_parts[0] + a * 4 + 4)), hgr_unpack_buf); }
+/* Unpacks entry a of the aircraft archive sys_parts into hgr_unpack_buf. Both
+   callers pass the display slot as well, which it does not use. */
+void hgr_unpack_aircraft(int a, int b) { lzss_decode((u8 *)((int)sys_parts[0] + *(int *)((char *)sys_parts[0] + a * 4 + 4)), hgr_unpack_buf); }
 
 /* Queues a box: six green TILE strokes marking its corners and edges, and
    a black semi-transparent TILE filling it. */
@@ -6592,7 +6591,6 @@ void brief_map_draw(void)
     LINE_F2 *l;
     int x0, y0, x1, y1;
     int cnt;
-    short b, a, c;
 
     mask = 1 << save_slot_rec->level;
     q = brief_map_quads + disp_buf;
@@ -6600,18 +6598,7 @@ void brief_map_draw(void)
         if (brief_view_tick == 0x30)
             menu_snd_queue |= 0x800;
         if (brief_view_tick < 0x10) {
-            c = 0x8E;
-            q->y0 = c;
-            q->y1 = c;
-            a = 0x70;
-            b = 0xD1;
-            c = 0x150;
-            q->x0 = a;
-            q->x1 = b;
-            q->x2 = a;
-            q->y2 = c;
-            q->x3 = b;
-            q->y3 = c;
+            setXYWH(q, 0x70, 0x8E, 0x61, 0xC2);
         } else if (brief_view_tick < 0x30) {
             int s, c2, d, a, b, a3, a0;
             s = mat_sin((brief_view_tick + 0x10) << 6) * 0x60 >> 15;
@@ -6631,39 +6618,15 @@ void brief_map_draw(void)
             q->x3 = a + 0xD0;
             q->y3 = b + 0x150;
         } else {
-            a = 8;
-            c = 0xBE;
-            b = 0x69;
-            q->y0 = c;
-            q->y1 = c;
-            c = 0x180;
-            q->x0 = a;
-            q->x1 = b;
-            q->x2 = a;
-            q->y2 = c;
-            q->x3 = b;
-            q->y3 = c;
+            setXYWH(q, 8, 0xBE, 0x61, 0xC2);
         }
         addPrim(OTP + 1, q);
         return;
     }
     last = 0;
     n = 0;
-    a = 8;
-    c = 0xBE;
     e = (u8 *)brief_data;
-    b = 0x69;
-    do { /* FAKE(block): kept from the matched draft; purpose unknown */
-        q->y0 = c;
-        q->y1 = c;
-        c = 0x180;
-        q->x0 = a;
-        q->x1 = b;
-        q->x2 = a;
-        q->y2 = c;
-        q->x3 = b;
-        q->y3 = c;
-    } while (0);
+    setXYWH(q, 8, 0xBE, 0x61, 0xC2);
     for (i = 0; i < *(int *)(e + USA_FRG(0xCF4, 0x1234)); e = (u8 *)brief_data, i++) {
         Blip *r = (Blip *)(e + USA_FRG(0xCF8, 0x1238) + i * 0xC);
         if (!(r->mask & mask))
@@ -7377,74 +7340,46 @@ void func_8009832C(void) {
 }
 
 /* Allocates two banks of 30 TILE strips (8x16 semi-transparent grey and
-   16x16 blue) for each of two buffers, then two DR_MODE packets. The colour
-   variable set twice and the counter set inside do { } while (0) give the
-   register choices of the original. */
+   16x16 blue) for each of two buffers, then two DR_MODE packets. */
 void menu_wipe_init(void)
 {
-    int c8;
-    int c16;
     int i;
     int j;
-    int y;
     TILE *t;
-    int k;
-    int c;
-    unsigned char **p1;
-    unsigned char **p2;
-    unsigned char **q1;
-    unsigned char **q2;
 
-    c8 = 8;
-    c16 = 0x10;
-    p2 = menu_wipe_bars;
-    p1 = menu_wipe_strips;
+    for (i = 0; i < 2; i++) {
+        menu_wipe_strips[i] = sys_heap_alloc(0x1E0);
+        menu_wipe_bars[i] = sys_heap_alloc(0x1E0);
 
-    for (i = 0; i < 8; i += 4) {
-        *p1 = sys_heap_alloc(0x1E0);
-        *p2 = sys_heap_alloc(0x1E0);
-
-        j = 0;
-        q1 = p1;
-        q2 = p2;
-
-        for (; j < 30; j++) {
-            y = j << 4;
-
-            t = (TILE *)(*q1 + y);
+        for (j = 0; j < 30; j++) {
+            t = (TILE *)(menu_wipe_strips[i] + j * 16);
             SetTile(t);
             SetSemiTrans(t, 1);
-            t->tag.r0 = c8;
-            t->tag.g0 = c8;
-            t->tag.b0 = c8;
+            t->tag.r0 = 8;
+            t->tag.g0 = 8;
+            t->tag.b0 = 8;
             t->x0 = 0;
-            t->y0 = y;
-            t->w = c8;
-            t->h = c16;
+            t->y0 = j * 16;
+            t->w = 8;
+            t->h = 16;
 
-            t = (TILE *)(*q2 + y);
+            t = (TILE *)(menu_wipe_bars[i] + j * 16);
             SetTile(t);
             SetSemiTrans(t, 0);
-            c = 0xA0;
-            t->tag.r0 = c;
-            t->tag.g0 = c;
-            c = 0xFF;
-            t->tag.b0 = c;
+            t->tag.r0 = 0xA0;
+            t->tag.g0 = 0xA0;
+            t->tag.b0 = 0xFF;
             t->x0 = 0;
-            t->y0 = y;
-            t->w = c16;
-            t->h = c16;
+            t->y0 = j * 16;
+            t->w = 16;
+            t->h = 16;
         }
-
-        p2++;
-        p1++;
     }
 
     menu_wipe_mode = (int)sys_heap_alloc(0x18);
 
-    do { k = 0; } while (0); /* FAKE(block): the counter set inside do { } while (0) gives the register choices of the original */
-    for (; k < 2; k++) {
-        SetDrawMode((DR_MODE *)(menu_wipe_mode + k * 0xC), 0, 0, 0x48, 0);
+    for (i = 0; i < 2; i++) {
+        SetDrawMode((DR_MODE *)(menu_wipe_mode + i * 0xC), 0, 0, 0x48, 0);
     }
 }
 
@@ -7618,8 +7553,8 @@ void caption_glyphs_clear(void)
 }
 
 /* Loads into the caption glyph cache the glyphs of a string's two-byte
-   characters (first byte 0x80 to 0x9F). */
-/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+   characters (first byte 0x80 to 0x9F). An int function with no return
+   value: retail keeps $v0 live to the end. */
 int caption_glyphs_load(unsigned char *s)
 {
     int c;
@@ -7637,8 +7572,8 @@ int caption_glyphs_load(unsigned char *s)
 /* Loads the glyph of two-byte character c into the caption glyph cache,
    unless it is there already: the first free cell takes it, its Kanji ROM
    glyph outlined and copied to VRAM (4 x 16 at 0x2C0, 0x100 on, 16 cells a
-   row). Nothing when all 256 are taken. */
-/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+   row). Nothing when all 256 are taken. An int function with no return
+   value: retail keeps $v0 live to the end. */
 int caption_glyph_load(int c)
 {
     u8 buf[0x80];
@@ -7722,8 +7657,8 @@ void caption_init_sprts(void)
 }
 
 /* Queues the glyphs of string s from (x, y): 16 pixels a two-byte
-   character, 8 a space; other one-byte characters are skipped. */
-/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+   character, 8 a space; other one-byte characters are skipped. An int
+   function with no return value: retail keeps $v0 live to the end. */
 int caption_draw_str(unsigned char *s, int x, int y)
 {
     int c;

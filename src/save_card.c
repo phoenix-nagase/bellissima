@@ -224,8 +224,9 @@ void cdld_file_frames(int arg) {
    turn the tail call into a jump, so it saves $ra, calls, and restores. Its
    argument reaches card_init untouched, in the same register. sys_init_files
    calls it with 1, where the game program's sys_init_hw calls its save_init,
-   which opens the card events the same way. */
-void save_init(int pad) {
+   which opens the card events the same way. Declared int, with no return
+   value (see sys_init_files). */
+int save_init(int pad) {
     card_init(pad);
 }
 

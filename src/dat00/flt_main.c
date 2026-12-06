@@ -2474,7 +2474,6 @@ int obj_draw_lines(Scratch3F24 *w)
    applies the record's rotation (flag 0x10000000), then transforms,
    clip-tests and draws model map_models[word 5] like map_draw_rows_high.
    Declared int with no return value. */
-/* PROTO: declared int although it returns no value */
 int map_draw_objs(int *pos, Scratch3F24 *w)
 {
     int i;
@@ -3610,7 +3609,6 @@ int flt_check_end(int a0) {
    1 << v the line is highlighted (colour 2, then 7) and, while a key of
    0xA060 is pressed in pad_raw_pressed, the bit is toggled. Declared int with no
    return value: the exit delay slot stays empty. */
-/* PROTO: declared int although it returns no value; the exit delay slot stays empty */
 int pause_draw_toggle(int a, int y, int v)
 {
     v = 1 << v;
@@ -4641,10 +4639,9 @@ void cam_init(void) {
 /* Sets the GTE light matrix's first row (0x1000, -0x1000, 0x1000) and the
    colour matrix's first column (0xC8 while bit 0x800 of flt_mission_flags is set,
    else 0x44C), clearing its other first- and second-row entries (not in
-   the first Japanese release). Defined without a prototype: flt_init_player passes it two pointers into the
-   model header, which it does not read. */
-/* PROTO: defined unprototyped on purpose; flt_init_player passes it two pointers it does not read */
-void flt_init_light()
+   the first Japanese release). flt_init_player passes it two pointers into
+   the model header, which it does not read. */
+void flt_init_light(char *a, char *b)
 {
     gte_light_matrix[1] = -0x1000;
     gte_light_matrix[0] = gte_light_matrix[2] = 0x1000;
@@ -4865,8 +4862,7 @@ void flt_init_objects(void)
         ((Actor *)obj_actors)[j].slot = i;
         i++;
     }
-    /* PROTO: called with an argument it does not take */
-    ((void (*)(int))flt_init_mission)(0);
+    flt_init_mission(0);
 
     if (flt_mission == 0x19 || flt_mission == 0x21) {
         unsigned char *m = (unsigned char *)map_models[0x100];

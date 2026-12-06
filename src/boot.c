@@ -740,9 +740,8 @@ int boot_timer_step(int reload) {
     return remaining == 0;
 }
 
-/* PROTO: declared int: a second call that sets v0 is what keeps sched1 from lifting
-   0x80016800 above the filetab_read call, as retail has it. The definition
-   is void; an unprototyped call in the original would give the same. */
+/* int with no return value: as void, sched1 lifts the 0x80016800 address
+   above the filetab_read call, which retail does not. */
 extern int save_init(int pad);
 extern int filetab_read(void *dest, char *a, char *b, char *c);
 extern void cdld_init(void);
@@ -935,9 +934,7 @@ extern int boot_black_step(void);
 extern int boot_show_image(int a, int b);
 extern int boot_logo_fade(int mode);
 extern int boot_screen2_step(int mode);
-/* PROTO: Called without arguments: the register it would read still holds whatever
-   the previous call left, so the original passed nothing. */
-extern int save_boot_load();
+extern int save_boot_load(void);
 
 /* The main state machine. Each state runs a step and most advance by whatever
    the step returns, so a step that is not finished returns zero and is run

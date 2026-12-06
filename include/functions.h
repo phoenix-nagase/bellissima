@@ -331,7 +331,7 @@ extern void sys_shutdown(void);
 extern void lzss_stream_reset(void);
 extern void filetab_set(int *p);
 extern void cdld_file_frames(int arg);
-extern void save_init(void);
+extern int save_init(int pad);
 extern void _card_clear(int value);
 extern void StartCARD(void);
 extern void StopCARD(void);
