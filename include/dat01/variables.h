@@ -7,11 +7,6 @@
 #include "structs.h"
 
 extern unsigned int *D_80016800;
-extern char snd_cd_atv[];
-extern char mov_save_src[];
-extern char mov_save_dst[];
-extern Ids4 mov_file_ids;
-extern char str_mov_decode_timeout[];
 extern char fmt_mdec_timeout_dma[];
 extern char fmt_mdec_timeout_status[];
 extern char fmt_mdec_timeout[];

@@ -44,7 +44,7 @@ segments:
     start: 0x0
     vram: 0x80160000
     subsegments:
-      - [0x0, rodata]
+      - [0x0, .rodata, movie]
       # The read-only data of the two $gp units, as in the boot module
       # (main.yaml 0x2884 and 0x28E0): each slice is the unit's strings, which
       # the C writes as literals, and then its jump table (under -G a unit's
