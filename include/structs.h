@@ -72,12 +72,6 @@ typedef struct {
 } Dev2A0;
 
 typedef struct {
-    unsigned int pad[7];
-    unsigned int tag;
-    unsigned int rest[15];
-} DrawEnvLocal;
-
-typedef struct {
     unsigned int len : 28;
     unsigned int type : 3;
 } FileEnt;
@@ -99,17 +93,6 @@ typedef struct {
 
 typedef struct { char data[21]; } SaveTitle;
 
-typedef struct {
-    unsigned char  pad[3];
-    unsigned char  count;
-    unsigned int   w0;
-    unsigned int   w1;
-    unsigned int   w2;
-    unsigned int   w3;
-    unsigned int   w4;
-    unsigned int   w5;
-} SpriteOut;
-
 /* A root counter's registers (16 bytes per counter): the count at 0, then
    the mode and the target. */
 typedef struct {
@@ -119,13 +102,5 @@ typedef struct {
     volatile s16 target;
     u8 pad0A[6];
 } RCntRegs;
-
-/* A frame-buffer rectangle (RECT) as the image transfer routine reads it:
-   x and y sent to the GPU as one word. */
-typedef struct {
-    int xy;
-    short w;
-    short h;
-} RectXY;
 
 #endif /* STRUCTS_H */

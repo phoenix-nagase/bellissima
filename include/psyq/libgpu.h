@@ -278,6 +278,28 @@ typedef struct {
     unsigned int code[2];
 } DR_OFFSET;
 
+/* A drawing-priority packet: the mask-bit (0xE6) command word and a word
+   of zero. */
+typedef struct {
+    unsigned int tag;
+    unsigned int code[2];
+} DR_PRIO;
+
+/* A frame-buffer load packet: the copy command, the rectangle's position
+   and size, then room for up to 12 words of pixels and the terminator. */
+typedef struct {
+    unsigned int tag;
+    unsigned int code[3];
+    unsigned int p[13];
+} DR_LOAD;
+
+/* A drawing-environment packet: up to 15 command words, as PutDrawEnv builds
+   it from a DRAWENV. */
+typedef struct {
+    unsigned int tag;
+    unsigned int code[15];
+} DR_ENV;
+
 /* A texture-page packet: one draw-mode (0xE1) command word. */
 typedef struct {
     unsigned int tag;
@@ -302,7 +324,7 @@ typedef struct {
     unsigned char dfe;      /* draw to the displayed area */
     unsigned char isbg;     /* clear the area on PutDrawEnv */
     unsigned char r0, g0, b0;   /* clear colour */
-    unsigned char dr_env[64];   /* the packet PutDrawEnv builds */
+    DR_ENV dr_env;              /* the packet PutDrawEnv builds */
 } DRAWENV;
 
 typedef struct {

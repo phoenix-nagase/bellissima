@@ -309,7 +309,7 @@ void SetLineG4(LINE_G4 *p) {
    and drawing to the displayed area dfe. */
 void SetDrawTPage(DR_TPAGE *p, int dfe, int dtd, int tpage)
 {
-    ((unsigned char *)p)[3] = 1;
+    setlen(p, 1);
     p->code[0] = (GetGraphType() == 1 || GetGraphType() == 2)
         ? (0xE1000000 | (dtd ? 0x800 : 0) | (dfe ? 0x1000 : 0) | (tpage & 0x27FF))
         : (0xE1000000 | (dtd ? 0x200 : 0) | (dfe ? 0x400 : 0) | (tpage & 0x9FF));
@@ -394,7 +394,7 @@ void _addque(int (*)(), unsigned long *, int);
 int _clr(RECT *, unsigned long);
 void _ctl(unsigned int);
 int _cwb(unsigned int *, int);
-int _drs(RectXY *, unsigned int *);
+int _drs(RECT *, unsigned int *);
 int _dws(RECT *, unsigned long *);
 unsigned char _getctl(int);
 int _status(void);
@@ -662,9 +662,9 @@ int MoveImage(RECT *rect, int x, int y)
     checkRECT("MoveImage", rect);
     if (rect->w == 0 || rect->h == 0)
         return -1;
-    gpu_move_packet_args[0] = ((int *)rect)[0];
+    gpu_move_packet_args[0] = *(int *)&rect->x;
     gpu_move_packet_args[1] = (y << 16) | (x & 0xFFFF);
-    gpu_move_packet_args[2] = ((int *)rect)[1];
+    gpu_move_packet_args[2] = *(int *)&rect->w;
     return gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], gpu_move_packet_args - 2, 0x14, 0);
 }
 
@@ -707,41 +707,52 @@ void DrawOTag(int a0) {
     gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], a0, 0, 0);
 }
 
-DrawEnvLocal *PutDrawEnv(DrawEnvLocal *env)
-{
-    unsigned char *base;
+DRAWENV *PutDrawEnv(DRAWENV *env) {
+    unsigned char *flag;
 
-    base = &D_80180B92;
-    if (base[0] >= 2)
+    flag = &D_80180B92;
+    if (*flag >= 2) {
         GPU_printf("PutDrawEnv(%08x)...\n", env);
-    SetDrawEnv2(&env->tag, (DRAWENV *)env);
-    env->tag |= 0xFFFFFF;
-    gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], &env->tag, 0x40, 0);
-    *(DrawEnvLocal *)(base + 0xE) = *env;
+    }
+    SetDrawEnv2(&env->dr_env, env);
+    env->dr_env.tag |= 0xFFFFFF;
+    gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], &env->dr_env, 0x40, 0);
+    /* FAKE(expr): gpu_env_drawenv reached from the debug level's address, as
+       retail does; written by name the copy does not match */
+    *(DRAWENV *)(flag + 0xE) = *env;
     return env;
 }
 
-void DrawOTagEnv(u32 ot, DRAWENV *env)
-{
-    u8 *base;
-    u8 *dr;
-    AlignedDrawEnv *d;
-    AlignedDrawEnv *s;
+void DrawOTagEnv(u32 *ot, DRAWENV *env) {
+    unsigned char *s3;
+    DR_ENV *s0;
+    DR_ENV *arg1;
+    int arg2;
+    int mask;
+    int old;
+    GpuDriver *g;
 
-    base = (u8 *)&D_80180B92;
-    if (base[0] >= 2)
+    s3 = &D_80180B92;
+    if (*s3 >= 2) {
         GPU_printf("DrawOTagEnv(%08x,&08x)...\n", ot, env);
+    }
 
-    dr = (u8 *)env + 0x1C;
-    SetDrawEnv2((u32 *)dr, (DRAWENV *)env);
+    s0 = &env->dr_env;
+    SetDrawEnv2(s0, env);
 
-    ((u32 *)env)[7] = (((u32 *)env)[7] & 0xFF000000) | (ot & 0xFFFFFF);
+    mask = (u32)ot & 0xFFFFFF;
+    arg1 = s0;
+    arg2 = 0x40;
+    old = env->dr_env.tag;
+    old = old & 0xFF000000;
+    g = gpu_driver_ptr;
+    env->dr_env.tag = old | mask;
 
-    gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], dr, 0x40, 0);
+    g->call[1](g->call[5], arg1, arg2, 0);
 
-    s = (AlignedDrawEnv *)env;
-    d = (AlignedDrawEnv *)(base + 0xE);
-    *d = *s;
+    /* FAKE(expr): gpu_env_drawenv reached from the debug level's address, as
+       retail does; written by name the copy does not match */
+    *(DRAWENV *)(s3 + 0xE) = *env;
 }
 
 int GetDrawEnv(int arg) {
@@ -839,9 +850,9 @@ int GetODE(void) {
     return (unsigned int) gpu_driver_ptr->call[13]() >> 31;
 }
 
-void SetTexWindow(DR_TWIN *p, int arg) {
+void SetTexWindow(DR_TWIN *p, RECT *tw) {
     setlen(p, 2);
-    p->code[0] = get_tw(arg);
+    p->code[0] = get_tw(tw);
     p->code[1] = 0;
 }
 
@@ -861,9 +872,9 @@ void SetDrawOffset(DR_OFFSET *p, Point16 *at) {
 }
 
 /* SetDrawMask-style packet: a GP0 0xE6 word; a sets bit 1, b sets bit 0. */
-void SetPriority(unsigned char *p, int a, int b) {
+void SetPriority(DR_PRIO *p, int a, int b) {
     unsigned int v;
-    p[3] = 2;
+    setlen(p, 2);
     v = 0xE6000000;
     if (a) {
         v |= 2;
@@ -871,35 +882,35 @@ void SetPriority(unsigned char *p, int a, int b) {
     if (b) {
         v |= 1;
     }
-    ((unsigned int *)p)[1] = v;
-    ((unsigned int *)p)[2] = 0;
+    p->code[0] = v;
+    p->code[1] = 0;
 }
 
 void SetDrawMode(DR_MODE *p, int a, int b, unsigned short c, int d) {
     setlen(p, 2);
     p->code[0] = get_mode(a, b, c);
-    p->code[1] = get_tw(d);
+    p->code[1] = get_tw((RECT *)d);
 }
 
 void SetDrawEnv(void *arg0, void *arg1)
 {
     DRAWENV   *s0;
-    SpriteOut *s1;
+    DR_ENV *s1;
     unsigned short v[4];
     unsigned int tmp;
     int idx;
 
     s0 = (DRAWENV *)arg1;
-    s1 = (SpriteOut *)arg0;
+    s1 = (DR_ENV *)arg0;
 
-    s1->w0 = get_cs(s0->clip.x, s0->clip.y);
-    s1->w1 = get_ce((short)(s0->clip.w + s0->clip.x - 1),
+    s1->code[0] = get_cs(s0->clip.x, s0->clip.y);
+    s1->code[1] = get_ce((short)(s0->clip.w + s0->clip.x - 1),
                            (short)(s0->clip.y + s0->clip.h - 1));
-    s1->w2 = get_ofs(s0->ofs[0], s0->ofs[1]);
+    s1->code[2] = get_ofs(s0->ofs[0], s0->ofs[1]);
 
-    s1->w3 = get_mode(s0->dfe, s0->dtd, s0->tpage);
-    s1->w4 = get_tw((int)&s0->tw);
-    s1->w5 = 0xE6000000;
+    s1->code[3] = get_mode(s0->dfe, s0->dtd, s0->tpage);
+    s1->code[4] = get_tw(&s0->tw);
+    s1->code[5] = 0xE6000000;
 
     idx = 7;
     if (s0->isbg) {
@@ -925,13 +936,13 @@ void SetDrawEnv(void *arg0, void *arg1)
         v[0] = v[0] + s0->ofs[0];
         v[1] = v[1] + s0->ofs[1];
     }
-    s1->count = idx - 1;
+    setlen(s1, idx - 1);
 }
 
-void SetDrawEnv2(u32 *out_arg, DRAWENV *s_arg)
+void SetDrawEnv2(DR_ENV *out_arg, DRAWENV *s_arg)
 {
     DRAWENV *s;
-    u32 *out;
+    DR_ENV *out;
     u16 xy[4];
     int n;
     int r;
@@ -940,12 +951,12 @@ void SetDrawEnv2(u32 *out_arg, DRAWENV *s_arg)
     out = out_arg;
 
     r = get_cs(s->clip.x, s->clip.y);
-    out[1] = r;
-    out[2] = get_ce(s->clip.w + s->clip.x - 1, s->clip.y + s->clip.h - 1);
-    out[3] = get_ofs(s->ofs[0], s->ofs[1]);
-    out[4] = get_mode(s->dfe, s->dtd, s->tpage);
-    out[5] = get_tw((int)&s->tw);
-    out[6] = 0xE6000000;
+    out->code[0] = r;
+    out->code[1] = get_ce(s->clip.w + s->clip.x - 1, s->clip.y + s->clip.h - 1);
+    out->code[2] = get_ofs(s->ofs[0], s->ofs[1]);
+    out->code[3] = get_mode(s->dfe, s->dtd, s->tpage);
+    out->code[4] = get_tw(&s->tw);
+    out->code[5] = 0xE6000000;
 
     n = 7;
     if (s->isbg) {
@@ -962,18 +973,18 @@ void SetDrawEnv2(u32 *out_arg, DRAWENV *s_arg)
         if ((xy[0] & 0x3F) || (xy[2] & 0x3F)) {
             xy[0] -= s->ofs[0];
             xy[1] -= s->ofs[1];
-            out[n++] = 0x60000000 | (s->b0 << 16) | (s->g0 << 8) | s->r0;
-            out[n++] = *(u32 *)&xy[0];
-            out[n++] = *(u32 *)&xy[2];
+            ((u32 *)out)[n++] = 0x60000000 | (s->b0 << 16) | (s->g0 << 8) | s->r0;
+            ((u32 *)out)[n++] = *(u32 *)&xy[0];
+            ((u32 *)out)[n++] = *(u32 *)&xy[2];
             xy[0] += s->ofs[0];
             xy[1] += s->ofs[1];
         } else {
-            out[n++] = 0x02000000 | (s->b0 << 16) | (s->g0 << 8) | s->r0;
-            out[n++] = *(u32 *)&xy[0];
-            out[n++] = *(u32 *)&xy[2];
+            ((u32 *)out)[n++] = 0x02000000 | (s->b0 << 16) | (s->g0 << 8) | s->r0;
+            ((u32 *)out)[n++] = *(u32 *)&xy[0];
+            ((u32 *)out)[n++] = *(u32 *)&xy[2];
         }
     }
-    ((u8 *)out)[3] = n - 1;
+    setlen(out, n - 1);
 }
 
 unsigned int get_mode(int dfe, int dtd, unsigned int tpage) {
@@ -1027,15 +1038,15 @@ unsigned int get_ofs(short x, short y)
     return 0xE5000000 | ((y & 0x7FF) << 11) | (x & 0x7FF);
 }
 
-unsigned int get_tw(int arg)
+unsigned int get_tw(RECT *tw)
 {
     int t[4];
 
-    if (arg != 0) {
-        t[0] = ((unsigned char *)arg)[0] >> 3;
-        t[2] = ((-(*(short *)(arg + 4))) & 0xFF) >> 3;
-        t[1] = ((unsigned char *)arg)[2] >> 3;
-        t[3] = ((-(*(short *)(arg + 6))) & 0xFF) >> 3;
+    if (tw != 0) {
+        t[0] = (tw->x & 0xFF) >> 3;
+        t[2] = (-tw->w & 0xFF) >> 3;
+        t[1] = (tw->y & 0xFF) >> 3;
+        t[3] = (-tw->h & 0xFF) >> 3;
 
         return (t[1] << 15) | 0xE2000000 | (t[0] << 10) | (t[3] << 5) | t[2];
     }
@@ -1162,7 +1173,7 @@ int _dws(RECT *rect, unsigned long *p)
     return 0;
 }
 
-int _drs(RectXY *s, unsigned int *dst) {
+int _drs(RECT *s, unsigned int *dst) {
     int prod;
     int half;
     int rem;
@@ -1188,8 +1199,8 @@ int _drs(RectXY *s, unsigned int *dst) {
     *gpu_gp1_reg = 0x4000000;
     *gpu_gp0_reg = 0x1000000;
     *gpu_gp0_reg = 0xC0000000;
-    *gpu_gp0_reg = s->xy;
-    *gpu_gp0_reg = *(unsigned int *)((char *)s + 4);
+    *gpu_gp0_reg = *(unsigned int *)&s->x;
+    *gpu_gp0_reg = *(unsigned int *)&s->w;
 
     while ((*gpu_gp1_reg & 0x8000000) == 0) {
         if (get_alarm() != 0)
