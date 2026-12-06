@@ -1570,10 +1570,10 @@ void rank_window_init(void) {
     q->tw = 0x78;
     q->timer = 0;
     q->th = 0xF0;
-    q->sx = (u16)q->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
-    q->sy = (u16)q->y;
-    q->sw = (u16)q->w;
-    q->sh = (u16)q->h;
+    q->sx = q->x;
+    q->sy = q->y;
+    q->sw = q->w;
+    q->sh = q->h;
 }
 
 /* Sets up the two 0x24-byte records at menu_boxes (type 7, state 3, the
