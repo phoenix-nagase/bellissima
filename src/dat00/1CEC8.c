@@ -152,9 +152,63 @@ void demo_replay_clear(void)
 
 /* Flight HUD set-up: allocates hud_data, links the message strings and
    glyphs of the D_800BC114 block, takes the record for the player's aircraft
-   and runs hud_init_state and hud_init_packets. */
+   and runs hud_init_state and hud_init_packets. Japan's hud_data stops before
+   the message glyph sprites (0x138 bytes), and its block has no glyphs. */
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/1CEC8", hud_init);
+void hud_init(int arg0)
+{
+    HudBlock *p;
+    HudBlock *rec;
+    HudInitArgs args;
+    int base, g4, g8, gC, idx;
+    int r0, r4, r8, rC;
+    int x, t, y;
+
+    hud_data = (HudData *)sys_heap_alloc(0x138);
+    D_800B7F48 = sys_heap_alloc(0x400);
+
+    p = D_800BC114[0];
+
+    if (p->relocated == 0) {
+        p->relocated = 1;
+        p->banner_strings = (int)p + p->banner_strings;
+        p->msg_strings = (int)p + p->msg_strings;
+        p->msg_table = (int)p + p->msg_table;
+        p->unk10 = (int)p + p->unk10;
+    }
+
+    base = p->unk10;
+    g4 = p->banner_strings;
+    g8 = p->msg_strings;
+    gC = p->msg_table;
+    idx = D_800BC790[0][2];
+
+    rec = (HudBlock *)(base + idx * 20);
+
+    rC = rec->msg_table;
+    r0 = rec->relocated;
+    args.gun_range = 0x1199;
+    args.flags = r0;
+    r4 = rec->banner_strings;
+    hud_banner_strings = (char *)g4;
+    hud_msg_strings = g8;
+    hud_msg_table = gC;
+    args.f2 = r4;
+    r8 = rec->msg_strings;
+
+    args.f4 = rC;
+    x = rC / 2 + 7;
+    t = (0x4D - x) / 2 + 0xE;
+    args.circle_r = x;
+    y = x + t;
+    args.f5 = arg0;
+    args.f7 = y;
+    args.f8 = y;
+    args.f3 = r8;
+
+    hud_init_state(&args, rec->unk10);
+    hud_init_packets();
+}
 #else
 void hud_init(int arg0)
 {
@@ -404,10 +458,8 @@ void hud_init_state(HudInitArgs *a, int b)
 
 /* Initialises the packets of hud_data: 200 sprites, 120 semi-transparent
    POLY_GT4s alternating two texture pages and CLUTs, the two draw-mode
-   entries and two tile/sprite pairs; then calls seven set-up functions. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/1CEC8", hud_init_packets);
-#else
+   entries and two tile/sprite pairs; then calls seven set-up functions.
+   Japan's message box tile and sprite are elsewhere, the tile coloured. */
 void hud_init_packets(void)
 {
     int i;
@@ -450,18 +502,23 @@ void hud_init_packets(void)
 
         SetTile(tile);
         SetSemiTrans((void *)tile, 1);
-        *(u32 *)&tile->x0 = 0x00DB004F;
-        *(u32 *)&tile->w = 0x000C00A1;
+#ifdef REGION_JAPAN
+        tile->tag.r0 = 0x80;
+        tile->tag.g0 = 0x80;
+        tile->tag.b0 = 0x80;
+#endif
+        *(u32 *)&tile->x0 = USA_JPN(0x00DB004F, 0x000F0122);
+        *(u32 *)&tile->w = USA_JPN(0x000C00A1, 0x00D10011);
         ((u8 *)&ent->tag)[3] = 1;
         ent->code[0] = 0xE1000439;
         ent++;
         ((u8 *)&ent->tag)[3] = 1;
-        ent->code[0] = 0xE1000459;
+        ent->code[0] = USA_JPN(0xE1000459, 0xE1000419);
         SetSprt(spr);
         spr->tag.r0 = 0x80;
         spr->tag.g0 = 0x80;
         spr->tag.b0 = 0x80;
-        *(u32 *)&spr->x0 = 0x00DD0050;
+        *(u32 *)&spr->x0 = USA_JPN(0x00DD0050, 0x00100123);
         *(u32 *)&spr->u0 = 0x780700F0;
         *(u32 *)&spr->w = 0x00D00010;
     }
@@ -474,4 +531,3 @@ void hud_init_packets(void)
     hud_init_gauges();
     hud_reset_state();
 }
-#endif
