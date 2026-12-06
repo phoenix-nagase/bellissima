@@ -4,7 +4,6 @@
 D_800191C4_jpn1 = 0x800191C4;
 title_str_press_any_button = 0x80019378;
 title_str_format_card = 0x80019460;
-title_str_yes_start = 0x80019478;
 title_str_save_ok = 0x8001948C;
 title_str_no_card = 0x80019498;
 save_str_data_error = 0x8001A834;

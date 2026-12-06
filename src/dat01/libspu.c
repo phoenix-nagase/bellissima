@@ -144,7 +144,6 @@ INCLUDE_ASM("asm/usa/dat01/nonmatchings/libspu", EnableEvent); /* HASM: hand-wri
 int _spu_init(int arg0) {
     unsigned int wait;
     int i;
-    unsigned short *q;
     volatile unsigned short *p;
 
     *_spu_sys_pcr |= 0xB0000;
@@ -170,9 +169,6 @@ int _spu_init(int arg0) {
         } while ((_spu_RXX[0xD7] & 0x7FF) != 0);
     }
 
-    i = 0;
-    q = D_801EB688;
-
     _spu_mem_mode = 2;
     _spu_mem_mode_plus = 3;
     _spu_mem_mode_unit = 8;
@@ -185,11 +181,8 @@ int _spu_init(int arg0) {
     _spu_RXX[0xCC] = 0;
     _spu_RXX[0xCD] = 0;
 
-lp:
-    *q = 0;
-    i++;
-    q++;
-    if (i < 10) goto lp; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; do-while over the ten clears is 4 bytes shorter (loop-optimised)) */
+    for (i = 0; i < 10; i++)
+        D_801EB688[i] = 0;
 
     if (arg0 == 0) {
         _spu_tsa = 0x200;

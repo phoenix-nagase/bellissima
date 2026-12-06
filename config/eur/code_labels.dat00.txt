@@ -3,7 +3,6 @@
  * undefined_syms_auto. */
 title_str_press_any_button = 0x80019214;
 title_str_format_card = 0x80019338;
-title_str_yes_start = 0x80019350;
 title_str_save_ok = 0x80019364;
 title_str_no_card = 0x80019370;
 keycfg_calib_str_sticks_done = 0x80019DDC;

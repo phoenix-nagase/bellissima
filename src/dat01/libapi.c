@@ -185,14 +185,8 @@ int _Pad1(void) {
 
 /* Returns 1 when the vertical-blank interrupt is both enabled and pending. */
 int _IsVSync(void) {
-    volatile unsigned int *p = pad_patch_intr_regs;
-
-    if (p[1] & 1) {
-        if (p[0] & 1)
-            goto pending; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; both-tests-return and r-variable forms become a store-flag) */
-    }
-    return 0;
-pending:
+    if ((pad_patch_intr_regs[1] & 1) == 0 || (pad_patch_intr_regs[0] & 1) == 0)
+        return 0;
     return 1;
 }
 
