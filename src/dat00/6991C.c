@@ -748,12 +748,12 @@ void msel_tabs_init(void)
     e = &win_recs[0];
     e->text_dx = 8;
     e->y = e->from_y = -0x29;
-    e->text = (int)msel_str_mission;
-    win_recs[1].text = (int)msel_str_arsenal;
+    e->text = (char *)msel_str_mission;
+    win_recs[1].text = (char *)msel_str_arsenal;
     win_recs[1].text_dx = 8;
-    win_recs[2].text = (int)"Data";
+    win_recs[2].text = (char *)"Data";
     win_recs[2].text_dx = 0xC;
-    win_recs[3].text = (int)"System";
+    win_recs[3].text = (char *)"System";
     win_recs[3].text_dx = 8;
 }
 

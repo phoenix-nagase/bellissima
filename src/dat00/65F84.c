@@ -479,8 +479,8 @@ void menu_init_mission(void) {
     int i;
 
     msel_map_data = (u32 *)sys_parts[2];
-    msel_choice_data[0] = (int)sys_parts[3];
-    msel_choice_data[1] = (int)sys_parts[4];
+    msel_choice_data[0] = sys_parts[3];
+    msel_choice_data[1] = sys_parts[4];
     p = save_slot_rec;
     game_state->stage = p->stage;
     game_state->alt_route = p->alt_route;

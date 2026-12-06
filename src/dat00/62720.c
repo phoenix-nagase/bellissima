@@ -133,7 +133,7 @@ static int sndtest_view;
 
 /* 62720's uninitialised data: commons, which the linker places. */
 int viewer_entry;
-int viewer_text;
+char *viewer_text;
 int viewer_mdl;
 POLY_FT4 *viewer_bg;
 char *viewer_buf;
@@ -638,18 +638,18 @@ char *D_800B0E54[12] = {
     "\203f\201[\203^\202\252\211\363\202\352\202\304\202\242\202\334\202\267\201B",
 }; /* captions of the save statuses (save_status_msgs) */
 #endif
-int save_status_msgs[11] = {
-    (int)"NO ERROR",
-    USA_JPN((int)"No Memory card.\nPlease insert a Memory card into slot 1.", (int)"No Memory card.\nPlease insert a Memory card slot 1."),
-    (int)"Unformatted Memory card.",
-    (int)"Memory card error.",
-    (int)"Insufficient space in Memory card.",
-    (int)"",
-    (int)"Memory card error.",
-    (int)"No file on this Memory card.",
-    (int)"Memory card error.",
-    (int)"Memory card error.",
-    (int)"Data error.",
+char *save_status_msgs[11] = {
+    "NO ERROR",
+    USA_JPN("No Memory card.\nPlease insert a Memory card into slot 1.", "No Memory card.\nPlease insert a Memory card slot 1."),
+    "Unformatted Memory card.",
+    "Memory card error.",
+    "Insufficient space in Memory card.",
+    "",
+    "Memory card error.",
+    "No file on this Memory card.",
+    "Memory card error.",
+    "Memory card error.",
+    "Data error.",
 };
 int viewer_obj_ids[47] = {
     0, 3, 0x19, 0x21, 6, 1, 8, 0x1D,
@@ -803,7 +803,7 @@ void viewer_show_model(int idx) {
     viewer_rot[1] = 0x600;
     viewer_rot[2] = 0;
 
-    viewer_text = (int)viewer_models[idx] + viewer_models[idx][1];
+    viewer_text = (char *)viewer_models[idx] + viewer_models[idx][1];
     viewer_rot_x = h;
     viewer_mdl = (int)viewer_models[idx] + viewer_models[idx][2];
 
@@ -898,7 +898,7 @@ void viewer_list_update(void)
                 menu_font_clut = 0;
             else
                 menu_font_clut = 7;
-            menu_print(((int *)menu_obj_names)[viewer_obj_ids[i]],
+            menu_print(((char **)menu_obj_names)[viewer_obj_ids[i]],
                           (i / 12) * 0x42 + 0x20,
                           (i % 12) * 0x20 + 0x30);
         }
@@ -961,10 +961,10 @@ void viewer_view_update(void) {
     menu_print(viewer_text + 0x18, 0x20, 0x90);
 
     fmt_int_right(viewer_model + 1, buf, 3);
-    menu_print((int)buf, 0x108, 0x1A0);
-    menu_print((int)"/", 0x118, 0x1A0);
+    menu_print((char *)buf, 0x108, 0x1A0);
+    menu_print("/", 0x118, 0x1A0);
     fmt_int_right(viewer_model_count, buf, 3);
-    menu_print((int)buf, 0x120, 0x1A0);
+    menu_print((char *)buf, 0x120, 0x1A0);
 
     viewer_draw_model();
 }
@@ -1285,23 +1285,23 @@ int sndtest_draw(void)
         s6 = s5;
     if (sndtest_view < 2) menu_title = 0x13; else menu_title = -1;
     if (sndtest_view < 2 || sndtest_playing == 0) {
-        menu_print((int)sndtest_track_names[sndtest_track], 0x1F, 0x3C);
+        menu_print((char *)sndtest_track_names[sndtest_track], 0x1F, 0x3C);
         if (sndtest_cursor == 1) menu_font_clut = 0; else menu_font_clut = 7;
         if (sndtest_playing == 1)
-            menu_print((int)"STOP", 0x21, 0x1A4);
+            menu_print("STOP", 0x21, 0x1A4);
         else
-            menu_print((int)"PLAY", 0x22, 0x1A4);
+            menu_print("PLAY", 0x22, 0x1A4);
         if (sndtest_cursor == 3) menu_font_clut = 0; else menu_font_clut = 7;
-        menu_print((int)"<<", 0x10, 0x1A4);
+        menu_print("<<", 0x10, 0x1A4);
         if (sndtest_cursor == 2) menu_font_clut = 0; else menu_font_clut = 7;
-        menu_print((int)">>", 0x40, 0x1A4);
+        menu_print(">>", 0x40, 0x1A4);
         if (sndtest_cursor == 4) menu_font_clut = 0; else menu_font_clut = 7;
-        menu_print((int)"EXIT", 0x23, 0x1B8);
+        menu_print("EXIT", 0x23, 0x1B8);
         menu_font_clut = 0;
         fmt_int_right(sndtest_track + 1, buf, 4);
-        menu_print((int)buf, 0x24, 0x190);
+        menu_print((char *)buf, 0x24, 0x190);
         if (sndtest_playing == 1)
-            menu_print((int)"ON", 0x98, 0x50);
+            menu_print("ON", 0x98, 0x50);
 
         mxb = -0x8000;
         mxa = -0x8000;

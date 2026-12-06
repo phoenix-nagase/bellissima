@@ -234,7 +234,7 @@ typedef struct {
     short to_w, to_h;
     short from_x;       /* animation start */
     short from_y, from_w, from_h;
-    int text;           /* the text's address */
+    char *text;          /* the text's address */
 } Win;
 
 /* Three angles of an actor (pitch, yaw, roll) and a fourth word. */

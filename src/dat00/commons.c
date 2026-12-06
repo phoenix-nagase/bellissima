@@ -75,7 +75,7 @@ int demo_loops SBSS;
 int rank_names SBSS;
 int sys_vsync_mode SBSS;
 int D_800B7D3C SBSS;
-int viewer_text SBSS;
+char *viewer_text SBSS;
 int D_800B7D44 SBSS; /* named by no code */
 char D_800B7D48[8] SBSS ALIGN8; /* named by no code */
 int D_800B7D50 SBSS;
@@ -152,7 +152,7 @@ int debrief_points SBSS;
 int mnv_nodes SBSS;
 int D_800B7EB0 SBSS;
 int D_800B7EB4 SBSS;
-int brief_path SBSS;
+char *brief_path SBSS;
 int menu_page_step SBSS;
 int disp_slots SBSS;
 int sky_flash_g4_fog SBSS;
@@ -166,7 +166,7 @@ char title_pic_prims[8] SBSS ALIGN8; /* size: to the next name */
 int map_high_prev SBSS;
 char menu_text_sprts[8] SBSS ALIGN8; /* size: to the next name */
 int dbg_cursor_x SBSS;
-int brief_data SBSS;
+char *brief_data SBSS;
 int demo_mission_texts SBSS;
 int dbg_cursor_y SBSS;
 int ai_script_nodes SBSS;
@@ -240,7 +240,7 @@ int menu_targets SBSS;
 int mnv_node_count SBSS;
 int rec_menu_sel SBSS;
 int menu_tick SBSS;
-int brief_terrain_cells SBSS;
+char *brief_terrain_cells SBSS;
 int plr_accel_tab SBSS;
 int msel_view SBSS;
 int plr_actor SBSS;
@@ -621,7 +621,7 @@ int flt_mission SBSS;
 int D_800B8694 SBSS;
 int flt_options SBSS;
 int prim_ft3_next SBSS;
-int msel_place_names SBSS;
+char *msel_place_names SBSS;
 int acsel_load_delay SBSS;
 int wpn_missile_model_far SBSS;
 int prim_gt3_next SBSS;

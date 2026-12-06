@@ -599,10 +599,10 @@ void loadscr_load(void *a0, int a1, char *a2)
         if (mode == 2 || mode == 3) {
             menu_font_prop = 0;
             if (loadscr_tick == 2) {
-                menu_print((int)str, px, py);
+                menu_print((char *)str, px, py);
                 loadscr_tick = 1;
             } else {
-                loadscr_tick = menu_print_typed((int)str, px, py, count / 2);
+                loadscr_tick = menu_print_typed((char *)str, px, py, count / 2);
             }
         } else if (mode == 4 || mode == 5) {
             for (i = 0, p = (unsigned char *)str; i < 0x40; i++, p++) {
@@ -629,7 +629,7 @@ void loadscr_load(void *a0, int a1, char *a2)
                     text[0] = 0;
                     px -= 8;
                 }
-                px += menu_print((int)text, cx, cy);
+                px += menu_print((char *)text, cx, cy);
             }
         }
         menu_text_flush_ot((int)ot);

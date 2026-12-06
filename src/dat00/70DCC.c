@@ -83,9 +83,9 @@ extern int brief_text_durations[];
 extern char str_take_off[];
 extern char str_information[];
 extern char str_information_title[];
-extern int sup_choice_labels[];
-extern int sup_wingman_names[];
-extern int sup_order_texts[];
+extern char *sup_choice_labels[];
+extern char *sup_wingman_names[];
+extern char *sup_order_texts[];
 extern int acsel_path_start[];
 extern int acsel_path_len[];
 extern V16 acsel_path_eye[];
@@ -141,7 +141,7 @@ int D_800B7E28;
 int brief_view_tick;
 int acsel_cursor;
 int sup_state;
-int brief_path;
+char *brief_path;
 LINE_F4 *brief_terrain_lines[2];
 int brief_page_timer;
 int brief_pages;
@@ -157,7 +157,7 @@ int brief_map_oz;
 int brief_page;
 int brief_caption_index;
 int D_800B801C;
-int brief_terrain_cells;
+char *brief_terrain_cells;
 int msel_view;
 int acsel_count;
 int menu_bg_end;
@@ -194,7 +194,7 @@ unsigned char brief_menu_count;
 int acsel_slide_timer;
 int D_800B8618;
 char *acsel_stats;
-int msel_place_names;
+char *msel_place_names;
 int sup_setup;
 int brief_bg;
 int brief_path_key;
@@ -226,11 +226,11 @@ int save_write_slot(int id)
     ret = save_write_card();
     x = game_state->slot.play_time;
     if (x == 0) {
-        win_recs[id].text = (int)"NONE";
+        win_recs[id].text = (char *)"NONE";
     } else {
         p = (char *)save_write_times + id * 12;
         fmt_play_time(x, p);
-        win_recs[id].text = (int)p;
+        win_recs[id].text = (char *)p;
     }
     return ret;
 }
@@ -379,8 +379,8 @@ void msel_choice_boxes_init(void)
     }
     win_recs[4].to_y = 0x64;
     win_recs[5].to_y = 0xA0;
-    win_recs[4].text = ((int *)msel_choice_names)[b83e8];
-    win_recs[5].text = ((int *)msel_choice_names)[msel_choice_missions_1[0]];
+    win_recs[4].text = ((char **)msel_choice_names)[b83e8];
+    win_recs[5].text = ((char **)msel_choice_names)[msel_choice_missions_1[0]];
 }
 
 /* Mission select map, per frame: draws the grid (msel_grid_draw), runs the
@@ -781,7 +781,7 @@ void msel_grid_init(void)
     int *p;
 
     msel_points = (Vec2s *)msel_map_data;
-    msel_place_names = (int)msel_map_data + 0x88;
+    msel_place_names = (char *)msel_map_data + 0x88;
 
     for (i = 0; i < 17; i++) {
         msel_grid_rows[i] = sys_heap_alloc(0x88);
@@ -1120,7 +1120,7 @@ void msel_draw_place_names(void)
     count = *(int *)((char *)msel_map_data + 0x84);
     menu_font_prop = 1;
     for (i = 0; i < count; i++) {
-        p = (unsigned short *)(i * 0x18 + msel_place_names);
+        p = (unsigned short *)(i * 0x18 + (intptr_t)msel_place_names);
         local.in0 = p[0];
         local.in1 = 0;
         local.in2 = p[1];
@@ -1296,7 +1296,7 @@ void msel_lines_reset(void)
    brief_menu_count from bit 0x400 of the settings word. */
 void brief_init(void)
 {
-    int t;
+    char *t;
 
     menu_page_new = 0;
     sys_heap_used = menu_screen_heap_mark;
@@ -1563,7 +1563,7 @@ void brief_menu_init(void)
     p->to_y = 0x28;
     p->to_w = 0x50;
     p->to_h = 0x28;
-    p->text = (int)str_take_off;
+    p->text = (char *)str_take_off;
     p[1].text_dx = 8;
     p[1].to_w = p[1].w = p[1].from_w = 0x50;
     p[1].to_h = p[1].h = p[1].from_h = 0x28;
@@ -1576,13 +1576,13 @@ void brief_menu_init(void)
     p[1].x = p[1].from_x = p->to_x;
     p[1].y = p[1].from_y = p->to_y;
     s = &win_recs[0];
-    s[1].text = (int)str_information;
+    s[1].text = (char *)str_information;
     s[2].x = s[2].from_x = s->to_x;
     s[2].y = s[2].from_y = s->to_y;
     s[2].to_x = 0xDC;
     s[2].to_w = s[2].w = s[2].from_w = 0x50;
     s[2].to_y = s[2].to_h = s[2].h = s[2].from_h = 0x28;
-    s[2].text = (int)"Exit";
+    s[2].text = (char *)"Exit";
 }
 
 /* Briefing menu, per frame: "Take Off" asks for request 9 and, after the
@@ -1725,7 +1725,7 @@ void brief_info_init(void)
 
     q = win_recs;
     q->text_pos = 0;
-    q->text = (int)str_information_title;
+    q->text = (char *)str_information_title;
     q->text_mode = 0;
     q->bright = 0xA;
 
@@ -1873,40 +1873,40 @@ void brief_info_frame(void) {
     if (menu_boxes->state == 0) {
         menu_font_clut = 0;
         menu_font = 0;
-        menu_print((int)(r + 4), 0x1B, 0x32);
+        menu_print((char *)(r + 4), 0x1B, 0x32);
         menu_font = 0;
         if ((r + save_slot_rec->level)[0x34] == 0) {
-            menu_print((int)"ROOKIE", 0x1B, 0x80);
+            menu_print("ROOKIE", 0x1B, 0x80);
         } else if ((r + save_slot_rec->level)[0x34] == 1) {
-            menu_print((int)"VETERAN", 0x1B, 0x80);
+            menu_print("VETERAN", 0x1B, 0x80);
         } else if ((r + save_slot_rec->level)[0x34] == 2) {
-            menu_print((int)"ACE", 0x1B, 0x80);
+            menu_print("ACE", 0x1B, 0x80);
         } else if ((r + save_slot_rec->level)[0x34] == 3) {
-            menu_print((int)"TOP GUN", 0x1B, 0x80);
+            menu_print("TOP GUN", 0x1B, 0x80);
         }
         menu_font = 4;
-        menu_print((int)(r + 0x2C), 0x1B, 0x6C);
+        menu_print((char *)(r + 0x2C), 0x1B, 0x6C);
         menu_font = 0;
         if (r[1] == 'T') {
             menu_box_band(menu_boxes, 2, 4);
             menu_font_clut = -0x178;
-            menu_print((int)"TARGET", 0x1B, 0x4F);
+            menu_print("TARGET", 0x1B, 0x4F);
         } else if (r[1] == 'E') {
             menu_box_band(menu_boxes, 2, 5);
             menu_font_clut = -0x174;
-            menu_print((int)"ENEMY", 0x1B, 0x4F);
+            menu_print("ENEMY", 0x1B, 0x4F);
         } else if (r[1] == 'G') {
             menu_box_band(menu_boxes, 2, 0);
             menu_font_clut = -0x175;
-            menu_print((int)"GUARD", 0x1B, 0x4F);
+            menu_print("GUARD", 0x1B, 0x4F);
         } else if (r[1] == 'H') {
             menu_box_band(menu_boxes, 2, 0);
             menu_font_clut = -0x175;
-            menu_print((int)"HOLD FIRE", 0x1B, 0x4F);
+            menu_print("HOLD FIRE", 0x1B, 0x4F);
         } else if (r[1] == 'F') {
             menu_box_band(menu_boxes, 2, -0x16E);
             menu_font_clut = -0x16C;
-            menu_print((int)"FRIEND", 0x1B, 0x4F);
+            menu_print("FRIEND", 0x1B, 0x4F);
         }
         if (found == 1) {
             menu_boxes->state = 3;
@@ -1975,20 +1975,20 @@ int brief_text_durations[33] = {
 char str_take_off[12] = "Take Off";
 char str_information[12] = "Information";
 char str_information_title[12] = "Information";
-int sup_choice_labels[] = {
-    (int)"No Support",
-    (int)"With Support",
+char *sup_choice_labels[] = {
+    "No Support",
+    "With Support",
 };
-int sup_wingman_names[] = { (int)"\"SLASH\"", (int)"\"EDGE\"" };
-int sup_order_texts[8] = {
-    (int)"Cover my tail.",
-    (int)"Engage enemy aircraft.",
-    (int)"Secure the city.",
-    (int)"Secure the Base.",
-    (int)"Secure airspace over target.",
-    (int)"Commence escort operation.",
-    (int)"Attack enemy fleet.",
-    (int)"Attack enemy ground unit.",
+char *sup_wingman_names[] = { "\"SLASH\"", "\"EDGE\"" };
+char *sup_order_texts[8] = {
+    "Cover my tail.",
+    "Engage enemy aircraft.",
+    "Secure the city.",
+    "Secure the Base.",
+    "Secure airspace over target.",
+    "Commence escort operation.",
+    "Attack enemy fleet.",
+    "Attack enemy ground unit.",
 };
 #if defined(REGION_FRA)
 char *D_800B15AC[8] = {
@@ -2398,7 +2398,7 @@ void sup_order_layout(void)
     q4 = EN(n);
     q4->text_mode = 0;
     q4->text_pos = 0;
-    q4->text = ((int *)menu_obj_names)[(unsigned char)menu_ac_types[*(unsigned char *)(rec + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x24, 4))]];
+    q4->text = ((char **)menu_obj_names)[(unsigned char)menu_ac_types[*(unsigned char *)(rec + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x24, 4))]];
 
     for (i = 0; i < sup_order_count; i++) {
         win_recs[i].state = 5;
@@ -2618,9 +2618,9 @@ int sup_choice_frame(void)
         sup_draw_wingmen();
     menu_font_clut = 4;
     if (save_slot_rec->wingman_down[0] != 0)
-        menu_print((int)"DOWN", 0x32, 0xF0);
+        menu_print("DOWN", 0x32, 0xF0);
     if (save_slot_rec->wingman_down[1] != 0)
-        menu_print((int)"DOWN", 0xE6, 0xF0);
+        menu_print("DOWN", 0xE6, 0xF0);
     menu_font_clut = 0;
     menu_box_step(menu_boxes + 1);
     menu_box_step(menu_boxes + 2);
@@ -2742,7 +2742,7 @@ void sup_order_frame(void)
         q->step = 0;
         win_recs[i].text_mode = 0;
         win_recs[i].text_pos = 0;
-        win_recs[i].text = ((int *)menu_obj_names)[val];
+        win_recs[i].text = ((char **)menu_obj_names)[val];
     }
 
     for (i = 0; i < sup_order_count; i++) {
@@ -3143,7 +3143,7 @@ void acsel_layout(void)
             Win *e = EN(i);
             e->text_mode = 1;
             e->text_pos = 0;
-            e->text = ((int *)menu_obj_names)[((unsigned char *)menu_ac_types)[acsel_types[i]]];
+            e->text = ((char **)menu_obj_names)[((unsigned char *)menu_ac_types)[acsel_types[i]]];
         }
     }
 }
@@ -4018,9 +4018,9 @@ void acsel_load_captions(void)
    0x2C and the caption is D_800B16D4's (MENU_CAPTION). */
 void acsel_draw_gauges(int arg0)
 {
-    int xs[7] = {
-        (int)"Power", (int)"Defense", (int)"Mobility", (int)"Stability",
-        (int)"Climbing ability", (int)"Air to air combat", (int)"Ground attack",
+    char *xs[7] = {
+        "Power", "Defense", "Mobility", "Stability",
+        "Climbing ability", "Air to air combat", "Ground attack",
     };
     int i;
     int y;
@@ -4105,7 +4105,7 @@ void acsel_draw_gauges(int arg0)
         y += 0x14;
     }
     if (id == 9 || id == 0xE || id == 0xF || id == 0x17)
-        menu_print((int)"STEALTH FIGHTER", 0x10, USA_EUR_JPN(0x104, top - 0x14));
+        menu_print("STEALTH FIGHTER", 0x10, USA_EUR_JPN(0x104, top - 0x14));
     menu_font = 1;
     menu_font_clut = 0;
 }
@@ -6523,7 +6523,7 @@ void brief_path_frame(void *base)
     brief_coord_buf[1] = 0x20;
     brief_coord_buf[7] = 0;
     brief_coord_buf[0] = 0x58;
-    menu_print((int)brief_coord_buf, 10, 0x8C);
+    menu_print((char *)brief_coord_buf, 10, 0x8C);
 
     n = (brief_coord_buf[6] & 0xF) - w20c;
     i = 6;
@@ -6533,7 +6533,7 @@ void brief_path_frame(void *base)
     } while (--i >= 2);
 
     brief_coord_buf[0] = 0x59;
-    menu_print((int)brief_coord_buf, 10, 0x9A);
+    menu_print((char *)brief_coord_buf, 10, 0x9A);
 
     n = cam_view.at.vz;
     i = 6;
@@ -6543,7 +6543,7 @@ void brief_path_frame(void *base)
     } while (--i >= 2);
 
     brief_coord_buf[0] = 0x5A;
-    menu_print((int)brief_coord_buf, 10, 0xA8);
+    menu_print((char *)brief_coord_buf, 10, 0xA8);
 
     ox = cam_view_at[0];
     do { } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
@@ -7125,21 +7125,21 @@ void brief_draw_labels(void)
             }
         }
         if (r[2] < 2) {
-            w = menu_print((int)(r + 4), a[0], a[1] - 0x10);
+            w = menu_print((char *)(r + 4), a[0], a[1] - 0x10);
             if (r[0x14] != 0x2D)
-                w += menu_print((int)(r + 0x14), a[0] + w + 6, a[1] - 0x10);
+                w += menu_print((char *)(r + 0x14), a[0] + w + 6, a[1] - 0x10);
             w += 6;
-            w2 = menu_print((int)(r + 0x24), a[0], a[1] + 4);
+            w2 = menu_print((char *)(r + 0x24), a[0], a[1] + 4);
             if (w < w2)
                 w = w2;
             b[0] = a[0] + w;
             b[1] = a[1];
         } else {
-            w = menu_print((int)(r + 4), b[0], b[1] - 0x10);
+            w = menu_print((char *)(r + 4), b[0], b[1] - 0x10);
             if (r[0x14] != 0x2D)
-                w += menu_print((int)(r + 0x14), b[0] + w + 6, b[1] - 0x10);
+                w += menu_print((char *)(r + 0x14), b[0] + w + 6, b[1] - 0x10);
             w += 6;
-            w2 = menu_print((int)(r + 0x24), b[0], b[1] + 4);
+            w2 = menu_print((char *)(r + 0x24), b[0], b[1] + 4);
             if (w < w2)
                 w = w2;
             a[0] = b[0] + w;

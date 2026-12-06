@@ -121,7 +121,7 @@ unsigned char D_800B1234[128] = {
    widths when menu_font_prop is 1)
    ('@' tabs to 8 pixels, '\n' starts a new line); returns the width of the
    widest line. */
-int menu_print(int a0, int x, int y)
+int menu_print(char *a0, int x, int y)
 {
     unsigned char *font;
     unsigned char *str = (unsigned char *)a0;
@@ -337,12 +337,12 @@ int caption_queue_text(int a0, int x, int y)
 /* Typewriter text: draws the first d characters of string a at (b, c), the
    last two in brighter cluts (menu_print_reveal); returns 1 once the whole
    string is shown. */
-int menu_print_typed(int a, int b, int c, int d) { unsigned char *p = (unsigned char *)(a + d); unsigned char s = *p; *p = 0; menu_print_reveal = d; menu_print(a, b, c); menu_print_reveal = 0; *p = s; return s == 0; }
+int menu_print_typed(char *a, int b, int c, int d) { unsigned char *p = (unsigned char *)(a + d); unsigned char s = *p; *p = 0; menu_print_reveal = d; menu_print(a, b, c); menu_print_reveal = 0; *p = s; return s == 0; }
 
 /* Draws only character d - 1 of string a, at its place in the string drawn
    at (b, c) (menu_print_only set to d during the call); returns
    1 when the string ends at a[d], 2 otherwise (also when d is 0). */
-int menu_print_nth_char(int a, int b, int c, int d) {
+int menu_print_nth_char(char *a, int b, int c, int d) {
     if (d == 0)
         return 2;
     menu_print_only = d;
