@@ -7,9 +7,6 @@
 #include "structs.h"
 
 extern unsigned int *D_80016800;
-extern char fmt_mdec_timeout_dma[];
-extern char fmt_mdec_timeout_status[];
-extern char fmt_mdec_timeout[];
 extern int cd_com_setloc_tbl[];
 extern int CD_cbsync;
 extern int CD_cbready;

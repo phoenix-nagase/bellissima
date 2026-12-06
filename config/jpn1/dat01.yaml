@@ -56,8 +56,9 @@ segments:
       # tables come after its other read-only data).
       - [0x40, .rodata, cd_loader]
       - [0xAC, .rodata, cd_queue]
+      # timeout's status lines come before its "%s timeout:" line: they are
+      # an inline helper's, defined ahead of it (libc_printf.c).
       - [0x108, .rodata, libc_printf]
-      - [0x360, rodata]
       - [0x3D0, .rodata, libgpu]
       # From here the strings of each object, in the order of its functions
       # and data, as in dat00.yaml; libetc's INTR.OBJ version string, which
@@ -107,9 +108,10 @@ segments:
       - [0x421C, c, libapi]
       # 0x8016491C-0x80165CDC: SDK, -G0, from the twin of src/libc_printf.c's first
       # function: printf and its formatter, character and memory helpers, the
-      # MDEC library and the start of the graphics library. The formatter's
-      # read-only data (0x80160108-0x8016031C, its jump table included) is the
-      # unit's own. Coarse: the end is libgpu's start.
+      # MDEC library and the start of the graphics library. Its read-only
+      # data (0x80160108-0x801603D0: the formatter's strings and jump table,
+      # then the MDEC functions' strings) is the unit's own. Coarse: the end
+      # is libgpu's start.
       - [0x491C, c, libc_printf]
       # 0x80165CDC-0x80169968: twins of 0x801D2464-0x801D60F0 in src/libgpu.c
       # (EXT, PRIM, SYS, GPU_cw, memcpy); the TIM and TMD helpers and libgte
