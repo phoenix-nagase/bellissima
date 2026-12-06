@@ -7,25 +7,16 @@
 #include "structs.h"
 
 extern unsigned int *D_80016800;
-extern int cd_com_setloc_tbl[];
 extern int CD_cbsync;
 extern int CD_cbready;
 extern int CD_debug;
 extern WordByte CD_status;
-extern int CD_status1;
 extern int CD_nopen;
 extern unsigned char CD_pos;
 extern unsigned char CD_mode;
 extern unsigned char CD_com;
 extern char *CD_comstr[];
 extern char *CD_intstr[];
-extern int cd_com_complete_tbl[];
-extern int cd_com_ack_status_tbl[];
-extern volatile unsigned char *cd_reg0;
-extern volatile unsigned char *cd_reg1;
-extern volatile unsigned char *cd_reg2;
-extern volatile unsigned char *cd_reg3;
-extern volatile unsigned char cd_intr_status[];
 extern unsigned short D_801822D6[];
 extern volatile unsigned short *_spu_RXX;
 volatile unsigned char cdld_filter_channel;
