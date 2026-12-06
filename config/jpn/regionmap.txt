@@ -55,8 +55,10 @@ subsegment dat00 0x9F24C 0xA1098 keycfg
 #
 # dat00's cleared data starts where 851C4's .sdata ends, 0x800B9770: crt0
 # is linked after the game here, and USA's word of padding before the
-# cleared data is not needed. hud_msg's .bss starts with
-# hud_msg_kanji_pixels, which USA lacks; its .sbss is three words shorter (no
-# message text or offsets).
-subsegment dat00 0x9F930 0xA1770
+# cleared data is not needed (USA's data ends at 0x800B792C and its cleared
+# data starts at 0x800B7930, the next multiple of 8; here both are one
+# address). hud_msg's .bss starts with hud_msg_kanji_pixels, which USA
+# lacks; its .sbss is three words shorter (no message text or offsets).
+subsegment dat00 0x9F92C 0xA1770
+vram dat00 0x800B7930 0x800B9770
 vram dat00 0x800B8790 0x800BA5C0

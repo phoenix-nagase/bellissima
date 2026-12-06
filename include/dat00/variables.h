@@ -36,7 +36,6 @@ extern GameState *game_state;
 extern int keycfg_action_names[26]; /* the button actions' names; 24 and 25 replace ROLL_L and ROLL_R where yaw is on the roll axis */
 extern int gamecfg_labels[9];
 extern char *keycfg_action_captions[24]; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */
-extern unsigned char keycfg_axes_saved[];
 int replay_rec_total;
 int opt_screen;
 char *flt_fade_tpages;
