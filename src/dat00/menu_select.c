@@ -2273,7 +2273,7 @@ void save_menu_layout(void)
     int b2;
     int b3;
     int b4;
-    int t;
+    short t;
     int v;
     char *p2;
     char *q;
@@ -2298,17 +2298,16 @@ void save_menu_layout(void)
         ((Win *)(y + b))->to_w = 0x48;
         ((Win *)(y + b))->to_h = 0x1C;
 
-        /* FAKE(expr): the unsigned short casts give retail's unsigned loads of to_x, to_w, to_h */
-        t = (unsigned short)((Win *)b)->to_x;
+        t = ((Win *)b)->to_x;
         ((Win *)(y + b))->from_x = t;
         ((Win *)(y + b))->x = t;
         t = ((Win *)b)->to_y;
         ((Win *)(y + b))->from_y = t;
         ((Win *)(y + b))->y = t;
-        t = (unsigned short)((Win *)b)->to_w;
+        t = ((Win *)b)->to_w;
         ((Win *)(y + b))->from_w = t;
         ((Win *)(y + b))->w = t;
-        t = (unsigned short)((Win *)b)->to_h;
+        t = ((Win *)b)->to_h;
         ((Win *)(y + b))->from_h = t;
         ((Win *)(y + b))->h = t;
 
