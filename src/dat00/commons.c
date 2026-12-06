@@ -776,7 +776,7 @@ char pad_cfg_digital[0x40] BSS ALIGN8; /* size: to the next name */
 char debrief_row_credit[0x38] BSS ALIGN8; /* size: to the next name */
 char D_800BD348[8] BSS ALIGN8; /* size: to the next name */
 char hud_msg_queue_id[0x30] BSS ALIGN8; /* size: to the next name */
-char D_800BD380[0x1800] BSS ALIGN8; /* size: to the next name */
+char gpu_queue[0x1800] BSS ALIGN8; /* size: to the next name */
 char menu_text_static_modes[0x38] BSS ALIGN8; /* size: to the next name */
 char land_rect[0x10] BSS ALIGN8;
 char menu_text_static_sprts[0xA00] BSS ALIGN8; /* size: to the next name */

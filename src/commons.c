@@ -56,5 +56,5 @@ int card_ev_hw_new BSS;
 char boot_prims[0x2A8] BSS ALIGN8;
 char boot_black_tile[0x20] BSS ALIGN8;
 int sys_exec BSS;
-char D_801F7FF0[0x1800] BSS ALIGN8;
+char gpu_queue[0x1800] BSS ALIGN8;
 int disp_frames BSS;

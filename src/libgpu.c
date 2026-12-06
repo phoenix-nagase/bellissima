@@ -6,7 +6,7 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 /* libgpu draw queue: 64 entries of {func, param, cbdata, copied packet}. */
-extern volatile GpuQueue D_801F7FF0[];
+extern volatile GpuQueue gpu_queue[];
 
 /* As in src/dat00/libgpu.c. */
 #define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
@@ -16,7 +16,7 @@ void DMACallback(int a, int b);
 int get_dx(DRAWENV *env);
 
 extern int get_tmd_addr(int *a, int i, int *out_prim, int *out_vert, int *out_norm);
-extern int get_tim_addr(unsigned *p, unsigned *out);
+extern int get_tim_addr(unsigned *p, TIM_IMAGE *out);
 extern unsigned int get_ofs(short x, short y);
 extern int _addque2(int (*func)(), unsigned long *param, int size, int cbdata);
 extern unsigned char *memcpy(unsigned char *d, unsigned char *s, int n);
@@ -24,7 +24,7 @@ extern void StartCARD2(void);
 extern void _card_write(int, int, int);
 extern void _new_card(void);
 extern int VSync(int arg);
-extern void DrawOTag(void *table);
+extern int DrawOTag(void *ot);
 extern void ChangeClearPAD(int);
 extern void ExitCriticalSection(void);
 extern void EnterCriticalSection(void);
@@ -35,9 +35,9 @@ extern void _ExitCard(void);
 /* libgpu's .bss, 0x801E13B0-0x801E150C: sys.c's packet for _clr and its
    drawing-area tail, and the 256-byte table at 0x801E13F4; then the TIM and
    TMD walkers' cursors. */
-static unsigned long D_801E13B0[9];
-static unsigned long D_801E13D4[8];
-static unsigned char D_801E13F4[0x100];
+static unsigned long gpu_clr_packet[9];
+static unsigned long gpu_clr_tail[8];
+static unsigned char gpu_ctlbuf[0x100];
 static int D_801E14F4; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
 static u32 *D_801E14F8;
 static int D_801E14FC;
@@ -55,27 +55,21 @@ extern void set_alarm(void);
 extern int get_alarm(void);
 extern void InitCARD2(int mode);
 extern void _patch_card(void);
-extern void LoadImage(RECT *rect, unsigned int *data);
+extern void LoadImage(RECT *rect, u32 *data);
 extern int GetClut(int x, int y);
 extern int GetVideoMode(void);
 extern int GetGraphType(void);
 extern unsigned int get_mode(int dfe, int dtd, unsigned int tpage);
-extern unsigned int get_tw(int arg);
+extern unsigned int get_tw(RECT *tw);
 extern unsigned int get_cs(short x, short y);
 extern unsigned int get_ce(short x, short y);
-extern int unpack_packet(unsigned char *s, unsigned char *d);
+extern int unpack_packet(TmdPacket *s, TMD_PRIM *d);
 extern void *memset(unsigned char *s, int c, int n);
 extern void putchar(unsigned char c);
 extern void checkRECT(const char *name, RECT *r);
-extern void SetDrawEnv2(unsigned int *outArg, DRAWENV *srcArg);
-typedef struct {
-    int w[23];
-} Env5C;
+extern void SetDrawEnv2(DR_ENV *outArg, DRAWENV *srcArg);
 extern void printf(char *fmt, ...);
 extern int GetGraphDebug(void);
-typedef struct {
-    int data[23];
-} Env92;
 
 extern unsigned char gpu_env_type;
 extern volatile unsigned int *gpu_gp0_reg;
@@ -87,10 +81,10 @@ extern volatile unsigned int *gpu_dma_chcr_reg;
 
 extern GpuDriver *gpu_driver_ptr;
 extern int (*GPU_printf)();
-extern unsigned char D_801DCE09;
-extern unsigned char D_801DCE0A;
+extern unsigned char gpu_env_que;
+extern unsigned char gpu_env_debug;
 extern short gpu_env_w;
-extern short D_801DCE0E;
+extern short gpu_env_h;
 extern int _param(int value);
 extern void _cwc(unsigned long *p);
 extern void GPU_cw(unsigned int val);
@@ -114,7 +108,7 @@ void puts(char *s)
     unsigned char c;
 
     if (p == 0)
-        p = "<NULL>";
+        p = (unsigned char *)"<NULL>";
 
     while ((c = *p++) != 0)
         putchar(c);
@@ -199,24 +193,27 @@ unsigned short LoadTPage(unsigned int *pix, int tp, int abr, int x, int y, int w
 }
 
 /* LoadClut: uploads a 256-entry palette and returns its id. */
-unsigned int LoadClut(unsigned int *clut, int x, int y) {
+u16 LoadClut(u32 *data, int x, int y)
+{
     RECT rect;
+
     rect.x = x;
     rect.y = y;
-    rect.w = 256;
+    rect.w = 0x100;
     rect.h = 1;
-    LoadImage(&rect, clut);
-    return GetClut(x, y) & 0xFFFF;
+    LoadImage(&rect, data);
+    return GetClut(x, y);
 }
 
 /* LoadClut2: as LoadClut for a 16-entry palette. */
-unsigned int LoadClut2(unsigned int *clut, int x, int y) {
+int LoadClut2(u32 *data, int x, int y)
+{
     RECT rect;
+    rect.w = 0x10;
     rect.x = x;
     rect.y = y;
-    rect.w = 16;
     rect.h = 1;
-    LoadImage(&rect, clut);
+    LoadImage(&rect, data);
     return GetClut(x, y) & 0xFFFF;
 }
 
@@ -280,7 +277,7 @@ int GetClut(int x, int y) {
     return ((y << 6) | ((x >> 4) & 0x3F)) & 0xFFFF;
 }
 
-void DumpTPage(u16 tpage)
+void DumpTPage(unsigned short tpage)
 {
     if (GetGraphType() == 1 || GetGraphType() == 2) {
         GPU_printf("tpage: (%d,%d,%d,%d)\n",
@@ -458,7 +455,7 @@ void SetLineG4(LINE_G4 *p) {
    and drawing to the displayed area dfe. */
 void SetDrawTPage(DR_TPAGE *p, int dfe, int dtd, int tpage)
 {
-    ((unsigned char *)p)[3] = 1;
+    setlen(p, 1);
     p->code[0] = (GetGraphType() == 1 || GetGraphType() == 2)
         ? (0xE1000000 | (dtd ? 0x800 : 0) | (dfe ? 0x1000 : 0) | (tpage & 0x27FF))
         : (0xE1000000 | (dtd ? 0x200 : 0) | (dfe ? 0x400 : 0) | (tpage & 0x9FF));
@@ -478,16 +475,16 @@ void SetDrawMove(DR_MOVE *p, RECT *rect, int x, int y) {
 }
 
 /* Builds the packet header that loads rect into the frame buffer. */
-void SetDrawLoad(unsigned int *p, RECT *r) {
+void SetDrawLoad(DR_LOAD *p, RECT *r) {
     int n = (r->w * r->h + 1) / 2;
     int len = n + 4;
     if ((unsigned)n >= 13)
         len = 0;
-    ((unsigned char *)p)[3] = len;
-    p[1] = 0xA0000000;
-    p[2] = ((unsigned int *)r)[0];
-    p[3] = ((unsigned int *)r)[1];
-    *(unsigned int *)((char *)p + (len << 2)) = 0x1000000;
+    setlen(p, len);
+    p->code[0] = 0xA0000000;
+    p->code[1] = *(unsigned int *)&r->x;
+    p->code[2] = *(unsigned int *)&r->w;
+    p->code[len - 1] = 0x1000000;
 }
 
 /* MargePrim: append p1 to p0 when the combined packet stays within 16 words;
@@ -502,25 +499,25 @@ int MargePrim(P_TAG *p0, P_TAG *p1) {
     return 0;
 }
 
-void DumpDrawEnv(DRAWENV *p) {
-    GPU_printf("clip (%3d,%3d)-(%d,%d)\n", p->clip.x, p->clip.y, p->clip.w, p->clip.h);
-    GPU_printf("ofs  (%3d,%3d)\n", p->ofs[0], p->ofs[1]);
-    GPU_printf("tw   (%d,%d)-(%d,%d)\n", p->tw.x, p->tw.y, p->tw.w, p->tw.h);
-    GPU_printf("dtd   %d\n", p->dtd);
-    GPU_printf("dfe   %d\n", p->dfe);
+void DumpDrawEnv(DRAWENV *env) {
+    GPU_printf("clip (%3d,%3d)-(%d,%d)\n", env->clip.x, env->clip.y, env->clip.w, env->clip.h);
+    GPU_printf("ofs  (%3d,%3d)\n", env->ofs[0], env->ofs[1]);
+    GPU_printf("tw   (%d,%d)-(%d,%d)\n", env->tw.x, env->tw.y, env->tw.w, env->tw.h);
+    GPU_printf("dtd   %d\n", env->dtd);
+    GPU_printf("dfe   %d\n", env->dfe);
 
     if (GetGraphType() == 1 || GetGraphType() == 2) {
         GPU_printf("tpage: (%d,%d,%d,%d)\n",
-                   (p->tpage >> 9) & 3,
-                   (p->tpage >> 7) & 3,
-                   (p->tpage << 6) & 0x7C0,
-                   (p->tpage << 3) & 0x300);
+                   (env->tpage >> 9) & 3,
+                   (env->tpage >> 7) & 3,
+                   (env->tpage << 6) & 0x7C0,
+                   (env->tpage << 3) & 0x300);
     } else {
         GPU_printf("tpage: (%d,%d,%d,%d)\n",
-                   (p->tpage >> 7) & 3,
-                   (p->tpage >> 5) & 3,
-                   (p->tpage << 6) & 0x7C0,
-                   ((p->tpage << 4) & 0x100) + ((p->tpage >> 2) & 0x200));
+                   (env->tpage >> 7) & 3,
+                   (env->tpage >> 5) & 3,
+                   (env->tpage << 6) & 0x7C0,
+                   ((env->tpage << 4) & 0x100) + ((env->tpage >> 2) & 0x200));
     }
 }
 
@@ -538,7 +535,7 @@ void _addque(int (*)(), unsigned long *, int);
 int _clr(RECT *, unsigned long);
 void _ctl(unsigned int);
 int _cwb(unsigned int *, int);
-int _drs(RectXY *, unsigned int *);
+int _drs(RECT *, unsigned int *);
 int _dws(RECT *, unsigned long *);
 unsigned char _getctl(int);
 int _otc(unsigned int *, int);
@@ -557,11 +554,11 @@ GpuDriver gpu_driver_tbl = {
 GpuDriver *gpu_driver_ptr = &gpu_driver_tbl;                /* -> gpu_driver_tbl */
 int (*GPU_printf)() = (int (*)())printf;                  /* print hook, -> printf at 0x801D0F60 */
 unsigned char gpu_env_type = 0;
-unsigned char D_801DCE09 = 0;
-unsigned char D_801DCE0A = 0;
-unsigned char D_801DCE0B = 0;
+unsigned char gpu_env_que = 0;
+unsigned char gpu_env_debug = 0;
+unsigned char gpu_env_reverse = 0;
 short gpu_env_w = 0;
-short D_801DCE0E = 0;
+short gpu_env_h = 0;
 volatile int gpu_env_drawsync_pending = 0;              /* draw-sync callback pending */
 int gpu_env_drawsync_cb = 0;
 unsigned char gpu_env_drawenv[92] = { 0 };
@@ -617,79 +614,68 @@ int ResetGraph(int mode)
         v = _reset(mode);
         *p = v;
         i = (v & 0xFF) << 2;
-        D_801DCE09 = 1;
+        gpu_env_que = 1;
         gpu_env_w = *(int *)((char *)gpu_fb_w_tbl + i);
-        D_801DCE0E = *(int *)((char *)gpu_fb_h_tbl + i);
+        gpu_env_h = *(int *)((char *)gpu_fb_h_tbl + i);
         gpu_memset(p + 0x10, -1, 0x5C);
         gpu_memset(p + 0x6C, -1, 0x14);
         return *p;
     default:
-        if (D_801DCE0A >= 2)
+        if (gpu_env_debug >= 2)
             GPU_printf("ResetGraph(%d)...\n", mode);
         return gpu_driver_ptr->call[12](1);
     }
 }
 
-int SetGraphReverse(int mode) {
+int SetGraphReverse(int mode)
+{
+    unsigned char *p;
+    unsigned char old;
+    int ret;
+
+    p = &gpu_env_reverse;
+    old = *p;
+    if (gpu_env_debug >= 2)
+        GPU_printf("SetGraphReverse(%d)...\n", mode);
+    *p = mode;
+    ret = gpu_driver_ptr->call[9](8);
+    ret |= *p ? 0x8000080 : 0x8000000;
+    gpu_driver_ptr->call[3](ret);
+    if (gpu_env_type == 2)
+        gpu_driver_ptr->call[3](gpu_env_reverse ? 0x20000501 : 0x20000504);
+    return old;
+}
+
+int SetGraphDebug(int arg0) {
     unsigned char *p;
     int old;
-    int r;
-    int arg;
-    GpuDriver *g;
 
-    p = &D_801DCE0B;
+    p = &gpu_env_debug;
     old = *p;
-    if (D_801DCE0A >= 2) {
-        GPU_printf("SetGraphReverse(%d)...\n", mode);
-    }
-    *p = mode;
-    r = gpu_driver_ptr->call[9](8);
-    if (*p != 0) {
-        r |= 0x08000080;
-    } else {
-        r |= 0x08000000;
-    }
-    gpu_driver_ptr->call[3](r);
-    if (gpu_env_type != 2) {
-        return old;
-    }
-    arg = 0x20000504;
-    g = gpu_driver_ptr;
-    if (D_801DCE0B != 0) {
-        arg = 0x20000501;
-    }
-    g->call[3](arg);
-    return old;
-}
-
-int SetGraphDebug(int level) {
-    unsigned char *p = &D_801DCE0A;
-    unsigned char old = *p;
-    int t = level & 0xFF;
-
-    *p = level;
-    if (t) {
-        GPU_printf("SetGraphDebug:level:%d,type:%d reverse:%d\n", t, gpu_env_type, D_801DCE0B);
+    *p = arg0;
+    if ((arg0 & 0xFF) != 0) {
+        GPU_printf("SetGraphDebug:level:%d,type:%d reverse:%d\n", arg0 & 0xFF, gpu_env_type, gpu_env_reverse);
     }
     return old;
 }
 
-int SetGraphQueue(int a)
+int SetGraphQueue(int que)
 {
-    unsigned char old;
-    unsigned char *p;
+    unsigned char *p = &gpu_env_que;
+    int old = *p;
 
-    p = &D_801DCE09;
-    old = *p;
-    if (D_801DCE0A >= 2) {
-        GPU_printf("SetGrapQue(%d)...\n", a);
+    if (gpu_env_debug >= 2)
+    {
+        GPU_printf("SetGrapQue(%d)...\n", que);
     }
-    if (a == *p) {
-        return old;
+
+    if (que != *p)
+    {
+        gpu_driver_ptr->call[12](1);
+        *p = que;
+        DMACallback(2, 0);
     }
-    gpu_driver_ptr->call[12](1);
-    *p = a;
-    DMACallback(2, 0);
+
     return old;
 }
 
@@ -698,14 +684,14 @@ int GetGraphType(void) {
 }
 
 int GetGraphDebug(void) {
-    return D_801DCE0A;
+    return gpu_env_debug;
 }
 
 int DrawSyncCallback(int arg)
 {
     int old;
 
-    if (D_801DCE0A >= 2) {
+    if (gpu_env_debug >= 2) {
         GPU_printf("DrawSyncCallback(%08x)...\n", arg);
     }
 
@@ -714,39 +700,37 @@ int DrawSyncCallback(int arg)
     return old;
 }
 
-void SetDispMask(int mask)
+void SetDispMask(int arg)
 {
-    unsigned char *p = &D_801DCE0A;
-    GpuDriver *d;
-    int cmd;
+    unsigned char *p;
 
-    if (*p >= 2)
-        GPU_printf("SetDispMask(%d)...\n", mask);
-    if (mask == 0)
+    p = &gpu_env_debug;
+    if (*p >= 2) {
+        GPU_printf("SetDispMask(%d)...\n", arg);
+    }
+    if (arg == 0) {
         gpu_memset(p + 0x6A, -1, 0x14);
-    cmd = 0x3000001;
-    d = gpu_driver_ptr;
-    if (mask != 0)
-        cmd = 0x3000000;
-    d->call[3](cmd);
+    }
+    gpu_driver_ptr->call[3](arg ? 0x3000000 : 0x3000001);
 }
 
-int DrawSync(int a0)
+void DrawSync(int arg)
 {
-    if (D_801DCE0A >= 2)
-        GPU_printf("DrawSync(%d)...\n", a0);
-    return gpu_driver_ptr->call[14](a0);
+    if (gpu_env_debug >= 2) {
+        GPU_printf("DrawSync(%d)...\n", arg);
+    }
+    gpu_driver_ptr->call[14](arg);
 }
 
 /* Reports a rectangle that falls outside the frame buffer, by debug level. */
 void checkRECT(const char *name, RECT *r)
 {
-    switch (D_801DCE0A) {
+    switch (gpu_env_debug) {
     case 1:
         if (r->w > gpu_env_w ||
             r->w + r->x > gpu_env_w ||
-            r->y > D_801DCE0E ||
-            r->y + r->h > D_801DCE0E ||
+            r->y > gpu_env_h ||
+            r->y + r->h > gpu_env_h ||
             r->w <= 0 ||
             r->x < 0 ||
             r->y < 0 ||
@@ -762,10 +746,10 @@ void checkRECT(const char *name, RECT *r)
     }
 }
 
-int ClearImage(int a0, u8 a1, u8 a2, u8 a3)
+int ClearImage(RECT *r, u8 a1, u8 a2, u8 a3)
 {
-    checkRECT("ClearImage", (RECT *)a0);
-    return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], a0, 8,
+    checkRECT("ClearImage", r);
+    return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], r, 8,
         (a3 << 16) | (a2 << 8) | a1);
 }
 
@@ -778,18 +762,21 @@ int ClearImage2(int a0, u8 a1, u8 a2, u8 a3)
         0x80000000 | (a3 << 16) | (a2 << 8) | a1);
 }
 
-void LoadImage(RECT *rect, unsigned int *data) {
-    checkRECT("LoadImage", (RECT *)((int)rect));
-    gpu_driver_ptr->call[1](gpu_driver_ptr->call[7], rect, 8, data);
+void LoadImage(RECT *rect, u32 *data) {
+    GpuDriver *driver;
+
+    checkRECT("LoadImage", rect);
+    driver = gpu_driver_ptr;
+    driver->call[1](driver->call[7], rect, 8, data);
 }
 
-void StoreImage(int a, int b)
+void StoreImage(RECT *rect, u32 *data)
 {
     GpuDriver *d;
 
-    checkRECT((char *)((int)"StoreImage"), (RECT *)a);
+    checkRECT("StoreImage", rect);
     d = gpu_driver_ptr;
-    d->call[1](d->call[6], a, 8, b);
+    d->call[1](d->call[6], rect, 8, data);
 }
 
 
@@ -800,16 +787,16 @@ int MoveImage(RECT *rect, int x, int y)
     checkRECT("MoveImage", rect);
     if (rect->w == 0 || rect->h == 0)
         return -1;
-    gpu_move_packet_args[0] = ((int *)rect)[0];
+    gpu_move_packet_args[0] = *(int *)&rect->x;
     gpu_move_packet_args[1] = (y << 16) | (x & 0xFFFF);
-    gpu_move_packet_args[2] = ((int *)rect)[1];
+    gpu_move_packet_args[2] = *(int *)&rect->w;
     return gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], gpu_move_packet_args - 2, 0x14, 0);
 }
 
 /* Links an ordering table front to back and terminates it. */
 u32 *ClearOTag(u32 *ot, int n)
 {
-    if (D_801DCE0A >= 2)
+    if (gpu_env_debug >= 2)
         GPU_printf("ClearOTag(%08x,%d)...\n", ot, n);
 
     while (--n) {
@@ -821,79 +808,80 @@ u32 *ClearOTag(u32 *ot, int n)
     return ot;
 }
 
-int ClearOTagR(u32 *prim, int n)
+u32 *ClearOTagR(u32 *ot, int n)
 {
-    if (D_801DCE0A >= 2) {
-        GPU_printf("ClearOTagR(%08x,%d)...\n", prim, n);
+    if (gpu_env_debug >= 2)
+    {
+        GPU_printf("ClearOTagR(%08x,%d)...\n", ot, n);
     }
-    gpu_driver_ptr->call[10](prim, n);
-    *prim = (u32)gpu_ot_end_prim & 0xFFFFFF;
-    return (int)prim;
+    gpu_driver_ptr->call[10](ot, n);
+    *ot = (u32)gpu_ot_end_prim & 0xFFFFFF;
+    return ot;
 }
 
-void DrawPrim(unsigned char *p) {
-    int n = p[3];
+void DrawPrim(void *p) {
+    int n = ((P_TAG *)p)->len;
     gpu_driver_ptr->call[14](0);
-    gpu_driver_ptr->call[4](p + 4, n);
+    gpu_driver_ptr->call[4]((u32 *)p + 1, n);
 }
 
-void DrawOTag(void *table)
+int DrawOTag(void *ot)
 {
-    if (D_801DCE0A >= 2)
-        GPU_printf("DrawOTag(%08x)...\n", table);
-    gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], table, 0, 0);
+    if (gpu_env_debug >= 2)
+        GPU_printf("DrawOTag(%08x)...\n", ot);
+    return gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], ot, 0, 0);
 }
 
-int PutDrawEnv(int *arg) {
-    int *s1;
-    int *s0;
-    unsigned char *flag;
+DRAWENV *PutDrawEnv(DRAWENV *env)
+{
+    unsigned char *base;
 
-    s1 = arg;
-    flag = &D_801DCE0A;
-    if (*flag >= 2) {
-        GPU_printf("PutDrawEnv(%08x)...\n", s1);
-    }
-    s0 = s1 + 7;
-    SetDrawEnv2((unsigned int *)s0, (DRAWENV *)s1);
-    s1[7] |= 0xFFFFFF;
-    gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], s0, 0x40, 0);
-    *(Env92 *)(flag + 0xE) = *(Env92 *)s1;
-    return (int)s1;
+    base = &gpu_env_debug;
+    if (base[0] >= 2)
+        GPU_printf("PutDrawEnv(%08x)...\n", env);
+    SetDrawEnv2(&env->dr_env, env);
+    env->dr_env.tag |= 0xFFFFFF;
+    gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], &env->dr_env, 0x40, 0);
+    /* FAKE(expr): gpu_env_drawenv reached from the debug level's address, as
+       retail does; written by name the copy does not match */
+    *(DRAWENV *)(base + 0xE) = *env;
+    return env;
 }
 
-void DrawOTagEnv(int ot, int env) {
+void DrawOTagEnv(u32 *ot, DRAWENV *env) {
     unsigned char *s3;
-    int s0;
-    int arg1;
+    DR_ENV *s0;
+    DR_ENV *arg1;
     int arg2;
     int mask;
     int old;
     GpuDriver *g;
 
-    s3 = &D_801DCE0A;
+    s3 = &gpu_env_debug;
     if (*s3 >= 2) {
         GPU_printf("DrawOTagEnv(%08x,&08x)...\n", ot, env);
     }
 
-    s0 = env + 0x1C;
-    SetDrawEnv2((unsigned int *)s0, (DRAWENV *)env);
+    s0 = &env->dr_env;
+    SetDrawEnv2(s0, env);
 
-    mask = ot & 0xFFFFFF;
+    mask = (u32)ot & 0xFFFFFF;
     arg1 = s0;
     arg2 = 0x40;
-    old = *(int *)(env + 0x1C);
+    old = env->dr_env.tag;
     old = old & 0xFF000000;
     g = gpu_driver_ptr;
-    *(int *)(env + 0x1C) = old | mask;
+    env->dr_env.tag = old | mask;
 
-    g->call[1](g->call[5], (void *)arg1, arg2, 0);
+    g->call[1](g->call[5], arg1, arg2, 0);
 
-    *(Env5C *)(s3 + 0xE) = *(Env5C *)env;
+    /* FAKE(expr): gpu_env_drawenv reached from the debug level's address, as
+       retail does; written by name the copy does not match */
+    *(DRAWENV *)(s3 + 0xE) = *env;
 }
 
 int GetDrawEnv(int arg) {
-    memcpy((unsigned char *)arg, gpu_env_drawenv, 0x5C);
+    memcpy((unsigned char *)arg, (unsigned char *)&gpu_env_drawenv, 0x5C);
     return arg;
 }
 
@@ -912,7 +900,7 @@ DISPENV *PutDispEnv(DISPENV *env)
 
     flags = 0x8000000;
 
-    if (D_801DCE0A >= 2)
+    if (gpu_env_debug >= 2)
         GPU_printf("PutDispEnv(%08x)...\n", env);
 
     gpu_driver_ptr->call[3](((unsigned)(gpu_env_type - 1) < 2 ?
@@ -952,7 +940,7 @@ DISPENV *PutDispEnv(DISPENV *env)
             flags |= 0x10;
         if (env->isinter)
             flags |= 0x20;
-        if (D_801DCE0B)
+        if (gpu_env_reverse)
             flags |= 0x80;
 
         if (env->disp.w >= 0x119) {
@@ -989,9 +977,9 @@ unsigned int GetODE(void) {
 }
 
 /* SetTexWindow: packet that sets the texture window. */
-void SetTexWindow(DR_TWIN *p, int arg) {
+void SetTexWindow(DR_TWIN *p, RECT *tw) {
     setlen(p, 2);
-    p->code[0] = get_tw(arg);
+    p->code[0] = get_tw(tw);
     p->code[1] = 0;
 }
 
@@ -1010,9 +998,9 @@ void SetDrawOffset(DR_OFFSET *p, Point16 *at) {
 }
 
 /* SetDrawMask-style packet: a GP0 0xE6 word; a sets bit 1, b sets bit 0. */
-void SetPriority(unsigned char *p, int a, int b) {
+void SetPriority(DR_PRIO *p, int a, int b) {
     unsigned int v;
-    p[3] = 2;
+    setlen(p, 2);
     v = 0xE6000000;
     if (a) {
         v |= 2;
@@ -1020,36 +1008,36 @@ void SetPriority(unsigned char *p, int a, int b) {
     if (b) {
         v |= 1;
     }
-    ((unsigned int *)p)[1] = v;
-    ((unsigned int *)p)[2] = 0;
+    p->code[0] = v;
+    p->code[1] = 0;
 }
 
 /* SetDrawMode: packet that sets the drawing mode and texture window. */
 void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw) {
     setlen(p, 2);
     p->code[0] = get_mode(dfe, dtd, tpage & 0xFFFF);
-    p->code[1] = get_tw((int)tw);
+    p->code[1] = get_tw(tw);
 }
 
 void SetDrawEnv(void *arg0, void *arg1)
 {
     DRAWENV   *s0;
-    SpriteOut *s1;
+    DR_ENV *s1;
     unsigned short v[4];
     unsigned int tmp;
     int idx;
 
     s0 = (DRAWENV *)arg1;
-    s1 = (SpriteOut *)arg0;
+    s1 = (DR_ENV *)arg0;
 
-    s1->w0 = get_cs(s0->clip.x, s0->clip.y);
-    s1->w1 = get_ce((short)(s0->clip.w + s0->clip.x - 1),
+    s1->code[0] = get_cs(s0->clip.x, s0->clip.y);
+    s1->code[1] = get_ce((short)(s0->clip.w + s0->clip.x - 1),
                            (short)(s0->clip.y + s0->clip.h - 1));
-    s1->w2 = get_ofs(s0->ofs[0], s0->ofs[1]);
+    s1->code[2] = get_ofs(s0->ofs[0], s0->ofs[1]);
 
-    s1->w3 = get_mode(s0->dfe, s0->dtd, s0->tpage);
-    s1->w4 = get_tw((int)&s0->tw);
-    s1->w5 = 0xE6000000;
+    s1->code[3] = get_mode(s0->dfe, s0->dtd, s0->tpage);
+    s1->code[4] = get_tw(&s0->tw);
+    s1->code[5] = 0xE6000000;
 
     idx = 7;
     if (s0->isbg) {
@@ -1061,7 +1049,7 @@ void SetDrawEnv(void *arg0, void *arg1)
         v[2] = (short)v[2] < 0 ? 0 :
                ((short)v[2] > gpu_env_w - 1 ? gpu_env_w - 1 : (short)v[2]);
         v[3] = (short)v[3] < 0 ? 0 :
-               ((short)v[3] > D_801DCE0E - 1 ? D_801DCE0E - 1 : (short)v[3]);
+               ((short)v[3] > gpu_env_h - 1 ? gpu_env_h - 1 : (short)v[3]);
 
         v[0] = v[0] - s0->ofs[0];
         v[1] = v[1] - s0->ofs[1];
@@ -1075,26 +1063,26 @@ void SetDrawEnv(void *arg0, void *arg1)
         v[0] = v[0] + s0->ofs[0];
         v[1] = v[1] + s0->ofs[1];
     }
-    s1->count = idx - 1;
+    setlen(s1, idx - 1);
 }
 
 /* Builds the drawing-environment packet for env at out: draw area, offset,
    mode, texture window and, when env->isbg is set, a fill of the area with
    the clear colour. */
-void SetDrawEnv2(unsigned int *outArg, DRAWENV *srcArg)
+void SetDrawEnv2(DR_ENV *outArg, DRAWENV *srcArg)
 {
     DRAWENV *src = srcArg;
-    unsigned int *out = outArg;
+    DR_ENV *out = outArg;
     unsigned short coords[4];
     int n;
 
-    out[1] = get_cs(src->clip.x, src->clip.y);
-    out[2] = get_ce((short)(src->clip.w + src->clip.x - 1),
+    out->code[0] = get_cs(src->clip.x, src->clip.y);
+    out->code[1] = get_ce((short)(src->clip.w + src->clip.x - 1),
                     (short)(src->clip.y + src->clip.h - 1));
-    out[3] = get_ofs(src->ofs[0], src->ofs[1]);
-    out[4] = get_mode(src->dfe, src->dtd, src->tpage);
-    out[5] = get_tw((int)&src->tw);
-    out[6] = 0xE6000000;
+    out->code[2] = get_ofs(src->ofs[0], src->ofs[1]);
+    out->code[3] = get_mode(src->dfe, src->dtd, src->tpage);
+    out->code[4] = get_tw(&src->tw);
+    out->code[5] = 0xE6000000;
 
     n = 7;
     if (src->isbg) {
@@ -1106,30 +1094,30 @@ void SetDrawEnv2(unsigned int *outArg, DRAWENV *srcArg)
         coords[2] = (short)coords[2] < 0 ? 0 :
                     ((short)coords[2] > gpu_env_w - 1 ? gpu_env_w - 1 : coords[2]);
         coords[3] = (short)coords[3] < 0 ? 0 :
-                    ((short)coords[3] > D_801DCE0E - 1 ? D_801DCE0E - 1 : coords[3]);
+                    ((short)coords[3] > gpu_env_h - 1 ? gpu_env_h - 1 : coords[3]);
 
         if ((coords[0] & 0x3F) != 0 || (coords[2] & 0x3F) != 0) {
             coords[0] -= src->ofs[0];
             coords[1] -= src->ofs[1];
-            out[n] = 0x60000000 | (src->b0 << 16) | (src->g0 << 8) | src->r0;
+            ((unsigned int *)out)[n] = 0x60000000 | (src->b0 << 16) | (src->g0 << 8) | src->r0;
             n++;
-            out[n] = *(unsigned int *)&coords[0];
+            ((unsigned int *)out)[n] = *(unsigned int *)&coords[0];
             n++;
-            out[n] = *(unsigned int *)&coords[2];
+            ((unsigned int *)out)[n] = *(unsigned int *)&coords[2];
             n++;
             coords[0] += src->ofs[0];
             coords[1] += src->ofs[1];
         } else {
-            out[n] = 0x02000000 | (src->b0 << 16) | (src->g0 << 8) | src->r0;
+            ((unsigned int *)out)[n] = 0x02000000 | (src->b0 << 16) | (src->g0 << 8) | src->r0;
             n++;
-            out[n] = *(unsigned int *)&coords[0];
+            ((unsigned int *)out)[n] = *(unsigned int *)&coords[0];
             n++;
-            out[n] = *(unsigned int *)&coords[2];
+            ((unsigned int *)out)[n] = *(unsigned int *)&coords[2];
             n++;
         }
     }
 
-    *((unsigned char *)out + 3) = n - 1;
+    setlen(out, n - 1);
 }
 
 unsigned int get_mode(int dfe, int dtd, unsigned int tpage) {
@@ -1158,7 +1146,7 @@ unsigned int get_cs(short x, short y)
 {
     
     x = (x < 0) ? 0 : (x > gpu_env_w - 1 ? gpu_env_w - 1 : x);
-    y = (y < 0) ? 0 : (y > D_801DCE0E - 1 ? D_801DCE0E - 1 : y);
+    y = (y < 0) ? 0 : (y > gpu_env_h - 1 ? gpu_env_h - 1 : y);
     if ((unsigned)(gpu_env_type - 1) < 2)
         return 0xE3000000 | ((y & 0xFFF) << 12) | (x & 0xFFF);
     return 0xE3000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
@@ -1170,7 +1158,7 @@ unsigned int get_ce(short x, short y)
 {
     
     x = (x < 0) ? 0 : (x > gpu_env_w - 1 ? gpu_env_w - 1 : x);
-    y = (y < 0) ? 0 : (y > D_801DCE0E - 1 ? D_801DCE0E - 1 : y);
+    y = (y < 0) ? 0 : (y > gpu_env_h - 1 ? gpu_env_h - 1 : y);
     if ((unsigned)(gpu_env_type - 1) < 2)
         return 0xE4000000 | ((y & 0xFFF) << 12) | (x & 0xFFF);
     return 0xE4000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
@@ -1183,15 +1171,15 @@ unsigned int get_ofs(short x, short y)
     return 0xE5000000 | ((y & 0x7FF) << 11) | (x & 0x7FF);
 }
 
-unsigned int get_tw(int arg)
+unsigned int get_tw(RECT *tw)
 {
     int t[4];
 
-    if (arg != 0) {
-        t[0] = ((unsigned char *)arg)[0] >> 3;
-        t[2] = ((-(*(short *)(arg + 4))) & 0xFF) >> 3;
-        t[1] = ((unsigned char *)arg)[2] >> 3;
-        t[3] = ((-(*(short *)(arg + 6))) & 0xFF) >> 3;
+    if (tw != 0) {
+        t[0] = (tw->x & 0xFF) >> 3;
+        t[2] = (-tw->w & 0xFF) >> 3;
+        t[1] = (tw->y & 0xFF) >> 3;
+        t[3] = (-tw->h & 0xFF) >> 3;
 
         return (t[1] << 15) | 0xE2000000 | (t[0] << 10) | (t[3] << 5) | t[2];
     }
@@ -1206,13 +1194,13 @@ int get_dx(DRAWENV *env)
     int r;
     switch (gpu_env_type) {
     case 1:
-        if (D_801DCE0B) {
+        if (gpu_env_reverse) {
             r = 1024 - env->clip.x - env->clip.w;
             return r;
         }
         break;
     case 2:
-        if (D_801DCE0B)
+        if (gpu_env_reverse)
             r = 1024 - env->clip.x - env->clip.w / 2;
         else
             r = env->clip.x / 2;
@@ -1247,30 +1235,30 @@ int _otc(unsigned int *ot, int n) {
 int _clr(RECT *rect, unsigned long color)
 {
     rect->w = CLAMP(rect->w, 0, gpu_env_w - 1);
-    rect->h = CLAMP(rect->h, 0, D_801DCE0E - 1);
+    rect->h = CLAMP(rect->h, 0, gpu_env_h - 1);
     if ((rect->x & 0x3F) || (rect->w & 0x3F)) {
-        D_801E13B0[0] = ((unsigned long)D_801E13D4 & 0xFFFFFF) | 0x08000000;
-        D_801E13B0[1] = 0xE3000000;
-        D_801E13B0[2] = 0xE4FFFFFF;
-        D_801E13B0[3] = 0xE5000000;
-        D_801E13B0[4] = 0xE6000000;
-        D_801E13B0[5] = 0xE1000000 | (*gpu_gp1_reg & 0x7FF) | ((color >> 31) << 10);
-        D_801E13B0[6] = (color & 0xFFFFFF) | 0x60000000;
-        D_801E13B0[7] = *(unsigned long *)&rect->x;
-        D_801E13B0[8] = *(unsigned long *)&rect->w;
-        D_801E13D4[0] = 0x3FFFFFF;
-        D_801E13D4[1] = _param(3) | 0xE3000000;
-        D_801E13D4[2] = _param(4) | 0xE4000000;
-        D_801E13D4[3] = _param(5) | 0xE5000000;
+        gpu_clr_packet[0] = ((unsigned long)gpu_clr_tail & 0xFFFFFF) | 0x08000000;
+        gpu_clr_packet[1] = 0xE3000000;
+        gpu_clr_packet[2] = 0xE4FFFFFF;
+        gpu_clr_packet[3] = 0xE5000000;
+        gpu_clr_packet[4] = 0xE6000000;
+        gpu_clr_packet[5] = 0xE1000000 | (*gpu_gp1_reg & 0x7FF) | ((color >> 31) << 10);
+        gpu_clr_packet[6] = (color & 0xFFFFFF) | 0x60000000;
+        gpu_clr_packet[7] = *(unsigned long *)&rect->x;
+        gpu_clr_packet[8] = *(unsigned long *)&rect->w;
+        gpu_clr_tail[0] = 0x3FFFFFF;
+        gpu_clr_tail[1] = _param(3) | 0xE3000000;
+        gpu_clr_tail[2] = _param(4) | 0xE4000000;
+        gpu_clr_tail[3] = _param(5) | 0xE5000000;
     } else {
-        D_801E13B0[0] = 0x5FFFFFF;
-        D_801E13B0[1] = 0xE6000000;
-        D_801E13B0[2] = 0xE1000000 | (*gpu_gp1_reg & 0x7FF) | ((color >> 31) << 10);
-        D_801E13B0[3] = (color & 0xFFFFFF) | 0x02000000;
-        D_801E13B0[4] = *(unsigned long *)&rect->x;
-        D_801E13B0[5] = *(unsigned long *)&rect->w;
+        gpu_clr_packet[0] = 0x5FFFFFF;
+        gpu_clr_packet[1] = 0xE6000000;
+        gpu_clr_packet[2] = 0xE1000000 | (*gpu_gp1_reg & 0x7FF) | ((color >> 31) << 10);
+        gpu_clr_packet[3] = (color & 0xFFFFFF) | 0x02000000;
+        gpu_clr_packet[4] = *(unsigned long *)&rect->x;
+        gpu_clr_packet[5] = *(unsigned long *)&rect->w;
     }
-    _cwc(D_801E13B0);
+    _cwc(gpu_clr_packet);
     return 0;
 }
 
@@ -1286,7 +1274,7 @@ int _dws(RECT *rect, unsigned long *p)
     flag = 0;
     set_alarm();
     rect->w = CLAMP(rect->w, 0, gpu_env_w);
-    rect->h = CLAMP(rect->h, 0, D_801DCE0E);
+    rect->h = CLAMP(rect->h, 0, gpu_env_h);
     size = (rect->w * rect->h + 1) / 2;
     if (size <= 0)
         return -1;
@@ -1312,7 +1300,7 @@ int _dws(RECT *rect, unsigned long *p)
     return 0;
 }
 
-int _drs(RectXY *s, unsigned int *dst) {
+int _drs(RECT *s, unsigned int *dst) {
     int prod;
     int half;
     int rem;
@@ -1321,7 +1309,7 @@ int _drs(RectXY *s, unsigned int *dst) {
     set_alarm();
 
     s->w = CLAMP(s->w, 0, gpu_env_w);
-    s->h = CLAMP(s->h, 0, D_801DCE0E);
+    s->h = CLAMP(s->h, 0, gpu_env_h);
     prod = s->w * s->h;
 
     half = (prod + 1) / 2;
@@ -1338,8 +1326,8 @@ int _drs(RectXY *s, unsigned int *dst) {
     *gpu_gp1_reg = 0x4000000;
     *gpu_gp0_reg = 0x1000000;
     *gpu_gp0_reg = 0xC0000000;
-    *gpu_gp0_reg = s->xy;
-    *gpu_gp0_reg = *(unsigned int *)((char *)s + 4);
+    *gpu_gp0_reg = *(unsigned int *)&s->x;
+    *gpu_gp0_reg = *(unsigned int *)&s->w;
 
     while ((*gpu_gp1_reg & 0x8000000) == 0) {
         if (get_alarm() != 0)
@@ -1362,11 +1350,11 @@ int _drs(RectXY *s, unsigned int *dst) {
 
 void _ctl(unsigned int value) {
     *gpu_gp1_reg = value;
-    D_801E13F4[value >> 24] = (signed char) value;
+    gpu_ctlbuf[value >> 24] = (signed char) value;
 }
 
 unsigned char _getctl(int index) {
-    return D_801E13F4[index];
+    return gpu_ctlbuf[index];
 }
 
 int _cwb(unsigned int *src, int count)
@@ -1419,7 +1407,7 @@ int _addque2(int (*func)(), unsigned long *param, int size, int cbdata)
     }
     gpu_addque_intr_mask = SetIntrMask(0);
     gpu_env_drawsync_pending = 1;
-    if (D_801DCE09 == 0 ||
+    if (gpu_env_que == 0 ||
         (_qin == _qout && !(*gpu_dma_chcr_reg & 0x1000000) && gpu_env_drawsync_cb == 0)) {
         while (!(*gpu_gp1_reg & 0x4000000))
             ;
@@ -1434,13 +1422,13 @@ int _addque2(int (*func)(), unsigned long *param, int size, int cbdata)
     if (size) {
         p = param;
         for (i = 0; i < size / 4; i++)
-            D_801F7FF0[_qin].buf[i] = p[i];
-        D_801F7FF0[_qin].param = (unsigned long *)D_801F7FF0[_qin].buf;
+            gpu_queue[_qin].buf[i] = p[i];
+        gpu_queue[_qin].param = (unsigned long *)gpu_queue[_qin].buf;
     } else {
-        D_801F7FF0[_qin].param = param;
+        gpu_queue[_qin].param = param;
     }
-    D_801F7FF0[_qin].cbdata = cbdata;
-    D_801F7FF0[_qin].func = func;
+    gpu_queue[_qin].cbdata = cbdata;
+    gpu_queue[_qin].func = func;
     _qin = (_qin + 1) & 0x3F;
     SetIntrMask(gpu_addque_intr_mask);
     _exeque();
@@ -1460,10 +1448,10 @@ int _exeque(void)
             DMACallback(2, 0);
         while (!(*gpu_gp1_reg & 0x4000000))
             ;
-        D_801F7FF0[_qout].func(D_801F7FF0[_qout].param, D_801F7FF0[_qout].cbdata);
-        gpu_last_func[0] = (int)D_801F7FF0[_qout].func;
-        gpu_last_param = (int)D_801F7FF0[_qout].param;
-        gpu_last_cbdata = D_801F7FF0[_qout].cbdata;
+        gpu_queue[_qout].func(gpu_queue[_qout].param, gpu_queue[_qout].cbdata);
+        gpu_last_func[0] = (int)gpu_queue[_qout].func;
+        gpu_last_param = (int)gpu_queue[_qout].param;
+        gpu_last_cbdata = gpu_queue[_qout].cbdata;
         _qout = (_qout + 1) & 0x3F;
     }
     SetIntrMask(gpu_exeque_intr_mask);
@@ -1475,29 +1463,34 @@ int _exeque(void)
 }
 
 /* Psy-Q ResetGraph: resets the GPU and its DMA state according to mode (0 also runs the full reset step); returns that step's code for mode 0, else 0. */
-int _reset(int mode) {
+int _reset(int a0)
+{
     gpu_reset_intr_mask = SetIntrMask(0);
-    _qin = _qout = 0;
-    switch (mode & 7) {
+    _qout = 0;
+    _qin = _qout;
+
+    switch (a0 & 7) {
     case 0:
     case 5:
         *gpu_dma_chcr_reg = 0x401;
         *gpu_dma_dpcr_reg |= 0x800;
         *gpu_gp1_reg = 0;
-        gpu_memset(D_801E13F4, 0, 0x100);
-        gpu_memset((unsigned char *)D_801F7FF0, 0, 0x1800);
+        gpu_memset(gpu_ctlbuf, 0, 0x100);
+        gpu_memset((unsigned char *)gpu_queue, 0, 0x1800);
         break;
     case 1:
     case 3:
         *gpu_dma_chcr_reg = 0x401;
         *gpu_dma_dpcr_reg |= 0x800;
-        *gpu_gp1_reg = 0x02000000;
-        *gpu_gp1_reg = 0x01000000;
+        *gpu_gp1_reg = 0x2000000;
+        *gpu_gp1_reg = 0x1000000;
         break;
     }
+
     SetIntrMask(gpu_reset_intr_mask);
-    if ((mode & 7) == 0) return _version(mode);
-    return 0;
+    if ((a0 & 7) != 0)
+        return 0;
+    return _version(a0);
 }
 
 /* Psy-Q DrawSync: with mode 0 waits for the queued draw commands and DMA to finish (-1 on timeout); otherwise returns the number of queued commands. */
@@ -1614,7 +1607,7 @@ TIM_IMAGE *ReadTIM(TIM_IMAGE *timimg)
 {
     int size;
 
-    if ((size = get_tim_addr(D_801E14F8, (unsigned *)timimg)) == -1)
+    if ((size = get_tim_addr(D_801E14F8, timimg)) == -1)
         return 0;
     D_801E14F8 += size;
     return timimg;
@@ -1625,60 +1618,60 @@ void OpenTMD(int a, int b) {
     D_801E1508 = get_tmd_addr((int *)a, b, &D_801E1504, &D_801E14FC, &D_801E1500);
 }
 
-int ReadTMD(u16 *s)
+/* Unpacks the next primitive of the open TMD object into *tmdprim, with its
+   vertices and normals looked up in the object's tables; 0 for a type it
+   does not read. */
+TMD_PRIM *ReadTMD(TMD_PRIM *tmdprim)
 {
     int r;
-    u16 *ba;
-    u16 *bb;
+    SVECTOR *n;
+    SVECTOR *v;
 
-    r = unpack_packet((unsigned char *)D_801E1504, (unsigned char *)s);
+    r = unpack_packet((TmdPacket *)D_801E1504, tmdprim);
     if (r < 0)
         return 0;
 
     /* D_801E14FC / D_801E1500 are declared int in scope; they hold pointers,
        so they are fetched and re-used through local pointer variables. */
-    bb = (u16 *)D_801E14FC;
-    ba = (u16 *)D_801E1500;
+    v = (SVECTOR *)D_801E14FC;
+    n = (SVECTOR *)D_801E1500;
 
-    /* word-sized fields: save the two table base pointers into the object */
-    *(u32 *)(s + 0x30) = (u32)bb;
-    *(u32 *)(s + 0x32) = (u32)ba;
+    tmdprim->v_ofs = v;
+    tmdprim->n_ofs = n;
 
-    /* group A: D_801E1500 indexed by halfwords 0x70,0x72,0x74,0x76 */
-    s[0x20] = ba[s[0x38] * 4 + 0];
-    s[0x21] = ba[s[0x38] * 4 + 1];
-    s[0x22] = ba[s[0x38] * 4 + 2];
-    s[0x24] = ba[s[0x39] * 4 + 0];
-    s[0x25] = ba[s[0x39] * 4 + 1];
-    s[0x26] = ba[s[0x39] * 4 + 2];
-    s[0x28] = ba[s[0x3A] * 4 + 0];
-    s[0x29] = ba[s[0x3A] * 4 + 1];
-    s[0x2A] = ba[s[0x3A] * 4 + 2];
+    tmdprim->n0.vx = n[tmdprim->norm0].vx;
+    tmdprim->n0.vy = n[tmdprim->norm0].vy;
+    tmdprim->n0.vz = n[tmdprim->norm0].vz;
+    tmdprim->n1.vx = n[tmdprim->norm1].vx;
+    tmdprim->n1.vy = n[tmdprim->norm1].vy;
+    tmdprim->n1.vz = n[tmdprim->norm1].vz;
+    tmdprim->n2.vx = n[tmdprim->norm2].vx;
+    tmdprim->n2.vy = n[tmdprim->norm2].vy;
+    tmdprim->n2.vz = n[tmdprim->norm2].vz;
 
     D_801E1504 = D_801E1504 + r;
 
-    s[0x2C] = ba[s[0x3B] * 4 + 0];
-    s[0x2D] = ba[s[0x3B] * 4 + 1];
-    s[0x2E] = ba[s[0x3B] * 4 + 2];
+    tmdprim->n3.vx = n[tmdprim->norm3].vx;
+    tmdprim->n3.vy = n[tmdprim->norm3].vy;
+    tmdprim->n3.vz = n[tmdprim->norm3].vz;
 
-    /* group B: D_801E14FC indexed by halfwords 0x68,0x6A,0x6C,0x6E */
-    s[0x10] = bb[s[0x34] * 4 + 0];
-    s[0x11] = bb[s[0x34] * 4 + 1];
-    s[0x12] = bb[s[0x34] * 4 + 2];
-    s[0x14] = bb[s[0x35] * 4 + 0];
-    s[0x15] = bb[s[0x35] * 4 + 1];
-    s[0x16] = bb[s[0x35] * 4 + 2];
-    s[0x18] = bb[s[0x36] * 4 + 0];
-    s[0x19] = bb[s[0x36] * 4 + 1];
-    s[0x1A] = bb[s[0x36] * 4 + 2];
-    s[0x1C] = bb[s[0x37] * 4 + 0];
-    s[0x1D] = bb[s[0x37] * 4 + 1];
-    s[0x1E] = bb[s[0x37] * 4 + 2];
+    tmdprim->x0.vx = v[tmdprim->vert0].vx;
+    tmdprim->x0.vy = v[tmdprim->vert0].vy;
+    tmdprim->x0.vz = v[tmdprim->vert0].vz;
+    tmdprim->x1.vx = v[tmdprim->vert1].vx;
+    tmdprim->x1.vy = v[tmdprim->vert1].vy;
+    tmdprim->x1.vz = v[tmdprim->vert1].vz;
+    tmdprim->x2.vx = v[tmdprim->vert2].vx;
+    tmdprim->x2.vy = v[tmdprim->vert2].vy;
+    tmdprim->x2.vz = v[tmdprim->vert2].vz;
+    tmdprim->x3.vx = v[tmdprim->vert3].vx;
+    tmdprim->x3.vy = v[tmdprim->vert3].vy;
+    tmdprim->x3.vz = v[tmdprim->vert3].vz;
 
-    return (int)s;
+    return tmdprim;
 }
 
-int get_tim_addr(unsigned *p, unsigned *out)
+int get_tim_addr(unsigned *p, TIM_IMAGE *out)
 {
     unsigned w;
     unsigned w2;
@@ -1688,7 +1681,7 @@ int get_tim_addr(unsigned *p, unsigned *out)
     if (*p++ != 0x10)
         return -1;
 
-    *out = *p++;
+    out->mode = *p++;
 
     v = GetGraphDebug();
     if (v == 2)
@@ -1696,27 +1689,27 @@ int get_tim_addr(unsigned *p, unsigned *out)
 
     v = GetGraphDebug();
     if (v == 2)
-        printf("mode=%08x\n", out[0]);
+        printf("mode=%08x\n", out->mode);
 
     v = GetGraphDebug();
     if (v == 2)
         printf("timaddr=%08x\n", (int)p);
 
-    if (out[0] & 8) {
+    if (out->mode & 8) {
         w = *p;
-        out[1] = (unsigned)(p + 1);
-        out[2] = (unsigned)(p + 3);
+        out->crect = (RECT *)(p + 1);
+        out->caddr = p + 3;
         n = w >> 2;
         p += n;
     } else {
         n = 0;
-        out[1] = 0;
-        out[2] = 0;
+        out->crect = 0;
+        out->caddr = 0;
     }
 
     w2 = *p;
-    out[3] = (unsigned)(p + 1);
-    out[4] = (unsigned)(p + 3);
+    out->prect = (RECT *)(p + 1);
+    out->paddr = p + 3;
     w2 >>= 2;
     w2 += 2;
     return n + w2;
@@ -1724,384 +1717,386 @@ int get_tim_addr(unsigned *p, unsigned *out)
 
 int get_tmd_addr(int *a, int i, int *out_prim, int *out_vert, int *out_norm)
 {
-    int *base;
-    int *p;
+    TmdObject *base;
+    TmdObject *p;
 
-    base = a + 3;
+    base = (TmdObject *)(a + 3);
     if (GetGraphDebug() == 2)
         printf("analizing TMD...\n");
     if (GetGraphDebug() == 2)
         printf("\tid=%08X, flags=%d, nobj=%d, objid=%d\n", a[0], a[1], a[2], i);
     if (GetGraphDebug() == 2)
-        printf("\tvert=%08X, nvert=%d\n", base[i * 7], base[i * 7 + 1]);
+        printf("\tvert=%08X, nvert=%d\n", base[i].vert_top, base[i].n_vert);
     if (GetGraphDebug() == 2)
-        printf("\tnorm=%08X, nnorm=%d\n", base[i * 7 + 2], base[i * 7 + 3]);
+        printf("\tnorm=%08X, nnorm=%d\n", base[i].normal_top, base[i].n_normal);
     if (GetGraphDebug() == 2)
-        printf("\tprim=%08X, nprim=%d\n", base[i * 7 + 4], base[i * 7 + 5]);
+        printf("\tprim=%08X, nprim=%d\n", base[i].prim_top, base[i].n_prim);
 
-    p = (int *)(i * 28 + (int)base);
-    *out_vert = (int)base + p[0];
-    *out_norm = (int)base + p[2];
-    *out_prim = (int)base + p[4];
-    return p[5];
+    /* FAKE(expr): the object's address in int arithmetic, the offset first;
+       &base[i] swaps the add's operands */
+    p = (TmdObject *)(i * sizeof(TmdObject) + (int)base);
+    *out_vert = (int)base + p->vert_top;
+    *out_norm = (int)base + p->normal_top;
+    *out_prim = (int)base + p->prim_top;
+    return p->n_prim;
 }
 
 /* libgpu's TMD reader: copies one primitive at s into the fixed layout at d
    (cleared first), by primitive type, repeating a colour or normal the type
    has only once; at debug level 2 it prints the type. Returns the
    primitive's size in bytes, or -1 for an unknown type. */
-int unpack_packet(unsigned char *s, unsigned char *d)
+int unpack_packet(TmdPacket *s, TMD_PRIM *d)
 {
-    memset(d, 0, 0x78);
-    switch ((*(unsigned int *)d = *(unsigned int *)s) & 0xFDFFFFFF) {
+    memset((unsigned char *)d, 0, sizeof(TMD_PRIM));
+    switch ((d->id = s->id) & 0xFDFFFFFF) {
     case 0x20000304:
         if (GetGraphDebug() == 2)
             printf("F3L ");
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0x6);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0xC);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0xE);
-        *(u16 *)(d + 0x70) = *(u16 *)(s + 0x8);
-        *(u16 *)(d + 0x72) = *(u16 *)(s + 0x8);
-        *(u16 *)(d + 0x74) = *(u16 *)(s + 0x8);
+        d->r0 = s->f3l.r0;
+        d->g0 = s->f3l.g0;
+        d->b0 = s->f3l.b0;
+        d->r1 = s->f3l.r0;
+        d->g1 = s->f3l.g0;
+        d->b1 = s->f3l.b0;
+        d->r2 = s->f3l.r0;
+        d->g2 = s->f3l.g0;
+        d->b2 = s->f3l.b0;
+        d->vert0 = s->f3l.vert0;
+        d->vert1 = s->f3l.vert1;
+        d->vert2 = s->f3l.vert2;
+        d->norm0 = s->f3l.norm0;
+        d->norm1 = s->f3l.norm0;
+        d->norm2 = s->f3l.norm0;
         return 0x10;
     case 0x30000406:
         if (GetGraphDebug() == 2)
             printf("G3L ");
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0x6);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0xE);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x12);
-        *(u16 *)(d + 0x70) = *(u16 *)(s + 0x8);
-        *(u16 *)(d + 0x72) = *(u16 *)(s + 0xC);
-        *(u16 *)(d + 0x74) = *(u16 *)(s + 0x10);
+        d->r0 = s->g3l.r0;
+        d->g0 = s->g3l.g0;
+        d->b0 = s->g3l.b0;
+        d->r1 = s->g3l.r0;
+        d->g1 = s->g3l.g0;
+        d->b1 = s->g3l.b0;
+        d->r2 = s->g3l.r0;
+        d->g2 = s->g3l.g0;
+        d->b2 = s->g3l.b0;
+        d->vert0 = s->g3l.vert0;
+        d->vert1 = s->g3l.vert1;
+        d->vert2 = s->g3l.vert2;
+        d->norm0 = s->g3l.norm0;
+        d->norm1 = s->g3l.norm1;
+        d->norm2 = s->g3l.norm2;
         return 0x14;
     case 0x24000507:
         if (GetGraphDebug() == 2)
             printf("FT3L ");
-        *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
-        *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x19) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x1A) = *(u8 *)(s + 0x8);
-        *(u8 *)(d + 0x1B) = *(u8 *)(s + 0x9);
-        *(u8 *)(d + 0x1C) = *(u8 *)(s + 0xC);
-        *(u8 *)(d + 0x1D) = *(u8 *)(s + 0xD);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x12);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0x14);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x16);
-        *(u16 *)(d + 0x70) = *(u16 *)(s + 0x10);
-        *(u16 *)(d + 0x72) = *(u16 *)(s + 0x10);
-        *(u16 *)(d + 0x74) = *(u16 *)(s + 0x10);
+        d->tpage = s->ft3l.tpage;
+        d->clut = s->ft3l.clut;
+        d->u0 = s->ft3l.u0;
+        d->v0 = s->ft3l.v0;
+        d->u1 = s->ft3l.u1;
+        d->v1 = s->ft3l.v1;
+        d->u2 = s->ft3l.u2;
+        d->v2 = s->ft3l.v2;
+        d->vert0 = s->ft3l.vert0;
+        d->vert1 = s->ft3l.vert1;
+        d->vert2 = s->ft3l.vert2;
+        d->norm0 = s->ft3l.norm0;
+        d->norm1 = s->ft3l.norm0;
+        d->norm2 = s->ft3l.norm0;
         return 0x18;
     case 0x34000609:
         if (GetGraphDebug() == 2)
             printf("GT3L ");
-        *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
-        *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x19) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x1A) = *(u8 *)(s + 0x8);
-        *(u8 *)(d + 0x1B) = *(u8 *)(s + 0x9);
-        *(u8 *)(d + 0x1C) = *(u8 *)(s + 0xC);
-        *(u8 *)(d + 0x1D) = *(u8 *)(s + 0xD);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x12);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0x16);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x1A);
-        *(u16 *)(d + 0x70) = *(u16 *)(s + 0x10);
-        *(u16 *)(d + 0x72) = *(u16 *)(s + 0x14);
-        *(u16 *)(d + 0x74) = *(u16 *)(s + 0x18);
+        d->tpage = s->gt3l.tpage;
+        d->clut = s->gt3l.clut;
+        d->u0 = s->gt3l.u0;
+        d->v0 = s->gt3l.v0;
+        d->u1 = s->gt3l.u1;
+        d->v1 = s->gt3l.v1;
+        d->u2 = s->gt3l.u2;
+        d->v2 = s->gt3l.v2;
+        d->vert0 = s->gt3l.vert0;
+        d->vert1 = s->gt3l.vert1;
+        d->vert2 = s->gt3l.vert2;
+        d->norm0 = s->gt3l.norm0;
+        d->norm1 = s->gt3l.norm1;
+        d->norm2 = s->gt3l.norm2;
         return 0x1C;
     case 0x21010304:
         if (GetGraphDebug() == 2)
             printf("F3 ");
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0x6);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x8);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0xC);
+        d->r0 = s->f3.r0;
+        d->g0 = s->f3.g0;
+        d->b0 = s->f3.b0;
+        d->r1 = s->f3.r0;
+        d->g1 = s->f3.g0;
+        d->b1 = s->f3.b0;
+        d->r2 = s->f3.r0;
+        d->g2 = s->f3.g0;
+        d->b2 = s->f3.b0;
+        d->vert0 = s->f3.vert0;
+        d->vert1 = s->f3.vert1;
+        d->vert2 = s->f3.vert2;
         return 0x10;
     case 0x31010506:
         if (GetGraphDebug() == 2)
             printf("G3 ");
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x8);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x9);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0xA);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0xC);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0xD);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0xE);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x10);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0x12);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x14);
+        d->r0 = s->g3.r0;
+        d->g0 = s->g3.g0;
+        d->b0 = s->g3.b0;
+        d->r1 = s->g3.r1;
+        d->g1 = s->g3.g1;
+        d->b1 = s->g3.b1;
+        d->r2 = s->g3.r2;
+        d->g2 = s->g3.g2;
+        d->b2 = s->g3.b2;
+        d->vert0 = s->g3.vert0;
+        d->vert1 = s->g3.vert1;
+        d->vert2 = s->g3.vert2;
         return 0x18;
     case 0x25010607:
         if (GetGraphDebug() == 2)
             printf("FT3 ");
-        *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
-        *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x19) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x1A) = *(u8 *)(s + 0x8);
-        *(u8 *)(d + 0x1B) = *(u8 *)(s + 0x9);
-        *(u8 *)(d + 0x1C) = *(u8 *)(s + 0xC);
-        *(u8 *)(d + 0x1D) = *(u8 *)(s + 0xD);
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x10);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x11);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x12);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x10);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x11);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0x12);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0x10);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0x11);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0x12);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x14);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0x16);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x18);
+        d->tpage = s->ft3.tpage;
+        d->clut = s->ft3.clut;
+        d->u0 = s->ft3.u0;
+        d->v0 = s->ft3.v0;
+        d->u1 = s->ft3.u1;
+        d->v1 = s->ft3.v1;
+        d->u2 = s->ft3.u2;
+        d->v2 = s->ft3.v2;
+        d->r0 = s->ft3.r0;
+        d->g0 = s->ft3.g0;
+        d->b0 = s->ft3.b0;
+        d->r1 = s->ft3.r0;
+        d->g1 = s->ft3.g0;
+        d->b1 = s->ft3.b0;
+        d->r2 = s->ft3.r0;
+        d->g2 = s->ft3.g0;
+        d->b2 = s->ft3.b0;
+        d->vert0 = s->ft3.vert0;
+        d->vert1 = s->ft3.vert1;
+        d->vert2 = s->ft3.vert2;
         return 0x1C;
     case 0x35010809:
         if (GetGraphDebug() == 2)
             printf("GT3 ");
-        *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
-        *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x19) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x1A) = *(u8 *)(s + 0x8);
-        *(u8 *)(d + 0x1B) = *(u8 *)(s + 0x9);
-        *(u8 *)(d + 0x1C) = *(u8 *)(s + 0xC);
-        *(u8 *)(d + 0x1D) = *(u8 *)(s + 0xD);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x1C);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0x1E);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x20);
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x10);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x11);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x12);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x14);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x15);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0x16);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0x18);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0x19);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0x1A);
+        d->tpage = s->gt3.tpage;
+        d->clut = s->gt3.clut;
+        d->u0 = s->gt3.u0;
+        d->v0 = s->gt3.v0;
+        d->u1 = s->gt3.u1;
+        d->v1 = s->gt3.v1;
+        d->u2 = s->gt3.u2;
+        d->v2 = s->gt3.v2;
+        d->vert0 = s->gt3.vert0;
+        d->vert1 = s->gt3.vert1;
+        d->vert2 = s->gt3.vert2;
+        d->r0 = s->gt3.r0;
+        d->g0 = s->gt3.g0;
+        d->b0 = s->gt3.b0;
+        d->r1 = s->gt3.r1;
+        d->g1 = s->gt3.g1;
+        d->b1 = s->gt3.b1;
+        d->r2 = s->gt3.r2;
+        d->g2 = s->gt3.g2;
+        d->b2 = s->gt3.b2;
         return 0x24;
     case 0x28000405:
         if (GetGraphDebug() == 2)
             printf("F4L ");
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0x10) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x11) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x12) = *(u8 *)(s + 0x6);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0xC);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0xE);
-        *(u16 *)(d + 0x6E) = *(u16 *)(s + 0x10);
-        *(u16 *)(d + 0x70) = *(u16 *)(s + 0x8);
-        *(u16 *)(d + 0x72) = *(u16 *)(s + 0x8);
-        *(u16 *)(d + 0x74) = *(u16 *)(s + 0x8);
-        *(u16 *)(d + 0x76) = *(u16 *)(s + 0x8);
+        d->r0 = s->f4l.r0;
+        d->g0 = s->f4l.g0;
+        d->b0 = s->f4l.b0;
+        d->r1 = s->f4l.r0;
+        d->g1 = s->f4l.g0;
+        d->b1 = s->f4l.b0;
+        d->r2 = s->f4l.r0;
+        d->g2 = s->f4l.g0;
+        d->b2 = s->f4l.b0;
+        d->r3 = s->f4l.r0;
+        d->g3 = s->f4l.g0;
+        d->b3 = s->f4l.b0;
+        d->vert0 = s->f4l.vert0;
+        d->vert1 = s->f4l.vert1;
+        d->vert2 = s->f4l.vert2;
+        d->vert3 = s->f4l.vert3;
+        d->norm0 = s->f4l.norm0;
+        d->norm1 = s->f4l.norm0;
+        d->norm2 = s->f4l.norm0;
+        d->norm3 = s->f4l.norm0;
         return 0x14;
     case 0x38000508:
         if (GetGraphDebug() == 2)
             printf("G4L ");
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0x10) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x11) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x12) = *(u8 *)(s + 0x6);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0xE);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x12);
-        *(u16 *)(d + 0x6E) = *(u16 *)(s + 0x16);
-        *(u16 *)(d + 0x70) = *(u16 *)(s + 0x8);
-        *(u16 *)(d + 0x72) = *(u16 *)(s + 0xC);
-        *(u16 *)(d + 0x74) = *(u16 *)(s + 0x10);
-        *(u16 *)(d + 0x76) = *(u16 *)(s + 0x14);
+        d->r0 = s->g4l.r0;
+        d->g0 = s->g4l.g0;
+        d->b0 = s->g4l.b0;
+        d->r1 = s->g4l.r0;
+        d->g1 = s->g4l.g0;
+        d->b1 = s->g4l.b0;
+        d->r2 = s->g4l.r0;
+        d->g2 = s->g4l.g0;
+        d->b2 = s->g4l.b0;
+        d->r3 = s->g4l.r0;
+        d->g3 = s->g4l.g0;
+        d->b3 = s->g4l.b0;
+        d->vert0 = s->g4l.vert0;
+        d->vert1 = s->g4l.vert1;
+        d->vert2 = s->g4l.vert2;
+        d->vert3 = s->g4l.vert3;
+        d->norm0 = s->g4l.norm0;
+        d->norm1 = s->g4l.norm1;
+        d->norm2 = s->g4l.norm2;
+        d->norm3 = s->g4l.norm3;
         return 0x18;
     case 0x2C000709:
         if (GetGraphDebug() == 2)
             printf("FT4L ");
-        *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
-        *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x19) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x1A) = *(u8 *)(s + 0x8);
-        *(u8 *)(d + 0x1B) = *(u8 *)(s + 0x9);
-        *(u8 *)(d + 0x1C) = *(u8 *)(s + 0xC);
-        *(u8 *)(d + 0x1D) = *(u8 *)(s + 0xD);
-        *(u8 *)(d + 0x1E) = *(u8 *)(s + 0x10);
-        *(u8 *)(d + 0x1F) = *(u8 *)(s + 0x11);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x16);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0x18);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x1A);
-        *(u16 *)(d + 0x6E) = *(u16 *)(s + 0x1C);
-        *(u16 *)(d + 0x70) = *(u16 *)(s + 0x14);
-        *(u16 *)(d + 0x72) = *(u16 *)(s + 0x14);
-        *(u16 *)(d + 0x74) = *(u16 *)(s + 0x14);
-        *(u16 *)(d + 0x76) = *(u16 *)(s + 0x14);
+        d->tpage = s->ft4l.tpage;
+        d->clut = s->ft4l.clut;
+        d->u0 = s->ft4l.u0;
+        d->v0 = s->ft4l.v0;
+        d->u1 = s->ft4l.u1;
+        d->v1 = s->ft4l.v1;
+        d->u2 = s->ft4l.u2;
+        d->v2 = s->ft4l.v2;
+        d->u3 = s->ft4l.u3;
+        d->v3 = s->ft4l.v3;
+        d->vert0 = s->ft4l.vert0;
+        d->vert1 = s->ft4l.vert1;
+        d->vert2 = s->ft4l.vert2;
+        d->vert3 = s->ft4l.vert3;
+        d->norm0 = s->ft4l.norm0;
+        d->norm1 = s->ft4l.norm0;
+        d->norm2 = s->ft4l.norm0;
+        d->norm3 = s->ft4l.norm0;
         return 0x20;
     case 0x3C00080C:
         if (GetGraphDebug() == 2)
             printf("GT4L ");
-        *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
-        *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x19) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x1A) = *(u8 *)(s + 0x8);
-        *(u8 *)(d + 0x1B) = *(u8 *)(s + 0x9);
-        *(u8 *)(d + 0x1C) = *(u8 *)(s + 0xC);
-        *(u8 *)(d + 0x1D) = *(u8 *)(s + 0xD);
-        *(u8 *)(d + 0x1E) = *(u8 *)(s + 0x10);
-        *(u8 *)(d + 0x1F) = *(u8 *)(s + 0x11);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x16);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0x1A);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x1E);
-        *(u16 *)(d + 0x6E) = *(u16 *)(s + 0x22);
-        *(u16 *)(d + 0x70) = *(u16 *)(s + 0x14);
-        *(u16 *)(d + 0x72) = *(u16 *)(s + 0x18);
-        *(u16 *)(d + 0x74) = *(u16 *)(s + 0x1C);
-        *(u16 *)(d + 0x76) = *(u16 *)(s + 0x20);
+        d->tpage = s->gt4l.tpage;
+        d->clut = s->gt4l.clut;
+        d->u0 = s->gt4l.u0;
+        d->v0 = s->gt4l.v0;
+        d->u1 = s->gt4l.u1;
+        d->v1 = s->gt4l.v1;
+        d->u2 = s->gt4l.u2;
+        d->v2 = s->gt4l.v2;
+        d->u3 = s->gt4l.u3;
+        d->v3 = s->gt4l.v3;
+        d->vert0 = s->gt4l.vert0;
+        d->vert1 = s->gt4l.vert1;
+        d->vert2 = s->gt4l.vert2;
+        d->vert3 = s->gt4l.vert3;
+        d->norm0 = s->gt4l.norm0;
+        d->norm1 = s->gt4l.norm1;
+        d->norm2 = s->gt4l.norm2;
+        d->norm3 = s->gt4l.norm3;
         return 0x24;
     case 0x29010305:
         if (GetGraphDebug() == 2)
             printf("F4 ");
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0x10) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x11) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x12) = *(u8 *)(s + 0x6);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x8);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0xC);
-        *(u16 *)(d + 0x6E) = *(u16 *)(s + 0xE);
+        d->r0 = s->f4.r0;
+        d->g0 = s->f4.g0;
+        d->b0 = s->f4.b0;
+        d->r1 = s->f4.r0;
+        d->g1 = s->f4.g0;
+        d->b1 = s->f4.b0;
+        d->r2 = s->f4.r0;
+        d->g2 = s->f4.g0;
+        d->b2 = s->f4.b0;
+        d->r3 = s->f4.r0;
+        d->g3 = s->f4.g0;
+        d->b3 = s->f4.b0;
+        d->vert0 = s->f4.vert0;
+        d->vert1 = s->f4.vert1;
+        d->vert2 = s->f4.vert2;
+        d->vert3 = s->f4.vert3;
         return 0x10;
     case 0x39010608:
         if (GetGraphDebug() == 2)
             printf("G4 ");
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x8);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x9);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0xA);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0xC);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0xD);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0xE);
-        *(u8 *)(d + 0x10) = *(u8 *)(s + 0x10);
-        *(u8 *)(d + 0x11) = *(u8 *)(s + 0x11);
-        *(u8 *)(d + 0x12) = *(u8 *)(s + 0x12);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x14);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0x16);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x18);
-        *(u16 *)(d + 0x6E) = *(u16 *)(s + 0x1A);
+        d->r0 = s->g4.r0;
+        d->g0 = s->g4.g0;
+        d->b0 = s->g4.b0;
+        d->r1 = s->g4.r1;
+        d->g1 = s->g4.g1;
+        d->b1 = s->g4.b1;
+        d->r2 = s->g4.r2;
+        d->g2 = s->g4.g2;
+        d->b2 = s->g4.b2;
+        d->r3 = s->g4.r3;
+        d->g3 = s->g4.g3;
+        d->b3 = s->g4.b3;
+        d->vert0 = s->g4.vert0;
+        d->vert1 = s->g4.vert1;
+        d->vert2 = s->g4.vert2;
+        d->vert3 = s->g4.vert3;
         return 0x1C;
     case 0x2D010709:
         if (GetGraphDebug() == 2)
             printf("FT4 ");
-        *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
-        *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x19) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x1A) = *(u8 *)(s + 0x8);
-        *(u8 *)(d + 0x1B) = *(u8 *)(s + 0x9);
-        *(u8 *)(d + 0x1C) = *(u8 *)(s + 0xC);
-        *(u8 *)(d + 0x1D) = *(u8 *)(s + 0xD);
-        *(u8 *)(d + 0x1E) = *(u8 *)(s + 0x10);
-        *(u8 *)(d + 0x1F) = *(u8 *)(s + 0x11);
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x14);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x15);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x16);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x14);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x15);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0x16);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0x14);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0x15);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0x16);
-        *(u8 *)(d + 0x10) = *(u8 *)(s + 0x14);
-        *(u8 *)(d + 0x11) = *(u8 *)(s + 0x15);
-        *(u8 *)(d + 0x12) = *(u8 *)(s + 0x16);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x18);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0x1A);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x1C);
-        *(u16 *)(d + 0x6E) = *(u16 *)(s + 0x1E);
+        d->tpage = s->ft4.tpage;
+        d->clut = s->ft4.clut;
+        d->u0 = s->ft4.u0;
+        d->v0 = s->ft4.v0;
+        d->u1 = s->ft4.u1;
+        d->v1 = s->ft4.v1;
+        d->u2 = s->ft4.u2;
+        d->v2 = s->ft4.v2;
+        d->u3 = s->ft4.u3;
+        d->v3 = s->ft4.v3;
+        d->r0 = s->ft4.r0;
+        d->g0 = s->ft4.g0;
+        d->b0 = s->ft4.b0;
+        d->r1 = s->ft4.r0;
+        d->g1 = s->ft4.g0;
+        d->b1 = s->ft4.b0;
+        d->r2 = s->ft4.r0;
+        d->g2 = s->ft4.g0;
+        d->b2 = s->ft4.b0;
+        d->r3 = s->ft4.r0;
+        d->g3 = s->ft4.g0;
+        d->b3 = s->ft4.b0;
+        d->vert0 = s->ft4.vert0;
+        d->vert1 = s->ft4.vert1;
+        d->vert2 = s->ft4.vert2;
+        d->vert3 = s->ft4.vert3;
         return 0x20;
     case 0x3D010A0C:
         if (GetGraphDebug() == 2)
             printf("GT4 ");
-        *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
-        *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
-        *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
-        *(u8 *)(d + 0x19) = *(u8 *)(s + 0x5);
-        *(u8 *)(d + 0x1A) = *(u8 *)(s + 0x8);
-        *(u8 *)(d + 0x1B) = *(u8 *)(s + 0x9);
-        *(u8 *)(d + 0x1C) = *(u8 *)(s + 0xC);
-        *(u8 *)(d + 0x1D) = *(u8 *)(s + 0xD);
-        *(u8 *)(d + 0x1E) = *(u8 *)(s + 0x10);
-        *(u8 *)(d + 0x1F) = *(u8 *)(s + 0x11);
-        *(u16 *)(d + 0x68) = *(u16 *)(s + 0x24);
-        *(u16 *)(d + 0x6A) = *(u16 *)(s + 0x26);
-        *(u16 *)(d + 0x6C) = *(u16 *)(s + 0x28);
-        *(u16 *)(d + 0x6E) = *(u16 *)(s + 0x2A);
-        *(u8 *)(d + 0x4) = *(u8 *)(s + 0x14);
-        *(u8 *)(d + 0x5) = *(u8 *)(s + 0x15);
-        *(u8 *)(d + 0x6) = *(u8 *)(s + 0x16);
-        *(u8 *)(d + 0x8) = *(u8 *)(s + 0x18);
-        *(u8 *)(d + 0x9) = *(u8 *)(s + 0x19);
-        *(u8 *)(d + 0xA) = *(u8 *)(s + 0x1A);
-        *(u8 *)(d + 0xC) = *(u8 *)(s + 0x1C);
-        *(u8 *)(d + 0xD) = *(u8 *)(s + 0x1D);
-        *(u8 *)(d + 0xE) = *(u8 *)(s + 0x1E);
-        *(u8 *)(d + 0x10) = *(u8 *)(s + 0x20);
-        *(u8 *)(d + 0x11) = *(u8 *)(s + 0x21);
-        *(u8 *)(d + 0x12) = *(u8 *)(s + 0x22);
+        d->tpage = s->gt4.tpage;
+        d->clut = s->gt4.clut;
+        d->u0 = s->gt4.u0;
+        d->v0 = s->gt4.v0;
+        d->u1 = s->gt4.u1;
+        d->v1 = s->gt4.v1;
+        d->u2 = s->gt4.u2;
+        d->v2 = s->gt4.v2;
+        d->u3 = s->gt4.u3;
+        d->v3 = s->gt4.v3;
+        d->vert0 = s->gt4.vert0;
+        d->vert1 = s->gt4.vert1;
+        d->vert2 = s->gt4.vert2;
+        d->vert3 = s->gt4.vert3;
+        d->r0 = s->gt4.r0;
+        d->g0 = s->gt4.g0;
+        d->b0 = s->gt4.b0;
+        d->r1 = s->gt4.r1;
+        d->g1 = s->gt4.g1;
+        d->b1 = s->gt4.b1;
+        d->r2 = s->gt4.r2;
+        d->g2 = s->gt4.g2;
+        d->b2 = s->gt4.b2;
+        d->r3 = s->gt4.r3;
+        d->g3 = s->gt4.g3;
+        d->b3 = s->gt4.b3;
         return 0x2C;
     }
-    printf("unsupported type (%08x)\n", *(unsigned int *)d & 0xFDFFFFFF);
+    printf("unsupported type (%08x)\n", d->id & 0xFDFFFFFF);
     return -1;
 }
 

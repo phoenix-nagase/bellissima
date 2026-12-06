@@ -32,10 +32,6 @@ typedef struct {
 } CBCResult;
 
 typedef struct {
-    u32 w[23];
-} AlignedDrawEnv;
-
-typedef struct {
     int vlcbuf[2];
     int vlcid;
     int imgbuf[2];

@@ -17,6 +17,8 @@ extern int D_800BF644[];
 extern V16 menu_cam_eye_from;
 extern V16 menu_cam_at_from;
 extern V16 menu_cam_at_to;
+extern V16 menu_cam_eye_from;
+extern V16 menu_cam_at_from;
 
 /* ALIAS: the address of rec_log_values[13], the second word past its end (the second
    entry of snd_voices), for rec_log_layout's clearing loop */

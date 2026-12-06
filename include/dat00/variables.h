@@ -367,8 +367,6 @@ extern int cam_obj_rot[];
 extern int cam_obj_path_pitch[];
 
 extern u16 pad_cfg_analog[];
-extern V16 menu_cam_eye_from;
-extern V16 menu_cam_at_from;
 extern u16 pad_cfg_joystick[];
 extern char disp_ofs_env[];
 extern short pad_buttons[8];
