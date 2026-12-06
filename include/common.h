@@ -64,6 +64,14 @@
 #define RETURN_UNSET return 0
 #endif
 
+/* SCRATCHPAD(off): the address of byte off of the console's scratchpad, the
+   1024 bytes of fast memory at 0x1F800000, as a char *. Every use of the
+   scratchpad in the game's units goes through it, so a host build can
+   define it as a buffer of its own before this header. */
+#ifndef SCRATCHPAD
+#define SCRATCHPAD(off) ((char *)(0x1F800000 + (off)))
+#endif
+
 /* HARD_REG(r): a local variable kept in the named register of the console's
    processor. A host compiler has no such register and gets a plain local. */
 #ifdef PSX_BUILD

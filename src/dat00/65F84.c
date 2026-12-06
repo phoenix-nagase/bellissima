@@ -30,20 +30,20 @@ extern unsigned char msel_choice_missions_1[];
         r->f44 = r->src->alt_set->v; \
         r->f48 = r->src->wide_w;
 #define TOSCR(r) \
-        *(FontEntry **)0x1F800014 = r->src; \
-        *(int *)0x1F800018 = r->font_no; \
-        *(int *)0x1F80001C = r->f1C; \
-        *(int *)0x1F800024 = r->glyph_set; \
-        *(int *)0x1F800028 = r->f28; \
-        *(int *)0x1F800020 = r->f20; \
-        *(int *)0x1F80002C = r->f2C; \
-        *(int *)0x1F800030 = r->f30; \
-        *(int *)0x1F800034 = r->f34; \
-        *(int *)0x1F800038 = r->alt_glyph_set; \
-        *(int *)0x1F80003C = r->f3C; \
-        *(int *)0x1F800040 = r->f40; \
-        *(int *)0x1F800044 = r->f44; \
-        *(int *)0x1F800048 = r->f48;
+        *(FontEntry **)SCRATCHPAD(0x14) = r->src; \
+        *(int *)SCRATCHPAD(0x18) = r->font_no; \
+        *(int *)SCRATCHPAD(0x1C) = r->f1C; \
+        *(int *)SCRATCHPAD(0x24) = r->glyph_set; \
+        *(int *)SCRATCHPAD(0x28) = r->f28; \
+        *(int *)SCRATCHPAD(0x20) = r->f20; \
+        *(int *)SCRATCHPAD(0x2C) = r->f2C; \
+        *(int *)SCRATCHPAD(0x30) = r->f30; \
+        *(int *)SCRATCHPAD(0x34) = r->f34; \
+        *(int *)SCRATCHPAD(0x38) = r->alt_glyph_set; \
+        *(int *)SCRATCHPAD(0x3C) = r->f3C; \
+        *(int *)SCRATCHPAD(0x40) = r->f40; \
+        *(int *)SCRATCHPAD(0x44) = r->f44; \
+        *(int *)SCRATCHPAD(0x48) = r->f48;
 
 /* 65F84's uninitialised data: commons, which the linker places. */
 int menu_heap_mark;
@@ -292,7 +292,7 @@ void menu_init_slots(void)
     s->h = disp_h;
     r = s->rec;
     scratch_save_buf = (char *)r;
-    *(int *)0x1F80001C = 0x7A88;
+    *(int *)SCRATCHPAD(0x1C) = 0x7A88;
 
     s = disp_slots + 3;
     disp_cur_slot = (char *)s;
@@ -307,8 +307,8 @@ void menu_init_slots(void)
     r->font_no = 3;
     FILLREC(r)
     TOSCR(r)
-    *(int *)0x1F800010 = 0;
-    *(int *)0x1F80001C = 0x7A88;
+    *(int *)SCRATCHPAD(0x10) = 0;
+    *(int *)SCRATCHPAD(0x1C) = 0x7A88;
 
     s = disp_slots + 2;
     disp_cur_slot = (char *)s;
@@ -325,8 +325,8 @@ void menu_init_slots(void)
     TOSCR(r)
     s = disp_slots + 4;
     disp_cur_slot = (char *)s;
-    *(int *)0x1F80001C = 0x7A88;
-    *(int *)0x1F800010 = 1;
+    *(int *)SCRATCHPAD(0x1C) = 0x7A88;
+    *(int *)SCRATCHPAD(0x10) = 1;
 
     r = s->rec;
     scratch_save_buf = (char *)r;
@@ -357,7 +357,7 @@ void menu_init_slots(void)
     r->font_no = 1;
     FILLREC(r)
     TOSCR(r)
-    *(int *)0x1F80001C = 0x7A88;
+    *(int *)SCRATCHPAD(0x1C) = 0x7A88;
     s->flags |= 0x40;
     for (i = 0; i < 2; i++) {
         ((u8 *)s->tile[i])[4] = 0;

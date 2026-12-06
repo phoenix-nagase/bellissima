@@ -20,20 +20,20 @@
         r->f44 = r->src->alt_set->v; \
         r->f48 = r->src->wide_w;
 #define TOSCR(r) \
-        *(FontEntry **)0x1F800014 = r->src; \
-        *(int *)0x1F800018 = r->font_no; \
-        *(int *)0x1F80001C = r->f1C; \
-        *(int *)0x1F800024 = r->glyph_set; \
-        *(int *)0x1F800028 = r->f28; \
-        *(int *)0x1F800020 = r->f20; \
-        *(int *)0x1F80002C = r->f2C; \
-        *(int *)0x1F800030 = r->f30; \
-        *(int *)0x1F800034 = r->f34; \
-        *(int *)0x1F800038 = r->alt_glyph_set; \
-        *(int *)0x1F80003C = r->f3C; \
-        *(int *)0x1F800040 = r->f40; \
-        *(int *)0x1F800044 = r->f44; \
-        *(int *)0x1F800048 = r->f48;
+        *(FontEntry **)SCRATCHPAD(0x14) = r->src; \
+        *(int *)SCRATCHPAD(0x18) = r->font_no; \
+        *(int *)SCRATCHPAD(0x1C) = r->f1C; \
+        *(int *)SCRATCHPAD(0x24) = r->glyph_set; \
+        *(int *)SCRATCHPAD(0x28) = r->f28; \
+        *(int *)SCRATCHPAD(0x20) = r->f20; \
+        *(int *)SCRATCHPAD(0x2C) = r->f2C; \
+        *(int *)SCRATCHPAD(0x30) = r->f30; \
+        *(int *)SCRATCHPAD(0x34) = r->f34; \
+        *(int *)SCRATCHPAD(0x38) = r->alt_glyph_set; \
+        *(int *)SCRATCHPAD(0x3C) = r->f3C; \
+        *(int *)SCRATCHPAD(0x40) = r->f40; \
+        *(int *)SCRATCHPAD(0x44) = r->f44; \
+        *(int *)SCRATCHPAD(0x48) = r->f48;
 #define ISDIGIT(x) ((x) >= '0' && (x) <= '9')
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
 #define FONTS (*(char **)(disp_buf * 4 + disp_cur_slot + 0x180))
@@ -469,22 +469,22 @@ void mat_to_angles(short *a, int *b)
     int v8;
     int v5;
 
-    ((Mat *)0x1F800098)->s[0] = 0x1000;
-    ((Mat *)0x1F800098)->s[1] = 0;
-    ((Mat *)0x1F800098)->s[2] = 0;
-    ((Mat *)0x1F800098)->s[3] = 0;
-    ((Mat *)0x1F800098)->s[4] = 0x1000;
-    ((Mat *)0x1F800098)->s[5] = 0;
-    ((Mat *)0x1F800098)->s[6] = 0;
-    ((Mat *)0x1F800098)->s[7] = 0;
-    ((Mat *)0x1F800098)->s[8] = 0x1000;
+    ((Mat *)SCRATCHPAD(0x98))->s[0] = 0x1000;
+    ((Mat *)SCRATCHPAD(0x98))->s[1] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[2] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[3] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[4] = 0x1000;
+    ((Mat *)SCRATCHPAD(0x98))->s[5] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[6] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[7] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[8] = 0x1000;
     v2 = ((Mat *)a)->s[2];
     v8 = ((Mat *)a)->s[8];
     v5 = ((Mat *)a)->s[5];
-    RotMatrixY(b[1] = ratan2(v2, v8), (MATRIX *)0x1F800098);
-    ApplyMatrixLV((MATRIX *)0x1F800098, (VECTOR *)&bufHigh, (VECTOR *)&bufLow);
-    TransposeMatrix((MATRIX *)a, (MATRIX *)0x1F800098);
-    ApplyMatrixLV((MATRIX *)0x1F800098, (VECTOR *)&bufLow, (VECTOR *)&bufHigh);
+    RotMatrixY(b[1] = ratan2(v2, v8), (MATRIX *)SCRATCHPAD(0x98));
+    ApplyMatrixLV((MATRIX *)SCRATCHPAD(0x98), (VECTOR *)&bufHigh, (VECTOR *)&bufLow);
+    TransposeMatrix((MATRIX *)a, (MATRIX *)SCRATCHPAD(0x98));
+    ApplyMatrixLV((MATRIX *)SCRATCHPAD(0x98), (VECTOR *)&bufLow, (VECTOR *)&bufHigh);
     b[2] = -ratan2(bufHigh.w[1], bufHigh.w[0]);
     b[0] = -ratan2(v5, SquareRoot0(v8 * v8 + v2 * v2));
 }
@@ -538,14 +538,14 @@ void mat_rotate_local(int *a, int *out, short *o, intptr_t c) {
    the matrix's Z axis (as obj_velocity_from_angles). */
 void obj_velocity_from_matrix(void *a, int *m, int r) {
     SetRotMatrix(a);
-    *(int *)0x1F8000B4 = 0;
-    *(int *)0x1F8000B0 = 0;
-    *(int *)0x1F8000AC = 0;
-    SetTransMatrix((MATRIX *)0x1F800098);
-    *(short *)0x1F800092 = 0;
-    *(short *)0x1F800090 = 0;
-    *(short *)0x1F800094 = r >> 5;
-    RotTrans((SVECTOR *)0x1F800090, (VECTOR *)m, (long *)0x1F8000D8);
+    *(int *)SCRATCHPAD(0xB4) = 0;
+    *(int *)SCRATCHPAD(0xB0) = 0;
+    *(int *)SCRATCHPAD(0xAC) = 0;
+    SetTransMatrix((MATRIX *)SCRATCHPAD(0x98));
+    *(short *)SCRATCHPAD(0x92) = 0;
+    *(short *)SCRATCHPAD(0x90) = 0;
+    *(short *)SCRATCHPAD(0x94) = r >> 5;
+    RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)m, (long *)SCRATCHPAD(0xD8));
     m[0] <<= 6;
     m[1] <<= 6;
     m[2] <<= 6;
@@ -604,20 +604,20 @@ int obj_turn(int *p, int *q)
    object's velocity from its angles and speed (obj_move adds it). */
 void obj_velocity_from_angles(void *va) {
     int *a = va;
-    short *sv = (short *)0x1F800090;
+    short *sv = (short *)SCRATCHPAD(0x90);
     sv[0] = a[4];
     sv[1] = a[5];
     sv[2] = a[6];
-    RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
-    SetRotMatrix((void *)0x1F800098);
-    *(int *)0x1F8000B4 = 0;
-    *(int *)0x1F8000B0 = 0;
-    *(int *)0x1F8000AC = 0;
-    SetTransMatrix((void *)0x1F800098);
+    RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
+    SetRotMatrix((void *)SCRATCHPAD(0x98));
+    *(int *)SCRATCHPAD(0xB4) = 0;
+    *(int *)SCRATCHPAD(0xB0) = 0;
+    *(int *)SCRATCHPAD(0xAC) = 0;
+    SetTransMatrix((void *)SCRATCHPAD(0x98));
     sv[1] = 0;
     sv[0] = 0;
     sv[2] = a[12] >> 5;
-    RotTrans((SVECTOR *)0x1F800090, (VECTOR *)(a + 13), (long *)0x1F8000D8);
+    RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)(a + 13), (long *)SCRATCHPAD(0xD8));
     a[13] <<= 6;
     a[14] <<= 6;
     a[15] <<= 6;
@@ -803,7 +803,7 @@ void mat_rot_z(int a, intptr_t b) {
 void mat_mul(int *m, intptr_t bb) {
     int (*a)[3] = (int (*)[3])m;
     int (*b)[3] = (int (*)[3])bb;
-    int (*t)[3] = (int (*)[3])0x1F8000E0;
+    int (*t)[3] = (int (*)[3])SCRATCHPAD(0xE0);
     int i, j, k;
     for (i = 0; i < 3; i++) {
         for (j = 2; j >= 0; j--) {
@@ -879,13 +879,13 @@ void font_printf(char *fmt, ...)
     s7 = 0;
     s6 = 0;
     zero = 0;
-    buf = (char *)0x1F800180;
+    buf = (char *)SCRATCHPAD(0x180);
     {
         FontEntry *src = ((Rec4C *)scratch_save_buf)->src;
         char *base = FONTS;
-        s5 = base + *(int *)0x1F800024 * 0x1C;
+        s5 = base + *(int *)SCRATCHPAD(0x24) * 0x1C;
         if (src->alt_set != 0)
-            s7 = base + *(int *)0x1F800038 * 0x1C;
+            s7 = base + *(int *)SCRATCHPAD(0x38) * 0x1C;
         if (src->kanji != 0)
             s6 = base + src->kanji->page * 0x1C;
     }
@@ -935,7 +935,7 @@ void font_printf(char *fmt, ...)
                     k += *p - '0';
                 }
                 if (k < 0x10) {
-                    *(int *)0x1F800010 = k;
+                    *(int *)SCRATCHPAD(0x10) = k;
                 }
             }
             break;
@@ -951,9 +951,9 @@ void font_printf(char *fmt, ...)
                     FILLREC(R)
                     TOSCR(R)
                     base = FONTS;
-                    s5 = base + *(int *)0x1F800024 * 0x1C;
+                    s5 = base + *(int *)SCRATCHPAD(0x24) * 0x1C;
                     if (R->src->alt_set != 0)
-                        s7 = base + *(int *)0x1F800038 * 0x1C;
+                        s7 = base + *(int *)SCRATCHPAD(0x38) * 0x1C;
                     else
                         s7 = 0;
                     s6 = 0;
@@ -975,7 +975,7 @@ void font_printf(char *fmt, ...)
                         for (i = 0; i < width - 1; i++)
                             font_put_char('0', s5);
                     } else {
-                        { int *sc = (int *)0x1F800000; sc[0] = sc[0] + (width - 1) * sc[0x34 / 4]; }
+                        { int *sc = (int *)SCRATCHPAD(0); sc[0] = sc[0] + (width - 1) * sc[0x34 / 4]; }
                     }
                 }
                 font_put_char('0', s5);
@@ -997,7 +997,7 @@ void font_printf(char *fmt, ...)
                     for (k = 0; k < i + 1; k++)
                         font_put_char('0', s5);
                 } else {
-                    { int *sc = (int *)0x1F800000; sc[0] = sc[0] + (i + 1) * sc[0x34 / 4]; }
+                    { int *sc = (int *)SCRATCHPAD(0); sc[0] = sc[0] + (i + 1) * sc[0x34 / 4]; }
                 }
             }
             if (width == 0)

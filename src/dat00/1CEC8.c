@@ -45,10 +45,10 @@ void demo_replay_camera(void)
         cam_obj.m.pos.vz = s1->m.pos.vz;
         if (demo_replay_frame == replay_start || (pad_pressed & 0xC00) ||
             demo_replay_view_prev != a1 || demo_replay_view_prev >= 2) {
-            *(int *)0x1F800088 = 0;
-            *(int *)0x1F800084 = 0;
-            *(int *)0x1F800080 = 0;
-            vec_local_angles((int *)0x1F800080, &cam_obj.m.pos.vx, &s1->m.pos.vx, loc);
+            *(int *)SCRATCHPAD(0x88) = 0;
+            *(int *)SCRATCHPAD(0x84) = 0;
+            *(int *)SCRATCHPAD(0x80) = 0;
+            vec_local_angles((int *)SCRATCHPAD(0x80), &cam_obj.m.pos.vx, &s1->m.pos.vx, loc);
             cam_obj.m.rot.roll = 0;
             cam_obj.m.rot.pitch = loc[0];
             cam_obj.m.rot.yaw = loc[1];
@@ -59,12 +59,12 @@ void demo_replay_camera(void)
         D_1F800080[8] = s1->m.rot.pitch;
         D_1F800080[9] = s1->m.rot.yaw;
         D_1F800080[10] = s1->m.rot.roll;
-        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
-        SetRotMatrix((void *)0x1F800098);
-        *(int *)0x1F8000B4 = 0;
-        *(int *)0x1F8000B0 = 0;
-        *(int *)0x1F8000AC = 0;
-        SetTransMatrix((void *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
+        SetRotMatrix((void *)SCRATCHPAD(0x98));
+        *(int *)SCRATCHPAD(0xB4) = 0;
+        *(int *)SCRATCHPAD(0xB0) = 0;
+        *(int *)SCRATCHPAD(0xAC) = 0;
+        SetTransMatrix((void *)SCRATCHPAD(0x98));
         if (demo_replay_view & 1) {
             cam_obj.m.rot.pitch = -s1->m.rot.pitch;
             cam_obj.m.rot.yaw = s1->m.rot.yaw + 0x800;
@@ -77,7 +77,7 @@ void demo_replay_camera(void)
             D_1F800080[10] = 0xA0;
         }
         D_1F800080[8] = 0x20;
-        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)&cam_obj.m.vel.vx, (long *)0x1F8000D8);
+        RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)&cam_obj.m.vel.vx, (long *)SCRATCHPAD(0xD8));
         cam_obj.m.pos.vx -= cam_obj.m.vel.vx << 11;
         cam_obj.m.pos.vy -= cam_obj.m.vel.vy << 11;
         cam_obj.m.pos.vz -= cam_obj.m.vel.vz << 11;

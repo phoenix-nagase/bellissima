@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Scratchpad word i, and the record scratch_save_buf points to. */
-#define SPW(i) (*(int *)(0x1F800000 + (i) * 4))
+#define SPW(i) (*(int *)(SCRATCHPAD(0) + (i) * 4))
 #define REC66A4 ((DbgScratchSave *)scratch_save_buf)
 
 /* debug_menu's .bss, 0x800B8C48-0x800B8C88: the menu's entries, by index

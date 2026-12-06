@@ -255,10 +255,10 @@ void plr_m21_accomplished(PS *s2)
         demo_replay_load_frame();
         demo_replay_frame++;
         if (plr_stage_time < 0x78) {
-            *(int *)0x1F800088 = 0;
-            *(int *)0x1F800084 = 0;
-            *(int *)0x1F800080 = 0;
-            vec_local_angles((int *)0x1F800080, &cam_obj.m.pos.vx, &s2->m.pos.vx, h);
+            *(int *)SCRATCHPAD(0x88) = 0;
+            *(int *)SCRATCHPAD(0x84) = 0;
+            *(int *)SCRATCHPAD(0x80) = 0;
+            vec_local_angles((int *)SCRATCHPAD(0x80), &cam_obj.m.pos.vx, &s2->m.pos.vx, h);
             cam_obj.m.rot.roll = 0;
             cam_obj.m.rot.pitch = h[0];
             cam_obj.m.rot.yaw = h[1];
@@ -305,13 +305,13 @@ void plr_m21_accomplished(PS *s2)
         if (flt_phase_time % 3 == 0) {
             {
                 int t, u;
-                *(int *)0x1F800080 = -(((rand() / 16) % 2048 + 0xB3FC) << 11);
+                *(int *)SCRATCHPAD(0x80) = -(((rand() / 16) % 2048 + 0xB3FC) << 11);
                 t = -(((rand() / 64) % 512 + 0x3E8) << 11);
-                *(int *)0x1F800084 = t;
+                *(int *)SCRATCHPAD(0x84) = t;
                 u = ((rand() / 16) % 2048 + 0xF0D8) << 11;
-                *(int *)0x1F800088 = u;
+                *(int *)SCRATCHPAD(0x88) = u;
             }
-            fx_spawn_explosion((int *)0x1F800080, 0x12C, 0x80, 0x20);
+            fx_spawn_explosion((int *)SCRATCHPAD(0x80), 0x12C, 0x80, 0x20);
         }
         if (plr_stage_time == 0x78) {
             snd_play(0x25, 0x40, 0x40);
@@ -319,13 +319,13 @@ void plr_m21_accomplished(PS *s2)
         if (flt_phase_time % 9 == 0) {
             {
                 int t, u;
-                *(int *)0x1F800080 = -(((rand() / 16) % 2048 + 0xB3FC) << 11);
+                *(int *)SCRATCHPAD(0x80) = -(((rand() / 16) % 2048 + 0xB3FC) << 11);
                 t = -(((rand() / 64) % 512 + 0x3E8) << 11);
-                *(int *)0x1F800084 = t;
+                *(int *)SCRATCHPAD(0x84) = t;
                 u = ((rand() / 16) % 2048 + 0xF0D8) << 11;
-                *(int *)0x1F800088 = u;
+                *(int *)SCRATCHPAD(0x88) = u;
             }
-            fx_spawn_explosion((int *)0x1F800080, 0x190, 0x60, 2);
+            fx_spawn_explosion((int *)SCRATCHPAD(0x80), 0x190, 0x60, 2);
             if (flt_phase_time % 27 == 0) {
                 snd_play(0x26, 0x40, 0x40);
             } else if ((flt_phase_time + 9) % 27 == 0) {
@@ -520,26 +520,26 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
     }
 
     if (!(p->flags & 0x40000000)) {
-        g = (SVECTOR *)0x1F800090;
+        g = (SVECTOR *)SCRATCHPAD(0x90);
         g->vx = a1;
         g->vy = p->angle2;
         g->vz = 0;
 
-        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
-        SetRotMatrix((void *)0x1F800098);
-        *(int *)0x1F8000B4 = 0;
-        *(int *)0x1F8000B0 = 0;
-        *(int *)0x1F8000AC = 0;
-        SetTransMatrix((void *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
+        SetRotMatrix((void *)SCRATCHPAD(0x98));
+        *(int *)SCRATCHPAD(0xB4) = 0;
+        *(int *)SCRATCHPAD(0xB0) = 0;
+        *(int *)SCRATCHPAD(0xAC) = 0;
+        SetTransMatrix((void *)SCRATCHPAD(0x98));
 
         g->vy = 0;
         g->vx = 0;
         g->vz = a2;
-        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080, (long *)0x1F8000D8);
+        RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80), (long *)SCRATCHPAD(0xD8));
 
-        *(int *)((char *)p + 0x20) = *(int *)0x1F800080 << 11;
-        *(int *)((char *)p + 0x24) = *(int *)0x1F800084 << 11;
-        *(int *)((char *)p + 0x28) = *(int *)0x1F800088 << 11;
+        *(int *)((char *)p + 0x20) = *(int *)SCRATCHPAD(0x80) << 11;
+        *(int *)((char *)p + 0x24) = *(int *)SCRATCHPAD(0x84) << 11;
+        *(int *)((char *)p + 0x28) = *(int *)SCRATCHPAD(0x88) << 11;
     } else {
         p->vz = 0;
         p->vy = 0;
@@ -1285,35 +1285,35 @@ void cam_follow(void)
 
     if (cam_mode == 2) {
         {
-            short *s = (short *)0x1F800000;
+            short *s = (short *)SCRATCHPAD(0);
             int *q = (int *)obj_table[cam_target];
             s[0x48] = q[13];
             s[0x49] = q[14];
             s[0x4A] = q[15];
         }
-        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
-        SetRotMatrix((void *)0x1F800098);
-        *(int *)0x1F8000B4 = 0;
-        *(int *)0x1F8000B0 = 0;
-        *(int *)0x1F8000AC = 0;
-        SetTransMatrix((void *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
+        SetRotMatrix((void *)SCRATCHPAD(0x98));
+        *(int *)SCRATCHPAD(0xB4) = 0;
+        *(int *)SCRATCHPAD(0xB0) = 0;
+        *(int *)SCRATCHPAD(0xAC) = 0;
+        SetTransMatrix((void *)SCRATCHPAD(0x98));
 
         sp2 = base - 51;
         if (cam_target == 0) {
-            short *sv = (short *)0x1F800090;
+            short *sv = (short *)SCRATCHPAD(0x90);
             PS *m = plr_actor;
             sv[1] = m->part_ofs[0][1] >> 1;
             sv[2] = m->part_ofs[0][2] >> 1;
         } else {
-            short *sv = (short *)0x1F800090;
+            short *sv = (short *)SCRATCHPAD(0x90);
             sv[1] = 0x20;
             sv[2] = 0x12C;
         }
         {
-            short *s = (short *)0x1F800000;
+            short *s = (short *)SCRATCHPAD(0);
             s[0x48] = 0;
         }
-        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)(sp2 + 13), (long *)0x1F8000D8);
+        RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)(sp2 + 13), (long *)SCRATCHPAD(0xD8));
 
         sp2[0] -= sp2[13] << 11;
         sp2[1] -= sp2[14] << 11;
@@ -1328,31 +1328,31 @@ void cam_follow(void)
         vec_local_angles(sp2, &m->m.pos.vx, &obj_table[cam_target]->m.pos.vx, v);
 
         {
-            short *sv = (short *)0x1F800090;
+            short *sv = (short *)SCRATCHPAD(0x90);
             sv[2] = 0;
             sv[0] = v[0];
             sv[1] = v[1];
         }
 
-        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
-        SetRotMatrix((void *)0x1F800098);
-        *(int *)0x1F8000B4 = 0;
-        *(int *)0x1F8000B0 = 0;
-        *(int *)0x1F8000AC = 0;
-        SetTransMatrix((void *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
+        SetRotMatrix((void *)SCRATCHPAD(0x98));
+        *(int *)SCRATCHPAD(0xB4) = 0;
+        *(int *)SCRATCHPAD(0xB0) = 0;
+        *(int *)SCRATCHPAD(0xAC) = 0;
+        SetTransMatrix((void *)SCRATCHPAD(0x98));
 
         {
-            short *sv = (short *)0x1F800090;
+            short *sv = (short *)SCRATCHPAD(0x90);
             sv[1] = 0;
             sv[0] = 0;
             sv[2] = 0x180;
         }
-        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080, (long *)0x1F8000D8);
+        RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80), (long *)SCRATCHPAD(0xD8));
 
         pp = base - 51;
-        pp[0] = m->m.pos.vx - (*(int *)0x1F800080 << 11);
-        cam_obj.m.pos.vy = m->m.pos.vy - ((*(int *)0x1F800084 + 0x32) << 11);
-        cam_obj.m.pos.vz = m->m.pos.vz - (*(int *)0x1F800088 << 11);
+        pp[0] = m->m.pos.vx - (*(int *)SCRATCHPAD(0x80) << 11);
+        cam_obj.m.pos.vy = m->m.pos.vy - ((*(int *)SCRATCHPAD(0x84) + 0x32) << 11);
+        cam_obj.m.pos.vz = m->m.pos.vz - (*(int *)SCRATCHPAD(0x88) << 11);
 
         vec_local_angles(sp2, base - 51, &obj_table[cam_target]->m.pos.vx, v);
 

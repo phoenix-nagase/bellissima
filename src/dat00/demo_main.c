@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 #define O803C ((Obj803C *)plr_actor)
-#define SP(o) (*(int *)(0x1F800000 + (o)))
+#define SP(o) (*(int *)(SCRATCHPAD(0) + (o)))
 #define CUR ((Ctx *)scratch_save_buf)
 #define P(i, j) (((int **)q->f[5])[i][j])
 #define F(i) (((int *)q->f[5])[i])
@@ -143,14 +143,14 @@ void demo_frame(void)
             z = 0x40;
         }
 
-        v = (SVECTOR *)0x1F800090;
+        v = (SVECTOR *)SCRATCHPAD(0x90);
         v->vy = 0;
         v->vx = 0;
         v->vz = z << 3;
-        ApplyRotMatrix(v, (VECTOR *)0x1F800080);
+        ApplyRotMatrix(v, (VECTOR *)SCRATCHPAD(0x80));
 
-        map_scroll_x = (map_scroll_x - (*(int *)0x1F800080 >> 3)) % 0x8000;
-        map_scroll_z = (map_scroll_z - (*(int *)0x1F800088 >> 3)) % 0x8000;
+        map_scroll_x = (map_scroll_x - (*(int *)SCRATCHPAD(0x80) >> 3)) % 0x8000;
+        map_scroll_z = (map_scroll_z - (*(int *)SCRATCHPAD(0x88) >> 3)) % 0x8000;
 
         sys_frame_count = sys_frame_count + 1;
         flt_phase_time = flt_phase_time + 1;
@@ -481,7 +481,7 @@ void demo_texts_draw(void)
         y = (p->y + p->off_y) >> 8;
         if ((p->flags & 0x100) && (unsigned int)(x + 0x9F) < 0x1DF
             && (unsigned int)(y + 7) < 0xF7) {
-            *(int *)0x1F800010 = p->flags & 7;
+            *(int *)SCRATCHPAD(0x10) = p->flags & 7;
             font_print_ascii((unsigned char *)(p + 1), x, y);
         }
     }

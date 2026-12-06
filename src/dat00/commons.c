@@ -354,7 +354,7 @@ int col_tile_kind1_end SBSS;
 int flt_start_pad_type SBSS;
 short hud_clut SBSS;
 int brief_map_quads SBSS;
-int brief_map_scratch SBSS;
+char *brief_map_scratch SBSS;
 int menu_line_count SBSS;
 int snd_cd_volume SBSS;
 int rec_kind SBSS;

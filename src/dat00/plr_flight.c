@@ -99,12 +99,12 @@ int flt_update(void)
             o[0] &= ~0x3000;
         if (flt_phase == 1 && (o[0] & 0x200100) == 0x200000 && sys_frame_count - o[0xB4 / 4] > 0x64) {
             if ((rand() / 0x4000) & 1)
-                *(int *)0x1F800080 = 0xF9A01000;
+                *(int *)SCRATCHPAD(0x80) = 0xF9A01000;
             else
-                *(int *)0x1F800080 = 0xFAE1B000;
-            *(int *)0x1F800084 = 0xFFBBE000;
-            *(int *)0x1F800088 = 0x6665000;
-            obj_respawn((Actor *)o, (char *)0x1F800080, -0x800);
+                *(int *)SCRATCHPAD(0x80) = 0xFAE1B000;
+            *(int *)SCRATCHPAD(0x84) = 0xFFBBE000;
+            *(int *)SCRATCHPAD(0x88) = 0x6665000;
+            obj_respawn((Actor *)o, (char *)SCRATCHPAD(0x80), -0x800);
         }
     }
 
@@ -143,7 +143,7 @@ int flt_update(void)
             m[2] += m[6];
             m[3] += m[7];
             m[0xD]++;
-            if (m[0xD] < m[0xF] && (k = col_find_obj_swept(m, (int *)0x1F800080)) >= 0) {
+            if (m[0xD] < m[0xF] && (k = col_find_obj_swept(m, (int *)SCRATCHPAD(0x80))) >= 0) {
                 int dead;
                 int *t = (int *)obj_table[k];
                 t[0] |= 0x2000;
@@ -162,12 +162,12 @@ int flt_update(void)
                 snd_play_at(0x21, 0x40, m + 1);
                 if (k == 0) {
                     int t;
-                    *(int *)0x1F800080 = obj_table[k]->m.pos.vx + ((rand() / 512 % 64 - 0x20) << 11);
+                    *(int *)SCRATCHPAD(0x80) = obj_table[k]->m.pos.vx + ((rand() / 512 % 64 - 0x20) << 11);
                     t = obj_table[k]->m.pos.vy + ((rand() / 512 % 64 - 0x20) << 11);
-                    *(int *)0x1F800084 = t;
+                    *(int *)SCRATCHPAD(0x84) = t;
                     t = obj_table[k]->m.pos.vz + ((rand() / 512 % 64 - 0x20) << 11);
-                    *(int *)0x1F800088 = t;
-                    fx_spawn_debris((int *)0x1F800080, 0, 0, 0x10000118);
+                    *(int *)SCRATCHPAD(0x88) = t;
+                    fx_spawn_debris((int *)SCRATCHPAD(0x80), 0, 0, 0x10000118);
                 }
             } else {
                 int *v = m + 1;
@@ -329,46 +329,46 @@ int flt_update(void)
             p->gun_accum = 0xFF;
         }
         if (p->gun_accum >= 0x100 || ((pad_pressed & 0x800) && p->f14 < 4)) {
-            *(short *)0x1F800090 = S32((char *)q + 0x10);
-            *(short *)0x1F800092 = S32((char *)q + 0x14);
-            *(short *)0x1F800094 = S32((char *)q + 0x18);
-            RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
-            SetRotMatrix((void *)0x1F800098);
-            *(int *)0x1F8000B4 = 0;
-            *(int *)0x1F8000B0 = 0;
-            *(int *)0x1F8000AC = 0;
-            SetTransMatrix((void *)0x1F800098);
+            *(short *)SCRATCHPAD(0x90) = S32((char *)q + 0x10);
+            *(short *)SCRATCHPAD(0x92) = S32((char *)q + 0x14);
+            *(short *)SCRATCHPAD(0x94) = S32((char *)q + 0x18);
+            RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
+            SetRotMatrix((void *)SCRATCHPAD(0x98));
+            *(int *)SCRATCHPAD(0xB4) = 0;
+            *(int *)SCRATCHPAD(0xB0) = 0;
+            *(int *)SCRATCHPAD(0xAC) = 0;
+            SetTransMatrix((void *)SCRATCHPAD(0x98));
         }
         if (p->gun_accum >= 0x100) {
             if (cam_mode == 1) {
-                *(short *)0x1F800090 = -0x3C;
-                *(short *)0x1F800092 = 0x3C;
+                *(short *)SCRATCHPAD(0x90) = -0x3C;
+                *(short *)SCRATCHPAD(0x92) = 0x3C;
             } else {
-                *(short *)0x1F800090 = -0xA;
-                *(short *)0x1F800092 = 0xA;
+                *(short *)SCRATCHPAD(0x90) = -0xA;
+                *(short *)SCRATCHPAD(0x92) = 0xA;
             }
-            *(short *)0x1F800094 = (p->m.speed >> 11) + 0x180;
+            *(short *)SCRATCHPAD(0x94) = (p->m.speed >> 11) + 0x180;
             switch (p->ac_flags & 0x30000000) {
             case 0x10000000:
-                *(short *)0x1F800090 = -*(short *)0x1F800090;
+                *(short *)SCRATCHPAD(0x90) = -*(short *)SCRATCHPAD(0x90);
                 break;
             case 0x20000000:
                 if (p->plr_flags & 8)
-                    *(short *)0x1F800090 = -*(short *)0x1F800090;
+                    *(short *)SCRATCHPAD(0x90) = -*(short *)SCRATCHPAD(0x90);
                 p->plr_flags = (p->plr_flags | 0x10) ^ 8;
                 break;
             case 0x30000000:
-                *(short *)0x1F800090 = 0;
+                *(short *)SCRATCHPAD(0x90) = 0;
                 break;
             }
-            RotTrans((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080, (long *)0x1F8000D8);
+            RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80), (long *)SCRATCHPAD(0xD8));
             {
-                int *o = (int *)0x1F800080;
+                int *o = (int *)SCRATCHPAD(0x80);
                 o[0] = q[0] + (o[0] << 11);
                 o[1] = q[1] + (o[1] << 11);
                 o[2] = q[2] + (o[2] << 11);
             }
-            wpn_spawn_bullet((char *)p, (char *)q, (char *)0x1F800080, 0);
+            wpn_spawn_bullet((char *)p, (char *)q, (char *)SCRATCHPAD(0x80), 0);
             p->gun_accum &= 0xFF;
         }
         plr_update_ground((Actor *)p, (Motion *)q);
@@ -379,28 +379,28 @@ int flt_update(void)
                 snd_play(0x1F, 0x60, 0x60);
                 switch ((p->missiles + 3) & (p->missile_rails - 1)) {
                 case 0:
-                    *(short *)0x1F800090 = 0x1E;
+                    *(short *)SCRATCHPAD(0x90) = 0x1E;
                     break;
                 case 1:
-                    *(short *)0x1F800090 = -0x1E;
+                    *(short *)SCRATCHPAD(0x90) = -0x1E;
                     break;
                 case 2:
-                    *(short *)0x1F800090 = 0x3C;
+                    *(short *)SCRATCHPAD(0x90) = 0x3C;
                     break;
                 case 3:
-                    *(short *)0x1F800090 = -0x3C;
+                    *(short *)SCRATCHPAD(0x90) = -0x3C;
                     break;
                 }
-                *(short *)0x1F800092 = 0x14;
-                *(short *)0x1F800094 = 0;
-                RotTrans((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080, (long *)0x1F8000D8);
+                *(short *)SCRATCHPAD(0x92) = 0x14;
+                *(short *)SCRATCHPAD(0x94) = 0;
+                RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80), (long *)SCRATCHPAD(0xD8));
                 {
-                    int *o = (int *)0x1F800080;
+                    int *o = (int *)SCRATCHPAD(0x80);
                     o[0] = q[0] + (o[0] << 11);
                     o[1] = q[1] + (o[1] << 11);
                     o[2] = q[2] + (o[2] << 11);
                 }
-                wpn_spawn_missile((char *)p, q, (void *)0x1F800080, (p->ac_flags & 0xF0F00) | *(u8 *)&p->target);
+                wpn_spawn_missile((char *)p, q, (void *)SCRATCHPAD(0x80), (p->ac_flags & 0xF0F00) | *(u8 *)&p->target);
                 p->missiles--;
             }
         }

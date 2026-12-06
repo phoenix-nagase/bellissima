@@ -54,31 +54,31 @@ void disp_slots_setup(void)
     disp_cur_slot = (char *)base;
     scratch_save_buf = (char *)q;
 
-    *(u32 *)0x1F800000 = t0;
-    *(u32 *)0x1F800004 = t1;
-    *(u32 *)0x1F800008 = t2;
-    *(u32 *)0x1F80000C = t3;
-    *(u32 *)0x1F800010 = t4;
-    *(u32 *)0x1F800014 = t5;
-    *(u32 *)0x1F800018 = t6;
-    *(u32 *)0x1F80001C = t7;
-    *(u32 *)0x1F800020 = t8;
-    *(u32 *)0x1F800024 = t9;
-    *(u32 *)0x1F800028 = t10;
-    *(u32 *)0x1F80002C = t11;
-    *(u32 *)0x1F800030 = t12;
-    *(u32 *)0x1F800034 = t13;
-    *(u32 *)0x1F800038 = t14;
+    *(u32 *)SCRATCHPAD(0) = t0;
+    *(u32 *)SCRATCHPAD(0x4) = t1;
+    *(u32 *)SCRATCHPAD(0x8) = t2;
+    *(u32 *)SCRATCHPAD(0xC) = t3;
+    *(u32 *)SCRATCHPAD(0x10) = t4;
+    *(u32 *)SCRATCHPAD(0x14) = t5;
+    *(u32 *)SCRATCHPAD(0x18) = t6;
+    *(u32 *)SCRATCHPAD(0x1C) = t7;
+    *(u32 *)SCRATCHPAD(0x20) = t8;
+    *(u32 *)SCRATCHPAD(0x24) = t9;
+    *(u32 *)SCRATCHPAD(0x28) = t10;
+    *(u32 *)SCRATCHPAD(0x2C) = t11;
+    *(u32 *)SCRATCHPAD(0x30) = t12;
+    *(u32 *)SCRATCHPAD(0x34) = t13;
+    *(u32 *)SCRATCHPAD(0x38) = t14;
 
     u0 = q[15];
     u1 = q[16];
     u2 = q[17];
     u3 = q[18];
 
-    *(u32 *)0x1F80003C = u0;
-    *(u32 *)0x1F800040 = u1;
-    *(u32 *)0x1F800044 = u2;
-    *(u32 *)0x1F800048 = u3;
+    *(u32 *)SCRATCHPAD(0x3C) = u0;
+    *(u32 *)SCRATCHPAD(0x40) = u1;
+    *(u32 *)SCRATCHPAD(0x44) = u2;
+    *(u32 *)SCRATCHPAD(0x48) = u3;
 }
 
 /* Links the display's primitives into its ordering table (the optional record

@@ -1642,7 +1642,7 @@ void func_8007D594(void) {
 }
 
 /* Scratchpad word i (0x1F800000 + i * 4). */
-#define SPW(i) (*(int *)(0x1F800000 + (i) * 4))
+#define SPW(i) (*(int *)(SCRATCHPAD(0) + (i) * 4))
 
 /* Copies scratchpad words 0-6 and 8-18 to the buffer scratch_save_buf points to. */
 #define SP_SAVE() \
