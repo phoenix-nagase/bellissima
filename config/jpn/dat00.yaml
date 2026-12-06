@@ -64,14 +64,12 @@ segments:
       - [0x180, .rodata, demo_replay]
       - [0x1A4, .rodata, hud_msg]
       - [0x25C, .rodata, hud_draw]
-      # hud_update_targets's table of message ids. 2A064.c's jump tables
-      # (0x80018420 on) are 0 mod 8, so its object's slice starts on a
-      # multiple of 8: here it would put them 4 bytes early. The object that
-      # holds the tables starts at 0x80018330 with hud_init_gauges's
-      # constants, and hud_update_targets (with hud_init_markers, whose
-      # .sbss statics it shares) is an object before it.
-      - [0x314, rodata]
-      - [0x330, .rodata, 2A064]
+      # hud_targets.c: hud_update_targets's table of message ids, the whole
+      # of the object's read-only data (it has no switch).
+      - [0x314, .rodata, hud_targets]
+      # 2CF84.c starts with hud_init_gauges's constants: its jump tables
+      # (0x80018420 on) are 0 mod 8 from here and 4 mod 8 from 0x80018314.
+      - [0x330, .rodata, 2CF84]
       - [0x4E4, .rodata, ai_air]
       - [0x590, .rodata, mnv_steps]
       - [0x5FC, .rodata, 38640]
@@ -81,46 +79,46 @@ segments:
       - [0xC40, .rodata, sys_exec]
       - [0xC64, .rodata, disp_slots_init]
       - [0xC8C, .rodata, debug_menu]
-      # dbg_info_draw's, dbg_info_stats's and dbg_info_camera's strings. They
-      # follow dbg_menu_update's jump table, which a -G8 object's literals
-      # never do, so they belong to a later object inside debug_menu.c (the
-      # boundary at 0x8006728C or 0x800672A4, docs/dat00.md); one C file owns
-      # one slice, so they stay raw until the unit is cut there.
-      - [0xD50, rodata]
+      # debug_info.c: dbg_info_draw's, dbg_info_stats's and dbg_info_camera's
+      # strings. They follow dbg_menu_update's jump table, which a -G8
+      # object's literals never do, so they are a later object's.
+      - [0xD50, .rodata, debug_info]
       # The CD-ROM loader's two units, as in the boot module (main.yaml
       # 0x2884 and 0x28E0) and dat01: cd_loader's strings then its jump table
       # (0x58 into its slice), cd_queue's strings then its jump table (0x48).
       - [0xE54, .rodata, cd_loader]
       - [0xEC0, .rodata, cd_queue]
-      # The strings of demo_mission_titles and demo_end_strings (536B0.c's
-      # .data, 0x800AD4A4-0x800AD53C), in reverse element order, as a data
-      # initialiser's literals come out. They cannot open 536B0's object:
-      # sys_load_mode's jump table at 0x800190D0 sits 8-aligned in its
-      # object, so that object's .rodata starts at 0x800190C0. They belong
-      # to an earlier object that defines both tables and holds demo_init
-      # (their reader, 0x8006B6B0), so 536B0.c is two objects with a cut
-      # between demo_init and sys_load_mode (0x8006C8C8); demo_main.c ends
-      # before demo_init ($gp evidence, docs/dat00.md).
-      - [0xF1C, rodata]
-      - [0x10C0, .rodata, 536B0]
-      - [0x11C4, rodata]
-      - [0x1F94, .rodata, title_screens]
+      # demo_init.c: the strings of demo_mission_titles and demo_end_strings
+      # (its .data, 0x800AD4A0-0x800AD53C), in reverse element order, as a
+      # data initialiser's literals come out. They cannot open sys_load's
+      # object: sys_load_mode's jump table at 0x800190D0 sits 8-aligned in
+      # its object, so that object's .rodata starts at 0x800190C0.
+      - [0xF1C, .rodata, demo_init]
+      # sys_load.c: loadscr_load's string, then the jump tables.
+      - [0x10C0, .rodata, sys_load]
+      # title_screens.c: its .data's strings, its literals, then its jump tables.
+      - [0x11C4, .rodata, title_screens]
       # keycfg.c's table strings and literals, then its jump tables. The
       # GAME CONFIG labels' strings and "PER MISSION" are among them, before
       # the tables, so the GAME CONFIG functions up to gamecfg_draw are this
       # object's.
       - [0x1FCC, .rodata, keycfg]
-      - [0x26FC, rodata]
-      - [0x2B10, .rodata, 62720]
+      - [0x26FC, .rodata, 62720]
+      - [0x2B10, .rodata, 67AC4]
       - [0x2B2C, .rodata, menu_widgets]
       # menu_select.c's table strings, literals and copied constants, then
       # its jump tables. The object starts here: its tables sit 8-aligned
       # from 0x8001A2C0. In France, Germany and Japan the piece starts with
       # the strings of the six menu captions (msel_captions).
       - [0x2B64, .rodata, menu_select]
-      - [0x2E80, rodata]
-      - [0x3D50, .rodata, 70DCC]
-      - [0x3DDC, rodata]
+      # 70DCC's constants and strings, then 80B7C's strings and jump tables:
+      # in Europe the tables are 8-aligned from 80B7C's first string, not
+      # from 0x8001A4C4. The strings after the tables are 851C4's: a -G8
+      # unit's tables follow all its literals, and "NOW LOADING" and "PRESS
+      # ANY BUTTON" are there a second time.
+      - [0x2E80, .rodata, 70DCC]
+      - [0x3CA8, .rodata, 80B7C]
+      - [0x3DDC, .rodata, 851C4]
       # The SDK's read-only data, 0x8001B318 to the start of code. The SDK is
       # -G0, so each object's strings and jump tables are in function order,
       # and a table is 8-aligned from the start of its object's slice. Five
@@ -187,7 +185,15 @@ segments:
       - [0x1EAC8, c, hud_msg]
       - [0x23350, c, hud_draw]
       - [0x2AA94, c, 29FF4]   # between
-      - [0x2AB04, c, 2A064]
+      # hud_init_markers to hud_update_targets: they share .sbss statics
+      # (0x800B79D0-0x800B79F4) and hud_update_targets's table is the
+      # object's only read-only data.
+      - [0x2AB04, c, hud_targets]
+      # Found: hud_update_targets's table (0x80018314) ends the object
+      # before, since a slice starting there would put this object's jump
+      # tables 4 bytes off their 8-alignment, and the next constants
+      # (0x80018330) are hud_init_gauges's, the next function.
+      - [0x2DA24, c, 2CF84]
       - [0x306FC, c, 2FC60]   # between
       - [0x30CC8, c, ai_air]
       - [0x33404, c, 3296C]   # between
@@ -208,6 +214,13 @@ segments:
       - [0x4DADC, c, disp_slots_init]
       - [0x4E2DC, c, disp_slot]   # between
       - [0x4F088, c, debug_menu]
+      # The debug info window. A new object starts at dbg_info_toggle_format
+      # (0x8006728C) or at dbg_info_draw (0x800672A4): dbg_info_draw's
+      # strings follow dbg_menu_update's jump table. Nothing ties the
+      # one-statement toggle (it reaches a common through $gp and has no
+      # literal) to either side; it is placed with the window whose click
+      # handler it is and whose format word only these functions read.
+      - [0x4FD34, c, debug_info]
       # 0x80067DA8-0x80069B54: the CD-ROM loader, a variant of the boot
       # module's src/cd_loader.c and src/cd_queue.c with functions of its own between
       # their twins. Split at 0x80068DC8 as there: the same three error
@@ -220,14 +233,31 @@ segments:
       - [0x525FC, c, demo_main]
       # Split at demo_init (0x8006B6B0), the latest of the three candidates (0x8006B3CC, 0x8006B5FC, 0x8006B6B0):
       # demo_draw reaches D_800B8104 and D_800B8580 with lui, demo_init
-      # with $gp (docs/toolchain.md). The unit owns the jump tables.
-      - [0x54158, c, 536B0]
+      # with $gp (docs/toolchain.md). The object defines demo_init's tables
+      # and their strings.
+      - [0x54158, c, demo_init]
+      # The object with the jump tables starts after demo_init, at one of
+      # the six function starts from 0x8006BF70 to here: the read-only data
+      # has two objects' worth (demo_init's table strings, then a slice
+      # 8-aligned for sys_load_mode's table) and each has its own "" in
+      # .sdata. The five functions between reach no unit-local data; they
+      # are placed with demo_init, their only caller (demo_init_light has
+      # none), so the cut is at sys_load_mode.
+      - [0x55370, c, sys_load]
       - [0x565F4, c, title_main]   # between
       - [0x593D0, c, title_screens]
       - [0x5BDB0, c, 5AF00]   # between
       - [0x5CC9C, c, keycfg]
       - [0x62620, c, 616E4]   # between
       - [0x6365C, c, 62720]
+      # 62720.c's strings and constants (0x80019F14-0x8001A26C) and
+      # menu_update's jump table (0x8001A26C) are two objects: France's and
+      # Japan's save status captions put 4 bytes more before the table, which
+      # then follows unpadded, so its object starts at the table. The
+      # strings end with menu_init_music's constant; nothing from
+      # menu_init_sync to menu_update reaches read-only data.
+      - [0x66F2C, c, 65F84]   # between
+      - [0x68ABC, c, 67AC4]
       - [0x68CE8, c, menu_text]   # between
       - [0x69420, c, menu_widgets]
       - [0x6A914, c, 6991C]   # between
@@ -238,6 +268,15 @@ segments:
       # strings), which leaves 0x80088DCC.
       - [0x6C4DC, c, menu_select]
       - [0x71E68, c, 70DCC]
+      # The debriefing and the rank screen, from debrief_init_prims (or
+      # debrief_init, the first to use its data): menu_init_tables reads
+      # 70DCC's tables up to menu_mission_target_tbl, the debriefing those
+      # from debrief_row_labels on (read-only data above).
+      - [0x82474, c, 80B7C]
+      # The damage costs screen, from dmgcost_init: its strings follow
+      # 80B7C's jump tables (above). The cut could be as early as after
+      # rank_frame, whose literal is the last before the tables.
+      - [0x86B58, c, 851C4]
       # 0x8009D5DC-0x800AA874: the SDK, -G0. Nothing from here on uses $gp;
       # the function before ends exactly here, where the BIOS call stubs
       # begin (twins of the boot module's 0x801D0E20), and the SDK's .sbss
@@ -288,15 +327,17 @@ segments:
       - [0x9462C, .data, 19078]
       - [0x94B90, .data, hud_msg]
       - [0x94D98, .data, hud_draw]
-      - [0x94DDC, .data, 2A064]
+      - [0x94DDC, .data, hud_targets]
       - [0x94FD0, .data, 3296C]
       - [0x94FF0, .data, tgt]
       - [0x95008, .data, 47220]
       - [0x96104, .data, 497F0]
       - [0x96AB4, .data, debug_menu]
       - [0x96B24, .data, demo_main]
-      - [0x96B3C, .data, 536B0]
-      - [0x971BC, data]
+      - [0x96B3C, .data, demo_init]
+      # The loading screen's messages (loadscr_load).
+      - [0x97118, .data, sys_load]
+      - [0x971BC, .data, title_screens]
       - [0x975E8, .data, 5AF00]
       - [0x97694, .data, keycfg]
       # gamecfg_labels (0x96958, read only by 616E4.c's gamecfg_draw_choice
@@ -306,7 +347,7 @@ segments:
       # after it shares its first string with keycfg's. So keycfg.c's object
       # reaches at least to gamecfg_draw_volume, and 616E4.c (#11) is cut too
       # early: its boundary lies between gamecfg_draw_volume and card_init.
-      - [0x986B4, data]
+      - [0x986B4, .data, 62720]
       - [0x989DC, .data, menu_text]
       - [0x98A0C, .data, menu_widgets]
       - [0x98C34, .data, 6991C]
@@ -317,7 +358,9 @@ segments:
       # So 6991C (#11) is not menu_widgets' object: nothing of it lies
       # before menu_widgets' tables.
       - [0x98D2C, .data, menu_select]
-      - [0x98E54, data]
+      - [0x98E54, .data, 70DCC]
+      - [0x999A0, .data, 80B7C]
+      - [0x99AB0, .data, 851C4]
       - [0x99AD4, .data, libapi]
       - [0x99AF8, .data, libc_printf]
       - [0x99B7C, .data, libc_sprintf]
@@ -336,39 +379,36 @@ segments:
       - {start: 0xA0EC8, type: .sdata, name: flt_main, linker_section_order: .data}
       - {start: 0xA0F28, type: .sdata, name: hud_msg, linker_section_order: .data}
       - {start: 0xA0F38, type: .sdata, name: hud_draw, linker_section_order: .data}
-      - {start: 0xA0F40, type: .sdata, name: 2A064, linker_section_order: .data}
+      - {start: 0xA0F40, type: .sdata, name: hud_targets, linker_section_order: .data}
       - {start: 0xA0F48, type: .sdata, name: 47220, linker_section_order: .data}
       - {start: 0xA0F4C, type: .sdata, name: sys_exec, linker_section_order: .data}
       - {start: 0xA0F54, type: .sdata, name: debug_menu, linker_section_order: .data}
+      # dbg_info_stats's and dbg_info_camera's small literals, then
+      # game_state's word (no unit reaches it through $gp).
+      - {start: 0xA0F68, type: .sdata, name: debug_info, linker_section_order: .data}
       - {start: 0xA0FF4, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0xA0FF8, type: .sdata, name: cd_queue, linker_section_order: .data}
       - {start: 0xA1014, type: .sdata, name: demo_main, linker_section_order: .data}
-      - {start: 0xA101C, type: .sdata, name: 536B0, linker_section_order: .data}
-      # title_level_labels' and title_aircraft_labels' strings ("HARD" to
-      # "EXTRA"): literals of title_screens.c's .data, which is C for USA
-      # only (REGION(data)), so they stay raw while that does.
-      - [0xA104C, data]
-      - {start: 0xA1070, type: .sdata, name: title_screens, linker_section_order: .data}
+      - {start: 0xA101C, type: .sdata, name: demo_init, linker_section_order: .data}
+      # loadscr_load's "", a second one after demo_mission_titles'.
+      - {start: 0xA1048, type: .sdata, name: sys_load, linker_section_order: .data}
+      - {start: 0xA104C, type: .sdata, name: title_screens, linker_section_order: .data}
       # Empty in USA: in Japan the two strings only the assembly of
       # title_save_prompt names ("NO@@:", "Button") lie here, after
       # title_screens' literals and before keycfg's.
       - [0xA1088, data]
       - {start: 0xA1098, type: .sdata, name: keycfg, linker_section_order: .data}
-      # 62720's table strings and variables, among its functions' literals:
-      # the tables are C for USA only (REGION(data)), so the literals they
-      # hold stay raw with them.
-      - [0xA1310, data]
-      - {start: 0xA1340, type: .sdata, name: 62720, linker_section_order: .data}
+      - {start: 0xA1310, type: .sdata, name: 62720, linker_section_order: .data}
       # A zero word that nothing names or reaches, after 62720's "ON" and
-      # before 6991C's "Data": 62720's or 6991C's, unknown which.
+      # before 6991C's "Data": 62720's, 6991C's or a unit's between them,
+      # unknown which.
       - [0xA1364, data]
       - {start: 0xA1368, type: .sdata, name: 6991C, linker_section_order: .data}
       - {start: 0xA1378, type: .sdata, name: menu_select, linker_section_order: .data}
       - {start: 0xA145C, type: .sdata, name: 70DCC, linker_section_order: .data}
-      # From "EDGE": 70DCC's table strings (its .data is C for USA only)
-      # among its variables and later literals; "Power" and "Defense"
-      # (0x800B7688, 0x800B7690) nothing reaches. Then .sbss and .bss, from
-      # 0x800B7930, which stay.
-      - [0xA14A8, data]
+      - {start: 0xA175C, type: .sdata, name: 80B7C, linker_section_order: .data}
+      - {start: 0xA176C, type: .sdata, name: 851C4, linker_section_order: .data}
+      # .sbss and .bss, from 0x800B7930, which stay.
+      - [0xA1770, data]
 
   - [0xA1800]

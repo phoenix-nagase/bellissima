@@ -9,50 +9,6 @@
 extern short D_1F800080[];
 extern int D_80010060[];
 extern int D_80016800[];
-extern HudWarnMsgs hud_warn_msg_ids;
-extern char fmt_dbg_work_time[];
-extern char fmt_dbg_draw_time[];
-extern char D_80018D70[];
-extern char fmt_dbg_clock[];
-extern char fmt_dbg_mem_kb[];
-extern char fmt_dbg_mem_raw[];
-extern char fmt_dbg_heap_kb[];
-extern char fmt_dbg_heap_raw[];
-extern char D_80018DC8[];
-extern char str_dbg_cam_free[];
-extern char str_dbg_cam_cockpit[];
-extern char fmt_dbg_cam_pos[];
-extern char D_80018E08[];
-extern char D_80018E1C[];
-extern char D_80018E28[];
-extern char fmt_dbg_timers[];
-extern char title_str_free_mission[];
-extern char title_str_play_level[];
-extern char title_str_aircrafts[];
-extern char title_str_press_any_button[];
-extern char title_str_format_card[];
-extern char D_80019350[];
-extern char title_str_save_ok[];
-extern char title_str_no_card[];
-extern char card_dir_fmt[];
-extern char card_file_fmt[];
-extern char card_dev_fmt[];
-extern char save_title[];
-extern char save_file_name[];
-extern char sndtest_streams[];
-extern char menu_mission_tracks[];
-extern char msel_gauge_levels[];
-extern char str_hold_fire[];
-extern S96 acsel_takeoff_pitch;
-extern int acsel_gauge_labels[];
-extern char str_stealth_fighter[];
-extern char str_wingman_down[];
-extern char D_8001B178[];
-extern char D_8001B18C[];
-extern char str_new_aircraft[];
-extern char str_damage_costs[];
-extern char D_8001B2F8[];
-extern char D_8001B304[];
 extern int D_800A9524[];
 extern u32 sky_high_colors[8][4];
 extern int mission_flags_tbl[];
@@ -80,9 +36,6 @@ extern GameState *game_state;
 extern int keycfg_action_names[26]; /* the button actions' names; 24 and 25 replace ROLL_L and ROLL_R where yaw is on the roll axis */
 extern int gamecfg_labels[9];
 extern char *keycfg_action_captions[24]; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */
-extern int viewer_str_slash[];
-extern char str_down[];
-extern char str_percent[];
 /* ALIAS: hud_radar_prims[1] under its own name: written as hud_radar_prims[1] the store is
    assembled with lui, where retail reaches it through $gp. */
 short hud_seeker_y;
@@ -107,7 +60,6 @@ short keycfg_pad_rot_y;
 short keycfg_stick1_rot_y;
 short keycfg_stick2_rot_y;
 char *sndtest_peak_r[1]; /* ALIAS: second element of the pair sndtest_peak_l, under its own name */
-extern char *sndtest_lines[];
 u8 D_800B7BF1;
 u8 D_800B7BF6;
 u8 D_800B7BF7;
@@ -122,6 +74,7 @@ int D_800B7C70;
 int sys_work_vblanks;
 int *plr_muzzle_flash;
 int map_high;
+char *menu_bonus_ac_names;
 MenuBox *menu_boxes;
 extern char *prim_ft3_buf[];
 extern char *prim_gt3_buf[];
@@ -145,7 +98,6 @@ int pad_pressed;
 int plr_debug_cell;
 int cam_circle_angle;
 int rec_log_stage;
-extern POLY_FT4 *msel_grid_quads[];
 int plr_stage;
 extern int menu_title_mode[];
 int plr_debug_ground_y;
@@ -155,7 +107,6 @@ char *map_objs;
 extern POLY_G3 *D_800B7E00[];
 int disp_buf;
 int plr_land_flags;
-extern POLY_F4 *acsel_gauge_prims[];
 int *D_800B7E40;
 int msel_cam_mode;
 extern POLY_G3 *D_800B7E50[];
@@ -164,9 +115,7 @@ int disp_interlace;
 char *menu_target_names;
 PlrAcSpec *plr_ac_specs;
 int replay_capacity;
-extern POLY_FT4 *rank_grid_quads[];
 int D_800B7E7C;
-extern SPRT *brief_sprites[];
 char *evt_table;
 extern char *opt_bg_quads[];
 extern int menu_text_modes[];
@@ -196,14 +145,12 @@ int sys_heap_used;
 int dbg_menu_count;
 int *D_800B7F3C;
 POLY_F4 *flt_fade_quads;
-extern void *hgr_floor_quads[];
 int hud_blend_mode;
 Rec24 *replay_fx_events;
 unsigned char *flt_mission_info;
+int *mmdl_bonus_ac_models;
 int demo_replay_frame;
 int sys_next_mode;
-extern POLY_F3 *brief_marker_polys[8];
-extern POLY_F4 *brief_trail_polys[8];
 int *mmdl_badge_models;
 int frame_counter;
 unsigned char menu_mission;
@@ -934,14 +881,8 @@ extern struct S4 { char b[4]; };
 /* France, Germany and Japan only, named after their addresses in the French
    release (config/ger/regionmap.txt; Japan's own-symbols sections give the
    ones its C uses). */
-extern char *D_800AF7FC[]; /* captions of the new-game choices, */
-extern char *D_800AF808[]; /* of the levels, */
-extern char *D_800AF814[]; /* and of the aircraft sets (title_game_update) */
-extern char *D_800AF81C[]; /* captions of the save prompt (title_save_prompt) */
-extern char *D_800AF824;
-extern char *D_800AF828;
-extern char *D_800AF830;
-extern char *D_800AF834; /* caption of the free mission choice */
+extern char *D_800AF7FC[8]; /* captions of the new-game choices, the levels and the aircraft sets (title_game_update) */
+extern char *D_800AF81C[7]; /* captions of the save prompt (title_save_prompt) and of the free mission choice */
 extern char *D_800AF8B0[]; /* captions of the prologue */
 extern char *D_800AF8F0[]; /* and of the ending */
 #ifdef REGION_JAPAN

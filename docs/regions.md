@@ -452,7 +452,7 @@ HUD message queue's delays, and the key-configuration types.
   (`caption_modes`, `caption_sprts`, `caption_count`,
   `title_story_captions`); `regionmap.py` reports the rest as collisions.
 - **`config/<tag>/regionmap.txt`** also fixes subsegment starts the mapping
-  gets wrong: the read-only data after `536B0.c`, `menu_widgets.c` and `70DCC.c`,
+  gets wrong: the read-only data after `sys_load.c`, `menu_widgets.c` and `70DCC.c`,
   where translated strings come before USA's first.
 - **Tools.** `trycc.py --region` and `asmdiff.py --region` resolve `$gp`
   against the release's value; `make progress` counts a release's
@@ -533,7 +533,7 @@ whose names come from Rev 1's split.
   that lost its address to another variable (USA's `rsin_tbl_minus_c00`
   lands on `keycfg_rows_negcon` in Rev 1).
 - **Read-only data.** As in France and Germany, the strings after the jump
-  tables of `536B0.c`, `menu_widgets.c` and `70DCC.c` start with Japan's
+  tables of `sys_load.c`, `menu_widgets.c` and `70DCC.c` start with Japan's
   own (`regionmap.txt`).
 - **The caption.** Japan prints a caption under the menus as France and
   Germany do, with a printer of its own, `caption_print`: `MENU_CAPTION(s)`
@@ -592,7 +592,7 @@ first release; in the boot module the remaining rewritten functions and
 Rev 1's own, with `write`. Of those, the ones close to a release's C differ
 in code, not only in constants: statements added or dropped
 (`death_update`, `hud_reset_state`, `title_save_prompt` without
-`title_save_msg_busy2`), and, in the first release, `death_pick_blast`,
+the last of `title_save_msgs`), and, in the first release, `death_pick_blast`,
 `keycfg_draw_label` and `flt_init_light`. Rev 1's boot `cdvol_fade`, `cdvol_mute` and `cdld_ready_cb` are `dat00`'s
 C (`src/dat00/cd_loader.c`) rather than the boot module's, under
 `#ifdef REGION_JPN1` (`cdld_ready_cb` twice, once where Rev 1 links it); both
