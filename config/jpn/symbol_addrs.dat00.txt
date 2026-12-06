@@ -2318,7 +2318,7 @@ D_800B8FB0 = 0x800B902C; // jpn1's name
 D_800B8FB8 = 0x800B9034; // jpn1's name
 D_800B8FBC = 0x800B9038; // jpn1's name
 D_800B8FC4 = 0x800B9040; // jpn1's name
-D_800B7200 = 0x800B9048;
+D_800B8FCC = 0x800B9048; // jpn1's name
 D_800B8FD0 = 0x800B904C; // jpn1's name
 D_800B7204 = 0x800B9050;
 D_800B720C = 0x800B9058;
@@ -3753,7 +3753,7 @@ dmgcost_load_captions = 0x8009EBD0; // type:func
 // table of functions, where the other releases' is empty; main calls it.
 _start = 0x800AA300; // type:func
 __main = 0x800AA3A8; // type:func
-// This release's own strings after 536B0.c's jump tables: a name of their
+// This release's own strings after demo_init.c's jump tables: a name of their
 // own, since splat would name them D_800191C4, the USA name of other data.
 D_800191C4_jpn = 0x800191C4;
 // crt0's variables at addresses whose USA names are other data's: names of

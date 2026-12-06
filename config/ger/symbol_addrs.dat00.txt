@@ -2339,7 +2339,7 @@ D_800B9690 = 0x800B9650; // fra's name
 D_800B9698 = 0x800B9658; // fra's name
 D_800B969C = 0x800B965C; // fra's name
 D_800B96A4 = 0x800B9664; // fra's name
-D_800B7200 = 0x800B966C;
+D_800B96AC = 0x800B966C; // fra's name
 D_800B96B0 = 0x800B9670; // fra's name
 D_800B7204 = 0x800B9674;
 D_800B720C = 0x800B967C;
@@ -3738,7 +3738,7 @@ func_80082514 = 0x800824FC; // type:func
 func_800825B0 = 0x80082568; // type:func
 func_8008BFE8 = 0x8008BFA0; // type:func
 strcpy = 0x800A0024; // type:func
-// This release's own strings after 536B0.c's jump tables: a name of their
+// This release's own strings after demo_init.c's jump tables: a name of their
 // own, since splat would name them D_800191C4, the USA name of other data.
 D_800191C4_ger = 0x800191C4;
 // The caption printer's (func_800825B0) primitives: per display buffer,

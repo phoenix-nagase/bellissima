@@ -83,17 +83,14 @@ segments:
       # (0x58 into its slice), cd_queue's strings then its jump table (0x48).
       - [0xE54, .rodata, cd_loader]
       - [0xEC0, .rodata, cd_queue]
-      # The strings of demo_mission_titles and demo_end_strings (536B0.c's
-      # .data, 0x800AD4A4-0x800AD53C), in reverse element order, as a data
-      # initialiser's literals come out. They cannot open 536B0's object:
-      # sys_load_mode's jump table at 0x800190D0 sits 8-aligned in its
-      # object, so that object's .rodata starts at 0x800190C0. They belong
-      # to an earlier object that defines both tables and holds demo_init
-      # (their reader, 0x8006B6B0), so 536B0.c is two objects with a cut
-      # between demo_init and sys_load_mode (0x8006C8C8); demo_main.c ends
-      # before demo_init ($gp evidence, docs/dat00.md).
-      - [0xF1C, rodata]
-      - [0x10C0, .rodata, 536B0]
+      # demo_init.c: the strings of demo_mission_titles and demo_end_strings
+      # (its .data, 0x800AD4A0-0x800AD53C), in reverse element order, as a
+      # data initialiser's literals come out. They cannot open sys_load's
+      # object: sys_load_mode's jump table at 0x800190D0 sits 8-aligned in
+      # its object, so that object's .rodata starts at 0x800190C0.
+      - [0xF1C, .rodata, demo_init]
+      # sys_load.c: loadscr_load's string, then the jump tables.
+      - [0x10C0, .rodata, sys_load]
       - [0x11C4, rodata]
       - [0x1A5C, .rodata, title_screens]
       # keycfg.c's table strings and literals, then its jump tables. The
@@ -226,8 +223,17 @@ segments:
       - [0x51B54, c, demo_main]
       # Split at demo_init (0x8006B6B0), the latest of the three candidates (0x8006B3CC, 0x8006B5FC, 0x8006B6B0):
       # demo_draw reaches D_800B8104 and D_800B8580 with lui, demo_init
-      # with $gp (docs/toolchain.md). The unit owns the jump tables.
-      - [0x536B0, c, 536B0]
+      # with $gp (docs/toolchain.md). The object defines demo_init's tables
+      # and their strings.
+      - [0x536B0, c, demo_init]
+      # The object with the jump tables starts after demo_init, at one of
+      # the six function starts from 0x8006BF70 to here: the read-only data
+      # has two objects' worth (demo_init's table strings, then a slice
+      # 8-aligned for sys_load_mode's table) and each has its own "" in
+      # .sdata. The five functions between reach no unit-local data; they
+      # are placed with demo_init, their only caller (demo_init_light has
+      # none), so the cut is at sys_load_mode.
+      - [0x548C8, c, sys_load]
       - [0x55B4C, c, title_main]   # between
       - [0x588E8, c, title_screens]
       - [0x5AF00, c, 5AF00]   # between
@@ -301,7 +307,9 @@ segments:
       - [0x94528, .data, 497F0]
       - [0x94ED8, .data, debug_menu]
       - [0x94F48, .data, demo_main]
-      - [0x94F60, .data, 536B0]
+      - [0x94F60, .data, demo_init]
+      # The loading screen's messages (loadscr_load).
+      - [0x9553C, .data, sys_load]
       - [0x955E0, .data, title_screens]
       - [0x9593C, .data, 5AF00]
       - [0x959E8, .data, keycfg]
@@ -352,7 +360,9 @@ segments:
       - {start: 0x9F1AC, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x9F1B0, type: .sdata, name: cd_queue, linker_section_order: .data}
       - {start: 0x9F1CC, type: .sdata, name: demo_main, linker_section_order: .data}
-      - {start: 0x9F1D4, type: .sdata, name: 536B0, linker_section_order: .data}
+      - {start: 0x9F1D4, type: .sdata, name: demo_init, linker_section_order: .data}
+      # loadscr_load's "", a second one after demo_mission_titles'.
+      - {start: 0x9F200, type: .sdata, name: sys_load, linker_section_order: .data}
       # title_level_labels' and title_aircraft_labels' strings ("HARD" to
       # "EXTRA"): literals of title_screens.c's .data, which is C for USA
       # only (REGION(data)), so they stay raw while that does.

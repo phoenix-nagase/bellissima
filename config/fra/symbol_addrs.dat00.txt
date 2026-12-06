@@ -2221,7 +2221,6 @@ cdq_end_action = 0x800B9668;
 cdq_fade_step = 0x800B966C;
 cdq_exec_stage = 0x800B9670;
 cdq_sector_buf = 0x800B9674;
-D_800B7200 = 0x800B96AC;
 D_800B7204 = 0x800B96B4;
 D_800B720C = 0x800B96BC;
 D_800B7214 = 0x800B96C4;
@@ -3533,7 +3532,7 @@ func_80082514 = 0x80082514; // type:func
 func_800825B0 = 0x800825B0; // type:func
 func_8008BFE8 = 0x8008BFE8; // type:func
 strcpy = 0x800A006C; // type:func
-// This release's own strings after 536B0.c's jump tables: a name of their
+// This release's own strings after demo_init.c's jump tables: a name of their
 // own, since splat would name them D_800191C4, the USA name of other data.
 D_800191C4_fra = 0x800191C4;
 // The caption printer's (func_800825B0) primitives: per display buffer,
