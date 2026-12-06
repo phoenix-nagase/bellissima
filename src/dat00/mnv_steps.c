@@ -80,7 +80,7 @@ int mnv_loop_step(char *base, int index, int rate, int speed)
         ((Actor *)base)->m.path_rate.pitch = 0;
         ((Actor *)base)->m.path_rate.yaw = 0;
         ((Actor *)base)->m.path_rate.roll = 0;
-        *(V16 *)(base + 0x68) = *(V16 *)(base + 0x34);
+        ((Actor *)base)->m.path = ((Actor *)base)->m.rot;
         ((Actor *)base)->turned_pitch = 0;
         ((Actor *)base)->st[index] = 2;
         break;
@@ -301,7 +301,7 @@ int mnv_op6_step(char *base, int index, int rate, int speed)
         ((Actor *)base)->m.path_rate.pitch = 0;
         ((Actor *)base)->m.path_rate.yaw = 0;
         ((Actor *)base)->m.path_rate.roll = 0;
-        *(V16 *)(base + 0x68) = *(V16 *)(base + 0x34);
+        ((Actor *)base)->m.path = ((Actor *)base)->m.rot;
         ((Actor *)base)->turned_pitch = 0;
         ((Actor *)base)->st[index] = 2;
         break;
@@ -547,7 +547,7 @@ int mnv_op11_step(char *base, int index, int rate, int speed)
         ((Actor *)base)->m.path_rate.pitch = 0;
         ((Actor *)base)->m.path_rate.yaw = 0;
         ((Actor *)base)->m.path_rate.roll = 0;
-        *(V16 *)(base + 0x68) = *(V16 *)(base + 0x34);
+        ((Actor *)base)->m.path = ((Actor *)base)->m.rot;
         ((Actor *)base)->st[index] = 2;
         break;
     }
@@ -613,7 +613,7 @@ int mnv_op11_step(char *base, int index, int rate, int speed)
             ((Actor *)base)->m.rot_rate.pitch = 0;
             ((Actor *)base)->m.rot_rate.roll = 0;
             ((Actor *)base)->st[index] = 4;
-            *(V16 *)(base + 0x68) = *(V16 *)(base + 0x34);
+            ((Actor *)base)->m.path = ((Actor *)base)->m.rot;
             return 0;
         }
         break;
@@ -648,8 +648,8 @@ int mnv_op7_step(char *base, int index, int rate, int speed)
     int d;
     int k;
 
-    p = (char *)(index * 2 + (u32)base);
-    switch (*(short *)(p + 0xE4)) {
+    p = (char *)(index * 2 + (u32)base); /* ((Actor *)p)->st[0] is base's st[index] */
+    switch (((Actor *)p)->st[0]) {
     case 0:
         t = ((Actor *)base)->goal.roll - ((Actor *)base)->m.rot.roll;
         ((Actor *)base)->m.rot_rate.pitch = 0;
@@ -714,7 +714,7 @@ int mnv_op7_step(char *base, int index, int rate, int speed)
         ((Actor *)base)->m.rot_rate.pitch = 0;
         ((Actor *)base)->m.rot_rate.yaw = 0;
         ((Actor *)base)->m.rot_rate.roll = 0;
-        *(V16 *)(base + 0x68) = *(V16 *)(base + 0x34);
+        ((Actor *)base)->m.path = ((Actor *)base)->m.rot;
         ((Actor *)base)->turned_pitch = 0;
         ((Actor *)base)->st[index] = 2;
         break;
@@ -747,7 +747,7 @@ int mnv_op7_step(char *base, int index, int rate, int speed)
 
     case 3:
         if (mnv_level_roll((int)base, speed) & mnv_level_pitch((int)base, rate)) {
-            *(short *)(p + 0xE4) = 0;
+            ((Actor *)p)->st[0] = 0;
             return 1;
         }
         break;
@@ -773,14 +773,14 @@ int mnv_op8_step(char *base, int index, int rate, int speed)
 
     off = index * 2;
     p = (char *)(off + (u32)base);
-    state = *(short *)(p + 0xE4);
+    state = ((Actor *)p)->st[0];
 
     switch (state) {
     case 0:
         ((Actor *)base)->m.rot_rate.pitch = 0;
         ((Actor *)base)->m.rot_rate.yaw = 0;
         ((Actor *)base)->m.rot_rate.roll = 0;
-        *(short *)(p + 0xE4) = 1;
+        ((Actor *)p)->st[0] = 1;
         break;
 
     case 1:
@@ -790,7 +790,7 @@ int mnv_op8_step(char *base, int index, int rate, int speed)
             ((Actor *)base)->m.rot_rate.roll = 0;
             ((Actor *)base)->turned_pitch = 0;
             ((Actor *)base)->turned_roll = 0;
-            *(short *)(p + 0xE4) = 2;
+            ((Actor *)p)->st[0] = 2;
         }
         break;
 
@@ -848,7 +848,7 @@ int mnv_op8_step(char *base, int index, int rate, int speed)
 
     case 3:
         if (mnv_level_roll((int)base, speed) & mnv_level_pitch((int)base, rate)) {
-            *(short *)(p + 0xE4) = 0;
+            ((Actor *)p)->st[0] = 0;
             return 1;
         }
         break;
@@ -868,8 +868,8 @@ int mnv_op9_step(char *base, int index, int rate, int speed)
     int d;
     int k;
 
-    p = (char *)(index * 2 + (u32)base);
-    switch (*(short *)(p + 0xE4)) {
+    p = (char *)(index * 2 + (u32)base); /* ((Actor *)p)->st[0] is base's st[index] */
+    switch (((Actor *)p)->st[0]) {
     case 0:
         t = ((Actor *)base)->goal.roll - ((Actor *)base)->m.rot.roll;
         ((Actor *)base)->m.rot_rate.pitch = 0;
@@ -935,7 +935,7 @@ int mnv_op9_step(char *base, int index, int rate, int speed)
         ((Actor *)base)->m.rot_rate.yaw = 0;
         ((Actor *)base)->m.rot_rate.roll = 0;
         ((Actor *)base)->turned_pitch = 0;
-        *(V16 *)(base + 0x68) = *(V16 *)(base + 0x34);
+        ((Actor *)base)->m.path = ((Actor *)base)->m.rot;
         ((Actor *)base)->st[index] = 2;
         break;
 
@@ -967,7 +967,7 @@ int mnv_op9_step(char *base, int index, int rate, int speed)
 
     case 3:
         if (mnv_level_roll((int)base, speed) & mnv_level_pitch((int)base, rate)) {
-            *(short *)(p + 0xE4) = 0;
+            ((Actor *)p)->st[0] = 0;
             return 1;
         }
         break;
@@ -1149,7 +1149,7 @@ int mnv_takeoff(void *arg0, int arg1, int arg2, int arg3, int arg4)
         ((Actor *)p)->m.vel.vx = 0;
         ((Actor *)p)->m.vel.vy = 0;
         ((Actor *)p)->m.vel.vz = 0;
-        *(Quad4 *)(p + 0x68) = *(Quad4 *)(p + 0x34);
+        ((Actor *)p)->m.path = ((Actor *)p)->m.rot;
         ((Actor *)p)->c8A = 9;
         ((Actor *)p)->set_speed = 0x18000;
         ((Actor *)p)->m.speed = 0;

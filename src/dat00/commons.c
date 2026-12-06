@@ -754,9 +754,9 @@ char tgt_tail_cands[0x10] BSS ALIGN8; /* size: to the next name */
 int brief_trail_last_x BSS; /* size: to the next name */
 int brief_trail_last_y BSS; /* size: to the next name */
 char brief_trail_last_z[8] BSS ALIGN8; /* size: to the next name */
-char title_free_slot[0x50] BSS ALIGN8; /* size: to the next name */
-char title_free_slot_last_ac[8] BSS ALIGN8; /* size: to the next name */
-char title_free_slot_wingman[0x1C8] BSS ALIGN8; /* size: to the next name */
+char title_free_slot[0x50] BSS ALIGN8; /* a SaveSlot, 0x220 bytes with the two names below */
+char title_free_slot_last_ac[8] BSS ALIGN8; /* title_free_slot's last_ac; no code uses the name */
+char title_free_slot_wingman[0x1C8] BSS ALIGN8; /* title_free_slot's wingman and the rest; no code uses the name */
 char hud_alert_counts[0x50] BSS ALIGN8; /* size: to the next name */
 char loadscr_pos[0x80] BSS ALIGN8; /* size: to the next name */
 char cam_view[0x20] BSS ALIGN8; /* size: to the next name */

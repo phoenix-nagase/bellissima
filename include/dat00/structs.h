@@ -743,8 +743,6 @@ typedef struct { int v[3]; } Three;
 /* Display context disp_cur_slot points to: an ordering-table pointer per buffer at 0x178. */
 typedef struct { char pad[0x178]; u32 *ot[2]; } Disp8008;
 
-typedef struct { int a; int b; int c; int d; } Quad4;
-
 typedef struct { int w0; int x, y, z; short a, b, c, d; } Rec24;
 
 /* A map object (map_objs, 0x48 bytes each), set up by map_obj_init and
