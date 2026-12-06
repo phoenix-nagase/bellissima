@@ -390,20 +390,7 @@ extern int D_800BC0E0[];
 extern int D_800BC0E4[];
 extern int D_800BC0E8[];
 extern int D_800BC0EC[];
-extern char *sys_parts[]; /* the loaded packs' parts, filled by sys_load_pack; sys_parts_N is entry N */
-extern u32 *sys_parts_1[];
-extern u32 *sys_parts_2[];
-extern int *sys_parts_3[];
-extern Reloc *sys_parts_4[];
-extern int sys_parts_5[];
-extern int sys_parts_6[];
-extern u32 *sys_parts_7[];
-extern u32 *sys_parts_8[];
-extern HudBlock *sys_parts_9[];
-extern u32 *sys_parts_10[];
-extern u32 *sys_parts_11[];
-extern int sys_parts_12[];
-extern HudBlock *sys_parts_13[];
+extern char *sys_parts[14]; /* the loaded packs' parts, filled by sys_load_pack */
 extern CamObj cam_obj;
 /* ALIAS: cam_obj as an array of words, for the accesses that only match that way */
 extern int cam_obj_w[] __asm__("cam_obj");

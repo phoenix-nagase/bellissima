@@ -98,7 +98,7 @@ void menu_async_done(void) { sys_heap_used = menu_heap_mark; menu_link_parts(); 
 
 /* menu_link_parts for the two buffers menu_entry_ids returns: resolves the
    offset tables of both into sys_parts[0..8] and moves sys_heap_used by the
-   part of the first buffer before sys_parts_7[0]. */
+   part of the first buffer before sys_parts[7]. */
 // name?: menu_link_parts_ids (never referenced; menu_link_parts on the entry numbers menu_entry_ids returns, read as addresses)
 void menu_link_parts_by_ids(void)
 {
@@ -119,13 +119,13 @@ void menu_link_parts_by_ids(void)
         for (i = 2, b = a[1]; i < 9; i++) {
             sys_parts[i] = (char *)(b + ((int *)b)[i]);
         }
-        sys_heap_used += (int)sys_parts_7[0] - a[0];
+        sys_heap_used += (int)sys_parts[7] - a[0];
     }
 }
 
 /* Points sys_parts[0..8] at the parts of the two loaded entries (the
    aircraft set's two, then the mission's seven) and moves the heap
-   sys_heap_used to the mission's part 5 (sys_parts_7). */
+   sys_heap_used to the mission's part 5 (sys_parts[7]). */
 void menu_link_parts(void) {
     int i;
     int b = menu_entry_ac;
@@ -136,7 +136,7 @@ void menu_link_parts(void) {
     for (i = 2; i < 9; i++) {
         sys_parts[i] = (char *)(b + ((int *)b)[i]);
     }
-    sys_heap_used += (int)sys_parts_7[0] - menu_entry_ac;
+    sys_heap_used += (int)sys_parts[7] - menu_entry_ac;
 }
 
 /* Display globals of state 3: 320x480, interlaced (disp_interlace), and the heap
@@ -144,19 +144,19 @@ void menu_link_parts(void) {
    320x240. */
 void menu_init_globals(void) { disp_interlace = 1; disp_w = 0x140; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; disp_h = 0x1E0; sys_heap_used = sys_heap_mark; }
 
-/* Uploads every TIM of the two packs sys_parts_7 and sys_parts_8 (the
+/* Uploads every TIM of the two packs sys_parts[7] and sys_parts[8] (the
    mission's parts 5 and 6). */
 void menu_upload_tims(void) {
     int i, n;
     u32 *p;
-    n = *sys_parts_7[0];
-    for (i = 0, p = sys_parts_7[0] + 1; i < n; i++, p++) {
-        sys_load_tim((int *)(*p + (u32)sys_parts_7[0]));
+    n = *(u32 *)sys_parts[7];
+    for (i = 0, p = (u32 *)sys_parts[7] + 1; i < n; i++, p++) {
+        sys_load_tim((int *)(*p + (u32)sys_parts[7]));
     }
     i = 0;
-    n = *sys_parts_8[0];
-    for (p = sys_parts_8[0] + 1; i < n; i++, p++) {
-        sys_load_tim((int *)(*p + (u32)sys_parts_8[0]));
+    n = *(u32 *)sys_parts[8];
+    for (p = (u32 *)sys_parts[8] + 1; i < n; i++, p++) {
+        sys_load_tim((int *)(*p + (u32)sys_parts[8]));
     }
 }
 
@@ -467,7 +467,7 @@ void menu_init_result_state(void) {
     menu_snd_reset();
 }
 
-/* Copy the three words at sys_parts_2 and fields of the record at save_slot_rec
+/* Copy the three words at sys_parts[2] and fields of the record at save_slot_rec
    into the game state, look up the record's entries with msel_stage_missions and set bit 0
    of each listed byte of save_sys_rec. */
 void menu_init_mission(void) {
@@ -475,9 +475,9 @@ void menu_init_mission(void) {
     SaveSlot *p;
     int i;
 
-    msel_map_data = sys_parts_2[0];
-    msel_choice_data[0] = (int)sys_parts_2[1];
-    msel_choice_data[1] = (int)sys_parts_2[2];
+    msel_map_data = (u32 *)sys_parts[2];
+    msel_choice_data[0] = (int)sys_parts[3];
+    msel_choice_data[1] = (int)sys_parts[4];
     p = save_slot_rec;
     game_state->stage = p->stage;
     game_state->alt_route = p->alt_route;

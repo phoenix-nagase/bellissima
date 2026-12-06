@@ -1023,8 +1023,8 @@ void flt_init_mission(void)
         tgt_detect_range = 0x4E20;
         break;
     }
-    flt_mission_block = (int)sys_parts_4[0];
-    flt_link_mission(sys_parts_4[0]);
+    flt_mission_block = (int)sys_parts[4];
+    flt_link_mission((Reloc *)sys_parts[4]);
     s3 = flt_placements;
     tgt_records = (TgtRecord *)sys_heap_alloc((flt_placement_count + 2) * sizeof(TgtRecord));
     s4 = plr_actor;

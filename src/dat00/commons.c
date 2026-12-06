@@ -694,19 +694,7 @@ int D_800BC0E0 BSS; /* size: to the next name */
 int D_800BC0E4 BSS; /* size: to the next name */
 int D_800BC0E8 BSS; /* size: to the next name */
 int D_800BC0EC BSS; /* size: to the next name */
-int sys_parts BSS; /* size: to the next name */
-int sys_parts_1 BSS; /* size: to the next name */
-int sys_parts_2 BSS; /* size: to the next name */
-int sys_parts_3 BSS; /* size: to the next name */
-int sys_parts_4 BSS; /* size: to the next name */
-int sys_parts_5 BSS; /* size: to the next name */
-int sys_parts_6 BSS; /* size: to the next name */
-int sys_parts_7 BSS; /* size: to the next name */
-int sys_parts_8 BSS; /* size: to the next name */
-int sys_parts_9 BSS; /* size: to the next name */
-int sys_parts_10 BSS; /* size: to the next name */
-int sys_parts_11 BSS; /* size: to the next name */
-char sys_parts_12[0x10] BSS ALIGN8; /* size: to the next name */
+char sys_parts[0x40] BSS ALIGN8; /* size: to the next name */
 int cam_obj BSS; /* size: to the next name */
 int cam_obj_pos_y BSS; /* size: to the next name */
 char cam_obj_pos_z[8] BSS ALIGN8; /* size: to the next name */
@@ -841,7 +829,6 @@ char snd_voices[0x60] BSS ALIGN8; /* size: to the next name */
 char sys_heap[0x138800] BSS ALIGN8; /* size: to the next name */
 char demo_texts[0x108] BSS ALIGN8; /* size: to the next name */
 char tgt_player_attackers[0x10] BSS ALIGN8; /* size: to the next name */
-ALIAS_AT(sys_parts_13, sys_parts_12, 4);
 ALIAS_AT(cam_obj_rot_yaw, cam_obj_rot, 4);
 ALIAS_AT(cam_obj_vel_x, cam_obj_rot, 36);
 ALIAS_AT(cam_obj_path_pitch, cam_obj_rot, 52);

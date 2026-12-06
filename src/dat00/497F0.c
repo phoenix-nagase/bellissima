@@ -956,8 +956,8 @@ void sys_init_hw(void) {
    state and the stick calibration. */
 void sys_init_globals(void) { sys_heap_used = 0; sys_heap_mark = 0; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; D_800B81C0 = 0; pad_reset(); keycfg_request_calib(); title_init_once(); }
 
-/* No caller found. Takes a 1 MB block from the heap (sys_heap_alloc), points sys_parts, sys_parts_1 and
-   sys_parts_2 at the three sections its header gives, calls snd_init,
+/* No caller found. Takes a 1 MB block from the heap (sys_heap_alloc), points sys_parts[0], sys_parts[1] and
+   sys_parts[2] at the three sections its header gives, calls snd_init,
    passes each entry of the F4 and F8 offset lists to sys_load_tim, and
    takes the unused part of the block back from sys_heap_used. The F4 store is
    written as the second word of sys_parts (retail does not share its
@@ -976,19 +976,19 @@ void sys_init_data_block(void)
     h = (int *)sys_heap_alloc(total);
     size = h[2];
     sys_parts[0] = (char *)(size + (int)h);
-    ((u32 **)sys_parts)[1] = (u32 *)(h[3] + (int)h);
-    sys_parts_2[0] = (u32 *)(h[4] + (int)h);
+    sys_parts[1] = (char *)(h[3] + (int)h);
+    sys_parts[2] = (char *)(h[4] + (int)h);
     snd_init();
-    q = *sys_parts_1;
+    q = (u32 *)sys_parts[1];
     n = *q;
     p = q + 1;
     for (i = 0; i < n; i++, p++) {
-        sys_load_tim((int *)(*p + (int)*sys_parts_1));
+        sys_load_tim((int *)(*p + (int)sys_parts[1]));
     }
-    n = *sys_parts_2[0];
-    r = sys_parts_2[0] + 1;
+    n = *(u32 *)sys_parts[2];
+    r = (u32 *)sys_parts[2] + 1;
     for (i = 0; i < n; i++, r++) {
-        sys_load_tim((int *)(*r + (int)sys_parts_2[0]));
+        sys_load_tim((int *)(*r + (int)sys_parts[2]));
     }
     sys_heap_used -= total - size;
 }

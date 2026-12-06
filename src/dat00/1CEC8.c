@@ -152,7 +152,7 @@ void demo_replay_clear(void)
 }
 
 /* Flight HUD set-up: allocates hud_data, links the message strings and
-   glyphs of the sys_parts_9 block, takes the record for the player's aircraft
+   glyphs of the sys_parts[9] block, takes the record for the player's aircraft
    and runs hud_init_state and hud_init_packets. Japan's hud_data stops before
    the message glyph sprites (0x138 bytes), and its block has no glyphs. */
 #ifdef REGION_JAPAN
@@ -168,7 +168,7 @@ void hud_init(int arg0)
     hud_data = (HudData *)sys_heap_alloc(0x138);
     D_800B7F48 = sys_heap_alloc(0x400);
 
-    p = sys_parts_9[0];
+    p = (HudBlock *)sys_parts[9];
 
     if (p->relocated == 0) {
         p->relocated = 1;
@@ -223,7 +223,7 @@ void hud_init(int arg0)
     hud_data = (HudData *)sys_heap_alloc(0xB38);
     D_800B7F48 = sys_heap_alloc(0x400);
 
-    p = sys_parts_9[0];
+    p = (HudBlock *)sys_parts[9];
 
     if (p->relocated == 0) {
         p->relocated = 1;

@@ -3956,12 +3956,12 @@ int col_test_world(int self, int *pos, int mode) {
                 iz = (az / 512) & 7;
                 bx = (ax / 128) & 3;
                 bz = ((az / 128) << 2) & 0xC;
-                base = sys_parts_5[0];
+                base = (int)sys_parts[5];
                 v = base + c4;
                 v = *(int *)(v + 4);
                 sp = (short *)(v + base + (iz * 8 + ix) * 2);
                 cz = *sp;
-                cb = sys_parts_6[0];
+                cb = (int)sys_parts[6];
                 lim = -(*(unsigned char *)((cz << 4) + cb + bz + bx) << 16);
                 if (mode == 0)
                     lim -= 0x20000;
@@ -4034,8 +4034,8 @@ int map_tile_height(int *p) {
 }
 
 /* Lookup at the position p: the map tile under it, its 0x5907 record from
-   map_models, then a cell of the tile's 8x8 grid in sys_parts_5 and a byte of
-   that cell's 16 in sys_parts_6. Returns the lower of the record's level and
+   map_models, then a cell of the tile's 8x8 grid in sys_parts[5] and a byte of
+   that cell's 16 in sys_parts[6]. Returns the lower of the record's level and
    the negated byte minus 0x20000, or
    -0x20000 without a record. The scratch variable v holds the record
    address first and the result later. */
@@ -4080,13 +4080,13 @@ int map_ground_height(int *p)
     lo = (A / 128) & 3;
     hi = ((C / 128) << 2) & 0xC;
 
-    base = sys_parts_5[0];
+    base = (int)sys_parts[5];
     v = base + t0;
     off = *(int *)(v + 4);
     sp = (short *)(off + base + (row * 8 + col) * 2);
     gridval = *sp;
 
-    colorbase = sys_parts_6[0];
+    colorbase = (int)sys_parts[6];
     color = *(unsigned char *)((gridval << 4) + colorbase + hi + lo);
 
     v = -((int)color << 16);
@@ -4243,7 +4243,7 @@ int snd_pan_1c_at(int vol, void *pos)
 }
 
 /* Runs a sequence of setup steps, sets flt_mission and flt_mission_flags from byte
-   3 of the record at sys_parts_8, uploads an eight-entry table (3, with 0x880 at index 3)
+   3 of the record at sys_parts[8], uploads an eight-entry table (3, with 0x880 at index 3)
    through disp_init_slots, sizes the buffer at replay_fx_buf from the memory left
    below 0x138800 (at most 210 units of 0x480 bytes), clears the counters and
    installs sys_vsync_cb as the vertical-blank callback before showing the
@@ -4262,7 +4262,7 @@ void flt_init(void)
     flt_init_globals();
     sys_load_mode();
 
-    idx = *((u8 *)sys_parts_8[0] + 3);
+    idx = *((u8 *)sys_parts[8] + 3);
     val = mission_flags_tbl[idx];
     flt_mission = idx;
     flt_mission_flags = val;
@@ -4543,7 +4543,7 @@ int flt_init_slots(void)
     SPW(0x34) = R(13); SPW(0x38) = R(14); SPW(0x3C) = R(15); SPW(0x40) = R(16); \
     SPW(0x44) = R(17); SPW(0x48) = R(18); SPW(0x10) = (n)
 
-/* Copies the bytes of the first sys_parts_8 block into globals (three of them
+/* Copies the bytes of the first sys_parts[8] block into globals (three of them
    capped at 0xFF), then swaps the scratchpad state with the record of
    disp_slots + 0x6A8 to run disp_slot_set_envs on it, and twice with the record of
    disp_slots + 0x1AA0 to fill words 5 to 18 of its scratchpad state. */
@@ -4553,7 +4553,7 @@ void flt_load_env(void)
 
     map_scroll_z = 0;
     map_scroll_x = 0;
-    p = (unsigned char *)sys_parts_8[0];
+    p = (unsigned char *)sys_parts[8];
     D_800B81E8 = p[0];
     D_800B821C = p[1];
     p += 4;
@@ -4676,13 +4676,13 @@ void flt_link_data(void)
 
     q = (u32 *)sys_heap_alloc(0x40);
     map_high_models = (unsigned char **)q;
-    for (i = 0, s = (char *)sys_parts_7[0] + 4, pp = sys_parts_7; i < 16; i++, s += 4)
+    for (i = 0, s = (char *)sys_parts[7] + 4, pp = (u32 **)&sys_parts[7]; i < 16; i++, s += 4)
         q[i] = *(u32 *)s + (u32)pp[0];
 
-    D_800B86A8 = (unsigned char *)(*(u32 *)s + (u32)sys_parts_7[0]);
+    D_800B86A8 = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
     s += 4;
-    D_800B86B4 = (unsigned char *)(*(u32 *)s + (u32)sys_parts_7[0]);
-    v = (char *)(*(u32 *)(s + 4) + (u32)sys_parts_7[0]);
+    D_800B86B4 = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
+    v = (char *)(*(u32 *)(s + 4) + (u32)sys_parts[7]);
     /* FAKE(expr): v is a count and ten section offsets; read as fields of a
        struct the loads are scheduled differently */
     plr_ac_specs = (PlrAcSpec *)(*(u32 *)(v + 4) + (u32)v);
@@ -4698,15 +4698,15 @@ void flt_link_data(void)
 
     r = (u32 *)sys_heap_alloc(0x460);
     map_models = (short **)r;
-    t = sys_parts_2[0];
+    t = (u32 *)sys_parts[2];
     s = (char *)t + 4;
     n = (int)t[0] - 1;
     for (i = 0; i < 0x100; i++, s += 4)
-        r[i] = *(u32 *)s + (u32)sys_parts_7[-5];
-    map_cells = (unsigned char *)(*(u32 *)s + (u32)sys_parts_2[0]);
+        r[i] = *(u32 *)s + (u32)sys_parts[2];
+    map_cells = (unsigned char *)(*(u32 *)s + (u32)sys_parts[2]);
     s += 4;
     for (; i < n; i++, s += 4)
-        ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts_2[0];
+        ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts[2];
 
     map_objs = sys_heap_alloc(0x6C0);
     for (i = 0x17, w = (u32 *)(map_objs + 0x678); i >= 0; i--) {
@@ -4827,8 +4827,8 @@ void flt_init_objects(void)
         D_800B8730 = 0;
     }
 
-    n = *sys_parts_3[0] / 3;
-    s = sys_parts_3[0] + 1;
+    n = *(int *)sys_parts[3] / 3;
+    s = (int *)sys_parts[3] + 1;
     obj_model_lods = sys_heap_alloc((n + 2) * 0x1C);
     for (i = 0; i < n + 2; i++) {
         ((ModelLods *)obj_model_lods)[i].w[0] = 7;
@@ -4837,18 +4837,18 @@ void flt_init_objects(void)
         ((ModelLods *)obj_model_lods)[i].w[6] = 0xF4240;
     }
     for (i = 0; i < n; i++, s += 3) {
-        ((ModelLods *)obj_model_lods)[i].w[1] = s[0] + (int)sys_parts_3[0];
-        ((ModelLods *)obj_model_lods)[i].w[2] = s[1] + (int)sys_parts_3[0];
-        ((ModelLods *)obj_model_lods)[i].w[3] = s[2] + (int)sys_parts_3[0];
+        ((ModelLods *)obj_model_lods)[i].w[1] = s[0] + (int)sys_parts[3];
+        ((ModelLods *)obj_model_lods)[i].w[2] = s[1] + (int)sys_parts[3];
+        ((ModelLods *)obj_model_lods)[i].w[3] = s[2] + (int)sys_parts[3];
     }
     obj_model_lod_count = i;
     D_800B8264 = i;
     r2 = (ModelLods *)obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
-    s = (int *)sys_parts_1[0];
+    s = (int *)sys_parts[1];
     r2->w[1] = (int)s + s[2];
-    r2->w[2] = (int)sys_parts_1[0] + s[3];
-    r2->w[3] = (int)sys_parts_1[0] + s[4];
+    r2->w[2] = (int)sys_parts[1] + s[3];
+    r2->w[3] = (int)sys_parts[1] + s[4];
 
     plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)

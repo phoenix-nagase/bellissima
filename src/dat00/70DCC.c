@@ -4522,7 +4522,7 @@ char menu_mission_target_tbl[520] = {
 };
 
 /* Makes the menu model tables absolute: D_800B8168 from the archive at
-   sys_parts_6, mmdl_models from sys_parts_5, and the sub-tables of models 12 and
+   sys_parts[6], mmdl_models from sys_parts[5], and the sub-tables of models 12 and
    13 into mmdl_badge_models and mmdl_bonus_ac_models. */
 void mmdl_init_tables(void)
 {
@@ -4535,17 +4535,17 @@ void mmdl_init_tables(void)
     mmdl_badge_models = (int *)sys_heap_alloc(0x58);
     mmdl_bonus_ac_models = (int *)sys_heap_alloc(0x40);
 
-    p = (int *)sys_parts_6[0];
+    p = (int *)sys_parts[6];
     n = *p;
     for (i = 0; i < n; i++) {
-        D_800B8168[i] = sys_parts_6[0] + p[i + 1];
+        D_800B8168[i] = (int)sys_parts[6] + p[i + 1];
     }
 
-    p = (int *)sys_parts_5[0];
+    p = (int *)sys_parts[5];
     n = *p;
     for (i = 0; i < n; i++) {
         if (n < 0x10) {
-            mmdl_models[i] = sys_parts_5[0] + p[i + 1];
+            mmdl_models[i] = (int)sys_parts[5] + p[i + 1];
         }
     }
 
@@ -4743,7 +4743,7 @@ void mmdl_render_gt(int a)
 }
 
 /* Allocates the mmdl_aircraft (32) and mmdl_aircraft_flat (16) pointer tables and
-   fills them with the entries of the table at sys_parts_1[0], made absolute;
+   fills them with the entries of the table at sys_parts[1], made absolute;
    entries from 32 on go to mmdl_aircraft_flat. */
 void mmdl_init_aircraft_tables(void)
 {
@@ -4753,13 +4753,13 @@ void mmdl_init_aircraft_tables(void)
 
     mmdl_aircraft = (int *)sys_heap_alloc(0x80);
     mmdl_aircraft_flat = (int *)sys_heap_alloc(0x40);
-    h = (int *)sys_parts_1[0];
+    h = (int *)sys_parts[1];
     n = h[0];
     for (i = 0; i < n; i++) {
         if (i < 32) {
-            mmdl_aircraft[i] = (int)sys_parts_1[0] + h[i + 1];
+            mmdl_aircraft[i] = (int)sys_parts[1] + h[i + 1];
         } else {
-            mmdl_aircraft_flat[i - 32] = (int)sys_parts_1[0] + h[i + 1];
+            mmdl_aircraft_flat[i - 32] = (int)sys_parts[1] + h[i + 1];
         }
     }
 }
