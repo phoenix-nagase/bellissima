@@ -661,13 +661,13 @@ void fmt_int_right(int n, char *buf, int width) {
 
 #ifdef REGION_JAPAN
 /* Japan: loads the glyphs of the mission select's six choice captions
-   (D_800B13AC) into the caption glyph cache. */
+   (msel_captions) into the caption glyph cache. */
 void msel_load_captions(void)
 {
     int i;
 
     for (i = 0; i < 6; i++)
-        caption_glyphs_load(D_800B13AC[i]);
+        caption_glyphs_load(msel_captions[i]);
 }
 #endif
 
