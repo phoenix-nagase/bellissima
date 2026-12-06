@@ -124,7 +124,7 @@ static int sndtest_track;
 static int sndtest_cursor;
 static int sndtest_playing;
 static int sndtest_heap_save;
-static int sndtest_wave_buf;
+static char *sndtest_wave_buf;
 static int sndtest_wave_half;
 static char *sndtest_peak_l[2]; /* left and right */
 static char *sndtest_lines[2]; /* one per display buffer */
@@ -1117,7 +1117,7 @@ void sndtest_init(void)
     cdq_set_stream_list(buf, 0x1C);
     cdq_stream_ctl(0, 0xB40, 0x100);
 
-    sndtest_wave_buf = (intptr_t)sys_heap_alloc(0);
+    sndtest_wave_buf = (char *)sys_heap_alloc(0);
     m = 0;
     p = (short *)sndtest_wave_buf;
     for (; m < 0x200; m++) {
