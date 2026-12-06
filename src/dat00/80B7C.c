@@ -31,14 +31,16 @@ extern POLY_FT4 *rank_grid_quads[];
     p->v2 = (V) + (H); \
     p->u3 = (U) + (W); \
     p->v3 = (V) + (H)
-#define PUT_NUM2(base, k) do { int *b = (base); int *q = b + (k); D_800B7BFA = *q / 10 + 0x30; D_800B7BFB = *q % 10 + 0x30; menu_print((int)out, x + 0x70, y); } while (0)
+#define PUT_NUM2(base, k) do { int *b = (base); int *q = b + (k); debrief_count_buf[2] = *q / 10 + 0x30; debrief_count_buf[3] = *q % 10 + 0x30; menu_print((int)out, x + 0x70, y); } while (0)
 #define setXY4(p, _x0, _y0, _x1, _y1, _x2, _y2, _x3, _y3) \
     (p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x1), (p)->y1 = (_y1), \
     (p)->x2 = (_x2), (p)->y2 = (_y2), (p)->x3 = (_x3), (p)->y3 = (_y3)
 
+/* 80B7C's .sbss, 0x800B7BF8-0x800B7BFD: the text of a count ("x" and
+   digits). */
+static char debrief_count_buf[5];
+
 /* 80B7C's uninitialised data: commons, which the linker places. */
-char debrief_count_buf;
-char debrief_count_buf_term;
 POLY_FT4 *debrief_map_quads;
 int *debrief_launcher_credit;
 int *debrief_gun_credit;
@@ -1031,12 +1033,12 @@ int debrief_draw_count(int type, int idx, int x, int y)
 {
     char *out;
 
-    debrief_count_buf = 0x78;
-    D_800B7BF9 = 0x20;
-    out = &debrief_count_buf;
-    D_800B7BFA = 0x30;
-    D_800B7BFB = 0x30;
-    debrief_count_buf_term = 0;
+    debrief_count_buf[0] = 0x78;
+    debrief_count_buf[1] = 0x20;
+    out = debrief_count_buf;
+    debrief_count_buf[2] = 0x30;
+    debrief_count_buf[3] = 0x30;
+    debrief_count_buf[4] = 0;
     if (type < 7) {
         PUT_NUM2(debrief_kills, idx);
     } else {

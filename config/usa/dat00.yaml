@@ -426,10 +426,39 @@ segments:
       - {start: 0x9F930, type: sbss, vram: 0x800B7930, name: sbss_crt0}
       - {start: 0x9F930, type: .sbss, vram: 0x800B7938, name: 19078}
       - {start: 0x9F930, type: .sbss, vram: 0x800B7940, name: hud_msg}
-      - {start: 0x9F930, type: sbss, vram: 0x800B799C, name: sbss_game}
+      - {start: 0x9F930, type: sbss, vram: 0x800B799C, name: sbss_hud_draw}
+      - {start: 0x9F930, type: .sbss, vram: 0x800B79D0, name: hud_targets}
+      - {start: 0x9F930, type: .sbss, vram: 0x800B79F8, name: 2CF84}
+      - {start: 0x9F930, type: .sbss, vram: 0x800B7A00, name: 441E4}
+      - {start: 0x9F930, type: .sbss, vram: 0x800B7A18, name: 47220}
+      - {start: 0x9F930, type: .sbss, vram: 0x800B7A28, name: sys_exec}
+      - {start: 0x9F930, type: .sbss, vram: 0x800B7A30, name: cd_loader}
+      - {start: 0x9F930, type: .sbss, vram: 0x800B7A70, name: cd_queue}
+      # Eight bytes that nothing reaches (an object between cd_queue and
+      # title_screens, or the end or start of one of them), then
+      # title_screens's and keycfg's statics.
+      - {start: 0x9F930, type: sbss, vram: 0x800B7AA0, name: sbss_title_keycfg}
+      - {start: 0x9F930, type: .sbss, vram: 0x800B7B90, name: 62720}
+      - {start: 0x9F930, type: .sbss, vram: 0x800B7BC0, name: 6991C}
+      # menu_select's and 70DCC's statics.
+      - {start: 0x9F930, type: sbss, vram: 0x800B7BC4, name: sbss_menus}
+      - {start: 0x9F930, type: .sbss, vram: 0x800B7BF8, name: 80B7C}
+      - {start: 0x9F930, type: .sbss, vram: 0x800B7C00, name: 851C4}
+      # The SDK objects' own (libapi's, libgpu's), then from 0x800B7C58 the
+      # small commons.
+      - {start: 0x9F930, type: sbss, vram: 0x800B7C08, name: sbss_libs}
       # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
       - {start: 0x9F930, type: .bss, vram: 0x800B8780, name: 19078}
       - {start: 0x9F930, type: .bss, vram: 0x800B8790, name: hud_msg}
-      - {start: 0x9F930, type: bss, vram: 0x800B8910, name: bss_game}
+      - {start: 0x9F930, type: bss, vram: 0x800B8910, name: bss_hud_draw}
+      - {start: 0x9F930, type: .bss, vram: 0x800B8BC0, name: 46A68}
+      - {start: 0x9F930, type: .bss, vram: 0x800B8C48, name: debug_menu}
+      - {start: 0x9F930, type: .bss, vram: 0x800B8C88, name: cd_loader}
+      - {start: 0x9F930, type: .bss, vram: 0x800B8C98, name: cd_queue}
+      # title_screens's, keycfg's, menu_select's and 70DCC's statics.
+      - {start: 0x9F930, type: bss, vram: 0x800B9768, name: bss_title_menus}
+      # The SDK objects' own .bss (libapi to libcd's ISO9660.OBJ), then from
+      # 0x800BBFC0 every common that is not small.
+      - {start: 0x9F930, type: bss, vram: 0x800B9930, name: bss_libs}
 
   - [0xA0000]

@@ -49,23 +49,24 @@ short hud_ring_ptr_shape[6] = { -5, -8, 0, 0, 5, -8 };
 /* The message hud_update_targets posts for each of the seven warning bits. */
 const HudWarnMsgs hud_warn_msg_ids = { { 0x1A, 0x1B, 0x18, 0x19, 0x17, 0x1C, 0x1D } };
 
-/* hud_targets's uninitialised data: commons, which the linker places. */
-short hud_seeker_x;
-int hud_target_lost_timer;
-int hud_target;
-int hud_lock_target;
-HudMarkerPrims *hud_marker_prims[2];
-HudMarkerPrims *hud_marker_prims_1;
-int hud_lock_timer;
-int hud_seek_tone;
-int hud_seek_tone_prev;
-int hud_seek_tone_timer;
+/* hud_targets's .sbss, 0x800B79D0-0x800B79F8: its statics, in this order. */
+static struct {
+    short x, y;
+} hud_seeker; /* the seeker's offset */
+static int hud_target_lost_timer;
+static int hud_target;
+static int hud_lock_target;
+static HudMarkerPrims *hud_marker_prims[2]; /* one per display buffer */
+static int hud_lock_timer;
+static int hud_seek_tone;
+static int hud_seek_tone_prev;
+static int hud_seek_tone_timer;
 
 /* hud_targets's .sdata, 0x800B70F8-0x800B7100. */
 HudTargetNode *hud_target_nodes = (HudTargetNode *)0x1F800200;
 HudMarker *hud_markers = (HudMarker *)0x1F80032C;
 
-/* Allocates the two 0x5F0-byte display blocks (hud_marker_prims, hud_marker_prims_1) and
+/* Allocates the two 0x5F0-byte display blocks (hud_marker_prims) and
    initialises their primitives: 52 sprites in six groups, three triangles
    and seventeen lines, the lines linked in two chains of fading colour. */
 void hud_init_markers(void)
@@ -77,8 +78,8 @@ void hud_init_markers(void)
     LINE_F3 *line;
     POLY_F3 *f;
 
-    hud_seeker_x = 0;
-    hud_seeker_y = 0;
+    hud_seeker.x = 0;
+    hud_seeker.y = 0;
     hud_target_lost_timer = 0;
     hud_lock_target = -1;
     hud_target = -1;
@@ -87,7 +88,7 @@ void hud_init_markers(void)
     hud_seek_tone_timer = 0;
 
     hud_marker_prims[0] = (HudMarkerPrims *)sys_heap_alloc(0xBE0);
-    hud_marker_prims_1 = hud_marker_prims[0] + 1;
+    hud_marker_prims[1] = hud_marker_prims[0] + 1;
 
     for (i = 0; i < 2; i++) {
         sp = hud_marker_prims[i];
@@ -487,7 +488,7 @@ void vec_scale_major(short *a, short *b, short c) {
 }
 
 /* Scales a1 by 618/1000 into a screen offset, steps and clamps the
-   hud_seeker_x/D2 pair, returns 1 when the offset is within a3 / 16 + 1 on
+   hud_seeker pair, returns 1 when the offset is within a3 / 16 + 1 on
    both axes, and links a sprite at the clamped position. */
 int hud_draw_seeker(int a0, int *a1, int a2, int a3, int arg5)
 {
@@ -504,23 +505,23 @@ int hud_draw_seeker(int a0, int *a1, int a2, int a3, int arg5)
     p1 = -a1[0] * 618 / 1000;
     v[1] = p1;
     q = v;
-    v[0] = p0 - hud_seeker_x / 16;
-    v[1] = p1 - hud_seeker_y / 16;
+    v[0] = p0 - hud_seeker.x / 16;
+    v[1] = p1 - hud_seeker.y / 16;
     vec_scale_major(q, q + 4, a3);
     if (D_800B84D4 != 1) {
-        hud_seeker_x = (unsigned short)hud_seeker_x + (unsigned short)v[4];
-        hud_seeker_y = (unsigned short)hud_seeker_y + (unsigned short)v[5];
+        hud_seeker.x = (unsigned short)hud_seeker.x + (unsigned short)v[4];
+        hud_seeker.y = (unsigned short)hud_seeker.y + (unsigned short)v[5];
     }
-    if (hud_seeker_x < -0x6E0)
-        hud_seeker_x = -0x6E0;
-    if (hud_seeker_x >= 0x6E1)
-        hud_seeker_x = 0x6E0;
-    if (hud_seeker_y < -0x5A0)
-        hud_seeker_y = -0x5A0;
-    if (hud_seeker_y >= 0x5A1)
-        hud_seeker_y = 0x5A0;
-    v[4] = (unsigned short)D_800B8720 + hud_seeker_x / 16 - 7;
-    v[5] = (unsigned short)D_800B8728 + hud_seeker_y / 16 - 7;
+    if (hud_seeker.x < -0x6E0)
+        hud_seeker.x = -0x6E0;
+    if (hud_seeker.x >= 0x6E1)
+        hud_seeker.x = 0x6E0;
+    if (hud_seeker.y < -0x5A0)
+        hud_seeker.y = -0x5A0;
+    if (hud_seeker.y >= 0x5A1)
+        hud_seeker.y = 0x5A0;
+    v[4] = (unsigned short)D_800B8720 + hud_seeker.x / 16 - 7;
+    v[5] = (unsigned short)D_800B8728 + hud_seeker.y / 16 - 7;
     if (abs(v[0]) < a3 / 16 + 1 && abs(v[1]) < a3 / 16 + 1)
         s1 = 1;
     if ((hud_data->flags & 2) && (cam_mode == 1 || cam_mode == 5)) {
@@ -905,15 +906,15 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             if (hud_target_lost_timer >= 0x1F) {
                 hud_target = -1;
                 hud_lock_target = -1;
-                hud_seeker_x = 0;
-                hud_seeker_y = 0;
+                hud_seeker.x = 0;
+                hud_seeker.y = 0;
                 hud_target_lost_timer = 0;
             }
         } else {
             hud_target = -1;
             hud_lock_target = -1;
-            hud_seeker_x = 0;
-            hud_seeker_y = 0;
+            hud_seeker.x = 0;
+            hud_seeker.y = 0;
         }
     }
 
@@ -946,13 +947,13 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             break;
         }
         if (n >= 2 && mode != 0) {
-            hud_seeker_x = 0;
-            hud_seeker_y = 0;
+            hud_seeker.x = 0;
+            hud_seeker.y = 0;
         }
     } else if (hud_target >= 0 && hud_target != best && mode == 1) {
         hud_target = best;
-        hud_seeker_x = 0;
-        hud_seeker_y = 0;
+        hud_seeker.x = 0;
+        hud_seeker.y = 0;
     }
     if (hud_target >= 0)
         side = D_800BC790[hud_target][0] & 1;
@@ -1033,24 +1034,24 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
                     hud_lock_target = hud_target;
                 }
             } else {
-                hud_seeker_x = 0;
-                hud_seeker_y = 0;
+                hud_seeker.x = 0;
+                hud_seeker.y = 0;
             }
         } else {
-            hud_seeker_x = 0;
-            hud_seeker_y = 0;
+            hud_seeker.x = 0;
+            hud_seeker.y = 0;
         }
         if (hud_lock_target >= 0) {
             int ok = a.w[4] >= 0xB && a.w[4] < lim && abs(a.w[0]) < 0xF0 && abs(a.w[1]) < 0xF0;
             if (ok == 0) {
                 hud_lock_target = -1;
-                hud_seeker_x = 0;
-                hud_seeker_y = 0;
+                hud_seeker.x = 0;
+                hud_seeker.y = 0;
             } else {
                 r[0] = a.w[1] * 0x26A / 1000;
                 r[1] = -a.w[0] * 0x26A / 1000;
-                hud_seeker_x = r[0] * 16;
-                hud_seeker_y = r[1] * 16;
+                hud_seeker.x = r[0] * 16;
+                hud_seeker.y = r[1] * 16;
             }
         }
     } else if (best >= 0 && n == 0 && side2 != 0) {

@@ -6,9 +6,6 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Only this file reaches these. */
-extern char *sndtest_lines[];
-
 /* Declared per unit: other units index D_800B83E8 with lui; menu_init_music
    reaches it as a scalar with $gp and its second byte with lui. */
 unsigned char D_800B83E8;
@@ -118,16 +115,19 @@ char save_icon_2[128] = {
 };
 #endif
 
+/* 62720's .sbss, 0x800B7B90-0x800B7BC0: its statics, in this order. */
+static int sndtest_track;
+static int sndtest_cursor;
+static int sndtest_playing;
+static int sndtest_heap_save;
+static int sndtest_wave_buf;
+static int sndtest_wave_half;
+static char *sndtest_peak_l[2]; /* left and right */
+static char *sndtest_lines[2]; /* one per display buffer */
+static int sndtest_line_count;
+static int sndtest_view;
+
 /* 62720's uninitialised data: commons, which the linker places. */
-int sndtest_track;
-int sndtest_cursor;
-int sndtest_playing;
-int sndtest_heap_save;
-int sndtest_wave_buf;
-int sndtest_wave_half;
-char *sndtest_peak_l[2];
-int sndtest_line_count;
-int sndtest_view;
 int viewer_entry;
 int viewer_text;
 int viewer_mdl;
@@ -1311,11 +1311,11 @@ int sndtest_draw(void)
         if (-mna > mxa) mxa = -mna;
         if (-mnb > mxb) mxb = -mnb;
         *(int *)sndtest_peak_l[0] = *(int *)(sndtest_peak_l[0] + 4);
-        *(int *)sndtest_peak_r[0] = *(int *)(sndtest_peak_r[0] + 4);
+        *(int *)sndtest_peak_l[1] = *(int *)(sndtest_peak_l[1] + 4);
         *(int *)(sndtest_peak_l[0] + 4) = mxa >> 8;
-        *(int *)(sndtest_peak_r[0] + 4) = mxb >> 8;
+        *(int *)(sndtest_peak_l[1] + 4) = mxb >> 8;
         *(int *)(sndtest_peak_l[0] + 4) = (*(int *)(sndtest_peak_l[0] + 4) >> 3) + 1;
-        *(int *)(sndtest_peak_r[0] + 4) = (*(int *)(sndtest_peak_r[0] + 4) >> 3) + 1;
+        *(int *)(sndtest_peak_l[1] + 4) = (*(int *)(sndtest_peak_l[1] + 4) >> 3) + 1;
 
         w = (int *)sndtest_peak_l[0];
         k = w[1];
@@ -1330,7 +1330,7 @@ int sndtest_draw(void)
             }
         } else
             c0 = k;
-        w = (int *)sndtest_peak_r[0];
+        w = (int *)sndtest_peak_l[1];
         k = w[1];
         v = w[0];
         if (k < v) {

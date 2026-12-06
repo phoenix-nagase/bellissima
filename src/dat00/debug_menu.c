@@ -10,6 +10,10 @@
 #define SPW(i) (*(int *)(0x1F800000 + (i) * 4))
 #define REC66A4 ((DbgScratchSave *)scratch_save_buf)
 
+/* debug_menu's .bss, 0x800B8C48-0x800B8C88: the menu's entries, by index
+   into dbg_menu_labels. */
+static int dbg_menu_items[16];
+
 /* debug_menu's .data, 0x800ACED8-0x800ACF48. */
 char *dbg_menu_labels[12] = {
     "%F1%C7ROOT MENU\n",

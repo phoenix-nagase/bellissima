@@ -5,17 +5,11 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* cd_queue's uninitialised data: commons, which the linker places. */
-int cdq_count;
-int cdq_fade_target;
-int cdq_next_end_action;
-volatile int cdq_stream_index;
-int cdq_area_base;
-int cdq_area_top;
-int cdq_area_limit;
-int cdq_area_bottom;
-int cdq_load_callback;
-volatile int cdq_load_index;
+/* cd_queue's .bss, 0x800B8C98-0x800B9768: a sector buffer, which
+   cdq_sector_buf points to, and the loader's table of up to 60 entry
+   records. */
+static char cdq_sector[0x800];
+static CdldRequest cdq_list[60];
 
 /* cd_queue's .sdata, 0x800B71B0-0x800B71CC. */
 volatile int cdq_flags = 0;
@@ -24,7 +18,22 @@ int cdq_start_level = 0x1000;
 int cdq_end_action = 0;
 int cdq_fade_step = 0x40;
 unsigned int cdq_exec_stage = 0;
-int cdq_sector_buf = (int)((char *)&cdld_request + 0x10);
+int cdq_sector_buf = (int)cdq_sector;
+
+/* cd_queue's .sbss, 0x800B7A70-0x800B7AA0: its statics, in this order. The
+   volatile ones are updated by the CD callbacks, as in cd_loader. */
+static int cdq_count;
+static int cdq_unused0; /* FAKE(pad): four cleared bytes no code reaches; purpose unknown */
+static int cdq_fade_target;
+static int cdq_next_end_action;
+static int cdq_unused1; /* FAKE(pad): four cleared bytes no code reaches; purpose unknown */
+static volatile int cdq_stream_index;
+static int cdq_area_base;
+static int cdq_area_top;
+static int cdq_area_limit;
+static int cdq_area_bottom;
+static int cdq_load_callback;
+static volatile int cdq_load_index;
 
 int cdq_get_state(void) {
     return cdq_state;

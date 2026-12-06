@@ -36,15 +36,6 @@ extern GameState *game_state;
 extern int keycfg_action_names[26]; /* the button actions' names; 24 and 25 replace ROLL_L and ROLL_R where yaw is on the roll axis */
 extern int gamecfg_labels[9];
 extern char *keycfg_action_captions[24]; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */
-/* ALIAS: hud_radar_prims[1] under its own name: written as hud_radar_prims[1] the store is
-   assembled with lui, where retail reaches it through $gp. */
-short hud_seeker_y;
-/* ALIAS: the two display blocks. One static array of two: the unit reaches both
-   words through $gp and indexes from the first, so the second is declared
-   as a scalar of its own (docs/toolchain.md). */
-HudGaugePrims *hud_gauge_prims_1; /* ALIAS: second element of the pair hud_gauge_prims, under its own name */
-volatile int cdld_read_state; // name: cdld_started (likely: confirming that status bit 0x20 of the CdReady result marks the stream's data arriving)
-volatile unsigned char cdld_filter_channel;
 extern unsigned char keycfg_axes_saved[];
 unsigned char keycfg_calib_mid2[1];
 /* Stick calibration: highest and lowest reading seen per axis, two static
@@ -59,13 +50,9 @@ unsigned char keycfg_calib_min3[1];
 short keycfg_pad_rot_y;
 short keycfg_stick1_rot_y;
 short keycfg_stick2_rot_y;
-char *sndtest_peak_r[1]; /* ALIAS: second element of the pair sndtest_peak_l, under its own name */
 u8 D_800B7BF1;
 u8 D_800B7BF6;
 u8 D_800B7BF7;
-char D_800B7BF9;
-char D_800B7BFA;
-char D_800B7BFB;
 int replay_rec_total;
 int opt_screen;
 char *flt_fade_tpages;
@@ -601,13 +588,6 @@ extern int D_800B8BB0[];
 extern int D_800B8BB4[];
 extern int D_800B8BB8[];
 extern int D_800B8BBC[];
-extern short pad_buttons_prev[8];
-extern char pad_recv_buf[];
-extern char pad_recv_buf2[];
-extern unsigned char pad_send_buf[2][25];
-extern int dbg_menu_items[];
-extern CdldRequest cdld_request;
-extern CdldRequest cdq_list[];
 extern int title_story_msgs[];
 extern int D_800B9778[];
 extern char D_800B97E8[];

@@ -6,13 +6,13 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* 441E4's uninitialised data: commons, which the linker places. */
-char *debrief_log_end;
-char *debrief_log_killers;
-int debrief_log_room;
-int debrief_log_kills;
-int evt_fail_mask;
-int evt_goal_mask;
+/* 441E4's .sbss, 0x800B7A00-0x800B7A18: its statics, in this order. */
+static char *debrief_log_end;
+static char *debrief_log_killers;
+static int debrief_log_room;
+static int debrief_log_kills;
+static int evt_fail_mask;
+static int evt_goal_mask;
 
 /* Mission start: resets the debrief log (the record stream at game_state +
    0x64, which the debrief reads as debrief_log) with a first word for actor

@@ -199,11 +199,11 @@ int mat_sin_tbl[1025] = {
     0x4000,
 };
 
-/* 47220's uninitialised data: commons, which the linker places. */
-int pad_vib_motor;
-int pad_vib_pattern;
-int pad_vib_len;
-int pad_vib_tick;
+/* 47220's .sbss, 0x800B7A18-0x800B7A28: its statics, in this order. */
+static int pad_vib_motor;
+static int pad_vib_pattern;
+static int pad_vib_len;
+static int pad_vib_tick;
 
 /* 47220's .sdata, 0x800B7100-0x800B7104. */
 int pad_held_prev = 0;
