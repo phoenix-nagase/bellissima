@@ -15,15 +15,12 @@ extern unsigned char CdStatus(void);
 extern int CdControlB(int, int, int);
 extern int CdReady(int mode, unsigned char *result);
 extern void puts(char *s);
-extern char str_cdread_shell_open[];
-extern char str_cdread_retry[];
 extern int CdControlF(unsigned char com, unsigned char *param);
 extern void CdFlush(void);
 extern int CdMode(void);
 extern unsigned char *CdLastPos(void);
 extern int CdPosToInt(unsigned char *p);
 extern int CdGetSector(void *madr, int size);
-extern char str_cdread_sector_error[];
 
 /* libcd_cdread's .data, 0x801DD2D4-0x801DD304. */
 int cd_read_callback = 0;
@@ -42,7 +39,7 @@ void cb_read(unsigned char intr, unsigned char *result)
             if (cd_read_state.sectsize == 0x200) {
                 CdGetSector(p, 3);
                 if (CdPosToInt((unsigned char *)p) != cd_read_state.pos) {
-                    puts(str_cdread_sector_error);
+                    puts("CdRead: sector error\n");
                     cd_read_state.remain = -1;
                 }
             }
@@ -81,14 +78,14 @@ int cd_read_retry(int mode)
     CdReadyCallback(0);
     if (CdStatus() & 0x10) {
         if ((VSync(-1) & 0x3F) == 0)
-            puts(str_cdread_shell_open);
+            puts("CdRead: Shell open...\n");
         CdControlF(1, 0);
         cd_read_state.start = VSync(-1);
         cd_read_state.remain = -1;
         return cd_read_state.remain;
     }
     if (mode) {
-        puts(str_cdread_retry);
+        puts("CdRead: retry...\n");
         CdControl(9, 0, 0);
         if (CdControl(2, CdLastPos(), 0) == 0) {
             cd_read_state.remain = -1;

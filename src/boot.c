@@ -50,9 +50,6 @@ extern TIM_IMAGE *ReadTIM(TIM_IMAGE *image);
 extern int ClearImage(RECT *rect, int r, int g, int b);
 /* printf, with the error messages it is given here. */
 extern void printf(char *fmt, ...);
-extern char str_open_tim_error[];
-extern char str_read_tim_error[];
-extern RECT disp_clear_rect;
 extern u8 boot_image_buf[];
 extern void ResetCallback(void);
 extern void SetVideoMode(int arg);
@@ -97,14 +94,14 @@ extern void SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
 
 /* boot's .data, 0x801DCB38-0x801DCB74. */
 /* The two LZSS-compressed images boot_show_image decodes. */
-extern u8 boot_image0[];
-extern u8 boot_image1[];
+extern const u8 boot_image0[];
+extern const u8 boot_image1[];
 /* Set when the boot sequence has finished; written by the main state machine. */
 int boot_done = 0;
 /* The main state machine's state. */
 int boot_state = 0;
 /* Compressed title images, one per screen; see lzss_decode. */
-u8 *boot_images[2] = { boot_image0, boot_image1 };
+u8 *boot_images[2] = { (u8 *)boot_image0, (u8 *)boot_image1 };
 int boot_logo_t = 0x11;
 int boot_screen2_t = 0x23;
 int boot_screen2_phase = 0;
@@ -182,10 +179,10 @@ void sys_load_tim_list(u32 **list, u16 count) {
 
     for (i = 0; i < count; i++, list++) {
         if (OpenTIM(*list) == -1) {
-            printf(str_open_tim_error);
+            printf("Can't open TIM\n");
         }
         if (ReadTIM(&image) == (TIM_IMAGE *)-1) {
-            printf(str_read_tim_error);
+            printf("Can't read TIM\n");
         }
         if (image.paddr) {
             LoadImage(image.prect, (u32 *)image.paddr);
@@ -204,10 +201,10 @@ void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy) {
     RECT *r;
 
     if (OpenTIM((u32 *)tim) == -1) {
-        printf(str_open_tim_error);
+        printf("Can't open TIM\n");
     }
     if (ReadTIM(&image) == (TIM_IMAGE *)-1) {
-        printf(str_read_tim_error);
+        printf("Can't read TIM\n");
     }
     if (image.paddr) {
         r = image.prect;
@@ -227,9 +224,16 @@ void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy) {
     }
 }
 
-extern char boot_tpage_x_screen2[], boot_tpage_x_title[], boot_tpage_y[];
-/* Six words, for copying the three coordinate tables. */
-typedef struct { int d[6]; } Six;
+/* The two title images, LZSS-compressed (lzss_decode). Their bytes are not
+   written here: the build takes them from the image being matched. The first
+   is compressed differently outside the American release. */
+const u8 boot_image0[] = {
+#include "assets/boot_image0.inc"
+};
+const u8 boot_image1[] = {
+#include "assets/boot_image1.inc"
+};
+
 extern void SetTile(TILE *p);
 extern void SetSprt(SPRT *p);
 extern void SetSemiTrans(void *p, int flag);
@@ -243,10 +247,17 @@ extern void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw);
    from three coordinate tables. */
 #if defined(REGION_EUROPE) || defined(REGION_JAPAN)
 void boot_init_prims(void);
+/* The texture-page coordinates the routine copies to its frame: x of the
+   second screen's and of the title's pages, and y of both. */
+const int boot_tpage_x_screen2[6] = { 640, 704, 768, 640, 704, 768 };
+const int boot_tpage_x_title[6] = { 640, 768, 896, 640, 768, 896 };
+const int boot_tpage_y[6] = { 0, 0, 0, 256, 256, 256 };
 INCLUDE_REGION_ASM("asm/eur/main/nonmatchings/boot", boot_init_prims);
 #else
 void boot_init_prims(void) {
-    int t[18];
+    int xs[6] = { 640, 704, 768, 640, 704, 768 };
+    int xt[6] = { 640, 768, 896, 640, 768, 896 };
+    int ys[6] = { 0, 0, 0, 256, 256, 256 };
     int j, i;
     int k;
     SPRT *sp;
@@ -256,9 +267,6 @@ void boot_init_prims(void) {
     TILE *tile;
     Title *ti;
 
-    *(Six *)&t[0] = *(Six *)boot_tpage_x_screen2;
-    *(Six *)&t[6] = *(Six *)boot_tpage_x_title;
-    *(Six *)&t[12] = *(Six *)boot_tpage_y;
     for (j = 0; j < 2; j++) {
         tile = &boot_black_tile[j];
         SetTile(tile);
@@ -282,7 +290,7 @@ void boot_init_prims(void) {
         sp->h = 0x80;
         sp->x0 = 0xE7;
         sp->y0 = 0xB0;
-        k = GetTPage(1, 0, t[6], t[12]);
+        k = GetTPage(1, 0, xt[0], ys[0]);
         sp2 = ((Title *)sp)->b;
         ti = (Title *)sp;
         sp = sp2;
@@ -293,7 +301,7 @@ void boot_init_prims(void) {
             SetSprt(sp);
             sp->clut = GetClut(0, 0x1E0);
             SetDrawTPage(tp, 0, 0,
-                          GetTPage(0, 0, t[i], t[12 + i]));
+                          GetTPage(0, 0, xs[i], ys[i]));
             SetTile(dp);
         }
         ti->d[0].x0 = 0x50;
@@ -319,7 +327,7 @@ void boot_init_prims(void) {
             SetSprt(sp);
             sp->clut = GetClut(0, 0x1E0);
             SetDrawTPage(tp, 0, 0,
-                          GetTPage(1, 0, t[6 + i], t[12 + i]));
+                          GetTPage(1, 0, xt[i], ys[i]));
         }
         ti->fade[2].w = 0x80;
         ti->fade[2].x0 = 0x200;
@@ -620,12 +628,18 @@ void disp_set_640x480i(void) {
 
 /* Clear the whole frame buffer to black, twice, a frame apart. */
 #ifdef REGION_JAPAN
+/* The frame buffer's rectangle, which the routine copies to its frame: 480
+   lines in the first Japanese release, 511 from Rev 1 on. */
+#ifdef REGION_JPN
+const RECT disp_clear_rect = { 0, 0, 640, 480 };
+#else
+const RECT disp_clear_rect = { 0, 0, 640, 511 };
+#endif
 INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/boot", disp_clear);
 #else
 void disp_clear(void) {
-    RECT rect;
+    RECT rect = { 0, 0, 640, 511 };
 
-    rect = disp_clear_rect;
     DrawSync(0);
     VSync(0);
     ClearImage(&rect, 0, 0, 0);
@@ -687,7 +701,6 @@ int boot_timer_step(int reload) {
     return remaining == 0;
 }
 
-extern char D_801CA774[], D_801CA780[], D_801CA78C[];
 /* PROTO: declared int: a second call that sets v0 is what keeps sched1 from lifting
    0x80016800 above the filetab_read call, as retail has it. The definition
    is void; an unprototyped call in the original would give the same. */
@@ -706,7 +719,7 @@ void sys_init_files(void) {
         *p++ = 0;
     }
     save_init(1);
-    *(int *)0x80016800 = filetab_read((void *)0x80016804, D_801CA774, D_801CA780, D_801CA78C);
+    *(int *)0x80016800 = filetab_read((void *)0x80016804, "\\ACE2.DAT;1", "\\ACE2.STH;1", "\\ACE2.STP;1");
     cdld_init();
     sys_exec = *(EXEC **)0x80016800;
     boot_init_prims();
@@ -757,8 +770,6 @@ void sys_load_done_cb(void) {
     sys_load_done = 0x1;
 }
 
-extern char str_load_data_error[];
-extern char str_load_exec_error[];
 extern int cdq_read_exec_header(int idx, EXEC *dest);
 extern void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h);
 extern int cdq_load_list(u32 **ids, unsigned int n, void (*cb)(void));
@@ -793,7 +804,7 @@ int boot_load_step(void) {
         cdq_set_load_area(0x800C0000, 0, 0x100000, 0);
         sys_load_done = 0;
         if (!cdq_load_list(&boot_data_file, 1, sys_load_done_cb)) {
-            printf(str_load_data_error);
+            printf("FAIL VAB READREQ\n");
             boot_load_state = 10;
             break;
         }
@@ -833,7 +844,7 @@ int boot_load_step(void) {
     case 6:
         sys_load_done = 0;
         if (!cdq_load_entry(0, sys_exec, sys_load_done_cb)) {
-            printf(str_load_exec_error);
+            printf("FAIL REQCOMP\n");
             boot_load_state = 10;
             break;
         }
@@ -848,7 +859,7 @@ int boot_load_step(void) {
     case 8:
         sys_load_done = 0;
         if (!cdq_load_entry(1, sys_exec + 1, sys_load_done_cb)) {
-            printf(str_load_exec_error);
+            printf("FAIL REQCOMP\n");
             boot_load_state = 10;
             break;
         }

@@ -10,8 +10,6 @@ void ResetCallback(void);
 void StopPAD(void);
 int RemovePatchPad(void);
 extern void trapIntrDMA(void);
-extern char fmt_dma_bus_error[];
-extern char fmt_dma_madr[];
 extern void trapIntrVSync(void);
 extern void *setIntrDMA(int index, void *func);
 extern void setIntrVSync(int i, unsigned int v);
@@ -38,14 +36,11 @@ extern void EnterCriticalSection(void);
 extern void PAD_init2(int, int, int, int);
 extern void StopPAD2(void);
 extern void DesablePAD(void);
-extern char str_vsync_timeout[];
 extern void puts(char *s);
 extern void ChangeClearRCnt(int, int);
 extern void printf(char *fmt, ...);
 extern void trapIntr(void);
 extern void ReturnFromException(void);
-extern char fmt_intr_unexpected[];
-extern char fmt_intr_timeout[];
 extern void intr_memclr(int *p, int n);
 extern void _96_remove(void *);
 extern void ResetEntryInt(void);
@@ -57,7 +52,6 @@ extern void v_wait(int a0, int a1);
 #define intrEnv (*(IntrEnv *)intr_env)
 
 /* libetc's .data, 0x801DD304-0x801DE418. */
-extern char str_intr_id[];
 unsigned short *restartIntr(void);
 void *setIntr(int, void *);
 unsigned short *startIntr(void);
@@ -71,35 +65,8 @@ volatile int *vsync_gpu_stat_reg = (volatile int *)0x1F801814;             /* 0x
 volatile int *vsync_hcount_reg = (volatile int *)0x1F801110;             /* 0x1F801110  timer 1 counter */
 int vsync_last_hcount = 0;
 int vsync_last_vcount = 0;
-unsigned short intr_env[1] = { 0 };
-unsigned short D_801DD32A = 0;
-unsigned int intr_handlers[11] = { 0 };
-unsigned char intr_en_mask[2] = { 0 };
-unsigned short D_801DD35A = 0;
-int intr_env_saved_dpcr = 0;
-unsigned int intr_jmpbuf = 0;
-unsigned char intr_stack[4140] = { 0 };
-/* The interrupt module's table: its version string, entry points and
-   environment. */
-unsigned int intr_callbacks[8] = {
-    (int)str_intr_id, 0, (int)setIntr, (int)startIntr,
-    (int)stopIntr, 0, (int)restartIntr, (int)intr_env,
-};
-/* Six thin wrappers below each call one entry of the table through this. */
-void (**intr_callbacks_ptr)(void) = (void (**)(void))intr_callbacks;
-volatile unsigned short *intr_i_stat_reg = (volatile unsigned short *)0x1F801070;  /* 0x1F801070  interrupt status */
-/* Reached as volatile: stores through these must not be moved into a branch
-   delay slot, which is how the retail code behaves. */
-volatile unsigned short *intr_i_mask_reg = (volatile unsigned short *)0x1F801074;
-volatile unsigned int *intr_dpcr_reg = (volatile unsigned int *)0x1F8010F0;    /* 0x1F8010F0  DMA control */
-int intr_stuck_count = 0;
-int intr_vsync_callbacks[8] = { 0 };
-volatile int Vcount = 0;
-volatile unsigned int *intr_vsync_rcnt_mode_reg = (volatile unsigned int *)0x1F801114;    /* 0x1F801114  timer 1 mode */
-volatile unsigned int *intr_dicr_reg = (volatile unsigned int *)0x1F8010F4;    /* 0x1F8010F4  DMA interrupt */
-int intr_dma_callbacks[8] = { 0 };
-volatile int *intr_dma_madr_regs = (volatile int *)0x1F801080;              /* 0x1F801080  DMA channel registers */
-int video_mode = 0;
+extern unsigned short intr_env[1];
+extern volatile int Vcount;
 
 void PadInit(int a) {
     D_801F7D00 = a;
@@ -273,7 +240,7 @@ void v_wait(int a0, int a1) {
         do {
             counter = counter - 1;
             if (counter == -1) {
-                puts(str_vsync_timeout);
+                puts("VSync: timeout\n");
                 ChangeClearPAD(0);
                 ChangeClearRCnt(3, 0);
                 return;
@@ -283,6 +250,38 @@ void v_wait(int a0, int a1) {
 }
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libetc", ChangeClearRCnt); /* HASM: hand-written assembly */
+
+/* The rest of libetc's .data, from INTR.OBJ's on, defined here because
+   intr.c's version string falls between the literals of v_wait and trapIntr. */
+unsigned short intr_env[1] = { 0 };
+unsigned short D_801DD32A = 0;
+unsigned int intr_handlers[11] = { 0 };
+unsigned char intr_en_mask[2] = { 0 };
+unsigned short D_801DD35A = 0;
+int intr_env_saved_dpcr = 0;
+unsigned int intr_jmpbuf = 0;
+unsigned char intr_stack[4140] = { 0 };
+/* The interrupt module's table: its version string, entry points and
+   environment. */
+unsigned int intr_callbacks[8] = {
+    (int)"$Id: intr.c,v 1.74 1996/12/04 07:30:16 makoto Exp $", 0, (int)setIntr, (int)startIntr,
+    (int)stopIntr, 0, (int)restartIntr, (int)intr_env,
+};
+/* Six thin wrappers below each call one entry of the table through this. */
+void (**intr_callbacks_ptr)(void) = (void (**)(void))intr_callbacks;
+volatile unsigned short *intr_i_stat_reg = (volatile unsigned short *)0x1F801070;  /* 0x1F801070  interrupt status */
+/* Reached as volatile: stores through these must not be moved into a branch
+   delay slot, which is how the retail code behaves. */
+volatile unsigned short *intr_i_mask_reg = (volatile unsigned short *)0x1F801074;
+volatile unsigned int *intr_dpcr_reg = (volatile unsigned int *)0x1F8010F0;    /* 0x1F8010F0  DMA control */
+int intr_stuck_count = 0;
+int intr_vsync_callbacks[8] = { 0 };
+volatile int Vcount = 0;
+volatile unsigned int *intr_vsync_rcnt_mode_reg = (volatile unsigned int *)0x1F801114;    /* 0x1F801114  timer 1 mode */
+volatile unsigned int *intr_dicr_reg = (volatile unsigned int *)0x1F8010F4;    /* 0x1F8010F4  DMA interrupt */
+int intr_dma_callbacks[8] = { 0 };
+volatile int *intr_dma_madr_regs = (volatile int *)0x1F801080;              /* 0x1F801080  DMA channel registers */
+int video_mode = 0;
 
 void ResetCallback(void) {
     intr_callbacks_ptr[3]();
@@ -374,7 +373,7 @@ void trapIntr(void)
     unsigned short mask;
 
     if (intrEnv.started == 0) {
-        printf(fmt_intr_unexpected, *intr_i_stat_reg);
+        printf("unexpected interrupt(%04x)\n", *intr_i_stat_reg);
         ReturnFromException();
     }
     intrEnv.inInterrupt = 1;
@@ -389,7 +388,7 @@ void trapIntr(void)
     }
     if (*intr_i_stat_reg & *intr_i_mask_reg) {
         if (intr_stuck_count++ > 0x800) {
-            printf(fmt_intr_timeout, *intr_i_stat_reg, *intr_i_mask_reg);
+            printf("intr timeout(%04x:%04x)\n", *intr_i_stat_reg, *intr_i_mask_reg);
             intr_stuck_count = 0;
             *intr_i_stat_reg = 0;
         }
@@ -571,9 +570,9 @@ void trapIntrDMA(void)
         }
     }
     if ((*intr_dicr_reg & 0xFF000000) == 0x80000000 || (*intr_dicr_reg & 0x8000)) {
-        printf(fmt_dma_bus_error, *intr_dicr_reg);
+        printf("DMA bus error: code=%08x\n", *intr_dicr_reg);
         for (i = 0; i < 7; i++)
-            printf(fmt_dma_madr, i, intr_dma_madr_regs[i * 4]);
+            printf("MADR[%d]=%08x\n", i, intr_dma_madr_regs[i * 4]);
     }
 }
 

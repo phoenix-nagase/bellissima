@@ -48,24 +48,27 @@ segments:
     start: 0x0
     vram: 0x801C8000
     subsegments:
-      # Read-only data, one slice per code unit. The boundaries are where the
-      # unit referencing the data changes over: 0x801CA82C is first referenced
-      # by the $gp unit and 0x801CA8F4 by the unit from 0x801CFC00.
-      - [0x0, rodata, rodata_3610]
-      # The jump tables of the unit's two switch functions, contiguous and in
-      # the same order as the functions. Marked as boot.c's own read-only data,
-      # so a converted switch's table lands here rather than after the code.
-      - [0x27C0, .rodata, boot]
-      # The two $gp units' slices. Each ends in its unit's one jump table,
-      # marked as the C file's own so a converted switch's table lands there;
-      # the strings before it stay assembly data. Each table follows four bytes
-      # of zero padding, which is the compiler's eight-byte alignment of jump
-      # tables measured from the start of its object's slice: 0x801CA82C and
-      # 0x801CA898.
-      - [0x282C, rodata, rodata_5AF4]
-      - [0x2884, .rodata, cd_loader]
-      - [0x2898, rodata, rodata_6E80]
-      - [0x28E0, .rodata, cd_queue]
+      # Read-only data, one slice per code unit, in the order of the units'
+      # code. Every object from the start of the image to 0x801CA82C is
+      # reached from boot.c alone, so the first slice is all boot.c's: the
+      # TIM error strings (sys_load_tim_list), the two compressed title
+      # images (0x801C8020 and 0x801C9F48, which only boot.c's own
+      # boot_images points to), the three coordinate tables boot_init_prims
+      # copies, disp_clear's rectangle, the three file names of
+      # sys_init_files, boot_load_step's two messages and then the jump
+      # tables of boot_load_step and boot_frame, that is, in the order of the
+      # functions that use them. 0x801CA82C is the first address the first
+      # $gp unit reaches and 0x801CA8F4 the first of the unit from 0x801CFC00.
+      # The images' bytes are not in the C: the build writes them from the
+      # image being matched (the Makefile's ASSETS).
+      - [0x0, .rodata, boot]
+      # The two $gp units' slices, each its unit's literals and then its one
+      # jump table (under a non-zero -G the tables follow all the literals).
+      # Each table follows four bytes of zero padding, which is the compiler's
+      # eight-byte alignment of jump tables measured from the start of its
+      # object's slice: 0x801CA82C and 0x801CA898.
+      - [0x282C, .rodata, cd_loader]
+      - [0x2898, .rodata, cd_queue]
       # The save file's title and name and the card path formats, all of it
       # save_card.c's own: strings in the order of the functions that use them.
       - [0x28F4, .rodata, save_card]
@@ -77,13 +80,24 @@ segments:
       # is 8-aligned from 0x801CAB5C but not from 0x801CA948, so the two
       # formatters are two objects; see the code units below.
       - [0x2B5C, .rodata, libc_sprintf]
-      - [0x2C38, rodata, rodata_A014]
-      # Read-only data of getintr (0x801D8290) alone, including its jump table.
-      # It is contiguous and nothing else's, although CD_sync's data sits on
-      # both sides of it; the other functions of libcd_bios.c reach their
-      # strings by name, so this is all the read-only data its C emits.
-      - [0x3204, .rodata, libcd_bios]
-      - [0x3260, rodata, rodata_10818]
+      # The SDK units' slices, each the unit's own literals in the order of
+      # its functions. libgpu.c's has sys.c's version string between the
+      # literals of DumpDispEnv and ResetGraph, where its .data is defined.
+      - [0x2C38, .rodata, libgpu]
+      - [0x307C, .rodata, libcd_event]
+      - [0x3094, .rodata, libcd_sys]
+      # bios.c's: the command and interrupt names its tables point to, the
+      # two strings of the timeout alarm (an inline function defined above
+      # getintr, which is why they precede getintr's own strings and jump
+      # table at 0x801CB204), then the literals of CD_sync to CD_datasync
+      # with the version string where the rest of its .data is defined.
+      - [0x309C, .rodata, libcd_bios]
+      # libetc.c's has intr.c's version string between the literals of v_wait
+      # and trapIntr, where INTR.OBJ's .data is defined.
+      - [0x32EC, .rodata, libcd_iso9660]
+      - [0x34D8, .rodata, libcd_cdread]
+      - [0x351C, .rodata, libetc]
+      - [0x35C4, .rodata, libspu]
 
       # Code. It starts at 0x801CB60C with an empty function — the `jr $ra`
       # once taken for the last word of the read-only data — that main calls
@@ -129,9 +143,8 @@ segments:
       - [0xFA0C, c, libcd_event]
       # libcd's SYS.OBJ: CdStatus to CdPosToInt.
       - [0xFB24, c, libcd_sys]
-      # libcd's BIOS.OBJ: getintr to callback. Its read-only data is getintr's
-      # strings and jump table, the slice placed below; the strings of the
-      # rest are in the raw read-only splits around it.
+      # libcd's BIOS.OBJ: getintr to callback. Its read-only data is the slice
+      # from 0x801CB09C above.
       - [0x10290, c, libcd_bios]
       # libcd's ISO9660.OBJ (CdSearchFile to cd_iso_memcpy), then libc2's
       # strcmp and strncmp, which only it calls.
@@ -167,6 +180,10 @@ segments:
       - [0x16420, .data, libspu]
       - {start: 0x16BF4, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x16BF8, type: .sdata, name: cd_queue, linker_section_order: .data}
+      # Cleared data: the word of padding that aligns .sbss, then .sbss and
+      # .bss (crt0 clears from 0x801DEC18) and the zeros that pad the image
+      # to a whole sector. All zero; it stays a raw split until the link
+      # places cleared sections itself.
       - [0x16C14, data]
 
   - [0x17000]
