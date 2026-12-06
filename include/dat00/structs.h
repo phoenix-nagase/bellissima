@@ -13,8 +13,6 @@
 #include "../psyq/libetc.h"
 #include "../psyq/libgte.h"
 
-typedef struct { int a, b, c, d, e, f; } Ent24;
-
 typedef struct { int w[4]; } V16;
 
 typedef struct { int w[8]; } Blk32;
@@ -458,6 +456,28 @@ typedef struct {
     int glyph_size;
 } KanjiCache;
 
+/* A glyph-set record of font_glyph_sets (0x1C bytes): the cell size of a
+   font's glyph sheet, where it lies in its texture page, the page and the
+   CLUT. */
+typedef struct {
+    int cell_w, cell_h;
+    int row_w;                  /* width of a row of glyphs in the sheet */
+    int u, v;                   /* the sheet's origin in the page */
+    int page;                   /* texture page number minus 0x15 */
+    int clut;
+} FontGlyphSet;
+
+/* An entry of font_table (0x18 bytes, four fonts; font_init): the cell
+   size, the glyph sheets and, for a font with kanji, its cache. */
+typedef struct {
+    int cell_w;                 /* width of a one-byte character */
+    int wide_w;                 /* width of a two-byte character */
+    int cell_h;
+    FontGlyphSet *set;
+    FontGlyphSet *alt_set;      /* the kana sheet, 0 for none */
+    KanjiCache *kanji;          /* 0 for none */
+} FontEntry;
+
 typedef struct {
     u32 unk0;       
     u32 flags;
@@ -875,7 +895,7 @@ typedef struct { int w[19]; } ScratchSave;
 /* A 0x4C-byte record from font_states, copied to the scratchpad at 0x14. */
 typedef struct {
     int f0, f4, f8, fC, f10;
-    Ent24 *src;
+    FontEntry *src;
     int font_no, f1C, f20, glyph_set, f28, f2C, f30, f34, alt_glyph_set, f3C, f40, f44, f48;
 } Rec4C;
 
@@ -1153,22 +1173,9 @@ typedef struct {
 
 /* Views used by dbg_menu_update: the record scratch_save_buf points to, the table
    entry at its 0x14, and the block at disp_slots. */
-/* A glyph-set record of font_glyph_sets (cell size, texture origin, texture
-   page, CLUT; 0x1C bytes apart), which a font_table entry's fC points at
-   (font_init); dbg_menu_update copies its words 2 to 6. */
-typedef struct { int w[8]; } FontGlyphSet;
-
-typedef struct {
-    int f0, f4;
-    int f8;
-    FontGlyphSet *fC;
-    FontGlyphSet *f10;
-    int f14;
-} Ent66A4;
-
 typedef struct {
     int w[5];
-    Ent66A4 *font_entry;
+    FontEntry *font_entry;
     int font_idx;
     int f1C, f20, f24, f28, f2C, f30, f34, f38, f3C, f40, f44, f48;
 } DbgScratchSave;

@@ -150,7 +150,7 @@ extern POLY_G4 *opt_color_bars[];
 int win_count;
 extern int demo_input_seq;
 char *font_states;
-Ent24 *font_table;
+FontEntry *font_table;
 int map_scroll_x;
 int map_scroll_z;
 int fx_debris_count;

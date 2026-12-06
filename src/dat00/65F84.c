@@ -17,20 +17,20 @@ extern unsigned char msel_choice_missions_1[];
 /* Fill a 0x4C-byte record from its source entry, then copy it to the
    scratchpad at 0x14. */
 #define FILLREC(r) \
-        r->f1C = ((int *)r->src->d)[6]; \
-        r->f20 = r->src->c; \
-        r->glyph_set = ((int *)r->src->d)[5]; \
-        r->alt_glyph_set = ((int *)r->src->e)[5]; \
-        r->f28 = ((int *)r->src->d)[2]; \
-        r->f3C = ((int *)r->src->e)[2]; \
-        r->f2C = ((int *)r->src->d)[3]; \
-        r->f30 = ((int *)r->src->d)[4]; \
-        r->f34 = r->src->a; \
-        r->f40 = ((int *)r->src->e)[3]; \
-        r->f44 = ((int *)r->src->e)[4]; \
-        r->f48 = r->src->b;
+        r->f1C = r->src->set->clut; \
+        r->f20 = r->src->cell_h; \
+        r->glyph_set = r->src->set->page; \
+        r->alt_glyph_set = r->src->alt_set->page; \
+        r->f28 = r->src->set->row_w; \
+        r->f3C = r->src->alt_set->row_w; \
+        r->f2C = r->src->set->u; \
+        r->f30 = r->src->set->v; \
+        r->f34 = r->src->cell_w; \
+        r->f40 = r->src->alt_set->u; \
+        r->f44 = r->src->alt_set->v; \
+        r->f48 = r->src->wide_w;
 #define TOSCR(r) \
-        *(Ent24 **)0x1F800014 = r->src; \
+        *(FontEntry **)0x1F800014 = r->src; \
         *(int *)0x1F800018 = r->font_no; \
         *(int *)0x1F80001C = r->f1C; \
         *(int *)0x1F800024 = r->glyph_set; \

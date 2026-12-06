@@ -217,20 +217,20 @@ int dbg_menu_update(void)
                     if (++s[6] >= 4)
                         s[6] = 0;
 
-                    REC66A4->font_entry = (Ent66A4 *)((char *)font_table + REC66A4->font_idx * 0x18);
+                    REC66A4->font_entry = (FontEntry *)((char *)font_table + REC66A4->font_idx * 0x18);
                     REC66A4->font_idx = REC66A4->font_idx;
-                    REC66A4->f1C = REC66A4->font_entry->fC->w[6];
-                    REC66A4->f20 = REC66A4->font_entry->f8;
-                    REC66A4->f24 = REC66A4->font_entry->fC->w[5];
-                    REC66A4->f38 = REC66A4->font_entry->f10->w[5];
-                    REC66A4->f28 = REC66A4->font_entry->fC->w[2];
-                    REC66A4->f3C = REC66A4->font_entry->f10->w[2];
-                    REC66A4->f2C = REC66A4->font_entry->fC->w[3];
-                    REC66A4->f30 = REC66A4->font_entry->fC->w[4];
-                    REC66A4->f34 = REC66A4->font_entry->f0;
-                    REC66A4->f40 = REC66A4->font_entry->f10->w[3];
-                    REC66A4->f44 = REC66A4->font_entry->f10->w[4];
-                    REC66A4->f48 = REC66A4->font_entry->f4;
+                    REC66A4->f1C = REC66A4->font_entry->set->clut;
+                    REC66A4->f20 = REC66A4->font_entry->cell_h;
+                    REC66A4->f24 = REC66A4->font_entry->set->page;
+                    REC66A4->f38 = REC66A4->font_entry->alt_set->page;
+                    REC66A4->f28 = REC66A4->font_entry->set->row_w;
+                    REC66A4->f3C = REC66A4->font_entry->alt_set->row_w;
+                    REC66A4->f2C = REC66A4->font_entry->set->u;
+                    REC66A4->f30 = REC66A4->font_entry->set->v;
+                    REC66A4->f34 = REC66A4->font_entry->cell_w;
+                    REC66A4->f40 = REC66A4->font_entry->alt_set->u;
+                    REC66A4->f44 = REC66A4->font_entry->alt_set->v;
+                    REC66A4->f48 = REC66A4->font_entry->wide_w;
 
                     {
                         DbgScratchSave *r = REC66A4;
@@ -253,7 +253,7 @@ int dbg_menu_update(void)
                         r->w[2] = SPW(2);
                         r->w[3] = SPW(3);
                         r->w[4] = SPW(4);
-                        r->font_entry = (Ent66A4 *)SPW(5);
+                        r->font_entry = (FontEntry *)SPW(5);
                         r->font_idx = SPW(6);
                         r->f20 = SPW(8);
                         r->f24 = SPW(9);
