@@ -136,7 +136,7 @@ int CdControl(unsigned char com, unsigned char *param, unsigned char *result)
    acknowledged. */
 int CdControlF(unsigned char com, unsigned char *param)
 {
-    return cd_cw(com, param, 0, 1) + 1;
+    return cd_cw(com, param, 0, 1) == 0;
 }
 
 /* Issues drive command com and waits for it to complete; returns 1 on
