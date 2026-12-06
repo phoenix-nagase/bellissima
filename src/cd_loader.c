@@ -315,15 +315,15 @@ void cdld_ready_cb(unsigned char mode) {
     char buf[16];
     cdld_ready_count++;
     if (mode == 1) {
-        CdGetSector((int) buf, 3);
-        r = CdPosToInt((int) buf);
+        CdGetSector((void *)buf, 3);
+        r = CdPosToInt((CdlLOC *)buf);
         if (cdld_last_sector == 0) {
             s = cdld_start_sector != r;
         } else if (r != cdld_last_sector + 1) {
             s = 2;
         }
         cdld_last_sector = r;
-        CdGetSector(cdld_dest, 0x200);
+        CdGetSector((void *)cdld_dest, 0x200);
         cdld_remaining = cdld_remaining - 1;
         cdld_dest += 0x800;
         if (cdld_remaining == 0) {
@@ -353,7 +353,7 @@ void cdld_read_step(void) {
         break;
     case 2:
         cdld_last_sector = 0;
-        CdReadyCallback((int)cdld_ready_cb);
+        CdReadyCallback((CdlCB)cdld_ready_cb);
         CdControlF(6, 0);
         cdld_stage = 3;
         break;
@@ -442,7 +442,7 @@ void cdld_vsync(void) {
     if (cdld_error & 1) {
         cdld_frames++;
         if ((cdld_frames & 7) == 0) {
-            if (cdld_recover_step(CdSync(1, (int)s), (unsigned char *)s)) {
+            if (cdld_recover_step(CdSync(1, (u_char *)s), (unsigned char *)s)) {
                 cdld_read_state = 0;
                 cdld_stage = 0;
                 cdld_error = cdld_error & ~1;
@@ -861,7 +861,7 @@ void cdvol_mute(int a) {
         v[2] = 0;
         v[3] = 0;
         snd_cd_enable(0);
-        CdMix(v);
+        CdMix((CdlATV *)v);
     } else {
         cdvol_set(cdvol_level);
         snd_cd_enable(1);

@@ -202,7 +202,7 @@ void menu_text_begin(int type) {
     }
 #ifdef REGION_FRA_GER
     caption_count = 0;
-    CatPrim((int *)caption_modes[disp_buf], (int)caption_sprts[disp_buf]);
+    CatPrim((int *)caption_modes[disp_buf], (void *)caption_sprts[disp_buf]);
 #endif
 }
 
@@ -236,7 +236,7 @@ void menu_text_flush(void) {
     }
 #ifdef REGION_FRA_GER
     if (caption_count > 0) {
-        CatPrim((int *)(caption_sprts[disp_buf] + (caption_count * 20 - 0x14)), caption_modes[disp_buf] + 0xC);
+        CatPrim((int *)(caption_sprts[disp_buf] + (caption_count * 20 - 0x14)), (void *)(caption_modes[disp_buf] + 0xC));
         AddPrims((P_TAG *)*(int *)(disp_buf * 4 + disp_cur_slot + 0x178), (P_TAG *)caption_modes[disp_buf], (P_TAG *)(caption_modes[disp_buf] + 0xC));
     }
 #endif

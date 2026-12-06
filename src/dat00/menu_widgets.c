@@ -317,7 +317,7 @@ int caption_queue_text(int a0, int x, int y)
             p->clut = clut;
             x += w;
             if (caption_count != 0)
-                CatPrim((int *)(p - 1), (int)p);
+                CatPrim((int *)(p - 1), (void *)p);
             caption_count++;
         } else if (c == '\n') {
             y += *(int *)(0x1F800000 + 0x20) + *(int *)(0x1F800000 + 0x20) / 3;

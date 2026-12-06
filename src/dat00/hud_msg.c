@@ -245,7 +245,7 @@ void hud_msg_load_kanji(unsigned char *s, int style)
         font_kanji_glyph16(hud_msg_kanji_pixels + n * 0x40, (s[n] << 8) | s[n + 1]);
     }
     hud_msg_sprite_h = hud_msg_kanji_rect.h = n * 8;
-    LoadImage(&hud_msg_kanji_rect, (u32 *)hud_msg_kanji_pixels);
+    LoadImage(&hud_msg_kanji_rect, (u_long *)hud_msg_kanji_pixels);
     hud_msg_timer = n * 2 + 0x18;
     hud_msg_style = ((style << 4) >> 4) | 0x7800;
 }
@@ -328,7 +328,7 @@ void hud_msg_post(int arg)
             font_kanji_glyph16(hud_msg_kanji_pixels + n * 0x40, (p[n] << 8) | p[n + 1]);
         }
         hud_msg_sprite_h = hud_msg_kanji_rect.h = n * 8;
-        LoadImage(&hud_msg_kanji_rect, (u32 *)hud_msg_kanji_pixels);
+        LoadImage(&hud_msg_kanji_rect, (u_long *)hud_msg_kanji_pixels);
         hud_msg_timer = n * 2 + 0x18;
         hud_msg_style = a3 | 0x7800;
     }

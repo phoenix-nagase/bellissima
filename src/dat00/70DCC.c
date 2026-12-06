@@ -7616,7 +7616,7 @@ int caption_glyph_load(int c)
         rect.y = (i & 0xF0) + 0x100;
         rect.w = 4;
         rect.h = 16;
-        LoadImage(&rect, (u32 *)buf);
+        LoadImage(&rect, (u_long *)buf);
         DrawSync(0);
     }
 }
