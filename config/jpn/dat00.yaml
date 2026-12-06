@@ -431,7 +431,7 @@ segments:
       - {start: 0xA1770, type: sbss, vram: 0x800B9770, name: sbss_crt0}
       - {start: 0xA1770, type: .sbss, vram: 0x800B9770, name: 19078}
       - {start: 0xA1770, type: .sbss, vram: 0x800B9778, name: hud_msg}
-      - {start: 0xA1770, type: sbss, vram: 0x800B97C8, name: sbss_hud_draw}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B97C8, name: hud_draw}
       - {start: 0xA1770, type: .sbss, vram: 0x800B97F8, name: hud_targets}
       - {start: 0xA1770, type: .sbss, vram: 0x800B9820, name: 2CF84}
       - {start: 0xA1770, type: .sbss, vram: 0x800B9828, name: 441E4}
@@ -455,7 +455,7 @@ segments:
       # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
       - {start: 0xA1770, type: .bss, vram: 0x800BA5B0, name: 19078}
       - {start: 0xA1770, type: .bss, vram: 0x800BA5C0, name: hud_msg}
-      - {start: 0xA1770, type: bss, vram: 0x800BADC0, name: bss_hud_draw}
+      - {start: 0xA1770, type: .bss, vram: 0x800BADC0, name: hud_draw}
       - {start: 0xA1770, type: .bss, vram: 0x800BB070, name: 46A68}
       - {start: 0xA1770, type: .bss, vram: 0x800BB0F8, name: debug_menu}
       - {start: 0xA1770, type: .bss, vram: 0x800BB138, name: cd_loader}

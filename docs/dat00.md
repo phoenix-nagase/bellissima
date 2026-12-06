@@ -333,6 +333,12 @@ Makefile aligns the `.sbss` of each C object of dat00 too (`ldalign.py
 --section .sbss`). A raw piece that follows a C object's statics starts
 where they end and holds the hole.
 
+Inside one unit's run a hole is either an unused static or an object
+boundary, and nothing here tells which: `hud_draw.c`'s `.sbss` has one
+before `hud_radar_prims` (an unused static there for now). If it is a
+boundary, the radar functions, `hud_init_radar` on, are an object of their
+own after the map's.
+
 The image's last word before the cleared data, `0x800B792C`, is zero and
 reached by nothing: the 8-byte alignment of the cleared data's start. The
 second Japanese release, whose `.sdata` ends on a multiple of 8, has none,

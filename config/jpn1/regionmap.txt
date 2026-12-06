@@ -40,7 +40,6 @@ subsegment dat00 0x9F24C 0xA100C
 subsegment dat00 0x9F24C 0xA101C keycfg
 #
 # dat00's cleared data. hud_msg's .bss starts with hud_msg_kanji_pixels,
-# which USA lacks; its .sbss is four words shorter (no message text or
-# offsets), so the raw piece after it starts later.
+# which USA lacks; its .sbss is three words shorter (no message text
+# or offsets).
 vram dat00 0x800B8790 0x800BA550
-vram dat00 0x800B799C 0x800B9760

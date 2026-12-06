@@ -20,18 +20,27 @@ int hud_map_blip_uvs[9] = {
     0x79060F3C,
 };
 
-/* hud_draw's uninitialised data: commons, which the linker places. */
-HudGunsightPrims *hud_gunsight_prims;
-HudGunsightPrims *hud_gunsight_prims_1;
-int hud_lead_len;
-int hud_lead_speed;
-int hud_lead_pos;
-int D_800B79B4;
-HudMapPrims *hud_map_prims;
-HudMapPrims *hud_map_prims_1;
-int hud_map_blip_count;
-RadarPrims *hud_radar_prims[2];
-RadarPrims *hud_radar_prims_1;
+/* hud_draw's .sbss, 0x800B79A0-0x800B79D0: its statics, in this order. The
+   prim blocks are pairs, one per display buffer. */
+static HudGunsightPrims *hud_gunsight_prims[2];
+static int hud_lead_len;
+static int hud_lead_speed;
+static int hud_lead_pos;
+static int D_800B79B4;
+static HudMapPrims *hud_map_prims[2];
+static int hud_map_blip_count;
+/* FAKE(pad): four cleared bytes no code reaches, or the end of an object
+   whose .sbss is followed by the radar's on a multiple of 8 (docs/dat00.md,
+   "Cleared data") */
+static int hud_unused;
+static RadarPrims *hud_radar_prims[2];
+
+/* hud_draw's .bss, 0x800B8910-0x800B8BC0: its statics, in this order. */
+static char hud_lead_points[0x180]; /* one 16-byte entry per frame */
+static int D_800B8A90[0x88 / 4];
+static int D_800B8B18[0x88 / 4];
+static u16 D_800B8BA0[5]; /* the radar blips' cluts, by kind */
+static u32 D_800B8BAC[5]; /* the radar blips' colours, by kind */
 
 /* hud_draw's .sdata, 0x800B70F0-0x800B70F8. */
 u16 hud_map_cx = 0x0044;
@@ -1670,11 +1679,11 @@ void hud_init_gunsight(void)
 
     base = sys_heap_alloc(0x2B0);
     i = 0;
-    hud_gunsight_prims = (HudGunsightPrims *)base;
-    hud_gunsight_prims_1 = (HudGunsightPrims *)base + 1;
+    hud_gunsight_prims[0] = (HudGunsightPrims *)base;
+    hud_gunsight_prims[1] = (HudGunsightPrims *)base + 1;
 
     do {
-        p = ((HudGunsightPrims **)&hud_gunsight_prims)[i];
+        p = hud_gunsight_prims[i];
         i++;
 
         SetSprt(&p->ring);
@@ -1856,7 +1865,7 @@ void hud_draw_range_bar(int xy, int flag, int idx)
     if (idx < 0)
         return;
 
-    p = ((HudGunsightPrims **)&hud_gunsight_prims)[disp_buf];
+    p = hud_gunsight_prims[disp_buf];
     n = 486;
     h = (flag ? g->fA8 : g->fAC) / n;
     q = xy / n;
@@ -1943,7 +1952,7 @@ void hud_draw_gunsight(int a0, int a1)
         hud_draw_range_bar(s0, a1, a0);
     }
     n = hud_data->gun_range;
-    p = ((HudGunsightPrims **)&hud_gunsight_prims)[disp_buf];
+    p = hud_gunsight_prims[disp_buf];
     if (n < s0) {
         if (hud_flags & 0x2000) {
             q = &p->far_dot;
@@ -2020,7 +2029,7 @@ void hud_draw_gunsight(int a0, int a1)
 }
 
 /* Map display prims: allocates a 0x7B8-byte primitive buffer, splits it into two 0x3DC-byte
- * halves (hud_map_prims, hud_map_prims_1) and initialises the polygons, lines,
+ * halves (hud_map_prims) and initialises the polygons, lines,
  * sprites, tile and draw areas in each. */
 void hud_init_map(void)
 {
@@ -2035,11 +2044,11 @@ void hud_init_map(void)
     int j;
 
     base = (u8 *)sys_heap_alloc(0x7B8);
-    hud_map_prims = (HudMapPrims *)base;
-    hud_map_prims_1 = (HudMapPrims *)base + 1;
+    hud_map_prims[0] = (HudMapPrims *)base;
+    hud_map_prims[1] = (HudMapPrims *)base + 1;
 
     for (i = 0; i < 2; i++) {
-        p = ((HudMapPrims **)&hud_map_prims)[i];
+        p = hud_map_prims[i];
 
         SetPolyFT4(&p->map);
         SetSemiTrans((void *)p, 1);
@@ -2219,7 +2228,7 @@ void hud_draw_map(void)
     s = (HudMapScr *)0x1F800200;
     pxy = xy;
     hud_map_blip_count = 0;
-    p = (&hud_map_prims)[disp_buf];
+    p = hud_map_prims[disp_buf];
     r = &p->area[0];
     addPrim(hud_ot, r);
     r = &p->area[1];
@@ -2459,17 +2468,17 @@ void hud_init_radar(void)
     int y;
 
     hud_radar_prims[0] = (RadarPrims *)sys_heap_alloc(0x1938);
-    hud_radar_prims_1 = hud_radar_prims[0] + 1;
+    hud_radar_prims[1] = hud_radar_prims[0] + 1;
     D_800B8BA0[0] = 0x7902;
-    D_800B8BA4[0] = 0x7901;
-    D_800B8BA2[0] = 0x7903;
-    D_800B8BA6[0] = 0x78C0;
-    D_800B8BA8[0] = 0x7900;
+    D_800B8BA0[2] = 0x7901;
+    D_800B8BA0[1] = 0x7903;
+    D_800B8BA0[3] = 0x78C0;
+    D_800B8BA0[4] = 0x7900;
     D_800B8BAC[0] = 0xF06E00;
-    D_800B8BB4[0] = 0xF0F0;
-    D_800B8BB0[0] = 0xF0F0F0;
-    D_800B8BB8[0] = 0xF0;
-    D_800B8BBC[0] = 0xF000F0;
+    D_800B8BAC[2] = 0xF0F0;
+    D_800B8BAC[1] = 0xF0F0F0;
+    D_800B8BAC[3] = 0xF0;
+    D_800B8BAC[4] = 0xF000F0;
 
     for (i = 0; i < 2; i++) {
         p = hud_radar_prims[i];
