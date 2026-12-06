@@ -165,14 +165,12 @@ u8 keycfg_axis_presets_joystick[16] = {
     1, 2, 0, 0xFF, 1, 2, 0, 0xFF,
     0, 0xFF, 1, 2, 0, 0xFF, 1, 2,
 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_axis_preset_joystick_e[4] __attribute__((section(".data"))) = { 1, 2, 0, 0xFF };
+unsigned char keycfg_axis_preset_joystick_e[] = { 1, 2, 0, 0xFF };
 unsigned char keycfg_axis_presets_joystick_m1[16] = {
     1, 2, 0, 3, 1, 2, 0, 3,
     0, 3, 1, 2, 0, 3, 1, 2,
 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_axis_preset_joystick_e_m1[4] __attribute__((section(".data"))) = { 1, 2, 0, 0xFF };
+unsigned char keycfg_axis_preset_joystick_e_m1[] = { 1, 2, 0, 0xFF };
 u16 keycfg_presets_analog[42] = {
     0, 0, 0, 0, 0x0800, 0x0400, 0, 0,
     0x1000, 0, 0x4000, 0x2000, 0x8000, 0x0010, 0x0040, 0x0080,
@@ -597,22 +595,15 @@ char *keycfg_calib_captions[9] = {
     "\202\334\202\301\202\267\202\256\202\311\202\265\202\304\203X\203^\201[\203g\203{\203^\203\223\201I",
 }; /* captions of the stick calibration: 2 by mode, 4 stick directions, 3 for the neGcon twist */
 #endif
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-char keycfg_rows_digital[4] __attribute__((section(".data"))) = { 0, 1, 2, 6 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-char keycfg_rows_negcon[8] __attribute__((section(".data"))) = { 0, 1, 2, 3, 6 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_rows_joystick[8] __attribute__((section(".data"))) = { 0, 1, 2, 3, 6 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_rows_joystick_m1[8] __attribute__((section(".data"))) = { 0, 1, 2, 5, 3, 6 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_rows_joystick_e[4] __attribute__((section(".data"))) = { 0, 1, 2, 3 };
+char keycfg_rows_digital[] = { 0, 1, 2, 6 };
+char keycfg_rows_negcon[] = { 0, 1, 2, 3, 6 };
+unsigned char keycfg_rows_joystick[] = { 0, 1, 2, 3, 6 };
+unsigned char keycfg_rows_joystick_m1[] = { 0, 1, 2, 5, 3, 6 };
+unsigned char keycfg_rows_joystick_e[] = { 0, 1, 2, 3 };
 #if defined(REGION_JAPAN)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-char keycfg_rows_analog[8] __attribute__((section(".data"))) = { 0, 1, 2, 3, 4, 6 };
+char keycfg_rows_analog[] = { 0, 1, 2, 3, 4, 6 };
 #else
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-char keycfg_rows_analog[8] __attribute__((section(".data"))) = { 0, 1, 2, 3, 6 };
+char keycfg_rows_analog[] = { 0, 1, 2, 3, 6 };
 #endif
 
 /* keycfg's uninitialised data: commons, which the linker places. */
@@ -1522,8 +1513,7 @@ void keycfg_mode_update(void) {
 }
 
 /* The MODE row's two values. */
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int keycfg_mode_names[2] __attribute__((section(".data"))) = {
+int keycfg_mode_names[] = {
     (int)"NOVICE",
     (int)"EXPERT",
 };
@@ -1740,8 +1730,7 @@ void keycfg_vibration_update(void) {
 }
 
 /* The VIBRATION row's values. */
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int keycfg_vibration_names[2] __attribute__((section(".data"))) = {
+int keycfg_vibration_names[] = {
     (int)"ON",
     (int)"OFF",
 };
@@ -1799,8 +1788,7 @@ void keycfg_yaw_update(void) {
 }
 
 /* The YAW TYPE row's values, then the custom key lists, the calibration defaults and the pad pictures' button lists. */
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int keycfg_yaw_names[2] __attribute__((section(".data"))) = {
+int keycfg_yaw_names[] = {
     (int)"NORMAL",
     (int)"SHIFT",
 };
@@ -1824,26 +1812,20 @@ u8 keycfg_calib_defaults_analog[16] = {
     0x30, 0x7F, 0xCF, 0x20, 0x30, 0x7F, 0xCF, 0x20,
     0x30, 0x7F, 0xCF, 0x20, 0x30, 0x7F, 0xCF, 0x20,
 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_negcon_btns_a[8] __attribute__((section(".data"))) = { 1, 2, 3, 4, 9, 0x0B };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_negcon_btns_b[8] __attribute__((section(".data"))) = { 5, 6, 7, 8, 0x0A };
+unsigned char keycfg_negcon_btns_a[] = { 1, 2, 3, 4, 9, 0x0B };
+unsigned char keycfg_negcon_btns_b[] = { 5, 6, 7, 8, 0x0A };
 unsigned char keycfg_joystick_body_btns[12] = {
     0, 1, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
     0x10, 0x11,
 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_joystick_stick2_btns[4] __attribute__((section(".data"))) = { 6, 7, 8, 9 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_joystick_stick1_btns[8] __attribute__((section(".data"))) = { 2, 3, 4, 5, 0x12, 0x13, 0x14, 0x15 };
+unsigned char keycfg_joystick_stick2_btns[] = { 6, 7, 8, 9 };
+unsigned char keycfg_joystick_stick1_btns[] = { 2, 3, 4, 5, 0x12, 0x13, 0x14, 0x15 };
 unsigned char keycfg_analog_body_btns[16] = {
     0, 1, 2, 3, 4, 5, 6, 7,
     8, 9, 0x12, 0x13, 0x14, 0x15,
 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_analog_rstick_btns[4] __attribute__((section(".data"))) = { 0x0E, 0x0F, 0x10, 0x11 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-unsigned char keycfg_analog_lstick_btns[4] __attribute__((section(".data"))) = { 0x0A, 0x0B, 0x0C, 0x0D };
+unsigned char keycfg_analog_rstick_btns[] = { 0x0E, 0x0F, 0x10, 0x11 };
+unsigned char keycfg_analog_lstick_btns[] = { 0x0A, 0x0B, 0x0C, 0x0D };
 
 /* Draws the label "YAW TYPE" and the two strings of keycfg_yaw_names, the one
  * selected by keycfg_yaw_type in colour 0 and the other in colour 7, then
