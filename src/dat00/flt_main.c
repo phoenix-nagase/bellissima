@@ -3180,15 +3180,15 @@ void sky_init(void)
 #define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
 
 /* Draws the sky gradient behind the scene.
-   Unless cam_obj_pos_y is -0x3A98000 or &cam_obj.m.rot.pitch is between -0x4BF and
-   -0x341: rotates screen offsets by the angle -cam_obj_rot_roll and fills the
+   Unless cam_obj.m.pos.vy is -0x3A98000 or &cam_obj.m.rot.pitch is between -0x4BF and
+   -0x341: rotates screen offsets by the angle -cam_obj.m.rot.roll and fills the
    primitives for this frame
    (a POLY_F4 and two POLY_G4 from one of three table sets, picked by
    map_high, flt_mission_flags and sky_flash_timer; with flt_mission_flags bit 0x10000 the
    grey lightning set shows when that timer runs out, and sky_thunder_timer
    starts sounds 0x82 and 0x83 or 0x84), plus the six POLY_FT4 of sky_body_quads and the
    POLY_FT4 of D_800B7C78 in one mode or the four POLY_FT4 of D_800B8630,
-   placed by cam_obj_rot_yaw, in the other; links them into the ordering
+   placed by cam_obj.m.rot.yaw, in the other; links them into the ordering
    table. */
 void sky_draw(void)
 {
@@ -4191,7 +4191,7 @@ int snd_play_at(int id, int vol, void *pos)
     short ang[4];
     int r, h, h0, l, a, b;
 
-    r = vec_local_angles(cam_obj_rot, cam_obj_rot - 4, pos, ang);
+    r = vec_local_angles(&cam_obj.m.rot.pitch, &cam_obj.m.pos.vx, pos, ang);
     if (r > 0x8000)
         return;
     b = vol - (r >> 8);

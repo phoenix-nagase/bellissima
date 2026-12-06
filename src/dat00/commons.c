@@ -695,10 +695,7 @@ int D_800BC0E4 BSS; /* size: to the next name */
 int D_800BC0E8 BSS; /* size: to the next name */
 int D_800BC0EC BSS; /* size: to the next name */
 char sys_parts[0x40] BSS ALIGN8; /* size: to the next name */
-int cam_obj BSS; /* size: to the next name */
-int cam_obj_pos_y BSS; /* size: to the next name */
-char cam_obj_pos_z[8] BSS ALIGN8; /* size: to the next name */
-char cam_obj_rot[0xE0] BSS ALIGN8; /* size: to the next name */
+char cam_obj[0xF0] BSS ALIGN8; /* size: to the next name */
 #ifdef REGION_JAPAN
 char caption_glyph_codes[0x400] BSS ALIGN8; /* size: to the next name */
 #endif
@@ -819,9 +816,12 @@ char snd_voices[0x60] BSS ALIGN8; /* size: to the next name */
 char sys_heap[0x138800] BSS ALIGN8; /* size: to the next name */
 char demo_texts[0x108] BSS ALIGN8; /* size: to the next name */
 char tgt_player_attackers[0x10] BSS ALIGN8; /* size: to the next name */
-ALIAS_AT(cam_obj_rot_yaw, cam_obj_rot, 4);
-ALIAS_AT(cam_obj_vel_x, cam_obj_rot, 36);
-ALIAS_AT(cam_obj_path_pitch, cam_obj_rot, 52);
+ALIAS_AT(cam_obj_pos_y, cam_obj, 4);
+ALIAS_AT(cam_obj_pos_z, cam_obj, 8);
+ALIAS_AT(cam_obj_rot, cam_obj, 0x10);
+ALIAS_AT(cam_obj_rot_yaw, cam_obj, 0x14);
+ALIAS_AT(cam_obj_vel_x, cam_obj, 0x34);
+ALIAS_AT(cam_obj_path_pitch, cam_obj, 0x44);
 ALIAS_AT(sys_draw_ctx0_scr_y, sys_draw_ctx0_scr_x, 2);
 ALIAS_AT(sys_draw_ctx1_scr_y, sys_draw_ctx1_scr_x, 2);
 ALIAS_AT(snd_common_mvol, snd_common_attr, 4);

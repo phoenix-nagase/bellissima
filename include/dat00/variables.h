@@ -395,12 +395,13 @@ extern CamObj cam_obj;
 /* ALIAS: cam_obj as an array of words, for the accesses that only match that way */
 extern int cam_obj_w[] __asm__("cam_obj");
 /* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
-   m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
+   m.rot.pitch, m.rot.yaw, m.vel.vx, m.path.pitch), for the accesses that
+   only match that way: through cam_obj's fields the compiler shares one
+   address register among them, which retail does not */
 extern int cam_obj_pos_y[];
 extern int cam_obj_pos_z[];
 extern int cam_obj_rot[];
 extern int cam_obj_rot_yaw[];
-extern int cam_obj_rot_roll[];
 extern int cam_obj_vel_x[];
 extern int cam_obj_path_pitch[];
 extern short pad_buttons_new[8];

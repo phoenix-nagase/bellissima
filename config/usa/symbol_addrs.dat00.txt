@@ -892,7 +892,6 @@ cam_obj_pos_y = 0x800BC134; // segment:dat00
 cam_obj_pos_z = 0x800BC138; // segment:dat00
 cam_obj_rot = 0x800BC140; // segment:dat00
 cam_obj_rot_yaw = 0x800BC144; // segment:dat00
-cam_obj_rot_roll = 0x800BC148; // segment:dat00
 cam_obj_vel_x = 0x800BC164; // segment:dat00
 cam_obj_path_pitch = 0x800BC174; // segment:dat00
 sys_draw_ctxs = 0x800BC250; // segment:dat00

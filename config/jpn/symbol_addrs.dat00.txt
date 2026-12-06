@@ -3533,7 +3533,6 @@ cam_obj_pos_y = 0x800BE5E4; // segment:dat00
 cam_obj_pos_z = 0x800BE5E8; // segment:dat00
 cam_obj_rot = 0x800BE5F0; // segment:dat00
 cam_obj_rot_yaw = 0x800BE5F4; // segment:dat00
-cam_obj_rot_roll = 0x800BE5F8; // segment:dat00
 cam_obj_vel_x = 0x800BE614; // segment:dat00
 cam_obj_path_pitch = 0x800BE624; // segment:dat00
 D_800BE5DC = 0x800BE644; // segment:dat00 jpn1's name
