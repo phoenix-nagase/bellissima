@@ -14,7 +14,6 @@ extern u32 sky_high_colors[8][4];
 extern int mission_flags_tbl[];
 extern unsigned char map_high_cells[];
 #ifdef REGION_EUR
-extern int D_800AF698[]; /* Europe only: a caption per aircraft type */
 #endif
 extern int CD_cbsync;
 extern int CD_cbready;
@@ -33,7 +32,6 @@ extern unsigned short _spu_voice_centerNote[];
 extern unsigned short D_800B679A[];
 extern volatile unsigned short *_spu_RXX;
 extern GameState *game_state;
-extern int keycfg_action_names[26]; /* the button actions' names; 24 and 25 replace ROLL_L and ROLL_R where yaw is on the roll axis */
 extern int gamecfg_labels[9];
 extern char *keycfg_action_captions[24]; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */
 int replay_rec_total;
@@ -412,7 +410,6 @@ extern int D_800BC134[];
 extern int D_800BC138[];
 extern int D_800BC140[];
 extern int D_800BC144[];
-extern int D_800BC148[];
 extern int D_800BC164[];
 extern int D_800BC174[];
 extern short pad_buttons_new[8];
@@ -438,14 +435,11 @@ extern char D_800BC578[];
 extern CamSet D_800BC5A0;
 extern int D_800BC5A4[];
 extern V16 D_800BC5A8;
-extern int D_800BC5AC;
-extern int D_800BC5B0;
 extern int D_800BC5B8[];
 extern int D_800BC5BC;
 extern int D_800BC5C0;
 extern int D_800BC5C8[];
 extern V16 D_800BC5CC;
-extern int D_800BC5D0;
 extern int D_800BC5D4[];
 extern int D_800BC5DC[];
 extern int D_800BC5E0[];
@@ -544,7 +538,6 @@ extern int cam_view_eye_z[];
 extern int cam_view_at[];
 extern int cam_view_at_y[];
 extern int cam_view_at_z[];
-extern int cam_view_roll[];
 extern char D_800BD220[];
 extern u16 pad_cfg_negcon[];
 extern u16 D_800BD23C[];
@@ -581,64 +574,27 @@ extern int D_800BF644[];
 extern char sys_heap[];
 extern DemoText *demo_texts[];
 extern int tgt_player_attackers[];
-extern struct LineF2Raw {
-    unsigned long tag;
-    unsigned char r0;
-    unsigned char g0;
-    unsigned char b0;
-    unsigned char code;
-    short x0;
-    short y0;
-    short x1;
-    short y1;
-};
-extern struct S60 {
-    int data[15];
-};
-extern struct SprtTagW {
-    u32 tag;
-    u32 rgb_code;
-    short x0;
-    short y0;
-    u8 u0;
-    u8 v0;
-    short clut;
-    short w;
-    short h;
-};
-extern struct S4 { char b[4]; };
 
 #if defined(REGION_FRA_GER) || defined(REGION_JAPAN)
 /* France, Germany and Japan only, named after their addresses in the French
    release (config/ger/regionmap.txt; Japan's own-symbols sections give the
    ones its C uses). */
-extern char *D_800AF7FC[8]; /* captions of the new-game choices, the levels and the aircraft sets (title_game_update) */
-extern char *D_800AF81C[7]; /* captions of the save prompt (title_save_prompt) and of the free mission choice */
-extern char *D_800AF8B0[]; /* captions of the prologue */
-extern char *D_800AF8F0[]; /* and of the ending */
 #ifdef REGION_JAPAN
 extern char *keycfg_captions[17]; /* captions of the key configuration: the EXIT row, 2 MODE values, 2 TYPE values, 4 for pad type 3, 1 for pad type 5, the yaw value, 3 RESPONSE and 2 VIBRATION values, the custom key list outside editing */
 #else
 extern char *keycfg_captions[18]; /* captions of the key configuration: the EXIT row, 2 MODE values, 2 TYPE values, 4 for pad type 3, 1 for pad type 5, the yaw value, 3 RESPONSE and 2 VIBRATION values, the custom key list outside editing, the default yaw */
 #endif
 extern char *keycfg_calib_captions[9]; /* captions of the stick calibration: 2 by mode, 4 stick directions, 3 for the neGcon twist */
-extern char *D_800B0E54[]; /* captions of the save statuses (save_status_msgs) */
 extern char *msel_captions[6];
 #ifdef REGION_FRA_GER
 extern int caption_modes[]; /* the caption printer's (func_800825B0) draw-mode packets, */
 extern char *caption_sprts[]; /* sprites (per display buffer) */
 int caption_count; /* and count of sprites queued */
 #endif
-extern char *D_800B16D4[]; /* the caption per aircraft type (Europe: D_800AF698) */
-extern char *gamecfg_captions[]; /* captions of the GAME CONFIG rows */
-extern unsigned char D_800B1234[]; /* glyph widths of the caption font */
-extern char *save_captions[11]; /* captions of the save screen (France, Germany, Japan): 0 for a record with no play time, 1-5 its states, 8-10 overwrite and format */
-extern char *D_800B15AC[]; /* captions of the wingman orders */
 #endif
 
 #ifdef REGION_JAPAN
 /* Japan only, under Rev 1's names. */
-extern char *D_800B1A48[]; /* captions of the damage costs screen, one per 64 ticks */
 extern POLY_FT4 *caption_glyph_sprts[]; /* the caption's 80 glyph sprites per display buffer (count D_800B8170) */
 extern int D_800BE668[]; /* the caption glyph cache: the character code in each of 256 VRAM cells */
 #endif

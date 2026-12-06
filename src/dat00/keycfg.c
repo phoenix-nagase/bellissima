@@ -34,7 +34,7 @@ int keycfg_action_names[26] = {
     (int)"NO USE",
     (int)"ROLL(YAW)_L",
     (int)"ROLL(YAW)_R",
-};
+}; /* the button actions' names; 24 and 25 replace ROLL_L and ROLL_R where yaw is on the roll axis */
 char *keycfg_action_captions[24] = {
     "",
     "",

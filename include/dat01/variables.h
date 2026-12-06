@@ -47,7 +47,5 @@ extern int D_801ECF28;
 extern int D_801ECF2C;
 extern int D_801ECF30;
 extern int D_801ECF34;
-extern char D_7FFFFF[];
-extern struct S24 { int w[6]; };
 
 #endif /* DAT01_VARIABLES_H */
