@@ -129,56 +129,56 @@ int menu_print(int a0, int x, int y)
     SPRT *p;
 
     maxx = 0;
-    *(int *)(0x1F800000 + 0x2C) = 0;
+    FONT_CUR->u = 0;
     clut = 0x7A88;
     switch (menu_font) {
     case 0:
         font = menu_font0_widths;
-        *(int *)(0x1F800000 + 0x34) = 8;
-        *(int *)(0x1F800000 + 0x30) = 0;
-        *(int *)(0x1F800000 + 0x20) = 0xE;
+        FONT_CUR->cell_w = 8;
+        FONT_CUR->v = 0;
+        FONT_CUR->cell_h = 0xE;
         break;
     case 1:
         font = menu_font1_widths;
-        *(int *)(0x1F800000 + 0x30) = 0x2A;
-        *(int *)(0x1F800000 + 0x34) = 8;
-        *(int *)(0x1F800000 + 0x20) = 0x14;
+        FONT_CUR->v = 0x2A;
+        FONT_CUR->cell_w = 8;
+        FONT_CUR->cell_h = 0x14;
         break;
     case 2:
         font = menu_font2_widths;
-        *(int *)(0x1F800000 + 0x30) = 0xC0;
-        *(int *)(0x1F800000 + 0x34) = 8;
-        *(int *)(0x1F800000 + 0x20) = 0x10;
+        FONT_CUR->v = 0xC0;
+        FONT_CUR->cell_w = 8;
+        FONT_CUR->cell_h = 0x10;
         break;
     case 3:
         font = menu_font3_widths;
-        *(int *)(0x1F800000 + 0x30) = 0x66;
-        *(int *)(0x1F800000 + 0x34) = 8;
-        *(int *)(0x1F800000 + 0x20) = 0x10;
+        FONT_CUR->v = 0x66;
+        FONT_CUR->cell_w = 8;
+        FONT_CUR->cell_h = 0x10;
         break;
     case 4:
         font = menu_font4_widths;
-        *(int *)(0x1F800000 + 0x30) = 0x86;
-        *(int *)(0x1F800000 + 0x34) = 6;
+        FONT_CUR->v = 0x86;
+        FONT_CUR->cell_w = 6;
 #ifndef REGION_FRA_GER
-        *(int *)(0x1F800000 + 0x2C) = 0; /* again; not in France and Germany */
+        FONT_CUR->u = 0; /* again; not in France and Germany */
 #endif
-        *(int *)(0x1F800000 + 0x20) = 0xC;
+        FONT_CUR->cell_h = 0xC;
         break;
     case 5:
         font = menu_font2_widths;
-        *(int *)(0x1F800000 + 0x30) = 0x50;
-        *(int *)(0x1F800000 + 0x34) = 8;
+        FONT_CUR->v = 0x50;
+        FONT_CUR->cell_w = 8;
 #ifndef REGION_FRA_GER
-        *(int *)(0x1F800000 + 0x2C) = 0; /* again; not in France and Germany */
+        FONT_CUR->u = 0; /* again; not in France and Germany */
 #endif
-        *(int *)(0x1F800000 + 0x20) = 0x10;
+        FONT_CUR->cell_h = 0x10;
         break;
     case 6:
         font = menu_font2_widths;
-        *(int *)(0x1F800000 + 0x30) = 0x30;
-        *(int *)(0x1F800000 + 0x34) = 8;
-        *(int *)(0x1F800000 + 0x20) = 8;
+        FONT_CUR->v = 0x30;
+        FONT_CUR->cell_w = 8;
+        FONT_CUR->cell_h = 8;
         break;
     }
     i = 0;
@@ -193,15 +193,16 @@ int menu_print(int a0, int x, int y)
             w = font[c - 0x21];
             c = (c - 0x21) * 8;
             p = (SPRT *)(menu_text_sprts[disp_buf] + menu_text_count * 20);
-            p->u0 = *(int *)(0x1F800000 + 0x2C) + c;
-            p->v0 = *(int *)(0x1F800000 + 0x30) + (c >> 8) * *(int *)(0x1F800000 + 0x20);
+            p->u0 = FONT_CUR->u + c;
+            /* FAKE(expr): FONT_CUR->cell_h and cell_w by raw offset in these three lines; the field form allocates the registers differently */
+            p->v0 = FONT_CUR->v + (c >> 8) * *(int *)(0x1F800000 + 0x20);
             p->x0 = x;
             p->y0 = y;
             p->w = *(int *)(0x1F800000 + 0x34);
             p->h = *(int *)(0x1F800000 + 0x20);
             if (menu_print_reveal > 0) {
                 if (str[i + 1] == 0) {
-                    y -= *(int *)(0x1F800000 + 0x20) / 2;
+                    y -= FONT_CUR->cell_h / 2;
                     p->clut = 0x7A8A;
                 } else if (str[i + 2] == 0) {
                     p->clut = 0x7A89;
@@ -214,7 +215,7 @@ int menu_print(int a0, int x, int y)
             if (menu_font_prop == 1)
                 x += w;
             else
-                x += *(int *)(0x1F800000 + 0x34);
+                x += FONT_CUR->cell_w;
             if (menu_print_only > 0) {
                 if (menu_text_count != 0 && i == menu_print_only - 1)
                     CatPrim((int *)(p - 1), (void *)p);
@@ -226,7 +227,7 @@ int menu_print(int a0, int x, int y)
                 menu_text_count++;
             }
         } else if (c == '\n') {
-            y += *(int *)(0x1F800000 + 0x20) + *(int *)(0x1F800000 + 0x20) / 3;
+            y += FONT_CUR->cell_h + FONT_CUR->cell_h / 3;
             if (maxx < x)
                 maxx = x;
             x = x0;
@@ -234,7 +235,7 @@ int menu_print(int a0, int x, int y)
             if (menu_font_prop == 1)
                 x += font[0x5A];
             else
-                x += *(int *)(0x1F800000 + 0x34);
+                x += FONT_CUR->cell_w;
         }
     }
     if (maxx < x)
@@ -288,10 +289,10 @@ int caption_queue_text(int a0, int x, int y)
     SPRT *p;
 
     maxx = 0;
-    *(int *)(0x1F800000 + 0x34) = 7;
-    *(int *)(0x1F800000 + 0x2C) = 0;
-    *(int *)(0x1F800000 + 0x30) = 0;
-    *(int *)(0x1F800000 + 0x20) = 0xE;
+    FONT_CUR->cell_w = 7;
+    FONT_CUR->u = 0;
+    FONT_CUR->v = 0;
+    FONT_CUR->cell_h = 0xE;
     clut = 0x7A8E;
     font = D_800B1234;
     i = 0;
@@ -308,19 +309,20 @@ int caption_queue_text(int a0, int x, int y)
             w = font[c - 0x21];
             c = (c - 0x21) * 8;
             p = (SPRT *)(caption_sprts[disp_buf] + caption_count * 20);
-            p->u0 = *(int *)(0x1F800000 + 0x2C) + c;
-            p->v0 = *(int *)(0x1F800000 + 0x30) + (c >> 8) * *(int *)(0x1F800000 + 0x20);
+            p->u0 = FONT_CUR->u + c;
+            /* FAKE(expr): FONT_CUR->cell_h and cell_w by raw offset in two of these lines; the field form allocates the registers differently in the French and German releases */
+            p->v0 = FONT_CUR->v + (c >> 8) * *(int *)(0x1F800000 + 0x20);
             p->x0 = x;
             p->y0 = y;
             p->w = *(int *)(0x1F800000 + 0x34);
-            p->h = *(int *)(0x1F800000 + 0x20);
+            p->h = FONT_CUR->cell_h;
             p->clut = clut;
             x += w;
             if (caption_count != 0)
                 CatPrim((int *)(p - 1), (void *)p);
             caption_count++;
         } else if (c == '\n') {
-            y += *(int *)(0x1F800000 + 0x20) + *(int *)(0x1F800000 + 0x20) / 3;
+            y += FONT_CUR->cell_h + FONT_CUR->cell_h / 3;
             if (maxx < x)
                 maxx = x;
             x = x0;
@@ -399,7 +401,7 @@ void menu_draw_button(int idx, int bright, short x, short y) {
     p->x2 = x;
     p->y0 = y;
     p->y1 = y;
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), p);
+    addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], p);
 }
 
 /* Allocates the window records win_recs, the menu line records and the
@@ -614,10 +616,10 @@ void menu_box_draw_crosshair(MenuBox *src)
     menu_tile_count++;
 
     if (src->flags & 1) {
-        AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
+        AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC),
                       (P_TAG *)(p - 5), (P_TAG *)p);
     } else {
-        AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8),
+        AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8),
                       (P_TAG *)(p - 5), (P_TAG *)p);
     }
 }
@@ -727,11 +729,11 @@ void menu_box_draw_frame(MenuBox *s)
         b = p - 2;
         CatPrim((int *)a, (void *)b);
         if (s->flags & 1) {
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FF8), (P_TAG *)a, (P_TAG *)b);
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)d, (P_TAG *)p);
+            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FF8), (P_TAG *)a, (P_TAG *)b);
+            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (P_TAG *)d, (P_TAG *)p);
         } else {
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)a, (P_TAG *)b);
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)d, (P_TAG *)p);
+            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)a, (P_TAG *)b);
+            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)d, (P_TAG *)p);
         }
     } else {
         TILE *a, *b, *c;
@@ -742,9 +744,9 @@ void menu_box_draw_frame(MenuBox *s)
         CatPrim((int *)b, (void *)c);
         CatPrim((int *)c, (void *)p);
         if (s->flags & 1) {
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)a, (P_TAG *)p);
+            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (P_TAG *)a, (P_TAG *)p);
         } else {
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)a, (P_TAG *)p);
+            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)a, (P_TAG *)p);
         }
     }
 }
@@ -826,7 +828,7 @@ void menu_box_band(MenuBox *src, int a1, int a2)
         dst->b0 = 0xEF;
     }
 
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, dst);
+    addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1, dst);
     menu_tile_count = menu_tile_count + 1;
 }
 

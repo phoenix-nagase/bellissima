@@ -1774,7 +1774,7 @@ void obj_draw_all(void)
     PS *ob;
 
     w = (Scratch3F24 *)0x1F800000;
-    w->ot = *(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178);
+    w->ot = ((DispSlot *)disp_cur_slot)->ot[disp_buf];
     w->top.pos = &cam_obj.m.pos.vx;
     w->sv[1] = 0;
     w->sv[0] = 0;
@@ -3188,7 +3188,7 @@ void sky_init(void)
     }
 }
 
-#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
+#define OT (((DispSlot *)disp_cur_slot)->ot[disp_buf])
 
 /* Draws the sky gradient behind the scene.
    Unless cam_obj.m.pos.vy is -0x3A98000 or &cam_obj.m.rot.pitch is between -0x4BF and
@@ -4475,8 +4475,8 @@ void flt_init_pause(void) {
    slot 1 also gets a black colour and flags 0x483. */
 int flt_init_slots(void)
 {
-    Slot6A8 *s = disp_slots;
-    Slot6A8 *p;
+    DispSlot *s = disp_slots;
+    DispSlot *p;
 
     p = &s[1];
     disp_cur_slot = (int)p;
@@ -5218,7 +5218,7 @@ top:
    instead of the one strip each frame. */
 void flt_frame(void)
 {
-    Slot6A8 *w;
+    DispSlot *w;
     int i;
     int m;
     int k;
@@ -5356,7 +5356,7 @@ void flt_frame(void)
     ResetGraph(1);
     PutDispEnv((DISPENV *)sys_draw_ctx);
     if (map_high != map_high_prev) {
-        Slot6A8 *b = disp_slots;
+        DispSlot *b = disp_slots;
         int c;
 
         w = b + 1;
@@ -5364,7 +5364,7 @@ void flt_frame(void)
             c = sky_high_colors[flt_mission_flags & 7][3];
             *(int *)&b[1].env[1].isbg = c;
         } else {
-            c = b[1].f2C;
+            c = b[1].bg;
             *(int *)&b[1].env[1].isbg = c;
         }
         *(int *)&b[1].env[0].isbg = c;
@@ -5378,7 +5378,7 @@ void flt_frame(void)
     if (disp_slots[2].flags & 2)
         disp_slot_draw(&disp_slots[2]);
     for (m = dbg_win_count - 1; m >= 0; m--) {
-        Slot6A8 *e = (Slot6A8 *)dbg_win_list[m];
+        DispSlot *e = (DispSlot *)dbg_win_list[m];
 
         if (e->flags & 2)
             disp_slot_draw(e);
@@ -5410,14 +5410,14 @@ void flt_frame(void)
             if (w->flags & 8)
                 ClearOTagR((u_long *)&w->ot1[disp_buf], 1);
             {
-                Rec4C *v = w->rec;
+                FontState *v = w->rec;
 
-                v->f0 = v->f8;
+                v->x = v->home_x;
             }
             {
-                Rec4C *v = w->rec;
+                FontState *v = w->rec;
 
-                v->f4 = v->fC;
+                v->y = v->home_y;
             }
             if (w->flags & 0x100)
                 w->flags &= ~0x100;
@@ -5427,13 +5427,13 @@ void flt_frame(void)
 
             w->flags = (w->flags & ~0x200) | 3;
             for (; n > 0; n--) {
-                Slot6A8 *q = (Slot6A8 *)dbg_win_list[n - 1];
+                DispSlot *q = (DispSlot *)dbg_win_list[n - 1];
 
                 dbg_win_list[n] = (u32)q;
-                q->f8++;
+                q->order++;
             }
             dbg_win_list[0] = (u32)w;
-            ((Slot6A8 *)dbg_win_list[0])->f8 = 0;
+            ((DispSlot *)dbg_win_list[0])->order = 0;
             dbg_win_count++;
         }
     }
@@ -5453,7 +5453,7 @@ void flt_frame(void)
     DrawSyncCallback((void (*)(void))sys_drawsync_cb);
 }
 
-#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
+#define OT (((DispSlot *)disp_cur_slot)->ot[disp_buf])
 
 #define DRAW(c) \
     if ((c) > 0) { \

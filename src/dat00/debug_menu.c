@@ -8,7 +8,7 @@
 
 /* Scratchpad word i, and the record scratch_save_buf points to. */
 #define SPW(i) (*(int *)(0x1F800000 + (i) * 4))
-#define REC66A4 ((DbgScratchSave *)scratch_save_buf)
+#define REC66A4 ((FontState *)scratch_save_buf)
 
 /* debug_menu's .bss, 0x800B8C48-0x800B8C88: the menu's entries, by index
    into dbg_menu_labels. */
@@ -83,9 +83,9 @@ void dbg_menu_build(void) {
    the block from dbg_cursor_x and dbg_cursor_y and calls disp_slot_set_envs. */
 int dbg_menu_update(void)
 {
-    u8 *b = (u8 *)disp_slots;
-    int fl = *(int *)(b + 0x214C);
-    u8 *rec = b + 0x2148;
+    DispSlot *b = disp_slots;
+    int fl = b[5].flags;
+    u8 *rec = (u8 *)&b[5];
     int sel;
     int i;
 
@@ -113,7 +113,7 @@ int dbg_menu_update(void)
         save[17] = SPW(17);
         save[18] = SPW(18);
 
-        src = *(int **)(b + 0x2184);
+        src = (int *)b[5].rec;
         SPW(0) = src[0];
         SPW(1) = src[1];
         v2 = src[2];
@@ -145,7 +145,7 @@ int dbg_menu_update(void)
         SPW(18) = v18;
 
         sel = -1;
-        if (dbg_win_hover == *(int *)(b + 0x2148) && dbg_win_hit_part == 0) {
+        if (dbg_win_hover == b[5].id && dbg_win_hit_part == 0) {
             int j;
             for (j = 0; j < dbg_menu_count; j++) {
                 if (dbg_cursor_rel_y >= SPW(3) + j * SPW(8) && dbg_cursor_rel_y < SPW(3) + j * SPW(8) + SPW(8)) {
@@ -156,12 +156,12 @@ int dbg_menu_update(void)
             if ((dbg_cursor_buttons & 0x200000) && sel >= 0) {
                 switch (dbg_menu_items[sel]) {
                 case 2: {
-                    u8 *e = (u8 *)disp_slots;
-                    int f = *(int *)(e + 0x1AA4);
+                    DispSlot *e = disp_slots;
+                    int f = e[4].flags;
                     if (f & 2)
-                        disp_slot_close((char *)(e + 0x1AA0));
+                        disp_slot_close(&e[4]);
                     else
-                        *(int *)(e + 0x1AA4) = f | 0x200;
+                        e[4].flags = f | 0x200;
                     break;
                 }
                 case 3:
@@ -217,55 +217,55 @@ int dbg_menu_update(void)
                     if (++s[6] >= 4)
                         s[6] = 0;
 
-                    REC66A4->font_entry = (FontEntry *)((char *)font_table + REC66A4->font_idx * 0x18);
-                    REC66A4->font_idx = REC66A4->font_idx;
-                    REC66A4->f1C = REC66A4->font_entry->set->clut;
-                    REC66A4->f20 = REC66A4->font_entry->cell_h;
-                    REC66A4->f24 = REC66A4->font_entry->set->page;
-                    REC66A4->f38 = REC66A4->font_entry->alt_set->page;
-                    REC66A4->f28 = REC66A4->font_entry->set->row_w;
-                    REC66A4->f3C = REC66A4->font_entry->alt_set->row_w;
-                    REC66A4->f2C = REC66A4->font_entry->set->u;
-                    REC66A4->f30 = REC66A4->font_entry->set->v;
-                    REC66A4->f34 = REC66A4->font_entry->cell_w;
-                    REC66A4->f40 = REC66A4->font_entry->alt_set->u;
-                    REC66A4->f44 = REC66A4->font_entry->alt_set->v;
-                    REC66A4->f48 = REC66A4->font_entry->wide_w;
+                    REC66A4->src = (FontEntry *)((char *)font_table + REC66A4->font_no * 0x18);
+                    REC66A4->font_no = REC66A4->font_no;
+                    REC66A4->clut = REC66A4->src->set->clut;
+                    REC66A4->cell_h = REC66A4->src->cell_h;
+                    REC66A4->glyph_set = REC66A4->src->set->page;
+                    REC66A4->alt_glyph_set = REC66A4->src->alt_set->page;
+                    REC66A4->row_w = REC66A4->src->set->row_w;
+                    REC66A4->alt_row_w = REC66A4->src->alt_set->row_w;
+                    REC66A4->u = REC66A4->src->set->u;
+                    REC66A4->v = REC66A4->src->set->v;
+                    REC66A4->cell_w = REC66A4->src->cell_w;
+                    REC66A4->alt_u = REC66A4->src->alt_set->u;
+                    REC66A4->alt_v = REC66A4->src->alt_set->v;
+                    REC66A4->wide_w = REC66A4->src->wide_w;
 
                     {
-                        DbgScratchSave *r = REC66A4;
-                        SPW(5) = (int)r->font_entry;
-                        SPW(6) = r->font_idx;
-                        SPW(7) = r->f1C;
-                        SPW(9) = r->f24;
-                        SPW(10) = r->f28;
-                        SPW(8) = r->f20;
-                        SPW(11) = r->f2C;
-                        SPW(12) = r->f30;
-                        SPW(13) = r->f34;
-                        SPW(14) = r->f38;
-                        SPW(15) = r->f3C;
-                        SPW(16) = r->f40;
-                        SPW(17) = r->f44;
-                        SPW(18) = r->f48;
-                        r->w[0] = SPW(0);
-                        r->w[1] = SPW(1);
-                        r->w[2] = SPW(2);
-                        r->w[3] = SPW(3);
-                        r->w[4] = SPW(4);
-                        r->font_entry = (FontEntry *)SPW(5);
-                        r->font_idx = SPW(6);
-                        r->f20 = SPW(8);
-                        r->f24 = SPW(9);
-                        r->f28 = SPW(10);
-                        r->f2C = SPW(11);
-                        r->f30 = SPW(12);
-                        r->f34 = SPW(13);
-                        r->f38 = SPW(14);
-                        r->f3C = SPW(15);
-                        r->f40 = SPW(16);
-                        r->f44 = SPW(17);
-                        r->f48 = SPW(18);
+                        FontState *r = REC66A4;
+                        SPW(5) = (int)r->src;
+                        SPW(6) = r->font_no;
+                        SPW(7) = r->clut;
+                        SPW(9) = r->glyph_set;
+                        SPW(10) = r->row_w;
+                        SPW(8) = r->cell_h;
+                        SPW(11) = r->u;
+                        SPW(12) = r->v;
+                        SPW(13) = r->cell_w;
+                        SPW(14) = r->alt_glyph_set;
+                        SPW(15) = r->alt_row_w;
+                        SPW(16) = r->alt_u;
+                        SPW(17) = r->alt_v;
+                        SPW(18) = r->wide_w;
+                        r->x = SPW(0);
+                        r->y = SPW(1);
+                        r->home_x = SPW(2);
+                        r->home_y = SPW(3);
+                        r->color = SPW(4);
+                        r->src = (FontEntry *)SPW(5);
+                        r->font_no = SPW(6);
+                        r->cell_h = SPW(8);
+                        r->glyph_set = SPW(9);
+                        r->row_w = SPW(10);
+                        r->u = SPW(11);
+                        r->v = SPW(12);
+                        r->cell_w = SPW(13);
+                        r->alt_glyph_set = SPW(14);
+                        r->alt_row_w = SPW(15);
+                        r->alt_u = SPW(16);
+                        r->alt_v = SPW(17);
+                        r->wide_w = SPW(18);
                     }
 {
                     int *t = (int *)disp_slots[5].rec;
@@ -310,12 +310,12 @@ int dbg_menu_update(void)
                     sys_next_mode = 5;
                     break;
                 case 8: {
-                    u8 *e = (u8 *)(dbg_map_win * 0x6A8 + (int)disp_slots);
-                    int f = *(int *)(e + 4);
+                    DispSlot *e = (DispSlot *)(dbg_map_win * 0x6A8 + (int)disp_slots);
+                    int f = e->flags;
                     if (f & 2)
-                        disp_slot_close((char *)e);
+                        disp_slot_close(e);
                     else
-                        *(int *)(e + 4) = f | 0x200;
+                        e->flags = f | 0x200;
                     break;
                 }
                 case 11:
@@ -323,7 +323,7 @@ int dbg_menu_update(void)
                     cam_target = 0;
                     return;
                 case 1:
-                    disp_slot_close((char *)rec);
+                    disp_slot_close((DispSlot *)rec);
                     return;
                 }
             }
@@ -336,9 +336,9 @@ int dbg_menu_update(void)
                 font_printf("%C7");
         }
     } else if (dbg_win_hover < 0 && (dbg_cursor_buttons & 0x400000)) {
-        ((DbgBlock *)b)->win_flags = fl | 0x200;
-        ((DbgBlock *)b)->win_x = dbg_cursor_x / 256 - 3;
-        ((DbgBlock *)b)->win_y = dbg_cursor_y / 256 - 3;
+        b[5].flags = fl | 0x200;
+        b[5].x = dbg_cursor_x / 256 - 3;
+        b[5].y = dbg_cursor_y / 256 - 3;
         disp_slot_set_envs(rec);
     }
 }
