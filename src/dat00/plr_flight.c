@@ -155,7 +155,7 @@ int flt_update(void)
                 if (!dead && !(m[0] & 0x3F)) {
                     cam_start_kill_view(k);
                     if (obj_table[k]->flags & 0x800)
-                        D_800B8688 = k;
+                        plr_view_target = k;
                 }
                 if ((flt_options & 8) && k == 0)
                     pad_vib_start(2, 4);
@@ -255,7 +255,7 @@ int flt_update(void)
                     if (hp > 0 && !(S32(b + 0x48) & 0x3F)) {
                         cam_start_kill_view(s);
                         if ((*e)->flags & 0x800)
-                            D_800B8688 = s;
+                            plr_view_target = s;
                     }
                 }
                 if ((flt_options & 8) && s == 0)
@@ -285,7 +285,7 @@ int flt_update(void)
     } else if (flt_phase & 0x14) {
         if (flt_mission == 0x1F && flt_phase == 4 && !(game_state->events & 1)) {
             flt_ending = 1;
-            D_800B8174 = 1;
+            flt_start_locked = 1;
         }
         if ((flt_phase & 4) && !(flt_mission_flags & 0x400) && flt_phase_time < 0x3C) {
             plr_update_attitude(plr_actor);
@@ -423,7 +423,7 @@ int flt_update(void)
     if (flt_phase & 8) {
         if (flt_mission == 0x20 && (game_state->events & 2)) {
             flt_ending = 1;
-            D_800B8174 = 1;
+            flt_start_locked = 1;
         }
         plr_crash(plr_actor);
     }
@@ -601,25 +601,25 @@ void plr_update_matrices(PS *p)
         if (u >= 0x1000) \
             (x) = u & 0xFFF; \
     }
-/* lim = D_800B8140 interpolated at x (4-bit index, 8-bit fraction). */
+/* lim = plr_pitch_speed_tab interpolated at x (4-bit index, 8-bit fraction). */
 #define INTERP8(x) \
     { \
         int t = (x); \
         idx = t >> 8 & 0xF; \
         n = t & 0xFF; \
         if (n != 0) { \
-            lim = D_800B8140[idx + 1] - D_800B8140[idx]; \
+            lim = plr_pitch_speed_tab[idx + 1] - plr_pitch_speed_tab[idx]; \
             lim = lim * n / 256; \
-            lim += D_800B8140[idx]; \
+            lim += plr_pitch_speed_tab[idx]; \
         } else \
-            lim = D_800B8140[idx]; \
+            lim = plr_pitch_speed_tab[idx]; \
     }
 
 /* Per-frame attitude update of the player record: decays or integrates the
    three angular rates (0x11C, 0x120, 0x124), applies them to the angles at
    0x68..0x70 with wrap-around, updates the speed word 0x118 from the pitch
-   table D_800B8140 and sets or clears bit 0 of 0x110 when the speed falls
-   under a limit taken from the height table D_800B8738. */
+   table plr_pitch_speed_tab and sets or clears bit 0 of 0x110 when the speed falls
+   under a limit taken from the height table plr_alt_min_speed_tab. */
 void plr_update_attitude(PS *p)
 {
     Motion *q;
@@ -721,8 +721,8 @@ void plr_update_attitude(PS *p)
             n = 4;
             break;
         }
-        p->ctl_yaw += D_800B7E40[idx] * n;
-        p->ctl_pitch += D_800B8260[idx] * n;
+        p->ctl_yaw += plr_roll_ctl_yaw_tab[idx] * n;
+        p->ctl_pitch += plr_roll_ctl_pitch_tab[idx] * n;
     }
     if (D_80010060[0] == 1) {
         if (abs(q->path.roll) > 0x400) {
@@ -780,8 +780,8 @@ void plr_update_attitude(PS *p)
         t = p->ctl_yaw / 256;
         q->path_rate.yaw = t;
         idx = (q->path.roll + 0x800) >> 8 & 0xF;
-        q->path_rate.yaw = t + D_800B85F8[idx];
-        q->path_rate.pitch += D_800B7F3C[idx];
+        q->path_rate.yaw = t + plr_roll_path_yaw_tab[idx];
+        q->path_rate.pitch += plr_roll_path_pitch_tab[idx];
     }
     {
         int t = p->throttle;
@@ -811,12 +811,12 @@ void plr_update_attitude(PS *p)
             else if (idx >= 0x1C)
                 lim = 0x08190000;
             else if (n != 0) {
-                lim = D_800B8738[idx + 1] - D_800B8738[idx];
+                lim = plr_alt_min_speed_tab[idx + 1] - plr_alt_min_speed_tab[idx];
                 lim = lim * n >> 11;
-                lim += D_800B8738[idx];
+                lim += plr_alt_min_speed_tab[idx];
             }
             else
-                lim = D_800B8738[idx];
+                lim = plr_alt_min_speed_tab[idx];
             lim = (lim >> 8) * (0x200 - plr_ac_specs[k].spd_loss);
             if (lim < 0x9600)
                 lim = 0x9600;
@@ -852,9 +852,9 @@ void plr_steer_2axis(PS *o)
     else
         k = o->roll_ret[1];
 
-    if (D_800B82B8 < 0x100) {
-        a = plr_ac_specs[idx].pitch_max * (D_800B82B8 + 0x300) >> 10;
-        b = plr_ac_specs[idx].pitch_acc * (D_800B82B8 + 0x300) >> 10;
+    if (hud_target_screen_dist < 0x100) {
+        a = plr_ac_specs[idx].pitch_max * (hud_target_screen_dist + 0x300) >> 10;
+        b = plr_ac_specs[idx].pitch_acc * (hud_target_screen_dist + 0x300) >> 10;
     } else {
         a = plr_ac_specs[idx].pitch_max;
         b = plr_ac_specs[idx].pitch_acc;
@@ -900,8 +900,8 @@ void plr_steer_2axis(PS *o)
 
     if (!(o->plr_flags & 2)) {
         int e;
-        if (D_800B82B8 < 0x100)
-            e = plr_ac_specs[idx].roll_max * (D_800B82B8 + 0x300) >> 10;
+        if (hud_target_screen_dist < 0x100)
+            e = plr_ac_specs[idx].roll_max * (hud_target_screen_dist + 0x300) >> 10;
         else
             e = plr_ac_specs[idx].roll_max;
         if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axis_roll < 0)) {
@@ -1397,7 +1397,7 @@ void plr_update_ground(Actor *arg0, Motion *arg1)
     st = flt_phase;
     if ((st & 0x14) == 0) {
         if (flt_mission_flags & 0x400) {
-            if (arg1->pos.vy < (D_800B7ED4 << 11)) {
+            if (arg1->pos.vy < (flt_ceiling << 11)) {
                 arg0->hp = -1;
                 snd_play(0x24, 0x60, 0x60);
                 pad_vib_start(1, 4);
@@ -1560,7 +1560,7 @@ void plr_debug_move(int *p) {
 
     if (r < p[1]) {
         p[1] = r;
-        D_800B82E8 = D_800B82E8 + 1;
+        plr_debug_ground_hits = plr_debug_ground_hits + 1;
     }
 
     if (p[1] < (int)0xF4674000) {
@@ -1774,7 +1774,7 @@ int plr_crash(PS *p)
 
 /* Per-frame update of an object with an orbiting view: eases f54 towards
    0x18000 and the values at 0x34 and 0x68 towards rest, then, unless a target
-   view is set up from obj_table[D_800B8688], places the camera words at
+   view is set up from obj_table[plr_view_target], places the camera words at
    cam_obj on a circle around the object driven by flt_phase_time. */
 void plr_orbit_view(PS *p)
 {
@@ -1944,7 +1944,7 @@ void plr_orbit_view(PS *p)
         int *e;
 
         p->flags &= ~0x400;
-        e = (int *)obj_table[D_800B8688];
+        e = (int *)obj_table[plr_view_target];
         cam_circle_height = 0xBB8;
         cam_obj_vel_x[0] = e[9];
         cam_circle_radius = 0x800;
@@ -1980,8 +1980,8 @@ void plr_orbit_view(PS *p)
         cam_obj.m.path.roll = 0;
         cam_obj.m.path.yaw = 0;
         cam_obj_path_pitch[0] = 0;
-        if ((flt_phase & 4) && flt_phase_time < NTSC_PAL(0x78, 0x64) && D_800B8688 != 0
-            && ((e = (int *)obj_table[D_800B8688])[0] & 0x100)) {
+        if ((flt_phase & 4) && flt_phase_time < NTSC_PAL(0x78, 0x64) && plr_view_target != 0
+            && ((e = (int *)obj_table[plr_view_target])[0] & 0x100)) {
             vec_local_angles(&q->path.pitch, &q->pos.vx, e + 9, r);
             cam_obj.m.rot.yaw = r[1];
         } else

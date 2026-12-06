@@ -11,7 +11,7 @@
 extern unsigned char map_high_cells[];
 extern POLY_FT4 *sky_body_quads[];
 extern char *D_800B7F14;
-extern POLY_FT4 *D_800B8630[];
+extern POLY_FT4 *sky_horizon_quads[];
 
 /* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
    m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
@@ -65,35 +65,35 @@ char D_800AAA44[12] = {
 
 /* flt_main's uninitialised data: commons, which the linker places. */
 // name?: sky_disc_quads (a 64x64 textured quad per buffer that sky_draw centres in high-altitude mode; what it shows is not pinned)
-POLY_FT4 *D_800B7C78;
+POLY_FT4 *sky_high_quad;
 POLY_F4 *sky_flash_f4;
 POLY_G4 *sky_flash_g4;
 POLY_G4 *sky_flash_g4_fog;
 char *plr_exhaust_tpages;
-char *D_800B80B8;
-int D_800B80BC;
-int D_800B80E8;
-int D_800B8128;
+char *sky_stars;
+int flt_clear_b;
+int flt_clear_g;
+int flt_clear_r;
 int D_800B813C;
-int D_800B81E8;
+int col_tile_kind1_end;
 int flt_start_pad_type;
-int D_800B821C;
-int D_800B8378;
-int D_800B83A4;
-int D_800B83DC;
+int col_tile_kind2_end;
+int sky_mid_b;
+int sky_mid_g;
+int sky_mid_r;
 int fog_b;
 int fog_g;
-POLY_F4 *D_800B8454;
-POLY_G4 *D_800B845C;
+POLY_F4 *sky_low_f4;
+POLY_G4 *sky_low_g4;
 int fog_r;
-POLY_F4 *D_800B84B0;
-POLY_G4 *D_800B84B8;
-int D_800B84D0;
-int D_800B84EC;
+POLY_F4 *sky_high_f4;
+POLY_G4 *sky_high_g4;
+int sky_top_b;
+int sky_top_g;
 Quad24 *pause_box;
-int D_800B8524;
-POLY_G4 *D_800B85B4;
-POLY_G4 *D_800B8614;
+int sky_top_r;
+POLY_G4 *sky_low_g4_fog;
+POLY_G4 *sky_high_g4_fog;
 int sky_thunder_timer;
 int sky_flash_timer;
 
@@ -270,11 +270,11 @@ void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
                 continue;
             m = (MapModel *)map_models[s];
             if (m->tag != 0x5907) {
-                D_800B81C0++;
+                dbg_error++;
                 continue;
             }
             if (m->nvert > 0x40) {
-                D_800B81C0 |= 1;
+                dbg_error |= 1;
                 continue;
             }
             w->top.mask = 0;
@@ -1368,11 +1368,11 @@ void mdl_draw_ft(unsigned char *a, Scratch3F24 *w)
 
     p = (MdlHead *)a;
     if (p->tag != 0x5920) {
-        D_800B81C0++;
+        dbg_error++;
     } else {
         n = p->nvert;
         if (n >= 0x9F) {
-            D_800B81C0 = 1;
+            dbg_error = 1;
         } else {
             src = (unsigned char *)(p + 1);
             m = n;
@@ -1505,11 +1505,11 @@ void mdl_draw_gt(unsigned char *a, Scratch3F24 *w)
 
     p = (MdlHead *)a;
     if (p->tag != 0x5930) {
-        D_800B81C0++;
+        dbg_error++;
     } else {
         n = p->nvert;
         if (n >= 0x9F) {
-            D_800B81C0 = 1;
+            dbg_error = 1;
         } else {
             src = (unsigned char *)(p + 1);
             m = n;
@@ -1651,11 +1651,11 @@ void mdl_draw_lit(unsigned char *a, Scratch3F24 *w)
 
     p = (MdlHeadLit *)a;
     if (p->tag != 0x5940) {
-        D_800B81C0++;
+        dbg_error++;
     } else {
         n = p->nvert;
         if (n >= 0x9F) {
-            D_800B81C0 = 1;
+            dbg_error = 1;
         } else {
             src = (unsigned char *)(p + 1);
             m = n;
@@ -1756,7 +1756,7 @@ unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u, Scratc
 
 /* Draws the objects near the camera: the 16 entries of wpn_missiles, the
    player object obj_table[0] part by part, the other entries of
-   obj_table, and the plr_muzzle_flash, sky_rain, D_800B80B8 and fx_debris
+   obj_table, and the plr_muzzle_flash, sky_rain, sky_stars and fx_debris
    primitives. */
 void obj_draw_all(void)
 {
@@ -1814,9 +1814,9 @@ void obj_draw_all(void)
                     RotMatrixYXZ(w->sv, m);
                     SetMulMatrix(w->view.m, m);
                     if (w->dist <= lim)
-                        mdl_draw_gt(D_800B86B4, w);
+                        mdl_draw_gt(wpn_missile_model_near, w);
                     else
-                        mdl_draw_ft(D_800B86A8, w);
+                        mdl_draw_ft(wpn_missile_model_far, w);
                 }
             }
         }
@@ -2108,7 +2108,7 @@ void obj_draw_all(void)
             }
         }
     }
-    if (D_800B8730 != 0 &&
+    if (sky_star_count != 0 &&
         (((flt_mission_flags & 0x40000) && map_high == 0) || ((flt_mission_flags & 0x80000) && map_high != 0))) {
         w->view.m[7] = 0;
         w->view.m[6] = 0;
@@ -2117,11 +2117,11 @@ void obj_draw_all(void)
         TransposeMatrix((int *)&cam_obj.mat, w->view.m);
         gte_SetRotMatrix(w->view.m);
         if (map_high != 0 || (flt_mission_flags & 0x200000))
-            cnt = D_800B8730;
+            cnt = sky_star_count;
         else
-            cnt = D_800B8730 >> 2;
+            cnt = sky_star_count >> 2;
         for (i = 0; i < cnt; i++) {
-            Obj80B8 *a = &((Obj80B8 *)D_800B80B8)[i];
+            Obj80B8 *a = &((Obj80B8 *)sky_stars)[i];
             if ((sys_frame_count + i) & a->mask) {
                 TILE_1 *l = a->t[disp_buf];
                 gte_ldv3c(a->v[0]);
@@ -2546,11 +2546,11 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
         }
         m = (MapModel *)map_models[r[5]];
         if (m->tag != 0x5907) {
-            D_800B81C0++;
+            dbg_error++;
             continue;
         }
         if (m->nvert >= 0x20) {
-            D_800B81C0 |= 1;
+            dbg_error |= 1;
             continue;
         }
         w->top.mask = 0;
@@ -2614,7 +2614,7 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
    map_high_cells and map_high_models, transforms and clip-tests its vertices, and
    draws its faces with the near (distance <= 0x1000) or far routines.
    Models without the 0x5907 tag or with 32 or more vertices bump the error
-   flags in D_800B81C0. */
+   flags in dbg_error. */
 void map_draw_rows_high(Scratch3F24 *w, int y, int idx, int h)
 {
     int i, j, k, b;
@@ -2688,11 +2688,11 @@ void map_draw_rows_high(Scratch3F24 *w, int y, int idx, int h)
                 m = (MapModel *)map_high_models[map_high_cells[(w->view.c.row << 3) | t]];
             }
             if (m->tag != 0x5907) {
-                D_800B81C0++;
+                dbg_error++;
                 continue;
             }
             if (m->nvert >= 0x20) {
-                D_800B81C0 |= 0x10;
+                dbg_error |= 0x10;
                 continue;
             }
             w->top.mask = 0;
@@ -3007,8 +3007,8 @@ void map_find_rows_high(unsigned char *w)
    0), allocates the
    screen primitives with sys_heap_alloc and fills in both buffers' copies: a
    full-screen POLY_F4, three texture-page changes, flat and Gouraud quads in
-   the three colour triples at D_800B8524, D_800B83DC and fog_r, and the
-   textured quads of D_800B7C78, sky_body_quads and D_800B8630. */
+   the three colour triples at sky_top_r, sky_mid_r and fog_r, and the
+   textured quads of sky_high_quad, sky_body_quads and sky_horizon_quads. */
 void sky_init(void)
 {
     int i, j;
@@ -3023,12 +3023,12 @@ void sky_init(void)
     } else {
         fog_clut_fade(0, 0x1EE, 0x10, fog_r, fog_g, fog_b, 0);
     }
-    D_800B8454 = (POLY_F4 *)sys_heap_alloc(0x30);
-    D_800B845C = (POLY_G4 *)sys_heap_alloc(0x48);
-    D_800B85B4 = (POLY_G4 *)sys_heap_alloc(0x48);
-    D_800B84B0 = (POLY_F4 *)sys_heap_alloc(0x30);
-    D_800B84B8 = (POLY_G4 *)sys_heap_alloc(0x48);
-    D_800B8614 = (POLY_G4 *)sys_heap_alloc(0x48);
+    sky_low_f4 = (POLY_F4 *)sys_heap_alloc(0x30);
+    sky_low_g4 = (POLY_G4 *)sys_heap_alloc(0x48);
+    sky_low_g4_fog = (POLY_G4 *)sys_heap_alloc(0x48);
+    sky_high_f4 = (POLY_F4 *)sys_heap_alloc(0x30);
+    sky_high_g4 = (POLY_G4 *)sys_heap_alloc(0x48);
+    sky_high_g4_fog = (POLY_G4 *)sys_heap_alloc(0x48);
     sky_flash_f4 = (POLY_F4 *)sys_heap_alloc(0x30);
     sky_flash_g4 = (POLY_G4 *)sys_heap_alloc(0x48);
     sky_flash_g4_fog = (POLY_G4 *)sys_heap_alloc(0x48);
@@ -3036,11 +3036,11 @@ void sky_init(void)
     flt_fade_tpages = sys_heap_alloc(0x10);
     plr_exhaust_tpages = sys_heap_alloc(0x10);
     D_800B7F14 = sys_heap_alloc(0x10);
-    D_800B7C78 = (POLY_FT4 *)sys_heap_alloc(0x50);
+    sky_high_quad = (POLY_FT4 *)sys_heap_alloc(0x50);
     for (j = 0; j < 2; j++)
         sky_body_quads[j] = (POLY_FT4 *)sys_heap_alloc(0xF0);
     for (j = 0; j < 2; j++)
-        D_800B8630[j] = (POLY_FT4 *)sys_heap_alloc(0x140);
+        sky_horizon_quads[j] = (POLY_FT4 *)sys_heap_alloc(0x140);
 
     for (i = 0; i < 2; i++) {
         f = &flt_fade_quads[i];
@@ -3058,34 +3058,34 @@ void sky_init(void)
         SetDrawTPage((DR_TPAGE *)(plr_exhaust_tpages + i * 8), 0, 1, 0x20);
         SetDrawTPage((DR_TPAGE *)(D_800B7F14 + i * 8), 0, 1, 0x20);
 
-        f = &D_800B8454[i];
+        f = &sky_low_f4[i];
         PRIM_W(f, 4) = 0x28000000;
-        f->tag.r0 = D_800B8524;
-        f->tag.g0 = D_800B84EC;
-        f->tag.b0 = D_800B84D0;
+        f->tag.r0 = sky_top_r;
+        f->tag.g0 = sky_top_g;
+        f->tag.b0 = sky_top_b;
         PRIM_W(f, 0) = 0x05000000;
 
-        f = &D_800B84B0[i];
+        f = &sky_high_f4[i];
         PRIM_W(f, 0) = 0x05000000;
         *(u32 *)&f->tag.r0 = sky_high_colors[flt_mission_flags & 7][0] | 0x28000000;
 
-        g = &D_800B845C[i];
+        g = &sky_low_g4[i];
         PRIM_W(g, 0) = 0x08000000;
         PRIM_W(g, 4) = 0x38000000;
-        g->tag.r0 = D_800B8524;
-        g->tag.g0 = D_800B84EC;
-        g->tag.b0 = D_800B84D0;
-        g->r1 = D_800B8524;
-        g->g1 = D_800B84EC;
-        g->b1 = D_800B84D0;
-        g->r2 = D_800B83DC;
-        g->g2 = D_800B83A4;
-        g->b2 = D_800B8378;
-        g->r3 = D_800B83DC;
-        g->g3 = D_800B83A4;
-        g->b3 = D_800B8378;
+        g->tag.r0 = sky_top_r;
+        g->tag.g0 = sky_top_g;
+        g->tag.b0 = sky_top_b;
+        g->r1 = sky_top_r;
+        g->g1 = sky_top_g;
+        g->b1 = sky_top_b;
+        g->r2 = sky_mid_r;
+        g->g2 = sky_mid_g;
+        g->b2 = sky_mid_b;
+        g->r3 = sky_mid_r;
+        g->g3 = sky_mid_g;
+        g->b3 = sky_mid_b;
 
-        g = &D_800B84B8[i];
+        g = &sky_high_g4[i];
         j = flt_mission_flags & 7;
         PRIM_W(g, 0) = 0x08000000;
         *(u32 *)&g->tag.r0 = sky_high_colors[j][0] | 0x38000000;
@@ -3093,14 +3093,14 @@ void sky_init(void)
         *(u32 *)&g->r2 = sky_high_colors[j][1];
         *(u32 *)&g->r3 = sky_high_colors[j][1];
 
-        g = &D_800B85B4[i];
+        g = &sky_low_g4_fog[i];
         PRIM_W(g, 4) = 0x38000000;
-        g->tag.r0 = D_800B83DC;
-        g->tag.g0 = D_800B83A4;
-        g->tag.b0 = D_800B8378;
-        g->r1 = D_800B83DC;
-        g->g1 = D_800B83A4;
-        g->b1 = D_800B8378;
+        g->tag.r0 = sky_mid_r;
+        g->tag.g0 = sky_mid_g;
+        g->tag.b0 = sky_mid_b;
+        g->r1 = sky_mid_r;
+        g->g1 = sky_mid_g;
+        g->b1 = sky_mid_b;
         PRIM_W(g, 0) = 0x08000000;
         g->r2 = fog_r;
         g->g2 = fog_g;
@@ -3109,7 +3109,7 @@ void sky_init(void)
         g->g3 = fog_g;
         g->b3 = fog_b;
 
-        g = &D_800B8614[i];
+        g = &sky_high_g4_fog[i];
         j = flt_mission_flags & 7;
         PRIM_W(g, 0) = 0x08000000;
         *(u32 *)&g->tag.r0 = sky_high_colors[j][1] | 0x38000000;
@@ -3135,7 +3135,7 @@ void sky_init(void)
         *(u32 *)&g->r2 = 0x888888;
         *(u32 *)&g->r1 = 0x888888;
 
-        t = &D_800B7C78[i];
+        t = &sky_high_quad[i];
         *(u32 *)&t->u0 = 0x7A000000;
         *(u32 *)&t->u2 = 0x3F00;
         PRIM_W(t, 0) = 0x09000000;
@@ -3154,7 +3154,7 @@ void sky_init(void)
         }
 
         for (j = 0; j < 8; j++) {
-            t = &D_800B8630[i][j];
+            t = &sky_horizon_quads[i][j];
             *(u32 *)&t->tag.r0 = 0x2E808080;
             PRIM_W(t, 0) = 0x09000000;
             switch (j & 3) {
@@ -3197,7 +3197,7 @@ void sky_init(void)
    map_high, flt_mission_flags and sky_flash_timer; with flt_mission_flags bit 0x10000 the
    grey lightning set shows when that timer runs out, and sky_thunder_timer
    starts sounds 0x82 and 0x83 or 0x84), plus the six POLY_FT4 of sky_body_quads and the
-   POLY_FT4 of D_800B7C78 in one mode or the four POLY_FT4 of D_800B8630,
+   POLY_FT4 of sky_high_quad in one mode or the four POLY_FT4 of sky_horizon_quads,
    placed by cam_obj.m.rot.yaw, in the other; links them into the ordering
    table. */
 void sky_draw(void)
@@ -3261,13 +3261,13 @@ void sky_draw(void)
     x[1] = o[0] + 0xA0;
     y[1] = o[1] + 0x78;
     if (map_high && (flt_mission_flags & 7)) {
-        p3 = &D_800B84B0[disp_buf];
-        p4 = &D_800B84B8[disp_buf];
-        pf = &D_800B8614[disp_buf];
+        p3 = &sky_high_f4[disp_buf];
+        p4 = &sky_high_g4[disp_buf];
+        pf = &sky_high_g4_fog[disp_buf];
     } else {
-        p3 = &D_800B8454[disp_buf];
-        p4 = &D_800B845C[disp_buf];
-        pf = &D_800B85B4[disp_buf];
+        p3 = &sky_low_f4[disp_buf];
+        p4 = &sky_low_g4[disp_buf];
+        pf = &sky_low_g4_fog[disp_buf];
     }
     if ((flt_mission_flags & 0x10000) && flt_phase != 0x40) {
         if (map_high) {
@@ -3305,7 +3305,7 @@ void sky_draw(void)
                 v.vy = 0x26E;
             v.vy += b;
             ApplyRotMatrix(&v, o);
-            q = &D_800B7C78[disp_buf];
+            q = &sky_high_quad[disp_buf];
             q->x0 = o[0] + 0x80;
             q->y0 = o[1] + 0x58;
             q->x1 = o[0] + 0xBF;
@@ -3451,7 +3451,7 @@ void sky_draw(void)
         k -= 0x9C;
     k = -0x138 - k;
     for (n = 0, u = 0; n < 4; u += 0x9C, n++) {
-        q = D_800B8630[disp_buf] + (j & 3);
+        q = sky_horizon_quads[disp_buf] + (j & 3);
         if (abs(cam_obj.m.rot.pitch) < 0x400) {
             v.vx = k + u;
             v.vy = -0x40;
@@ -3544,7 +3544,7 @@ int flt_check_end(int a0) {
     if (a0 == 0)
         a2 = 0xFFFF;
 
-    if ((pad_pressed & 0x02000000) && D_800B8174 == 0) {
+    if ((pad_pressed & 0x02000000) && flt_start_locked == 0) {
         if (a1 == 0) {
             sys_mode_done = 1;
             sys_next_mode = 3;
@@ -3850,7 +3850,7 @@ int vec_distance(int *a, int *b)
 /* Tests the position pos against the world: the boxes of the map_objs
    records on its map tile (3), two mission-specific volumes (0), the tile's
    0x5907 record and height grid (1, 2 or 3 by the tile number against
-   D_800B81E8 and D_800B821C) and, when flt_phase bit 0 is set, the 64
+   col_tile_kind1_end and col_tile_kind2_end) and, when flt_phase bit 0 is set, the 64
    obj_table objects other than self's group (3). Returns 0 when clear.
    mode 0 adds a 0x20000 margin to the heights. */
 int col_test_world(int self, int *pos, int mode) {
@@ -3981,14 +3981,14 @@ int col_test_world(int self, int *pos, int mode) {
     }
 
     if (hit != 0) {
-        if (hit < D_800B81E8) {
+        if (hit < col_tile_kind1_end) {
             lim = t[0] << 12;
             if (lim > 0)
                 lim = 0;
             lim -= 0x20000;
             if (lim < pos[1]) return 1;
         }
-        if (hit < D_800B821C)
+        if (hit < col_tile_kind2_end)
             return 2;
         return 3;
     }
@@ -4332,7 +4332,7 @@ void flt_init(void)
     demo_replay_view = 0;
     replay_frames = 0;
     demo_replay_view_prev = 0;
-    D_800B8174 = 0;
+    flt_start_locked = 0;
 
     VSyncCallback((int)sys_vsync_cb);
 
@@ -4343,7 +4343,7 @@ void flt_init(void)
 
 /* Sets the 320x240 display size, clears six counters and resets the heap
    mark sys_heap_used to sys_heap_mark. */
-void flt_init_globals(void) { disp_w = 0x140; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; disp_interlace = 0; disp_h = 0xF0; sys_heap_used = sys_heap_mark; }
+void flt_init_globals(void) { disp_w = 0x140; dbg_count_5 = 0; dbg_count_4 = 0; dbg_count_3 = 0; dbg_count_2 = 0; dbg_count_1 = 0; dbg_count_0 = 0; disp_interlace = 0; disp_h = 0xF0; sys_heap_used = sys_heap_mark; }
 
 /* Sets up both display environments and the geometry offset, then allocates
    the two frames' primitive pools (POLY_F3, F4, FT3, FT4, GT3, GT4), writes
@@ -4382,15 +4382,15 @@ void flt_init_gfx(void)
 
     for (j = 0; j < 2; j++) {
         if (flt_mission_flags & 0x1000) {
-            D_800B7ED4 = -0x7D0;
+            flt_ceiling = -0x7D0;
         } else {
-            D_800B7ED4 = 0xFFFF2928;
+            flt_ceiling = 0xFFFF2928;
         }
         if (flt_mission_flags & 0x400) {
             if (flt_mission == 6) {
-                D_800B7ED4 = -0x1194;
+                flt_ceiling = -0x1194;
             } else {
-                D_800B7ED4 = -0xDAC;
+                flt_ceiling = -0xDAC;
             }
         }
         prim_f3_buf[j] = sys_heap_alloc(0xA00);
@@ -4459,7 +4459,7 @@ void flt_init_options(void) {
 void flt_init_pause(void) {
     Quad24 *q;
     int i;
-    D_800B8258 = 0; plr_debug_ground_y = 0; plr_debug_cell = 0; D_800B82E8 = 0; D_800B8688 = 0; plr_land_flags = 0;
+    D_800B8258 = 0; plr_debug_ground_y = 0; plr_debug_cell = 0; plr_debug_ground_hits = 0; plr_view_target = 0; plr_land_flags = 0;
     q = (Quad24 *)sys_heap_alloc(0x30);
     pause_box = q;
     for (i = 0; i < 2; i++) {
@@ -4563,24 +4563,24 @@ void flt_load_env(void)
     map_scroll_z = 0;
     map_scroll_x = 0;
     p = (unsigned char *)sys_parts[8];
-    D_800B81E8 = p[0];
-    D_800B821C = p[1];
+    col_tile_kind1_end = p[0];
+    col_tile_kind2_end = p[1];
     p += 4;
-    D_800B8524 = p[0];
-    D_800B84EC = p[1];
-    D_800B84D0 = p[2];
+    sky_top_r = p[0];
+    sky_top_g = p[1];
+    sky_top_b = p[2];
     p += 4;
-    D_800B83DC = p[0];
-    D_800B83A4 = p[1];
-    D_800B8378 = p[2];
+    sky_mid_r = p[0];
+    sky_mid_g = p[1];
+    sky_mid_b = p[2];
     p += 4;
     fog_r = p[0];
     fog_g = p[1];
     fog_b = p[2];
     p += 4;
-    D_800B8128 = p[0];
-    D_800B80E8 = p[1];
-    D_800B80BC = p[2];
+    flt_clear_r = p[0];
+    flt_clear_g = p[1];
+    flt_clear_b = p[2];
     if (fog_r > 0xFF)
         fog_r = 0xFF;
     if (fog_g > 0xFF)
@@ -4595,9 +4595,9 @@ void flt_load_env(void)
         scratch_save_buf = (int)c;
         LOAD(c);
     }
-    *(int *)(disp_slots + 0x6C8) = D_800B8128;
-    *(int *)(disp_slots + 0x6CC) = D_800B80E8;
-    *(int *)(disp_slots + 0x6D0) = D_800B80BC - 8;
+    *(int *)(disp_slots + 0x6C8) = flt_clear_r;
+    *(int *)(disp_slots + 0x6CC) = flt_clear_g;
+    *(int *)(disp_slots + 0x6D0) = flt_clear_b - 8;
     disp_slot_set_envs((void *)disp_cur_slot);
     SAVE();
     {
@@ -4687,21 +4687,21 @@ void flt_link_data(void)
     for (i = 0, s = (char *)sys_parts[7] + 4, pp = (u32 **)&sys_parts[7]; i < 16; i++, s += 4)
         q[i] = *(u32 *)s + (u32)pp[0];
 
-    D_800B86A8 = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
+    wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
     s += 4;
-    D_800B86B4 = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
+    wpn_missile_model_near = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
     v = (char *)(*(u32 *)(s + 4) + (u32)sys_parts[7]);
     /* FAKE(expr): v is a count and ten section offsets; read as fields of a
        struct the loads are scheduled differently */
     plr_ac_specs = (PlrAcSpec *)(*(u32 *)(v + 4) + (u32)v);
-    D_800B7E40 = (int *)(*(u32 *)(v + 8) + (u32)v);
-    D_800B8260 = (int *)(*(u32 *)(v + 12) + (u32)v);
-    D_800B85F8 = (int *)(*(u32 *)(v + 16) + (u32)v);
-    D_800B7F3C = (int *)(*(u32 *)(v + 20) + (u32)v);
-    D_800B8140 = (int *)(*(u32 *)(v + 24) + (u32)v);
+    plr_roll_ctl_yaw_tab = (int *)(*(u32 *)(v + 8) + (u32)v);
+    plr_roll_ctl_pitch_tab = (int *)(*(u32 *)(v + 12) + (u32)v);
+    plr_roll_path_yaw_tab = (int *)(*(u32 *)(v + 16) + (u32)v);
+    plr_roll_path_pitch_tab = (int *)(*(u32 *)(v + 20) + (u32)v);
+    plr_pitch_speed_tab = (int *)(*(u32 *)(v + 24) + (u32)v);
     plr_accel_tab = (int *)(*(u32 *)(v + 28) + (u32)v);
     plr_brake_tab = (int *)(*(u32 *)(v + 32) + (u32)v);
-    D_800B8738 = (int *)(*(u32 *)(v + 36) + (u32)v);
+    plr_alt_min_speed_tab = (int *)(*(u32 *)(v + 36) + (u32)v);
     plr_drift_tab = (int *)(*(u32 *)(v + 40) + (u32)v);
 
     r = (u32 *)sys_heap_alloc(0x460);
@@ -4782,24 +4782,24 @@ void flt_init_objects(void)
     if (flt_mission_flags & 0xC0000) {
         t = 0;
         if (flt_mission_flags & 0x100000)
-            D_800B8730 = 0x200;
+            sky_star_count = 0x200;
         else
-            D_800B8730 = 0x80;
-        D_800B80B8 = sys_heap_alloc(D_800B8730 * 100);
-        for (i = 0; i < D_800B8730; i++) {
-            r = &((Spk *)D_800B80B8)[i];
+            sky_star_count = 0x80;
+        sky_stars = sys_heap_alloc(sky_star_count * 100);
+        for (i = 0; i < sky_star_count; i++) {
+            r = &((Spk *)sky_stars)[i];
             for (j = 0; j < 3; j++, t++) {
                 c0 = rand() / 170 % 192;
                 c1 = rand() / 170 % 192;
                 c2 = rand() / 170 % 192;
-                if (i < D_800B8730 >> 2) {
+                if (i < sky_star_count >> 2) {
                     int v;
                     r->v[j].vy = 0x200 - rand() / 32 % 64 * 16;
                     if (t & 1)
                         v = 0xC00;
                     else
                         v = -0xC00;
-                    if (i < D_800B8730 >> 3) {
+                    if (i < sky_star_count >> 3) {
                         r->v[j].vx = v;
                         r->v[j].vz = rand() / 5 % 384 * 16 - 0xC00;
                     } else {
@@ -4832,7 +4832,7 @@ void flt_init_objects(void)
             r->mask = (1 << (rand() / 8192 % 4 + 3)) - 1;
         }
     } else {
-        D_800B8730 = 0;
+        sky_star_count = 0;
     }
 
     n = *(int *)sys_parts[3] / 3;
@@ -4850,7 +4850,7 @@ void flt_init_objects(void)
         ((ModelLods *)obj_model_lods)[i].w[3] = s[2] + (int)sys_parts[3];
     }
     obj_model_lod_count = i;
-    D_800B8264 = i;
+    obj_wingman_model_lod = i;
     r2 = (ModelLods *)obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
     s = (int *)sys_parts[1];
@@ -5436,7 +5436,7 @@ void flt_frame(void)
         }
     }
     sys_prim_ofs = 0;
-    D_800B8624 = 0;
+    dbg_sp_count = 0;
     sys_draw_ctx = (int)&sys_draw_ctxs[disp_buf];
     prim_f3_next = prim_f3_buf[disp_buf];
     prim_f4_next = prim_f4_buf[disp_buf];
@@ -5596,7 +5596,7 @@ void flt_draw(int a)
         font_print_ascii(D_800AAA44, 0x7C, 0xD8);
     }
     if ((flt_phase & 0x1C) || ((flt_phase & 0x100) && plr_stage == 7)) {
-        if ((!(flt_phase & 4) || flt_mission != 0x21) && D_800B8174 == 0) {
+        if ((!(flt_phase & 4) || flt_mission != 0x21) && flt_start_locked == 0) {
             SPW(0x10) = 7;
             font_print_ascii("START~", 0xB8, USA_JPN(0xCC, 0xD4));
             SPW(0x10) = 4;

@@ -1619,7 +1619,7 @@ void menu_frame(void) {
     sys_prim_ofs = 0;
     D_800B7D3C = 0;
     D_800B874C = 0;
-    D_800B8624 = 0;
+    dbg_sp_count = 0;
     D_800B7C70 = 0;
     D_800B8694 = 0;
     D_800B8674 = 0;

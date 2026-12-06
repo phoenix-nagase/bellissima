@@ -66,7 +66,7 @@ void menu_update(void)
     if (win_count > 0) {
         int i = 0;
         int n = win_count;
-        int a = D_800B86A4;
+        int a = acsel_load_delay;
         int b = menu_page_switching;
         Win *p = win_recs;
 
@@ -88,7 +88,7 @@ void menu_update(void)
     menu_text_flush();
 
     if (menu_page_switching == 1) {
-        if (D_800B827C == 1) {
+        if (menu_page_switch_latch == 1) {
             if (menu_page_step == 9) {
                 menu_wipe_tick = 0;
             } else {
@@ -97,9 +97,9 @@ void menu_update(void)
             }
             menu_page_step = 0;
             menu_page_switching = 0;
-            D_800B827C = 0;
+            menu_page_switch_latch = 0;
         } else {
-            D_800B827C = 1;
+            menu_page_switch_latch = 1;
         }
     }
 }

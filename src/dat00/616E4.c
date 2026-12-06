@@ -214,7 +214,7 @@ void opt_adjust_screen(void)
     for (i = 0; i < 4; i++) {
         cx = 0xA0;
         cy = 0xF0;
-        p = D_800B85D8[disp_buf] + i;
+        p = opt_arrow_tris[disp_buf] + i;
         if ((m >> i) & 1) {
             p->tag.r0 = 0xC4;
             p->tag.g0 = 0;
@@ -253,7 +253,7 @@ void opt_adjust_screen(void)
             }
         }
         addPrim(OT(0), p);
-        g = D_800B80F8[disp_buf] + i;
+        g = opt_color_bars[disp_buf] + i;
         addPrim(OT(1), g);
     }
     for (i = 0x1F; i < 0x140; i += 0x20) {

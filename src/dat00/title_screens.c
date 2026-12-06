@@ -7,9 +7,9 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern char D_800BCEE8[];
-extern unsigned short D_800BCF38[];
-extern unsigned short D_800BCF40[];
+extern char title_free_slot[];
+extern unsigned short title_free_slot_last_ac[];
+extern unsigned short title_free_slot_wingman[];
 extern char title_story_text_modes[];
 
 #define W game_state
@@ -166,7 +166,7 @@ void title_screen_update(void)
         else
             game_state->expert_ctrl = 0;
         if (title_game_update() != 1) {
-            func_8007EE14();
+            menu_enter_from_title();
             sys_mode_done = 1;
             sys_next_mode = 3;
         }
@@ -575,11 +575,11 @@ int title_game_update(void)
             return 1;
         }
         if (title_game_choice == 2) {
-            save_slot_rec = (SaveSlot *)D_800BCEE8;
+            save_slot_rec = (SaveSlot *)title_free_slot;
             W->flags |= 0x400;
-            a = D_800BCF38[0];
-            b = D_800BCF40[0];
-            save_slot_init((SaveSlot *)D_800BCEE8);
+            a = title_free_slot_last_ac[0];
+            b = title_free_slot_wingman[0];
+            save_slot_init((SaveSlot *)title_free_slot);
             save_slot_rec->last_ac = a & 0xF;
             save_slot_rec->wingman = b & 1;
             save_slot_new_free_mission();
@@ -1374,7 +1374,7 @@ int title_story_cam_step(int unused)
     SetGeomScreen(0xA0);
     cam_apply(&cam_view, (int)&cam_view.eye);
     for (i = 0; i < 11; i++)
-        mmdl_render_ft(D_800B81A4[i]);
+        mmdl_render_ft(title_story_models[i]);
     SetGeomScreen(0x180);
     return title_cam_seg;
 }

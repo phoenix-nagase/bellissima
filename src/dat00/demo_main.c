@@ -283,7 +283,7 @@ void demo_frame(void)
     }
 
     sys_prim_ofs = 0;
-    D_800B8624 = 0;
+    dbg_sp_count = 0;
     {
     int t = disp_buf;
     sys_draw_ctx = (int)&sys_draw_ctxs[t];
@@ -302,7 +302,7 @@ void demo_frame(void)
  * three views under disp_slots (saving and reloading the 19-word record at
  * scratch_save_buf each time), draws a full-screen fade whose level comes from
  * cam_obj.m.pos.vy or sys_frame_count, then the overlay text and the input-sequence
- * counter D_800B8104. */
+ * counter demo_input_seq. */
 void demo_draw(void) {
     Ctx *q;
     int v;
@@ -393,23 +393,23 @@ void demo_draw(void) {
         font_print_ascii(D_800ACF48, 0xFC, 0x10);
     }
     if (pad_raw_pressed == 0x40) {
-        D_800B8104 = D_800B8104 + 1;
+        demo_input_seq = demo_input_seq + 1;
     } else if ((pad_raw & ~0x4F) == 0) {
-        if (D_800B8104 != 7 && (pad_raw & ~0x40)) {
-            D_800B8104 = 8;
+        if (demo_input_seq != 7 && (pad_raw & ~0x40)) {
+            demo_input_seq = 8;
         }
     } else {
-        D_800B8104 = 8;
+        demo_input_seq = 8;
     }
-    if ((pad_raw & 0xF) == 0xF && D_800B8104 == 7) {
-        if ((unsigned)(D_800B8580 - 1) < 4) {
+    if ((pad_raw & 0xF) == 0xF && demo_input_seq == 7) {
+        if ((unsigned)(demo_flight_no - 1) < 4) {
             SP(0x10) = 0xC;
             {
                 Ctx *q = CUR;
                 SET(font_table, 0);
             }
             font_print_ascii("FLIGHT ", 0x108, 0xD8);
-            font_print_ascii(demo_flight_initials + D_800B8580 * 4, SP(0), 0xD8);
+            font_print_ascii(demo_flight_initials + demo_flight_no * 4, SP(0), 0xD8);
             {
                 Ctx *q = CUR;
                 SET(font_table + 2, 2);

@@ -3404,7 +3404,7 @@ int ai_head_to(Actor *p, int *q, int arg2, int arg3) {
 
 // name?: ai_sink_step (descends while turning, noses up near the ground and drops out of the object table; what it shows is unclear)
 /* Steps the three-state machine kept in the shorts at 0xE4: state 0 clears the other three and enters 1; state 1 advances and wraps the angle at 0x38, then either raises the height at 0x28 or counts up to enter 2; state 2 resets and clears flag 0x100 (returns 1). */
-int func_80058AAC(int pad) {
+int ai_sink_step(int pad) {
     Actor *p = (Actor *)pad;
     int i = 0;
     int k, x, y;
@@ -3439,12 +3439,12 @@ int func_80058AAC(int pad) {
     return 0;
 }
 
-// name?: ai_sink (behaviour op 14 of ai_run_op; see func_80058AAC)
+// name?: ai_sink (behaviour op 14 of ai_run_op; see ai_sink_step)
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
    turn the tail call into a jump, so it saves $ra, calls, and restores. Its
-   argument reaches func_80058AAC untouched, in the same register. */
-void func_80058BEC(int pad) {
-    func_80058AAC(pad);
+   argument reaches ai_sink_step untouched, in the same register. */
+void ai_sink(int pad) {
+    ai_sink_step(pad);
 }
 
 /* Takeoff with preset arg1 of the three tables (rotation rate, climb rate,

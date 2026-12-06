@@ -9,8 +9,8 @@
 /* Commons of this file: demo_init reaches them through $gp, while
    demo_main.c, which only declares them extern (dat00/variables.h), reaches them
    with lui (docs/toolchain.md). */
-int D_800B8104;
-int D_800B8580;
+int demo_input_seq;
+int demo_flight_no;
 
 /* Set-up of state 5, the replayed flight ("DEMONSTRATION", or "BONUS
    ATTRACT" after the campaign): loads its files, initialises the flight, and
@@ -671,17 +671,17 @@ void demo_init(void)
         int t = *(short *)(H + 6);
         replay_fx_per_frame = (t & 0x3F) % 49;
     }
-    D_800B8580 = H[7];
+    demo_flight_no = H[7];
     replay_capacity = *(unsigned short *)H;
     replay_fx_events = (Rec24 *)(H + 8);
     replay_fx_buf = (char *)(H + 8);
     replay_frames = *(unsigned short *)H;
     if (replay_capacity < replay_frames) {
         replay_frames = replay_capacity;
-        D_800B81C0 = 0x50;
+        dbg_error = 0x50;
     }
     flt_ending = 0;
-    D_800B8104 = 0;
+    demo_input_seq = 0;
     replay_rec_total = 0;
     replay_fx_count = 0;
     flt_phase_before_replay = 0;
@@ -768,7 +768,7 @@ void demo_init_gfx(void)
 }
 
 /* Clears six flight state words (plr_land_flags among them) for the replay. */
-void demo_reset_vars(void) { D_800B8258 = 0; plr_debug_ground_y = 0; plr_debug_cell = 0; D_800B82E8 = 0; D_800B8688 = 0; plr_land_flags = 0; }
+void demo_reset_vars(void) { D_800B8258 = 0; plr_debug_ground_y = 0; plr_debug_cell = 0; plr_debug_ground_hits = 0; plr_view_target = 0; plr_land_flags = 0; }
 
 /* Not called: a copy of flt_init_light without its matrix clears. Sets the
    three halfwords at gte_light_matrix and the first of each triple at
@@ -810,9 +810,9 @@ void demo_link_data(void)
     for (i = 0, s = (char *)sys_parts[7] + 4, pp = (u32 **)&sys_parts[7]; i < 16; i++, s += 4)
         q[i] = *(u32 *)s + (u32)pp[0];
 
-    D_800B86A8 = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
+    wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
     s += 4;
-    D_800B86B4 = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
+    wpn_missile_model_near = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
 
     r = (u32 *)sys_heap_alloc(0x460);
     map_models = (short **)r;
@@ -862,7 +862,7 @@ void demo_init_objects(void)
         ((FxDebris *)fx_debris)[i].dot0_tag = 0x02000000;
     }
     sky_rain_count = 0;
-    D_800B8730 = 0;
+    sky_star_count = 0;
 
     n = *(int *)sys_parts[3] / 3;
     s1 = (int *)sys_parts[3] + 1;
@@ -879,7 +879,7 @@ void demo_init_objects(void)
         ((ModelLods *)obj_model_lods)[i].w[3] = s1[2] + (int)sys_parts[3];
     }
     obj_model_lod_count = i;
-    D_800B8264 = i;
+    obj_wingman_model_lod = i;
     r = (ModelLods *)obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
     s1 = (int *)sys_parts[1];

@@ -15,7 +15,7 @@ extern POLY_G3 *menu_arrows[];
 extern POLY_FT4 *msel_marker_quads[];
 extern int brief_sprite_modes[];
 extern int acsel_gauge_w[];
-extern int D_800BC248[];
+extern int acsel_gauge_w_end[];
 extern short brief_intro_path[];
 extern Rgb4 brief_terrain_colors[];
 extern char *msel_grid_rows[];
@@ -118,7 +118,7 @@ static int acsel_skip;
 static u8 brief_coord_buf[8]; /* a coordinate as text: axis letter, space, digits */
 
 /* 70DCC's .bss, 0x800B98D0-0x800B9930: 12-byte records, by id. */
-static char D_800B98D0[0x60];
+static char save_write_times[0x60];
 
 /* 70DCC's uninitialised data: commons, which the linker places. */
 int sup_with;
@@ -126,7 +126,7 @@ SVECTOR *brief_trails[2];
 int acsel_saved_proj_from;
 int acsel_saved_proj_to;
 // name?: sup_marker_quads (three POLY_FT4 per buffer that sup_choice_frame animates over the wingman icons)
-POLY_FT4 *D_800B7D08[2];
+POLY_FT4 *sup_marker_quads[2];
 int sup_anim;
 Vec2s *msel_points;
 int msel_grid_reveal;
@@ -165,11 +165,11 @@ int brief_frames;
 int msel_route_len;
 int D_800B80A4;
 int sup_order_cursor;
-POLY_FT4 *D_800B8118[2];
+POLY_FT4 *sup_icon_quads[2];
 POLY_FT4 *msel_gauge_prims;
 int *mmdl_aircraft_flat;
 int *mmdl_aircraft;
-int *D_800B8168;
+int *brief_models;
 POLY_FT4 *brief_open_quads;
 unsigned short brief_path_prev_x;
 unsigned short brief_path_prev_y;
@@ -198,7 +198,7 @@ int sup_setup;
 int brief_bg;
 int brief_path_key;
 unsigned char brief_choice;
-int D_800B8740;
+int sup_last_entity;
 void *hgr_floor_rings[2];
 
 /* Saves the game to card slot id. Records id in save_sys_rec, clears bits 0x3400 of a flag word, copies two
@@ -227,7 +227,7 @@ int save_write_slot(int id)
     if (x == 0) {
         win_recs[id].text = (int)"NONE";
     } else {
-        p = (char *)D_800B98D0 + id * 12;
+        p = (char *)save_write_times + id * 12;
         fmt_play_time(x, p);
         win_recs[id].text = (int)p;
     }
@@ -2041,8 +2041,8 @@ void sup_init_prims(void)
     sup_flicker_quads = (POLY_FT4 *)sys_heap_alloc(0x50);
 
     for (i = 0; i < 2; i++) {
-        D_800B7D08[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
-        D_800B8118[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
+        sup_marker_quads[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
+        sup_icon_quads[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
         D_800B83F8[i] = (POLY_FT4 *)sys_heap_alloc(0x50);
 
         p = sup_flicker_quads + i;
@@ -2061,7 +2061,7 @@ void sup_init_prims(void)
         p->v3 = 0xCF;
 
         for (j = 0; j < 3; j++) {
-            p = D_800B8118[i] + j;
+            p = sup_icon_quads[i] + j;
             *(u32 *)p = 0x09000000;
             *(u32 *)((u8 *)p + 4) = 0x2C808080;
             p->tpage = 0x1C;
@@ -2103,7 +2103,7 @@ void sup_init_prims(void)
                 p->y3 = 0x15C;
             }
 
-            p = D_800B7D08[i] + j;
+            p = sup_marker_quads[i] + j;
             *(u32 *)p = 0x09000000;
             *(u32 *)((u8 *)p + 4) = 0x2C808080;
             p->tpage = 0x1C;
@@ -2550,7 +2550,7 @@ int sup_choice_frame(void)
     }
     if (menu_boxes->state == 0) {
         for (i = 0; i < 3; i++) {
-            p = D_800B8118[disp_buf] + i;
+            p = sup_icon_quads[disp_buf] + i;
             if (i > 0) {
                 if (sup_with == 1 && i == sup_wingman + 1) {
                     if (sup_anim < 4)
@@ -2564,13 +2564,13 @@ int sup_choice_frame(void)
             }
             addPrim(OTD + 1, p);
         }
-        p = D_800B7D08[disp_buf];
+        p = sup_marker_quads[disp_buf];
         addPrim(OTD, p);
         p = D_800B83F8[disp_buf];
         addPrim(OTD, p);
         if (sup_with == 1) {
             if (sup_anim > 0x10) {
-                p = D_800B7D08[disp_buf] + 1;
+                p = sup_marker_quads[disp_buf] + 1;
                 if (sup_anim < 0x20)
                     setUV4(p, 0x44, 0xC8, 0x5D, 0xC8, 0x44, 0xF7, 0x5D, 0xF7);
                 else
@@ -2581,7 +2581,7 @@ int sup_choice_frame(void)
                     setXY4(p, 0xA3, 0x135, 0xBD, 0x135, 0xA3, 0x165, 0xBD, 0x165);
                 addPrim(OTD, p);
                 if (sel >= 0) {
-                    p = D_800B7D08[disp_buf] + 2;
+                    p = sup_marker_quads[disp_buf] + 2;
                     if (sup_anim < 0x20)
                         setUV4(p, 0x44, 0xC8, 0x5D, 0xC8, 0x44, 0xF7, 0x5D, 0xF7);
                     else
@@ -2813,14 +2813,14 @@ void sup_draw_aircraft(int entity, int unused)
     int *p;
 
 
-    if (D_800B8740 != entity) {
+    if (sup_last_entity != entity) {
         menu_move_step = 0;
         menu_scene_time = 0;
-        if (D_800B8740 < entity)
+        if (sup_last_entity < entity)
             menu_cam.c[1].from.w[2] = -0x3C0;
         else
             menu_cam.c[1].from.w[2] = 0x780;
-        D_800B8740 = entity;
+        sup_last_entity = entity;
     }
 
     if (menu_move_step < 0x11) {
@@ -3038,7 +3038,7 @@ void acsel_init(void)
 
     acsel_takeoff_end = 0xC0;
     acsel_takeoff = 0;
-    D_800B86A4 = 0;
+    acsel_load_delay = 0;
     acsel_slide_timer = 0;
     menu_move_step = 0;
     menu_scene_time = 0;
@@ -3248,7 +3248,7 @@ int acsel_frame(void)
    cursor acsel_cursor: once every
    entry is in state 1 the bits of pad_repeat step the cursor, the entries
    are given new target positions and hgr_unpack_aircraft is called for the row
-   acsel_load_index after a delay counted in D_800B86A4. */
+   acsel_load_index after a delay counted in acsel_load_delay. */
 void acsel_input(void)
 {
     int moved;
@@ -3295,16 +3295,16 @@ void acsel_input(void)
         }
     }
 
-    if (D_800B86A4 == 1) {
+    if (acsel_load_delay == 1) {
         hgr_unpack_aircraft(acsel_types[acsel_load_index], acsel_load_index);
-        D_800B86A4 = 0;
-    } else if (D_800B86A4 == 0xF) {
-        D_800B86A4 = 1;
+        acsel_load_delay = 0;
+    } else if (acsel_load_delay == 0xF) {
+        acsel_load_delay = 1;
     } else if (moved == 1) {
         if (acsel_load_index >= 0 && acsel_load_index < acsel_count) {
             if (menu_move_step >= 2) menu_move_step = menu_move_step - 1;
             if (menu_scene_time >= 2) menu_scene_time = menu_scene_time - 1;
-            D_800B86A4 = 0xF;
+            acsel_load_delay = 0xF;
         }
     }
 
@@ -3498,7 +3498,7 @@ void acsel_draw(int k, int a1)
             snd_stop(0x18);
             snd_stop(0x1A);
         }
-        if (menu_page_switching == 1 && D_800B827C == menu_page_switching) {
+        if (menu_page_switching == 1 && menu_page_switch_latch == menu_page_switching) {
             acsel_takeoff_tick = 0;
             win_count = 0;
             acsel_takeoff = 0;
@@ -3995,7 +3995,7 @@ void acsel_init_gauges(void) {
         }
     }
     for (j = 6; j >= 0; j--) {
-        D_800BC248[j - 6] = 0;
+        acsel_gauge_w_end[j - 6] = 0;
     }
 }
 
@@ -4548,7 +4548,7 @@ char menu_mission_target_tbl[520] = {
     0x16, 0x0C, 0x0F, 0x5B, 0x47, 0x60, 0x60, 0x60,
 };
 
-/* Makes the menu model tables absolute: D_800B8168 from the archive at
+/* Makes the menu model tables absolute: brief_models from the archive at
    sys_parts[6], mmdl_models from sys_parts[5], and the sub-tables of models 12 and
    13 into mmdl_badge_models and mmdl_bonus_ac_models. */
 void mmdl_init_tables(void)
@@ -4557,7 +4557,7 @@ void mmdl_init_tables(void)
     int n;
     int *p;
 
-    D_800B8168 = (int *)sys_heap_alloc(0x100);
+    brief_models = (int *)sys_heap_alloc(0x100);
     mmdl_models = (int *)sys_heap_alloc(0x40);
     mmdl_badge_models = (int *)sys_heap_alloc(0x58);
     mmdl_bonus_ac_models = (int *)sys_heap_alloc(0x40);
@@ -4565,7 +4565,7 @@ void mmdl_init_tables(void)
     p = (int *)sys_parts[6];
     n = *p;
     for (i = 0; i < n; i++) {
-        D_800B8168[i] = (int)sys_parts[6] + p[i + 1];
+        brief_models[i] = (int)sys_parts[6] + p[i + 1];
     }
 
     p = (int *)sys_parts[5];
@@ -4920,7 +4920,7 @@ void mmdl_render_dark(int a, int b, int c)
    screen coordinates and a quarter of each depth to scratchpad tables, then
    hands the data at the header's halfword offset 6 to mmdl_draw_ft3 and
    mmdl_draw_ft4 when header bytes 0 and 1 are non-zero. A model whose tag
-   is not 0x5920 is only counted in D_800B82C4. The counter's two updates are in
+   is not 0x5920 is only counted in dbg_count_0. The counter's two updates are in
    do { } while (0) blocks: that loop-depth weighting (7 references over 44
    insns) is what puts it in the register before the vertex offset's. */
 void mmdl_draw_ft(unsigned char *arg)
@@ -4944,7 +4944,7 @@ void mmdl_draw_ft(unsigned char *arg)
 
     a = (MdlHead *)arg;
     if (a->tag != 0x5920) {
-        D_800B82C4++;
+        dbg_count_0++;
         return;
     }
     i = 0;
@@ -7047,9 +7047,9 @@ void brief_draw_models(void)
         SetMulRotMatrix(w.m);
 
         if (idx < 12)
-            mmdl_render_ft(D_800B8168[idx]);
+            mmdl_render_ft(brief_models[idx]);
         else
-            mmdl_render_f(D_800B8168[p->index]);
+            mmdl_render_f(brief_models[p->index]);
 
         SetRotMatrix((void *)&cam_view);
     }

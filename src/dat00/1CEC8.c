@@ -295,8 +295,8 @@ void hud_frame(int *arg)
         if ((unsigned)(plr_stage - 3) < 2)
             hud_data->flags = t | 0x6C;
     } else {
-        if (((c & 0x10) && D_800BC8C0[0] != 0 && !(hud_data->event_flags & 4))
-            || ((flt_phase & 4) && D_800BC8BC[0] != 0))
+        if (((c & 0x10) && evt_msg_phase10[0] != 0 && !(hud_data->event_flags & 4))
+            || ((flt_phase & 4) && evt_msg_accomplished[0] != 0))
             hud_data->flags |= 0x20;
     }
 
@@ -374,7 +374,7 @@ void hud_init_state(HudInitArgs *a, int b)
     g->jam_noise = 0;
     g->radar_clear = v48;
     if (flt_mission_flags & 0x1000) {
-        int av = D_800B7ED4;
+        int av = flt_ceiling;
         int m = flt_mission;
         g->alt_warn_low = 0xFFE70000;
         g->alt_warn_high = (av + 0x384) << 11;

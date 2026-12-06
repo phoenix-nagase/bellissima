@@ -7,25 +7,25 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern int D_800BBEC0;
+extern int cd_iso_load_buf_end;
 
 /* libcd_iso9660's .bss, 0x800B9AC0-0x800BBEC0: the file cache (64
    CdlFILEs), the directory cache (128 entries of 44 bytes) and the sector
    buffer. */
-static CdlFILE D_800B9AC0[64];
-static int D_800BA0C0[0x580];
-static unsigned char D_800BB6C0[0x800];
+static CdlFILE cd_iso_files[64];
+static int cd_iso_dirs[0x580];
+static unsigned char cd_iso_load_buf[0x800];
 /* ALIAS: the first cached file's name, under a name of its own */
-extern unsigned char D_800B9AC8[] __asm__("D_800B9AC0+8");
+extern unsigned char D_800B9AC8[] __asm__("cd_iso_files+8");
 /* ALIAS: the directory cache's words 1 to 3, and word 2 of the entry before
    the first (an entry is 11 words; a directory number counts from 1) */
-extern int D_800BA0C4[] __asm__("D_800BA0C0+4");
-extern int D_800BA0C8[] __asm__("D_800BA0C0+8");
-extern char D_800BA0CC[] __asm__("D_800BA0C0+12");
-extern int D_800BA09C[] __asm__("D_800BA0C0-36");
+extern int D_800BA0C4[] __asm__("cd_iso_dirs+4");
+extern int D_800BA0C8[] __asm__("cd_iso_dirs+8");
+extern char D_800BA0CC[] __asm__("cd_iso_dirs+12");
+extern int D_800BA09C[] __asm__("cd_iso_dirs-36");
 /* ALIAS: the sector buffer at 0x8C, where a primary volume descriptor has
    its path table's sector */
-extern unsigned char D_800BB74C[] __asm__("D_800BB6C0+140");
+extern unsigned char D_800BB74C[] __asm__("cd_iso_load_buf+140");
 
 /* libcd_iso9660's .data, 0x800B55E8-0x800B55F0. */
 int cd_cached_dir = 0;
@@ -134,21 +134,21 @@ int CD_newmedia(void)
     unsigned char *name;
     B4 lba;
 
-    ret = cd_read(1, 0x10, (int)D_800BB6C0);
+    ret = cd_read(1, 0x10, (int)cd_iso_load_buf);
     if (ret != 1) {
         if (CD_debug > 0)
             printf("CD_newmedia: Read error in cd_read(PVD)\n");
         return 0;
     }
 
-    if (strncmp(D_800BB6C0 + 1, "CD001", 5) != 0) {
+    if (strncmp(cd_iso_load_buf + 1, "CD001", 5) != 0) {
         if (CD_debug > 0)
             printf("CD_newmedia: Disc format error in cd_read(PVD)\n");
         return 0;
     }
 
     lba = *(B4 *)D_800BB74C;
-    if (cd_read(1, *(int *)&lba, (int)D_800BB6C0) != ret) {
+    if (cd_read(1, *(int *)&lba, (int)cd_iso_load_buf) != ret) {
         if (CD_debug > 0)
             printf("CD_newmedia: Read error (PT:%08x)\n", *(int *)&lba);
         return 0;
@@ -157,9 +157,9 @@ int CD_newmedia(void)
     if (CD_debug >= 2)
         printf("CD_newmedia: sarching dir..\n");
 
-    p = D_800BB6C0;
+    p = cd_iso_load_buf;
     i = 0;
-    if (p < D_800BB6C0 + 0x800) {
+    if (p < cd_iso_load_buf + 0x800) {
         while (1) {
             if (*p == 0)
                 break;
@@ -170,7 +170,7 @@ int CD_newmedia(void)
             name = (unsigned char *)D_800BA0C8 + off + 4;
             tmp = p[6];
 
-            *(int *)((unsigned char *)D_800BA0C0 + off) = i + 1;
+            *(int *)((unsigned char *)cd_iso_dirs + off) = i + 1;
             *(int *)((unsigned char *)D_800BA0C4 + off) = tmp;
 
             cd_iso_memcpy(name, p + 8, *p);
@@ -184,14 +184,14 @@ int CD_newmedia(void)
             if (CD_debug >= 2)
                 printf("\t%08x,%04x,%04x,%s\n",
                     *(int *)((unsigned char *)D_800BA0C8 + off),
-                    *(int *)((unsigned char *)D_800BA0C0 + off),
+                    *(int *)((unsigned char *)cd_iso_dirs + off),
                     *(int *)((unsigned char *)D_800BA0C4 + off),
                     name);
 
             i++;
             if (i >= 0x80)
                 break;
-            if (p >= (unsigned char *)&D_800BBEC0)
+            if (p >= (unsigned char *)&cd_iso_load_buf_end)
                 break;
         }
     }
@@ -231,48 +231,48 @@ int CD_cachefile(int dir)
 
     if (dir == cd_cached_dir)
         return 1;
-    if (cd_read(1, D_800BA09C[dir * 11], (int)D_800BB6C0) != 1) {
+    if (cd_read(1, D_800BA09C[dir * 11], (int)cd_iso_load_buf) != 1) {
         if (CD_debug > 0)
             printf("CD_cachefile: dir not found\n");
         return -1;
     }
     if (CD_debug > 1)
         printf("CD_cachefile: searching...\n");
-    p = D_800BB6C0;
+    p = cd_iso_load_buf;
     i = 0;
-    if (p < D_800BB6C0 + 0x800) {
+    if (p < cd_iso_load_buf + 0x800) {
         while (1) {
             if (*p == 0)
                 break;
             lba = *(B4 *)(p + 2);
-            CdIntToPos(*(int *)&lba, (unsigned char *)&D_800B9AC0[i].pos);
-            *(B4 *)&D_800B9AC0[i].size = *(B4 *)(p + 10);
+            CdIntToPos(*(int *)&lba, (unsigned char *)&cd_iso_files[i].pos);
+            *(B4 *)&cd_iso_files[i].size = *(B4 *)(p + 10);
             switch (i) {
             case 0:
-                __builtin_memcpy(D_800B9AC0[0].name, ".", 2);
+                __builtin_memcpy(cd_iso_files[0].name, ".", 2);
                 break;
             case 1:
-                __builtin_memcpy(D_800B9AC0[1].name, "..", 3);
+                __builtin_memcpy(cd_iso_files[1].name, "..", 3);
                 break;
             default:
-                cd_iso_memcpy((unsigned char *)D_800B9AC0[i].name, p + 33, p[32]);
-                D_800B9AC0[i].name[p[32]] = 0;
+                cd_iso_memcpy((unsigned char *)cd_iso_files[i].name, p + 33, p[32]);
+                cd_iso_files[i].name[p[32]] = 0;
                 break;
             }
             if (CD_debug > 1)
-                printf("\t(%02x:%02x:%02x) %8d %s\n", D_800B9AC0[i].pos.minute, D_800B9AC0[i].pos.second,
-                       D_800B9AC0[i].pos.sector, D_800B9AC0[i].size, D_800B9AC0[i].name);
+                printf("\t(%02x:%02x:%02x) %8d %s\n", cd_iso_files[i].pos.minute, cd_iso_files[i].pos.second,
+                       cd_iso_files[i].pos.sector, cd_iso_files[i].size, cd_iso_files[i].name);
             p += *p;
             i++;
             if (i >= 64)
                 break;
-            if (p >= D_800BB6C0 + 0x800)
+            if (p >= cd_iso_load_buf + 0x800)
                 break;
         }
     }
     cd_cached_dir = dir;
     if (i < 64)
-        D_800B9AC0[i].name[0] = 0;
+        cd_iso_files[i].name[0] = 0;
     if (CD_debug > 1)
         printf("CD_cachefile: %d files found\n", i);
     return 1;

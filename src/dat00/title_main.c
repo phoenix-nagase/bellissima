@@ -265,7 +265,7 @@ void title_frame(void) {
     sys_prim_ofs = 0;
     D_800B7D3C = 0;
     D_800B874C = 0;
-    D_800B8624 = 0;
+    dbg_sp_count = 0;
     D_800B7C70 = 0;
     D_800B8694 = 0;
     D_800B8674 = 0;
@@ -405,7 +405,7 @@ void title_start_stream(void) { int v[4]; v[0] = 0x1C; v[1] = 0x17; v[2] = 0x1D;
 
 /* Title scene defaults: 320x480 interlaced display, the per-frame counters
    cleared, the heap offset sys_heap_used back at sys_heap_mark. */
-void title_init_vars(void) { disp_interlace = 1; disp_w = 0x140; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; disp_h = 0x1E0; sys_heap_used = sys_heap_mark; }
+void title_init_vars(void) { disp_interlace = 1; disp_w = 0x140; dbg_count_5 = 0; dbg_count_4 = 0; dbg_count_3 = 0; dbg_count_2 = 0; dbg_count_1 = 0; dbg_count_0 = 0; disp_h = 0x1E0; sys_heap_used = sys_heap_mark; }
 
 // name?: title_load_header (no caller found; what the header describes is not pinned)
 /* Allocates a buffer of the size at offset sys_heap_used of sys_heap (rounded

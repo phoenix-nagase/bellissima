@@ -27,7 +27,7 @@ void sys_exec_load_and_run(void)
     DISPENV *envp;
     int retry;
 
-    base = D_800B81AC;
+    base = sys_exec_base;
     s0 = (int *)(base + 0x78);
     *(struct S60 *)s0 = *(struct S60 *)(base + 0x3C);
     sys_exec_state = 0;

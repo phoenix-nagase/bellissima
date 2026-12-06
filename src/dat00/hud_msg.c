@@ -1271,21 +1271,21 @@ void hud_phase_events(void)
                 W->end_hp = hud_data->hp;
                 W->end_time = sys_frame_count;
             }
-            if (D_800B8550 == 0)
-                D_800B8550 = 0x10;
+            if (flt_end_phase == 0)
+                flt_end_phase = 0x10;
             e = plr_land_flags;
             if (e & 0x1000000) {
                 hud_banner_play(0x11);
                 cdq_stream_ctl(0, 0xD00, 0x40);
                 cdq_stream_ctl(1, 0, 6);
-            } else if (D_800B8550 == 0x10) {
+            } else if (flt_end_phase == 0x10) {
                 hud_banner_play(0x14);
                 cdq_stream_ctl(0, 0xD00, 0x40);
                 cdq_stream_ctl(1, 0, 3);
             }
         }
-        if (flt_phase_time == 2 && D_800BC8C0[0] != 0 && D_800B8550 == 0x10 && !(hud_data->event_flags & 4))
-            hud_msg_post(D_800BC8C0[0]);
+        if (flt_phase_time == 2 && evt_msg_phase10[0] != 0 && flt_end_phase == 0x10 && !(hud_data->event_flags & 4))
+            hud_msg_post(evt_msg_phase10[0]);
         break;
 
     case 8:
@@ -1293,8 +1293,8 @@ void hud_phase_events(void)
             W->end_hp = -1;
             if (!(plr_land_flags & 0x1000000)) {
                 W->end_time = sys_frame_count;
-                if (D_800B8550 == 0)
-                    D_800B8550 = flt_phase;
+                if (flt_end_phase == 0)
+                    flt_end_phase = flt_phase;
             }
             hud_alarm(0);
             hud_msg_post(0);
@@ -1313,7 +1313,7 @@ void hud_phase_events(void)
                 hud_banner_play(0x11);
                 cdq_stream_ctl(0, 0xD00, 0x40);
                 cdq_stream_ctl(1, 0, 6);
-            } else if (D_800B8550 == 8) {
+            } else if (flt_end_phase == 8) {
                 hud_banner_play(0x14);
                 cdq_stream_ctl(0, 0xD00, 0x40);
                 cdq_stream_ctl(1, 0, 3);
@@ -1337,14 +1337,14 @@ void hud_phase_events(void)
             }
             hud_data->alt_warn_low = 0x7FFFFFFF;
             hud_data->alt_warn_high = 0x80000000;
-            if (D_800B8550 == 0)
-                D_800B8550 = 4;
+            if (flt_end_phase == 0)
+                flt_end_phase = 4;
             if (flt_mission != 0x21) {
                 a = 0x19;
                 if ((unsigned)(flt_mission - 10) >= 2)
                     a = 0x15;
                 hud_banner_play(a);
-                if (flt_mission == 0x1F && D_800BC8BC[0] != 0) {
+                if (flt_mission == 0x1F && evt_msg_accomplished[0] != 0) {
                     cdq_stream_ctl(0, 0xD00, 0x40);
                     cdq_stream_ctl(1, 0, 7);
                 } else {
@@ -1355,17 +1355,17 @@ void hud_phase_events(void)
                 cdq_stream_ctl(2, 0, 0);
             }
         }
-        if (flt_phase_time == 2 && D_800BC8BC[0] != 0 && flt_mission != 0x1F && flt_mission != 0x21)
-            hud_msg_post(D_800BC8BC[0]);
-        if (flt_mission == 0x1F && D_800BC8BC[0] != 0 && flt_phase_time == NTSC_PAL(0x163, 0x129))
-            hud_msg_post(D_800BC8BC[0]);
+        if (flt_phase_time == 2 && evt_msg_accomplished[0] != 0 && flt_mission != 0x1F && flt_mission != 0x21)
+            hud_msg_post(evt_msg_accomplished[0]);
+        if (flt_mission == 0x1F && evt_msg_accomplished[0] != 0 && flt_phase_time == NTSC_PAL(0x163, 0x129))
+            hud_msg_post(evt_msg_accomplished[0]);
         if (flt_mission == 0x21) {
             if (plr_stage == 5) {
                 cdq_stream_ctl(0, 0xD00, 0x40);
                 cdq_stream_ctl(1, 0, 8);
                 hud_banner_play(0x15);
             } else if (plr_stage == 7 && plr_stage_time == NTSC_PAL(0x67, 0x30)) {
-                hud_msg_post(D_800BC8BC[0]);
+                hud_msg_post(evt_msg_accomplished[0]);
             }
         }
         break;
