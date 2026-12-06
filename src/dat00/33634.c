@@ -92,7 +92,7 @@ void vec_angles_to(void *va, int *b, int *out) {
     r = -catan((dx << 12) / dz);
     out[1] = r;
     if (dz >= 0) {
-        /* FAKE(block): a do-while (0) block, as a macro expands: dx gets the register order */
+        /* FAKE(block): a do-while (0) block, as a macro expands: it weights dx's test, so dx ranks above dy in global-alloc (without it dx has 5 refs over 31 insns against dy's 2 over 6) */
         do {
             if (dx >= 0)
                 r += 0x800;
