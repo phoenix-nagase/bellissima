@@ -4,7 +4,6 @@
 D_800191C4_fra = 0x800191C4;
 title_str_press_any_button = 0x800193B8;
 title_str_format_card = 0x800194DC;
-title_str_yes_start = 0x800194F4;
 title_str_save_ok = 0x80019508;
 title_str_no_card = 0x80019514;
 keycfg_calib_str_sticks_done = 0x8001AA70;
