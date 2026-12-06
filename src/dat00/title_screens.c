@@ -1124,12 +1124,9 @@ void title_story_load_captions(int a)
 #endif
 
 /* Selects the sequence's text: message pointers (title_story_msgs), seconds per
-   message and total length; prologue (0) or ending (1); France and Germany
-   also copy that sequence's captions to title_story_captions. Sets up two
-   draw modes. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", title_story_text_init);
-#else
+   message and total length; prologue (0) or ending (1); France, Germany
+   and Japan also copy that sequence's captions to title_story_captions.
+   Sets up two draw modes; Japan then loads the captions' glyphs. */
 void title_story_text_init(int a) {
     int i = 0;
     title_story_frames = 0;
@@ -1142,13 +1139,19 @@ void title_story_text_init(int a) {
         do {
             title_story_msgs[i] = title_story_msgs_prologue[i];
             i++;
-        } while (i < 5);
+        } while (i < USA_JPN_JPN1(5, 5, 6));
 #ifdef REGION_FRA_GER
         i = 0;
         do {
             title_story_captions[i] = D_800AF8B0[i];
             i++;
         } while (i < USA_FRA_GER(0, 0xE, 0xF));
+#elif defined(REGION_JAPAN)
+        i = 0;
+        do {
+            title_story_captions[i] = (char *)D_800AF214[i];
+            i++;
+        } while (i < 0x1B);
 #endif
     } else {
         title_story_len = USA_FRA_GER(0xB, 6, 7);
@@ -1163,12 +1166,21 @@ void title_story_text_init(int a) {
             title_story_captions[i] = D_800AF8F0[i];
             i++;
         } while (i < USA_FRA_GER(0, 6, 7));
+#elif defined(REGION_JAPAN)
+        i = 0;
+        do {
+            title_story_captions[i] = (char *)D_800AF288[i];
+            i++;
+        } while (i < 0xB);
 #endif
     }
     SetDrawMode((DR_MODE *)((int)D_800BD220), 0, 1, 0x40, 0);
     SetDrawMode((DR_MODE *)((int)(D_800BD220 + 0xC)), 0, 1, 0x40, 0);
-}
+#ifdef REGION_JAPAN
+    caption_glyphs_clear();
+    title_story_load_captions(a);
 #endif
+}
 
 /* Fade tile and text step: links a full-screen or panel TILE and the draw
  * mode into the ordering table, then steps the scrolling message string;
