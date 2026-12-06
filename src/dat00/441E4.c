@@ -1029,49 +1029,60 @@ int ai_run_op(Actor *pp, int arg1)
     case 2:
         ai_guard_point(p, arg1, &e->v0);
         s2 = ((Actor *)p)->script_time > e->v3;
-        goto L_check; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; each case written out with the tail copied gives retail's blocks but the copies' refs put s2 above e (s1/s2 swapped)) */
-    case 3:
-        s2 = ai_escort(p, arg1, e->v0);
-        if (s2 != 0)
-            goto L_tail;
-        if (((Actor *)p)->script_time > e->v1)
-            s2 = 1;
-        goto L_check;
-    case 4:
-        s2 = ai_goto_point(p, arg1, &e->v0);
-        goto L_minus;
-    case 5:
-        s2 = ai_goto_point_level(p, arg1, &e->v0);
-        goto L_minus;
-    case 6:
-        s2 = ai_engage(p, arg1, e->v0);
-        goto L67;
-    case 7:
-        s2 = ai_attack_obj(p, arg1, e->v0);
-    L67:
-        if (s2 != 0)
-            goto L_tail;
-        if (((Actor *)p)->script_time > e->v1)
-            s2 = -1;
-        goto L_check;
-    L_check:
-        if (s2 == 0)
-            break;
-    L_tail:
-        {
+        if (s2 != 0) {
             TgtRecord *q = tgt_records + p->tgt;
 
             if (q->target >= 0)
                 tgt_clear_target((char *)p);
         }
-        return s2;
+        break;
+    case 3:
+        s2 = ai_escort(p, arg1, e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v1)
+            s2 = 1;
+        if (s2 != 0) {
+            TgtRecord *q = tgt_records + p->tgt;
+
+            if (q->target >= 0)
+                tgt_clear_target((char *)p);
+        }
+        break;
+    case 4:
+        s2 = ai_goto_point(p, arg1, &e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v3)
+            s2 = -1;
+        break;
+    case 5:
+        s2 = ai_goto_point_level(p, arg1, &e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v3)
+            s2 = -1;
+        break;
+    case 6:
+        s2 = ai_engage(p, arg1, e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v1)
+            s2 = -1;
+        if (s2 != 0) {
+            TgtRecord *q = tgt_records + p->tgt;
+
+            if (q->target >= 0)
+                tgt_clear_target((char *)p);
+        }
+        break;
+    case 7:
+        s2 = ai_attack_obj(p, arg1, e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v1)
+            s2 = -1;
+        if (s2 != 0) {
+            TgtRecord *q = tgt_records + p->tgt;
+
+            if (q->target >= 0)
+                tgt_clear_target((char *)p);
+        }
+        break;
     case 8:
         s2 = ai_bomb_point(p, arg1, &e->v0);
-    L_minus:
-        if (s2 == 0) {
-            if (((Actor *)p)->script_time > e->v3)
-                s2 = -1;
-        }
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v3)
+            s2 = -1;
         break;
     case 9:
         s2 = ai_takeoff(p, 0);
