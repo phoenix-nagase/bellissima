@@ -465,9 +465,6 @@ char *wpn_missiles;
 void *hgr_floor_rings[2];
 int D_800B8770;
 int sys_work_rcnt;
-extern char D_800B97E8[];
-extern char D_800B97EA[]; /* ALIAS: D_800B97E8 + 2: the y halves of its pairs, read under its own name in keycfg_draw_label */
-extern unsigned short keycfg_binds_saved[];
 extern int D_800B9930;
 extern int D_800B9934;
 extern int D_800B9938;

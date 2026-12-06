@@ -606,6 +606,15 @@ char keycfg_rows_analog[] = { 0, 1, 2, 3, 4, 6 };
 char keycfg_rows_analog[] = { 0, 1, 2, 3, 6 };
 #endif
 
+/* keycfg's .bss, 0x800B97E8-0x800B9870: the buttons' screen points (x, y
+   pairs) and the bindings saved on entry. */
+static char D_800B97E8[0x58];
+static unsigned short keycfg_binds_saved[24];
+/* ALIAS: D_800B97E8 + 2, the y halves of its pairs, read under a name of its
+   own in keycfg_draw_label: reached through D_800B97E8, the sum is kept for
+   both halves and the frame grows by 8 bytes. */
+extern char D_800B97EA[] __asm__("D_800B97E8+2");
+
 /* keycfg's uninitialised data: commons, which the linker places. */
 unsigned char keycfg_item;
 unsigned char keycfg_row;

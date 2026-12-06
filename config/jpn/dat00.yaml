@@ -443,7 +443,9 @@ segments:
       # title_screens, or the end or start of one of them.
       - {start: 0xA1770, type: sbss, vram: 0x800B98C8, name: sbss_cd_queue_end}
       - {start: 0xA1770, type: .sbss, vram: 0x800B98D0, name: title_screens}
-      # keycfg's statics.
+      # keycfg's statics, still commons: the unit indexes its four-byte
+      # keycfg_axes_saved, and maspsx takes an indexed access of a small
+      # static for a $gp one and puts a nop before it where retail has none.
       - {start: 0xA1770, type: sbss, vram: 0x800B9908, name: sbss_keycfg}
       - {start: 0xA1770, type: .sbss, vram: 0x800B99B8, name: 62720}
       - {start: 0xA1770, type: .sbss, vram: 0x800B99E8, name: 6991C}
@@ -463,8 +465,7 @@ segments:
       - {start: 0xA1770, type: .bss, vram: 0x800BB138, name: cd_loader}
       - {start: 0xA1770, type: .bss, vram: 0x800BB148, name: cd_queue}
       - {start: 0xA1770, type: .bss, vram: 0x800BBC18, name: title_screens}
-      # keycfg's statics.
-      - {start: 0xA1770, type: bss, vram: 0x800BBC98, name: bss_keycfg}
+      - {start: 0xA1770, type: .bss, vram: 0x800BBC98, name: keycfg}
       - {start: 0xA1770, type: .bss, vram: 0x800BBD20, name: menu_select}
       - {start: 0xA1770, type: .bss, vram: 0x800BBD80, name: 70DCC}
       # The SDK objects' own .bss (libapi to libcd's ISO9660.OBJ), then from
