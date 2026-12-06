@@ -7,6 +7,14 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Only this file reaches these. */
+extern POLY_FT4 *msel_grid_quads[];
+extern POLY_F4 *acsel_gauge_prims[];
+extern SPRT *brief_sprites[];
+extern void *hgr_floor_quads[];
+extern POLY_F3 *brief_marker_polys[8];
+extern POLY_F4 *brief_trail_polys[8];
+
 /* Declared per unit: other units reach D_800B83E8 as a scalar with $gp; this
    one indexes it with lui. */
 /* ALIAS: D_800B83E8 indexed; as D_800B83E8+0 maspsx does not take an indexed

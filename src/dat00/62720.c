@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Only this file reaches these. */
+extern char *sndtest_lines[];
+
 /* Declared per unit: other units index D_800B83E8 with lui; menu_init_music
    reaches it as a scalar with $gp and its second byte with lui. */
 unsigned char D_800B83E8;

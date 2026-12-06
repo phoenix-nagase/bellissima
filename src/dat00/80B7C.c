@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Only this file reaches these. */
+extern POLY_FT4 *rank_grid_quads[];
+
 /* Corner fields of a quad from its top-left and size (rank_grid_init_prims).
    SETBOX assigns the caller's x0 and y0. */
 #define SETBOX(p, X0, Y0, W, H) \
