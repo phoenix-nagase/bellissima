@@ -492,7 +492,7 @@ int ai_evade_tail(char *p, int i)
             u = 1;
         if (v == 0)
             v = 1;
-        mnv_level_attitude((int)p, u, v);
+        mnv_level_attitude((intptr_t)p, u, v);
         if (((Actor *)p)->mnv_delay == 0) {
             ai_set_state((Actor *)p, i, 3);
         } else {
@@ -565,7 +565,7 @@ int ai_evade(char *p, int i, int k)
         break;
     case 1:
         q = ai_ac_specs + ((Actor *)p)->spec;
-        if (mnv_level_attitude((int)p, q->pitch_rate, q->roll_rate))
+        if (mnv_level_attitude((intptr_t)p, q->pitch_rate, q->roll_rate))
             ai_set_state((Actor *)p, i, 2);
         break;
     case 2:
@@ -589,7 +589,7 @@ int ai_evade(char *p, int i, int k)
             u = 1;
         if (v == 0)
             v = 1;
-        mnv_level_attitude((int)p, u, v);
+        mnv_level_attitude((intptr_t)p, u, v);
         if (((Actor *)p)->mnv_delay == 0) {
             ((Actor *)p)->c8A = k ? 8 : 7;
             ai_set_state((Actor *)p, i, 4);
@@ -692,7 +692,7 @@ int ai_attack_maneuvers(char *p, int i, int k)
             u = 1;
         if (v == 0)
             v = 1;
-        mnv_level_attitude((int)p, u, v);
+        mnv_level_attitude((intptr_t)p, u, v);
         if (((Actor *)p)->mnv_delay == 0) {
             ai_set_state((Actor *)p, i, 6);
         } else {

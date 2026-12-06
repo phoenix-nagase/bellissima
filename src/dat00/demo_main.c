@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 #define O803C ((Obj803C *)plr_actor)
-#define SP(o) (*(int *)(0x1F800000 + (o)))
+#define SP(o) (*(int *)(SCRATCHPAD(0) + (o)))
 #define CUR ((Ctx *)scratch_save_buf)
 #define P(i, j) (((int **)q->f[5])[i][j])
 #define F(i) (((int *)q->f[5])[i])
@@ -53,7 +53,7 @@ char demo_flight_initials[20] = {
 void cdld_file_frames(int arg) {
     int record[4];
 
-    record[0] = (int) filetab_entry(1, arg);
+    record[0] = (intptr_t) filetab_entry(1, arg);
     record[1] = 1;
     cdld_request_count((CdldRequest *)record);
 }
@@ -115,7 +115,7 @@ void demo_frame(void)
     SVECTOR *v;
     int t;
     int z;
-    int i;
+    intptr_t i;
     int k;
     int m;
     int *e;
@@ -143,14 +143,14 @@ void demo_frame(void)
             z = 0x40;
         }
 
-        v = (SVECTOR *)0x1F800090;
+        v = (SVECTOR *)SCRATCHPAD(0x90);
         v->vy = 0;
         v->vx = 0;
         v->vz = z << 3;
-        ApplyRotMatrix(v, (VECTOR *)0x1F800080);
+        ApplyRotMatrix(v, (VECTOR *)SCRATCHPAD(0x80));
 
-        map_scroll_x = (map_scroll_x - (*(int *)0x1F800080 >> 3)) % 0x8000;
-        map_scroll_z = (map_scroll_z - (*(int *)0x1F800088 >> 3)) % 0x8000;
+        map_scroll_x = (map_scroll_x - (*(int *)SCRATCHPAD(0x80) >> 3)) % 0x8000;
+        map_scroll_z = (map_scroll_z - (*(int *)SCRATCHPAD(0x88) >> 3)) % 0x8000;
 
         sys_frame_count = sys_frame_count + 1;
         flt_phase_time = flt_phase_time + 1;
@@ -235,9 +235,9 @@ void demo_frame(void)
 
             if (((DispSlot *)pp)->flags & 4) {
                 for (z = 0, i = 0; z < 1; z++, i += 0x1C) {
-                    if (*(int *)(i + (int)((DispSlot *)pp)->mode[disp_buf]) == 1) {
-                        ClearOTagR((u_long *)((char *)(i + (int)((DispSlot *)pp)->mode[disp_buf]) + 0x10), 2);
-                        *(int *)(i + (int)((DispSlot *)pp)->mode[disp_buf]) = 0;
+                    if (*(int *)(i + (intptr_t)((DispSlot *)pp)->mode[disp_buf]) == 1) {
+                        ClearOTagR((u_long *)((char *)(i + (intptr_t)((DispSlot *)pp)->mode[disp_buf]) + 0x10), 2);
+                        *(int *)(i + (intptr_t)((DispSlot *)pp)->mode[disp_buf]) = 0;
                     }
                 }
             }
@@ -265,17 +265,17 @@ void demo_frame(void)
             ((DispSlot *)pp)->flags = flags | 3;
 
             if (m > 0) {
-                p = (u32 *)(m * 4 + (int)dbg_win_list);
+                p = (u32 *)(m * 4 + (intptr_t)dbg_win_list);
                 do {
                     elem = (DispSlot *)p[-1];
-                    *p = (u32)elem;
+                    *p = (uintptr_t)elem;
                     elem->order = elem->order + 1;
                     p--;
                     m--;
                 } while (m > 0);
             }
 
-            dbg_win_list[0] = (u32)pp;
+            dbg_win_list[0] = (char *)pp;
             head = (DispSlot *)dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
             head->order = 0;
@@ -286,7 +286,7 @@ void demo_frame(void)
     dbg_sp_count = 0;
     {
     int t = disp_buf;
-    sys_draw_ctx = (int)&sys_draw_ctxs[t];
+    sys_draw_ctx = (char *)&sys_draw_ctxs[t];
     prim_f3_next = prim_f3_buf[t];
     prim_f4_next = prim_f4_buf[t];
     { POLY_FT3 **p9 = prim_ft3_next; *p9 = (POLY_FT3 *)prim_ft3_buf[t]; }
@@ -321,16 +321,16 @@ void demo_draw(void) {
     SAVE();
     {
         Ctx *np = (Ctx *)disp_slots[1].rec;
-        disp_cur_slot = (int)&disp_slots[1];
-        scratch_save_buf = (int)np;
+        disp_cur_slot = (char *)&disp_slots[1];
+        scratch_save_buf = (char *)np;
         LOAD(np);
     }
-    ((void (*)(int))sky_draw)(disp_cur_slot);
+    ((void (*)(char *))sky_draw)(disp_cur_slot);
     SAVE();
     {
         Ctx *np = (Ctx *)disp_slots[3].rec;
-        disp_cur_slot = (int)&disp_slots[3];
-        scratch_save_buf = (int)np;
+        disp_cur_slot = (char *)&disp_slots[3];
+        scratch_save_buf = (char *)np;
         LOAD(np);
     }
     SAVE();
@@ -355,7 +355,7 @@ void demo_draw(void) {
         tail:
             if (v > 0) {
                 v = v + (((v << 8) + v) << 8);
-                SetDrawTPage((DR_TPAGE *)((int)flt_fade_tpages + disp_buf * 8), 0, 1, 0x41);
+                SetDrawTPage((DR_TPAGE *)((intptr_t)flt_fade_tpages + disp_buf * 8), 0, 1, 0x41);
                 DRAW(v)
             }
         } else {
@@ -382,8 +382,8 @@ void demo_draw(void) {
     SAVE();
     {
         Ctx *np = (Ctx *)disp_slots[2].rec;
-        disp_cur_slot = (int)&disp_slots[2];
-        scratch_save_buf = (int)np;
+        disp_cur_slot = (char *)&disp_slots[2];
+        scratch_save_buf = (char *)np;
         LOAD(np);
     }
     if (game_state->flags & 0x1000) {

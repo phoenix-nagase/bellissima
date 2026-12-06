@@ -81,68 +81,68 @@ void title_frame(void) {
     DispSlot *base;
     u8 *s0;
     u8 *r;
-    int d;
+    intptr_t d;
     int n;
-    int off;
+    intptr_t off;
     int s2;
     int s3;
     int s4;
     int s5;
     int v0;
-    int v1;
+    intptr_t v1;
     int i;
     int j;
     u32 *p;
-    u32 t;
+    intptr_t t;
 
     dbg_win_pick();
     func_80064008();
     sys_paused = 0;
     func_8006E34C();
     save = (int *)scratch_save_buf;
-    save[0] = *(int *)0x1F800000;
-    save[1] = *(int *)0x1F800004;
-    save[2] = *(int *)0x1F800008;
-    save[3] = *(int *)0x1F80000C;
-    save[4] = *(int *)0x1F800010;
-    save[5] = *(int *)0x1F800014;
-    save[6] = *(int *)0x1F800018;
-    save[8] = *(int *)0x1F800020;
-    save[9] = *(int *)0x1F800024;
-    save[10] = *(int *)0x1F800028;
-    save[11] = *(int *)0x1F80002C;
-    save[12] = *(int *)0x1F800030;
-    save[13] = *(int *)0x1F800034;
-    save[14] = *(int *)0x1F800038;
-    save[15] = *(int *)0x1F80003C;
+    save[0] = *(int *)SCRATCHPAD(0);
+    save[1] = *(int *)SCRATCHPAD(0x4);
+    save[2] = *(int *)SCRATCHPAD(0x8);
+    save[3] = *(int *)SCRATCHPAD(0xC);
+    save[4] = *(int *)SCRATCHPAD(0x10);
+    save[5] = *(int *)SCRATCHPAD(0x14);
+    save[6] = *(int *)SCRATCHPAD(0x18);
+    save[8] = *(int *)SCRATCHPAD(0x20);
+    save[9] = *(int *)SCRATCHPAD(0x24);
+    save[10] = *(int *)SCRATCHPAD(0x28);
+    save[11] = *(int *)SCRATCHPAD(0x2C);
+    save[12] = *(int *)SCRATCHPAD(0x30);
+    save[13] = *(int *)SCRATCHPAD(0x34);
+    save[14] = *(int *)SCRATCHPAD(0x38);
+    save[15] = *(int *)SCRATCHPAD(0x3C);
     sys_frame_count = sys_frame_count + 1;
-    save[16] = *(int *)0x1F800040;
-    save[17] = *(int *)0x1F800044;
-    save[18] = *(int *)0x1F800048;
+    save[16] = *(int *)SCRATCHPAD(0x40);
+    save[17] = *(int *)SCRATCHPAD(0x44);
+    save[18] = *(int *)SCRATCHPAD(0x48);
     base = disp_slots;
     src = (int *)base[3].rec;
-    *(int *)0x1F800000 = src[0];
-    *(int *)0x1F800004 = src[1];
-    *(int *)0x1F800008 = src[2];
-    *(int *)0x1F80000C = src[3];
-    *(int *)0x1F800010 = src[4];
-    *(int *)0x1F800014 = src[5];
-    *(int *)0x1F800018 = src[6];
+    *(int *)SCRATCHPAD(0) = src[0];
+    *(int *)SCRATCHPAD(0x4) = src[1];
+    *(int *)SCRATCHPAD(0x8) = src[2];
+    *(int *)SCRATCHPAD(0xC) = src[3];
+    *(int *)SCRATCHPAD(0x10) = src[4];
+    *(int *)SCRATCHPAD(0x14) = src[5];
+    *(int *)SCRATCHPAD(0x18) = src[6];
     v7 = src[7];
-    *(int *)0x1F800020 = src[8];
-    *(int *)0x1F800024 = src[9];
-    *(int *)0x1F800028 = src[10];
-    *(int *)0x1F80002C = src[11];
-    disp_cur_slot = (int)&base[3];
-    scratch_save_buf = (int)src;
-    *(int *)0x1F80001C = v7;
-    *(int *)0x1F800030 = src[12];
-    *(int *)0x1F800034 = src[13];
-    *(int *)0x1F800038 = src[14];
-    *(int *)0x1F80003C = src[15];
-    *(int *)0x1F800040 = src[16];
-    *(int *)0x1F800044 = src[17];
-    *(int *)0x1F800048 = src[18];
+    *(int *)SCRATCHPAD(0x20) = src[8];
+    *(int *)SCRATCHPAD(0x24) = src[9];
+    *(int *)SCRATCHPAD(0x28) = src[10];
+    *(int *)SCRATCHPAD(0x2C) = src[11];
+    disp_cur_slot = (char *)&base[3];
+    scratch_save_buf = (char *)src;
+    *(int *)SCRATCHPAD(0x1C) = v7;
+    *(int *)SCRATCHPAD(0x30) = src[12];
+    *(int *)SCRATCHPAD(0x34) = src[13];
+    *(int *)SCRATCHPAD(0x38) = src[14];
+    *(int *)SCRATCHPAD(0x3C) = src[15];
+    *(int *)SCRATCHPAD(0x40) = src[16];
+    *(int *)SCRATCHPAD(0x44) = src[17];
+    *(int *)SCRATCHPAD(0x48) = src[18];
     title_update();
     r = (u8 *)(func_80064000());
 
@@ -165,7 +165,7 @@ void title_frame(void) {
     ResetGraph(1);
 
     if (disp_ofs_on == 1) {
-        d = (int)disp_ofs_env;
+        d = (intptr_t)disp_ofs_env;
         SetDefDispEnv((DISPENV *)d, disp_ofs_x >> 8, disp_ofs_y >> 8, 0x140, 0xF0);
         PutDispEnv((DISPENV *)d);
     } else {
@@ -213,10 +213,10 @@ void title_frame(void) {
                 s2 = 0;
                 off = 0;
                 do {
-                    p = (u32 *)(off + (int)((DispSlot *)s0)->mode[disp_buf]);
+                    p = (u32 *)(off + (intptr_t)((DispSlot *)s0)->mode[disp_buf]);
                     if (*p == s5) {
                         ClearOTagR((void *)(p + 4), 2);
-                        *(int *)(off + (int)((DispSlot *)s0)->mode[disp_buf]) = 0;
+                        *(int *)(off + (intptr_t)((DispSlot *)s0)->mode[disp_buf]) = 0;
                     }
                     s2++;
                     off += 0x1C;
@@ -227,9 +227,9 @@ void title_frame(void) {
                 ClearOTagR((u_long *)&((DispSlot *)s0)->ot1[disp_buf], 1);
             }
 
-            v1 = (int)((DispSlot *)s0)->rec;
+            v1 = (intptr_t)((DispSlot *)s0)->rec;
             ((FontState *)v1)->x = ((FontState *)v1)->home_x;
-            v1 = (int)((DispSlot *)s0)->rec;
+            v1 = (intptr_t)((DispSlot *)s0)->rec;
             ((FontState *)v1)->y = ((FontState *)v1)->home_y;
 
             v1 = ((DispSlot *)s0)->flags;
@@ -243,7 +243,7 @@ void title_frame(void) {
             i = dbg_win_count;
             ((DispSlot *)s0)->flags = (v1 & ~0x200) | 3;
             if (i > 0) {
-                p = (u32 *)((i << 2) + (int)dbg_win_list);
+                p = (u32 *)((i << 2) + (intptr_t)dbg_win_list);
                 do {
                     t = p[-1];
                     i--;
@@ -252,8 +252,8 @@ void title_frame(void) {
                     p--;
                 } while (i > 0);
             }
-            dbg_win_list[0] = (u32)s0;
-            v1 = dbg_win_list[0];
+            dbg_win_list[0] = (char *)s0;
+            v1 = (intptr_t)dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
             ((DispSlot *)v1)->order = 0;
         }
@@ -273,7 +273,7 @@ void title_frame(void) {
 
     j = disp_buf;
 
-    sys_draw_ctx = (int)&sys_draw_ctxs[j];
+    sys_draw_ctx = (char *)&sys_draw_ctxs[j];
     prim_f3_next = prim_f3_buf[j];
     prim_f4_next = prim_f4_buf[j];
     *(char **)prim_ft3_next = prim_ft3_buf[j];
@@ -301,48 +301,48 @@ void title_update(void)
 
     p = (int *)scratch_save_buf;
 
-    p[0] = *(int *)0x1F800000;
-    p[1] = *(int *)0x1F800004;
-    p[2] = *(int *)0x1F800008;
-    p[3] = *(int *)0x1F80000C;
-    p[4] = *(int *)0x1F800010;
-    p[5] = *(int *)0x1F800014;
-    p[6] = *(int *)0x1F800018;
-    p[8] = *(int *)0x1F800020;
-    p[9] = *(int *)0x1F800024;
-    p[10] = *(int *)0x1F800028;
-    p[11] = *(int *)0x1F80002C;
-    p[12] = *(int *)0x1F800030;
-    p[13] = *(int *)0x1F800034;
-    p[14] = *(int *)0x1F800038;
-    p[15] = *(int *)0x1F80003C;
-    p[16] = *(int *)0x1F800040;
-    p[17] = *(int *)0x1F800044;
-    p[18] = *(int *)0x1F800048;
+    p[0] = *(int *)SCRATCHPAD(0);
+    p[1] = *(int *)SCRATCHPAD(0x4);
+    p[2] = *(int *)SCRATCHPAD(0x8);
+    p[3] = *(int *)SCRATCHPAD(0xC);
+    p[4] = *(int *)SCRATCHPAD(0x10);
+    p[5] = *(int *)SCRATCHPAD(0x14);
+    p[6] = *(int *)SCRATCHPAD(0x18);
+    p[8] = *(int *)SCRATCHPAD(0x20);
+    p[9] = *(int *)SCRATCHPAD(0x24);
+    p[10] = *(int *)SCRATCHPAD(0x28);
+    p[11] = *(int *)SCRATCHPAD(0x2C);
+    p[12] = *(int *)SCRATCHPAD(0x30);
+    p[13] = *(int *)SCRATCHPAD(0x34);
+    p[14] = *(int *)SCRATCHPAD(0x38);
+    p[15] = *(int *)SCRATCHPAD(0x3C);
+    p[16] = *(int *)SCRATCHPAD(0x40);
+    p[17] = *(int *)SCRATCHPAD(0x44);
+    p[18] = *(int *)SCRATCHPAD(0x48);
 
     q = (int *)disp_slots[3].rec;
 
-    *(int *)0x1F800000 = q[0];
-    *(int *)0x1F800004 = q[1];
-    *(int *)0x1F800008 = q[2];
-    *(int *)0x1F80000C = q[3];
-    *(int *)0x1F800010 = q[4];
-    *(int *)0x1F800014 = q[5];
-    *(int *)0x1F800018 = q[6];
-    *(int *)0x1F80001C = q[7];
-    *(int *)0x1F800020 = q[8];
-    *(int *)0x1F800024 = q[9];
-    *(int *)0x1F800028 = q[10];
-    *(int *)0x1F80002C = q[11];
-    *(int *)0x1F800030 = q[12];
-    disp_cur_slot = (int)&disp_slots[3];
-    scratch_save_buf = (int)q;
-    *(int *)0x1F800034 = q[13];
-    *(int *)0x1F800038 = q[14];
-    *(int *)0x1F80003C = q[15];
-    *(int *)0x1F800040 = q[16];
-    *(int *)0x1F800044 = q[17];
-    *(int *)0x1F800048 = q[18];
+    *(int *)SCRATCHPAD(0) = q[0];
+    *(int *)SCRATCHPAD(0x4) = q[1];
+    *(int *)SCRATCHPAD(0x8) = q[2];
+    *(int *)SCRATCHPAD(0xC) = q[3];
+    *(int *)SCRATCHPAD(0x10) = q[4];
+    *(int *)SCRATCHPAD(0x14) = q[5];
+    *(int *)SCRATCHPAD(0x18) = q[6];
+    *(int *)SCRATCHPAD(0x1C) = q[7];
+    *(int *)SCRATCHPAD(0x20) = q[8];
+    *(int *)SCRATCHPAD(0x24) = q[9];
+    *(int *)SCRATCHPAD(0x28) = q[10];
+    *(int *)SCRATCHPAD(0x2C) = q[11];
+    *(int *)SCRATCHPAD(0x30) = q[12];
+    disp_cur_slot = (char *)&disp_slots[3];
+    scratch_save_buf = (char *)q;
+    *(int *)SCRATCHPAD(0x34) = q[13];
+    *(int *)SCRATCHPAD(0x38) = q[14];
+    *(int *)SCRATCHPAD(0x3C) = q[15];
+    *(int *)SCRATCHPAD(0x40) = q[16];
+    *(int *)SCRATCHPAD(0x44) = q[17];
+    *(int *)SCRATCHPAD(0x48) = q[18];
 
 
     title_screen_update();
@@ -386,7 +386,7 @@ void title_init(void) {
         v[i] = k;
     }
     v[3] = 0x880;
-    disp_init_slots(disp_w, disp_h, 8, (int)v);
+    disp_init_slots(disp_w, disp_h, 8, (intptr_t)v);
     title_init_slots();
     disp_slots_setup();
     VSyncCallback((void (*)(void))sys_vsync_cb);
@@ -504,7 +504,7 @@ void disp_init(void)
     p2++;
     p1++;
     p0++;
-    } while ((int)p5 < (int)(base + 2));
+    } while ((intptr_t)p5 < (intptr_t)(base + 2));
 
     idx = disp_buf;
     a = prim_f3_buf[idx];
@@ -536,8 +536,8 @@ void title_init_slots(void)
     int a1;
     FontState *q;
     int *xp;
-    int e1;
-    int c1;
+    intptr_t e1;
+    intptr_t c1;
     int d1;
     int a2;
     int a3;
@@ -551,24 +551,24 @@ void title_init_slots(void)
     fp = disp_slots;
     a3 = disp_w;
     t0 = disp_h;
-    a1 = (int)font_table;
+    a1 = (intptr_t)font_table;
     a0 = fp;
     t9 = fp->rec;
-    disp_cur_slot = (int)fp;
+    disp_cur_slot = (char *)fp;
     fp->flags = a2;
     fp->x = 0;
     fp->y = 0;
     fp->w = a3;
     fp->h = t0;
     fp = fp + 1;
-    scratch_save_buf = (int)t9;
+    scratch_save_buf = (char *)t9;
     t9 = fp->rec;
     fp->flags = t1;
     fp->x = 0;
     fp->y = 0;
     fp->w = a3;
     fp->h = t0;
-    scratch_save_buf = (int)t9;
+    scratch_save_buf = (char *)t9;
 
     /* slot 3 and its text state */
     t9 = a0[3].rec;
@@ -581,10 +581,10 @@ void title_init_slots(void)
     t9->src = (FontEntry *)e1;
     t9->font_no = t1;
     xp = (int *)t9->src->set;
-    *(volatile int *)&disp_cur_slot = (int)fp; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    *(char *volatile *)&disp_cur_slot = (char *)fp; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
     fp = &a0[3];
-    disp_cur_slot = (int)fp;
-    scratch_save_buf = (int)t9;
+    disp_cur_slot = (char *)fp;
+    scratch_save_buf = (char *)t9;
     t9->clut = ((FontGlyphSet *)xp)->clut;
     t9->cell_h = t9->src->cell_h;
     t9->glyph_set = t9->src->set->page;
@@ -597,21 +597,21 @@ void title_init_slots(void)
     t9->alt_u = t9->src->alt_set->u;
     t9->alt_v = t9->src->alt_set->v;
     t9->wide_w = t9->src->wide_w;
-    *(int *)0x1F800014 = (int)t9->src;
-    *(int *)0x1F800018 = t9->font_no;
-    *(int *)0x1F80001C = t9->clut;
-    *(int *)0x1F800024 = t9->glyph_set;
-    *(int *)0x1F800028 = t9->row_w;
-    *(int *)0x1F800020 = t9->cell_h;
-    *(int *)0x1F80002C = t9->u;
-    *(int *)0x1F800030 = t9->v;
-    *(int *)0x1F800034 = t9->cell_w;
-    *(int *)0x1F800038 = t9->alt_glyph_set;
-    *(int *)0x1F80003C = t9->alt_row_w;
-    *(int *)0x1F800040 = t9->alt_u;
-    *(int *)0x1F800044 = t9->alt_v;
-    *(int *)0x1F800048 = t9->wide_w;
-    *(int *)0x1F800010 = a2;
+    *(int *)SCRATCHPAD(0x14) = (intptr_t)t9->src;
+    *(int *)SCRATCHPAD(0x18) = t9->font_no;
+    *(int *)SCRATCHPAD(0x1C) = t9->clut;
+    *(int *)SCRATCHPAD(0x24) = t9->glyph_set;
+    *(int *)SCRATCHPAD(0x28) = t9->row_w;
+    *(int *)SCRATCHPAD(0x20) = t9->cell_h;
+    *(int *)SCRATCHPAD(0x2C) = t9->u;
+    *(int *)SCRATCHPAD(0x30) = t9->v;
+    *(int *)SCRATCHPAD(0x34) = t9->cell_w;
+    *(int *)SCRATCHPAD(0x38) = t9->alt_glyph_set;
+    *(int *)SCRATCHPAD(0x3C) = t9->alt_row_w;
+    *(int *)SCRATCHPAD(0x40) = t9->alt_u;
+    *(int *)SCRATCHPAD(0x44) = t9->alt_v;
+    *(int *)SCRATCHPAD(0x48) = t9->wide_w;
+    *(int *)SCRATCHPAD(0x10) = a2;
 
     /* slot 2 and its text state */
     t9 = a0[2].rec;
@@ -628,8 +628,8 @@ void title_init_slots(void)
     t9->alt_glyph_set = t9->src->alt_set->page;
     t9->row_w = t9->src->set->row_w;
     fp = &a0[2];
-    disp_cur_slot = (int)fp;
-    scratch_save_buf = (int)t9;
+    disp_cur_slot = (char *)fp;
+    scratch_save_buf = (char *)t9;
     t9->alt_row_w = t9->src->alt_set->row_w;
     t9->u = t9->src->set->u;
     t9->v = t9->src->set->v;
@@ -637,35 +637,35 @@ void title_init_slots(void)
     t9->alt_u = t9->src->alt_set->u;
     t9->alt_v = t9->src->alt_set->v;
     t9->wide_w = t9->src->wide_w;
-    *(int *)0x1F800014 = (int)t9->src;
-    *(int *)0x1F800018 = t9->font_no;
-    *(int *)0x1F80001C = t9->clut;
-    *(int *)0x1F800024 = t9->glyph_set;
-    *(int *)0x1F800028 = t9->row_w;
-    *(int *)0x1F800020 = t9->cell_h;
-    *(int *)0x1F80002C = t9->u;
-    *(int *)0x1F800030 = t9->v;
-    *(int *)0x1F800034 = t9->cell_w;
-    *(int *)0x1F800038 = t9->alt_glyph_set;
-    *(int *)0x1F80003C = t9->alt_row_w;
-    *(int *)0x1F800040 = t9->alt_u;
-    *(int *)0x1F800044 = t9->alt_v;
-    *(int *)0x1F800048 = t9->wide_w;
-    *(int *)0x1F800010 = 1;
+    *(int *)SCRATCHPAD(0x14) = (intptr_t)t9->src;
+    *(int *)SCRATCHPAD(0x18) = t9->font_no;
+    *(int *)SCRATCHPAD(0x1C) = t9->clut;
+    *(int *)SCRATCHPAD(0x24) = t9->glyph_set;
+    *(int *)SCRATCHPAD(0x28) = t9->row_w;
+    *(int *)SCRATCHPAD(0x20) = t9->cell_h;
+    *(int *)SCRATCHPAD(0x2C) = t9->u;
+    *(int *)SCRATCHPAD(0x30) = t9->v;
+    *(int *)SCRATCHPAD(0x34) = t9->cell_w;
+    *(int *)SCRATCHPAD(0x38) = t9->alt_glyph_set;
+    *(int *)SCRATCHPAD(0x3C) = t9->alt_row_w;
+    *(int *)SCRATCHPAD(0x40) = t9->alt_u;
+    *(int *)SCRATCHPAD(0x44) = t9->alt_v;
+    *(int *)SCRATCHPAD(0x48) = t9->wide_w;
+    *(int *)SCRATCHPAD(0x10) = 1;
 
     /* slot 4, the dbg_info window */
     fp = &a0[4];
     s2 = 0x188;
     s1 = 0;
-    disp_cur_slot = (int)fp;
+    disp_cur_slot = (char *)fp;
     t9 = a0[4].rec;
     a0[4].flags = 12;
     a0[4].w = 0x50;
     a0[4].h = 0x60;
     a0[4].x = 2;
     a0[4].y = 0x20;
-    a0[4].draw_fn = (int)dbg_info_toggle_format;
-    scratch_save_buf = (int)t9;
+    a0[4].draw_fn = (intptr_t)dbg_info_toggle_format;
+    scratch_save_buf = (char *)t9;
     a0[4].flags = a0[4].flags | 0x40;
 
     cp = (char *)fp;
@@ -678,7 +678,7 @@ void title_init_slots(void)
     }
 
     /* slot 4's text state */
-    c1 = (int)font_table;
+    c1 = (intptr_t)font_table;
     q = (FontState *)scratch_save_buf;
     q->src = (FontEntry *)(c1 + 0x48);
     q->font_no = 3;
@@ -694,20 +694,20 @@ void title_init_slots(void)
     q->alt_u = q->src->alt_set->u;
     q->alt_v = q->src->alt_set->v;
     q->wide_w = q->src->wide_w;
-    *(int *)0x1F800014 = (int)q->src;
-    *(int *)0x1F800018 = q->font_no;
-    *(int *)0x1F80001C = q->clut;
-    *(int *)0x1F800024 = q->glyph_set;
-    *(int *)0x1F800028 = q->row_w;
-    *(int *)0x1F800020 = q->cell_h;
-    *(int *)0x1F80002C = q->u;
-    *(int *)0x1F800030 = q->v;
-    *(int *)0x1F800034 = q->cell_w;
-    *(int *)0x1F800038 = q->alt_glyph_set;
-    *(int *)0x1F80003C = q->alt_row_w;
-    *(int *)0x1F800040 = q->alt_u;
-    *(int *)0x1F800044 = q->alt_v;
-    *(int *)0x1F800048 = q->wide_w;
+    *(int *)SCRATCHPAD(0x14) = (intptr_t)q->src;
+    *(int *)SCRATCHPAD(0x18) = q->font_no;
+    *(int *)SCRATCHPAD(0x1C) = q->clut;
+    *(int *)SCRATCHPAD(0x24) = q->glyph_set;
+    *(int *)SCRATCHPAD(0x28) = q->row_w;
+    *(int *)SCRATCHPAD(0x20) = q->cell_h;
+    *(int *)SCRATCHPAD(0x2C) = q->u;
+    *(int *)SCRATCHPAD(0x30) = q->v;
+    *(int *)SCRATCHPAD(0x34) = q->cell_w;
+    *(int *)SCRATCHPAD(0x38) = q->alt_glyph_set;
+    *(int *)SCRATCHPAD(0x3C) = q->alt_row_w;
+    *(int *)SCRATCHPAD(0x40) = q->alt_u;
+    *(int *)SCRATCHPAD(0x44) = q->alt_v;
+    *(int *)SCRATCHPAD(0x48) = q->wide_w;
 
     /* slot 5, the dbg_menu window, and its text state */
     c1 += 0x18;
@@ -725,9 +725,9 @@ void title_init_slots(void)
     t9->cell_h = t9->src->cell_h;
     t9->glyph_set = t9->src->set->page;
     fp = &p[5];
-    *(int *)0x1F800010 = d1;
-    disp_cur_slot = (int)fp;
-    scratch_save_buf = (int)t9;
+    *(int *)SCRATCHPAD(0x10) = d1;
+    disp_cur_slot = (char *)fp;
+    scratch_save_buf = (char *)t9;
     t9->alt_glyph_set = t9->src->alt_set->page;
     t9->row_w = t9->src->set->row_w;
     t9->alt_row_w = t9->src->alt_set->row_w;
@@ -737,20 +737,20 @@ void title_init_slots(void)
     t9->alt_u = t9->src->alt_set->u;
     t9->alt_v = t9->src->alt_set->v;
     t9->wide_w = t9->src->wide_w;
-    *(int *)0x1F800014 = (int)t9->src;
-    *(int *)0x1F800018 = t9->font_no;
-    *(int *)0x1F80001C = t9->clut;
-    *(int *)0x1F800024 = t9->glyph_set;
-    *(int *)0x1F800028 = t9->row_w;
-    *(int *)0x1F800020 = t9->cell_h;
-    *(int *)0x1F80002C = t9->u;
-    *(int *)0x1F800030 = t9->v;
-    *(int *)0x1F800034 = t9->cell_w;
-    *(int *)0x1F800038 = t9->alt_glyph_set;
-    *(int *)0x1F80003C = t9->alt_row_w;
-    *(int *)0x1F800040 = t9->alt_u;
-    *(int *)0x1F800044 = t9->alt_v;
-    *(int *)0x1F800048 = t9->wide_w;
+    *(int *)SCRATCHPAD(0x14) = (intptr_t)t9->src;
+    *(int *)SCRATCHPAD(0x18) = t9->font_no;
+    *(int *)SCRATCHPAD(0x1C) = t9->clut;
+    *(int *)SCRATCHPAD(0x24) = t9->glyph_set;
+    *(int *)SCRATCHPAD(0x28) = t9->row_w;
+    *(int *)SCRATCHPAD(0x20) = t9->cell_h;
+    *(int *)SCRATCHPAD(0x2C) = t9->u;
+    *(int *)SCRATCHPAD(0x30) = t9->v;
+    *(int *)SCRATCHPAD(0x34) = t9->cell_w;
+    *(int *)SCRATCHPAD(0x38) = t9->alt_glyph_set;
+    *(int *)SCRATCHPAD(0x3C) = t9->alt_row_w;
+    *(int *)SCRATCHPAD(0x40) = t9->alt_u;
+    *(int *)SCRATCHPAD(0x44) = t9->alt_v;
+    *(int *)SCRATCHPAD(0x48) = t9->wide_w;
     p[5].flags = p[5].flags | 0x40;
 
     /* black background tiles */
@@ -792,7 +792,7 @@ void title_init_bg_prims(void)
 {
     int i, j;
     int u, v;
-    POLY_FT4 *p;
+    POLY_FT4 *p; /* FAKE(expr): its tag words are member stores; as setTagLen the last one is stored again after the loop */
     LINE_F2 *l;
 
     for (i = 0; i < 2; i++)
@@ -878,7 +878,7 @@ void title_init_bg_prims(void)
     }
 
     for (i = 0; i < 2; i++) {
-        title_line_prims[i] = (int)sys_heap_alloc(0x4000);
+        title_line_prims[i] = (intptr_t)sys_heap_alloc(0x4000);
         for (j = 0; j < USA_JPN(0x400, 0x800); j++) {
             l = &((LINE_F2 *)title_line_prims[i])[j];
             SetLineF2(l);
@@ -901,7 +901,7 @@ int title_draw(void)
     int c;
     int off;
 
-    ot = (u32 *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8);
+    ot = (u32 *)((intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8);
 
     if (title_phase == 0) {
         title_phase = title_intro_step();
@@ -1347,7 +1347,7 @@ void title_init_label_prims(void)
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 4; j++) {
             p = &title_label_prims[i][j];
-            p->tag = 0x09000000;
+            setTagLen(p, 9);
             *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x38;
             SetSemiTrans(p, 1);

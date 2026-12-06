@@ -27,7 +27,8 @@ extern int cam_obj_rot_yaw[];
                 (s2 & (f)) != (f) && (s2 & ((f) << 16)) != ((f) << 16))
 
 /* FAKE(expr): the colour-and-code word stored through PrimWords; the same
-   store as *(u_long *)&p->r0 compiles to different code in sky_init */
+   store as *(u_long *)&p->r0 compiles to different code in sky_init, and
+   so do sky_init's tag words as setTagLen, which stay member stores */
 #define PRIM_W(p, o) (((PrimWords *)(p))->w[(o) / 4])
 
 /* flt_main's .data, 0x800AA874-0x800AAA50. */
@@ -429,7 +430,7 @@ void map_draw_quads(MapFaceQ *a, int n, Scratch3F24 *w)
    depth CLUT, linked at the ordering-table entry stored at 0x228. */
 void map_draw_quad_fan(int a, int b, int c, int d)
 {
-    Scratch3F24 *s = (Scratch3F24 *)0x1F800000;
+    Scratch3F24 *s = (Scratch3F24 *)SCRATCHPAD(0);
     u32 *P;
     u32 *p;
 
@@ -595,7 +596,7 @@ void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F24 *w)
             w->s.map.sub_code = a->col;
             w->s.map.sub_clut = a->uv[0][0] & 0xFFFF0000;
             w->s.map.sub_tpage = a->uv[0][1] & 0xFFFF0000;
-            w->s.map.sub_last = (unsigned char *)(((a->flags & 7) - (w->dist >> 10)) * 0x34 + (int)w) + 0x204;
+            w->s.map.sub_last = (unsigned char *)(((a->flags & 7) - (w->dist >> 10)) * 0x34 + (intptr_t)w) + 0x204;
             map_subdiv_quad(u + i0 * 8, u + i1 * 8, u + i2 * 8, u + i3 * 8,
                           a->uv[0][0], a->uv[0][1], a->uv[0][2], a->uv[0][3], w->s.map.lv);
             continue;
@@ -626,7 +627,7 @@ void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F24 *w)
 void map_subdiv_quad(void *a, void *b, void *c, void *d, u32 ta, u32 tb, u32 tc, u32 td, void *mv)
 {
     SubQuad *m = mv;
-    Scratch3F24 *s = (Scratch3F24 *)0x1F800000;
+    Scratch3F24 *s = (Scratch3F24 *)SCRATCHPAD(0);
     u32 *ot = s->s.map.sub_ot;
     int s1, s2;
     int i;
@@ -836,7 +837,7 @@ void map_draw_tris_near(MapFaceT *a, unsigned char *u, int n, Scratch3F24 *w)
 void map_subdiv_tri(void *a, void *b, void *c, u32 ta, u32 tb, u32 tc, u32 lvl, void *mv)
 {
     SubTri *m = mv;
-    Scratch3F24 *s = (Scratch3F24 *)0x1F800000;
+    Scratch3F24 *s = (Scratch3F24 *)SCRATCHPAD(0);
     int s1, s2;
     int i, j;
     int k;
@@ -945,18 +946,18 @@ void map_draw(void *arg0)
     if (arg0 == (void *)0xFC568000)
         return;
 
-    q = (int *)(disp_buf * 4 + disp_cur_slot);
+    q = (int *)(disp_buf * 4 + (intptr_t)disp_cur_slot);
     s2 = &cam_obj.m.pos.vx;
-    ((Scratch3F24 *)0x1F800000)->ot = (u32 *)q[0x5E];
+    ((Scratch3F24 *)SCRATCHPAD(0))->ot = (u32 *)q[0x5E];
 
-    s1 = (Scratch3F24 *)0x1F800000;
+    s1 = (Scratch3F24 *)SCRATCHPAD(0);
     if (map_high)
-        map_find_rows_high((unsigned char *)0x1F800000);
+        map_find_rows_high((unsigned char *)SCRATCHPAD(0));
     else
-        map_find_rows((unsigned char *)0x1F800000);
+        map_find_rows((unsigned char *)SCRATCHPAD(0));
 
     s0 = (unsigned char *)s1->s.map.cell_m;
-    TransposeMatrix((int *)&cam_obj.mat, (int *)s0);
+    TransposeMatrix((MATRIX *)&cam_obj.mat, (MATRIX *)s0);
     SetRotMatrix((MATRIX *)s0);
 
     if (map_high) {
@@ -1106,7 +1107,7 @@ void map_find_rows(unsigned char *w)
         W(0x40) = W(0x3E0) >> 10;
         W(0x60) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -1117,7 +1118,7 @@ void map_find_rows(unsigned char *w)
         W(0x44) = W(0x3E0) >> 10;
         W(0x64) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -1128,7 +1129,7 @@ void map_find_rows(unsigned char *w)
         W(0x48) = W(0x3E0) >> 10;
         W(0x68) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         if (g[1] > -0x800000)
             s = 0x5AA;
         else if (g[1] <= -0x2800000)
@@ -1145,7 +1146,7 @@ void map_find_rows(unsigned char *w)
         W(0x4C) = W(0x3E0) >> 10;
         W(0x6C) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -1251,7 +1252,7 @@ void map_find_rows(unsigned char *w)
    z-major half. */
 void map_mark_line(int x, int z, int x1, int z1)
 {
-    char *w = (char *)0x1F800000;
+    char *w = (char *)SCRATCHPAD(0);
 
     W(0x80) = abs(x1 - x);
     W(0x84) = abs(z1 - z);
@@ -1272,7 +1273,7 @@ void map_mark_line(int x, int z, int x1, int z1)
    map_mark_line); the deltas and steps are in scratchpad 0x80..0x8C. */
 void map_mark_line_x(int x, int z, int x1, int z1)
 {
-    char *w = (char *)0x1F800000;
+    char *w = (char *)SCRATCHPAD(0);
     int d2 = W(0x84) * 2;
     int e = d2 - W(0x80);
     int d = d2 - W(0x80) * 2;
@@ -1292,7 +1293,7 @@ void map_mark_line_x(int x, int z, int x1, int z1)
 /* The z-major half of the same line marking: steps z towards z1. */
 void map_mark_line_z(int x, int z, int x1, int z1)
 {
-    char *w = (char *)0x1F800000;
+    char *w = (char *)SCRATCHPAD(0);
     int d2 = W(0x80) * 2;
     int e = d2 - W(0x84);
     int d = d2 - W(0x84) * 2;
@@ -1773,15 +1774,15 @@ void obj_draw_all(void)
     int x, y, z, d;
     PS *ob;
 
-    w = (Scratch3F24 *)0x1F800000;
+    w = (Scratch3F24 *)SCRATCHPAD(0);
     w->ot = ((DispSlot *)disp_cur_slot)->ot[disp_buf];
     w->top.pos = &cam_obj.m.pos.vx;
     w->sv[1] = 0;
     w->sv[0] = 0;
     w->sv[2] = cam_obj.m.rot.roll;
     RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)w->view.m);
-    TransposeMatrix(w->view.m, m);
-    TransposeMatrix((int *)&cam_obj.mat, w->view.m);
+    TransposeMatrix((MATRIX *)w->view.m, (MATRIX *)m);
+    TransposeMatrix((MATRIX *)&cam_obj.mat, (MATRIX *)w->view.m);
     obj_draw_lines(w);
     obj_draw_sprites((FxSprite *)fx_sprites, m, w);
     i = 0;
@@ -1813,7 +1814,7 @@ void obj_draw_all(void)
                     w->sv[1] = b->ang[1];
                     w->sv[2] = b->ang[2];
                     RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
-                    SetMulMatrix(w->view.m, m);
+                    SetMulMatrix((MATRIX *)w->view.m, (MATRIX *)m);
                     if (w->dist <= lim)
                         mdl_draw_gt(wpn_missile_model_near, w);
                     else
@@ -1858,7 +1859,7 @@ void obj_draw_all(void)
                 }
                 w->sv[2] = 0;
                 RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-                SetMulMatrix(m, m2);
+                SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
                 mdl_draw_lit(ob->parts[2], w);
                 SetRotMatrix((MATRIX *)m);
             } else {
@@ -1877,7 +1878,7 @@ void obj_draw_all(void)
                 }
                 w->sv[2] = 0;
                 RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-                SetMulMatrix(m, m2);
+                SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
                 mdl_draw_lit(ob->parts[11], w);
                 SetRotMatrix((MATRIX *)m);
             } else {
@@ -1895,7 +1896,7 @@ void obj_draw_all(void)
             w->sv[2] = ob->part_rot[2][2];
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m3);
             MulMatrix((MATRIX *)m3, (MATRIX *)m2);
-            SetMulMatrix(m, m3);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m3);
             mdl_draw_lit(ob->parts[5], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1910,7 +1911,7 @@ void obj_draw_all(void)
             w->sv[2] = ob->part_rot[3][2];
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m3);
             MulMatrix((MATRIX *)m3, (MATRIX *)m2);
-            SetMulMatrix(m, m3);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m3);
             mdl_draw_lit(ob->parts[6], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1922,7 +1923,7 @@ void obj_draw_all(void)
             w->sv[2] = 0;
             w->sv[1] = 0;
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-            SetMulMatrix(m, m2);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
             mdl_draw_lit(ob->parts[7], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1934,7 +1935,7 @@ void obj_draw_all(void)
             w->sv[2] = 0;
             w->sv[1] = 0;
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-            SetMulMatrix(m, m2);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
             mdl_draw_lit(ob->parts[8], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1951,7 +1952,7 @@ void obj_draw_all(void)
             if (w->sv[1] < -0x200)
                 w->sv[1] = -0x200;
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-            SetMulMatrix(m, m2);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
             mdl_draw_lit(ob->parts[9], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1963,7 +1964,7 @@ void obj_draw_all(void)
             if (w->sv[1] > 0x200)
                 w->sv[1] = 0x200;
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-            SetMulMatrix(m, m2);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
             mdl_draw_lit(ob->parts[10], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1983,7 +1984,7 @@ void obj_draw_all(void)
                 RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
                 MulMatrix((MATRIX *)m3, (MATRIX *)m2);
             }
-            SetMulMatrix(m, m3);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m3);
             mdl_draw_lit(ob->parts[3], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -2003,7 +2004,7 @@ void obj_draw_all(void)
                 RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
                 MulMatrix((MATRIX *)m3, (MATRIX *)m2);
             }
-            SetMulMatrix(m, m3);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m3);
             mdl_draw_lit(ob->parts[4], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -2053,7 +2054,7 @@ void obj_draw_all(void)
         w->sv[1] = o->m.rot.yaw;
         w->sv[2] = o->m.rot.roll;
         RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
-        SetMulMatrix(w->view.m, m);
+        SetMulMatrix((MATRIX *)w->view.m, (MATRIX *)m);
         if (w->dist < t->dist2_near && (t->flags & 4))
             mdl_draw_gt(t->lod_near, w);
         else if (w->dist < t->dist2_mid && (t->flags & 2))
@@ -2089,7 +2090,7 @@ void obj_draw_all(void)
         w->view.m[6] = 0;
         w->view.m[5] = 0;
         gte_SetTransMatrix(w->view.m);
-        TransposeMatrix((int *)&cam_obj.mat, w->view.m);
+        TransposeMatrix((MATRIX *)&cam_obj.mat, (MATRIX *)w->view.m);
         gte_SetRotMatrix(w->view.m);
         for (i = 0; i < sky_rain_count; i++) {
             Obj804C *a = &((Obj804C *)sky_rain)[i];
@@ -2115,7 +2116,7 @@ void obj_draw_all(void)
         w->view.m[6] = 0;
         w->view.m[5] = 0;
         gte_SetTransMatrix(w->view.m);
-        TransposeMatrix((int *)&cam_obj.mat, w->view.m);
+        TransposeMatrix((MATRIX *)&cam_obj.mat, (MATRIX *)w->view.m);
         gte_SetRotMatrix(w->view.m);
         if (map_high != 0 || (flt_mission_flags & 0x200000))
             cnt = sky_star_count;
@@ -2171,7 +2172,7 @@ void obj_draw_all(void)
         w->sv[1] = b->ang[1];
         w->sv[2] = b->ang[2];
         RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
-        SetMulMatrix(w->view.m, m);
+        SetMulMatrix((MATRIX *)w->view.m, (MATRIX *)m);
         gte_ldv3c(v);
         gte_rtpt();
         gte_stsxy3c(w->s.mdl.sxy);
@@ -2200,7 +2201,7 @@ void obj_draw_all(void)
 /* Stores pos minus the transformed point of vec into out[5..7] and passes out to SetTransMatrix. */
 void obj_set_part_trans(int *pos, int *vec, int *out) {
     int t[3];
-    SVECTOR *sv = (SVECTOR *)0x1F8003D8;
+    SVECTOR *sv = (SVECTOR *)SCRATCHPAD(0x3D8);
     sv->vx = vec[0];
     sv->vy = vec[1];
     sv->vz = vec[2];
@@ -2865,7 +2866,7 @@ void map_find_rows_high(unsigned char *w)
         W(0x40) = W(0x3E0) >> 10;
         W(0x60) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -2876,7 +2877,7 @@ void map_find_rows_high(unsigned char *w)
         W(0x44) = W(0x3E0) >> 10;
         W(0x64) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -2887,7 +2888,7 @@ void map_find_rows_high(unsigned char *w)
         W(0x48) = W(0x3E0) >> 10;
         W(0x68) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         s = abs(g[1] + 0x3A98000);
         if (s < 0x800000)
             s = 0xB54;
@@ -2905,7 +2906,7 @@ void map_find_rows_high(unsigned char *w)
         W(0x4C) = W(0x3E0) >> 11;
         W(0x6C) = -(W(0x3E8) >> 11);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -3228,7 +3229,7 @@ void sky_draw(void)
     lim = 0x148 - abs((h >> 11) / 160);
     if ((unsigned int)(cam_obj.m.rot.pitch + 0x4BF) < 0x17F)
         return;
-    m = (int *)0x1F800098;
+    m = (int *)SCRATCHPAD(0x98);
     c = -(h >> 19);
     b = cam_obj.m.rot.pitch * 0x9B9 >> 12;
     if (abs(c) > 200) {
@@ -3316,62 +3317,62 @@ void sky_draw(void)
             q->x3 = o[0] + 0xBF;
             q->y3 = o[1] + 0x97;
             addPrim(OT, q);
-            ((SVECTOR *)0x1F800090)->vz = 0;
-            ((SVECTOR *)0x1F800090)->vx = 0;
+            ((SVECTOR *)SCRATCHPAD(0x90))->vz = 0;
+            ((SVECTOR *)SCRATCHPAD(0x90))->vx = 0;
             if (!(flt_mission_flags & 0x800)) {
                 for (i = 0; i < 6; i++) {
                     int s = sky_body_offsets[i];
                     int d = (cam_obj.m.rot.pitch << 8) / (0x40000 / s);
                     s -= d;
                     if (abs(cam_obj.m.rot.pitch) <= 0x400)
-                        ((SVECTOR *)0x1F800090)->vy = s - 0x26E;
+                        ((SVECTOR *)SCRATCHPAD(0x90))->vy = s - 0x26E;
                     else
-                        ((SVECTOR *)0x1F800090)->vy = 0x26E - s;
-                    ((SVECTOR *)0x1F800090)->vy += b;
-                    ApplyRotMatrix((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080);
+                        ((SVECTOR *)SCRATCHPAD(0x90))->vy = 0x26E - s;
+                    ((SVECTOR *)SCRATCHPAD(0x90))->vy += b;
+                    ApplyRotMatrix((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80));
                     q = sky_body_quads[disp_buf] + i;
                     {
                         int d = (sky_body_sizes[i] >> 1) - 0xA0;
-                        q->x0 = ((VECTOR *)0x1F800080)->vx - d;
+                        q->x0 = ((VECTOR *)SCRATCHPAD(0x80))->vx - d;
                     }
                     {
                         int d = (sky_body_sizes[i] >> 1) - 0x78;
-                        q->y0 = ((VECTOR *)0x1F800080)->vy - d;
+                        q->y0 = ((VECTOR *)SCRATCHPAD(0x80))->vy - d;
                     }
                     {
                         int t = sky_body_sizes[i];
                         int d = (t >> 1) - 0xA0;
                         int e;
-                        e = ((VECTOR *)0x1F800080)->vx - d - 1;
+                        e = ((VECTOR *)SCRATCHPAD(0x80))->vx - d - 1;
                         q->x1 = e + t;
                     }
                     {
                         int d = (sky_body_sizes[i] >> 1) - 0x78;
-                        q->y1 = ((VECTOR *)0x1F800080)->vy - d;
+                        q->y1 = ((VECTOR *)SCRATCHPAD(0x80))->vy - d;
                     }
                     {
                         int d = (sky_body_sizes[i] >> 1) - 0xA0;
-                        q->x2 = ((VECTOR *)0x1F800080)->vx - d;
+                        q->x2 = ((VECTOR *)SCRATCHPAD(0x80))->vx - d;
                     }
                     {
                         int t = sky_body_sizes[i];
                         int d = (t >> 1) - 0x78;
                         int e;
-                        e = ((VECTOR *)0x1F800080)->vy - d - 1;
+                        e = ((VECTOR *)SCRATCHPAD(0x80))->vy - d - 1;
                         q->y2 = e + t;
                     }
                     {
                         int t = sky_body_sizes[i];
                         int d = (t >> 1) - 0xA0;
                         int e;
-                        e = ((VECTOR *)0x1F800080)->vx - d - 1;
+                        e = ((VECTOR *)SCRATCHPAD(0x80))->vx - d - 1;
                         q->x3 = e + t;
                     }
                     {
                         int t = sky_body_sizes[i];
                         int d = (t >> 1) - 0x78;
                         int e;
-                        e = ((VECTOR *)0x1F800080)->vy - d - 1;
+                        e = ((VECTOR *)SCRATCHPAD(0x80))->vy - d - 1;
                         q->y3 = e + t;
                     }
                     addPrim(OT, q);
@@ -3538,7 +3539,7 @@ int flt_check_end(int a0) {
         if (pad_raw == 0x802F) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
     }
 
@@ -3549,17 +3550,17 @@ int flt_check_end(int a0) {
         if (a1 == 0) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
         if (plr_land_flags & 0x01000000) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
         if (!(flt_mission_flags & 0x100)) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
         if (flt_phase == 0x40)
             demo_replay_clear();
@@ -3568,42 +3569,42 @@ int flt_check_end(int a0) {
         plr_stage = 0;
         flt_phase_time = 0;
         plr_muzzle_flash[0].flags = 0;
-        return;
+        RETURN_UNSET;
     }
 
     state = flt_phase;
     c = 0x40;
     if (state == c)
-        return;
+        RETURN_UNSET;
 
     v = flt_phase_time;
     if (a2 < v) {
         if (flt_mission_flags & 0x800000) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
         if (flt_ending) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
         if (plr_land_flags & 0x01000000) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
     } else {
         if (!(pad_raw & 0x20))
-            return;
+            RETURN_UNSET;
         if (v < 0x1F)
-            return;
+            RETURN_UNSET;
         if (flt_ending)
-            return;
+            RETURN_UNSET;
         if (flt_mission_flags & 0x800000)
-            return;
+            RETURN_UNSET;
         if (plr_land_flags & 0x01000000)
-            return;
+            RETURN_UNSET;
     }
 
     flt_phase_before_replay = state;
@@ -3614,7 +3615,7 @@ int flt_check_end(int a0) {
     demo_replay_clear();
 }
 
-#define SPW(o) (*(int *)(0x1F800000 + (o)))
+#define SPW(o) (*(int *)(SCRATCHPAD(0) + (o)))
 
 /* Prints the on/off word for flag bit a of flt_options at (SPW(0), y)
    (pause_str_on when set, pause_str_off when clear). When a is the selected item
@@ -3864,11 +3865,16 @@ int col_test_world(int self, int *pos, int mode) {
     int c;
     short *t;
     int lim, y;
-    int ax, az, bx, bz, ix, iz, cz;
+    int ax, az, ix, iz, cz;
+    intptr_t bz;
+    intptr_t bx;
     int r;
     int *q;
     int g;
-    int c4, base, v, cb;
+    intptr_t base;
+    intptr_t c4;
+    intptr_t cb;
+    intptr_t v;
     short *sp;
 
     hit = 0;
@@ -3885,7 +3891,7 @@ int col_test_world(int self, int *pos, int mode) {
 
     if (map_obj_count != 0) {
         for (i = 0; i < map_obj_count; i++) {
-            o = (MapObj *)(i * 0x48 + (int)map_objs);
+            o = (MapObj *)(i * 0x48 + (intptr_t)map_objs);
             f = o->flags;
             if ((f & 0x100100) != 0x100)
                 continue;
@@ -3904,19 +3910,19 @@ int col_test_world(int self, int *pos, int mode) {
             dz = (o->z - pos[2]) >> 11;
             } while (0);
             if (f & 0x40000000) {
-                RotMatrixYXZ((SVECTOR *)&o->rot_x, (MATRIX *)0x1F800098);
-                TransposeMatrix((int *)0x1F800098, (int *)0x1F8000B8);
-                SetRotMatrix((void *)0x1F8000B8);
-                *(int *)0x1F8000D4 = 0;
-                *(int *)0x1F8000D0 = 0;
-                *(int *)0x1F8000CC = 0;
-                SetTransMatrix((void *)0x1F8000B8);
-                *(short *)0x1F800090 = dx;
-                *(short *)0x1F800092 = 0;
-                *(short *)0x1F800094 = dz;
-                RotTrans((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080, (long *)0x1F8000D8);
-                dx = *(int *)0x1F800080;
-                dz = *(int *)0x1F800088;
+                RotMatrixYXZ((SVECTOR *)&o->rot_x, (MATRIX *)SCRATCHPAD(0x98));
+                TransposeMatrix((MATRIX *)SCRATCHPAD(0x98), (MATRIX *)SCRATCHPAD(0xB8));
+                SetRotMatrix((void *)SCRATCHPAD(0xB8));
+                *(int *)SCRATCHPAD(0xD4) = 0;
+                *(int *)SCRATCHPAD(0xD0) = 0;
+                *(int *)SCRATCHPAD(0xCC) = 0;
+                SetTransMatrix((void *)SCRATCHPAD(0xB8));
+                *(short *)SCRATCHPAD(0x90) = dx;
+                *(short *)SCRATCHPAD(0x92) = 0;
+                *(short *)SCRATCHPAD(0x94) = dz;
+                RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80), (long *)SCRATCHPAD(0xD8));
+                dx = *(int *)SCRATCHPAD(0x80);
+                dz = *(int *)SCRATCHPAD(0x88);
             }
             if ((u32)(dx < 0 ? -dx : dx) < (u32)o->half_x && (u32)(dz < 0 ? -dz : dz) < (u32)o->half_z)
                 return 3;
@@ -3941,7 +3947,7 @@ int col_test_world(int self, int *pos, int mode) {
 
     c = map_cells[(gz << 8) + gx];
     c4 = c * 4;
-    t = *(short **)(c4 + (int)map_models);
+    t = *(short **)(c4 + (intptr_t)map_models);
     if (c == 0 || t[3] != 0x5907) {
         if (flt_mission_flags & 0x400)
             return 2;
@@ -3966,12 +3972,12 @@ int col_test_world(int self, int *pos, int mode) {
                 iz = (az / 512) & 7;
                 bx = (ax / 128) & 3;
                 bz = ((az / 128) << 2) & 0xC;
-                base = (int)sys_parts[5];
+                base = (intptr_t)sys_parts[5];
                 v = base + c4;
                 v = *(int *)(v + 4);
                 sp = (short *)(v + base + (iz * 8 + ix) * 2);
                 cz = *sp;
-                cb = (int)sys_parts[6];
+                cb = (intptr_t)sys_parts[6];
                 lim = -(*(unsigned char *)((cz << 4) + cb + bz + bx) << 16);
                 if (mode == 0)
                     lim -= 0x20000;
@@ -4051,14 +4057,21 @@ int map_tile_height(int *p) {
    address first and the result later. */
 int map_ground_height(int *p)
 {
-    int x, z, t0;
+    int x, z;
+
+    intptr_t t0;
     unsigned char tile;
     short *q;
     short *sp;
     int A, C, t1;
-    int row, col, hi, lo;
-    int base, off, gridval;
-    int colorbase, v;
+    int row, col;
+    intptr_t lo;
+    intptr_t hi;
+    int gridval;
+    intptr_t base;
+    intptr_t off;
+    intptr_t colorbase;
+    intptr_t v;
     unsigned char color;
 
     x = (0x80000 + (p[0] >> 11)) >> 12;
@@ -4076,7 +4089,7 @@ int map_ground_height(int *p)
 
     tile = map_cells[(z << 8) + x];
     t0 = tile * 4;
-    q = *(short **)(t0 + (int)map_models);
+    q = *(short **)(t0 + (intptr_t)map_models);
 
     if ((colorbase = tile) == 0 || q[3] != 0x5907)
         return -0x20000;
@@ -4090,13 +4103,13 @@ int map_ground_height(int *p)
     lo = (A / 128) & 3;
     hi = ((C / 128) << 2) & 0xC;
 
-    base = (int)sys_parts[5];
+    base = (intptr_t)sys_parts[5];
     v = base + t0;
     off = *(int *)(v + 4);
     sp = (short *)(off + base + (row * 8 + col) * 2);
     gridval = *sp;
 
-    colorbase = (int)sys_parts[6];
+    colorbase = (intptr_t)sys_parts[6];
     color = *(unsigned char *)((gridval << 4) + colorbase + hi + lo);
 
     v = -((int)color << 16);
@@ -4124,7 +4137,7 @@ int vec_local_angles(int *p0, int *p1, int *p2, short *p3)
     v[1] = p0[1];
     v[2] = p0[2];
     RotMatrixYXZ((SVECTOR *)v, (MATRIX *)k1);
-    TransposeMatrix(k1, k2);
+    TransposeMatrix((MATRIX *)k1, (MATRIX *)k2);
     SetRotMatrix((MATRIX *)k2);
     k1[5] = k1[6] = k1[7] = 0;
     SetTransMatrix((MATRIX *)k1);
@@ -4203,7 +4216,7 @@ int snd_play_at(int id, int vol, void *pos)
 
     r = vec_local_angles(&cam_obj.m.rot.pitch, &cam_obj.m.pos.vx, pos, ang);
     if (r > 0x8000)
-        return;
+        RETURN_UNSET;
     b = vol - (r >> 8);
     h0 = abs(ang[1] + 0x400);
     if (h0 > 0x800)
@@ -4289,7 +4302,7 @@ void flt_init(void)
     i = 0x880;
     arr[3] = i;
 
-    disp_init_slots(disp_w, disp_h, 8, (int)arr);
+    disp_init_slots(disp_w, disp_h, 8, (intptr_t)arr);
 
     flt_init_slots();
     disp_slots_setup();
@@ -4464,7 +4477,7 @@ void flt_init_pause(void) {
     q = (POLY_F4 *)sys_heap_alloc(0x30);
     pause_box = q;
     for (i = 0; i < 2; i++) {
-        q[i].tag = 0x05000000; *(u_long *)&q[i].r0 = 0x2A000000;
+        setTagLen(&q[i], 5); *(u_long *)&q[i].r0 = 0x2A000000;
         q[i].x0 = 0x10; q[i].y0 = 0x14; q[i].x1 = 0xA8; q[i].y1 = 0x14;
         q[i].x2 = 0x10; q[i].y2 = 0x48; q[i].x3 = 0xA8; q[i].y3 = 0x48;
     }
@@ -4479,7 +4492,7 @@ int flt_init_slots(void)
     DispSlot *p;
 
     p = &s[1];
-    disp_cur_slot = (int)p;
+    disp_cur_slot = (char *)p;
     p->flags = 3;
     p->y = 0;
     p->x = 0;
@@ -4488,29 +4501,29 @@ int flt_init_slots(void)
     p->b = 0;
     p->g = 0;
     p->r = 0;
-    scratch_save_buf = (int)p->rec;
+    scratch_save_buf = (char *)p->rec;
     p->flags |= 0x480;
     p = &s[3];
-    disp_cur_slot = (int)p;
+    disp_cur_slot = (char *)p;
     p->flags = 7;
     p->y = 0;
     p->x = 0;
     p->w = 0x140;
     p->h = 0xF0;
-    scratch_save_buf = (int)p->rec;
+    scratch_save_buf = (char *)p->rec;
     p = &s[2];
-    disp_cur_slot = (int)p;
+    disp_cur_slot = (char *)p;
     p->flags = 7;
     p->y = 0;
     p->x = 0;
     p->w = 0x140;
     p->h = 0xF0;
-    scratch_save_buf = (int)p->rec;
+    scratch_save_buf = (char *)p->rec;
 }
 
 /* Scratchpad words and the save record scratch_save_buf points to; SAVE copies the
    scratchpad state into the record and LOAD copies a record back. */
-#define SPW(o) (*(int *)(0x1F800000 + (o)))
+#define SPW(o) (*(int *)(SCRATCHPAD(0) + (o)))
 #define DW(o) (((PrimWords *)scratch_save_buf)->w[(o) / 4])
 
 #define SAVE() \
@@ -4592,8 +4605,8 @@ void flt_load_env(void)
     SAVE();
     {
         int *c = (int *)disp_slots[1].rec;
-        disp_cur_slot = (int)&disp_slots[1];
-        scratch_save_buf = (int)c;
+        disp_cur_slot = (char *)&disp_slots[1];
+        scratch_save_buf = (char *)c;
         LOAD(c);
     }
     disp_slots[1].r = flt_clear_r;
@@ -4603,8 +4616,8 @@ void flt_load_env(void)
     SAVE();
     {
         int *c = (int *)disp_slots[4].rec;
-        disp_cur_slot = (int)&disp_slots[4];
-        scratch_save_buf = (int)c;
+        disp_cur_slot = (char *)&disp_slots[4];
+        scratch_save_buf = (char *)c;
         LOAD(c);
     }
     INIT();
@@ -4612,8 +4625,8 @@ void flt_load_env(void)
     SAVE();
     {
         int *c = (int *)disp_slots[4].rec;
-        scratch_save_buf = (int)c;
-        disp_cur_slot = (int)&disp_slots[4];
+        scratch_save_buf = (char *)c;
+        disp_cur_slot = (char *)&disp_slots[4];
         LOAD(c);
     }
     INIT();
@@ -4686,24 +4699,24 @@ void flt_link_data(void)
     q = (u32 *)sys_heap_alloc(0x40);
     map_high_models = (unsigned char **)q;
     for (i = 0, s = (char *)sys_parts[7] + 4, pp = (u32 **)&sys_parts[7]; i < 16; i++, s += 4)
-        q[i] = *(u32 *)s + (u32)pp[0];
+        q[i] = *(u32 *)s + (uintptr_t)pp[0];
 
-    wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
+    wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
     s += 4;
-    wpn_missile_model_near = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
-    v = (char *)(*(u32 *)(s + 4) + (u32)sys_parts[7]);
+    wpn_missile_model_near = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
+    v = (char *)(*(u32 *)(s + 4) + (uintptr_t)sys_parts[7]);
     /* FAKE(expr): v is a count and ten section offsets; read as fields of a
        struct the loads are scheduled differently */
-    plr_ac_specs = (PlrAcSpec *)(*(u32 *)(v + 4) + (u32)v);
-    plr_roll_ctl_yaw_tab = (int *)(*(u32 *)(v + 8) + (u32)v);
-    plr_roll_ctl_pitch_tab = (int *)(*(u32 *)(v + 12) + (u32)v);
-    plr_roll_path_yaw_tab = (int *)(*(u32 *)(v + 16) + (u32)v);
-    plr_roll_path_pitch_tab = (int *)(*(u32 *)(v + 20) + (u32)v);
-    plr_pitch_speed_tab = (int *)(*(u32 *)(v + 24) + (u32)v);
-    plr_accel_tab = (int *)(*(u32 *)(v + 28) + (u32)v);
-    plr_brake_tab = (int *)(*(u32 *)(v + 32) + (u32)v);
-    plr_alt_min_speed_tab = (int *)(*(u32 *)(v + 36) + (u32)v);
-    plr_drift_tab = (int *)(*(u32 *)(v + 40) + (u32)v);
+    plr_ac_specs = (PlrAcSpec *)(*(u32 *)(v + 4) + (uintptr_t)v);
+    plr_roll_ctl_yaw_tab = (int *)(*(u32 *)(v + 8) + (uintptr_t)v);
+    plr_roll_ctl_pitch_tab = (int *)(*(u32 *)(v + 12) + (uintptr_t)v);
+    plr_roll_path_yaw_tab = (int *)(*(u32 *)(v + 16) + (uintptr_t)v);
+    plr_roll_path_pitch_tab = (int *)(*(u32 *)(v + 20) + (uintptr_t)v);
+    plr_pitch_speed_tab = (int *)(*(u32 *)(v + 24) + (uintptr_t)v);
+    plr_accel_tab = (int *)(*(u32 *)(v + 28) + (uintptr_t)v);
+    plr_brake_tab = (int *)(*(u32 *)(v + 32) + (uintptr_t)v);
+    plr_alt_min_speed_tab = (int *)(*(u32 *)(v + 36) + (uintptr_t)v);
+    plr_drift_tab = (int *)(*(u32 *)(v + 40) + (uintptr_t)v);
 
     r = (u32 *)sys_heap_alloc(0x460);
     map_models = (short **)r;
@@ -4711,11 +4724,11 @@ void flt_link_data(void)
     s = (char *)t + 4;
     n = (int)t[0] - 1;
     for (i = 0; i < 0x100; i++, s += 4)
-        r[i] = *(u32 *)s + (u32)sys_parts[2];
-    map_cells = (unsigned char *)(*(u32 *)s + (u32)sys_parts[2]);
+        r[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
+    map_cells = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
     s += 4;
     for (; i < n; i++, s += 4)
-        ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts[2];
+        ((u32 *)map_models)[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
 
     map_objs = (MapObj *)sys_heap_alloc(0x6C0);
     for (i = 0x17, w = (u32 *)((char *)map_objs + 0x678); i >= 0; i--) {
@@ -4745,7 +4758,7 @@ void flt_init_objects(void)
     flt_unused_buf = sys_heap_alloc(0x40);
     plr_actor = (PS *)sys_heap_alloc(0x3F8);
     obj_actors = sys_heap_alloc(0x5B8C);
-    fx_debris = (u32)sys_heap_alloc(0x2A00);
+    fx_debris = (char *)sys_heap_alloc(0x2A00);
     fx_debris_count = 0x40;
     for (i = 0; i < fx_debris_count; i++) {
         ((FxDebris *)fx_debris)[i].flags = 0;
@@ -4763,10 +4776,10 @@ void flt_init_objects(void)
             q = &((StarRec *)sky_rain)[i];
             for (j = 0; j < 3; j++) {
                 l = &q->l[0][j];
-                l->tag = 0x03000000;
+                setTagLen(l, 3);
                 l->c = 0x42505050;
                 l = &q->l[1][j];
-                l->tag = 0x03000000;
+                setTagLen(l, 3);
                 l->c = 0x42505050;
                 k = j * 2;
                 q->v[k].vx = rand() / 2 % 512 * 32 - 0x2000;
@@ -4824,10 +4837,10 @@ void flt_init_objects(void)
                 }
                 col = c0 | (c1 << 8) | (c2 << 16) | 0x68000000;
                 m = &r->t[0][j];
-                m->tag = 0x02000000;
+                setTagLen(m, 2);
                 m->c = col;
                 m = &r->t[1][j];
-                m->tag = 0x02000000;
+                setTagLen(m, 2);
                 m->c = col;
             }
             r->mask = (1 << (rand() / 8192 % 4 + 3)) - 1;
@@ -4846,18 +4859,18 @@ void flt_init_objects(void)
         obj_model_lods[i].dist2_near = 0xF4240;
     }
     for (i = 0; i < n; i++, s += 3) {
-        obj_model_lods[i].lod_far = (unsigned char *)(s[0] + (int)sys_parts[3]);
-        obj_model_lods[i].lod_mid = (unsigned char *)(s[1] + (int)sys_parts[3]);
-        obj_model_lods[i].lod_near = (unsigned char *)(s[2] + (int)sys_parts[3]);
+        obj_model_lods[i].lod_far = (unsigned char *)(s[0] + (intptr_t)sys_parts[3]);
+        obj_model_lods[i].lod_mid = (unsigned char *)(s[1] + (intptr_t)sys_parts[3]);
+        obj_model_lods[i].lod_near = (unsigned char *)(s[2] + (intptr_t)sys_parts[3]);
     }
     obj_model_lod_count = i;
     obj_wingman_model_lod = i;
     r2 = obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
     s = (int *)sys_parts[1];
-    r2->lod_far = (unsigned char *)((int)s + s[2]);
-    r2->lod_mid = (unsigned char *)((int)sys_parts[1] + s[3]);
-    r2->lod_near = (unsigned char *)((int)sys_parts[1] + s[4]);
+    r2->lod_far = (unsigned char *)((intptr_t)s + s[2]);
+    r2->lod_mid = (unsigned char *)((intptr_t)sys_parts[1] + s[3]);
+    r2->lod_near = (unsigned char *)((intptr_t)sys_parts[1] + s[4]);
 
     plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)
@@ -4920,7 +4933,7 @@ void flt_init_objects(void)
         for (k = 0; k < 2; k++) {
             o = k * 40 + 0x38;
             w = (int *)(fx_sprites + i * 0xCC + o);
-            ((POLY_FT4 *)w)->tag = 0x09000000;
+            setTagLen((POLY_FT4 *)w, 9);
             *(u_long *)&((POLY_FT4 *)w)->r0 = 0x2C808080;
         }
     }
@@ -4932,7 +4945,7 @@ void flt_init_objects(void)
         for (k = 0; k < 2; k++) {
             o = k * 16 + 0x40;
             w = (int *)(wpn_bullets + i * 0x60 + o);
-            ((LINE_F2 *)w)->tag = 0x03000000;
+            setTagLen((LINE_F2 *)w, 3);
             *(u_long *)&((LINE_F2 *)w)->r0 = 0x4060F0FF;
         }
     }
@@ -4971,7 +4984,7 @@ void flt_init_player(PS *p)
             p->m.speed = 0x30000;
         }
     }
-    obj_velocity_from_matrix((int)&p->mat, &p->m.vel.vx, p->m.speed);
+    obj_velocity_from_matrix((void *)&p->mat, &p->m.vel.vx, p->m.speed);
     *(u32 *)&p->model = game_state->aircraft;
     if (*(u32 *)&p->model >= 0x18) {
         *(u32 *)&p->model = 1;
@@ -5323,12 +5336,12 @@ void flt_frame(void)
             i = 0x200 - (abs(cam_obj.m.pos.vy + 0x03A98000) >> 16);
             if (i < 0x40)
                 i = 0x40;
-            *(short *)0x1F800092 = 0;
-            *(short *)0x1F800090 = 0;
-            *(short *)0x1F800094 = i * 8;
-            ApplyRotMatrix((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080);
-            map_scroll_x = (map_scroll_x - (*(int *)0x1F800080 >> 3)) % 0x8000;
-            map_scroll_z = (map_scroll_z - (*(int *)0x1F800088 >> 3)) % 0x8000;
+            *(short *)SCRATCHPAD(0x92) = 0;
+            *(short *)SCRATCHPAD(0x90) = 0;
+            *(short *)SCRATCHPAD(0x94) = i * 8;
+            ApplyRotMatrix((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80));
+            map_scroll_x = (map_scroll_x - (*(int *)SCRATCHPAD(0x80) >> 3)) % 0x8000;
+            map_scroll_z = (map_scroll_z - (*(int *)SCRATCHPAD(0x88) >> 3)) % 0x8000;
         }
         sys_frame_count++;
         flt_phase_time++;
@@ -5399,7 +5412,7 @@ void flt_frame(void)
             if (w->flags & 4) {
                 for (i = 0; i < 1; i++) {
                     /* FAKE(expr): the index goes first; &w->mode[disp_buf][i] swaps the operands of the add */
-                    FontTextList *rec = (FontTextList *)(i * 0x1C + (int)w->mode[disp_buf]);
+                    FontTextList *rec = (FontTextList *)(i * 0x1C + (intptr_t)w->mode[disp_buf]);
 
                     if (rec->used == 1) {
                         ClearOTagR((u_long *)rec->ot, 2);
@@ -5429,17 +5442,17 @@ void flt_frame(void)
             for (; n > 0; n--) {
                 DispSlot *q = (DispSlot *)dbg_win_list[n - 1];
 
-                dbg_win_list[n] = (u32)q;
+                dbg_win_list[n] = (char *)q;
                 q->order++;
             }
-            dbg_win_list[0] = (u32)w;
+            dbg_win_list[0] = (char *)w;
             ((DispSlot *)dbg_win_list[0])->order = 0;
             dbg_win_count++;
         }
     }
     sys_prim_ofs = 0;
     dbg_sp_count = 0;
-    sys_draw_ctx = (int)&sys_draw_ctxs[disp_buf];
+    sys_draw_ctx = (char *)&sys_draw_ctxs[disp_buf];
     prim_f3_next = prim_f3_buf[disp_buf];
     prim_f4_next = prim_f4_buf[disp_buf];
     {
@@ -5490,16 +5503,16 @@ void flt_draw(int a)
     SAVE();
     {
         int *p = (int *)disp_slots[1].rec;
-        disp_cur_slot = (int)&disp_slots[1];
-        scratch_save_buf = (int)p;
+        disp_cur_slot = (char *)&disp_slots[1];
+        scratch_save_buf = (char *)p;
         LOAD(p);
     }
     sky_draw();
     SAVE();
     {
         int *p = (int *)disp_slots[3].rec;
-        disp_cur_slot = (int)&disp_slots[3];
-        scratch_save_buf = (int)p;
+        disp_cur_slot = (char *)&disp_slots[3];
+        scratch_save_buf = (char *)p;
         LOAD(p);
     }
     SAVE();
@@ -5539,8 +5552,8 @@ void flt_draw(int a)
     SAVE();
     {
         int *p = (int *)disp_slots[2].rec;
-        disp_cur_slot = (int)&disp_slots[2];
-        scratch_save_buf = (int)p;
+        disp_cur_slot = (char *)&disp_slots[2];
+        scratch_save_buf = (char *)p;
         LOAD(p);
     }
     if (sys_paused == 1) {

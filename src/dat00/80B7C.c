@@ -47,7 +47,7 @@ extern POLY_FT4 *rank_grid_quads[];
     p->v2 = (V) + (H); \
     p->u3 = (U) + (W); \
     p->v3 = (V) + (H)
-#define PUT_NUM2(base, k) do { int *b = (base); int *q = b + (k); debrief_count_buf[2] = *q / 10 + 0x30; debrief_count_buf[3] = *q % 10 + 0x30; menu_print((int)out, x + 0x70, y); } while (0)
+#define PUT_NUM2(base, k) do { int *b = (base); int *q = b + (k); debrief_count_buf[2] = *q / 10 + 0x30; debrief_count_buf[3] = *q % 10 + 0x30; menu_print((char *)out, x + 0x70, y); } while (0)
 
 /* 80B7C's .sbss, 0x800B7BF8-0x800B7BFD: the text of a count ("x" and
    digits). */
@@ -85,28 +85,28 @@ int *debrief_total;
 int debrief_new_ac;
 int debrief_zoom;
 int rank_cursor;
-int debrief_log;
+char *debrief_log;
 
 /* The debriefing and the rank screen. Their strings and data follow
    70DCC.c's, and the jump tables after them are 8-aligned from this file's
    first string, not from 70DCC.c's in every release. */
 
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int debrief_row_labels[2] __attribute__((section(".data"))) = { 0x60606060, 0x60606060 };
+char *debrief_row_labels[2] __attribute__((section(".data"))) = { (char *)0x60606060, (char *)0x60606060 };
 int debrief_ace_types[13] = {
     8,
     0xC,
     0xF,
     0x16,
     0x24,
-    (int)"MISSION REWARD",
-    (int)"GROUND_TGT",
-    (int)"MACHINE GUN",
-    (int)"MSSL_LAUNCHER",
-    (int)"NON_TGT",
-    (int)"WINGMAN'S PAY",
-    (int)"DAMAGE",
-    (int)"TOTAL CREDIT",
+    (intptr_t)"MISSION REWARD",
+    (intptr_t)"GROUND_TGT",
+    (intptr_t)"MACHINE GUN",
+    (intptr_t)"MSSL_LAUNCHER",
+    (intptr_t)"NON_TGT",
+    (intptr_t)"WINGMAN'S PAY",
+    (intptr_t)"DAMAGE",
+    (intptr_t)"TOTAL CREDIT",
 };
 unsigned char debrief_bonus_kill_counts[36] = {
     0, 1, 0, 1, 2, 0, 2, 2,
@@ -143,7 +143,7 @@ void debrief_init_prims(void) {
     debrief_map_quads = b;
     for (i = 0; i < 2; i++) {
         POLY_FT4 *p = b + i;
-        *(u32 *)&p->tag = 0x09000000;
+        setTagLen(p, 9);
         *(u_long *)&p->r0 = 0x2C808080;
         p->tpage = 5;
         p->clut = 0x7B40;
@@ -177,7 +177,7 @@ void debrief_init(void)
     int b0, b1;
     unsigned char t;
     int u;
-    int base;
+    intptr_t base;
     SaveSlot *p863;
     char *str;
     u32 *p;
@@ -210,7 +210,7 @@ void debrief_init(void)
     a0min = 0xFF;
     limit = 0x60;
 
-    base = (int)debrief_terms;
+    base = (intptr_t)debrief_terms;
     debrief_ground_credit = (int *)(base + 4);
     debrief_gun_credit = (int *)(base + 8);
     debrief_launcher_credit = (int *)(base + 0xC);
@@ -229,7 +229,7 @@ void debrief_init(void)
     debrief_ace_down = 0;
     debrief_wingman_down = 0;
 
-    debrief_log = (int)((GameState *)str)->log;
+    debrief_log = (char *)((GameState *)str)->log;
     debrief_killers = (unsigned char *)(str + 0x864);
     rank_gauge_value = p863->points;
     p = (u32 *)debrief_log;
@@ -284,8 +284,8 @@ void debrief_rows_init(void)
 
     for (i = 0; i < 15; i++) {
         win_recs[i].style = 1;
-        *(char *)((int)win_recs + i * 0x2C + 0x2) = 0;
-        *(char *)((int)win_recs + i * 0x2C + 0x1) = 0;
+        *(char *)((intptr_t)win_recs + i * 0x2C + 0x2) = 0;
+        *(char *)((intptr_t)win_recs + i * 0x2C + 0x1) = 0;
 
         if (i < 12 && i != 7) {
             win_recs[i].from_x = 0xA0;
@@ -312,7 +312,7 @@ void debrief_rows_init(void)
 
         win_recs[i].text_dx = 4;
         win_recs[i].text_dy = 6;
-        p = (char *)(i * 0x2C + (int)win_recs);
+        p = (char *)(i * 0x2C + (intptr_t)win_recs);
         ((Win *)p)->font_on = 0;
         ((Win *)p)->text_mode = -1;
         win_recs[i].text_pos = 0;
@@ -321,13 +321,13 @@ void debrief_rows_init(void)
     }
 
     r = (char *)win_recs;
-    ((Win *)r + 14)->mode = 1;
-    ((Win *)r + 7)->mode = 1;
+    ((Win *)r)[14].mode = 1;
+    ((Win *)r)[7].mode = 1;
     q = (char *)win_recs;
-    ((Win *)q + 14)->from_w = 0xC8;
-    ((Win *)q + 14)->w = 0xC8;
-    ((Win *)q + 14)->to_w = 0xC8;
-    ((Win *)q + 15)->style = 1;
+    ((Win *)q)[14].from_w = 0xC8;
+    ((Win *)q)[14].w = 0xC8;
+    ((Win *)q)[14].to_w = 0xC8;
+    ((Win *)q)[15].style = 1;
     win_active = -1;
     win_count = 0xF;
 }
@@ -541,7 +541,7 @@ int debrief_replay(void)
         i = 4; /* FAKE(var): the constant goes through i; a direct store differs by 2 words */
         menu_font_clut = i;
         if (frame_counter & 8)
-            menu_print((int)"WINGMAN IS DOWN !", 0x20, 0x6C);
+            menu_print("WINGMAN IS DOWN !", 0x20, 0x6C);
         menu_font_clut = 0;
     }
     menu_font_prop = 0;
@@ -550,7 +550,7 @@ int debrief_replay(void)
     if (m < n)
         n = m;
     fmt_mission_time(n, buf);
-    menu_print((int)buf, 0x55, 0x9C);
+    menu_print((char *)buf, 0x55, 0x9C);
     one = 1; /* FAKE(var): the constant 1 of the record test and the debrief_wingman_down store in one local; written as literals the function is 4 bytes short */
     for (i = 0;; i++) {
         debrief_map_x = ((px - 0x10) >> debrief_zoom) - half + x0;
@@ -615,7 +615,7 @@ int debrief_replay(void)
 
 /* Returns 1 unless log word a carries the end bit (bit 16); at the end plays
    sound 0x69, lists the targets hit and returns 0. */
-int debrief_log_more(int a) { int v; a = a * 4 + debrief_log; v = *(unsigned short *)(a + 2) & 1; if (v == 1) { snd_stop(0x69); debrief_list_targets(); return 0; } return 1; }
+int debrief_log_more(intptr_t a) { int v; a = a * 4 + (intptr_t)debrief_log; v = *(unsigned short *)(a + 2) & 1; if (v == 1) { snd_stop(0x69); debrief_list_targets(); return 0; } return 1; }
 
 /* Walks the command words at debrief_log: resets the list state, then for
    each run marked by bit 17 dispatches every entry by its type (0x5B, 0x60
@@ -650,7 +650,7 @@ void debrief_tally_log(void)
     debrief_branch_count = 0;
     debrief_ace_down = 0;
     debrief_wingman_down = 0;
-    debrief_log = (int)game_state->log;
+    debrief_log = (char *)game_state->log;
     debrief_killers = game_state->killers;
     rank_gauge_value = save_slot_rec->points;
 
@@ -857,7 +857,7 @@ int debrief_draw_marks(void)
     int y;
     unsigned char *p;
     TILE *tile;
-    int bp;
+    intptr_t bp;
 
     cnt = 0;
     idx = 0;
@@ -865,7 +865,7 @@ int debrief_draw_marks(void)
     base_y = menu_boxes->y - 0x50;
 
     for (;;) {
-        while (bp = debrief_log, t = *(unsigned *)(idx * 4 + bp) >> 17 & 1, t == 1) {
+        while (bp = (intptr_t)debrief_log, t = *(unsigned *)(idx * 4 + bp) >> 17 & 1, t == 1) {
             p = (unsigned char *)(idx * 4 + bp);
             w = *(unsigned *)p;
             op = (w >> 18) & 0x7F;
@@ -999,9 +999,9 @@ void debrief_draw_table(int mode)
             win_recs[i].text_mode = 1;
             idx = *(unsigned char *)(menu_targets + id);
             if (idx >= 0x4B)
-                win_recs[i].text = ((int *)menu_target_names)[idx - 0x4B];
+                win_recs[i].text = ((char **)menu_target_names)[idx - 0x4B];
             else
-                win_recs[i].text = ((int *)menu_obj_names)[idx];
+                win_recs[i].text = ((char **)menu_obj_names)[idx];
         }
         y = win_recs[i].x;
         x = win_recs[i].y + 4;
@@ -1042,12 +1042,12 @@ void debrief_draw_table(int mode)
 
     if (mode == 0) {
         if (frame_counter & 0x20)
-            menu_print((int)"PRESS ANY BUTTON", 0xC8, 0x188);
+            menu_print("PRESS ANY BUTTON", 0xC8, 0x188);
     } else if (mode == 1) {
-        menu_print((int)"NOW LOADING", 0xE0, 0x188);
+        menu_print("NOW LOADING", 0xE0, 0x188);
     } else if (mode == 2) {
         if (frame_counter & 0x20)
-            menu_print((int)"PRESS ANY BUTTON", 0xC8, 0x188);
+            menu_print("PRESS ANY BUTTON", 0xC8, 0x188);
     }
 }
 
@@ -1070,7 +1070,7 @@ int debrief_draw_count(int type, int idx, int x, int y)
         int i = type - 8;
 
         if ((unsigned)i >= 4)
-            return;
+            RETURN_UNSET;
         if (win_recs[i + 8].state == 0) {
             win_recs[i + 8].state = 1;
             win_recs[i + 8].text_mode = 1;
@@ -1088,7 +1088,7 @@ int debrief_draw_amount(int i, int x, int y) {
         if (debrief_rows[i] >= 0) {
             fmt_int_right(debrief_slot_credit[debrief_rows[i]], buf, 8);
             menu_font_prop = 0;
-            menu_print((int)buf, x + 0x78, y);
+            menu_print((char *)buf, x + 0x78, y);
         }
     } else if (i < 15) {
         if (i == 14) {
@@ -1100,7 +1100,7 @@ int debrief_draw_amount(int i, int x, int y) {
         }
         menu_font_prop = 0;
         fmt_int_right(debrief_row_credit[i], buf, 8);
-        menu_print((int)buf, x + 0x78, y);
+        menu_print((char *)buf, x + 0x78, y);
     }
 }
 
@@ -1452,7 +1452,9 @@ void rank_init(void) { menu_title = 0xC; debrief_slide_pos = 0x18; D_800B7EB4 = 
  * to drop), and fills in the last entry. */
 void rank_rows_init(void)
 {
-    int i, v, n, c, off;
+    int i, v, n, c;
+
+    intptr_t off;
     int *q;
     Win *p;
 
@@ -1463,7 +1465,7 @@ void rank_rows_init(void)
     n = 0x1E;
     for (; i < 0xF; off += 0x2C, i++, q++) {
         {
-            Win *p0 = (Win *)(off + (int)win_recs);
+            Win *p0 = (Win *)(off + (intptr_t)win_recs);
             unsigned short a = p0->x, b = p0->y, d = p0->w, e = p0->h;
             p0->font_on = 0;
             p0->from_x = a;
@@ -1476,17 +1478,17 @@ void rank_rows_init(void)
             v = (unsigned short)p7->w;
             p7->state = c;
             p7->to_x = -v - 0x12;
-        } else if (i < 7 && (p = (Win *)(off + (int)win_recs))->text_mode == -1) {
+        } else if (i < 7 && (p = (Win *)(off + (intptr_t)win_recs))->text_mode == -1) {
             v = (unsigned short)p->w;
             p->state = c;
             p->to_x = -v - 0x12;
         } else if (i >= 11 || ((unsigned)(i - 8) < 4 && *q == 0)) {
-            Win *p3 = (Win *)(off + (int)win_recs);
+            Win *p3 = (Win *)(off + (intptr_t)win_recs);
             v = (unsigned short)p3->w;
             p3->state = c;
             p3->to_x = -v - 0x12;
         } else {
-            ((Win *)(off + (int)win_recs))->to_y = n;
+            ((Win *)(off + (intptr_t)win_recs))->to_y = n;
             n += 0x1C;
         }
     }
@@ -1516,7 +1518,7 @@ void rank_rows_init(void)
     p->text_pos = 0;
     off = save_slot_rec->points;
     v = rank_from_points(off);
-    win_recs[15].text = ((int *)rank_names)[v];
+    win_recs[15].text = ((char **)rank_names)[v];
 }
 
 /* Initialises entries 0-15 of the win_recs table: the first 14 get their
@@ -1525,7 +1527,7 @@ void rank_rows_leave(void)
 {
     int i;
     Win *e;
-    int x;
+    char *x;
 
     for (i = 0; i < 14; i++) {
         win_recs[i].state = 3;
@@ -1560,7 +1562,7 @@ void rank_rows_leave(void)
     e->text_mode = 1;
     e->text_pos = 0;
     e->font_on = 0;
-    x = ((int *)menu_bonus_ac_names)[debrief_bonus_ac[0]];
+    x = ((char **)menu_bonus_ac_names)[debrief_bonus_ac[0]];
     e = &win_recs[14];
     e[1].mode = 0;
     e->text = x;
@@ -1637,7 +1639,7 @@ void rank_frame(void)
         if (menu_boxes->state == 0) {
             n = rank_from_points(id);
             rank_draw_badge(0xF4, 0xF0, n, 0x640);
-            win_recs[15].text = ((int *)rank_names)[n];
+            win_recs[15].text = ((char **)rank_names)[n];
         }
         for (i = 0; i < 15; i++) {
             if (win_recs[i].state != 1) {
@@ -1669,14 +1671,14 @@ void rank_frame(void)
     if (rank_state == 2 || rank_state == 3) {
         if (rank_state == 2) {
             s1 = debrief_bonus_ac[0];
-            win_recs[14].text = ((int *)menu_bonus_ac_names)[s1];
+            win_recs[14].text = ((char **)menu_bonus_ac_names)[s1];
         }
         if (rank_state == 3) {
             s1 = debrief_ace_ac[0];
             menu_title = 0xD;
             if (s1 < 0)
                 rank_state = 4;
-            win_recs[14].text = ((int *)menu_bonus_ac_names)[s1];
+            win_recs[14].text = ((char **)menu_bonus_ac_names)[s1];
         }
         win_count = 0x10;
         if (s1 >= 0) {
@@ -1693,8 +1695,8 @@ void rank_frame(void)
             menu_box_step(menu_boxes);
             menu_font_clut = 5;
             menu_font_prop = 1;
-            menu_print((int)"New Aircraft Available!", 0x90, 0x50);
-            menu_print(((int *)menu_obj_names)[(unsigned char)menu_ac_types[debrief_new_ac]], 0xA0, 0x68);
+            menu_print("New Aircraft Available!", 0x90, 0x50);
+            menu_print(((char **)menu_obj_names)[(unsigned char)menu_ac_types[debrief_new_ac]], 0xA0, 0x68);
             menu_font_clut = 0;
         }
         rank_gauge_draw(save_slot_rec->points);
@@ -1725,7 +1727,7 @@ void rank_frame(void)
     menu_font_clut = 0;
     menu_font_prop = 1;
     if (frame_counter & 0x20)
-        menu_print((int)"PRESS ANY BUTTON", 0xC8, 0x188);
+        menu_print("PRESS ANY BUTTON", 0xC8, 0x188);
     if (rank_state == s0)
         menu_draw_bg(0);
     else
@@ -1764,7 +1766,7 @@ void rank_grid_init_prims(void)
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 32; j++) {
             p = &rank_grid_quads[i][j];
-            p->tag = 0x09000000;
+            setTagLen(p, 9);
             p->tpage = 9;
             *(u_long *)&p->r0 = 0x2C808080;
             if (j < 16)
@@ -1845,9 +1847,9 @@ void rank_grid_label(void)
     win_recs[0].text_dy = 6;
     win_recs[0].font_on = 0;
     if (rank_owned[rank_cursor] == 1) {
-        int *q = (int *)(rank_cursor * 4 + (int)menu_bonus_ac_names);
+        char **q = (char **)(rank_cursor * 4 + (intptr_t)menu_bonus_ac_names);
         Win *e = win_recs;
-        int w = *q;
+        char *w = *q;
 
         e->text_mode = 1;
         e->text_pos = 0;
@@ -1868,7 +1870,7 @@ void rank_grid_layout(void)
     int w;
     int h;
     int xb;
-    int off;
+    intptr_t off;
     int a3, a2, a1, a0;
     int x, y;
     MenuBox *p;
@@ -1909,12 +1911,12 @@ void rank_grid_layout(void)
 top:
     {
         {
-            MenuBox *r = (MenuBox *)(off + (int)menu_boxes);
+            MenuBox *r = (MenuBox *)(off + (intptr_t)menu_boxes);
             r->state = type;
             r->flags = type;
         }
-        ((MenuBox *)(off + (int)menu_boxes))->kind = 0;
-        ((MenuBox *)(off + (int)menu_boxes))->timer = 0;
+        ((MenuBox *)(off + (intptr_t)menu_boxes))->kind = 0;
+        ((MenuBox *)(off + (intptr_t)menu_boxes))->timer = 0;
 
         if (i < 10) {
             int t;
@@ -1930,7 +1932,7 @@ top:
         i++;
 
         {
-        MenuBox *s = (MenuBox *)(off + (int)menu_boxes);
+        MenuBox *s = (MenuBox *)(off + (intptr_t)menu_boxes);
         off += 0x24;
 
         s->sx = s->x = s->tx = x;
@@ -2012,7 +2014,7 @@ void rank_grid_frame(void)
 
     if (changed == 1) {
         if (rank_owned[rank_cursor] == 1) {
-            win_recs[0].text = *(int *)(menu_bonus_ac_names + rank_cursor * 4);
+            win_recs[0].text = *(char **)(menu_bonus_ac_names + rank_cursor * 4);
             win_recs[0].text_mode = 1;
             win_recs[0].text_pos = 0;
         } else {
@@ -2095,10 +2097,10 @@ void rank_draw_ac_model(int idx, int x, int y, int d)
     r[0] = 0;
     RotMatrix((SVECTOR *)r, (MATRIX *)m);
     SetRotMatrix((MATRIX *)&u);
-    SetMulRotMatrix(m);
+    SetMulRotMatrix((MATRIX *)m);
     SetGeomOffset(x, y);
     SetGeomScreen(0x180);
-    mmdl_render_ft(mmdl_bonus_ac_models[idx]);
+    mmdl_render_ft((unsigned char *)mmdl_bonus_ac_models[idx]);
     SetGeomOffset(0xA0, 0xF0);
 }
 
@@ -2138,7 +2140,7 @@ void rank_draw_new_ac(void)
     RotMatrix((SVECTOR *)rot, (MATRIX *)&m);
 
     SetRotMatrix((MATRIX *)q);
-    SetMulRotMatrix(&m);
+    SetMulRotMatrix((MATRIX *)&m);
 
     SetGeomOffset(0xFA, 0x140);
     SetGeomScreen(0x180);
@@ -2174,12 +2176,12 @@ void rank_draw_badge(int x, int y, int idx, int d)
     r[0] = 0;
     RotMatrix((SVECTOR *)r, (MATRIX *)m);
     SetRotMatrix((MATRIX *)&u);
-    SetMulRotMatrix(m);
+    SetMulRotMatrix((MATRIX *)m);
     SetGeomOffset(x, y);
     SetGeomScreen(0x180);
-    mmdl_render_f(mmdl_badge_models[idx]);
+    mmdl_render_f((unsigned char *)mmdl_badge_models[idx]);
     if (idx == 0x14)
-        mmdl_render_f(mmdl_badge_models[21]);
+        mmdl_render_f((unsigned char *)mmdl_badge_models[21]);
     SetGeomOffset(0xA0, 0xF0);
 }
 

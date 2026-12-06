@@ -20,7 +20,7 @@ static volatile int cdld_ready_result0;
 static volatile int cdld_ready_result1;
 static volatile int cdld_read_state;
 static volatile int cdld_last_sector;
-static int cdld_dest;
+static intptr_t cdld_dest;
 /* The XA filter CdControlF(13) is given: file number, then channel. */
 static struct {
     unsigned char file;
@@ -55,7 +55,8 @@ int *filetab_read(int *tab, unsigned char *n0, unsigned char *n1, unsigned char 
     CdlFILE file;
     int tmp;
     int *buf;
-    int i, k, n, cnt, base;
+    int k, n, cnt, base;
+    intptr_t i;
     int *e;
 
     buf = tab + 6;
@@ -65,7 +66,7 @@ int *filetab_read(int *tab, unsigned char *n0, unsigned char *n1, unsigned char 
     names[1] = n1;
     names[2] = n2;
     for (i = 0; i < 3;) {
-        switch ((int)CdSearchFile(&file, names[i])) {
+        switch ((intptr_t)CdSearchFile(&file, names[i])) {
         case -1:
             puts("SearchFalut");
             break;
@@ -96,7 +97,7 @@ int *filetab_read(int *tab, unsigned char *n0, unsigned char *n1, unsigned char 
                 n = k;
             } else {
                 filetab_count[i] = buf[1];
-                filetab_entries[i] = (int)(buf + 2);
+                filetab_entries[i] = (intptr_t)(buf + 2);
                 i++;
                 buf += buf[1] * 2 + 2;
             }
@@ -105,13 +106,13 @@ int *filetab_read(int *tab, unsigned char *n0, unsigned char *n1, unsigned char 
     filetab_count[2] = 0;
     filetab_entries[2] = buf[2];
     for (i = 0; i < 8; i += 4) {
-        cnt = *(int *)(i + (int)filetab_count);
+        cnt = *(int *)(i + (intptr_t)filetab_count);
         if (i == 0) {
             base = CdPosToInt((CdlLOC *)&pos[0]);
         } else {
             base = CdPosToInt((CdlLOC *)&pos[2]);
         }
-        e = *(int **)(i + (int)filetab_entries);
+        e = *(int **)(i + (intptr_t)filetab_entries);
         for (k = 0; k < cnt; k++) {
             int *q = e + 1;
             CdIntToPos(q[k * 2] + base, (CdlLOC *)&tmp);
@@ -124,7 +125,7 @@ int *filetab_read(int *tab, unsigned char *n0, unsigned char *n1, unsigned char 
 /* The address of entry idx of table type (0 to 3, 8 bytes an entry), or null
    when either is out of range. */
 int *filetab_entry(unsigned int type, unsigned int idx) {
-    unsigned int off;
+    intptr_t off;
 
     if (type < 4) {
         off = idx * 8;

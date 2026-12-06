@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Scratchpad word i, and the record scratch_save_buf points to. */
-#define SPW(i) (*(int *)(0x1F800000 + (i) * 4))
+#define SPW(i) (*(int *)(SCRATCHPAD(0) + (i) * 4))
 #define REC66A4 ((FontState *)scratch_save_buf)
 
 /* debug_menu's .bss, 0x800B8C48-0x800B8C88: the menu's entries, by index
@@ -132,8 +132,8 @@ int dbg_menu_update(void)
         SPW(12) = src[12];
         SPW(13) = src[13];
         v14 = src[14];
-        disp_cur_slot = (int)rec;
-        scratch_save_buf = (int)src;
+        disp_cur_slot = (char *)rec;
+        scratch_save_buf = (char *)src;
         SPW(7) = v7;
         SPW(14) = v14;
         SPW(15) = src[15];
@@ -206,8 +206,8 @@ int dbg_menu_update(void)
                     SPW(10) = s[10];
                     SPW(11) = s[11];
                     SPW(12) = s[12];
-                    disp_cur_slot = (int)&disp_slots[4];
-                    scratch_save_buf = (int)s;
+                    disp_cur_slot = (char *)&disp_slots[4];
+                    scratch_save_buf = (char *)s;
                     SPW(13) = s[13];
                     SPW(14) = s[14];
                     SPW(15) = s[15];
@@ -234,7 +234,7 @@ int dbg_menu_update(void)
 
                     {
                         FontState *r = REC66A4;
-                        SPW(5) = (int)r->src;
+                        SPW(5) = (intptr_t)r->src;
                         SPW(6) = r->font_no;
                         SPW(7) = r->clut;
                         SPW(9) = r->glyph_set;
@@ -269,8 +269,8 @@ int dbg_menu_update(void)
                     }
 {
                     int *t = (int *)disp_slots[5].rec;
-                    disp_cur_slot = (int)&disp_slots[5];
-                    scratch_save_buf = (int)t;
+                    disp_cur_slot = (char *)&disp_slots[5];
+                    scratch_save_buf = (char *)t;
                     SPW(0) = t[0];
                     SPW(1) = t[1];
                     SPW(2) = t[2];
@@ -310,7 +310,7 @@ int dbg_menu_update(void)
                     sys_next_mode = 5;
                     break;
                 case 8: {
-                    DispSlot *e = (DispSlot *)(dbg_map_win * 0x6A8 + (int)disp_slots);
+                    DispSlot *e = (DispSlot *)(dbg_map_win * 0x6A8 + (intptr_t)disp_slots);
                     int f = e->flags;
                     if (f & 2)
                         disp_slot_close(e);
@@ -321,10 +321,10 @@ int dbg_menu_update(void)
                 case 11:
                     cam_mode = 0;
                     cam_target = 0;
-                    return;
+                    RETURN_UNSET;
                 case 1:
                     disp_slot_close((DispSlot *)rec);
-                    return;
+                    RETURN_UNSET;
                 }
             }
         }

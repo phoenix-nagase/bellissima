@@ -38,7 +38,7 @@ static volatile int cdld_ready_result0;
 static volatile int cdld_ready_result1;
 static volatile int cdld_read_state;
 static volatile int cdld_last_sector;
-static int cdld_dest;
+static intptr_t cdld_dest;
 /* The XA filter CdControlF(13) is given: file number, then channel. */
 static struct {
     unsigned char file;
@@ -102,7 +102,7 @@ int *filetab_read(int *buf, char *a, char *b, char *c)
     names[1] = b;
     names[2] = c;
     for (i = 0; i < 3;) {
-        switch ((int)CdSearchFile(&file, (unsigned char *)names[i])) {
+        switch ((intptr_t)CdSearchFile(&file, (unsigned char *)names[i])) {
         case -1:
             puts("SearchFalut");
             break;
@@ -135,7 +135,7 @@ int *filetab_read(int *buf, char *a, char *b, char *c)
             continue;
         }
         filetab_count[i] = p[1];
-        filetab_entries[i] = (int)(p + 2);
+        filetab_entries[i] = (intptr_t)(p + 2);
         i++;
         p += p[1] * 2 + 2;
     }
@@ -162,7 +162,7 @@ int *filetab_read(int *buf, char *a, char *b, char *c)
 /* The address of entry idx of table type (0 to 3, 8 bytes an entry), or null
    when either is out of range. */
 int *filetab_entry(unsigned int type, unsigned int idx) {
-    unsigned int off;
+    intptr_t off;
 
     if (type < 4) {
         off = idx * 8;

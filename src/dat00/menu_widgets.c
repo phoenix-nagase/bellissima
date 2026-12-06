@@ -121,7 +121,7 @@ unsigned char D_800B1234[128] = {
    widths when menu_font_prop is 1)
    ('@' tabs to 8 pixels, '\n' starts a new line); returns the width of the
    widest line. */
-int menu_print(int a0, int x, int y)
+int menu_print(char *a0, int x, int y)
 {
     unsigned char *font;
     unsigned char *str = (unsigned char *)a0;
@@ -195,11 +195,11 @@ int menu_print(int a0, int x, int y)
             p = (SPRT *)(menu_text_sprts[disp_buf] + menu_text_count * 20);
             p->u0 = FONT_CUR->u + c;
             /* FAKE(expr): FONT_CUR->cell_h and cell_w by raw offset in these three lines; the field form allocates the registers differently */
-            p->v0 = FONT_CUR->v + (c >> 8) * *(int *)(0x1F800000 + 0x20);
+            p->v0 = FONT_CUR->v + (c >> 8) * *(int *)(SCRATCHPAD(0) + 0x20);
             p->x0 = x;
             p->y0 = y;
-            p->w = *(int *)(0x1F800000 + 0x34);
-            p->h = *(int *)(0x1F800000 + 0x20);
+            p->w = *(int *)(SCRATCHPAD(0) + 0x34);
+            p->h = *(int *)(SCRATCHPAD(0) + 0x20);
             if (menu_print_reveal > 0) {
                 if (str[i + 1] == 0) {
                     y -= FONT_CUR->cell_h / 2;
@@ -311,10 +311,10 @@ int caption_queue_text(int a0, int x, int y)
             p = (SPRT *)(caption_sprts[disp_buf] + caption_count * 20);
             p->u0 = FONT_CUR->u + c;
             /* FAKE(expr): FONT_CUR->cell_h and cell_w by raw offset in two of these lines; the field form allocates the registers differently in the French and German releases */
-            p->v0 = FONT_CUR->v + (c >> 8) * *(int *)(0x1F800000 + 0x20);
+            p->v0 = FONT_CUR->v + (c >> 8) * *(int *)(SCRATCHPAD(0) + 0x20);
             p->x0 = x;
             p->y0 = y;
-            p->w = *(int *)(0x1F800000 + 0x34);
+            p->w = *(int *)(SCRATCHPAD(0) + 0x34);
             p->h = FONT_CUR->cell_h;
             p->clut = clut;
             x += w;
@@ -339,12 +339,12 @@ int caption_queue_text(int a0, int x, int y)
 /* Typewriter text: draws the first d characters of string a at (b, c), the
    last two in brighter cluts (menu_print_reveal); returns 1 once the whole
    string is shown. */
-int menu_print_typed(int a, int b, int c, int d) { unsigned char *p = (unsigned char *)(a + d); unsigned char s = *p; *p = 0; menu_print_reveal = d; menu_print(a, b, c); menu_print_reveal = 0; *p = s; return s == 0; }
+int menu_print_typed(char *a, int b, int c, int d) { unsigned char *p = (unsigned char *)(a + d); unsigned char s = *p; *p = 0; menu_print_reveal = d; menu_print(a, b, c); menu_print_reveal = 0; *p = s; return s == 0; }
 
 /* Draws only character d - 1 of string a, at its place in the string drawn
    at (b, c) (menu_print_only set to d during the call); returns
    1 when the string ends at a[d], 2 otherwise (also when d is 0). */
-int menu_print_nth_char(int a, int b, int c, int d) {
+int menu_print_nth_char(char *a, int b, int c, int d) {
     if (d == 0)
         return 2;
     menu_print_only = d;
@@ -364,7 +364,7 @@ void menu_buttons_init(void) {
         menu_button_quads[i] = (POLY_FT4 *)sys_heap_alloc(0x190);
         for (j = 0; j < 10; j++) {
             POLY_FT4 *p = menu_button_quads[i] + j;
-            p->tag = 0x9000000;
+            setTagLen(p, 9);
             *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 7;
             p->u0 = j * 14;
@@ -409,7 +409,7 @@ void menu_draw_button(int idx, int bright, short x, short y) {
    title. */
 void win_init(void) {
     win_recs = (Win *)sys_heap_alloc(0x420);
-    menu_line_recs = (int)sys_heap_alloc(0x900);
+    menu_line_recs = (char *)sys_heap_alloc(0x900);
     menu_boxes = (MenuBox *)sys_heap_alloc(0x2D0);
     menu_boxes_init();
     menu_line_prims_init();
@@ -425,7 +425,7 @@ void menu_line_prims_init(void) {
         menu_line_prims[i] = (LINE_F2 *)sys_heap_alloc(0x800);
         for (j = 0; j < 0x80; j++) {
             LINE_F2 *p = menu_line_prims[i] + j;
-            p->tag = 0x3000000;
+            setTagLen(p, 3);
             *(u_long *)&p->r0 = 0x40000000;
             SetSemiTrans(p, 0);
             p->g0 = 0xFF;
@@ -464,7 +464,7 @@ int menu_box_step(MenuBox *arg)
     t = p->timer;
 
     if (type == 9)
-        return;
+        RETURN_UNSET;
 
     if (type == 1 || type == 5) {
         p->x = p->sx + ((p->tx - p->sx) * t >> 4);
@@ -616,10 +616,10 @@ void menu_box_draw_crosshair(MenuBox *src)
     menu_tile_count++;
 
     if (src->flags & 1) {
-        AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC),
+        AddPrims((P_TAG *)((intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC),
                       (P_TAG *)(p - 5), (P_TAG *)p);
     } else {
-        AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8),
+        AddPrims((P_TAG *)((intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8),
                       (P_TAG *)(p - 5), (P_TAG *)p);
     }
 }
@@ -729,11 +729,11 @@ void menu_box_draw_frame(MenuBox *s)
         b = p - 2;
         CatPrim((int *)a, (void *)b);
         if (s->flags & 1) {
-            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FF8), (P_TAG *)a, (P_TAG *)b);
-            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (P_TAG *)d, (P_TAG *)p);
+            AddPrims((P_TAG *)((intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FF8), (P_TAG *)a, (P_TAG *)b);
+            AddPrims((P_TAG *)((intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (P_TAG *)d, (P_TAG *)p);
         } else {
-            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)a, (P_TAG *)b);
-            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)d, (P_TAG *)p);
+            AddPrims((P_TAG *)((intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)a, (P_TAG *)b);
+            AddPrims((P_TAG *)((intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)d, (P_TAG *)p);
         }
     } else {
         TILE *a, *b, *c;
@@ -744,9 +744,9 @@ void menu_box_draw_frame(MenuBox *s)
         CatPrim((int *)b, (void *)c);
         CatPrim((int *)c, (void *)p);
         if (s->flags & 1) {
-            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (P_TAG *)a, (P_TAG *)p);
+            AddPrims((P_TAG *)((intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (P_TAG *)a, (P_TAG *)p);
         } else {
-            AddPrims((P_TAG *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)a, (P_TAG *)p);
+            AddPrims((P_TAG *)((intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)a, (P_TAG *)p);
         }
     }
 }
@@ -841,11 +841,11 @@ void win_update_all(void) {
         return;
     }
     if (win_active >= 0 && win_recs[win_active].state != 1) {
-        win_update((int)&win_recs[win_active]);
+        win_update((intptr_t)&win_recs[win_active]);
     } else {
         win_active = -1;
         for (i = 0; i < win_count; i++) {
-            win_update((int)&win_recs[i]);
+            win_update((intptr_t)&win_recs[i]);
         }
     }
     win_frame++;
@@ -853,7 +853,7 @@ void win_update_all(void) {
 
 /* Steps window record p by its state (byte 2): draws it (1) or runs one of
    the four open/close animations. */
-int win_update(int p) {
+int win_update(intptr_t p) {
     switch (((unsigned char *)p)[2]) {
     case 1:
         win_draw((char *)p);

@@ -273,7 +273,7 @@ int rand(void)
     return ((unsigned int)rand_seed >> 16) & 0x7FFF;
 }
 
-void srand(int value) {
+void srand(unsigned int value) {
     rand_seed = value;
 }
 

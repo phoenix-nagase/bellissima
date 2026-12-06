@@ -14,6 +14,16 @@ typedef unsigned long long u64;
 typedef float f32;
 typedef double f64;
 
+/* An integer that holds an address, for the few places that compute one
+   with integer arithmetic. The console's is 32 bits; a host compiler's
+   <stdint.h> has its own. (The build defines __GNUC__ as 2.) */
+#if __GNUC__ == 2
+typedef int intptr_t;
+typedef unsigned int uintptr_t;
+#else
+#include <stdint.h>
+#endif
+
 /* The SDK's own spellings (sys/types.h), under the SDK's guards. */
 #ifndef _UCHAR_T
 #define _UCHAR_T

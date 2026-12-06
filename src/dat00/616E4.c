@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern int gamecfg_labels[9];
+extern char *gamecfg_labels[9];
 extern POLY_F4 *gamecfg_bar_quads[];
 
 /* 616E4's uninitialised data: commons, which the linker places. */
@@ -23,7 +23,7 @@ int card_ev_hw_new;
 /* GAME CONFIG row a at y d: prints its label from gamecfg_labels (highlighted
    when gamecfg_cursor is a) and the two choices e and f, lighting e when
    the setting b equals c, else f. */
-void gamecfg_draw_choice(int a, int b, int c, int d, int e, int f) {
+void gamecfg_draw_choice(int a, int b, int c, int d, char *e, char *f) {
     menu_font_clut = 7;
     if (gamecfg_cursor == a) menu_font_clut = 0;
     menu_print(gamecfg_labels[a], 0x20, d);

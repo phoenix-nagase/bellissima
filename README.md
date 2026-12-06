@@ -65,6 +65,8 @@ tools/          the toolkit (Stagecoach), as a submodule
 - [`docs/executable.md`](docs/executable.md), [`docs/dat00.md`](docs/dat00.md),
   [`docs/dat01.md`](docs/dat01.md): each program's units and memory layout.
 - [`docs/regions.md`](docs/regions.md): how the releases differ.
+- [`docs/port.md`](docs/port.md): the forms that let a native port compile
+  the same C for a host (scratchpad and fixed addresses, pointer types).
 - [`tools/docs/workflow.md`](tools/docs/workflow.md): converting, verifying
   and naming a function.
 - [`tools/docs/matching/`](tools/docs/matching/README.md): how GCC 2.7.2

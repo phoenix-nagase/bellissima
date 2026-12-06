@@ -472,7 +472,7 @@ void demo_init(void)
     for (i = 7; i >= 0; i--)
         depth[i] = 3;
     depth[3] = 0x880;
-    disp_init_slots(disp_w, disp_h, 8, (int)depth);
+    disp_init_slots(disp_w, disp_h, 8, (intptr_t)depth);
     flt_init_slots();
     disp_slots_setup();
     flt_load_env();
@@ -808,11 +808,11 @@ void demo_link_data(void)
     q = (u32 *)sys_heap_alloc(0x40);
     map_high_models = (unsigned char **)q;
     for (i = 0, s = (char *)sys_parts[7] + 4, pp = (u32 **)&sys_parts[7]; i < 16; i++, s += 4)
-        q[i] = *(u32 *)s + (u32)pp[0];
+        q[i] = *(u32 *)s + (uintptr_t)pp[0];
 
-    wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
+    wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
     s += 4;
-    wpn_missile_model_near = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
+    wpn_missile_model_near = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
 
     r = (u32 *)sys_heap_alloc(0x460);
     map_models = (short **)r;
@@ -820,11 +820,11 @@ void demo_link_data(void)
     s = (char *)t + 4;
     n = (int)t[0] - 1;
     for (i = 0; i < 0x100; i++, s += 4)
-        r[i] = *(u32 *)s + (u32)sys_parts[2];
-    map_cells = (unsigned char *)(*(u32 *)s + (u32)sys_parts[2]);
+        r[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
+    map_cells = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
     s += 4;
     for (; i < n; i++, s += 4)
-        ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts[2];
+        ((u32 *)map_models)[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
 
     map_objs = (MapObj *)sys_heap_alloc(0x6C0);
     for (i = 0x17, w = (u32 *)((char *)map_objs + 0x678); i >= 0; i--) {
@@ -852,7 +852,7 @@ void demo_init_objects(void)
     flt_unused_buf = sys_heap_alloc(0x40);
     plr_actor = (PS *)sys_heap_alloc(0x3F8);
     obj_actors = sys_heap_alloc(0x5B8C);
-    fx_debris = (u32)sys_heap_alloc(0x2A00);
+    fx_debris = (char *)sys_heap_alloc(0x2A00);
     fx_debris_count = 0x40;
     for (i = 0; i < fx_debris_count; i++) {
         ((FxDebris *)fx_debris)[i].flags = 0;
@@ -874,18 +874,18 @@ void demo_init_objects(void)
         obj_model_lods[i].dist2_near = 0xF4240;
     }
     for (i = 0; i < n; i++, s1 += 3) {
-        obj_model_lods[i].lod_far = (unsigned char *)(s1[0] + (int)sys_parts[3]);
-        obj_model_lods[i].lod_mid = (unsigned char *)(s1[1] + (int)sys_parts[3]);
-        obj_model_lods[i].lod_near = (unsigned char *)(s1[2] + (int)sys_parts[3]);
+        obj_model_lods[i].lod_far = (unsigned char *)(s1[0] + (intptr_t)sys_parts[3]);
+        obj_model_lods[i].lod_mid = (unsigned char *)(s1[1] + (intptr_t)sys_parts[3]);
+        obj_model_lods[i].lod_near = (unsigned char *)(s1[2] + (intptr_t)sys_parts[3]);
     }
     obj_model_lod_count = i;
     obj_wingman_model_lod = i;
     r = obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
     s1 = (int *)sys_parts[1];
-    r->lod_far = (unsigned char *)((int)s1 + s1[2]);
-    r->lod_mid = (unsigned char *)((int)sys_parts[1] + s1[3]);
-    r->lod_near = (unsigned char *)((int)sys_parts[1] + s1[4]);
+    r->lod_far = (unsigned char *)((intptr_t)s1 + s1[2]);
+    r->lod_mid = (unsigned char *)((intptr_t)sys_parts[1] + s1[3]);
+    r->lod_near = (unsigned char *)((intptr_t)sys_parts[1] + s1[4]);
 
     plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)
@@ -919,7 +919,7 @@ void demo_init_objects(void)
         for (m = 0; m < 2; m++) {
             o = m * 40 + 0x38;
             q = (int *)(fx_sprites + i * 0xCC + o);
-            ((POLY_FT4 *)q)->tag = 0x09000000;
+            setTagLen((POLY_FT4 *)q, 9);
             *(u_long *)&((POLY_FT4 *)q)->r0 = 0x2C808080;
         }
     }
@@ -931,7 +931,7 @@ void demo_init_objects(void)
         for (m = 0; m < 2; m++) {
             o = m * 16 + 0x40;
             q = (int *)(wpn_bullets + i * 0x60 + o);
-            ((LINE_F2 *)q)->tag = 0x03000000;
+            setTagLen((LINE_F2 *)q, 3);
             *(u_long *)&((LINE_F2 *)q)->r0 = 0x4060F0FF;
         }
     }

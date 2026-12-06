@@ -13,7 +13,7 @@ extern unsigned char *menu_wipe_strips[];
 extern unsigned char *menu_wipe_bars[];
 extern POLY_G3 *menu_arrows[];
 extern POLY_FT4 *msel_marker_quads[];
-extern int brief_sprite_modes[];
+extern char *brief_sprite_modes[];
 extern int acsel_gauge_w[];
 extern int acsel_gauge_w_end[];
 extern short brief_intro_path[];
@@ -71,9 +71,9 @@ extern unsigned char msel_choice_missions[] __asm__("msel_choice_missions+0");
         brief_point_index = ((N12F8 *)brief_data)->n - 1;                   \
     }                                                                     \
     q = (unsigned char *)brief_data + brief_point_index * 64;
-#define SCR(a) (*(int *)(0x1F800000 + (a)))
-#define BASE ((int *)0x1F800000)
-#define TBL ((short *)0x1F80027C)
+#define SCR(a) (*(int *)(SCRATCHPAD(0) + (a)))
+#define BASE ((int *)SCRATCHPAD(0))
+#define TBL ((short *)SCRATCHPAD(0x27C))
 #define MB win_recs
 
 /* 70DCC's data, defined further down where its strings and constants fall
@@ -83,9 +83,9 @@ extern int brief_text_durations[];
 extern char str_take_off[];
 extern char str_information[];
 extern char str_information_title[];
-extern int sup_choice_labels[];
-extern int sup_wingman_names[];
-extern int sup_order_texts[];
+extern char *sup_choice_labels[];
+extern char *sup_wingman_names[];
+extern char *sup_order_texts[];
 extern int acsel_path_start[];
 extern int acsel_path_len[];
 extern V16 acsel_path_eye[];
@@ -131,7 +131,7 @@ int sup_anim;
 Vec2s *msel_points;
 int msel_grid_reveal;
 int brief_open_tick;
-int menu_bg_mode;
+char *menu_bg_mode;
 POLY_F3 *brief_terrain_tris[2];
 int brief_mode;
 int brief_path_tick;
@@ -141,7 +141,7 @@ int D_800B7E28;
 int brief_view_tick;
 int acsel_cursor;
 int sup_state;
-int brief_path;
+char *brief_path;
 LINE_F4 *brief_terrain_lines[2];
 int brief_page_timer;
 int brief_pages;
@@ -157,19 +157,19 @@ int brief_map_oz;
 int brief_page;
 int brief_caption_index;
 int acsel_chosen_index; /* the cursor when the aircraft is confirmed; nothing reads it */
-int brief_terrain_cells;
+char *brief_terrain_cells;
 int msel_view;
 int acsel_count;
-int menu_bg_end;
+char *menu_bg_end;
 int brief_frames;
 int msel_route_len;
 int brief_path_skip; /* ? */ /* when 1 the briefing camera path moves to its next key every frame; nothing writes it */
 int sup_order_cursor;
 POLY_FT4 *sup_icon_quads[2];
 POLY_FT4 *msel_gauge_prims;
-int *mmdl_aircraft_flat;
-int *mmdl_aircraft;
-int *brief_models;
+char **mmdl_aircraft_flat;
+char **mmdl_aircraft;
+char **brief_models;
 POLY_FT4 *brief_open_quads;
 unsigned short brief_path_prev_x;
 unsigned short brief_path_prev_y;
@@ -178,9 +178,9 @@ int brief_trail_on;
 int mmdl_flat_at_back;
 int acsel_load_index;
 POLY_FT4 *brief_map_quads;
-int brief_map_scratch;
+char *brief_map_scratch;
 int acsel_slide_dir;
-int menu_wipe_mode;
+char *menu_wipe_mode;
 int brief_trail_reset_req;
 int acsel_frames;
 int sup_order_count;
@@ -194,7 +194,7 @@ unsigned char brief_menu_count;
 int acsel_slide_timer;
 int D_800B8618;
 char *acsel_stats;
-int msel_place_names;
+char *msel_place_names;
 int sup_setup;
 int brief_bg;
 int brief_path_key;
@@ -226,11 +226,11 @@ int save_write_slot(int id)
     ret = save_write_card();
     x = game_state->slot.play_time;
     if (x == 0) {
-        win_recs[id].text = (int)"NONE";
+        win_recs[id].text = (char *)"NONE";
     } else {
         p = (char *)save_write_times + id * 12;
         fmt_play_time(x, p);
-        win_recs[id].text = (int)p;
+        win_recs[id].text = (char *)p;
     }
     return ret;
 }
@@ -379,8 +379,8 @@ void msel_choice_boxes_init(void)
     }
     win_recs[4].to_y = 0x64;
     win_recs[5].to_y = 0xA0;
-    win_recs[4].text = ((int *)msel_choice_names)[b83e8];
-    win_recs[5].text = ((int *)msel_choice_names)[msel_choice_missions_1[0]];
+    win_recs[4].text = ((char **)msel_choice_names)[b83e8];
+    win_recs[5].text = ((char **)msel_choice_names)[msel_choice_missions_1[0]];
 }
 
 /* Mission select map, per frame: draws the grid (msel_grid_draw), runs the
@@ -402,9 +402,9 @@ void msel_map_frame(void)
 
     if ((unsigned)(msel_grid_reveal - 1) < 0xFF) {
         idx = ((msel_grid_reveal >> 4) + 0x11) * 36;
-        ((MenuLine *)(idx + menu_line_recs))[1].g = 10;
-        ((MenuLine *)(idx + menu_line_recs))[1].layer = 1;
-        ((MenuLine *)(idx + menu_line_recs))->layer = 0;
+        ((MenuLine *)(idx + (intptr_t)menu_line_recs))[1].g = 10;
+        ((MenuLine *)(idx + (intptr_t)menu_line_recs))[1].layer = 1;
+        ((MenuLine *)(idx + (intptr_t)menu_line_recs))->layer = 0;
     }
 
     if (msel_cam_mode == 2) {
@@ -414,7 +414,7 @@ void msel_map_frame(void)
             msel_cam_mode = 3;
     }
 
-    v = (Vec2s *)(msel_choice_missions[msel_choice] * 4 + (int)msel_points);
+    v = (Vec2s *)(msel_choice_missions[msel_choice] * 4 + (intptr_t)msel_points);
     pos.w[0] = v->x;
     pos.w[1] = 0;
     pos.w[2] = v->z;
@@ -562,7 +562,7 @@ void msel_cam_to_point(int arg)
     V16 pos;
     Vec2s *v;
 
-    v = (Vec2s *)(arg * 4 + (int)msel_points);
+    v = (Vec2s *)(arg * 4 + (intptr_t)msel_points);
     pos.w[0] = v->x;
     pos.w[1] = 0;
     pos.w[2] = v->z;
@@ -594,7 +594,7 @@ void caption_print(char *s)
 {
     TILE *t;
 
-    *(int *)0x1F800010 = 0;
+    *(int *)SCRATCHPAD(0x10) = 0;
     caption_draw_str(s, 0x10, 0x1A0);
     t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 8;
@@ -620,7 +620,7 @@ void caption_print(char *s)
 #ifdef REGION_EUR
 /* Europe: prints a string in font 1 at (0x10, 0x1B8) and draws two black
    tiles behind it, an inner 0x12E x 0x2C and an outer 0x130 x 0x30. */
-void caption_print_font1(int s)
+void caption_print_font1(char *s)
 {
     int font = menu_font;
     int clut = menu_font_clut;
@@ -695,7 +695,7 @@ void msel_init_prims(void)
     msel_gauge_prims = (void *)sys_heap_alloc(0x50);
     for (i = 0; i < 2; i++) {
         p = msel_gauge_prims + i;
-        *(u32 *)&p->tag = 0x09000000;
+        setTagLen(p, 9);
         *(u_long *)&p->r0 = 0x2C606060;
         p->clut = 0x7951;
         p->tpage = 0x1C;
@@ -723,7 +723,7 @@ void msel_init_prims(void)
             int t, v, w;
 
             p = msel_grid_quads[i] + j;
-            *(u32 *)&p->tag = 0x09000000;
+            setTagLen(p, 9);
             *(u_long *)&p->r0 = 0x2C606060;
             p->clut = 0x7810;
             p->tpage = 0x85;
@@ -747,7 +747,7 @@ void msel_init_prims(void)
         msel_marker_quads[i] = (void *)sys_heap_alloc(0x370);
         for (j = 0; j < 0x16; j++) {
             p = msel_marker_quads[i] + j;
-            *(u32 *)&p->tag = 0x09000000;
+            setTagLen(p, 9);
             p->clut = 0x7950;
             *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x8;
@@ -781,7 +781,7 @@ void msel_grid_init(void)
     int *p;
 
     msel_points = (Vec2s *)msel_map_data;
-    msel_place_names = (int)msel_map_data + 0x88;
+    msel_place_names = (char *)msel_map_data + 0x88;
 
     for (i = 0; i < 17; i++) {
         msel_grid_rows[i] = sys_heap_alloc(0x88);
@@ -812,7 +812,7 @@ void msel_grid_init(void)
     cam_view.at.vz = 0;
     cam_view.roll = 0;
 
-    q = (Vec2s *)(b83e8 * 4 + (int)msel_points);
+    q = (Vec2s *)(b83e8 * 4 + (intptr_t)msel_points);
     msel_view = 0;
     v.vx = q->x;
     v.vy = 0;
@@ -874,7 +874,7 @@ void msel_grid_draw(void)
         }
         }
     }
-    cam_apply(&cam_view, (int)&cam_view.eye);
+    cam_apply(&cam_view, (intptr_t)&cam_view.eye);
     SetGeomScreen(0xC0);
     if (msel_state == 6) {
         if (msel_ofs_x > 0x78)
@@ -986,7 +986,7 @@ Pair2 *msel_project_point(Pair2 *out, int idx, int n)
     SetRotMatrix((MATRIX *)t);
 
     if (n >= 0)
-        mmdl_render_f(mmdl_models[n + 9]);
+        mmdl_render_f((unsigned char *)(mmdl_models[n + 9]));
 
     cam_set_eye(t, m);
     SetTransMatrix((MATRIX *)t);
@@ -998,7 +998,7 @@ Pair2 *msel_project_point(Pair2 *out, int idx, int n)
     return out;
 }
 
-#define OT_8008AC28 ((u32 *)*(int *)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178))
+#define OT_8008AC28 ((u32 *)*(char **)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178))
 #define EMIT_8008AC28() \
     poly = menu_line_prims[disp_buf] + menu_line_count; \
     poly->x0 = prev.x; \
@@ -1084,7 +1084,7 @@ void msel_draw_mission_info(void)
 
     fmt_int_right(*(unsigned char *)(msel_mission_rewards + menu_mission) * 1000, buf, 9);
 
-    b = ((int (*)(int, int, int))menu_print)((int)buf, 0x9C, 0x148);
+    b = ((int (*)(int, int, int))menu_print)((intptr_t)buf, 0x9C, 0x148);
     if (a < b)
         a = b;
 
@@ -1120,11 +1120,11 @@ void msel_draw_place_names(void)
     count = *(int *)((char *)msel_map_data + 0x84);
     menu_font_prop = 1;
     for (i = 0; i < count; i++) {
-        p = (unsigned short *)(i * 0x18 + msel_place_names);
+        p = (unsigned short *)(i * 0x18 + (intptr_t)msel_place_names);
         local.in0 = p[0];
         local.in1 = 0;
         local.in2 = p[1];
-        cam_apply(&cam_view, (int)&cam_view.eye);
+        cam_apply(&cam_view, (intptr_t)&cam_view.eye);
         RotTransPers((SVECTOR *)&local.in0, (int *)&local.outx, (long *)&local.r30, (long *)&local.r34);
         if ((unsigned)(local.outy - 200) < 201
             && (unsigned)(local.outx - 24) < 137) {
@@ -1147,19 +1147,19 @@ void msel_lines_init(void)
     int off;
 
     cam_apply(&cam_view,
-                  (int)&cam_view.eye);
+                  (intptr_t)&cam_view.eye);
     SetGeomScreen(0xC0);
 
     for (i = 0, off = 0; i < 0x11; i++, off += 0x24) {
         RotTransPers((SVECTOR *)(msel_grid_rows[0] + i * 8), (int *)xy, (long *)&w, (long *)&h);
 
-        ((MenuLine *)(off + menu_line_recs))->layer = 0;
-        ((MenuLine *)(off + menu_line_recs))->r = 0;
-        ((MenuLine *)(off + menu_line_recs))->g = 3;
-        ((MenuLine *)(off + menu_line_recs))->b = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->layer = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->r = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->g = 3;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->b = 0;
 
         {
-            MenuLine *p = (MenuLine *)(off + menu_line_recs);
+            MenuLine *p = (MenuLine *)(off + (intptr_t)menu_line_recs);
 
             p->from_x0 = p->x0;
             p->from_x1 = p->x1;
@@ -1174,13 +1174,13 @@ void msel_lines_init(void)
     for (i = 0, off = 0x264; i < 0x11; i++, off += 0x24) {
         RotTransPers((SVECTOR *)(msel_grid_rows[i]), (int *)xy, (long *)&w, (long *)&h);
 
-        ((MenuLine *)(off + menu_line_recs))->layer = 0;
-        ((MenuLine *)(off + menu_line_recs))->r = 0;
-        ((MenuLine *)(off + menu_line_recs))->g = 3;
-        ((MenuLine *)(off + menu_line_recs))->b = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->layer = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->r = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->g = 3;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->b = 0;
 
         {
-            MenuLine *p = (MenuLine *)(off + menu_line_recs);
+            MenuLine *p = (MenuLine *)(off + (intptr_t)menu_line_recs);
 
             p->from_x0 = p->x0;
             p->from_x1 = p->x1;
@@ -1192,8 +1192,8 @@ void msel_lines_init(void)
         }
     }
 
-    ((MenuLine *)menu_line_recs + 8)->step = 1;
-    ((MenuLine *)menu_line_recs + 28)->step = 1;
+    ((MenuLine *)menu_line_recs)[8].step = 1;
+    ((MenuLine *)menu_line_recs)[28].step = 1;
     SetGeomScreen(0x180);
 }
 
@@ -1213,33 +1213,33 @@ int msel_lines_step(void)
     ofs = 0;
 
 top:
-    if (((MenuLine *)(ofs + menu_line_recs))->step == 4) {
-        if (i != 0x10 && ((MenuLine *)(ofs + menu_line_recs))[2].step == 0)
-            ((MenuLine *)(ofs + menu_line_recs))[1].step = one;
+    if (((MenuLine *)(ofs + (intptr_t)menu_line_recs))->step == 4) {
+        if (i != 0x10 && ((MenuLine *)(ofs + (intptr_t)menu_line_recs))[2].step == 0)
+            ((MenuLine *)(ofs + (intptr_t)menu_line_recs))[1].step = one;
 
         if (i != 0 && i != 0x11 &&
-            ((MenuLine *)(ofs + menu_line_recs))[-2].step == 0)
-            ((MenuLine *)(ofs + menu_line_recs))[-1].step = 1;
+            ((MenuLine *)(ofs + (intptr_t)menu_line_recs))[-2].step == 0)
+            ((MenuLine *)(ofs + (intptr_t)menu_line_recs))[-1].step = 1;
 
         if (i == one)
             ((MenuLine *)menu_line_recs)->step = 1;
 
         if (i == 0x12)
-            ((MenuLine *)menu_line_recs + 17)->step = 1;
+            ((MenuLine *)menu_line_recs)[17].step = 1;
     }
 
     {
         u8 c;
 
-        c = ((MenuLine *)(ofs + menu_line_recs))->g;
+        c = ((MenuLine *)(ofs + (intptr_t)menu_line_recs))->g;
         if (c >= 4)
-            ((MenuLine *)(ofs + menu_line_recs))->g = c - 1;
+            ((MenuLine *)(ofs + (intptr_t)menu_line_recs))->g = c - 1;
     }
 
     menu_line_update(menu_line_recs + ofs);
 
     i++;
-    sum += ((MenuLine *)(ofs + menu_line_recs))->step;
+    sum += ((MenuLine *)(ofs + (intptr_t)menu_line_recs))->step;
     ofs += 0x24;
 
     if (i < 0x22)
@@ -1296,7 +1296,7 @@ void msel_lines_reset(void)
    brief_menu_count from bit 0x400 of the settings word. */
 void brief_init(void)
 {
-    int t;
+    char *t;
 
     menu_page_new = 0;
     sys_heap_used = menu_screen_heap_mark;
@@ -1384,7 +1384,7 @@ void brief_text_init(void)
     win_recs->mode = 0;
     win_recs->state = 3;
 
-    e = (Win *)(*(unsigned char *)&msel_option_cursor * 44 + (int)win_recs);
+    e = (Win *)(*(unsigned char *)&msel_option_cursor * 44 + (intptr_t)win_recs);
     p = win_recs;
 
     p->x = p->from_x = e->x;
@@ -1563,7 +1563,7 @@ void brief_menu_init(void)
     p->to_y = 0x28;
     p->to_w = 0x50;
     p->to_h = 0x28;
-    p->text = (int)str_take_off;
+    p->text = (char *)str_take_off;
     p[1].text_dx = 8;
     p[1].to_w = p[1].w = p[1].from_w = 0x50;
     p[1].to_h = p[1].h = p[1].from_h = 0x28;
@@ -1576,13 +1576,13 @@ void brief_menu_init(void)
     p[1].x = p[1].from_x = p->to_x;
     p[1].y = p[1].from_y = p->to_y;
     s = &win_recs[0];
-    s[1].text = (int)str_information;
+    s[1].text = (char *)str_information;
     s[2].x = s[2].from_x = s->to_x;
     s[2].y = s[2].from_y = s->to_y;
     s[2].to_x = 0xDC;
     s[2].to_w = s[2].w = s[2].from_w = 0x50;
     s[2].to_y = s[2].to_h = s[2].h = s[2].from_h = 0x28;
-    s[2].text = (int)"Exit";
+    s[2].text = (char *)"Exit";
 }
 
 /* Briefing menu, per frame: "Take Off" asks for request 9 and, after the
@@ -1725,7 +1725,7 @@ void brief_info_init(void)
 
     q = win_recs;
     q->text_pos = 0;
-    q->text = (int)str_information_title;
+    q->text = (char *)str_information_title;
     q->text_mode = 0;
     q->bright = 0xA;
 
@@ -1873,40 +1873,40 @@ void brief_info_frame(void) {
     if (menu_boxes->state == 0) {
         menu_font_clut = 0;
         menu_font = 0;
-        menu_print((int)(r + 4), 0x1B, 0x32);
+        menu_print((char *)(r + 4), 0x1B, 0x32);
         menu_font = 0;
         if ((r + save_slot_rec->level)[0x34] == 0) {
-            menu_print((int)"ROOKIE", 0x1B, 0x80);
+            menu_print("ROOKIE", 0x1B, 0x80);
         } else if ((r + save_slot_rec->level)[0x34] == 1) {
-            menu_print((int)"VETERAN", 0x1B, 0x80);
+            menu_print("VETERAN", 0x1B, 0x80);
         } else if ((r + save_slot_rec->level)[0x34] == 2) {
-            menu_print((int)"ACE", 0x1B, 0x80);
+            menu_print("ACE", 0x1B, 0x80);
         } else if ((r + save_slot_rec->level)[0x34] == 3) {
-            menu_print((int)"TOP GUN", 0x1B, 0x80);
+            menu_print("TOP GUN", 0x1B, 0x80);
         }
         menu_font = 4;
-        menu_print((int)(r + 0x2C), 0x1B, 0x6C);
+        menu_print((char *)(r + 0x2C), 0x1B, 0x6C);
         menu_font = 0;
         if (r[1] == 'T') {
             menu_box_band(menu_boxes, 2, 4);
             menu_font_clut = -0x178;
-            menu_print((int)"TARGET", 0x1B, 0x4F);
+            menu_print("TARGET", 0x1B, 0x4F);
         } else if (r[1] == 'E') {
             menu_box_band(menu_boxes, 2, 5);
             menu_font_clut = -0x174;
-            menu_print((int)"ENEMY", 0x1B, 0x4F);
+            menu_print("ENEMY", 0x1B, 0x4F);
         } else if (r[1] == 'G') {
             menu_box_band(menu_boxes, 2, 0);
             menu_font_clut = -0x175;
-            menu_print((int)"GUARD", 0x1B, 0x4F);
+            menu_print("GUARD", 0x1B, 0x4F);
         } else if (r[1] == 'H') {
             menu_box_band(menu_boxes, 2, 0);
             menu_font_clut = -0x175;
-            menu_print((int)"HOLD FIRE", 0x1B, 0x4F);
+            menu_print("HOLD FIRE", 0x1B, 0x4F);
         } else if (r[1] == 'F') {
             menu_box_band(menu_boxes, 2, -0x16E);
             menu_font_clut = -0x16C;
-            menu_print((int)"FRIEND", 0x1B, 0x4F);
+            menu_print("FRIEND", 0x1B, 0x4F);
         }
         if (found == 1) {
             menu_boxes->state = 3;
@@ -1975,20 +1975,20 @@ int brief_text_durations[33] = {
 char str_take_off[12] = "Take Off";
 char str_information[12] = "Information";
 char str_information_title[12] = "Information";
-int sup_choice_labels[] = {
-    (int)"No Support",
-    (int)"With Support",
+char *sup_choice_labels[] = {
+    "No Support",
+    "With Support",
 };
-int sup_wingman_names[] = { (int)"\"SLASH\"", (int)"\"EDGE\"" };
-int sup_order_texts[8] = {
-    (int)"Cover my tail.",
-    (int)"Engage enemy aircraft.",
-    (int)"Secure the city.",
-    (int)"Secure the Base.",
-    (int)"Secure airspace over target.",
-    (int)"Commence escort operation.",
-    (int)"Attack enemy fleet.",
-    (int)"Attack enemy ground unit.",
+char *sup_wingman_names[] = { "\"SLASH\"", "\"EDGE\"" };
+char *sup_order_texts[8] = {
+    "Cover my tail.",
+    "Engage enemy aircraft.",
+    "Secure the city.",
+    "Secure the Base.",
+    "Secure airspace over target.",
+    "Commence escort operation.",
+    "Attack enemy fleet.",
+    "Attack enemy ground unit.",
 };
 #if defined(REGION_FRA)
 char *D_800B15AC[8] = {
@@ -2047,7 +2047,7 @@ void sup_init_prims(void)
         sup_label_quads[i] = (POLY_FT4 *)sys_heap_alloc(0x50);
 
         p = sup_flicker_quads + i;
-        p->tag = 0x09000000;
+        setTagLen(p, 9);
         *(u_long *)&p->r0 = 0x2C808080;
         p->tpage = 0x3C;
         SetSemiTrans(p, 1);
@@ -2063,7 +2063,7 @@ void sup_init_prims(void)
 
         for (j = 0; j < 3; j++) {
             p = sup_icon_quads[i] + j;
-            p->tag = 0x09000000;
+            setTagLen(p, 9);
             *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x1C;
             p->clut = 0x7A88;
@@ -2105,7 +2105,7 @@ void sup_init_prims(void)
             }
 
             p = sup_marker_quads[i] + j;
-            p->tag = 0x09000000;
+            setTagLen(p, 9);
             *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x1C;
             if (j == 0) {
@@ -2159,7 +2159,7 @@ void sup_init_prims(void)
 
         for (j = 0; j < 2; j++) {
             p = sup_label_quads[i] + j;
-            p->tag = 0x09000000;
+            setTagLen(p, 9);
             *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x1C;
             if (j == 0) {
@@ -2398,7 +2398,7 @@ void sup_order_layout(void)
     q4 = EN(n);
     q4->text_mode = 0;
     q4->text_pos = 0;
-    q4->text = ((int *)menu_obj_names)[(unsigned char)menu_ac_types[*(unsigned char *)(rec + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x24, 4))]];
+    q4->text = ((char **)menu_obj_names)[(unsigned char)menu_ac_types[*(unsigned char *)(rec + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x24, 4))]];
 
     for (i = 0; i < sup_order_count; i++) {
         win_recs[i].state = 5;
@@ -2612,15 +2612,15 @@ int sup_choice_frame(void)
     }
     if (sup_state == 2) {
         sup_leave();
-        return;
+        RETURN_UNSET;
     }
     if (sup_with == 1 && menu_boxes[sup_wingman + 1].state == 0)
         sup_draw_wingmen();
     menu_font_clut = 4;
     if (save_slot_rec->wingman_down[0] != 0)
-        menu_print((int)"DOWN", 0x32, 0xF0);
+        menu_print("DOWN", 0x32, 0xF0);
     if (save_slot_rec->wingman_down[1] != 0)
-        menu_print((int)"DOWN", 0xE6, 0xF0);
+        menu_print("DOWN", 0xE6, 0xF0);
     menu_font_clut = 0;
     menu_box_step(menu_boxes + 1);
     menu_box_step(menu_boxes + 2);
@@ -2742,7 +2742,7 @@ void sup_order_frame(void)
         q->step = 0;
         win_recs[i].text_mode = 0;
         win_recs[i].text_pos = 0;
-        win_recs[i].text = ((int *)menu_obj_names)[val];
+        win_recs[i].text = ((char **)menu_obj_names)[val];
     }
 
     for (i = 0; i < sup_order_count; i++) {
@@ -2842,7 +2842,7 @@ void sup_draw_aircraft(int entity, int unused)
     menu_scene_time++;
     SetGeomScreen(sup_proj_dist + 0x80);
     SetGeomOffset(0xA0, 0x140);
-    cam_apply(&cam_view, (int)&cam_view.eye);
+    cam_apply(&cam_view, (intptr_t)&cam_view.eye);
 
     if (menu_ac_loaded != entity) {
         hgr_load_aircraft(entity, entity);
@@ -2902,7 +2902,7 @@ void sup_draw_wingmen(void)
     SetGeomScreen(sup_proj_dist + 0x80);
 
     m = (int *)&cam_view;
-    cam_apply((CamView *)m, (int)(m + 8));
+    cam_apply((CamView *)m, (intptr_t)(m + 8));
 
     v.vy = 0;
     v.vz = 0;
@@ -3089,16 +3089,16 @@ void acsel_init(void)
 void acsel_layout(void)
 {
     int idx;
-    int cd;
+    intptr_t cd;
     int i;
-    int b;
+    intptr_t b;
 
     if (sup_wingman == 0)
         idx = 0;
     else
         idx = sup_order_cursor;
     cd = acsel_cursor;
-    b = (int)win_recs;
+    b = (intptr_t)win_recs;
     {
         Win *d = (Win *)(cd * 0x2C + b);
         Win *s = (Win *)(idx * 0x2C + b);
@@ -3112,7 +3112,7 @@ void acsel_layout(void)
         win_recs[i].state = 4;
         {
             Win *p;
-            b = (int)win_recs;
+            b = (intptr_t)win_recs;
             cd = i * 0x2C + b;
             p = (Win *)cd;
             idx = acsel_cursor;
@@ -3143,7 +3143,7 @@ void acsel_layout(void)
             Win *e = EN(i);
             e->text_mode = 1;
             e->text_pos = 0;
-            e->text = ((int *)menu_obj_names)[((unsigned char *)menu_ac_types)[acsel_types[i]]];
+            e->text = ((char **)menu_obj_names)[((unsigned char *)menu_ac_types)[acsel_types[i]]];
         }
     }
 }
@@ -3216,7 +3216,7 @@ int acsel_frame(void)
         if (t == 1) {
             acsel_takeoff = t;
             save_slot_rec->last_ac = acsel_types[acsel_cursor];
-            return;
+            RETURN_UNSET;
         }
     }
 
@@ -3424,7 +3424,7 @@ void acsel_draw(int k, int a1)
     k = (0x5DC - cam_view.at.vx) / 3000;
     SetGeomScreen(menu_proj_dist);
     SetGeomOffset(0xA0, 0x140);
-    cam_apply(&cam_view, (int)&cam_view.eye);
+    cam_apply(&cam_view, (intptr_t)&cam_view.eye);
     m = *(Blk32 *)&cam_view.m;
     v[0] = cam_view.eye.vx + k * 3000;
     v[1] = cam_view.eye.vy;
@@ -3504,11 +3504,11 @@ void acsel_draw(int k, int a1)
         r[0] = 0;
         RotMatrix((SVECTOR *)r, (MATRIX *)&m2);
         SetRotMatrix((MATRIX *)&m);
-        SetMulRotMatrix(&m2);
+        SetMulRotMatrix((MATRIX *)&m2);
         mmdl_render_aircraft(acsel_types[k] + 0x10, k, 0);
         mmdl_render_aircraft(acsel_types[k] + 0x20, k, 0);
     } else {
-        mmdl_render_ft(mmdl_models[2]);
+        mmdl_render_ft((unsigned char *)mmdl_models[2]);
         mmdl_render_dark(acsel_types[k], k, 0);
     }
 
@@ -3546,7 +3546,7 @@ void acsel_draw(int k, int a1)
             acsel_load_index = -1;
         }
         mmdl_render_dark(acsel_types[k], k, 0);
-        mmdl_render_ft(mmdl_models[2]);
+        mmdl_render_ft((unsigned char *)mmdl_models[2]);
         if (menu_tick & 0x20)
             func_8009029C(k, -0x3E8, -0x1388);
         else
@@ -3570,7 +3570,7 @@ void func_8009029C(int i, int x, int y) {
     cam_set_eye((int *)&cam_view, v);
     SetTransMatrix((MATRIX *)&cam_view);
     SetRotMatrix((MATRIX *)&cam_view);
-    mmdl_render_ft(mmdl_models[4]);
+    mmdl_render_ft((unsigned char *)mmdl_models[4]);
 }
 
 /* Allocates the hangar floor: two rings of 16 points (and a centre) at
@@ -3638,7 +3638,7 @@ void hgr_init_floor(void)
         j = 0;
         while (j < 0x20) {
             q = (POLY_G4 *)*(void **)base + j;
-            *(u32 *)&q->tag = 0x08000000;
+            setTagLen(q, 8);
             *(u_long *)&q->r0 = 0x38000000;
 
             if (j < 0x10) {
@@ -3672,7 +3672,7 @@ void hgr_init_floor(void)
             if (j != 0) {
                 *(u32 *)(q - 1) =
                     (*(u32 *)(q - 1) & 0xFF000000) |
-                    ((u32)q & 0xFFFFFF);
+                    ((uintptr_t)q & 0xFFFFFF);
             }
             j++;
         }
@@ -3741,13 +3741,13 @@ void hgr_draw_floor(void)
     }
 
     idx = disp_buf;
-    ot = (u32 *)(*(int *)(idx * 4 + disp_cur_slot + 0x178) + 0x1FFC);
+    ot = (u32 *)(*(char **)(idx * 4 + disp_cur_slot + 0x178) + 0x1FFC);
     setaddr(p, getaddr(ot));
-    setaddr(*(int *)(idx * 4 + disp_cur_slot + 0x178) + 0x1FFC, hgr_floor_quads[idx]);
+    setaddr(*(char **)(idx * 4 + disp_cur_slot + 0x178) + 0x1FFC, hgr_floor_quads[idx]);
 }
 
 /* Draws the hangar models mmdl_models[0], [1] and [3]. */
-void hgr_draw_props(void) { mmdl_render_ft(mmdl_models[0]); mmdl_render_ft(mmdl_models[1]); mmdl_render_ft(mmdl_models[3]); }
+void hgr_draw_props(void) { mmdl_render_ft((unsigned char *)mmdl_models[0]); mmdl_render_ft((unsigned char *)mmdl_models[1]); mmdl_render_ft((unsigned char *)mmdl_models[3]); }
 
 /* Loads aircraft a for display slot b: unpacks its data and uploads its
    texture and palette. */
@@ -3774,7 +3774,7 @@ void hgr_upload_aircraft_tex(int a0, int a1) {
 
 /* Unpacks entry a of the aircraft archive sys_parts into hgr_unpack_buf. Both
    callers pass the display slot as well, which it does not use. */
-void hgr_unpack_aircraft(int a, int b) { lzss_decode((u8 *)((int)sys_parts[0] + *(int *)((char *)sys_parts[0] + a * 4 + 4)), hgr_unpack_buf); }
+void hgr_unpack_aircraft(int a, int b) { lzss_decode((u8 *)((intptr_t)sys_parts[0] + *(int *)((char *)sys_parts[0] + a * 4 + 4)), hgr_unpack_buf); }
 
 /* Queues a box: six green TILE strokes marking its corners and edges, and
    a black semi-transparent TILE filling it. */
@@ -3826,7 +3826,7 @@ void menu_draw_frame(int x, int y, int w, int h)
             tile->h = 0x10;
         }
 
-        addPrim((u32 *)(*(u32 **)((disp_buf << 2) + disp_cur_slot + 0x178) + 2),
+        addPrim((u32 *)(*(u32 **)((disp_buf << 2) + (intptr_t)disp_cur_slot + 0x178) + 2),
                 (u32 *)tile);
         menu_tile_count++;
     }
@@ -3842,7 +3842,7 @@ void menu_draw_frame(int x, int y, int w, int h)
 
     tile->code |= 2;
 
-    addPrim((u32 *)(*(u32 **)((disp_buf << 2) + disp_cur_slot + 0x178) + 3),
+    addPrim((u32 *)(*(u32 **)((disp_buf << 2) + (intptr_t)disp_cur_slot + 0x178) + 3),
             (u32 *)tile);
     menu_tile_count++;
 }
@@ -3951,31 +3951,31 @@ char *D_800B16D4[24] = {
 }; /* the caption per aircraft type (Europe: D_800AF698) */
 #endif
 #if defined(REGION_EUR)
-int D_800AF698[24] = {
-    (int)"Stable and easy to control",
-    (int)"Well balanced and easy to control",
-    (int)"Stable and easy to control",
-    (int)"Excellent ground attack",
-    (int)"Well balanced with excellent mobility",
-    (int)"Excellent mobility",
-    (int)"Excellent defense, excellent ground attack",
-    (int)"Well balanced with excellent mobility",
-    (int)"Excellent air to air combat",
-    (int)"Stealth capability",
-    (int)"Well balanced",
-    (int)"Well balanced",
-    (int)"Excellent ground attack",
-    (int)"Well balanced with excellent mobility",
-    (int)"Stealth capability",
-    (int)"Stealth capability",
-    (int)"Well balanced",
-    (int)"Excellent stability",
-    (int)"Excellent defense, excellent ground attack",
-    (int)"Well balanced with excellent stability",
-    (int)"Excellent defense, excellent air to air combat",
-    (int)"Excellent mobility",
-    (int)"Excellent mobility, excellent fire power",
-    (int)"Awesome in all aspects !",
+char *D_800AF698[24] = {
+    "Stable and easy to control",
+    "Well balanced and easy to control",
+    "Stable and easy to control",
+    "Excellent ground attack",
+    "Well balanced with excellent mobility",
+    "Excellent mobility",
+    "Excellent defense, excellent ground attack",
+    "Well balanced with excellent mobility",
+    "Excellent air to air combat",
+    "Stealth capability",
+    "Well balanced",
+    "Well balanced",
+    "Excellent ground attack",
+    "Well balanced with excellent mobility",
+    "Stealth capability",
+    "Stealth capability",
+    "Well balanced",
+    "Excellent stability",
+    "Excellent defense, excellent ground attack",
+    "Well balanced with excellent stability",
+    "Excellent defense, excellent air to air combat",
+    "Excellent mobility",
+    "Excellent mobility, excellent fire power",
+    "Awesome in all aspects !",
 }; /* Europe only: a caption per aircraft type */
 #endif
 
@@ -4018,9 +4018,9 @@ void acsel_load_captions(void)
    0x2C and the caption is D_800B16D4's (MENU_CAPTION). */
 void acsel_draw_gauges(int arg0)
 {
-    int xs[7] = {
-        (int)"Power", (int)"Defense", (int)"Mobility", (int)"Stability",
-        (int)"Climbing ability", (int)"Air to air combat", (int)"Ground attack",
+    char *xs[7] = {
+        "Power", "Defense", "Mobility", "Stability",
+        "Climbing ability", "Air to air combat", "Ground attack",
     };
     int i;
     int y;
@@ -4105,7 +4105,7 @@ void acsel_draw_gauges(int arg0)
         y += 0x14;
     }
     if (id == 9 || id == 0xE || id == 0xF || id == 0x17)
-        menu_print((int)"STEALTH FIGHTER", 0x10, USA_EUR_JPN(0x104, top - 0x14));
+        menu_print("STEALTH FIGHTER", 0x10, USA_EUR_JPN(0x104, top - 0x14));
     menu_font = 1;
     menu_font_clut = 0;
 }
@@ -4552,40 +4552,40 @@ void mmdl_init_tables(void)
     int n;
     int *p;
 
-    brief_models = (int *)sys_heap_alloc(0x100);
-    mmdl_models = (int *)sys_heap_alloc(0x40);
-    mmdl_badge_models = (int *)sys_heap_alloc(0x58);
-    mmdl_bonus_ac_models = (int *)sys_heap_alloc(0x40);
+    brief_models = (char **)sys_heap_alloc(0x100);
+    mmdl_models = (char **)sys_heap_alloc(0x40);
+    mmdl_badge_models = (char **)sys_heap_alloc(0x58);
+    mmdl_bonus_ac_models = (char **)sys_heap_alloc(0x40);
 
     p = (int *)sys_parts[6];
     n = *p;
     for (i = 0; i < n; i++) {
-        brief_models[i] = (int)sys_parts[6] + p[i + 1];
+        brief_models[i] = (char *)sys_parts[6] + p[i + 1];
     }
 
     p = (int *)sys_parts[5];
     n = *p;
     for (i = 0; i < n; i++) {
         if (n < 0x10) {
-            mmdl_models[i] = (int)sys_parts[5] + p[i + 1];
+            mmdl_models[i] = (char *)sys_parts[5] + p[i + 1];
         }
     }
 
     p = ((int **)mmdl_models)[12];
     n = *p;
     for (i = 0; i < n; i++) {
-        mmdl_badge_models[i] = (int)((int **)mmdl_models)[12] + p[i + 1];
+        mmdl_badge_models[i] = (char *)((int **)mmdl_models)[12] + p[i + 1];
     }
 
     p = ((int **)mmdl_models)[13];
     n = *p;
     for (i = 0; i < n; i++) {
-        mmdl_bonus_ac_models[i] = (int)((int **)mmdl_models)[13] + p[i + 1];
+        mmdl_bonus_ac_models[i] = (char *)((int **)mmdl_models)[13] + p[i + 1];
     }
 }
 
 /* Like mmdl_render_ft, for mmdl_draw_f; also clears mmdl_flat_at_back before the call. */
-void mmdl_render_f(int arg)
+void mmdl_render_f(unsigned char *arg)
 {
     int *p;
     int *q;
@@ -4594,59 +4594,59 @@ void mmdl_render_f(int arg)
 
     p = (int *)scratch_save_buf;
 
-    p[0] = *(int *)0x1F800000;
-    p[1] = *(int *)0x1F800004;
-    p[2] = *(int *)0x1F800008;
-    p[3] = *(int *)0x1F80000C;
-    p[4] = *(int *)0x1F800010;
-    p[5] = *(int *)0x1F800014;
-    p[6] = *(int *)0x1F800018;
-    p[8] = *(int *)0x1F800020;
-    p[9] = *(int *)0x1F800024;
-    p[10] = *(int *)0x1F800028;
-    p[11] = *(int *)0x1F80002C;
-    p[12] = *(int *)0x1F800030;
-    p[13] = *(int *)0x1F800034;
-    p[14] = *(int *)0x1F800038;
-    p[15] = *(int *)0x1F80003C;
-    p[16] = *(int *)0x1F800040;
-    p[17] = *(int *)0x1F800044;
-    p[18] = *(int *)0x1F800048;
+    p[0] = *(int *)SCRATCHPAD(0);
+    p[1] = *(int *)SCRATCHPAD(0x4);
+    p[2] = *(int *)SCRATCHPAD(0x8);
+    p[3] = *(int *)SCRATCHPAD(0xC);
+    p[4] = *(int *)SCRATCHPAD(0x10);
+    p[5] = *(int *)SCRATCHPAD(0x14);
+    p[6] = *(int *)SCRATCHPAD(0x18);
+    p[8] = *(int *)SCRATCHPAD(0x20);
+    p[9] = *(int *)SCRATCHPAD(0x24);
+    p[10] = *(int *)SCRATCHPAD(0x28);
+    p[11] = *(int *)SCRATCHPAD(0x2C);
+    p[12] = *(int *)SCRATCHPAD(0x30);
+    p[13] = *(int *)SCRATCHPAD(0x34);
+    p[14] = *(int *)SCRATCHPAD(0x38);
+    p[15] = *(int *)SCRATCHPAD(0x3C);
+    p[16] = *(int *)SCRATCHPAD(0x40);
+    p[17] = *(int *)SCRATCHPAD(0x44);
+    p[18] = *(int *)SCRATCHPAD(0x48);
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
-    u = (int)((DispBuf *)sys_draw_ctx)->buf;
-    *(int *)0x1F8003E8 = 30000;
+    u = (intptr_t)((DispBuf *)sys_draw_ctx)->buf;
+    *(int *)SCRATCHPAD(0x3E8) = 30000;
     mmdl_flat_at_back = 0;
-    *(int *)0x1F8003D8 = t;
-    *(int *)0x1F8003DC = u;
+    *(int *)SCRATCHPAD(0x3D8) = t;
+    *(int *)SCRATCHPAD(0x3DC) = u;
 
-    mmdl_draw_f((unsigned char *)arg);
+    mmdl_draw_f(arg);
 
     q = (int *)scratch_save_buf;
-    *(int *)0x1F800000 = q[0];
-    *(int *)0x1F800004 = q[1];
-    *(int *)0x1F800008 = q[2];
-    *(int *)0x1F80000C = q[3];
-    *(int *)0x1F800010 = q[4];
-    *(int *)0x1F800014 = q[5];
-    *(int *)0x1F800018 = q[6];
-    *(int *)0x1F80001C = q[7];
-    *(int *)0x1F800020 = q[8];
-    *(int *)0x1F800024 = q[9];
-    *(int *)0x1F800028 = q[10];
-    *(int *)0x1F80002C = q[11];
-    *(int *)0x1F800030 = q[12];
-    *(int *)0x1F800034 = q[13];
-    *(int *)0x1F800038 = q[14];
-    *(int *)0x1F80003C = q[15];
-    *(int *)0x1F800040 = q[16];
-    *(int *)0x1F800044 = q[17];
-    *(int *)0x1F800048 = q[18];
+    *(int *)SCRATCHPAD(0) = q[0];
+    *(int *)SCRATCHPAD(0x4) = q[1];
+    *(int *)SCRATCHPAD(0x8) = q[2];
+    *(int *)SCRATCHPAD(0xC) = q[3];
+    *(int *)SCRATCHPAD(0x10) = q[4];
+    *(int *)SCRATCHPAD(0x14) = q[5];
+    *(int *)SCRATCHPAD(0x18) = q[6];
+    *(int *)SCRATCHPAD(0x1C) = q[7];
+    *(int *)SCRATCHPAD(0x20) = q[8];
+    *(int *)SCRATCHPAD(0x24) = q[9];
+    *(int *)SCRATCHPAD(0x28) = q[10];
+    *(int *)SCRATCHPAD(0x2C) = q[11];
+    *(int *)SCRATCHPAD(0x30) = q[12];
+    *(int *)SCRATCHPAD(0x34) = q[13];
+    *(int *)SCRATCHPAD(0x38) = q[14];
+    *(int *)SCRATCHPAD(0x3C) = q[15];
+    *(int *)SCRATCHPAD(0x40) = q[16];
+    *(int *)SCRATCHPAD(0x44) = q[17];
+    *(int *)SCRATCHPAD(0x48) = q[18];
 }
 
 /* Saves the scratchpad words 0..0x48 (except 0x1C) into scratch_save_buf, sets up
    the camera slots at 0x1F8003D8..E8, runs mmdl_draw_ft and restores them. */
-void mmdl_render_ft(int arg)
+void mmdl_render_ft(unsigned char *arg)
 {
     int *p;
     int *q;
@@ -4655,58 +4655,58 @@ void mmdl_render_ft(int arg)
 
     p = (int *)scratch_save_buf;
 
-    p[0] = *(int *)0x1F800000;
-    p[1] = *(int *)0x1F800004;
-    p[2] = *(int *)0x1F800008;
-    p[3] = *(int *)0x1F80000C;
-    p[4] = *(int *)0x1F800010;
-    p[5] = *(int *)0x1F800014;
-    p[6] = *(int *)0x1F800018;
-    p[8] = *(int *)0x1F800020;
-    p[9] = *(int *)0x1F800024;
-    p[10] = *(int *)0x1F800028;
-    p[11] = *(int *)0x1F80002C;
-    p[12] = *(int *)0x1F800030;
-    p[13] = *(int *)0x1F800034;
-    p[14] = *(int *)0x1F800038;
-    p[15] = *(int *)0x1F80003C;
-    p[16] = *(int *)0x1F800040;
-    p[17] = *(int *)0x1F800044;
-    p[18] = *(int *)0x1F800048;
+    p[0] = *(int *)SCRATCHPAD(0);
+    p[1] = *(int *)SCRATCHPAD(0x4);
+    p[2] = *(int *)SCRATCHPAD(0x8);
+    p[3] = *(int *)SCRATCHPAD(0xC);
+    p[4] = *(int *)SCRATCHPAD(0x10);
+    p[5] = *(int *)SCRATCHPAD(0x14);
+    p[6] = *(int *)SCRATCHPAD(0x18);
+    p[8] = *(int *)SCRATCHPAD(0x20);
+    p[9] = *(int *)SCRATCHPAD(0x24);
+    p[10] = *(int *)SCRATCHPAD(0x28);
+    p[11] = *(int *)SCRATCHPAD(0x2C);
+    p[12] = *(int *)SCRATCHPAD(0x30);
+    p[13] = *(int *)SCRATCHPAD(0x34);
+    p[14] = *(int *)SCRATCHPAD(0x38);
+    p[15] = *(int *)SCRATCHPAD(0x3C);
+    p[16] = *(int *)SCRATCHPAD(0x40);
+    p[17] = *(int *)SCRATCHPAD(0x44);
+    p[18] = *(int *)SCRATCHPAD(0x48);
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
-    u = (int)((DispBuf *)sys_draw_ctx)->buf;
-    *(int *)0x1F8003E8 = 30000;
-    *(int *)0x1F8003D8 = t;
-    *(int *)0x1F8003DC = u;
+    u = (intptr_t)((DispBuf *)sys_draw_ctx)->buf;
+    *(int *)SCRATCHPAD(0x3E8) = 30000;
+    *(int *)SCRATCHPAD(0x3D8) = t;
+    *(int *)SCRATCHPAD(0x3DC) = u;
 
-    mmdl_draw_ft((unsigned char *)arg);
+    mmdl_draw_ft(arg);
 
     q = (int *)scratch_save_buf;
-    *(int *)0x1F800000 = q[0];
-    *(int *)0x1F800004 = q[1];
-    *(int *)0x1F800008 = q[2];
-    *(int *)0x1F80000C = q[3];
-    *(int *)0x1F800010 = q[4];
-    *(int *)0x1F800014 = q[5];
-    *(int *)0x1F800018 = q[6];
-    *(int *)0x1F80001C = q[7];
-    *(int *)0x1F800020 = q[8];
-    *(int *)0x1F800024 = q[9];
-    *(int *)0x1F800028 = q[10];
-    *(int *)0x1F80002C = q[11];
-    *(int *)0x1F800030 = q[12];
-    *(int *)0x1F800034 = q[13];
-    *(int *)0x1F800038 = q[14];
-    *(int *)0x1F80003C = q[15];
-    *(int *)0x1F800040 = q[16];
-    *(int *)0x1F800044 = q[17];
-    *(int *)0x1F800048 = q[18];
+    *(int *)SCRATCHPAD(0) = q[0];
+    *(int *)SCRATCHPAD(0x4) = q[1];
+    *(int *)SCRATCHPAD(0x8) = q[2];
+    *(int *)SCRATCHPAD(0xC) = q[3];
+    *(int *)SCRATCHPAD(0x10) = q[4];
+    *(int *)SCRATCHPAD(0x14) = q[5];
+    *(int *)SCRATCHPAD(0x18) = q[6];
+    *(int *)SCRATCHPAD(0x1C) = q[7];
+    *(int *)SCRATCHPAD(0x20) = q[8];
+    *(int *)SCRATCHPAD(0x24) = q[9];
+    *(int *)SCRATCHPAD(0x28) = q[10];
+    *(int *)SCRATCHPAD(0x2C) = q[11];
+    *(int *)SCRATCHPAD(0x30) = q[12];
+    *(int *)SCRATCHPAD(0x34) = q[13];
+    *(int *)SCRATCHPAD(0x38) = q[14];
+    *(int *)SCRATCHPAD(0x3C) = q[15];
+    *(int *)SCRATCHPAD(0x40) = q[16];
+    *(int *)SCRATCHPAD(0x44) = q[17];
+    *(int *)SCRATCHPAD(0x48) = q[18];
 }
 
 /* Saves the scratchpad words to scratch_save_buf, sets the OT and primitive buffer
    pointers, draws model a with mmdl_draw_gt and restores the scratchpad. */
-void mmdl_render_gt(int a)
+void mmdl_render_gt(char *a)
 {
     int *p;
     int *q;
@@ -4715,53 +4715,53 @@ void mmdl_render_gt(int a)
 
     p = (int *)scratch_save_buf;
 
-    p[0] = *(int *)0x1F800000;
-    p[1] = *(int *)0x1F800004;
-    p[2] = *(int *)0x1F800008;
-    p[3] = *(int *)0x1F80000C;
-    p[4] = *(int *)0x1F800010;
-    p[5] = *(int *)0x1F800014;
-    p[6] = *(int *)0x1F800018;
-    p[8] = *(int *)0x1F800020;
-    p[9] = *(int *)0x1F800024;
-    p[10] = *(int *)0x1F800028;
-    p[11] = *(int *)0x1F80002C;
-    p[12] = *(int *)0x1F800030;
-    p[13] = *(int *)0x1F800034;
-    p[14] = *(int *)0x1F800038;
-    p[15] = *(int *)0x1F80003C;
-    p[16] = *(int *)0x1F800040;
-    p[17] = *(int *)0x1F800044;
-    p[18] = *(int *)0x1F800048;
+    p[0] = *(int *)SCRATCHPAD(0);
+    p[1] = *(int *)SCRATCHPAD(0x4);
+    p[2] = *(int *)SCRATCHPAD(0x8);
+    p[3] = *(int *)SCRATCHPAD(0xC);
+    p[4] = *(int *)SCRATCHPAD(0x10);
+    p[5] = *(int *)SCRATCHPAD(0x14);
+    p[6] = *(int *)SCRATCHPAD(0x18);
+    p[8] = *(int *)SCRATCHPAD(0x20);
+    p[9] = *(int *)SCRATCHPAD(0x24);
+    p[10] = *(int *)SCRATCHPAD(0x28);
+    p[11] = *(int *)SCRATCHPAD(0x2C);
+    p[12] = *(int *)SCRATCHPAD(0x30);
+    p[13] = *(int *)SCRATCHPAD(0x34);
+    p[14] = *(int *)SCRATCHPAD(0x38);
+    p[15] = *(int *)SCRATCHPAD(0x3C);
+    p[16] = *(int *)SCRATCHPAD(0x40);
+    p[17] = *(int *)SCRATCHPAD(0x44);
+    p[18] = *(int *)SCRATCHPAD(0x48);
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
-    u = (int)((DispBuf *)sys_draw_ctx)->buf;
-    *(int *)0x1F8003E8 = 30000;
-    *(int *)0x1F8003D8 = t;
-    *(int *)0x1F8003DC = u;
+    u = (intptr_t)((DispBuf *)sys_draw_ctx)->buf;
+    *(int *)SCRATCHPAD(0x3E8) = 30000;
+    *(int *)SCRATCHPAD(0x3D8) = t;
+    *(int *)SCRATCHPAD(0x3DC) = u;
 
     mmdl_draw_gt(a, -1, 0);
 
     q = (int *)scratch_save_buf;
-    *(int *)0x1F800000 = q[0];
-    *(int *)0x1F800004 = q[1];
-    *(int *)0x1F800008 = q[2];
-    *(int *)0x1F80000C = q[3];
-    *(int *)0x1F800010 = q[4];
-    *(int *)0x1F800014 = q[5];
-    *(int *)0x1F800018 = q[6];
-    *(int *)0x1F80001C = q[7];
-    *(int *)0x1F800020 = q[8];
-    *(int *)0x1F800024 = q[9];
-    *(int *)0x1F800028 = q[10];
-    *(int *)0x1F80002C = q[11];
-    *(int *)0x1F800030 = q[12];
-    *(int *)0x1F800034 = q[13];
-    *(int *)0x1F800038 = q[14];
-    *(int *)0x1F80003C = q[15];
-    *(int *)0x1F800040 = q[16];
-    *(int *)0x1F800044 = q[17];
-    *(int *)0x1F800048 = q[18];
+    *(int *)SCRATCHPAD(0) = q[0];
+    *(int *)SCRATCHPAD(0x4) = q[1];
+    *(int *)SCRATCHPAD(0x8) = q[2];
+    *(int *)SCRATCHPAD(0xC) = q[3];
+    *(int *)SCRATCHPAD(0x10) = q[4];
+    *(int *)SCRATCHPAD(0x14) = q[5];
+    *(int *)SCRATCHPAD(0x18) = q[6];
+    *(int *)SCRATCHPAD(0x1C) = q[7];
+    *(int *)SCRATCHPAD(0x20) = q[8];
+    *(int *)SCRATCHPAD(0x24) = q[9];
+    *(int *)SCRATCHPAD(0x28) = q[10];
+    *(int *)SCRATCHPAD(0x2C) = q[11];
+    *(int *)SCRATCHPAD(0x30) = q[12];
+    *(int *)SCRATCHPAD(0x34) = q[13];
+    *(int *)SCRATCHPAD(0x38) = q[14];
+    *(int *)SCRATCHPAD(0x3C) = q[15];
+    *(int *)SCRATCHPAD(0x40) = q[16];
+    *(int *)SCRATCHPAD(0x44) = q[17];
+    *(int *)SCRATCHPAD(0x48) = q[18];
 }
 
 /* Allocates the mmdl_aircraft (32) and mmdl_aircraft_flat (16) pointer tables and
@@ -4773,15 +4773,15 @@ void mmdl_init_aircraft_tables(void)
     int n;
     int i;
 
-    mmdl_aircraft = (int *)sys_heap_alloc(0x80);
-    mmdl_aircraft_flat = (int *)sys_heap_alloc(0x40);
+    mmdl_aircraft = (char **)sys_heap_alloc(0x80);
+    mmdl_aircraft_flat = (char **)sys_heap_alloc(0x40);
     h = (int *)sys_parts[1];
     n = h[0];
     for (i = 0; i < n; i++) {
         if (i < 32) {
-            mmdl_aircraft[i] = (int)sys_parts[1] + h[i + 1];
+            mmdl_aircraft[i] = (char *)sys_parts[1] + h[i + 1];
         } else {
-            mmdl_aircraft_flat[i - 32] = (int)sys_parts[1] + h[i + 1];
+            mmdl_aircraft_flat[i - 32] = (char *)sys_parts[1] + h[i + 1];
         }
     }
 }
@@ -4798,30 +4798,30 @@ void mmdl_render_aircraft(int a, int b, int c)
 
     p = (int *)scratch_save_buf;
 
-    ((ScratchSave *)p)->w[0] = *(int *)0x1F800000;
-    ((ScratchSave *)p)->w[1] = *(int *)0x1F800004;
-    ((ScratchSave *)p)->w[2] = *(int *)0x1F800008;
-    ((ScratchSave *)p)->w[3] = *(int *)0x1F80000C;
-    ((ScratchSave *)p)->w[4] = *(int *)0x1F800010;
-    ((ScratchSave *)p)->w[5] = *(int *)0x1F800014;
-    ((ScratchSave *)p)->w[6] = *(int *)0x1F800018;
-    ((ScratchSave *)p)->w[8] = *(int *)0x1F800020;
-    ((ScratchSave *)p)->w[9] = *(int *)0x1F800024;
-    ((ScratchSave *)p)->w[10] = *(int *)0x1F800028;
-    ((ScratchSave *)p)->w[11] = *(int *)0x1F80002C;
-    ((ScratchSave *)p)->w[12] = *(int *)0x1F800030;
-    ((ScratchSave *)p)->w[13] = *(int *)0x1F800034;
-    ((ScratchSave *)p)->w[14] = *(int *)0x1F800038;
-    ((ScratchSave *)p)->w[15] = *(int *)0x1F80003C;
-    ((ScratchSave *)p)->w[16] = *(int *)0x1F800040;
-    ((ScratchSave *)p)->w[17] = *(int *)0x1F800044;
-    ((ScratchSave *)p)->w[18] = *(int *)0x1F800048;
+    ((ScratchSave *)p)->w[0] = *(int *)SCRATCHPAD(0);
+    ((ScratchSave *)p)->w[1] = *(int *)SCRATCHPAD(0x4);
+    ((ScratchSave *)p)->w[2] = *(int *)SCRATCHPAD(0x8);
+    ((ScratchSave *)p)->w[3] = *(int *)SCRATCHPAD(0xC);
+    ((ScratchSave *)p)->w[4] = *(int *)SCRATCHPAD(0x10);
+    ((ScratchSave *)p)->w[5] = *(int *)SCRATCHPAD(0x14);
+    ((ScratchSave *)p)->w[6] = *(int *)SCRATCHPAD(0x18);
+    ((ScratchSave *)p)->w[8] = *(int *)SCRATCHPAD(0x20);
+    ((ScratchSave *)p)->w[9] = *(int *)SCRATCHPAD(0x24);
+    ((ScratchSave *)p)->w[10] = *(int *)SCRATCHPAD(0x28);
+    ((ScratchSave *)p)->w[11] = *(int *)SCRATCHPAD(0x2C);
+    ((ScratchSave *)p)->w[12] = *(int *)SCRATCHPAD(0x30);
+    ((ScratchSave *)p)->w[13] = *(int *)SCRATCHPAD(0x34);
+    ((ScratchSave *)p)->w[14] = *(int *)SCRATCHPAD(0x38);
+    ((ScratchSave *)p)->w[15] = *(int *)SCRATCHPAD(0x3C);
+    ((ScratchSave *)p)->w[16] = *(int *)SCRATCHPAD(0x40);
+    ((ScratchSave *)p)->w[17] = *(int *)SCRATCHPAD(0x44);
+    ((ScratchSave *)p)->w[18] = *(int *)SCRATCHPAD(0x48);
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
-    u = (int)((DispBuf *)sys_draw_ctx)->buf;
-    *(int *)0x1F8003E8 = 30000;
-    *(int *)0x1F8003D8 = t;
-    *(int *)0x1F8003DC = u;
+    u = (intptr_t)((DispBuf *)sys_draw_ctx)->buf;
+    *(int *)SCRATCHPAD(0x3E8) = 30000;
+    *(int *)SCRATCHPAD(0x3D8) = t;
+    *(int *)SCRATCHPAD(0x3DC) = u;
 
     if (a < 0x20) {
         mmdl_draw_gt(mmdl_aircraft[a], b, c);
@@ -4831,25 +4831,25 @@ void mmdl_render_aircraft(int a, int b, int c)
     }
 
     q = (int *)scratch_save_buf;
-    *(int *)0x1F800000 = q[0];
-    *(int *)0x1F800004 = q[1];
-    *(int *)0x1F800008 = q[2];
-    *(int *)0x1F80000C = q[3];
-    *(int *)0x1F800010 = q[4];
-    *(int *)0x1F800014 = q[5];
-    *(int *)0x1F800018 = q[6];
-    *(int *)0x1F80001C = q[7];
-    *(int *)0x1F800020 = q[8];
-    *(int *)0x1F800024 = q[9];
-    *(int *)0x1F800028 = q[10];
-    *(int *)0x1F80002C = q[11];
-    *(int *)0x1F800030 = q[12];
-    *(int *)0x1F800034 = q[13];
-    *(int *)0x1F800038 = q[14];
-    *(int *)0x1F80003C = q[15];
-    *(int *)0x1F800040 = q[16];
-    *(int *)0x1F800044 = q[17];
-    *(int *)0x1F800048 = q[18];
+    *(int *)SCRATCHPAD(0) = q[0];
+    *(int *)SCRATCHPAD(0x4) = q[1];
+    *(int *)SCRATCHPAD(0x8) = q[2];
+    *(int *)SCRATCHPAD(0xC) = q[3];
+    *(int *)SCRATCHPAD(0x10) = q[4];
+    *(int *)SCRATCHPAD(0x14) = q[5];
+    *(int *)SCRATCHPAD(0x18) = q[6];
+    *(int *)SCRATCHPAD(0x1C) = q[7];
+    *(int *)SCRATCHPAD(0x20) = q[8];
+    *(int *)SCRATCHPAD(0x24) = q[9];
+    *(int *)SCRATCHPAD(0x28) = q[10];
+    *(int *)SCRATCHPAD(0x2C) = q[11];
+    *(int *)SCRATCHPAD(0x30) = q[12];
+    *(int *)SCRATCHPAD(0x34) = q[13];
+    *(int *)SCRATCHPAD(0x38) = q[14];
+    *(int *)SCRATCHPAD(0x3C) = q[15];
+    *(int *)SCRATCHPAD(0x40) = q[16];
+    *(int *)SCRATCHPAD(0x44) = q[17];
+    *(int *)SCRATCHPAD(0x48) = q[18];
 }
 
 /* Like mmdl_render_ft, for mmdl_draw_dark on the mmdl_aircraft entry a. */
@@ -4862,53 +4862,53 @@ void mmdl_render_dark(int a, int b, int c)
 
     p = (int *)scratch_save_buf;
 
-    p[0] = *(int *)0x1F800000;
-    p[1] = *(int *)0x1F800004;
-    p[2] = *(int *)0x1F800008;
-    p[3] = *(int *)0x1F80000C;
-    p[4] = *(int *)0x1F800010;
-    p[5] = *(int *)0x1F800014;
-    p[6] = *(int *)0x1F800018;
-    p[8] = *(int *)0x1F800020;
-    p[9] = *(int *)0x1F800024;
-    p[10] = *(int *)0x1F800028;
-    p[11] = *(int *)0x1F80002C;
-    p[12] = *(int *)0x1F800030;
-    p[13] = *(int *)0x1F800034;
-    p[14] = *(int *)0x1F800038;
-    p[15] = *(int *)0x1F80003C;
-    p[16] = *(int *)0x1F800040;
-    p[17] = *(int *)0x1F800044;
-    p[18] = *(int *)0x1F800048;
+    p[0] = *(int *)SCRATCHPAD(0);
+    p[1] = *(int *)SCRATCHPAD(0x4);
+    p[2] = *(int *)SCRATCHPAD(0x8);
+    p[3] = *(int *)SCRATCHPAD(0xC);
+    p[4] = *(int *)SCRATCHPAD(0x10);
+    p[5] = *(int *)SCRATCHPAD(0x14);
+    p[6] = *(int *)SCRATCHPAD(0x18);
+    p[8] = *(int *)SCRATCHPAD(0x20);
+    p[9] = *(int *)SCRATCHPAD(0x24);
+    p[10] = *(int *)SCRATCHPAD(0x28);
+    p[11] = *(int *)SCRATCHPAD(0x2C);
+    p[12] = *(int *)SCRATCHPAD(0x30);
+    p[13] = *(int *)SCRATCHPAD(0x34);
+    p[14] = *(int *)SCRATCHPAD(0x38);
+    p[15] = *(int *)SCRATCHPAD(0x3C);
+    p[16] = *(int *)SCRATCHPAD(0x40);
+    p[17] = *(int *)SCRATCHPAD(0x44);
+    p[18] = *(int *)SCRATCHPAD(0x48);
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
-    u = (int)((DispBuf *)sys_draw_ctx)->buf;
-    *(int *)0x1F8003E8 = 30000;
-    *(int *)0x1F8003D8 = t;
-    *(int *)0x1F8003DC = u;
+    u = (intptr_t)((DispBuf *)sys_draw_ctx)->buf;
+    *(int *)SCRATCHPAD(0x3E8) = 30000;
+    *(int *)SCRATCHPAD(0x3D8) = t;
+    *(int *)SCRATCHPAD(0x3DC) = u;
 
     mmdl_draw_dark((unsigned char *)mmdl_aircraft[a], b, c);
 
     q = (int *)scratch_save_buf;
-    *(int *)0x1F800000 = q[0];
-    *(int *)0x1F800004 = q[1];
-    *(int *)0x1F800008 = q[2];
-    *(int *)0x1F80000C = q[3];
-    *(int *)0x1F800010 = q[4];
-    *(int *)0x1F800014 = q[5];
-    *(int *)0x1F800018 = q[6];
-    *(int *)0x1F80001C = q[7];
-    *(int *)0x1F800020 = q[8];
-    *(int *)0x1F800024 = q[9];
-    *(int *)0x1F800028 = q[10];
-    *(int *)0x1F80002C = q[11];
-    *(int *)0x1F800030 = q[12];
-    *(int *)0x1F800034 = q[13];
-    *(int *)0x1F800038 = q[14];
-    *(int *)0x1F80003C = q[15];
-    *(int *)0x1F800040 = q[16];
-    *(int *)0x1F800044 = q[17];
-    *(int *)0x1F800048 = q[18];
+    *(int *)SCRATCHPAD(0) = q[0];
+    *(int *)SCRATCHPAD(0x4) = q[1];
+    *(int *)SCRATCHPAD(0x8) = q[2];
+    *(int *)SCRATCHPAD(0xC) = q[3];
+    *(int *)SCRATCHPAD(0x10) = q[4];
+    *(int *)SCRATCHPAD(0x14) = q[5];
+    *(int *)SCRATCHPAD(0x18) = q[6];
+    *(int *)SCRATCHPAD(0x1C) = q[7];
+    *(int *)SCRATCHPAD(0x20) = q[8];
+    *(int *)SCRATCHPAD(0x24) = q[9];
+    *(int *)SCRATCHPAD(0x28) = q[10];
+    *(int *)SCRATCHPAD(0x2C) = q[11];
+    *(int *)SCRATCHPAD(0x30) = q[12];
+    *(int *)SCRATCHPAD(0x34) = q[13];
+    *(int *)SCRATCHPAD(0x38) = q[14];
+    *(int *)SCRATCHPAD(0x3C) = q[15];
+    *(int *)SCRATCHPAD(0x40) = q[16];
+    *(int *)SCRATCHPAD(0x44) = q[17];
+    *(int *)SCRATCHPAD(0x48) = q[18];
 }
 
 /* Transforms a model's vertices three at a time with the GTE, writing the
@@ -4926,15 +4926,15 @@ void mmdl_draw_ft(unsigned char *arg)
     int i;
     int n;
     unsigned char *p;
-    int zoff;
-    int sxyoff;
-    int sxybase;
-    int z0;
-    int sz0;
-    int z1;
-    int sz1;
-    int z2;
-    int sz2;
+    intptr_t zoff;
+    intptr_t sxyoff;
+    intptr_t sxybase;
+    intptr_t z0;
+    intptr_t sz0;
+    intptr_t z1;
+    intptr_t sz1;
+    intptr_t z2;
+    intptr_t sz2;
     unsigned char *q;
 
     a = (MdlHead *)arg;
@@ -4946,13 +4946,13 @@ void mmdl_draw_ft(unsigned char *arg)
     v = (unsigned char *)(a + 1);
     n = a->nvert;
     if (n > 0) {
-        sxybase = 0x1F800000;
-        z0 = 0x1F80027C;
-        sz0 = 0x1F8003B8;
-        z1 = 0x1F80027E;
-        sz1 = 0x1F8003BC;
-        z2 = 0x1F800280;
-        sz2 = 0x1F8003C0;
+        sxybase = (intptr_t)SCRATCHPAD(0);
+        z0 = (intptr_t)SCRATCHPAD(0x27C);
+        sz0 = (intptr_t)SCRATCHPAD(0x3B8);
+        z1 = (intptr_t)SCRATCHPAD(0x27E);
+        sz1 = (intptr_t)SCRATCHPAD(0x3BC);
+        z2 = (intptr_t)SCRATCHPAD(0x280);
+        sz2 = (intptr_t)SCRATCHPAD(0x3C0);
         zoff = -6;
         sxyoff = -0xC;
         p = v;
@@ -4964,7 +4964,7 @@ void mmdl_draw_ft(unsigned char *arg)
         p += 24;
         do { i += 3; } while (0); /* FAKE(block): counter update; the do-while (0) loop-depth weighting puts the counter in the register before the vertex offset's */
         gte_stsxy3c((int *)(sxyoff + sxybase));
-        gte_stsz3c((int *)0x1F8003B8);
+        gte_stsz3c((int *)SCRATCHPAD(0x3B8));
         *(short *)(zoff + z0) = *(int *)sz0 >> 2;
         *(short *)(zoff + z1) = *(int *)sz1 >> 2;
         *(short *)(zoff + z2) = *(int *)sz2 >> 2;
@@ -5004,9 +5004,9 @@ unsigned char *mmdl_draw_ft3(MdlFaceFT3 *p, int count)
     u32 w;
 
     for (i = 0; i < count; i++, p++) {
-        pR = (u32 *)0x1F8003B8;
-        pG = (u32 *)0x1F8003BC;
-        base = (u32 *)0x1F800000;
+        pR = (u32 *)SCRATCHPAD(0x3B8);
+        pG = (u32 *)SCRATCHPAD(0x3BC);
+        base = (u32 *)SCRATCHPAD(0);
         color = p->idx;
         r = color & 0xFF;
         g = (color >> 8) & 0xFF;
@@ -5014,9 +5014,9 @@ unsigned char *mmdl_draw_ft3(MdlFaceFT3 *p, int count)
 
         *pR = r;
         *pG = g;
-        *(u32 *)0x1F8003C0 = b;
-        tbl = (s16 *)0x1F80027C;
-        pB = (u32 *)0x1F8003C0;
+        *(u32 *)SCRATCHPAD(0x3C0) = b;
+        tbl = (s16 *)SCRATCHPAD(0x27C);
+        pB = (u32 *)SCRATCHPAD(0x3C0);
 
         ret = NormalClip(base[r], base[g], base[b]);
         if (ret < 0)
@@ -5025,11 +5025,11 @@ unsigned char *mmdl_draw_ft3(MdlFaceFT3 *p, int count)
         d0 = tbl[*pR];
         d1 = tbl[*pG];
         if (d1 < d0)
-            *(u32 *)0x1F8003E0 = d0;
+            *(u32 *)SCRATCHPAD(0x3E0) = d0;
         else
-            *(u32 *)0x1F8003E0 = d1;
+            *(u32 *)SCRATCHPAD(0x3E0) = d1;
 
-        e = (int *)0x1F8003E0;
+        e = (int *)SCRATCHPAD(0x3E0);
         ret = tbl[*pB];
         if (*e < ret)
             *e = ret;
@@ -5039,20 +5039,20 @@ unsigned char *mmdl_draw_ft3(MdlFaceFT3 *p, int count)
         if ((u32)(a2 - 1) >= 0x87F)
             continue;
 
-        prim = (POLY_FT3 *)(*(u32 *)0x1F8003DC + sys_prim_ofs);
+        prim = (POLY_FT3 *)(*(u32 *)SCRATCHPAD(0x3DC) + sys_prim_ofs);
         t = sys_prim_ofs;
-        *(u32 *)&prim->tag = 0x07000000;
+        setTagLen(prim, 7);
         w = p->col;
         sys_prim_ofs = t + 0x20;
         *(u_long *)&prim->r0 = w;
         *(u32 *)&prim->u0 = p->uv[0];
         *(u32 *)&prim->u1 = p->uv[1];
         *(u32 *)&prim->u2 = p->uv[2];
-        *(u32 *)&prim->x0 = base[*(u32 *)0x1F8003B8];
-        *(u32 *)&prim->x1 = base[*(u32 *)0x1F8003BC];
+        *(u32 *)&prim->x0 = base[*(u32 *)SCRATCHPAD(0x3B8)];
+        *(u32 *)&prim->x1 = base[*(u32 *)SCRATCHPAD(0x3BC)];
         *(u32 *)&prim->x2 = base[*pB];
 
-        addPrim(*(u32 **)0x1F8003D8 + a2, prim);
+        addPrim(*(u32 **)SCRATCHPAD(0x3D8) + a2, prim);
     }
     return (unsigned char *)p;
 }
@@ -5091,7 +5091,7 @@ unsigned char *mmdl_draw_ft4(MdlFaceFT4 *p, int n)
         if ((unsigned)(d - 1) < 0x87F) {
             prim = (POLY_FT4 *)(SCR(0x3DC) + sys_prim_ofs);
             t = sys_prim_ofs;
-            *(int *)&prim->tag = 0x09000000;
+            setTagLen(prim, 9);
             w = p->col;
             sys_prim_ofs = t + 0x28;
             *(u_long *)&prim->r0 = w;
@@ -5103,7 +5103,7 @@ unsigned char *mmdl_draw_ft4(MdlFaceFT4 *p, int n)
             *(int *)&prim->x1 = BASE[SCR(0x3BC)];
             *(int *)&prim->x2 = BASE[SCR(0x3C0)];
             *(int *)&prim->x3 = BASE[SCR(0x3C4)];
-            addPrim(*(u32 **)0x1F8003D8 + d, prim);
+            addPrim(*(u32 **)SCRATCHPAD(0x3D8) + d, prim);
         }
     }
     return (unsigned char *)p;
@@ -5122,11 +5122,11 @@ void mmdl_draw_f(unsigned char *a)
     for (i = 0; i < p->nvert; i += 3) {
         gte_ldv3c(q + i * 8);
         gte_rtpt();
-        gte_stsxy3c((int *)0x1F800000 + i);
-        gte_stsz3c((int *)0x1F8003B8);
-        *((short *)0x1F80027C + i) = *(int *)0x1F8003B8 >> 2;
-        *((short *)0x1F80027E + i) = *(int *)0x1F8003BC >> 2;
-        *((short *)0x1F800280 + i) = *(int *)0x1F8003C0 >> 2;
+        gte_stsxy3c((int *)SCRATCHPAD(0) + i);
+        gte_stsz3c((int *)SCRATCHPAD(0x3B8));
+        *((short *)SCRATCHPAD(0x27C) + i) = *(int *)SCRATCHPAD(0x3B8) >> 2;
+        *((short *)SCRATCHPAD(0x27E) + i) = *(int *)SCRATCHPAD(0x3BC) >> 2;
+        *((short *)SCRATCHPAD(0x280) + i) = *(int *)SCRATCHPAD(0x3C0) >> 2;
     }
     t = a + p->faces;
     if (p->ntri != 0)
@@ -5166,14 +5166,14 @@ unsigned char *mmdl_draw_f3(MdlFaceF *p, int n)
         if ((unsigned)(d - 1) < 0x87F) {
             prim = (POLY_F3 *)(SCR(0x3DC) + sys_prim_ofs);
             t = sys_prim_ofs;
-            *(int *)&prim->tag = 0x04000000;
+            setTagLen(prim, 4);
             w = p->col;
             sys_prim_ofs = t + 0x14;
             *(u_long *)&prim->r0 = w;
             *(int *)&prim->x0 = BASE[SCR(0x3B8)];
             *(int *)&prim->x1 = BASE[SCR(0x3BC)];
             *(int *)&prim->x2 = BASE[SCR(0x3C0)];
-            addPrim(*(u32 **)0x1F8003D8 + d, prim);
+            addPrim(*(u32 **)SCRATCHPAD(0x3D8) + d, prim);
         }
     }
     return (unsigned char *)p;
@@ -5211,7 +5211,7 @@ unsigned char *mmdl_draw_f4(MdlFaceF *p, int n)
         if ((unsigned)(d - 1) < 0x87F) {
             prim = (POLY_F4 *)(SCR(0x3DC) + sys_prim_ofs);
             t = sys_prim_ofs;
-            *(int *)&prim->tag = 0x05000000;
+            setTagLen(prim, 5);
             w = p->col;
             sys_prim_ofs = t + 0x18;
             *(u_long *)&prim->r0 = w;
@@ -5219,7 +5219,7 @@ unsigned char *mmdl_draw_f4(MdlFaceF *p, int n)
             *(int *)&prim->x1 = BASE[SCR(0x3BC)];
             *(int *)&prim->x2 = BASE[SCR(0x3C0)];
             *(int *)&prim->x3 = BASE[SCR(0x3C4)];
-            addPrim(*(u32 **)0x1F8003D8 + d, prim);
+            addPrim(*(u32 **)SCRATCHPAD(0x3D8) + d, prim);
         }
     }
     return (unsigned char *)p;
@@ -5242,11 +5242,11 @@ void mmdl_draw_dark(unsigned char *a, int flags, int arg)
     for (i = 0; i < m; i += 3) {
         gte_ldv3c(q + i * 8);
         gte_rtpt();
-        gte_stsxy3c((int *)0x1F800000 + i);
-        gte_stsz3c((int *)0x1F8003EC);
-        *((short *)0x1F80027C + i) = *(int *)0x1F8003EC;
-        *((short *)0x1F80027E + i) = *(int *)0x1F8003F0;
-        *((short *)0x1F800280 + i) = *(int *)0x1F8003F4;
+        gte_stsxy3c((int *)SCRATCHPAD(0) + i);
+        gte_stsz3c((int *)SCRATCHPAD(0x3EC));
+        *((short *)SCRATCHPAD(0x27C) + i) = *(int *)SCRATCHPAD(0x3EC);
+        *((short *)SCRATCHPAD(0x27E) + i) = *(int *)SCRATCHPAD(0x3F0);
+        *((short *)SCRATCHPAD(0x280) + i) = *(int *)SCRATCHPAD(0x3F4);
     }
     if (flags & 1)
         flags = 0xD;
@@ -5274,38 +5274,38 @@ unsigned char *mmdl_draw_dark_ft3(MdlFaceGT3 *rec, int count, int id, int flag)
         u32 b1 = (v >> 8) & 0xFF;
         u32 b2 = (v >> 16) & 0xFF;
         POLY_FT3 *prim;
-        int t;
+        intptr_t t;
 
-        if (NormalClip(((u32 *)0x1F800000)[b0], ((u32 *)0x1F800000)[b1], ((u32 *)0x1F800000)[b2]) < 0)
+        if (NormalClip(((u32 *)SCRATCHPAD(0))[b0], ((u32 *)SCRATCHPAD(0))[b1], ((u32 *)SCRATCHPAD(0))[b2]) < 0)
             continue;
 
-        if (((s16 *)0x1F80027C)[b0] > ((s16 *)0x1F80027C)[b1])
-            v = ((s16 *)0x1F80027C)[b0];
+        if (((s16 *)SCRATCHPAD(0x27C))[b0] > ((s16 *)SCRATCHPAD(0x27C))[b1])
+            v = ((s16 *)SCRATCHPAD(0x27C))[b0];
         else
-            v = ((s16 *)0x1F80027C)[b1];
-        if (v < ((s16 *)0x1F80027C)[b2])
-            v = ((s16 *)0x1F80027C)[b2];
+            v = ((s16 *)SCRATCHPAD(0x27C))[b1];
+        if (v < ((s16 *)SCRATCHPAD(0x27C))[b2])
+            v = ((s16 *)SCRATCHPAD(0x27C))[b2];
         v >>= 4;
         if (v == 0 || v >= 0x880)
             continue;
 
         t = sys_prim_ofs;
-        prim = (POLY_FT3 *)(*(int *)0x1F8003DC + t);
+        prim = (POLY_FT3 *)(*(int *)SCRATCHPAD(0x3DC) + t);
         sys_prim_ofs = t + 0x20;
-        *(u32 *)&prim->tag = 0x07000000;
+        setTagLen(prim, 7);
         *(u_long *)&prim->r0 = 0x24101010;
         *(u32 *)&prim->u0 = rec->uv[0];
         *(u32 *)&prim->u1 = rec->uv[1];
         *(u32 *)&prim->u2 = rec->uv[2];
-        *(u32 *)&prim->x0 = ((u32 *)0x1F800000)[b0];
-        *(u32 *)&prim->x1 = ((u32 *)0x1F800000)[b1];
-        *(u32 *)&prim->x2 = ((u32 *)0x1F800000)[b2];
+        *(u32 *)&prim->x0 = ((u32 *)SCRATCHPAD(0))[b0];
+        *(u32 *)&prim->x1 = ((u32 *)SCRATCHPAD(0))[b1];
+        *(u32 *)&prim->x2 = ((u32 *)SCRATCHPAD(0))[b2];
         prim->tpage = id;
         if (id == 0xD)
             prim->clut += 8;
         if (flag == 1)
             prim->clut += 4;
-        addPrim(*(u32 **)0x1F8003D8 + v, prim);
+        addPrim(*(u32 **)SCRATCHPAD(0x3D8) + v, prim);
     }
     return (unsigned char *)rec;
 }
@@ -5324,42 +5324,42 @@ unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int flag)
         u32 b2 = (v >> 16) & 0xFF;
         u32 b3 = v >> 24;
         POLY_FT4 *prim;
-        int t;
+        intptr_t t;
 
-        if (NormalClip(((u32 *)0x1F800000)[b0], ((u32 *)0x1F800000)[b1], ((u32 *)0x1F800000)[b2]) < 0)
+        if (NormalClip(((u32 *)SCRATCHPAD(0))[b0], ((u32 *)SCRATCHPAD(0))[b1], ((u32 *)SCRATCHPAD(0))[b2]) < 0)
             continue;
 
-        if (((s16 *)0x1F80027C)[b0] > ((s16 *)0x1F80027C)[b1])
-            v = ((s16 *)0x1F80027C)[b0];
+        if (((s16 *)SCRATCHPAD(0x27C))[b0] > ((s16 *)SCRATCHPAD(0x27C))[b1])
+            v = ((s16 *)SCRATCHPAD(0x27C))[b0];
         else
-            v = ((s16 *)0x1F80027C)[b1];
-        if (v < ((s16 *)0x1F80027C)[b2])
-            v = ((s16 *)0x1F80027C)[b2];
-        if (v < ((s16 *)0x1F80027C)[b3])
-            v = ((s16 *)0x1F80027C)[b3];
+            v = ((s16 *)SCRATCHPAD(0x27C))[b1];
+        if (v < ((s16 *)SCRATCHPAD(0x27C))[b2])
+            v = ((s16 *)SCRATCHPAD(0x27C))[b2];
+        if (v < ((s16 *)SCRATCHPAD(0x27C))[b3])
+            v = ((s16 *)SCRATCHPAD(0x27C))[b3];
         v >>= 4;
         if (v == 0 || v >= 0x880)
             continue;
 
         t = sys_prim_ofs;
-        prim = (POLY_FT4 *)(*(int *)0x1F8003DC + t);
+        prim = (POLY_FT4 *)(*(int *)SCRATCHPAD(0x3DC) + t);
         sys_prim_ofs = t + 0x28;
-        *(u32 *)&prim->tag = 0x09000000;
+        setTagLen(prim, 9);
         *(u_long *)&prim->r0 = 0x2C101010;
         *(u32 *)&prim->u0 = rec->uv[0];
         *(u32 *)&prim->u1 = rec->uv[1];
         *(u32 *)&prim->u2 = rec->uv[2];
         *(u32 *)&prim->u3 = rec->uv[3];
-        *(u32 *)&prim->x0 = ((u32 *)0x1F800000)[b0];
-        *(u32 *)&prim->x1 = ((u32 *)0x1F800000)[b1];
-        *(u32 *)&prim->x2 = ((u32 *)0x1F800000)[b2];
-        *(u32 *)&prim->x3 = ((u32 *)0x1F800000)[b3];
+        *(u32 *)&prim->x0 = ((u32 *)SCRATCHPAD(0))[b0];
+        *(u32 *)&prim->x1 = ((u32 *)SCRATCHPAD(0))[b1];
+        *(u32 *)&prim->x2 = ((u32 *)SCRATCHPAD(0))[b2];
+        *(u32 *)&prim->x3 = ((u32 *)SCRATCHPAD(0))[b3];
         prim->tpage = id;
         if (id == 0xD)
             prim->clut += 8;
         if (flag == 1)
             prim->clut += 4;
-        addPrim(*(u32 **)0x1F8003D8 + v, prim);
+        addPrim(*(u32 **)SCRATCHPAD(0x3D8) + v, prim);
     }
     return (unsigned char *)rec;
 }
@@ -5367,12 +5367,12 @@ unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int flag)
 /* Projects the vertex triples of a record through the GTE into the scratchpad
    (screen XY, depths), then runs its two optional follow-up routines with a
    mode of 0xC or 0xD from the low bit of a1 (when a1 >= 0). */
-void mmdl_draw_gt(int a0, int a1, int a2)
+void mmdl_draw_gt(char *a0, int a1, int a2)
 {
     MdlHead *p;
     int n;
     u8 *src;
-    int base;
+    intptr_t base;
     int i;
 
     p = (MdlHead *)a0;
@@ -5382,11 +5382,11 @@ void mmdl_draw_gt(int a0, int a1, int a2)
     for (i = 0; i < n; i += 3) {
         gte_ldv3c(src + i * 8);
         gte_rtpt();
-        gte_stsxy3c((u32 *)0x1F800000 + i);
-        gte_stsz3c((u32 *)0x1F8003EC);
-        ((u16 *)0x1F80027C)[i] = *(u32 *)0x1F8003EC;
-        ((u16 *)0x1F80027E)[i] = *(u32 *)0x1F8003F0;
-        ((u16 *)0x1F800280)[i] = *(u32 *)0x1F8003F4;
+        gte_stsxy3c((u32 *)SCRATCHPAD(0) + i);
+        gte_stsz3c((u32 *)SCRATCHPAD(0x3EC));
+        ((u16 *)SCRATCHPAD(0x27C))[i] = *(u32 *)SCRATCHPAD(0x3EC);
+        ((u16 *)SCRATCHPAD(0x27E))[i] = *(u32 *)SCRATCHPAD(0x3F0);
+        ((u16 *)SCRATCHPAD(0x280))[i] = *(u32 *)SCRATCHPAD(0x3F4);
     }
 
     if (a1 >= 0) {
@@ -5396,10 +5396,10 @@ void mmdl_draw_gt(int a0, int a1, int a2)
             a1 = 0xC;
     }
 
-    base = a0 + p->faces;
+    base = (intptr_t)a0 + p->faces;
 
     if (p->ntri != 0)
-        base = (int)mmdl_draw_gt3((MdlFaceGT3 *)base, p->ntri, a1, a2);
+        base = (intptr_t)mmdl_draw_gt3((MdlFaceGT3 *)base, p->ntri, a1, a2);
 
     if (p->nquad != 0)
         mmdl_draw_gt4((MdlFaceGT4 *)base, p->nquad, a1, a2);
@@ -5425,15 +5425,15 @@ unsigned char *mmdl_draw_gt3(MdlFaceGT3 *rec, int count, int arg2, int arg3)
         u32 b0 = v & 0xFF;
         u32 b1 = (v >> 8) & 0xFF;
         u32 b2 = (v >> 16) & 0xFF;
-        u32 *p0 = (u32 *)0x1F800000 + b0;
-        u32 *p1 = (u32 *)0x1F800000 + b1;
-        u32 *p2 = (u32 *)0x1F800000 + b2;
+        u32 *p0 = (u32 *)SCRATCHPAD(0) + b0;
+        u32 *p1 = (u32 *)SCRATCHPAD(0) + b1;
+        u32 *p2 = (u32 *)SCRATCHPAD(0) + b2;
         POLY_GT3 *prim;
 
         if (NormalClip(*p0, *p1, *p2) < 0)
             continue;
 
-        v = ((((s16 *)0x1F80027C)[b0] + ((s16 *)0x1F80027C)[b1] + ((s16 *)0x1F80027C)[b2]) / 3);
+        v = ((((s16 *)SCRATCHPAD(0x27C))[b0] + ((s16 *)SCRATCHPAD(0x27C))[b1] + ((s16 *)SCRATCHPAD(0x27C))[b2]) / 3);
         v >>= 4;
         if (v == 0 || v >= 0x880)
             continue;
@@ -5458,7 +5458,7 @@ unsigned char *mmdl_draw_gt3(MdlFaceGT3 *rec, int count, int arg2, int arg3)
                 prim->clut += 4;
         }
 
-        addPrim(*(u32 **)0x1F8003D8 + v, prim);
+        addPrim(*(u32 **)SCRATCHPAD(0x3D8) + v, prim);
     }
     return (unsigned char *)rec;
 }
@@ -5483,16 +5483,16 @@ unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3)
         u32 b0 = v & 0xFF;
         u32 b1 = (v >> 8) & 0xFF;
         u32 b2 = (v >> 16) & 0xFF;
-        u32 *p0 = (u32 *)0x1F800000 + b0;
-        u32 *p1 = (u32 *)0x1F800000 + b1;
-        u32 *p2 = (u32 *)0x1F800000 + b2;
+        u32 *p0 = (u32 *)SCRATCHPAD(0) + b0;
+        u32 *p1 = (u32 *)SCRATCHPAD(0) + b1;
+        u32 *p2 = (u32 *)SCRATCHPAD(0) + b2;
         u32 b3 = v >> 24;
         POLY_GT4 *prim;
 
         if (NormalClip(*p0, *p1, *p2) < 0)
             continue;
 
-        v = (((s16 *)0x1F80027C)[b0] + ((s16 *)0x1F80027C)[b1] + ((s16 *)0x1F80027C)[b2] + ((s16 *)0x1F80027C)[b3]) >> 2;
+        v = (((s16 *)SCRATCHPAD(0x27C))[b0] + ((s16 *)SCRATCHPAD(0x27C))[b1] + ((s16 *)SCRATCHPAD(0x27C))[b2] + ((s16 *)SCRATCHPAD(0x27C))[b3]) >> 2;
         v >>= 4;
         if (v == 0 || v >= 0x880)
             continue;
@@ -5510,7 +5510,7 @@ unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3)
         *(u32 *)&prim->x0 = *p0;
         *(u32 *)&prim->x1 = *p1;
         *(u32 *)&prim->x2 = *p2;
-        *(u32 *)&prim->x3 = ((u32 *)0x1F800000)[b3];
+        *(u32 *)&prim->x3 = ((u32 *)SCRATCHPAD(0))[b3];
 
         if (arg2 >= 0) {
             prim->tpage = arg2;
@@ -5520,14 +5520,14 @@ unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3)
                 prim->clut += 4;
         }
 
-        addPrim(*(u32 **)0x1F8003D8 + v, prim);
+        addPrim(*(u32 **)SCRATCHPAD(0x3D8) + v, prim);
     }
     return (unsigned char *)rec;
 }
 
 /* Builds the view rotation of camera view v: from the eye looking at the
    point at, rolled by roll; rows 0 and 2 halved. */
-void cam_look_at(CamView *v, int arg1)
+void cam_look_at(CamView *v, intptr_t arg1)
 {
     Locals L;
     int t, d, s0v, s3v, c, a, b;
@@ -5607,7 +5607,7 @@ void cam_set_eye(int *a, int *b) {
 
 /* Builds the view of camera view p (cam_look_at, cam_set_eye with the
    eye n) and loads it into the GTE. */
-void cam_apply(CamView *p, int n) {
+void cam_apply(CamView *p, intptr_t n) {
     S32 t;
     cam_look_at(p, n);
     cam_set_eye((int *)p, (int *)n);
@@ -5635,7 +5635,7 @@ void cam_model_matrix(CamView *a0, int *a1, void *a2)
     SetTransMatrix((MATRIX *)&s);
     RotMatrix(a2, (MATRIX *)&m);
     SetRotMatrix((MATRIX *)&r);
-    SetMulRotMatrix(&m);
+    SetMulRotMatrix((MATRIX *)&m);
 }
 
 /* Builds a rotation matrix from rot, transforms dst by it and adds the
@@ -5664,7 +5664,7 @@ void cam_model_matrix_local(CamView *src, int *dst, void *rot)
     cam_set_eye((int *)&s.m2, dst);
     SetTransMatrix((MATRIX *)&s.m2);
     SetRotMatrix((MATRIX *)&s.m0);
-    SetMulRotMatrix(&s.m1);
+    SetMulRotMatrix((MATRIX *)&s.m1);
 }
 
 /* Turns the eye of camera view sp about its target in the horizontal
@@ -5737,7 +5737,7 @@ void brief_init_prims(void)
             POLY_F3 *p;
 
             p = brief_terrain_tris[i] + j;
-            *(u32 *)&p->tag = 0x04000000;
+            setTagLen(p, 4);
             *(u_long *)&p->r0 = 0x20000000;
         }
     }
@@ -5768,7 +5768,7 @@ void brief_init_prims(void)
 
         p = brief_open_quads + i;
 
-        *(u32 *)&p->tag = 0x09000000;
+        setTagLen(p, 9);
         *(u_long *)&p->r0 = 0x2C808080;
         p->clut = 0x7B50;
         p->tpage = 0x000E;
@@ -5797,7 +5797,7 @@ void brief_init_prims(void)
 
         p = brief_map_quads + i;
 
-        *(u32 *)&p->tag = 0x09000000;
+        setTagLen(p, 9);
         *(u_long *)&p->r0 = 0x2C808080;
         p->clut = 0x7B50;
         p->tpage = 0x000E;
@@ -5899,25 +5899,25 @@ int brief_open_frame(void)
 
     if (brief_open_tick >= 0x20) {
         if (brief_open_tick == 0x20) {
-            ((MenuLine *)menu_line_recs + 34)->step = 1;
+            ((MenuLine *)menu_line_recs)[34].step = 1;
         }
         if (brief_open_tick == 0x22) {
             menu_snd_queue |= 0x400;
         }
         if (brief_open_tick == 0x24) {
-            ((MenuLine *)menu_line_recs + 35)->step = 1;
+            ((MenuLine *)menu_line_recs)[35].step = 1;
         }
         if (brief_open_tick == 0x26) {
             menu_snd_queue |= 0x400;
         }
         if (brief_open_tick == 0x30) {
-            ((MenuLine *)menu_line_recs + 36)->step = 1;
+            ((MenuLine *)menu_line_recs)[36].step = 1;
         }
         if (brief_open_tick == 0x32) {
             menu_snd_queue |= 0x400;
         }
         if (brief_open_tick == 0x34) {
-            ((MenuLine *)menu_line_recs + 37)->step = 1;
+            ((MenuLine *)menu_line_recs)[37].step = 1;
         }
         if (brief_open_tick == 0x36) {
             menu_snd_queue |= 0x400;
@@ -6046,25 +6046,25 @@ void brief_open_lines_init(void)
     v = 0x8E;
     off = 0x4C8;
     for (; i < 2; i++) {
-        ((MenuLine *)(off + menu_line_recs))->layer = one;
-        ((MenuLine *)(off + menu_line_recs))->r = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->layer = one;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->r = 0;
         h = v;
-        ((MenuLine *)(off + menu_line_recs))->g = fifteen;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->g = fifteen;
         v = v + 0xC1;
-        ((MenuLine *)(off + menu_line_recs))->b = 0;
-        ((MenuLine *)(off + menu_line_recs))->x0 = 0;
-        ((MenuLine *)(off + menu_line_recs))->from_x0 = 0;
-        ((MenuLine *)(off + menu_line_recs))->x1 = 0;
-        ((MenuLine *)(off + menu_line_recs))->from_x1 = 0;
-        ((MenuLine *)(off + menu_line_recs))->to_y0 = h;
-        ((MenuLine *)(off + menu_line_recs))->y0 = h;
-        ((MenuLine *)(off + menu_line_recs))->from_y0 = h;
-        ((MenuLine *)(off + menu_line_recs))->to_y1 = h;
-        ((MenuLine *)(off + menu_line_recs))->y1 = h;
-        ((MenuLine *)(off + menu_line_recs))->from_y1 = h;
-        ((MenuLine *)(off + menu_line_recs))->to_x0 = 0;
-        ((MenuLine *)(off + menu_line_recs))->to_x1 = height;
-        ((MenuLine *)(off + menu_line_recs))->step = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->b = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->x0 = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->from_x0 = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->x1 = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->from_x1 = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->to_y0 = h;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->y0 = h;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->from_y0 = h;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->to_y1 = h;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->y1 = h;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->from_y1 = h;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->to_x0 = 0;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->to_x1 = height;
+        ((MenuLine *)(off + (intptr_t)menu_line_recs))->step = 0;
         off += 0x24;
     }
 
@@ -6075,25 +6075,25 @@ void brief_open_lines_init(void)
     v2 = 0x70;
     off2 = 0x510;
     for (; i < 2; i++) {
-        ((MenuLine *)(off2 + menu_line_recs))->layer = one2;
-        ((MenuLine *)(off2 + menu_line_recs))->r = 0;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->layer = one2;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->r = 0;
         h = v2;
-        ((MenuLine *)(off2 + menu_line_recs))->g = fifteen2;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->g = fifteen2;
         v2 = v2 + 0x60;
-        ((MenuLine *)(off2 + menu_line_recs))->b = 0;
-        ((MenuLine *)(off2 + menu_line_recs))->to_x0 = h;
-        ((MenuLine *)(off2 + menu_line_recs))->x0 = h;
-        ((MenuLine *)(off2 + menu_line_recs))->from_x0 = h;
-        ((MenuLine *)(off2 + menu_line_recs))->to_x1 = h;
-        ((MenuLine *)(off2 + menu_line_recs))->x1 = h;
-        ((MenuLine *)(off2 + menu_line_recs))->from_x1 = h;
-        ((MenuLine *)(off2 + menu_line_recs))->y0 = 0;
-        ((MenuLine *)(off2 + menu_line_recs))->from_y0 = 0;
-        ((MenuLine *)(off2 + menu_line_recs))->y1 = 0;
-        ((MenuLine *)(off2 + menu_line_recs))->from_y1 = 0;
-        ((MenuLine *)(off2 + menu_line_recs))->to_y0 = 0;
-        ((MenuLine *)(off2 + menu_line_recs))->to_y1 = height2;
-        ((MenuLine *)(off2 + menu_line_recs))->step = 0;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->b = 0;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->to_x0 = h;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->x0 = h;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->from_x0 = h;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->to_x1 = h;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->x1 = h;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->from_x1 = h;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->y0 = 0;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->from_y0 = 0;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->y1 = 0;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->from_y1 = 0;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->to_y0 = 0;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->to_y1 = height2;
+        ((MenuLine *)(off2 + (intptr_t)menu_line_recs))->step = 0;
         off2 += 0x24;
     }
 }
@@ -6132,7 +6132,7 @@ int brief_view_frame(void)
     }
     if (brief_mode < 2) {
         if (brief_view_tick < 0x40) {
-            return;
+            RETURN_UNSET;
         }
         if (brief_view_tick < 0x60) {
             brief_bg = 0;
@@ -6188,7 +6188,7 @@ void brief_trail_init_prims(void)
 
         for (j = 0; j < 0x40; j++) {
             p = brief_trail_polys[i] + j;
-            *(u32 *)&p->tag = 0x05000000;
+            setTagLen(p, 5);
             *(u_long *)&p->r0 = 0x28808080;
             p->r0 = 0xFF;
             p->g0 = 0xFF;
@@ -6201,7 +6201,7 @@ void brief_trail_init_prims(void)
 
         for (j = 0; j < 2; j++) {
             t = brief_marker_polys[i] + j;
-            *(u32 *)&t->tag = 0x04000000;
+            setTagLen(t, 4);
             *(u_long *)&t->r0 = 0x20808080;
             t->r0 = 0xFF;
             t->g0 = 0xFF;
@@ -6268,26 +6268,26 @@ void brief_trail_draw(void)
         h = 0;
     }
     sv = (void *)scratch_save_buf;
-    sv->w[0] = *(int *)0x1F800000;
-    sv->w[1] = *(int *)0x1F800004;
-    sv->w[2] = *(int *)0x1F800008;
-    sv->w[3] = *(int *)0x1F80000C;
-    sv->w[4] = *(int *)0x1F800010;
-    sv->w[5] = *(int *)0x1F800014;
-    sv->w[6] = *(int *)0x1F800018;
-    sv->w[8] = *(int *)0x1F800020;
-    sv->w[9] = *(int *)0x1F800024;
-    sv->w[10] = *(int *)0x1F800028;
-    sv->w[11] = *(int *)0x1F80002C;
-    sv->w[12] = *(int *)0x1F800030;
-    sv->w[13] = *(int *)0x1F800034;
-    sv->w[14] = *(int *)0x1F800038;
-    sv->w[15] = *(int *)0x1F80003C;
-    sv->w[16] = *(int *)0x1F800040;
-    sv->w[17] = *(int *)0x1F800044;
-    sv->w[18] = *(int *)0x1F800048;
+    sv->w[0] = *(int *)SCRATCHPAD(0);
+    sv->w[1] = *(int *)SCRATCHPAD(0x4);
+    sv->w[2] = *(int *)SCRATCHPAD(0x8);
+    sv->w[3] = *(int *)SCRATCHPAD(0xC);
+    sv->w[4] = *(int *)SCRATCHPAD(0x10);
+    sv->w[5] = *(int *)SCRATCHPAD(0x14);
+    sv->w[6] = *(int *)SCRATCHPAD(0x18);
+    sv->w[8] = *(int *)SCRATCHPAD(0x20);
+    sv->w[9] = *(int *)SCRATCHPAD(0x24);
+    sv->w[10] = *(int *)SCRATCHPAD(0x28);
+    sv->w[11] = *(int *)SCRATCHPAD(0x2C);
+    sv->w[12] = *(int *)SCRATCHPAD(0x30);
+    sv->w[13] = *(int *)SCRATCHPAD(0x34);
+    sv->w[14] = *(int *)SCRATCHPAD(0x38);
+    sv->w[15] = *(int *)SCRATCHPAD(0x3C);
+    sv->w[16] = *(int *)SCRATCHPAD(0x40);
+    sv->w[17] = *(int *)SCRATCHPAD(0x44);
+    sv->w[18] = *(int *)SCRATCHPAD(0x48);
     ot = *(int **)(disp_cur_slot + disp_buf * 4 + 0x178) + 3;
-    sc = (BriefTrailScratch *)0x1F800000;
+    sc = (BriefTrailScratch *)SCRATCHPAD(0);
     if (brief_trail_reset_req == 1) {
         brief_trail_reset();
     } else {
@@ -6363,25 +6363,25 @@ void brief_trail_draw(void)
     tr = &t2[1];
     addPrim(ot + sc->z[0][i], tr);
     rs = (void *)scratch_save_buf;
-    *(int *)0x1F800000 = rs->w[0];
-    *(int *)0x1F800004 = rs->w[1];
-    *(int *)0x1F800008 = rs->w[2];
-    *(int *)0x1F80000C = rs->w[3];
-    *(int *)0x1F800010 = rs->w[4];
-    *(int *)0x1F800014 = rs->w[5];
-    *(int *)0x1F800018 = rs->w[6];
-    *(int *)0x1F80001C = rs->w[7];
-    *(int *)0x1F800020 = rs->w[8];
-    *(int *)0x1F800024 = rs->w[9];
-    *(int *)0x1F800028 = rs->w[10];
-    *(int *)0x1F80002C = rs->w[11];
-    *(int *)0x1F800030 = rs->w[12];
-    *(int *)0x1F800034 = rs->w[13];
-    *(int *)0x1F800038 = rs->w[14];
-    *(int *)0x1F80003C = rs->w[15];
-    *(int *)0x1F800040 = rs->w[16];
-    *(int *)0x1F800044 = rs->w[17];
-    *(int *)0x1F800048 = rs->w[18];
+    *(int *)SCRATCHPAD(0) = rs->w[0];
+    *(int *)SCRATCHPAD(0x4) = rs->w[1];
+    *(int *)SCRATCHPAD(0x8) = rs->w[2];
+    *(int *)SCRATCHPAD(0xC) = rs->w[3];
+    *(int *)SCRATCHPAD(0x10) = rs->w[4];
+    *(int *)SCRATCHPAD(0x14) = rs->w[5];
+    *(int *)SCRATCHPAD(0x18) = rs->w[6];
+    *(int *)SCRATCHPAD(0x1C) = rs->w[7];
+    *(int *)SCRATCHPAD(0x20) = rs->w[8];
+    *(int *)SCRATCHPAD(0x24) = rs->w[9];
+    *(int *)SCRATCHPAD(0x28) = rs->w[10];
+    *(int *)SCRATCHPAD(0x2C) = rs->w[11];
+    *(int *)SCRATCHPAD(0x30) = rs->w[12];
+    *(int *)SCRATCHPAD(0x34) = rs->w[13];
+    *(int *)SCRATCHPAD(0x38) = rs->w[14];
+    *(int *)SCRATCHPAD(0x3C) = rs->w[15];
+    *(int *)SCRATCHPAD(0x40) = rs->w[16];
+    *(int *)SCRATCHPAD(0x44) = rs->w[17];
+    *(int *)SCRATCHPAD(0x48) = rs->w[18];
 }
 
 /* Restarts path playback at key 1, frame 0. */
@@ -6418,7 +6418,7 @@ int brief_path_step(BriefPathKey *base)
         delta.vy = cur.vy - prev.vy;
 
         if (delta.vx || delta.vy || delta.vz)
-            VectorNormalSS((short *)&delta, &brief_path_dir);
+            VectorNormalSS((SVECTOR *)&delta, &brief_path_dir);
 
         brief_labels_on = 1;
 
@@ -6523,7 +6523,7 @@ void brief_path_frame(void *base)
     brief_coord_buf[1] = 0x20;
     brief_coord_buf[7] = 0;
     brief_coord_buf[0] = 0x58;
-    menu_print((int)brief_coord_buf, 10, 0x8C);
+    menu_print((char *)brief_coord_buf, 10, 0x8C);
 
     n = (brief_coord_buf[6] & 0xF) - w20c;
     i = 6;
@@ -6533,7 +6533,7 @@ void brief_path_frame(void *base)
     } while (--i >= 2);
 
     brief_coord_buf[0] = 0x59;
-    menu_print((int)brief_coord_buf, 10, 0x9A);
+    menu_print((char *)brief_coord_buf, 10, 0x9A);
 
     n = cam_view.at.vz;
     i = 6;
@@ -6543,7 +6543,7 @@ void brief_path_frame(void *base)
     } while (--i >= 2);
 
     brief_coord_buf[0] = 0x5A;
-    menu_print((int)brief_coord_buf, 10, 0xA8);
+    menu_print((char *)brief_coord_buf, 10, 0xA8);
 
     ox = cam_view_at[0];
     do { } while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
@@ -6834,28 +6834,28 @@ void brief_terrain_draw(void)
     u32 *ote;
     int tz;
 
-    ot = (u32 *)((int)((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 0x1000);
-    ((ScratchSave *)scratch_save_buf)->w[0] = *(int *)0x1F800000;
-    ((ScratchSave *)scratch_save_buf)->w[1] = *(int *)0x1F800004;
-    ((ScratchSave *)scratch_save_buf)->w[2] = *(int *)0x1F800008;
-    ((ScratchSave *)scratch_save_buf)->w[3] = *(int *)0x1F80000C;
-    ((ScratchSave *)scratch_save_buf)->w[4] = *(int *)0x1F800010;
-    ((ScratchSave *)scratch_save_buf)->w[5] = *(int *)0x1F800014;
-    ((ScratchSave *)scratch_save_buf)->w[6] = *(int *)0x1F800018;
-    ((ScratchSave *)scratch_save_buf)->w[8] = *(int *)0x1F800020;
-    ((ScratchSave *)scratch_save_buf)->w[9] = *(int *)0x1F800024;
-    ((ScratchSave *)scratch_save_buf)->w[10] = *(int *)0x1F800028;
-    ((ScratchSave *)scratch_save_buf)->w[11] = *(int *)0x1F80002C;
-    ((ScratchSave *)scratch_save_buf)->w[12] = *(int *)0x1F800030;
-    ((ScratchSave *)scratch_save_buf)->w[13] = *(int *)0x1F800034;
-    ((ScratchSave *)scratch_save_buf)->w[14] = *(int *)0x1F800038;
-    ((ScratchSave *)scratch_save_buf)->w[15] = *(int *)0x1F80003C;
-    brief_map_scratch = 0x1F800000;
+    ot = (u32 *)((intptr_t)((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 0x1000);
+    ((ScratchSave *)scratch_save_buf)->w[0] = *(int *)SCRATCHPAD(0);
+    ((ScratchSave *)scratch_save_buf)->w[1] = *(int *)SCRATCHPAD(0x4);
+    ((ScratchSave *)scratch_save_buf)->w[2] = *(int *)SCRATCHPAD(0x8);
+    ((ScratchSave *)scratch_save_buf)->w[3] = *(int *)SCRATCHPAD(0xC);
+    ((ScratchSave *)scratch_save_buf)->w[4] = *(int *)SCRATCHPAD(0x10);
+    ((ScratchSave *)scratch_save_buf)->w[5] = *(int *)SCRATCHPAD(0x14);
+    ((ScratchSave *)scratch_save_buf)->w[6] = *(int *)SCRATCHPAD(0x18);
+    ((ScratchSave *)scratch_save_buf)->w[8] = *(int *)SCRATCHPAD(0x20);
+    ((ScratchSave *)scratch_save_buf)->w[9] = *(int *)SCRATCHPAD(0x24);
+    ((ScratchSave *)scratch_save_buf)->w[10] = *(int *)SCRATCHPAD(0x28);
+    ((ScratchSave *)scratch_save_buf)->w[11] = *(int *)SCRATCHPAD(0x2C);
+    ((ScratchSave *)scratch_save_buf)->w[12] = *(int *)SCRATCHPAD(0x30);
+    ((ScratchSave *)scratch_save_buf)->w[13] = *(int *)SCRATCHPAD(0x34);
+    ((ScratchSave *)scratch_save_buf)->w[14] = *(int *)SCRATCHPAD(0x38);
+    ((ScratchSave *)scratch_save_buf)->w[15] = *(int *)SCRATCHPAD(0x3C);
+    brief_map_scratch = SCRATCHPAD(0);
     tz = brief_map_cz;  /* FAKE(var): brief_map_cz read here and brief_map_cx two saves later; retail loads brief_map_cx between the 0x44 and 0x48 words */
-    ((ScratchSave *)scratch_save_buf)->w[16] = *(int *)0x1F800040;
-    ((ScratchSave *)scratch_save_buf)->w[17] = *(int *)0x1F800044;
+    ((ScratchSave *)scratch_save_buf)->w[16] = *(int *)SCRATCHPAD(0x40);
+    ((ScratchSave *)scratch_save_buf)->w[17] = *(int *)SCRATCHPAD(0x44);
     map = (tz << 7) + brief_map_cx;
-    ((ScratchSave *)scratch_save_buf)->w[18] = *(int *)0x1F800048;
+    ((ScratchSave *)scratch_save_buf)->w[18] = *(int *)SCRATCHPAD(0x48);
 
     for (m = 0; m < 9; m += 8) {
         for (i = 0; i < 9; i++) {
@@ -6915,7 +6915,7 @@ void brief_terrain_draw(void)
                 off = (c >> 4) * 4;
                 z = (SC->z[row][col] + SC->z[row + 1][col] + SC->z[row][col + 1] + SC->z[row + 1][col + 1]) >> 2;
                 z3 = z * 3;
-                ote = (u32 *)(z * 4 + (int)ot);
+                ote = (u32 *)(z * 4 + (intptr_t)ot);
             stop:
                 {
                     /* FAKE(block): loop-depth weight for the whole triangle body (s, i, z, m, the 0xFFFFFF mask, the offset chain); a real loop hoists the range test and the brief_terrain_tris address */
@@ -6969,25 +6969,25 @@ void brief_terrain_draw(void)
     }
 
     save = (int *)scratch_save_buf;
-    *(int *)0x1F800000 = save[0];
-    *(int *)0x1F800004 = save[1];
-    *(int *)0x1F800008 = save[2];
-    *(int *)0x1F80000C = save[3];
-    *(int *)0x1F800010 = save[4];
-    *(int *)0x1F800014 = save[5];
-    *(int *)0x1F800018 = save[6];
-    *(int *)0x1F80001C = save[7];
-    *(int *)0x1F800020 = save[8];
-    *(int *)0x1F800024 = save[9];
-    *(int *)0x1F800028 = save[10];
-    *(int *)0x1F80002C = save[11];
-    *(int *)0x1F800030 = save[12];
-    *(int *)0x1F800034 = save[13];
-    *(int *)0x1F800038 = save[14];
-    *(int *)0x1F80003C = save[15];
-    *(int *)0x1F800040 = save[16];
-    *(int *)0x1F800044 = save[17];
-    *(int *)0x1F800048 = save[18];
+    *(int *)SCRATCHPAD(0) = save[0];
+    *(int *)SCRATCHPAD(0x4) = save[1];
+    *(int *)SCRATCHPAD(0x8) = save[2];
+    *(int *)SCRATCHPAD(0xC) = save[3];
+    *(int *)SCRATCHPAD(0x10) = save[4];
+    *(int *)SCRATCHPAD(0x14) = save[5];
+    *(int *)SCRATCHPAD(0x18) = save[6];
+    *(int *)SCRATCHPAD(0x1C) = save[7];
+    *(int *)SCRATCHPAD(0x20) = save[8];
+    *(int *)SCRATCHPAD(0x24) = save[9];
+    *(int *)SCRATCHPAD(0x28) = save[10];
+    *(int *)SCRATCHPAD(0x2C) = save[11];
+    *(int *)SCRATCHPAD(0x30) = save[12];
+    *(int *)SCRATCHPAD(0x34) = save[13];
+    *(int *)SCRATCHPAD(0x38) = save[14];
+    *(int *)SCRATCHPAD(0x3C) = save[15];
+    *(int *)SCRATCHPAD(0x40) = save[16];
+    *(int *)SCRATCHPAD(0x44) = save[17];
+    *(int *)SCRATCHPAD(0x48) = save[18];
     AddPrims((P_TAG *)(ot + 1), (P_TAG *)brief_terrain_lines[disp_buf], (P_TAG *)(brief_terrain_lines[disp_buf] + 0xFF));
 }
 
@@ -7039,12 +7039,12 @@ void brief_draw_models(void)
         RotMatrix((SVECTOR *)w.rot, (MATRIX *)w.m);
 
         SetRotMatrix((void *)(cam_view_eye - 8));
-        SetMulRotMatrix(w.m);
+        SetMulRotMatrix((MATRIX *)w.m);
 
         if (idx < 12)
-            mmdl_render_ft(brief_models[idx]);
+            mmdl_render_ft((unsigned char *)brief_models[idx]);
         else
-            mmdl_render_f(brief_models[p->index]);
+            mmdl_render_f((unsigned char *)brief_models[p->index]);
 
         SetRotMatrix((void *)&cam_view);
     }
@@ -7079,7 +7079,7 @@ void brief_draw_labels(void)
             continue;
         dx = (((BriefPoint *)r)->x >> 7) - brief_map_cx;
         dz = (((BriefPoint *)r)->z >> 7) - brief_map_cz;
-        cam_look_at(&cam_view, (int)&cam_view.eye);
+        cam_look_at(&cam_view, (intptr_t)&cam_view.eye);
         cam_set_eye((int *)&cam_view, &cam_view.eye.vx);
         SetTransMatrix((MATRIX *)&cam_view);
         SetRotMatrix((MATRIX *)&cam_view);
@@ -7125,21 +7125,21 @@ void brief_draw_labels(void)
             }
         }
         if (r[2] < 2) {
-            w = menu_print((int)(r + 4), a[0], a[1] - 0x10);
+            w = menu_print((char *)(r + 4), a[0], a[1] - 0x10);
             if (r[0x14] != 0x2D)
-                w += menu_print((int)(r + 0x14), a[0] + w + 6, a[1] - 0x10);
+                w += menu_print((char *)(r + 0x14), a[0] + w + 6, a[1] - 0x10);
             w += 6;
-            w2 = menu_print((int)(r + 0x24), a[0], a[1] + 4);
+            w2 = menu_print((char *)(r + 0x24), a[0], a[1] + 4);
             if (w < w2)
                 w = w2;
             b[0] = a[0] + w;
             b[1] = a[1];
         } else {
-            w = menu_print((int)(r + 4), b[0], b[1] - 0x10);
+            w = menu_print((char *)(r + 4), b[0], b[1] - 0x10);
             if (r[0x14] != 0x2D)
-                w += menu_print((int)(r + 0x14), b[0] + w + 6, b[1] - 0x10);
+                w += menu_print((char *)(r + 0x14), b[0] + w + 6, b[1] - 0x10);
             w += 6;
-            w2 = menu_print((int)(r + 0x24), b[0], b[1] + 4);
+            w2 = menu_print((char *)(r + 0x24), b[0], b[1] + 4);
             if (w < w2)
                 w = w2;
             a[0] = b[0] + w;
@@ -7192,7 +7192,7 @@ void brief_sprites_init(void) {
     SPRT *s;
     for (i = 0; i < 2; i++) {
         brief_sprites[i] = (SPRT *)sys_heap_alloc(0x50);
-        brief_sprite_modes[i] = (int)sys_heap_alloc(0x18);
+        brief_sprite_modes[i] = (char *)sys_heap_alloc(0x18);
         SetDrawMode((DR_MODE *)brief_sprite_modes[i], 0, 1, 0x28, 0);
         SetDrawMode((DR_MODE *)(brief_sprite_modes[i] + 0xC), 0, 1, 8, 0);
         for (j = 0; j < 4; j++) {
@@ -7256,7 +7256,7 @@ void brief_draw_sprites(void)
             continue;
 
         work = (S32 *)&cam_view;
-        cam_look_at((CamView *)work, (int)(work + 1));
+        cam_look_at((CamView *)work, (intptr_t)(work + 1));
         cam_set_eye((int *)work, (int *)(work + 1));
         SetTransMatrix((MATRIX *)work);
         SetRotMatrix((MATRIX *)work);
@@ -7308,8 +7308,8 @@ void menu_bg_init(void) {
     int i;
     TILE *t;
     menu_bg_tiles = (TILE *)sys_heap_alloc(0x20);
-    menu_bg_mode = (int)sys_heap_alloc(0x18);
-    menu_bg_end = (int)sys_heap_alloc(0x18);
+    menu_bg_mode = (char *)sys_heap_alloc(0x18);
+    menu_bg_end = (char *)sys_heap_alloc(0x18);
     for (i = 0; i < 2; i++) {
         t = menu_bg_tiles + i;
         SetTile(t);
@@ -7332,13 +7332,15 @@ void menu_bg_init(void) {
    previous picture); nothing when a is negative. */
 void menu_draw_bg(int a)
 {
-    int p, q;
+    intptr_t q;
+
+    intptr_t p;
     TILE *t;
 
     if (a >= 0) {
-        p = menu_bg_mode + disp_buf * 12;
+        p = (intptr_t)menu_bg_mode + disp_buf * 12;
         t = &menu_bg_tiles[disp_buf];
-        q = menu_bg_end + disp_buf * 12;
+        q = (intptr_t)menu_bg_end + disp_buf * 12;
         if (a == 0) {
             SetSemiTrans(t, 0);
         } else {
@@ -7349,7 +7351,7 @@ void menu_draw_bg(int a)
         t->b0 = a;
         CatPrim((int *)p, (void *)t);
         CatPrim((int *)t, (void *)q);
-        AddPrims((P_TAG *)(*(int *)(disp_buf * 4 + disp_cur_slot + 0x178) + 0x1FFC), (P_TAG *)p, (P_TAG *)q);
+        AddPrims((P_TAG *)(*(char **)(disp_buf * 4 + disp_cur_slot + 0x178) + 0x1FFC), (P_TAG *)p, (P_TAG *)q);
     }
 }
 
@@ -7395,7 +7397,7 @@ void menu_wipe_init(void)
         }
     }
 
-    menu_wipe_mode = (int)sys_heap_alloc(0x18);
+    menu_wipe_mode = (char *)sys_heap_alloc(0x18);
 
     for (i = 0; i < 2; i++) {
         SetDrawMode((DR_MODE *)(menu_wipe_mode + i * 0xC), 0, 0, 0x48, 0);
@@ -7408,7 +7410,8 @@ void menu_wipe_init(void)
    counter has passed 0x200 / arg1 + 0x28. */
 int menu_wipe_step(int arg0, int arg1)
 {
-    int v10, v18;
+    intptr_t v10, v18;
+
     int size;
     int i, off, off2, s7, s72, t;
     unsigned char **base;
@@ -7416,14 +7419,14 @@ int menu_wipe_step(int arg0, int arg1)
     TILE *p;
 
     if (arg1 < 0)
-        return;
+        RETURN_UNSET;
     if (menu_wipe_tick < 0)
-        return;
+        RETURN_UNSET;
 
     size = 0x150;
     t = disp_buf * 12;
-    v10 = menu_wipe_mode + t;
-    v18 = menu_bg_end + t;
+    v10 = (intptr_t)menu_wipe_mode + t;
+    v18 = (intptr_t)menu_bg_end + t;
     if (menu_wipe_tick < 0x29) {
         size = menu_wipe_tick;
         size *= 8;
@@ -7486,7 +7489,7 @@ int menu_wipe_step(int arg0, int arg1)
 
     CatPrim((int *)(menu_wipe_strips[disp_buf] + 0x1D0), (void *)v18);
 
-    AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
+    AddPrims((P_TAG *)(*(char **)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
                   (P_TAG *)v10, (P_TAG *)v18);
 
     menu_wipe_tick = menu_wipe_tick + 1;
@@ -7668,7 +7671,7 @@ void caption_init_sprts(void)
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 0x50; j++) {
             p = caption_glyph_sprts[i] + j;
-            *(u32 *)&p->tag = 0x09000000;
+            setTagLen(p, 9);
             *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x1B;
         }

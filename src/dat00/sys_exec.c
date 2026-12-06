@@ -20,7 +20,7 @@ void sys_exec_load_done_cb(void) { sys_exec_load_done = 1; }
 
 void sys_exec_load_and_run(void)
 {
-    int base;
+    intptr_t base;
     int *s0;
     RECT rect;
     DISPENV env;
@@ -54,7 +54,7 @@ void sys_exec_load_and_run(void)
             ClearImage(&rect, 1, 1, 1);
             DrawSync(0);
             sys_exec_load_done = 0;
-            if (cdq_load_entry(1, s0, (int)sys_exec_load_done_cb) == 0) {
+            if (cdq_load_entry(1, s0, (intptr_t)sys_exec_load_done_cb) == 0) {
                 printf("FAIL REQCOMP\n");
                 sys_exec_state = retry;
             } else {

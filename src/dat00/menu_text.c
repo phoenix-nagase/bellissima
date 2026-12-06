@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern int menu_text_modes[];
+extern char *menu_text_modes[];
 extern char menu_text_static_modes[];
 extern char menu_text_static_sprts[];
 #ifdef REGION_FRA_GER
@@ -103,7 +103,7 @@ void menu_text_init(void) {
 
     for (i = 0; i < 2; i++) {
         menu_text_sprts[i] = sys_heap_alloc(USA_JPN(0x1900, 0x1400));
-        menu_text_modes[i] = (int)sys_heap_alloc(0x18);
+        menu_text_modes[i] = (char *)sys_heap_alloc(0x18);
 #ifdef REGION_FRA_GER
         caption_sprts[i] = sys_heap_alloc(0xC80);
         caption_modes[i] = (int)sys_heap_alloc(0x18);
@@ -113,14 +113,14 @@ void menu_text_init(void) {
     for (i = 0; i < 2; i++) {
         for (j = 0; j < USA_JPN(0x140, 0x100); j++) {
             prim = (SPRT *)(menu_text_sprts[i] + j * 0x14);
-            prim->tag = 0x04000000;
+            setTagLen(prim, 4);
             *(u_long *)&prim->r0 = 0x64808080;
             SetSemiTrans(prim, 0);
         }
 #ifdef REGION_FRA_GER
         for (j = 0; j < 0xA0; j++) {
             prim = (SPRT *)(caption_sprts[i] + j * 0x14);
-            prim->tag = 0x04000000;
+            setTagLen(prim, 4);
             *(u_long *)&prim->r0 = 0x64808080;
             SetSemiTrans(prim, 0);
         }
@@ -143,13 +143,13 @@ void menu_text_init_static(void) {
 
     for (i = 0; i < 2; i++) {
         menu_text_sprts[i] = menu_text_static_sprts + i * 0x500;
-        menu_text_modes[i] = (int)(menu_text_static_modes + i * 0x18);
+        menu_text_modes[i] = (char *)(menu_text_static_modes + i * 0x18);
     }
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 0x40; j++) {
             p = (SPRT *)(menu_text_sprts[i] + j * 0x14);
-            p->tag = 0x04000000;
+            setTagLen(p, 4);
             *(u_long *)&p->r0 = 0x64808080;
             SetSemiTrans(p, 0);
         }
@@ -166,7 +166,7 @@ void menu_text_init_static(void) {
 void menu_text_begin(int type) {
     int idx;
     int i;
-    int *p;
+    char **p;
 
     idx = disp_buf;
 
@@ -232,7 +232,7 @@ void menu_text_flush(void) {
     if (menu_text_count != 0) {
 #endif
         CatPrim((int *)(menu_text_sprts[disp_buf] + (menu_text_count * 20 - 0x14)), (void *)(menu_text_modes[disp_buf] + 0xC));
-        AddPrims((P_TAG *)(int)((DispSlot *)disp_cur_slot)->ot[disp_buf], (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));
+        AddPrims((P_TAG *)(intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf], (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));
     }
 #ifdef REGION_FRA_GER
     if (caption_count > 0) {
@@ -243,7 +243,7 @@ void menu_text_flush(void) {
 }
 
 /* As menu_text_flush into the ordering table entry a. */
-void menu_text_flush_ot(int a) {
+void menu_text_flush_ot(intptr_t a) {
     if (menu_text_count != 0) {
         CatPrim((int *)(menu_text_sprts[disp_buf] + (menu_text_count * 20 - 0x14)), (void *)(menu_text_modes[disp_buf] + 0xC));
         AddPrims((P_TAG *)a, (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));
