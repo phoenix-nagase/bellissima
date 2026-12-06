@@ -202,12 +202,6 @@ typedef struct {
 
 typedef struct { unsigned int w0, w1; short v[8]; } Quad24;
 
-typedef struct {
-    int a;
-    int b;
-    int c;
-} Triple;
-
 
 
 /* A camera move: from, to and a frame count (the two at D_800BC5A8 and
@@ -582,10 +576,6 @@ typedef struct {
     int wC;
     int w10;
 } FltPoint;
-
-typedef struct {
-    int v[3];
-} S3;
 
 
 typedef struct {
@@ -970,8 +960,6 @@ typedef struct {
 
 
 typedef V16 Rec4;
-
-typedef struct { int v[3]; } Tri;
 
 /* A debris piece (fx_debris, 0xA8 bytes each), spawned by fx_spawn_debris
    and moved by fx_debris_update; from 0x2C on, the polygon it is drawn with. */

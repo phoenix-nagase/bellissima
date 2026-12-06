@@ -46,13 +46,13 @@
  * alternate frames. */
 void death_blast_puff(Actor *p, int a, int idx)
 {
-    Four t0 = death_puff_arg1_start[0];
-    Four t1 = death_puff_arg1_end[0];
-    Four t2 = death_puff_arg2_start[0];
-    Four t3 = death_puff_arg2_end[0];
-    Four t4 = death_puff_spread[0];
-    Four t5 = death_puff_flags[0];
-    Four t6 = D_8001865C[0];
+    Four t0 = { { 0x384, 0x384, 0x320, 0x2BC } };
+    Four t1 = { { 0x2BC, 0x258, 0x190, 0xC8 } };
+    Four t2 = { { 0x14, 0x16, 0x22, 0x28 } };
+    Four t3 = { { 0x18, 0x1A, 0x1D, 0x23 } };
+    Four t4 = { { 0x4C, 0x78, 0xF0, 0x140 } };
+    Four t5 = { { 0x400, 0x500, 0x800, 0x900 } };
+    Four t6 = { { 0x39, 0x3E, 0x4B, 0x5A } };
     int pos[3];
     int s0, s1, s2, s3, s4;
     int t, x, flags;
@@ -97,9 +97,9 @@ void death_blast_puff(Actor *p, int a, int idx)
 void death_final_puffs(Actor *p, int a, int b)
 {
     int ta[2] = { 0xF, 0x17 };
-    V4 tn = death_final_spread;
-    V4 tf = death_final_flags;
-    V4 tg = D_8001868C;
+    V4 tn = { { 0x96, 0xDC, 0, 0 } };
+    V4 tf = { { 0x200, 0x300, 0, 0 } };
+    V4 tg = { { 0x37, 0x46, 0, 0 } };
     int pos[3];
     int i;
     int n;
@@ -648,13 +648,37 @@ int death_roll(Actor *p)
 int death_chain_blasts(Actor *p, int x)
 {
     int k = 0;
-    V16x4 a0 = chain_blast_points_0;
-    V16x2 b0 = chain_blast_points_1;
-    V16x4 a1 = chain_blast_points_2;
-    V16x2 b1 = chain_blast_points_3;
-    V16x4 a2 = chain_blast_points_4;
-    V16x2 b2 = chain_blast_points_5;
-    Cnt6 cnt = chain_blast_point_counts;
+    V16x4 a0 = { {
+        { { 0x32000, 0xA000, 0x19000, 0 } },
+        { { -0x32000, 0xA000, 0x19000, 0 } },
+        { { 0x5A000, 0xA000, -0xA000, 0 } },
+        { { -0x5A000, 0xA000, -0xA000, 0 } },
+    } };
+    V16x2 b0 = { {
+        { { 0x10000, 0x5000, -0x2A800, 0 } },
+        { { -0x10000, 0x5000, -0x2A800, 0 } },
+    } };
+    V16x4 a1 = { {
+        { { 0x25800, -0x6000, 0x11800, 0 } },
+        { { -0x25800, -0x6000, 0x11800, 0 } },
+        { { 0x44000, -0x3000, 0, 0 } },
+        { { -0x44000, -0x3000, 0, 0 } },
+    } };
+    V16x2 b1 = { {
+        { { 0x25000, 0x1D000, 0xA000, 0 } },
+        { { -0x25000, 0x1D000, 0xA000, 0 } },
+    } };
+    V16x4 a2 = { {
+        { { 0x35000, -0x3800, 0xD000, 0 } },
+        { { -0x35000, -0x3800, 0xD000, 0 } },
+        { { 0x56800, 0, -0x6800, 0 } },
+        { { -0x56800, 0, -0x6800, 0 } },
+    } };
+    V16x2 b2 = { {
+        { { 0x14000, 0, -0x19000, 0 } },
+        { { -0x14000, 0, -0x19000, 0 } },
+    } };
+    Cnt6 cnt = { { 4, 2, 4, 2, 4, 2 } };
     V16 *tab[6] = { a0.v, b0.v, a1.v, b1.v, a2.v, b2.v };
     int s;
     int m;
@@ -685,9 +709,6 @@ int death_chain_blasts(Actor *p, int x)
         p->st[k] = 1;
         break;
     case 1: {
-        V16 dir;
-        int pos[3];
-        int pad[22]; /* FAKE(pad): frame size */
         int old, step;
         V16 *base;
 
@@ -701,7 +722,11 @@ int death_chain_blasts(Actor *p, int x)
             return 1;
         }
         obj_shed_debris((u8 *)p);
-        dir = *(V16 *)D_800187D4;
+        {
+        V16 dir = { { 0, 0, 0, 0 } };
+        int pos[3];
+        int pad[22]; /* FAKE(pad): frame size */
+
         i = 0xB8 - p->step_timer;
         base = tab[x];
         step = 0x69 / cnt.n[x];
@@ -760,6 +785,7 @@ int death_chain_blasts(Actor *p, int x)
             /* FAKE(dead): the k term is always 0 and is folded away after life analysis; it
                only keeps k live to the end of this case (its register). */
             p->m.rot.roll -= 0x1000 + ((k << 1) & 1);
+        }
         break;
     }
     }
@@ -2080,10 +2106,12 @@ int mnv_op11(Actor *e) {
    then report 1 and reset. */
 int mnv_op7(Actor *p, int a, int b)
 {
-    int tbl[12];
     AiAcSpec *s1;
     int i = 0;
     int ret = 0;
+    int pitch[4] = { 10, 12, 16, 42 };
+    int alt_min[4] = { 0x1964000, 0x157C000, 0x1194000, 0x5DC000 };
+    int alt_ofs[4] = { 0x1F4000, 0x190000, 0x12C000, 0 };
     int j;
     int y;
     int t;
@@ -2091,9 +2119,6 @@ int mnv_op7(Actor *p, int a, int b)
     int st;
     int c;
 
-    *(V16 *)&tbl[0] = *(V16 *)mnv_op7_pitch_tbl;
-    *(V16 *)&tbl[4] = *(V16 *)mnv_op7_alt_min_tbl;
-    *(V16 *)&tbl[8] = *(V16 *)mnv_op7_alt_ofs_tbl;
     s1 = D_800B8138 + p->spec;
     st = p->st[i];
 
@@ -2109,14 +2134,14 @@ int mnv_op7(Actor *p, int a, int b)
             break;
         y = p->m.pos.vy;
         t = map_ground_height(&p->m.pos.vx);
-        t = (y - t) + tbl[8 + b];
+        t = (y - t) + alt_ofs[b];
         if (-0x6D6000 < t) {
             u = -0x6D6000 - t;
             p->goal_dy = u;
             p->st[i] = 2;
             break;
         }
-        t = s1->alt_max - tbl[8 + b];
+        t = s1->alt_max - alt_ofs[b];
         if ((unsigned)t < (unsigned)y) {
             u = t - y;
             p->goal_dy = u;
@@ -2124,20 +2149,20 @@ int mnv_op7(Actor *p, int a, int b)
             break;
         }
         c = s1->alt_min;
-        if ((unsigned)y < (unsigned)(c + tbl[4 + b])) {
-            p->goal_dy = c + tbl[8] - y;
+        if ((unsigned)y < (unsigned)(c + alt_min[b])) {
+            p->goal_dy = c + alt_ofs[0] - y;
             p->st[i] = 2;
             break;
         }
         p->goal_roll = a;
-        p->goal_pitch = tbl[b];
+        p->goal_pitch = pitch[b];
         p->flags2 |= 1;
         p->st[i] = 3;
         break;
     case 2:
         if (mnv_climb_by(p, 1, s1->climb_max, s1->pitch_rate)) {
             p->goal_roll = a;
-            p->goal_pitch = tbl[b];
+            p->goal_pitch = pitch[b];
             p->flags2 |= 1;
             p->st[i] = 3;
         }
@@ -2163,8 +2188,8 @@ int mnv_op8(char *p, int a1, int a2)
 {
     int ret = 0;
     int idx = 0;
-    Three a = D_80018814;
-    Three b = D_80018820;
+    Three a = { { 0x30, 0x24, 0x18 } };
+    Three b = { { 4, 5, 6 } };
     AiAcSpec *s1;
     int state;
     int i;
@@ -2228,11 +2253,11 @@ int mnv_op8(char *p, int a1, int a2)
    mnv_op9_step, then report 1 and reset. */
 int mnv_op9(Actor *p, int arg1, int arg2)
 {
-    int tbl1[4];
-    int tbl2[4];
     AiAcSpec *s2;
     int ret = 0;
     int idx = 0;
+    int tbl1[3] = { 12, 0x18, 0x24 };
+    int tbl2[3] = { 0x1676000, 0xDAC000, 0xCB2000 };
     int s3v;
     int t;
     int w;
@@ -2241,8 +2266,6 @@ int mnv_op9(Actor *p, int arg1, int arg2)
     int i;
     int st;
 
-    *(Tri *)tbl1 = *(Tri *)D_8001882C;
-    *(Tri *)tbl2 = *(Tri *)mnv_op9_alt_ofs_tbl;
     s2 = D_800B8138 + p->spec;
     st = p->st[idx];
     switch (st) {
@@ -2320,7 +2343,7 @@ int mnv_op10(Actor *p, int a1, int a2)
 {
     int ret = 0;
     int idx = 0;
-    Three tab = D_80018844;
+    Three tab = { { 6, 10, 16 } };
     AiAcSpec *s1;
     int state;
     int i;
@@ -3427,13 +3450,10 @@ void func_80058BEC(int pad) {
    caller: ai_takeoff has the same code through try_set. */
 int ai_takeoff_preset(void *arg0, int arg1)
 {
-    int a[4];
-    int b[4];
-    int c[4];
+    int a[3] = { 3, 2, 5 };
+    int b[3] = { 2, 1, 4 };
+    int c[3] = { 0x146, 0xCE, 0x400 };
 
-    *(S3 *)a = *(S3 *)ai_takeoff_rotate_rate;
-    *(S3 *)b = *(S3 *)ai_takeoff_climb_rate;
-    *(S3 *)c = *(S3 *)ai_takeoff_accel;
 
     ((Actor *)arg0)->flags2 |= 1;
 
@@ -3448,13 +3468,10 @@ int ai_takeoff_preset(void *arg0, int arg1)
    constant triples, and clears the bit again when it succeeds. */
 static inline int try_set(void *arg0, int i)
 {
-    int a[4];
-    int b[4];
-    int c[4];
+    int a[3] = { 3, 2, 5 };
+    int b[3] = { 2, 1, 4 };
+    int c[3] = { 0x146, 0xCE, 0x400 };
 
-    *(Triple *)a = *(Triple *)ai_takeoff_rotate_rate;
-    *(Triple *)b = *(Triple *)ai_takeoff_climb_rate;
-    *(Triple *)c = *(Triple *)ai_takeoff_accel;
     ((Actor *)arg0)->flags2 |= 1;
     if (mnv_takeoff(arg0, 1, a[i], b[i], c[i]) != 0) {
         ((Actor *)arg0)->flags2 &= ~1;
@@ -3548,8 +3565,6 @@ int ai_vtol_takeoff_step(int arg)
     int r;
     int *pv;
     short res[4];
-    Four m0, m1, m2;
-    int d[26];
 
     switch (AP->st[0]) {
     case 0:
@@ -3570,13 +3585,15 @@ int ai_vtol_takeoff_step(int arg)
         break;
     case 1:
         if (((AP->tgt + D_800B84E0) & 1) == 0) {
-            m0 = vtol_exhaust_ofs_0[0];
-            m1 = vtol_exhaust_ofs_1[0];
-            m2 = D_800187D4[0];
+            V16 m0 = { { -0xF000, 0x14000, 0, 0 } };
+            V16 m1 = { { 0xF000, 0x14000, 0, 0 } };
+            V16 m2 = { { 0, 0, 0, 0 } };
+            int d[26];
+
             pv = &AP->m.pos.vx;
-            obj_place_relative(pv, m0.v, m2.v, d);
+            obj_place_relative(pv, m0.w, m2.w, d);
             fx_spawn_smoke(d, 0x10, 0x30, 1);
-            obj_place_relative(pv, m1.v, m2.v, d);
+            obj_place_relative(pv, m1.w, m2.w, d);
             fx_spawn_smoke(d, 0x10, 0x30, 1);
         }
         if (mnv_rise_turn(arg, 1, 0xE, 0x4000) == 0)
@@ -3654,8 +3671,6 @@ int ai_vertical_launch_step(int *p)
 {
     int unused[2]; /* FAKE(pad): frame size */
     Actor *a;
-    V16 va, vb;
-    char buf[0x68];
     int k;
     int i;
     int t;
@@ -3690,9 +3705,10 @@ int ai_vertical_launch_step(int *p)
         break;
     case 1:
         if (!((a->tgt + D_800B84E0) & 1)) {
+            V16 va = { { 0, 0, -0xC8000, 0 } };
+            V16 vb = { { 0, 0, 0, 0 } };
+            char buf[0x68];
             int *b;
-            va = *(V16 *)vlaunch_exhaust_ofs;
-            vb = *(V16 *)D_800187D4;
             b = (int *)buf;
             obj_place_relative(&a->m.pos.vx, (int *)&va, (int *)&vb, b);
             fx_spawn_smoke(b, 0x40, 0x18, 0x201);
@@ -3797,17 +3813,16 @@ int mnv_fire_missile(Actor *act, int arg1)
 }
 
 /* Maneuver op 13: levels pitch and roll, then flies on for arg1 frames;
-   every frame it runs the gun check ai_fire_mounted_gun from the offset in
-   mnv_level_fire_gun_ofs. Returns 1 at the end. */
+   every frame it runs the gun check ai_fire_mounted_gun from a constant
+   offset. Returns 1 at the end. */
 int mnv_level_fire(Actor *obj, int arg1)
 {
-    Tmp599 tmp;
     int ret = 0;
     int idx = 0;
+    Tmp599 tmp = { 0, 0, -100, 0 };
     int i;
     AiAcSpec *rec;
 
-    tmp = *(Tmp599 *)mnv_level_fire_gun_ofs;
     rec = D_800B8138 + obj->spec;
 
     switch (obj->st[0]) {
