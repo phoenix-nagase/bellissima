@@ -706,22 +706,22 @@ void plr_muzzle_flash_init(char *p, int n)
         MuzzleFlash *q = (MuzzleFlash *)(p + i * 0x28);
 
         q->prim[0].tag = 0x9000000;
-        q->prim[0].code = 0x2E808080;
+        *(u_long *)&q->prim[0].r0 = 0x2E808080;
         if (n >= 2) {
-            q->prim[0].xy0 = 0xB20088;
-            q->prim[0].xy1 = 0xB200B7;
-            q->prim[0].xy2 = 0xF10088;
-            q->prim[0].xy3 = 0xF100B7;
+            *(u_long *)&q->prim[0].x0 = 0xB20088;
+            *(u_long *)&q->prim[0].x1 = 0xB200B7;
+            *(u_long *)&q->prim[0].x2 = 0xF10088;
+            *(u_long *)&q->prim[0].x3 = 0xF100B7;
         } else if (n != 0) {
-            q->prim[0].xy0 = 0xB200E1;
-            q->prim[0].xy1 = 0xB20130;
-            q->prim[0].xy2 = 0xF100E1;
-            q->prim[0].xy3 = 0xF10130;
+            *(u_long *)&q->prim[0].x0 = 0xB200E1;
+            *(u_long *)&q->prim[0].x1 = 0xB20130;
+            *(u_long *)&q->prim[0].x2 = 0xF100E1;
+            *(u_long *)&q->prim[0].x3 = 0xF10130;
         } else {
-            q->prim[0].xy0 = 0xB2000F;
-            q->prim[0].xy1 = 0xB2005E;
-            q->prim[0].xy2 = 0xF1000F;
-            q->prim[0].xy3 = 0xF1005E;
+            *(u_long *)&q->prim[0].x0 = 0xB2000F;
+            *(u_long *)&q->prim[0].x1 = 0xB2005E;
+            *(u_long *)&q->prim[0].x2 = 0xF1000F;
+            *(u_long *)&q->prim[0].x3 = 0xF1005E;
         }
     }
 }

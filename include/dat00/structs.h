@@ -762,18 +762,6 @@ typedef struct {
 /* The text state in use, at the start of the scratchpad. */
 #define FONT_CUR ((FontState *)0x1F800000)
 
-/* A textured quadrilateral packet written as words. */
-typedef struct {
-    u32 tag, code, xy0;
-    union { u32 w; struct { u8 u, v; u16 c; } b; } uv0;
-    u32 xy1;
-    union { u32 w; struct { u8 u, v; u16 c; } b; } uv1;
-    u32 xy2;
-    union { u32 w; struct { u8 u, v; u16 c; } b; } uv2;
-    u32 xy3;
-    union { u32 w; struct { u8 u, v; u16 c; } b; } uv3;
-} FT4W;
-
 /* One text layer of a display slot (DispSlot.mode holds an array per draw
    buffer, indexed by the font's page): its sprites are chained on ot[0]
    behind the drawing-mode packet. */
@@ -1087,7 +1075,7 @@ typedef struct {
     int pad20[3];
     int n;                      /* frames */
     int pad30[2];
-    FT4W prim[2];               /* per frame buffer */
+    POLY_FT4 prim[2];           /* per frame buffer */
     int pad88[16];
     int *uv;                    /* its row of plr_muzzle_flash_tbl: four texture words per frame */
 } MuzzleFlash;

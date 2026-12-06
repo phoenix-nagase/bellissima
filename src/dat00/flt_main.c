@@ -2064,23 +2064,23 @@ void obj_draw_all(void)
     if (plr_muzzle_flash->flags & 0x100) {
         int f = (plr_muzzle_flash->t >> 8) % plr_muzzle_flash->n;
         int *u;
-        int *p;
+        POLY_FT4 *p;
         int o = disp_buf * 0x28 + 0x38;
         u = plr_muzzle_flash->uv + f * 4;
-        p = (int *)((char *)plr_muzzle_flash + o);
-        p[3] = u[0];
-        p[5] = u[1];
-        p[7] = u[2];
-        p[9] = u[3];
+        p = (POLY_FT4 *)((char *)plr_muzzle_flash + o);
+        *(u_long *)&p->u0 = u[0];
+        *(u_long *)&p->u1 = u[1];
+        *(u_long *)&p->u2 = u[2];
+        *(u_long *)&p->u3 = u[3];
         addPrim(w->ot, p);
         if (plr_actor->plr_flags & 0x10) {
             MuzzleFlash *g = plr_muzzle_flash + 1;
             u = g->uv + f * 4;
-            p = (int *)((char *)g + o);
-            p[3] = u[0];
-            p[5] = u[1];
-            p[7] = u[2];
-            p[9] = u[3];
+            p = (POLY_FT4 *)((char *)g + o);
+            *(u_long *)&p->u0 = u[0];
+            *(u_long *)&p->u1 = u[1];
+            *(u_long *)&p->u2 = u[2];
+            *(u_long *)&p->u3 = u[3];
             addPrim(w->ot, p);
         }
     }
