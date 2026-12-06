@@ -2197,8 +2197,6 @@ void hud_init_map(void)
     }
 }
 
-#define addPrims(ot, p0, p1) setaddr(p1, getaddr(ot)), setaddr(ot, p0)
-
 /* Map display (hud_data flag 0x10, while pad button 0x1000 is held in flight; it
    replaces the radar): places the view rectangle and the marker of the tracked
    target on the scratchpad, collects a blip (position, colour, shape) for each

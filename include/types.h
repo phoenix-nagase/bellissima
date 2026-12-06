@@ -1,5 +1,5 @@
-#ifndef TYPES_H
-#define TYPES_H
+#ifndef BELLISSIMA_TYPES_H
+#define BELLISSIMA_TYPES_H
 
 /* Fixed-width names, matching the spelling drafts from the assembly use so
    they compile here without rewriting. */
@@ -32,4 +32,4 @@ typedef unsigned int u_int;
 typedef unsigned long u_long;
 #endif
 
-#endif /* TYPES_H */
+#endif /* BELLISSIMA_TYPES_H */

@@ -48,9 +48,6 @@ extern POLY_FT4 *rank_grid_quads[];
     p->u3 = (U) + (W); \
     p->v3 = (V) + (H)
 #define PUT_NUM2(base, k) do { int *b = (base); int *q = b + (k); debrief_count_buf[2] = *q / 10 + 0x30; debrief_count_buf[3] = *q % 10 + 0x30; menu_print((int)out, x + 0x70, y); } while (0)
-#define setXY4(p, _x0, _y0, _x1, _y1, _x2, _y2, _x3, _y3) \
-    (p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x1), (p)->y1 = (_y1), \
-    (p)->x2 = (_x2), (p)->y2 = (_y2), (p)->x3 = (_x3), (p)->y3 = (_y3)
 
 /* 80B7C's .sbss, 0x800B7BF8-0x800B7BFD: the text of a count ("x" and
    digits). */

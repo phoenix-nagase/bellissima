@@ -5,8 +5,8 @@
    declare: only the units that hold library code include this. */
 
 #include "types.h"
-#include "psyq/libgte.h"
-#include "psyq/libgpu.h"
+#include <psyq/libgte.h>
+#include <psyq/libgpu.h>
 
 /* libetc's interrupt state (INTR.OBJ). */
 typedef struct {

@@ -259,10 +259,6 @@ void hud_init_markers(void)
     hud_lock_timer = 0x14;
 }
 
-/* Link two packets that are already chained p0 -> p1 at the head of an
-   ordering-table entry (the SDK's addPrims). */
-#define addPrims(ot, p0, p1) setaddr(p1, getaddr(ot)), setaddr(ot, p0)
-
 /* Steps the counter hud_lock_timer down (unless sys_paused holds it) and, while
    the display flag is set, links up to four pairs of LINE_F3 corner marks
    around (x, y): on a circle of growing radius for kind 0, on a diagonal

@@ -6,8 +6,7 @@
 
 /* GPU primitive packets.
  *
- * Layouts recovered from the retail executable and cross-checked against the
- * GP0 command encoding. Every packet starts with a 4-byte ordering-table link
+ * Members and their order are the SDK's. Every packet starts with a 4-byte ordering-table link
  * word holding the address of the next packet and the count of words to send;
  * the words after it are what reaches the GPU, beginning with the command byte
  * and its base colour.
@@ -33,12 +32,40 @@ typedef struct {
 /* Link a packet in at the head of an ordering-table entry. */
 #define addPrim(ot, p) setaddr(p, getaddr(ot)), setaddr(ot, p)
 #define setcode(p, c) (((P_TAG *)(p))->code = (u_char)(c))
+/* Link the chain p0..p1 in at the head of an ordering-table entry. */
+#define addPrims(ot, p0, p1) setaddr(p1, getaddr(ot)), setaddr(ot, p0)
+#define getlen(p) (u_char)(((P_TAG *)(p))->len)
+#define getcode(p) (u_char)(((P_TAG *)(p))->code)
+
+/* Colours, screen points, sizes and texture points of a packet. */
+#define setRGB0(p, _r0, _g0, _b0) (p)->r0 = _r0, (p)->g0 = _g0, (p)->b0 = _b0
+#define setRGB1(p, _r1, _g1, _b1) (p)->r1 = _r1, (p)->g1 = _g1, (p)->b1 = _b1
+#define setRGB2(p, _r2, _g2, _b2) (p)->r2 = _r2, (p)->g2 = _g2, (p)->b2 = _b2
+#define setRGB3(p, _r3, _g3, _b3) (p)->r3 = _r3, (p)->g3 = _g3, (p)->b3 = _b3
+#define setXY0(p, _x0, _y0) (p)->x0 = (_x0), (p)->y0 = (_y0)
+#define setXY2(p, _x0, _y0, _x1, _y1) \
+    (p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x1), (p)->y1 = (_y1)
+#define setXY3(p, _x0, _y0, _x1, _y1, _x2, _y2) \
+    (p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x1), (p)->y1 = (_y1), \
+    (p)->x2 = (_x2), (p)->y2 = (_y2)
+#define setXY4(p, _x0, _y0, _x1, _y1, _x2, _y2, _x3, _y3) \
+    (p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x1), (p)->y1 = (_y1), \
+    (p)->x2 = (_x2), (p)->y2 = (_y2), (p)->x3 = (_x3), (p)->y3 = (_y3)
 #define setXYWH(p, _x0, _y0, _w, _h) \
     (p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x0) + (_w), (p)->y1 = (_y0), \
     (p)->x2 = (_x0), (p)->y2 = (_y0) + (_h), (p)->x3 = (_x0) + (_w), (p)->y3 = (_y0) + (_h)
+#define setWH(p, _w, _h) (p)->w = _w, (p)->h = _h
+#define setUV0(p, _u0, _v0) (p)->u0 = (_u0), (p)->v0 = (_v0)
+#define setUV3(p, _u0, _v0, _u1, _v1, _u2, _v2) \
+    (p)->u0 = (_u0), (p)->v0 = (_v0), (p)->u1 = (_u1), (p)->v1 = (_v1), \
+    (p)->u2 = (_u2), (p)->v2 = (_v2)
+#define setUV4(p, _u0, _v0, _u1, _v1, _u2, _v2, _u3, _v3) \
+    (p)->u0 = (_u0), (p)->v0 = (_v0), (p)->u1 = (_u1), (p)->v1 = (_v1), \
+    (p)->u2 = (_u2), (p)->v2 = (_v2), (p)->u3 = (_u3), (p)->v3 = (_v3)
 #define setUVWH(p, _u0, _v0, _w, _h) \
     (p)->u0 = (_u0), (p)->v0 = (_v0), (p)->u1 = (_u0) + (_w), (p)->v1 = (_v0), \
     (p)->u2 = (_u0), (p)->v2 = (_v0) + (_h), (p)->u3 = (_u0) + (_w), (p)->v3 = (_v0) + (_h)
+#define setRECT(r, _x, _y, _w, _h) (r)->x = (_x), (r)->y = (_y), (r)->w = (_w), (r)->h = (_h)
 
 /* Flat-shaded polygons: one colour for the whole primitive. */
 typedef struct {
@@ -86,8 +113,7 @@ typedef struct {
     u_short pad2;
 } POLY_FT4;
 
-/* Gouraud-shaded polygons: a colour per vertex. The first colour shares the
-   tag's word with the command byte, so only the later ones are spelled out. */
+/* Gouraud-shaded polygons: a colour per vertex. */
 typedef struct {
     u_long tag;
     u_char r0, g0, b0, code;
