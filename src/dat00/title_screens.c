@@ -84,8 +84,7 @@ char *title_level_labels[3] = {
     "NORMAL",
     "HARD",
 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-char *title_aircraft_labels[2] __attribute__((section(".data"))) = {
+char *title_aircraft_labels[] = {
     "NORMAL",
     "EXTRA",
 };
@@ -941,20 +940,17 @@ char *D_800AF8B0[15] = {
 }; /* captions of the prologue */
 #endif
 #if defined(REGION_EUROPE)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_msgs_ending[2] __attribute__((section(".data"))) = {
+int title_story_msgs_ending[] = {
     (int)"Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
     (int)"\n    However, the city suffered great damage\n    from the enemy's heavy missile attack,\n    and we incurred many losses, losing half\n    of our invading forces.\n\n    Record  : The military corps'\n@@@@@@@@@@@@@@@@@@@intelligence division.\n",
 };
 #elif defined(REGION_JPN)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_msgs_ending[2] __attribute__((section(".data"))) = {
+int title_story_msgs_ending[] = {
     (int)"Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
     (int)"\n    However, the city suffered great damage\n    by the enemy's heavy missile attack,\n    and we lost half of our forces who had\n    invaded the city.\n\n    Record  : The military corps'\n                                       intelligence division.\n",
 };
 #else
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_msgs_ending[2] __attribute__((section(".data"))) = {
+int title_story_msgs_ending[] = {
     (int)"Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
     (int)"\n    However, the city suffered great damage\n    from the enemy's heavy missile attack,\n    and we incurred many losses, losing half\n    of our invading forces.\n\n    Record  : The military corps'\n                                       intelligence division.\n",
 };
@@ -995,33 +991,24 @@ char *D_800AF8F0[7] = {
 }; /* and of the ending */
 #endif
 #if defined(REGION_EUR)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_prologue[2] __attribute__((section(".data"))) = { 0x17110A04, 0x1B };
+int title_story_secs_prologue[] = { 0x17110A04, 0x1B };
 #elif defined(REGION_FRA)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_prologue[2] __attribute__((section(".data"))) = { 0x0C090502, 0xE };
+int title_story_secs_prologue[] = { 0x0C090502, 0xE };
 #elif defined(REGION_GER)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_prologue[2] __attribute__((section(".data"))) = { 0x0D0A0602, 0xF };
+int title_story_secs_prologue[] = { 0x0D0A0602, 0xF };
 #elif defined(REGION_JPN1)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_prologue[2] __attribute__((section(".data"))) = { 0x120E0905, 0x1B18 };
+int title_story_secs_prologue[] = { 0x120E0905, 0x1B18 };
 #else
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_prologue[2] __attribute__((section(".data"))) = { 0x18120B05, 0x1B };
+int title_story_secs_prologue[] = { 0x18120B05, 0x1B };
 #endif
 #if defined(REGION_EUR)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_ending[1] __attribute__((section(".data"))) = { 0xB05 };
+int title_story_secs_ending[] = { 0xB05 };
 #elif defined(REGION_FRA)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_ending[1] __attribute__((section(".data"))) = { 0x603 };
+int title_story_secs_ending[] = { 0x603 };
 #elif defined(REGION_GER)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_ending[1] __attribute__((section(".data"))) = { 0x703 };
+int title_story_secs_ending[] = { 0x703 };
 #else
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_ending[1] __attribute__((section(".data"))) = { 0xB04 };
+int title_story_secs_ending[] = { 0xB04 };
 #endif
 int title_cam_rolls[9] = { -432, -367, -218, -68 };
 int title_cam_seg_lens[9] = {

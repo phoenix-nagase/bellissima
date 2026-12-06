@@ -1917,13 +1917,11 @@ int brief_text_durations[33] = {
 char str_take_off[12] = "Take Off";
 char str_information[12] = "Information";
 char str_information_title[12] = "Information";
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int sup_choice_labels[2] __attribute__((section(".data"))) = {
+int sup_choice_labels[] = {
     (int)"No Support",
     (int)"With Support",
 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int sup_wingman_names[2] __attribute__((section(".data"))) = { (int)"\"SLASH\"", (int)"\"EDGE\"" };
+int sup_wingman_names[] = { (int)"\"SLASH\"", (int)"\"EDGE\"" };
 int sup_order_texts[8] = {
     (int)"Cover my tail.",
     (int)"Engage enemy aircraft.",
