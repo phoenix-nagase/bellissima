@@ -11,8 +11,7 @@
 extern unsigned char D_800B83E8[];
 #define OT (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
 
-#ifdef REGION_USA /* REGION(data): defined for USA only; the other releases differ here and keep the range as assembly */
-/* 6991C's .data, 0x800AEECC-0x800AEFC4. */
+/* 6991C's .data, 0x800AEECC-0x800AEFC4 in USA. */
 char menu_title_tab_y[224] = {
     0x70, 1, 8, 0, 0, 0, 0x80, 0,
     0x70, 1, 8, 0, 0x40, 0, 0x80, 0,
@@ -45,11 +44,6 @@ char menu_title_tab_y[224] = {
 };
 char msel_str_mission[12] = "Mission";
 char msel_str_arsenal[12] = "Arsenal";
-#else
-extern char menu_title_tab_y[224];
-extern char msel_str_mission[];
-extern char msel_str_arsenal[];
-#endif
 
 /* 6991C's uninitialised data: commons, which the linker places. */
 int menu_title_fade;

@@ -6,6 +6,7 @@ D_800A9524 = 0x800A9934;
 sky_high_bg_colors = 0x800AAC90;
 vec_len_sq_tbl_last = 0x800AB930;
 snd_table_group = 0x800ACA3C;
+menu_title_tab_u = 0x800AF2E0;
 pause_str_on = 0x800B74F8;
 pause_str_off = 0x800B74FC;
 pause_str_title = 0x800B7504;

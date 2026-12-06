@@ -304,7 +304,7 @@ segments:
       - [0x96D8C, data]
       - [0x97084, .data, menu_text]
       - [0x970B4, .data, menu_widgets]
-      - [0x972DC, data]
+      - [0x972DC, .data, 6991C]
       - [0x973D4, data]
       - [0x974B8, data]
       - [0x98128, .data, libapi]
