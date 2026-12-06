@@ -230,7 +230,7 @@ int sys_draw_ctx SBSS;
 int brief_page SBSS;
 int hud_circle SBSS;
 int evt_count SBSS;
-int disp_cur_slot SBSS;
+char *disp_cur_slot SBSS;
 int dmgcost_tick SBSS;
 int tgt_attacker_cap_20000 SBSS;
 int brief_caption_index SBSS;

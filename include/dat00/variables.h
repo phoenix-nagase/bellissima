@@ -118,7 +118,7 @@ char *menu_obj_values;
 int replay_start;
 int cam_mode_saved;
 int sys_draw_ctx;
-int disp_cur_slot; /* the disp_slots entry being drawn into; its ordering tables are at 0x178 */
+char *disp_cur_slot; /* the disp_slots entry being drawn into; its ordering tables are at 0x178 */
 int tgt_attacker_cap_20000;
 unsigned char *menu_targets;
 int menu_tick;

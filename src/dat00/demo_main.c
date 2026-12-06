@@ -321,15 +321,15 @@ void demo_draw(void) {
     SAVE();
     {
         Ctx *np = (Ctx *)disp_slots[1].rec;
-        disp_cur_slot = (int)&disp_slots[1];
+        disp_cur_slot = (char *)&disp_slots[1];
         scratch_save_buf = (int)np;
         LOAD(np);
     }
-    ((void (*)(int))sky_draw)(disp_cur_slot);
+    ((void (*)(char *))sky_draw)(disp_cur_slot);
     SAVE();
     {
         Ctx *np = (Ctx *)disp_slots[3].rec;
-        disp_cur_slot = (int)&disp_slots[3];
+        disp_cur_slot = (char *)&disp_slots[3];
         scratch_save_buf = (int)np;
         LOAD(np);
     }
@@ -382,7 +382,7 @@ void demo_draw(void) {
     SAVE();
     {
         Ctx *np = (Ctx *)disp_slots[2].rec;
-        disp_cur_slot = (int)&disp_slots[2];
+        disp_cur_slot = (char *)&disp_slots[2];
         scratch_save_buf = (int)np;
         LOAD(np);
     }

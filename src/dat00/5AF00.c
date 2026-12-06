@@ -291,7 +291,7 @@ void title_draw_mission_pic(int a1)
         i++;
 
         {
-            int *b = (int *)(disp_buf * 4 + disp_cur_slot);
+            int *b = (int *)(disp_buf * 4 + (intptr_t)disp_cur_slot);
             setaddr(tp, getaddr((u32 *)(b[94] + 8)));
             menu_tile_count = menu_tile_count + 1;
             setaddr((u32 *)(b[94] + 8), tp);

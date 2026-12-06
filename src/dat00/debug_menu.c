@@ -132,7 +132,7 @@ int dbg_menu_update(void)
         SPW(12) = src[12];
         SPW(13) = src[13];
         v14 = src[14];
-        disp_cur_slot = (int)rec;
+        disp_cur_slot = (char *)rec;
         scratch_save_buf = (int)src;
         SPW(7) = v7;
         SPW(14) = v14;
@@ -206,7 +206,7 @@ int dbg_menu_update(void)
                     SPW(10) = s[10];
                     SPW(11) = s[11];
                     SPW(12) = s[12];
-                    disp_cur_slot = (int)&disp_slots[4];
+                    disp_cur_slot = (char *)&disp_slots[4];
                     scratch_save_buf = (int)s;
                     SPW(13) = s[13];
                     SPW(14) = s[14];
@@ -269,7 +269,7 @@ int dbg_menu_update(void)
                     }
 {
                     int *t = (int *)disp_slots[5].rec;
-                    disp_cur_slot = (int)&disp_slots[5];
+                    disp_cur_slot = (char *)&disp_slots[5];
                     scratch_save_buf = (int)t;
                     SPW(0) = t[0];
                     SPW(1) = t[1];

@@ -523,7 +523,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
     int cur;
     int x0;
     int c;
-    int base;
+    intptr_t base;
     int k;
     int w;
     int h;
@@ -535,7 +535,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
     cur = x;
     x0 = cur;
     c = *str;
-    base = disp_buf * 4 + disp_cur_slot;
+    base = disp_buf * 4 + (intptr_t)disp_cur_slot;
     k = *(int *)0x1F800024;
     step = *(int *)0x1F800034;
     node = *(FontTextList **)(base + 0x180) + k;

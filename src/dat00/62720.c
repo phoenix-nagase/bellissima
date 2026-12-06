@@ -978,7 +978,7 @@ void viewer_draw_model(void) {
     POLY_FT4 *p;
     char *ot;
     u32 a;
-    int t;
+    intptr_t t;
 
     /* FAKE(var): one variable holds the frame index * 4, then the ordering
        table slot's base, then the table pointer; all three share a register */
@@ -988,7 +988,7 @@ void viewer_draw_model(void) {
     t = (int)ot + disp_buf;
     t <<= 3;
     p = (POLY_FT4 *)((char *)viewer_bg + t);
-    t = disp_cur_slot;
+    t = (intptr_t)disp_cur_slot;
     ot += t;
     setaddr(p, getaddr(*(u32 **)(ot + 0x178) + 0x7FF));
     ot = *(char **)(ot + 0x178);
@@ -1690,7 +1690,7 @@ void menu_update_slots(void) {
         SPW(10) = src[10];
         SPW(11) = src[11];
         SPW(12) = src[12];
-        disp_cur_slot = (int)&disp_slots[1];
+        disp_cur_slot = (char *)&disp_slots[1];
         scratch_save_buf = (int)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
@@ -1704,7 +1704,7 @@ void menu_update_slots(void) {
         int *src = (int *)disp_slots[3].rec;
 
         SPW(0) = src[0];
-        disp_cur_slot = (int)&disp_slots[3];
+        disp_cur_slot = (char *)&disp_slots[3];
         scratch_save_buf = (int)src;
         SPW(1) = src[1];
         SPW(2) = src[2];
@@ -1743,7 +1743,7 @@ void menu_update_slots(void) {
         SPW(10) = src[10];
         SPW(11) = src[11];
         SPW(12) = src[12];
-        disp_cur_slot = (int)&disp_slots[2];
+        disp_cur_slot = (char *)&disp_slots[2];
         scratch_save_buf = (int)src;
         SPW(13) = src[13];
         SPW(14) = src[14];

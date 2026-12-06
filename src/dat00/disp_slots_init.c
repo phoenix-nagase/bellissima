@@ -69,7 +69,7 @@ int disp_init_slots(int w, int h, int n, int d)
         r->f8 = 0;
         r->font_no = 2;
         r->f1C = r->src->set->clut;
-        disp_cur_slot = (int)s;
+        disp_cur_slot = (char *)s;
         font_state_count++;
         scratch_save_buf = (int)r;
         r->f20 = r->src->cell_h;

@@ -61,7 +61,7 @@ void dbg_info_draw(void)
     *(int *)0x1F80002C = src[11];
     *(int *)0x1F800030 = src[12];
     v13 = src[13];
-    disp_cur_slot = (int)(base + 0x1AA0);
+    disp_cur_slot = (char *)(base + 0x1AA0);
     scratch_save_buf = (int)src;
     *(int *)0x1F80001C = v7;
     *(int *)0x1F800034 = v13;

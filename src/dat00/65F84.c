@@ -274,7 +274,7 @@ void menu_init_slots(void)
     int i;
 
     s = disp_slots;
-    disp_cur_slot = (int)s;
+    disp_cur_slot = (char *)s;
     s->flags = 7;
     s->x = 0;
     s->y = 0;
@@ -284,7 +284,7 @@ void menu_init_slots(void)
     scratch_save_buf = (int)r;
 
     s = disp_slots + 1;
-    disp_cur_slot = (int)s;
+    disp_cur_slot = (char *)s;
     s->flags = 3;
     s->x = 0;
     s->y = 0;
@@ -295,7 +295,7 @@ void menu_init_slots(void)
     *(int *)0x1F80001C = 0x7A88;
 
     s = disp_slots + 3;
-    disp_cur_slot = (int)s;
+    disp_cur_slot = (char *)s;
     s->flags = 7;
     s->x = 0;
     s->y = 0;
@@ -311,7 +311,7 @@ void menu_init_slots(void)
     *(int *)0x1F80001C = 0x7A88;
 
     s = disp_slots + 2;
-    disp_cur_slot = (int)s;
+    disp_cur_slot = (char *)s;
     s->flags = 7;
     s->x = 0;
     s->y = 0;
@@ -324,7 +324,7 @@ void menu_init_slots(void)
     FILLREC(r)
     TOSCR(r)
     s = disp_slots + 4;
-    disp_cur_slot = (int)s;
+    disp_cur_slot = (char *)s;
     *(int *)0x1F80001C = 0x7A88;
     *(int *)0x1F800010 = 1;
 
@@ -345,7 +345,7 @@ void menu_init_slots(void)
     }
 
     s = disp_slots + 5;
-    disp_cur_slot = (int)s;
+    disp_cur_slot = (char *)s;
     s->flags = 0xC;
     s->x = 0xA0;
     s->y = 0x78;

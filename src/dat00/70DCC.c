@@ -3826,7 +3826,7 @@ void menu_draw_frame(int x, int y, int w, int h)
             *((u16 *)((u8 *)tile + 14)) = 0x10;
         }
 
-        addPrim((u32 *)(*(u32 **)((disp_buf << 2) + disp_cur_slot + 0x178) + 2),
+        addPrim((u32 *)(*(u32 **)((disp_buf << 2) + (intptr_t)disp_cur_slot + 0x178) + 2),
                 (u32 *)tile);
         menu_tile_count++;
     }
@@ -3842,7 +3842,7 @@ void menu_draw_frame(int x, int y, int w, int h)
 
     *((u8 *)tile + 7) |= 2;
 
-    addPrim((u32 *)(*(u32 **)((disp_buf << 2) + disp_cur_slot + 0x178) + 3),
+    addPrim((u32 *)(*(u32 **)((disp_buf << 2) + (intptr_t)disp_cur_slot + 0x178) + 3),
             (u32 *)tile);
     menu_tile_count++;
 }

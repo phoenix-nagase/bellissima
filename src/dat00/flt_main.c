@@ -945,7 +945,7 @@ void map_draw(void *arg0)
     if (arg0 == (void *)0xFC568000)
         return;
 
-    q = (int *)(disp_buf * 4 + disp_cur_slot);
+    q = (int *)(disp_buf * 4 + (intptr_t)disp_cur_slot);
     s2 = &cam_obj.m.pos.vx;
     ((Scratch3F24 *)0x1F800000)->ot = (u32 *)q[0x5E];
 
@@ -4479,7 +4479,7 @@ int flt_init_slots(void)
     Slot6A8 *p;
 
     p = &s[1];
-    disp_cur_slot = (int)p;
+    disp_cur_slot = (char *)p;
     p->flags = 3;
     p->y = 0;
     p->x = 0;
@@ -4491,7 +4491,7 @@ int flt_init_slots(void)
     scratch_save_buf = (int)p->rec;
     p->flags |= 0x480;
     p = &s[3];
-    disp_cur_slot = (int)p;
+    disp_cur_slot = (char *)p;
     p->flags = 7;
     p->y = 0;
     p->x = 0;
@@ -4499,7 +4499,7 @@ int flt_init_slots(void)
     p->h = 0xF0;
     scratch_save_buf = (int)p->rec;
     p = &s[2];
-    disp_cur_slot = (int)p;
+    disp_cur_slot = (char *)p;
     p->flags = 7;
     p->y = 0;
     p->x = 0;
@@ -4592,7 +4592,7 @@ void flt_load_env(void)
     SAVE();
     {
         int *c = (int *)disp_slots[1].rec;
-        disp_cur_slot = (int)&disp_slots[1];
+        disp_cur_slot = (char *)&disp_slots[1];
         scratch_save_buf = (int)c;
         LOAD(c);
     }
@@ -4603,7 +4603,7 @@ void flt_load_env(void)
     SAVE();
     {
         int *c = (int *)disp_slots[4].rec;
-        disp_cur_slot = (int)&disp_slots[4];
+        disp_cur_slot = (char *)&disp_slots[4];
         scratch_save_buf = (int)c;
         LOAD(c);
     }
@@ -4613,7 +4613,7 @@ void flt_load_env(void)
     {
         int *c = (int *)disp_slots[4].rec;
         scratch_save_buf = (int)c;
-        disp_cur_slot = (int)&disp_slots[4];
+        disp_cur_slot = (char *)&disp_slots[4];
         LOAD(c);
     }
     INIT();
@@ -5490,7 +5490,7 @@ void flt_draw(int a)
     SAVE();
     {
         int *p = (int *)disp_slots[1].rec;
-        disp_cur_slot = (int)&disp_slots[1];
+        disp_cur_slot = (char *)&disp_slots[1];
         scratch_save_buf = (int)p;
         LOAD(p);
     }
@@ -5498,7 +5498,7 @@ void flt_draw(int a)
     SAVE();
     {
         int *p = (int *)disp_slots[3].rec;
-        disp_cur_slot = (int)&disp_slots[3];
+        disp_cur_slot = (char *)&disp_slots[3];
         scratch_save_buf = (int)p;
         LOAD(p);
     }
@@ -5539,7 +5539,7 @@ void flt_draw(int a)
     SAVE();
     {
         int *p = (int *)disp_slots[2].rec;
-        disp_cur_slot = (int)&disp_slots[2];
+        disp_cur_slot = (char *)&disp_slots[2];
         scratch_save_buf = (int)p;
         LOAD(p);
     }
