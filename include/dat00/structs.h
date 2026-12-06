@@ -769,12 +769,27 @@ typedef struct { u32 w[10]; } PrimWords;
 /* Saved copy of the first 19 scratchpad words. */
 typedef struct { int w[19]; } ScratchSave;
 
-/* A 0x4C-byte record from font_states, copied to the scratchpad at 0x14. */
+/* A text state (0x4C bytes, one of font_states per display slot, Slot6A8.rec):
+   the cursor, the colour and the font with its glyph cell and texture
+   origins copied out of its FontEntry. The first 0x4C bytes of the scratchpad
+   hold the one in use; scratch_save_buf points at the record it came from. */
 typedef struct {
-    int f0, f4, f8, fC, f10;
-    FontEntry *src;
-    int font_no, f1C, f20, glyph_set, f28, f2C, f30, f34, alt_glyph_set, f3C, f40, f44, f48;
-} Rec4C;
+    int x, y;               /* cursor */
+    int home_x, home_y;     /* ? the cursor at the start of each frame */
+    int color;              /* 0 to 7 */
+    FontEntry *src;         /* 0x14 the font_table entry */
+    int font_no;
+    int clut;
+    int cell_h;             /* 0x20 */
+    int glyph_set;          /* 0x24 the set's texture page */
+    int row_w;
+    int u, v;               /* 0x2C the set's origin in its page */
+    int cell_w;             /* 0x34 */
+    int alt_glyph_set;      /* 0x38 the same four of the entry's second set */
+    int alt_row_w;
+    int alt_u, alt_v;
+    int wide_w;             /* 0x48 */
+} FontState;
 
 /* A textured quadrilateral packet written as words. */
 typedef struct {
@@ -806,7 +821,7 @@ typedef struct {
     int bg;             /* the drawing environments' isbg, r0, g0, b0 word */
     void (*fn)();
     int draw_fn, f38;
-    Rec4C *rec;
+    FontState *rec;
     DRAWENV env[2];
     u32 drenv[2][16];
     u32 *ot[2];

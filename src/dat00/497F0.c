@@ -209,7 +209,7 @@ void font_put_kanji(int a0, u8 *a1_) {
     int x, y, z, w;
 
     pr = (unsigned char *)((int)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
-    arr = (int *)((Rec4C *)scratch_save_buf)->src->kanji;
+    arr = (int *)((FontState *)scratch_save_buf)->src->kanji;
 
     fn = font_kanji_glyph16;
     if (*(int *)0x1F800020 == 0xC)
@@ -291,7 +291,7 @@ void font_put_kana(unsigned id, u8 *ot)
     unsigned k;
 
     base = (int *)((DispBuf *)sys_draw_ctx)->buf;
-    ptr = (int *)((Rec4C *)scratch_save_buf)->src;
+    ptr = (int *)((FontState *)scratch_save_buf)->src;
     cond = *(int *)((char *)ptr + 0x10);
     p = (SPRT *)((u8 *)base + sys_prim_ofs);
 
@@ -595,7 +595,7 @@ int font_print(u8 *str, int a1, int a2) {
 
     idx = *(int *)0x1F800024;
     base = (u8 *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x180));
-    a3 = (int)((Rec4C *)scratch_save_buf)->src;
+    a3 = (int)((FontState *)scratch_save_buf)->src;
     s3 = base + idx * 28;
 
     if (((FontEntry *)a3)->alt_set != 0)

@@ -246,8 +246,8 @@ void demo_frame(void)
                 ClearOTagR(&((Slot6A8 *)pp)->ot1[disp_buf], 1);
             }
 
-            ((Slot6A8 *)pp)->rec->f0 = ((Slot6A8 *)pp)->rec->f8;
-            ((Slot6A8 *)pp)->rec->f4 = ((Slot6A8 *)pp)->rec->fC;
+            ((Slot6A8 *)pp)->rec->x = ((Slot6A8 *)pp)->rec->home_x;
+            ((Slot6A8 *)pp)->rec->y = ((Slot6A8 *)pp)->rec->home_y;
 
             if (((Slot6A8 *)pp)->flags & 0x100) {
                 ((Slot6A8 *)pp)->flags = ((Slot6A8 *)pp)->flags & ~0x100;

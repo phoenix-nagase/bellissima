@@ -5410,14 +5410,14 @@ void flt_frame(void)
             if (w->flags & 8)
                 ClearOTagR(&w->ot1[disp_buf], 1);
             {
-                Rec4C *v = w->rec;
+                FontState *v = w->rec;
 
-                v->f0 = v->f8;
+                v->x = v->home_x;
             }
             {
-                Rec4C *v = w->rec;
+                FontState *v = w->rec;
 
-                v->f4 = v->fC;
+                v->y = v->home_y;
             }
             if (w->flags & 0x100)
                 w->flags &= ~0x100;

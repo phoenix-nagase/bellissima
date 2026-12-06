@@ -228,9 +228,9 @@ void title_frame(void) {
             }
 
             v1 = (int)((Slot6A8 *)s0)->rec;
-            ((Rec4C *)v1)->f0 = ((Rec4C *)v1)->f8;
+            ((FontState *)v1)->x = ((FontState *)v1)->home_x;
             v1 = (int)((Slot6A8 *)s0)->rec;
-            ((Rec4C *)v1)->f4 = ((Rec4C *)v1)->fC;
+            ((FontState *)v1)->y = ((FontState *)v1)->home_y;
 
             v1 = ((Slot6A8 *)s0)->flags;
             if (v1 & 0x100) {
