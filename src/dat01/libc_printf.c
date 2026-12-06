@@ -465,11 +465,11 @@ u32 *DecDCTPutEnv(u32 *a0)
     return s0;
 }
 
-u16 DecDCTBufSize(u16 *p) {
-    return *p;
+int DecDCTBufSize(u_int *p) {
+    return *p & 0xFFFF;
 }
 
-void DecDCTin(u32 *p, int flags)
+void DecDCTin(u_int *p, int flags)
 {
     if (flags & 1) {
         *p = *p & 0xF7FFFFFF;
@@ -489,8 +489,8 @@ void DecDCTin(u32 *p, int flags)
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
    turn the tail call into a jump, so it saves $ra, calls, and restores. Its
    arguments reach MDEC_out untouched, in the same registers. */
-void DecDCTout(int pad, u32 val) {
-    MDEC_out(pad, val);
+void DecDCTout(u_int *pad, int val) {
+    MDEC_out((int)pad, val);
 }
 
 int DecDCTinSync(int a0)
@@ -509,12 +509,12 @@ int DecDCToutSync(int a0)
     return MDEC_out_sync();
 }
 
-void DecDCTinCallback(int a0) {
-    DMACallback(0, a0);
+int DecDCTinCallback(void(*a0)()) {
+    DMACallback(0, (int)a0);
 }
 
-void DecDCToutCallback(int a) {
-    DMACallback(1, a);
+int DecDCToutCallback(void(*a)()) {
+    DMACallback(1, (int)a);
 }
 
 void MDEC_reset(int option)

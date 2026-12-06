@@ -1,6 +1,8 @@
 #ifndef PSYQ_LIBSPU_H
 #define PSYQ_LIBSPU_H
 
+#include "types.h"
+
 /* libspu's attribute types. */
 
 typedef struct {
@@ -59,5 +61,23 @@ typedef struct {
 } SpuDecodedData;
 
 typedef void (*SpuTransferCallbackProc)(void);
+
+/* Prototypes, as the SDK declares them. */
+extern void SpuGetAllKeysStatus(char *status);
+extern void SpuInit(void);
+extern int SpuIsTransferCompleted(int flag);
+extern void SpuQuit(void);
+extern int SpuRGetAllKeysStatus(int min_, int max_, char *status);
+extern int SpuReadDecodedData(SpuDecodedData *d_data, int flag);
+extern void SpuSetCommonAttr(SpuCommonAttr *attr);
+extern void SpuSetKey(int on_off, unsigned int voice_bit);
+extern void SpuSetKeyOnWithAttr(SpuVoiceAttr *attr);
+extern SpuTransferCallbackProc SpuSetTransferCallback(SpuTransferCallbackProc func);
+extern unsigned int SpuSetTransferStartAddr(unsigned int addr);
+/* Returns a value in this release of the library, and the game uses it;
+   later SDK headers declare it void. */
+extern int SpuSetVoiceAttr(SpuVoiceAttr *arg);
+extern void SpuStart(void);
+extern unsigned int SpuWrite(unsigned char *addr, unsigned int size);
 
 #endif /* PSYQ_LIBSPU_H */

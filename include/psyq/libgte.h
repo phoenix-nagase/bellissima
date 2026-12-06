@@ -34,7 +34,7 @@ typedef struct {
 /* Prototypes, as the SDK declares them. */
 extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
 extern VECTOR *ApplyRotMatrix(SVECTOR *v0, VECTOR *v1);
-extern void InitGeom();
+extern void InitGeom(void);
 extern MATRIX *MulMatrix(MATRIX *m0, MATRIX *m1);
 extern MATRIX *MulMatrix0(MATRIX *m0, MATRIX *m1, MATRIX *m2);
 extern MATRIX *MulMatrix2(MATRIX *m0, MATRIX *m1);

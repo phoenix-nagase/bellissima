@@ -93,7 +93,7 @@ extern int StGetBackloc(CdlLOC *loc);
 extern u_int StGetNext(u_int **addr, u_int **header);
 extern void StSetMask(u_int mask, u_int start, u_int end);
 extern void StSetRing(u_int *ring_addr, u_int ring_size);
-extern void StSetStream(u_int mode, u_int start_frame, u_int end_frame, void(*func1)(), void (*func2)());
+extern void StSetStream(u_int mode, u_int start_frame, u_int end_frame, void (*func1)(), void (*func2)());
 extern void StUnSetRing(void);
 
 #endif /* PSYQ_LIBCD_H */

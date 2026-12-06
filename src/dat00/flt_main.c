@@ -4335,7 +4335,7 @@ void flt_init(void)
     demo_replay_view_prev = 0;
     flt_start_locked = 0;
 
-    VSyncCallback((int)sys_vsync_cb);
+    VSyncCallback((void (*)(void))sys_vsync_cb);
 
     PutDrawEnv((DRAWENV *)((char *)disp_cur_slot + (disp_buf * 0x5C + 0x40)));
     PutDispEnv((DISPENV *)sys_draw_ctx);

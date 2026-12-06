@@ -1147,7 +1147,7 @@ void sndtest_update(void)
         pad_pressed = 0;
     }
 
-    sndtest_wave_half = SpuReadDecodedData((u8 *)sndtest_wave_buf, 5);
+    sndtest_wave_half = SpuReadDecodedData((SpuDecodedData *)sndtest_wave_buf, 5);
 
     t = cdq_get_stream_index();
     if (t == -1) {

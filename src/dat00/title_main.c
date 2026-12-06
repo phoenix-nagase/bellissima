@@ -389,7 +389,7 @@ void title_init(void) {
     disp_init_slots(disp_w, disp_h, 8, (int)v);
     title_init_slots();
     disp_slots_setup();
-    VSyncCallback((int)sys_vsync_cb);
+    VSyncCallback((void (*)(void))sys_vsync_cb);
     title_start_stream();
     title_init_state();
     t = disp_buf * 92 + 0x40;

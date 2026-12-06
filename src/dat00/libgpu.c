@@ -53,7 +53,7 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _card_info); /* HASM: hand-writ
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _card_load); /* HASM: hand-written assembly */
 
-void _card_clear(int value) {
+int _card_clear(int value) {
     _new_card();
     _card_write(value, 0x3F, 0);
 }
@@ -73,14 +73,14 @@ void InitCARD(int mode) {
 }
 
 /* Runs its one step with interrupts masked. */
-void StartCARD(void) {
+int StartCARD(void) {
     EnterCriticalSection();
     StartCARD2();
     ChangeClearPAD(0);
     ExitCriticalSection();
 }
 
-void StopCARD(void) {
+int StopCARD(void) {
     StopCARD2();
     _patch_card2();
     _ExitCard();

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
+#include "psyq/libapi.h"
 #include "variables.h"
 extern int get_tmd_addr(int a, int b, int *p, int *q, int *r);
 
@@ -29,41 +30,14 @@ extern void memcpy(int arg, void *src, int size);
 extern int filetab_entry(int, int);
 extern void cdld_request_count(int *record);
 
-/* BIOS calls, by table and number: TestEvent (B 0x0B), format (B 0x41),
-   firstfile (B 0x42) and nextfile (B 0x43). */
-extern int TestEvent(int event);
-extern int format(char *name);
-extern struct DIRENTRY *firstfile(char *name, struct DIRENTRY *dir);
-extern struct DIRENTRY *nextfile(struct DIRENTRY *dir);
 /* sprintf-shaped: a buffer, a format, then the values. */
 extern int sprintf(char *buf, char *fmt, ...);
-extern void _card_info(int chan);
 extern int card_wait_sw_event(void);
 extern int card_wait_hw_event(void);
 extern void card_clear_hw_events(void);
-/* More BIOS calls: CloseEvent (B 0x09), ExitCriticalSection (syscall 2),
-   and the file calls open, read, write and close (B 0x32, 0x34-0x36). */
-extern int CloseEvent(int event);
-extern void EnterCriticalSection(void);
-extern void ExitCriticalSection(void);
-extern int open(char *name, int mode);
-extern int read(int fd, void *buf, int n);
-extern int write(int fd, void *buf, int n);
-extern int close(int fd);
-extern void _card_clear(int chan);
-extern void _card_load(int chan);
-extern void StopCARD(void);
 extern int card_load_dir(int port, int slot);
 extern void card_clear_sw_events(void);
 extern int card_test_sw_event(void);
-/* _bu_init (A 0x70), OpenEvent (B 0x08), EnableEvent (B 0x0C) and
-   ChangeClearPad (B 0x5B); the card driver's init and start. */
-extern void _bu_init(void);
-extern int OpenEvent(u32 desc, int spec, int mode, void *handler);
-extern int EnableEvent(int event);
-extern void ChangeClearPAD(int mode);
-extern void InitCARD(int pad);
-extern void StartCARD(void);
 /* The save is read into a buffer past the end of the module, then copied out
    in three parts: the first 0x200 bytes with no alignment assumed, the other
    two as words. */
@@ -86,24 +60,16 @@ extern char *CD_comstr[];
 extern char *CD_intstr[];
 
 extern void StartCARD2(void);
-extern void _card_write(int, int, int);
-extern void _new_card(void);
-extern int VSync(int arg);
-extern void EnablePAD(void);
 extern void StartPAD2(void);
 extern void PAD_dr(void);
 extern void InitPAD2(int, int, int, int);
 extern void SetPatchPad(void);
 extern void _patch_pad(void);
-extern void ChangeClearPAD(int);
-extern void ExitCriticalSection(void);
-extern void EnterCriticalSection(void);
 extern void PAD_init2(int, int, int, int);
 
 extern void StopCARD2(void);
 extern void _patch_card2(void);
 extern void _ExitCard(void);
-extern void DeliverEvent(unsigned int, int);
 extern void StopPAD2(void);
 extern void DesablePAD(void);
 
@@ -115,7 +81,6 @@ extern void CD_flush(void);
 extern int CD_sync(int mode, unsigned char *result);
 extern int CD_ready(int mode, unsigned char *result);
 extern int CD_datasync(int mode);
-extern void StopPAD(void);
 
 /* save_card's .data, 0x801DCB74-0x801DCD18. */
 /* Pieces of the save file's header: the colour table and three icon frames. */

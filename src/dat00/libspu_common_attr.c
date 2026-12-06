@@ -19,7 +19,7 @@
    that attr->mask selects (all of them when the mask is zero) to the SPU
    registers. Volume modes 1 to 7 become the sweep bits 0x8000 to 0xE000 with
    the level clamped to 0..0x7F. */
-void SpuSetCommonAttr(Dev2A0 *d) {
+void SpuSetCommonAttr(SpuCommonAttr *d) {
     SpuCommonAttr *attr = (SpuCommonAttr *) d;
     short volL;
     short volR;

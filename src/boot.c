@@ -1,5 +1,8 @@
 #include "common.h"
 #include "psyq/libgpu.h"
+#include "psyq/libapi.h"
+#include "psyq/libetc.h"
+#include "psyq/libspu.h"
 #include "variables.h"
 
 /* boot's .bss, 0x801DECD0-0x801DED04: its statics, in this order. */
@@ -27,17 +30,8 @@ GpuBuffer *disp_cur;
 void *disp_ot;
 unsigned char disp_ots[0x20];
 
-extern void VSyncCallback(int arg);
-extern void SpuQuit(void);
 extern void card_stop(void);
-extern void PadStop(void);
-extern void StopCallback(void);
 
-/* BIOS calls, by their A-table and syscall numbers: FlushCache (A 0x44),
-   EnterCriticalSection (syscall 1) and Exec (A 0x43). */
-extern void FlushCache(void);
-extern void EnterCriticalSection(void);
-extern int Exec(struct EXEC *exec, int argc, int argv);
 extern void disp_present(void);
 extern void disp_draw_ot(void);
 extern void boot_frame(void);
@@ -53,10 +47,6 @@ extern void sys_load_tim_pack(u32 *pack);
 /* printf, with the error messages it is given here. */
 extern void printf(char *fmt, ...);
 u8 boot_image_buf[0x14000];
-extern void ResetCallback(void);
-extern void SetVideoMode(int arg);
-extern void SpuInit(void);
-extern void PadInit(int arg);
 extern void disp_clear(void);
 extern void disp_set_640x480i(void);
 extern u8 *lzss_decode(u8 *src, u8 *dst);
@@ -78,10 +68,6 @@ typedef struct {
     DR_TPAGE fmode[6];
 } Title;
 Title boot_prims[2];
-/* Has the shape of the library's vertical-blank counter: called with -1, it
-   returns the number of frames since startup. */
-extern int VSync(int mode);
-
 
 /* boot's .data, 0x801DCB38-0x801DCB74. */
 /* The two LZSS-compressed images boot_show_image decodes. */
@@ -779,9 +765,6 @@ extern int cdq_read_exec_header(int idx, struct EXEC *dest);
 extern void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h);
 extern int cdq_load_list(u32 **ids, unsigned int n, void (*cb)(void));
 extern int cdq_load_entry(int idx, struct EXEC *src, void (*cb)(void));
-extern void SpuSetTransferCallback(void (*cb)(void));
-extern int SpuSetTransferStartAddr(int);
-extern int SpuWrite(int, int);
 
 /* The start-up load, one step per call, with boot_load_state as the step. Steps
    0 and 1 fetch two loader records into sys_exec[0] and [1]; step 2 places
@@ -836,7 +819,7 @@ int boot_load_step(void) {
         sys_load_done = 0;
         SpuSetTransferCallback(sys_load_done_cb);
         SpuSetTransferStartAddr(0x1010);
-        SpuWrite(boot_spu_data, 0x7EFF0);
+        SpuWrite((unsigned char *)boot_spu_data, 0x7EFF0);
         boot_load_state = 5;
         break;
     case 5:

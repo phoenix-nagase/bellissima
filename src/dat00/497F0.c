@@ -660,7 +660,7 @@ void snd_set_cd_volume(int a) {
         snd_common_attr.b = 0;
         snd_common_attr.c = 0;
     }
-    SpuSetCommonAttr(&snd_common_attr);
+    SpuSetCommonAttr((SpuCommonAttr *)&snd_common_attr);
 }
 
 /* Turns CD audio mixing off (a = 0) or on at snd_cd_volume, leaving the
@@ -677,15 +677,15 @@ void snd_cd_enable(int a) {
         snd_common_attr.a = v;
         snd_common_attr.b = v;
     }
-    SpuSetCommonAttr(&snd_common_attr);
+    SpuSetCommonAttr((SpuCommonAttr *)&snd_common_attr);
 }
 
 /* Uploads b bytes from a to SPU address 0x697D0, the end of the bank
    snd_init uploads, and waits for the transfer. */
-void snd_upload_extra(int a, int b) { SpuSetTransferStartAddr(0x697D0); SpuWrite(a, b); SpuIsTransferCompleted(1); }
+void snd_upload_extra(int a, int b) { SpuSetTransferStartAddr(0x697D0); SpuWrite((unsigned char *)a, b); SpuIsTransferCompleted(1); }
 
 /* Uploads c bytes from b to SPU address a and waits for the transfer. */
-void snd_upload(int a, int b, int c) { SpuSetTransferStartAddr(a); SpuWrite(b, c); SpuIsTransferCompleted(1); }
+void snd_upload(int a, int b, int c) { SpuSetTransferStartAddr(a); SpuWrite((unsigned char *)b, c); SpuIsTransferCompleted(1); }
 
 /* Per frame: lowers the master volume while sys_paused is 1, then reads
    every voice's key status, frees the voices whose sound has ended (or whose
@@ -707,14 +707,14 @@ void snd_update(void)
             ((int *)snd_common_mvol)[-1] = 3;
             snd_common_mvol[0] = 0x7FF;
             snd_common_mvol[1] = 0x7FF;
-            SpuSetCommonAttr((Dev2A0 *)((char *)snd_common_mvol - 4));
+            SpuSetCommonAttr((SpuCommonAttr *)((char *)snd_common_mvol - 4));
         }
     } else {
         if (snd_common_mvol[0] != 0x3FFF) {
             ((int *)snd_common_mvol)[-1] = 3;
             snd_common_mvol[0] = 0x3FFF;
             snd_common_mvol[1] = 0x3FFF;
-            SpuSetCommonAttr((Dev2A0 *)((char *)snd_common_mvol - 4));
+            SpuSetCommonAttr((SpuCommonAttr *)((char *)snd_common_mvol - 4));
         }
     }
 
@@ -861,7 +861,7 @@ int snd_set_volume(int a, int b, int c)
 }
 
 /* Sets the note of the voice playing sound a to b; -1 when a has no voice. */
-int snd_set_note(int a, int b) { int t[16]; int s = snd_voice_of[a]; int r; if (s == 0x7F) r = -1; else { t[0] = 1 << s; t[1] = 0x20; *(short *)((char *)t + 0x16) = b; r = SpuSetVoiceAttr(t); } return r; }
+int snd_set_note(int a, int b) { int t[16]; int s = snd_voice_of[a]; int r; if (s == 0x7F) r = -1; else { t[0] = 1 << s; t[1] = 0x20; *(short *)((char *)t + 0x16) = b; r = SpuSetVoiceAttr((SpuVoiceAttr *)t); } return r; }
 
 /* Frees voice i and unlinks it from its sound. */
 void snd_voice_free(int i) { int v = snd_voices[i].a; snd_voices[i].a = 0xFF; snd_voice_of[v] = 0x7F; snd_voices[i].b = 0; snd_voices[i].c = 0; }
@@ -902,10 +902,9 @@ void snd_quit(void) {
 }
 
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
-   turn the tail call into a jump, so it saves $ra, calls, and restores. Its
-   argument reaches SpuStart untouched, in the same register. */
+   turn the tail call into a jump, so it saves $ra, calls, and restores. */
 void snd_start(int pad) {
-    SpuStart(pad);
+    SpuStart();
 }
 
 // name?: snd_stub (returns its argument; no caller found, place among the sound code is the only hint)

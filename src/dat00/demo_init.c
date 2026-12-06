@@ -687,7 +687,7 @@ void demo_init(void)
     flt_phase_before_replay = 0;
     demo_replay_view = 0;
     demo_replay_frame = replay_start = ((Hdr *)H)->start_frame;
-    VSyncCallback((int)sys_vsync_cb);
+    VSyncCallback((void (*)(void))sys_vsync_cb);
     {
         int off = disp_buf * 0x5C + 0x40;
         PutDrawEnv((DRAWENV *)(disp_cur_slot + off));

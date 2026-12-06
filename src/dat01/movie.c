@@ -55,7 +55,7 @@ void snd_cd_setup(int a0, int a1)
     s.cd.volume.right = a1;
     s.cd.mix = 1;
 
-    SpuSetCommonAttr((Dev2A0 *)(&s));
+    SpuSetCommonAttr((SpuCommonAttr *)(&s));
 }
 
 /* Sets the master and CD audio volumes to 0 and CD audio off. */
@@ -243,7 +243,7 @@ void main(void) {
         mov_stall_from = NTSC_PAL(600, 500);
     }
     mov_vblank_limit = mov_vblank_limit - NTSC_PAL(6, 5);
-    VSyncCallback((int)mov_watchdog_cb);
+    VSyncCallback((void (*)(void))mov_watchdog_cb);
     mov_play((int)q, n, mask);
     snd_mute();
     SetDefDispEnv((DISPENV *)&env, 0, 0, 0x140, 0x1E0);
@@ -261,7 +261,7 @@ void main(void) {
     *(int *)(sys_exec + 0x24) = 0;
     FlushCache();
     EnterCriticalSection();
-    Exec(sys_exec, 1, 0);
+    Exec((struct EXEC *)sys_exec, 1, 0);
 }
 
 /* Empty here: stands where the game program has snd_cd_enable, called by
@@ -286,7 +286,7 @@ void mov_play(int a, unsigned int end, short mask) {
     mov_end = 0;
     for (;;) {
         DecDCTin((u32 *)mov_dec.vlcbuf[mov_dec.vlcid], 3);
-        DecDCTout(mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
+        DecDCTout((u_int *)mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
         mov_next_vlc((int *)&mov_dec);
         ((void (*)(DecEnv *, int))mov_sync)(&mov_dec, 0);
         if (mov_end == 1) {
@@ -341,7 +341,7 @@ void mov_set_dec_env(DecEnv *p, int a1, int a2, int a3, int a4) {
 void mov_init(int a, int b)
 {
     DecDCTReset(0);
-    DecDCToutCallback(b);
+    DecDCToutCallback((void (*)())b);
     StSetRing((u_int *)mov_ring, 0x20);
     StSetStream(1, 1, -1, 0, 0);
     mov_kick_cd(a);
@@ -364,7 +364,7 @@ void mov_out_cb(void) {
     mov_dec.imgid = mov_dec.imgid == 0;
     mov_dec.slice.x += mov_dec.slice.w;
     if (mov_dec.slice.x < mov_dec.rect[mov_dec.rectid].x + mov_dec.rect[mov_dec.rectid].w) {
-        DecDCTout(mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
+        DecDCTout((u_int *)mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
     } else {
         mov_dec.isdone = 1;
         mov_dec.rectid = mov_dec.rectid == 0;
@@ -394,7 +394,7 @@ int mov_next_vlc(int *a0) {
     }
     t = !a0[2];
     a0[2] = t;
-    DecDCTvlc(s1, a0[t]);
+    DecDCTvlc((u_int *)s1, (u_int *)a0[t]);
     StFreeRing((u_int *)s1);
     return 1;
 }

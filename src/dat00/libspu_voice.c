@@ -90,7 +90,7 @@ int SpuRGetAllKeysStatus(int a0, int a1, char *a2)
     return 0;
 }
 
-void SpuGetAllKeysStatus(u8 *out)
+void SpuGetAllKeysStatus(char *out)
 {
     int n = 0x18;
     int i = 0;
@@ -124,7 +124,7 @@ void SpuGetAllKeysStatus(u8 *out)
     }
 }
 
-int SpuSetVoiceAttr(void *arg)
+int SpuSetVoiceAttr(SpuVoiceAttr *arg)
 {
     return _SpuSetVoiceAttr(arg, 0, 0x17, 0);
 }

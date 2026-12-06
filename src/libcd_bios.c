@@ -20,16 +20,13 @@
         }                                           \
     }
 
-void ResetCallback(void);
 void InterruptCallback(int a, int b);
 extern void callback(void);
-extern int VSync(int a);
 extern void CD_flush(void);
 extern void puts(char *s);
 extern int CD_debug;
 extern int CD_nopen;
 extern void printf(char *fmt, ...);
-extern int CheckCallback(void);
 
 /* libcd_bios's .bss, 0x801E1510-0x801E1534: three 8-byte results and the
    timeout alarm. */

@@ -95,7 +95,7 @@ int intr_dma_callbacks[8] = { 0 };
 volatile int *intr_dma_madr_regs = (volatile int *)0x1F801080;
 int video_mode = 0;
 
-void ResetCallback(void) {
+int ResetCallback(void) {
     intr_callbacks_ptr[3]();
 }
 
@@ -112,19 +112,19 @@ void DMACallback(int a, int b) {
     ((void (*)(int, int))intr_callbacks_ptr[1])(a, b);
 }
 
-void VSyncCallback(int a) {
-    ((void (*)(int, int))intr_callbacks_ptr[5])(4, a);
+int VSyncCallback(void(*a)(void)) {
+    ((void (*)(int, int))intr_callbacks_ptr[5])(4, (int)a);
 }
 
 void VSyncCallbacks(void) {
     intr_callbacks_ptr[5]();
 }
 
-void StopCallback(void) {
+int StopCallback(void) {
     intr_callbacks_ptr[4]();
 }
 
-void RestartCallback(void) {
+int RestartCallback(void) {
     intr_callbacks_ptr[6]();
 }
 
@@ -162,7 +162,8 @@ IntrEnv *startIntr(void)
     intrEnv.started = 1;
     ((int *)intr_callbacks_ptr)[5] = (int)(startIntrVSync());
     ((int *)intr_callbacks_ptr)[1] = (int)(startIntrDMA());
-    _96_remove((void *)intr_callbacks_ptr);
+    /* PROTO: _96_remove takes no argument; the library passes one */
+    ((void (*)())_96_remove)((void *)intr_callbacks_ptr);
     ExitCriticalSection();
 
     return &intrEnv;

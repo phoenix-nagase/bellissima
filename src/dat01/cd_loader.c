@@ -149,7 +149,7 @@ void cdld_init(void) {
     cdvol_set(0);
     cdvol_set_start(0x1000);
     cdld_filter.file = 1;
-    VSyncCallback((int) cdld_vsync);
+    VSyncCallback((void (*)(void))cdld_vsync);
 }
 
 /* Handles a loader event. Event 5, once, resets the sequence and issues

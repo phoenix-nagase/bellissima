@@ -2,6 +2,8 @@
 #include "psyq/kernel.h"
 #include "variables.h"
 #include "psyq/libgpu.h"
+#include "psyq/libapi.h"
+#include "psyq/libetc.h"
 #include "structs.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
@@ -21,12 +23,6 @@ extern unsigned int get_ofs(short x, short y);
 extern int _addque2(int (*func)(), unsigned long *param, int size, int cbdata);
 extern unsigned char *memcpy(unsigned char *d, unsigned char *s, int n);
 extern void StartCARD2(void);
-extern void _card_write(int, int, int);
-extern void _new_card(void);
-extern int VSync(int arg);
-extern void ChangeClearPAD(int);
-extern void ExitCriticalSection(void);
-extern void EnterCriticalSection(void);
 extern void StopCARD2(void);
 extern void _patch_card2(void);
 extern void _ExitCard(void);
@@ -53,7 +49,6 @@ extern void set_alarm(void);
 extern int get_alarm(void);
 extern void InitCARD2(int mode);
 extern void _patch_card(void);
-extern int GetVideoMode(void);
 extern int GetGraphType(void);
 extern unsigned int get_mode(int dfe, int dtd, unsigned int tpage);
 extern unsigned int get_tw(RECT *tw);
@@ -83,7 +78,6 @@ extern short gpu_env_h;
 extern int _param(int value);
 extern void _cwc(unsigned long *p);
 extern void GPU_cw(unsigned int val);
-extern void ResetCallback(void);
 extern int _reset(int mode);
 
 /* Copies n bytes, backwards when the destination lies above the source;
@@ -115,7 +109,7 @@ INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _card_info); /* HASM: hand-writt
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _card_load); /* HASM: hand-written assembly */
 
-void _card_clear(int value) {
+int _card_clear(int value) {
     _new_card();
     _card_write(value, 0x3F, 0);
 }
@@ -135,14 +129,14 @@ void InitCARD(int mode) {
 }
 
 /* Runs its one step with interrupts masked. */
-void StartCARD(void) {
+int StartCARD(void) {
     EnterCriticalSection();
     StartCARD2();
     ChangeClearPAD(0);
     ExitCriticalSection();
 }
 
-void StopCARD(void) {
+int StopCARD(void) {
     StopCARD2();
     _patch_card2();
     _ExitCard();

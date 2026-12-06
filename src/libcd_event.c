@@ -2,9 +2,9 @@
 #include "psyq/kernel.h"
 #include "variables.h"
 #include "psyq/libgpu.h"
+#include "psyq/libapi.h"
 #include "structs.h"
 
-extern void DeliverEvent(unsigned int, int);
 extern void printf(char *fmt, ...);
 
 extern void def_cbsync(void);

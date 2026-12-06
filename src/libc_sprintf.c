@@ -3,7 +3,6 @@
 #include "psyq/libgpu.h"
 #include "variables.h"
 
-extern int write(int fd, void *buf, int n);
 extern int get_tmd_addr(int a, int b, int *p, int *q, int *r);
 extern void callback(void);
 extern int prnt(int fd, char *fmt0, int *argp);
@@ -20,30 +19,21 @@ extern void cdld_request_count(int *record);
 extern char *CD_comstr[];
 extern char *CD_intstr[];
 extern void StartCARD2(void);
-extern void _card_write(int, int, int);
-extern void _new_card(void);
-extern int VSync(int arg);
-extern void EnablePAD(void);
 extern void StartPAD2(void);
 extern void PAD_dr(void);
 extern void InitPAD2(int, int, int, int);
 extern void SetPatchPad(void);
 extern void _patch_pad(void);
-extern void ChangeClearPAD(int);
-extern void ExitCriticalSection(void);
-extern void EnterCriticalSection(void);
 extern void PAD_init2(int, int, int, int);
 extern void StopCARD2(void);
 extern void _patch_card2(void);
 extern void _ExitCard(void);
-extern void DeliverEvent(unsigned int, int);
 extern void StopPAD2(void);
 extern void DesablePAD(void);
 extern void CD_flush(void);
 extern int CD_sync(int mode, unsigned char *result);
 extern int CD_ready(int mode, unsigned char *result);
 extern int CD_datasync(int mode);
-extern void StopPAD(void);
 
 /* The SDK's stdarg.h. Its va_arg steps AP with `(char *)(AP) += size`, a
    cast used as an lvalue; that is the store through AP's address below,

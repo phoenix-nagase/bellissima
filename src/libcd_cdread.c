@@ -6,7 +6,6 @@
 #include "psyq/libgpu.h"
 #include "variables.h"
 
-extern int VSync(int a);
 extern int cd_read_retry(int);
 extern void puts(char *s);
 
