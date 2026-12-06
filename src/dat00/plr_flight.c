@@ -435,7 +435,7 @@ int flt_update(void)
             short *a = map_models[map_objs->model];
             short *c;
             /* FAKE(asm): a hard-register v keeps its load below the count shift; as a pseudo the load is scheduled first and the flt_ending constant lands above c */
-            register int v __asm__("$2");
+            register int v HARD_REG("$2");
             if (flt_stage_model_y_ofs < -0x40)
                 flt_stage_model_y_ofs++;
             else

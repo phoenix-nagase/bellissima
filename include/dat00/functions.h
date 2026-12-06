@@ -905,7 +905,7 @@ extern void SendPAD(void *a, int b, void *c, int d);
 extern void _SendPAD(void *, int, void *, int);
 extern void _send_pad(void *, int, void *, int);
 extern int rand(void);
-extern void srand(int value);
+extern void srand(unsigned int value);
 extern u8 *strcat(u8 *dst, u8 *src);
 extern int strlen(char *s);
 /* PROTO: printf. An old-style definition; callers pass 1 to 5 arguments. */

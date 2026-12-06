@@ -1305,7 +1305,7 @@ void rec_sorties_draw_bar(int a0, int a1, int a2)
     g >>= 1;
     p->b0 = b;
     b >>= 1;
-    setaddr(p, getaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2) & m);
+    setaddr(p, (getaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2) & m));
     setaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, p);
     rec_sorties_nbars++;
 

@@ -45,16 +45,40 @@
 #define NTSC_PAL(n, p) (n)
 #endif
 
+/* PSX_BUILD: this is the matching build, GCC 2.7.2 for the console (the
+   Makefile defines __GNUC__ as 2), not a host compiler's. The few forms
+   below that only that compiler takes, or that depend on the console's
+   layout, have a portable form for a host. */
+#if __GNUC__ == 2
+#define PSX_BUILD 1
+#endif
+
 /* RETURN_UNSET: a return with no value in a function that has a result
    type. The function is int so that the compiler keeps the result register
    live to its exit (the original most likely left the type out); its callers
    ignore the result on these paths. GCC 2.7.2 accepts a bare return there; a
-   host compiler does not, and for it the result is 0. The build defines
-   __GNUC__ as 2. */
-#if __GNUC__ == 2
+   host compiler does not, and for it the result is 0. */
+#ifdef PSX_BUILD
 #define RETURN_UNSET return
 #else
 #define RETURN_UNSET return 0
+#endif
+
+/* HARD_REG(r): a local variable kept in the named register of the console's
+   processor. A host compiler has no such register and gets a plain local. */
+#ifdef PSX_BUILD
+#define HARD_REG(r) __asm__(r)
+#else
+#define HARD_REG(r)
+#endif
+
+/* setTagLen(p, n): a packet's length set and its link cleared. The game does
+   both in one store of the packet's first word; where a packet's link is a
+   host pointer the two are separate fields. */
+#ifdef PSX_BUILD
+#define setTagLen(p, n) (*(u_long *)&(p)->tag = (u_long)(n) << 24)
+#else
+#define setTagLen(p, n) (setlen(p, n), setaddr(p, 0))
 #endif
 
 /* USA_EUR(u, e): any other constant that differs between USA and the

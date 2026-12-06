@@ -143,7 +143,7 @@ void debrief_init_prims(void) {
     debrief_map_quads = b;
     for (i = 0; i < 2; i++) {
         POLY_FT4 *p = b + i;
-        *(u32 *)&p->tag = 0x09000000;
+        setTagLen(p, 9);
         *(u32 *)&p->r0 = 0x2C808080;
         p->tpage = 5;
         p->clut = 0x7B40;

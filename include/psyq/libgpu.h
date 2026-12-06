@@ -320,6 +320,13 @@ typedef struct {
     u_long code[15];
 } DR_ENV;
 
+/* A drawing-priority packet: the mask-bit (0xE6) command word and a word
+   of zero. */
+typedef struct {
+    u_long tag;
+    u_long code[2];
+} DR_PRIO;
+
 /* A texture-page packet: one draw-mode (0xE1) command word. */
 typedef struct {
     u_long tag;
