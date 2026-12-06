@@ -94,7 +94,7 @@ extern char *menu_text_sprts[];
 int dbg_cursor_x;
 char *brief_data;
 int dbg_cursor_y;
-int ai_script_nodes;
+char *ai_script_nodes;
 int snd_se_volume;
 int pad_axis_mask;
 P_TAG *hud_ot;

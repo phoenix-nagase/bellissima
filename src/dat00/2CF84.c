@@ -528,7 +528,7 @@ int flt_link_mission(Reloc *arg)
 
     v = *(int *)p;
     p += 4;
-    ai_script_nodes = (intptr_t)p;
+    ai_script_nodes = (char *)p;
     p = t->p[8];
     ai_script_node_count = v;
 

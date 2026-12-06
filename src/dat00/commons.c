@@ -169,7 +169,7 @@ int dbg_cursor_x SBSS;
 char *brief_data SBSS;
 int demo_mission_texts SBSS;
 int dbg_cursor_y SBSS;
-int ai_script_nodes SBSS;
+char *ai_script_nodes SBSS;
 int flt_placements SBSS;
 int plr_exhaust_tpages SBSS;
 int D_800B7F14 SBSS;
