@@ -648,7 +648,7 @@ int mnv_op7_step(char *base, int index, int rate, int speed)
     int d;
     int k;
 
-    p = (char *)(index * 2 + (u32)base);
+    p = (char *)(index * 2 + (uintptr_t)base);
     switch (*(short *)(p + 0xE4)) {
     case 0:
         t = ((Actor *)base)->goal.roll - ((Actor *)base)->m.rot.roll;
@@ -772,7 +772,7 @@ int mnv_op8_step(char *base, int index, int rate, int speed)
     int limit;
 
     off = index * 2;
-    p = (char *)(off + (u32)base);
+    p = (char *)(off + (uintptr_t)base);
     state = *(short *)(p + 0xE4);
 
     switch (state) {
@@ -868,7 +868,7 @@ int mnv_op9_step(char *base, int index, int rate, int speed)
     int d;
     int k;
 
-    p = (char *)(index * 2 + (u32)base);
+    p = (char *)(index * 2 + (uintptr_t)base);
     switch (*(short *)(p + 0xE4)) {
     case 0:
         t = ((Actor *)base)->goal.roll - ((Actor *)base)->m.rot.roll;

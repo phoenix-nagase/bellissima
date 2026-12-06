@@ -645,7 +645,7 @@ void ai_fighter_step(Actor *self)
             ai_pick_attack_state(self);
         break;
     case 7:
-        ai_loiter_at((char *)self, (int)self->home_pos);
+        ai_loiter_at((char *)self, (intptr_t)self->home_pos);
         if (self->flags2 & 1)
             break;
         if (self->state_timer == 0
@@ -735,7 +735,7 @@ state6:
         RESETA(i);
         break;
     case 7:
-        ai_loiter_at((char *)self, (int)self->home_pos);
+        ai_loiter_at((char *)self, (intptr_t)self->home_pos);
         if (self->state_timer != 0) break;
         self->a[i] = 0;
         RESETA(i);
@@ -1022,7 +1022,7 @@ void ai_air_update(void *arg)
             break;
         case 5:
             ai_fire_ahead(self);
-            ai_face_target((int)self);
+            ai_face_target((intptr_t)self);
             break;
         }
         break;

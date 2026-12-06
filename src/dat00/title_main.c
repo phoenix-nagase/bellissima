@@ -243,7 +243,7 @@ void title_frame(void) {
             i = dbg_win_count;
             *(int *)(s0 + 4) = (v1 & ~0x200) | 3;
             if (i > 0) {
-                p = (u32 *)((i << 2) + (int)dbg_win_list);
+                p = (u32 *)((i << 2) + (intptr_t)dbg_win_list);
                 do {
                     t = p[-1];
                     i--;
@@ -252,7 +252,7 @@ void title_frame(void) {
                     p--;
                 } while (i > 0);
             }
-            dbg_win_list[0] = (u32)s0;
+            dbg_win_list[0] = (uintptr_t)s0;
             v1 = dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
             *(int *)(v1 + 8) = 0;
@@ -386,7 +386,7 @@ void title_init(void) {
         v[i] = k;
     }
     v[3] = 0x880;
-    disp_init_slots(disp_w, disp_h, 8, (int)v);
+    disp_init_slots(disp_w, disp_h, 8, (intptr_t)v);
     title_init_slots();
     disp_slots_setup();
     VSyncCallback((void (*)(void))sys_vsync_cb);
@@ -504,7 +504,7 @@ void disp_init(void)
     p2++;
     p1++;
     p0++;
-    } while ((int)p5 < (int)(base + 2));
+    } while ((intptr_t)p5 < (intptr_t)(base + 2));
 
     idx = disp_buf;
     a = prim_f3_buf[idx];
@@ -551,7 +551,7 @@ void title_init_slots(void)
     fp = (int *)disp_slots;
     a3 = disp_w;
     t0 = disp_h;
-    a1 = (int)font_table;
+    a1 = (intptr_t)font_table;
     a0 = fp;
     t9 = (int *)fp[15];
     disp_cur_slot = (char *)fp;
@@ -666,7 +666,7 @@ void title_init_slots(void)
     a0[0x1ABC / 4] = 0x60;
     a0[0x1AB0 / 4] = 2;
     a0[0x1AB4 / 4] = 0x20;
-    a0[0x1AD4 / 4] = (int)dbg_info_toggle_format;
+    a0[0x1AD4 / 4] = (intptr_t)dbg_info_toggle_format;
     scratch_save_buf = (char *)t9;
     a0[0x1AA4 / 4] = a0[0x1AA4 / 4] | 0x40;
 
@@ -680,7 +680,7 @@ void title_init_slots(void)
     }
 
     /* block 6: at scratch_save_buf */
-    c1 = (int)font_table;
+    c1 = (intptr_t)font_table;
     q = (int *)scratch_save_buf;
     q[5] = c1 + 0x48;
     q[6] = 3;
@@ -880,7 +880,7 @@ void title_init_bg_prims(void)
     }
 
     for (i = 0; i < 2; i++) {
-        title_line_prims[i] = (int)sys_heap_alloc(0x4000);
+        title_line_prims[i] = (intptr_t)sys_heap_alloc(0x4000);
         for (j = 0; j < USA_JPN(0x400, 0x800); j++) {
             l = &((LINE_F2 *)title_line_prims[i])[j];
             SetLineF2(l);

@@ -317,13 +317,13 @@ void msel_mission_frame(void)
     for (i = 4; i < 6; i++) {
         off = i * 0x2C;
         if (i == msel_choice + 4) {
-            *(char *)(off + (int)win_recs + 1) = 2;
+            *(char *)(off + (intptr_t)win_recs + 1) = 2;
         } else {
-            *(char *)(off + (int)win_recs + 1) = 0;
+            *(char *)(off + (intptr_t)win_recs + 1) = 0;
         }
         if (win_recs[5].state == 1) {
-            if (*(short *)(off + (int)win_recs + 0x14) < 0) {
-                *(short *)(off + (int)win_recs + 0x14) = 0;
+            if (*(short *)(off + (intptr_t)win_recs + 0x14) < 0) {
+                *(short *)(off + (intptr_t)win_recs + 0x14) = 0;
             }
         }
     }
@@ -826,7 +826,7 @@ void shop_draw_aircraft(int id)
     SetGeomScreen(menu_proj_dist);
     SetGeomOffset(0xA0, 0x12C);
     s = (CamView *)(base - 12);
-    cam_apply(s, (int)(base - 4));
+    cam_apply(s, (intptr_t)(base - 4));
     copy = *(S32 *)(base - 12);
     pt[0] = base[-4] + id * 3000;
     pt[1] = cam_view.eye.vy;
@@ -988,24 +988,24 @@ void rec_menu_layout(int a0)
     off = 0;
 
     for (; i < 4; i++, off += 0x2C, y += 0x40) {
-        *(char *)(off + (int)win_recs + 2) = 3;
+        *(char *)(off + (intptr_t)win_recs + 2) = 3;
         if (i == 0) {
             Win *d = win_recs;
-            Win *s = (Win *)(t + (int)win_recs);
+            Win *s = (Win *)(t + (intptr_t)win_recs);
             d->x = d->from_x = s->x;
             d->y = d->from_y = s->y;
             d->w = d->from_w = s->w;
             d->h = d->from_h = s->h;
         } else {
             Win *s = win_recs;
-            Win *d = (Win *)(off + (int)win_recs);
+            Win *d = (Win *)(off + (intptr_t)win_recs);
             d->x = d->from_x = s->to_x;
             d->y = d->from_y = s->to_y;
             d->w = d->from_w = s->to_w;
             d->h = d->from_h = s->to_h;
         }
         {
-            Win *e = (Win *)(off + (int)win_recs);
+            Win *e = (Win *)(off + (intptr_t)win_recs);
             *((char *)e + 0x13) = 0;
             e->to_x = 0x10;
             e->to_w = 0x48;
@@ -1014,10 +1014,10 @@ void rec_menu_layout(int a0)
             e->to_y = y;
             e->step = 0;
         }
-        *(char *)(off + (int)win_recs + 0x10) = 6;
-        *(char *)(off + (int)win_recs + 0x11) = 0xC;
+        *(char *)(off + (intptr_t)win_recs + 0x10) = 6;
+        *(char *)(off + (intptr_t)win_recs + 0x11) = 0xC;
         {
-            Win *e = (Win *)(off + (int)win_recs);
+            Win *e = (Win *)(off + (intptr_t)win_recs);
             *((char *)e + 3) = 0xA;
             e->text_mode = 0;
             e->text_pos = 0;
@@ -1434,7 +1434,7 @@ void rec_sorties_layout(void)
         win_recs[i].mode = 0;
         if (i < 9) {
             Win *base = win_recs;
-            Win *p = (Win *)(i * 0x2C + (int)base);
+            Win *p = (Win *)(i * 0x2C + (intptr_t)base);
             p->to_x = 0x20;
             p->to_y = (i * 52 + 0x30);
             p->to_w = 0x48;
@@ -1786,8 +1786,8 @@ void rec_log_layout(void)
             if (i < 9) {
                 out = &tbl[i];
                 r = q;
-                s = (char *)(k + (int)str);
-                off = rec_log_stage * 12 + (int)save_slot_rec + 0xB4;
+                s = (char *)(k + (intptr_t)str);
+                off = rec_log_stage * 12 + (intptr_t)save_slot_rec + 0xB4;
                 dp = (unsigned char *)(k + off);
             top:
                 if (k == 12)
@@ -2307,9 +2307,9 @@ void save_menu_layout(void)
     for (; i < 8; i++) {
         p2 = (char *)game_state;
 
-        ((Win *)(y + (int)win_recs))->state = 3;
-        ((Win *)(y + (int)win_recs))->mode = 0;
-        ((Win *)(y + (int)win_recs))->style = 0;
+        ((Win *)(y + (intptr_t)win_recs))->state = 3;
+        ((Win *)(y + (intptr_t)win_recs))->mode = 0;
+        ((Win *)(y + (intptr_t)win_recs))->style = 0;
 
         b = (intptr_t)win_recs;
         ((Win *)(y + b))->to_x = 0x10;
@@ -2348,11 +2348,11 @@ void save_menu_layout(void)
         p2 += w;
         v = *(int *)(p2 + 0x1BC);
         if (v == 0) {
-            ((Win *)(y + (int)win_recs))->text = (char *)"NONE";
+            ((Win *)(y + (intptr_t)win_recs))->text = (char *)"NONE";
         } else {
             q = save_menu_times + z;
             fmt_play_time(v, q);
-            ((Win *)(y + (int)win_recs))->text = (char *)q;
+            ((Win *)(y + (intptr_t)win_recs))->text = (char *)q;
         }
 
         x += 0x24;

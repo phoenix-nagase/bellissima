@@ -18,7 +18,7 @@ int cdq_start_level = 0x1000;
 int cdq_end_action = 0;
 int cdq_fade_step = 0x40;
 unsigned int cdq_exec_stage = 0;
-int cdq_sector_buf = (int)cdq_sector;
+int cdq_sector_buf = (intptr_t)cdq_sector;
 
 /* cd_queue's .sbss, 0x800B7A70-0x800B7AA0: its statics, in this order. The
    volatile ones are updated by the CD callbacks, as in cd_loader. */
@@ -308,7 +308,7 @@ int cdq_read_exec_header(int idx, Blob *dest) {
         *dest = *(Blob *)(cdq_sector_buf + 0x10);
         p = filetab_entry(0, idx);
         p[0] = (p[0] & 0xF0000000) | ((p[0] & 0xFFFFFFF) - 0x200 & 0xFFFFFFF);
-        CdIntToPos(CdPosToInt((CdlLOC *)((int) (p + 1))) + 1, (CdlLOC *)(p + 1));
+        CdIntToPos(CdPosToInt((CdlLOC *)((intptr_t) (p + 1))) + 1, (CdlLOC *)(p + 1));
         cdq_exec_stage = 0;
         return 1;
     }

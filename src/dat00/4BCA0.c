@@ -425,14 +425,14 @@ void font_kanji_glyph12(u8 *d, int code) {
         r2 = s[1];
         ROW2(0)
         ROW2(8)
-        if ((int)p >= (int)d + 0x42)
+        if ((intptr_t)p >= (intptr_t)d + 0x42)
             break;
         s += 2;
         r = s[0];
         ROW1(0)
         ROW1(8)
         s++;
-    } while ((int)p < (int)d + 0x48);
+    } while ((intptr_t)p < (intptr_t)d + 0x48);
 }
 
 /* Load a TIM image into the frame buffer: its palette block first if the

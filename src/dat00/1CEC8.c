@@ -36,9 +36,9 @@ void demo_replay_camera(void)
         cam_circle_height = 0xC8 - (s1->m.pos.vy >> 11);
         if (demo_replay_frame == replay_start || demo_replay_view_prev != demo_replay_view ||
             (pad_pressed & 0xC00))
-            cam_circle((int)&cam_obj, (int)(&obj_table[0]->m.pos.vx));
+            cam_circle((intptr_t)&cam_obj, (intptr_t)(&obj_table[0]->m.pos.vx));
         else
-            cam_circle((int)&cam_obj, 0);
+            cam_circle((intptr_t)&cam_obj, 0);
     } else if (a1 == 1 || (a1 >= 2 && !(obj_table[0]->flags & 0x400))) {
         cam_obj.m.pos.vx = s1->m.pos.vx + 0x2EE000;
         cam_obj.m.pos.vy = s1->m.pos.vy - 0x2EE000;
@@ -230,11 +230,11 @@ void hud_init(int arg0)
 
     if (p->relocated == 0) {
         p->relocated = 1;
-        p->banner_strings = (int)p + p->banner_strings;
-        p->msg_strings = (int)p + p->msg_strings;
-        p->msg_table = (int)p + p->msg_table;
-        p->unk10 = (int)p + p->unk10;
-        p->glyphs = (int)p + p->glyphs;
+        p->banner_strings = (intptr_t)p + p->banner_strings;
+        p->msg_strings = (intptr_t)p + p->msg_strings;
+        p->msg_table = (intptr_t)p + p->msg_table;
+        p->unk10 = (intptr_t)p + p->unk10;
+        p->glyphs = (intptr_t)p + p->glyphs;
     }
 
     base = p->unk10;
@@ -453,9 +453,9 @@ void hud_init_state(HudInitArgs *a, int b)
     hud_flags = vv;
     for (i = 0x13; i >= 0; i--)
         hud_alert_counts[i] = 0;
-    t = (int)sys_heap_alloc(0xFA0);
+    t = (intptr_t)sys_heap_alloc(0xFA0);
     *(int *)&hud_data->text[0] = t;
-    *(int *)&hud_data->banner[0] = (int)sys_heap_alloc(0x1860);
+    *(int *)&hud_data->banner[0] = (intptr_t)sys_heap_alloc(0x1860);
     *(int *)&hud_data->text[1] = *(int *)&hud_data->text[0] + 0x7D0;
     *(int *)&hud_data->banner[1] = *(int *)&hud_data->banner[0] + 0xC30;
 }

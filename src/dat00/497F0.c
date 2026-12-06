@@ -208,7 +208,7 @@ void font_put_kanji(int a0, u8 *a1_) {
     int v;
     int x, y, z, w;
 
-    pr = (unsigned char *)((int)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
+    pr = (unsigned char *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
     arr = (int *)((Rec4C *)scratch_save_buf)->src->kanji;
 
     fn = font_kanji_glyph16;
@@ -264,7 +264,7 @@ void font_put_kanji(int a0, u8 *a1_) {
         *(short *)(pr + 0x10) = w;
         if (a1[0] == 0) {
             a1[0] = 1;
-            a1[6] = (int)pr;
+            a1[6] = (intptr_t)pr;
         }
         *(int *)pr = 0x04000000;
         *(int *)(pr + 4) = 0x64808080;
@@ -273,7 +273,7 @@ void font_put_kanji(int a0, u8 *a1_) {
         if (arr[4] != 0)
             pr[0xD] = pr[0xD] + arr[4];
         *(unsigned int *)pr = (*(unsigned int *)pr & 0xFF000000) | (a1[4] & 0xFFFFFF);
-        a1[4] = (a1[4] & 0xFF000000) | ((unsigned int)pr & 0xFFFFFF);
+        a1[4] = (a1[4] & 0xFF000000) | ((uintptr_t)pr & 0xFFFFFF);
         sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)0x1F800000 = *(int *)0x1F800000 + *(int *)0x1F800048;
     }
@@ -322,7 +322,7 @@ void font_put_kana(unsigned id, u8 *ot)
 
     if (*(int *)ot == 0) {
         *(int *)ot = 1;
-        *(int *)(ot + 0x18) = (int)p;
+        *(int *)(ot + 0x18) = (intptr_t)p;
     }
 
     *(int *)p = 0x04000000;
@@ -346,7 +346,7 @@ void font_put_char(int id, u8 *arg)
     if ((unsigned int)(id - 0x21) < 0x5E) {
         id = (id - 0x21) * *(int *)0x1F800034;
 
-        p = (char *)((int)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
+        p = (char *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
 
         p[0xC] = *(int *)0x1F80002C + id % *(int *)0x1F800028;
         p[0xD] = *(int *)0x1F800030 +
@@ -368,7 +368,7 @@ void font_put_char(int id, u8 *arg)
         node = (FontTextList *)arg;
         if (node->used == 0) {
             node->used = 1;
-            node->first = (int)p;
+            node->first = (intptr_t)p;
         }
         *(int *)p = 0x04000000;
         *(int *)&((SPRT *)p)->r0 = 0x64808080;
@@ -447,7 +447,7 @@ void font_put_kana_alt(int a0, unsigned int a1)
 
     if (node->used == 0) {
         node->used = flag;
-        node->first = (int)p;
+        node->first = (intptr_t)p;
     }
 
     *(int *)p = 0x04000000;
@@ -475,7 +475,7 @@ void font_put_char_alt(int id)
 
         n = *(int *)0x1F800038;
         base = *(FontTextList **)(disp_cur_slot + disp_buf * 4 + 0x180);
-        p = (char *)((int)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
+        p = (char *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
 
         p[0xC] = *(int *)0x1F80002C + id;
         p[0xD] = *(int *)0x1F800030 + (id >> 8) * *(int *)0x1F800020;
@@ -496,7 +496,7 @@ void font_put_char_alt(int id)
 
         if (node->used == 0) {
             node->used = 1;
-            node->first = (int)p;
+            node->first = (intptr_t)p;
         }
         *(int *)p = 0x04000000;
         *(int *)&((SPRT *)p)->r0 = 0x64808080;
@@ -546,7 +546,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
     while (c != 0) {
         if (c >= 0x21) {
             c = (c - 0x21) * step;
-            p = (SPRT *)((int)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
+            p = (SPRT *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
             p->u0 = *(int *)0x1F80002C + c;
             p->v0 = *(int *)0x1F800030 + (c >> 8) * *(int *)0x1F800020;
             p->x0 = cur;
@@ -557,7 +557,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
             p->h = h;
             if (node->used == 0) {
                 node->used = 1;
-                node->first = (int)p;
+                node->first = (intptr_t)p;
             }
             *(int *)p = 0x04000000;
             *(int *)&p->r0 = 0x64808080;
@@ -631,7 +631,7 @@ void snd_init(void) {
     int i;
     unsigned char *p;
     snd_set_cd_volume(0);
-    snd_upload(0x1010, (int)sys_parts[0], 0x687C0);
+    snd_upload(0x1010, (intptr_t)sys_parts[0], 0x687C0);
     c = 0x7F;
     for (i = 0xFE, p = snd_voice_of_last; i >= 0; i--, p--) {
         *p = c;
@@ -718,7 +718,7 @@ void snd_update(void)
         }
     }
 
-    SpuGetAllKeysStatus((u8 *)((int)buf));
+    SpuGetAllKeysStatus((u8 *)((intptr_t)buf));
 
     i = 0;
     one = 1;
@@ -979,20 +979,20 @@ void sys_init_data_block(void)
 
     h = (int *)sys_heap_alloc(total);
     size = h[2];
-    sys_parts[0] = (char *)(size + (int)h);
-    sys_parts[1] = (char *)(h[3] + (int)h);
-    sys_parts[2] = (char *)(h[4] + (int)h);
+    sys_parts[0] = (char *)(size + (intptr_t)h);
+    sys_parts[1] = (char *)(h[3] + (intptr_t)h);
+    sys_parts[2] = (char *)(h[4] + (intptr_t)h);
     snd_init();
     q = (u32 *)sys_parts[1];
     n = *q;
     p = q + 1;
     for (i = 0; i < n; i++, p++) {
-        sys_load_tim((int *)(*p + (int)sys_parts[1]));
+        sys_load_tim((int *)(*p + (intptr_t)sys_parts[1]));
     }
     n = *(u32 *)sys_parts[2];
     r = (u32 *)sys_parts[2] + 1;
     for (i = 0; i < n; i++, r++) {
-        sys_load_tim((int *)(*r + (int)sys_parts[2]));
+        sys_load_tim((int *)(*r + (intptr_t)sys_parts[2]));
     }
     sys_heap_used -= total - size;
 }
@@ -1071,7 +1071,7 @@ void font_init_kanji_cache(void) {
     int i;
 
     p = (KanjiCache *)sys_heap_alloc(0x838);
-    font_kanji_cache = (int)p;
+    font_kanji_cache = (intptr_t)p;
     p->h = 0x10;
     p->w = 0x10;
     r = GetTPage(0, 0, 0x140, 0x100);
@@ -1251,7 +1251,7 @@ void sys_reset_state(void)
         r = sys_heap_alloc(0x64);
         i = 0x18;
         q = (int *)(r + 0x60);
-        sys_fps_samples = (int)r;
+        sys_fps_samples = (intptr_t)r;
         do {
             *q = 0;
             i--;

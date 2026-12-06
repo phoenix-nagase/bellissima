@@ -234,7 +234,7 @@ int dbg_menu_update(void)
 
                     {
                         DbgScratchSave *r = REC66A4;
-                        SPW(5) = (int)r->font_entry;
+                        SPW(5) = (intptr_t)r->font_entry;
                         SPW(6) = r->font_idx;
                         SPW(7) = r->f1C;
                         SPW(9) = r->f24;
@@ -310,7 +310,7 @@ int dbg_menu_update(void)
                     sys_next_mode = 5;
                     break;
                 case 8: {
-                    u8 *e = (u8 *)(dbg_map_win * 0x6A8 + (int)disp_slots);
+                    u8 *e = (u8 *)(dbg_map_win * 0x6A8 + (intptr_t)disp_slots);
                     int f = *(int *)(e + 4);
                     if (f & 2)
                         disp_slot_close((char *)e);

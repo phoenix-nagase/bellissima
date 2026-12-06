@@ -2291,7 +2291,7 @@ void keycfg_record_defaults(u8 *p)
             *d3 = c;
             d3++;
             d2++;
-        } while ((int)d3 < (int)end);
+        } while ((intptr_t)d3 < (intptr_t)end);
         sA += 4;
         sB += 4;
         sC += 4;
@@ -2351,11 +2351,11 @@ void keycfg_save_record(void)
         r1 = src1;
         r2 = src2;
         for (; j < 4; j++) {
-            q = (u8 *)(k + (int)save_sys_rec + 0x2A4);
+            q = (u8 *)(k + (intptr_t)save_sys_rec + 0x2A4);
             q[j] = *r2++;
-            q = (u8 *)(k + (int)save_sys_rec + 0x2F8);
+            q = (u8 *)(k + (intptr_t)save_sys_rec + 0x2F8);
             q[j] = *r1++;
-            q = (u8 *)(k + (int)save_sys_rec + 0x34C);
+            q = (u8 *)(k + (intptr_t)save_sys_rec + 0x34C);
             q[j] = *r0++;
         }
         src0 += 4;
@@ -2426,7 +2426,7 @@ top:
         out++;
         d4++;
     }
-    if ((int)out < (int)pend) goto top; /* FAKE(goto): an unoptimised loop; as a do-while the record pointer is reduced to one at +776 and the test is unsigned, as a for with a counter the counter stays */
+    if ((intptr_t)out < (intptr_t)pend) goto top; /* FAKE(goto): an unoptimised loop; as a do-while the record pointer is reduced to one at +776 and the test is unsigned, as a for with a counter the counter stays */
 
     i = 0;
     q = pad_cfg_joystick_axes;
@@ -2457,11 +2457,11 @@ top:
         a2 = s2;
         a1 = s3;
         do {
-            *a1 = *((unsigned char *)(off + (int)save_sys_rec) + j + 0x2A4);
+            *a1 = *((unsigned char *)(off + (intptr_t)save_sys_rec) + j + 0x2A4);
             a1++;
-            *a2 = *((unsigned char *)(off + (int)save_sys_rec) + j + 0x2F8);
+            *a2 = *((unsigned char *)(off + (intptr_t)save_sys_rec) + j + 0x2F8);
             a2++;
-            *a3 = *((unsigned char *)(off + (int)save_sys_rec) + j + 0x34C);
+            *a3 = *((unsigned char *)(off + (intptr_t)save_sys_rec) + j + 0x34C);
             a3++;
             j++;
         } while (j < 4);
@@ -2857,7 +2857,7 @@ int keycfg_calib_update(void)
     v = menu_tile_count;
     w <<= 2;
     v <<= 4;
-    t = (TILE *)(*(int *)((int)menu_tile_prims + w) + v);
+    t = (TILE *)(*(int *)((intptr_t)menu_tile_prims + w) + v);
     v = 1;
     menu_font = v;
     t->x0 = 0xC4;
@@ -3137,7 +3137,7 @@ void keycfg_draw_pad1(void) {
     SetGeomOffset(0xA0, 0x118);
     SetGeomScreen(0x180);
     keycfg_pan_view(0, 0);
-    cam_apply(&cam_view, (int)&cam_view.eye);
+    cam_apply(&cam_view, (intptr_t)&cam_view.eye);
 
     buf[16] = buf[17] = buf[18] = 0;
 
@@ -3177,7 +3177,7 @@ void keycfg_draw_pad2(void)
     SetGeomOffset(0xA0, 0x118);
     SetGeomScreen(0x180);
     keycfg_pan_view(0, 0);
-    cam_apply(&cam_view, (int)&cam_view.eye);
+    cam_apply(&cam_view, (intptr_t)&cam_view.eye);
     local[2] = 0;
     local[1] = 0;
     local[0] = 0;
@@ -3228,7 +3228,7 @@ void keycfg_draw_pad3(void)
 
     SetGeomOffset(0xA0, 0x17C);
     SetGeomScreen(0x180);
-    cam_apply(&cam_view, (int)&cam_view.eye);
+    cam_apply(&cam_view, (intptr_t)&cam_view.eye);
 
     i = 0;
     do {
@@ -3339,7 +3339,7 @@ void keycfg_draw_pad4(void)
     SetGeomOffset(0xA0, 0x12C);
     SetGeomScreen(0x180);
     keycfg_pan_view(0, 0);
-    cam_apply(&cam_view, (int)&cam_view.eye);
+    cam_apply(&cam_view, (intptr_t)&cam_view.eye);
 
     s.v[0] = s.v[1] = s.v[2] = 0;
 

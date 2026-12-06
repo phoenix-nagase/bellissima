@@ -79,7 +79,7 @@ void menu_init_async(void) {
     disp_slots_setup();
     menu_load_done = 0;
     menu_heap_mark = sys_heap_used;
-    cdq_set_load_area(sys_heap_used + (int)sys_heap, 0, 0x100000, 0);
+    cdq_set_load_area(sys_heap_used + (intptr_t)sys_heap, 0, 0x100000, 0);
     if (game_state->ok == 0) {
         menu_entry_ids(&o1, &o2, 0);
     } else {
@@ -87,7 +87,7 @@ void menu_init_async(void) {
     }
     menu_entry_ac = o2;
     menu_entry_mission[0] = o1;
-    cdq_load_list(&menu_entry_ac, 2, (int)menu_load_done_cb);
+    cdq_load_list(&menu_entry_ac, 2, (intptr_t)menu_load_done_cb);
     sys_heap_alloc(0x100000);
     menu_alloc_prims_min();
     menu_init_result_state();
@@ -122,7 +122,7 @@ void menu_link_parts_by_ids(void)
         for (i = 2, b = a[1]; i < 9; i++) {
             sys_parts[i] = (char *)(b + ((int *)b)[i]);
         }
-        sys_heap_used += (int)sys_parts[7] - a[0];
+        sys_heap_used += (intptr_t)sys_parts[7] - a[0];
     }
 }
 
@@ -139,7 +139,7 @@ void menu_link_parts(void) {
     for (i = 2; i < 9; i++) {
         sys_parts[i] = (char *)(b + ((int *)b)[i]);
     }
-    sys_heap_used += (int)sys_parts[7] - menu_entry_ac;
+    sys_heap_used += (intptr_t)sys_parts[7] - menu_entry_ac;
 }
 
 /* Display globals of state 3: 320x480, interlaced (disp_interlace), and the heap
@@ -154,12 +154,12 @@ void menu_upload_tims(void) {
     u32 *p;
     n = *(u32 *)sys_parts[7];
     for (i = 0, p = (u32 *)sys_parts[7] + 1; i < n; i++, p++) {
-        sys_load_tim((int *)(*p + (u32)sys_parts[7]));
+        sys_load_tim((int *)(*p + (uintptr_t)sys_parts[7]));
     }
     i = 0;
     n = *(u32 *)sys_parts[8];
     for (p = (u32 *)sys_parts[8] + 1; i < n; i++, p++) {
-        sys_load_tim((int *)(*p + (u32)sys_parts[8]));
+        sys_load_tim((int *)(*p + (uintptr_t)sys_parts[8]));
     }
 }
 
@@ -218,8 +218,8 @@ void menu_alloc_prims(void)
         *qq = sys_heap_alloc(0x6800);
 
         for (j = 0, off = 0; j < 0x200; j++, off += 0x28) {
-            *(char *)(off + (int)*pp + 3) = c1;
-            *(char *)(off + (int)*pp + 7) = c2;
+            *(char *)(off + (intptr_t)*pp + 3) = c1;
+            *(char *)(off + (intptr_t)*pp + 7) = c2;
         }
 
         j = 0;
@@ -227,8 +227,8 @@ void menu_alloc_prims(void)
         c3 = 0xC;
         c4 = 0x3C;
         for (off = 0; j < 0x200; j++, off += 0x34) {
-            *(char *)(off + (int)*rr + 3) = c3;
-            *(char *)(off + (int)*rr + 7) = c4;
+            *(char *)(off + (intptr_t)*rr + 3) = c3;
+            *(char *)(off + (intptr_t)*rr + 7) = c4;
         }
 
         qq++;
@@ -335,7 +335,7 @@ void menu_init_slots(void)
     s->h = 0x60;
     s->x = 2;
     s->y = 4;
-    s->draw_fn = (int)dbg_info_toggle_format;
+    s->draw_fn = (intptr_t)dbg_info_toggle_format;
     s->flags |= 0x40;
     for (i = 0; i < 2; i++) {
         ((u8 *)s->tile[i])[4] = 0;

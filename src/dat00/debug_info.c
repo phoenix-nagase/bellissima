@@ -149,12 +149,12 @@ void dbg_info_stats(void)
     font_printf("%2d.%d Frame/sec\n", sum / 10, sum % 10);
     if (*(int *)0x1F800004 >= limit)
         return;
-    font_printf("FT3%5d\n", ((u32)prim_ft3_next[0] - (u32)prim_ft3_buf[disp_buf]) >> 5);
-    font_printf("FT4%5d\n", ((u32)prim_ft4_next - (u32)prim_ft4_buf[disp_buf]) / 40);
-    font_printf("GT3%5d\n", ((u32)prim_gt3_next - (u32)prim_gt3_buf[disp_buf]) / 40);
-    font_printf("GT4%5d\n", ((u32)prim_gt4_next - (u32)prim_gt4_buf[disp_buf]) / 52);
-    font_printf("F3%5d\n", ((u32)prim_f3_next - (u32)prim_f3_buf[disp_buf]) / 20);
-    font_printf("F4%5d\n", ((u32)prim_f4_next - (u32)prim_f4_buf[disp_buf]) / 24);
+    font_printf("FT3%5d\n", ((uintptr_t)prim_ft3_next[0] - (uintptr_t)prim_ft3_buf[disp_buf]) >> 5);
+    font_printf("FT4%5d\n", ((uintptr_t)prim_ft4_next - (uintptr_t)prim_ft4_buf[disp_buf]) / 40);
+    font_printf("GT3%5d\n", ((uintptr_t)prim_gt3_next - (uintptr_t)prim_gt3_buf[disp_buf]) / 40);
+    font_printf("GT4%5d\n", ((uintptr_t)prim_gt4_next - (uintptr_t)prim_gt4_buf[disp_buf]) / 52);
+    font_printf("F3%5d\n", ((uintptr_t)prim_f3_next - (uintptr_t)prim_f3_buf[disp_buf]) / 20);
+    font_printf("F4%5d\n", ((uintptr_t)prim_f4_next - (uintptr_t)prim_f4_buf[disp_buf]) / 24);
     font_printf("SP%5d\n", dbg_sp_count);
 }
 

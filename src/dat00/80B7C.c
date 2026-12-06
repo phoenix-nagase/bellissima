@@ -99,14 +99,14 @@ int debrief_ace_types[13] = {
     0xF,
     0x16,
     0x24,
-    (int)"MISSION REWARD",
-    (int)"GROUND_TGT",
-    (int)"MACHINE GUN",
-    (int)"MSSL_LAUNCHER",
-    (int)"NON_TGT",
-    (int)"WINGMAN'S PAY",
-    (int)"DAMAGE",
-    (int)"TOTAL CREDIT",
+    (intptr_t)"MISSION REWARD",
+    (intptr_t)"GROUND_TGT",
+    (intptr_t)"MACHINE GUN",
+    (intptr_t)"MSSL_LAUNCHER",
+    (intptr_t)"NON_TGT",
+    (intptr_t)"WINGMAN'S PAY",
+    (intptr_t)"DAMAGE",
+    (intptr_t)"TOTAL CREDIT",
 };
 unsigned char debrief_bonus_kill_counts[36] = {
     0, 1, 0, 1, 2, 0, 2, 2,
@@ -284,8 +284,8 @@ void debrief_rows_init(void)
 
     for (i = 0; i < 15; i++) {
         win_recs[i].style = 1;
-        *(char *)((int)win_recs + i * 0x2C + 0x2) = 0;
-        *(char *)((int)win_recs + i * 0x2C + 0x1) = 0;
+        *(char *)((intptr_t)win_recs + i * 0x2C + 0x2) = 0;
+        *(char *)((intptr_t)win_recs + i * 0x2C + 0x1) = 0;
 
         if (i < 12 && i != 7) {
             win_recs[i].from_x = 0xA0;
@@ -312,7 +312,7 @@ void debrief_rows_init(void)
 
         win_recs[i].text_dx = 4;
         win_recs[i].text_dy = 6;
-        p = (char *)(i * 0x2C + (int)win_recs);
+        p = (char *)(i * 0x2C + (intptr_t)win_recs);
         p[0x13] = 0;
         ((Win *)p)->text_mode = -1;
         win_recs[i].text_pos = 0;
@@ -1465,7 +1465,7 @@ void rank_rows_init(void)
     n = 0x1E;
     for (; i < 0xF; off += 0x2C, i++, q++) {
         {
-            Win *p0 = (Win *)(off + (int)win_recs);
+            Win *p0 = (Win *)(off + (intptr_t)win_recs);
             unsigned short a = p0->x, b = p0->y, d = p0->w, e = p0->h;
             p0->font_on = 0;
             p0->from_x = a;
@@ -1478,17 +1478,17 @@ void rank_rows_init(void)
             v = (unsigned short)p7->w;
             p7->state = c;
             p7->to_x = -v - 0x12;
-        } else if (i < 7 && (p = (Win *)(off + (int)win_recs))->text_mode == -1) {
+        } else if (i < 7 && (p = (Win *)(off + (intptr_t)win_recs))->text_mode == -1) {
             v = (unsigned short)p->w;
             p->state = c;
             p->to_x = -v - 0x12;
         } else if (i >= 11 || ((unsigned)(i - 8) < 4 && *q == 0)) {
-            Win *p3 = (Win *)(off + (int)win_recs);
+            Win *p3 = (Win *)(off + (intptr_t)win_recs);
             v = (unsigned short)p3->w;
             p3->state = c;
             p3->to_x = -v - 0x12;
         } else {
-            ((Win *)(off + (int)win_recs))->to_y = n;
+            ((Win *)(off + (intptr_t)win_recs))->to_y = n;
             n += 0x1C;
         }
     }
@@ -1911,12 +1911,12 @@ void rank_grid_layout(void)
 top:
     {
         {
-            MenuBox *r = (MenuBox *)(off + (int)menu_boxes);
+            MenuBox *r = (MenuBox *)(off + (intptr_t)menu_boxes);
             r->state = type;
             r->flags = type;
         }
-        ((MenuBox *)(off + (int)menu_boxes))->kind = 0;
-        ((MenuBox *)(off + (int)menu_boxes))->timer = 0;
+        ((MenuBox *)(off + (intptr_t)menu_boxes))->kind = 0;
+        ((MenuBox *)(off + (intptr_t)menu_boxes))->timer = 0;
 
         if (i < 10) {
             int t;
@@ -1932,7 +1932,7 @@ top:
         i++;
 
         {
-        MenuBox *s = (MenuBox *)(off + (int)menu_boxes);
+        MenuBox *s = (MenuBox *)(off + (intptr_t)menu_boxes);
         off += 0x24;
 
         s->sx = s->x = s->tx = x;

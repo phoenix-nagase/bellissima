@@ -283,7 +283,7 @@ int tgt_detect_range; /* likely: the distance past which an actor with flag 0x20
 Win *win_recs;
 /* FAKE(expr): window record i by byte arithmetic on the pointer; the uses
    left only match this way, not as &win_recs[i] */
-#define EN(i) ((Win *)((i) * 0x2C + (int)win_recs))
+#define EN(i) ((Win *)((i) * 0x2C + (intptr_t)win_recs))
 int sys_draw_vblanks;
 int menu_print_only;
 int sys_prim_ofs; /* likely: bytes used of the draw context's primitive buffer */

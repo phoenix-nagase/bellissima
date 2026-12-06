@@ -585,7 +585,7 @@ void plr_update_matrices(PS *p)
         mat_from_angles((int *)(&p->m.path), (int *)(&p->path_imat), (short *)(&p->path_mat));
         obj_velocity_from_matrix((void *)((&p->path_mat)), &p->m.vel.vx, p->m.speed);
     } else {
-        mat_rotate_local((int *)&p->m.path_rate, (int *)(&p->path_imat), (short *)(&p->path_mat), (int)(&p->m.path));
+        mat_rotate_local((int *)&p->m.path_rate, (int *)(&p->path_imat), (short *)(&p->path_mat), (intptr_t)(&p->m.path));
         obj_velocity_from_matrix((void *)((&p->path_mat)), &p->m.vel.vx, p->m.speed);
         p->imat = p->path_imat;
         p->mat = p->path_mat;
@@ -1644,7 +1644,7 @@ int plr_crash(PS *p)
                 q[0xC] = 0x1800;
                 obj_velocity_from_matrix((void *)&cam_obj.mat, q + 0xD, q[0xC]);
             } else
-                cam_circle((int)&cam_obj, (int)(&obj_table[0]->m.pos.vx));
+                cam_circle((intptr_t)&cam_obj, (intptr_t)(&obj_table[0]->m.pos.vx));
         } else {
             q = &p->m.pos.vx;
             plr_stage = 1;
@@ -1737,14 +1737,14 @@ int plr_crash(PS *p)
             mat_from_angles(cam_obj_rot, cam_obj_rot + 0x15, (short *)(cam_obj_rot + 0x27));
             obj_move_back(cam_obj_rot - 4);
         } else
-            cam_circle((int)&cam_obj, 0);
+            cam_circle((intptr_t)&cam_obj, 0);
         break;
     case 5:
         flt_check_end(1);
         if (flt_mission_flags & 0x400)
             obj_move_back(&cam_obj.m.pos.vx);
         else
-            cam_circle((int)&cam_obj, 0);
+            cam_circle((intptr_t)&cam_obj, 0);
         if (plr_stage_time >= 2 && plr_stage_time < 6) {
             for (i = 8; i > 0; i--) {
                 x = rand() / 128 % 256 + 0x300;
@@ -1952,9 +1952,9 @@ void plr_orbit_view(PS *p)
         cam_obj.m.vel.vz = e[11];
         q = (Motion *)(e + 9);
         if (flt_phase_time < 2)
-            cam_circle((int)(cam_obj_vel_x - 13), (int)q);
+            cam_circle((intptr_t)(cam_obj_vel_x - 13), (intptr_t)q);
         else
-            cam_circle((int)(cam_obj_vel_x - 13), 0);
+            cam_circle((intptr_t)(cam_obj_vel_x - 13), 0);
         return;
     }
     {

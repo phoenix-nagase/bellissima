@@ -595,7 +595,7 @@ void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F24 *w)
             w->s.map.sub_code = a->col;
             w->s.map.sub_clut = a->uv[0][0] & 0xFFFF0000;
             w->s.map.sub_tpage = a->uv[0][1] & 0xFFFF0000;
-            w->s.map.sub_last = (unsigned char *)(((a->flags & 7) - (w->dist >> 10)) * 0x34 + (int)w) + 0x204;
+            w->s.map.sub_last = (unsigned char *)(((a->flags & 7) - (w->dist >> 10)) * 0x34 + (intptr_t)w) + 0x204;
             map_subdiv_quad(u + i0 * 8, u + i1 * 8, u + i2 * 8, u + i3 * 8,
                           a->uv[0][0], a->uv[0][1], a->uv[0][2], a->uv[0][3], w->s.map.lv);
             continue;
@@ -3890,7 +3890,7 @@ int col_test_world(int self, int *pos, int mode) {
 
     if (map_obj_count != 0) {
         for (i = 0; i < map_obj_count; i++) {
-            o = (MapObj *)(i * 0x48 + (int)map_objs);
+            o = (MapObj *)(i * 0x48 + (intptr_t)map_objs);
             f = o->flags;
             if ((f & 0x100100) != 0x100)
                 continue;
@@ -3946,7 +3946,7 @@ int col_test_world(int self, int *pos, int mode) {
 
     c = map_cells[(gz << 8) + gx];
     c4 = c * 4;
-    t = *(short **)(c4 + (int)map_models);
+    t = *(short **)(c4 + (intptr_t)map_models);
     if (c == 0 || t[3] != 0x5907) {
         if (flt_mission_flags & 0x400)
             return 2;
@@ -4088,7 +4088,7 @@ int map_ground_height(int *p)
 
     tile = map_cells[(z << 8) + x];
     t0 = tile * 4;
-    q = *(short **)(t0 + (int)map_models);
+    q = *(short **)(t0 + (intptr_t)map_models);
 
     if ((colorbase = tile) == 0 || q[3] != 0x5907)
         return -0x20000;
@@ -4301,7 +4301,7 @@ void flt_init(void)
     i = 0x880;
     arr[3] = i;
 
-    disp_init_slots(disp_w, disp_h, 8, (int)arr);
+    disp_init_slots(disp_w, disp_h, 8, (intptr_t)arr);
 
     flt_init_slots();
     disp_slots_setup();
@@ -4698,24 +4698,24 @@ void flt_link_data(void)
     q = (u32 *)sys_heap_alloc(0x40);
     map_high_models = (unsigned char **)q;
     for (i = 0, s = (char *)sys_parts[7] + 4, pp = (u32 **)&sys_parts[7]; i < 16; i++, s += 4)
-        q[i] = *(u32 *)s + (u32)pp[0];
+        q[i] = *(u32 *)s + (uintptr_t)pp[0];
 
-    wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
+    wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
     s += 4;
-    wpn_missile_model_near = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
-    v = (char *)(*(u32 *)(s + 4) + (u32)sys_parts[7]);
+    wpn_missile_model_near = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
+    v = (char *)(*(u32 *)(s + 4) + (uintptr_t)sys_parts[7]);
     /* FAKE(expr): v is a count and ten section offsets; read as fields of a
        struct the loads are scheduled differently */
-    plr_ac_specs = (PlrAcSpec *)(*(u32 *)(v + 4) + (u32)v);
-    plr_roll_ctl_yaw_tab = (int *)(*(u32 *)(v + 8) + (u32)v);
-    plr_roll_ctl_pitch_tab = (int *)(*(u32 *)(v + 12) + (u32)v);
-    plr_roll_path_yaw_tab = (int *)(*(u32 *)(v + 16) + (u32)v);
-    plr_roll_path_pitch_tab = (int *)(*(u32 *)(v + 20) + (u32)v);
-    plr_pitch_speed_tab = (int *)(*(u32 *)(v + 24) + (u32)v);
-    plr_accel_tab = (int *)(*(u32 *)(v + 28) + (u32)v);
-    plr_brake_tab = (int *)(*(u32 *)(v + 32) + (u32)v);
-    plr_alt_min_speed_tab = (int *)(*(u32 *)(v + 36) + (u32)v);
-    plr_drift_tab = (int *)(*(u32 *)(v + 40) + (u32)v);
+    plr_ac_specs = (PlrAcSpec *)(*(u32 *)(v + 4) + (uintptr_t)v);
+    plr_roll_ctl_yaw_tab = (int *)(*(u32 *)(v + 8) + (uintptr_t)v);
+    plr_roll_ctl_pitch_tab = (int *)(*(u32 *)(v + 12) + (uintptr_t)v);
+    plr_roll_path_yaw_tab = (int *)(*(u32 *)(v + 16) + (uintptr_t)v);
+    plr_roll_path_pitch_tab = (int *)(*(u32 *)(v + 20) + (uintptr_t)v);
+    plr_pitch_speed_tab = (int *)(*(u32 *)(v + 24) + (uintptr_t)v);
+    plr_accel_tab = (int *)(*(u32 *)(v + 28) + (uintptr_t)v);
+    plr_brake_tab = (int *)(*(u32 *)(v + 32) + (uintptr_t)v);
+    plr_alt_min_speed_tab = (int *)(*(u32 *)(v + 36) + (uintptr_t)v);
+    plr_drift_tab = (int *)(*(u32 *)(v + 40) + (uintptr_t)v);
 
     r = (u32 *)sys_heap_alloc(0x460);
     map_models = (short **)r;
@@ -4723,11 +4723,11 @@ void flt_link_data(void)
     s = (char *)t + 4;
     n = (int)t[0] - 1;
     for (i = 0; i < 0x100; i++, s += 4)
-        r[i] = *(u32 *)s + (u32)sys_parts[2];
-    map_cells = (unsigned char *)(*(u32 *)s + (u32)sys_parts[2]);
+        r[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
+    map_cells = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
     s += 4;
     for (; i < n; i++, s += 4)
-        ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts[2];
+        ((u32 *)map_models)[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
 
     map_objs = (MapObj *)sys_heap_alloc(0x6C0);
     for (i = 0x17, w = (u32 *)((char *)map_objs + 0x678); i >= 0; i--) {
@@ -4858,18 +4858,18 @@ void flt_init_objects(void)
         obj_model_lods[i].dist2_near = 0xF4240;
     }
     for (i = 0; i < n; i++, s += 3) {
-        obj_model_lods[i].lod_far = (unsigned char *)(s[0] + (int)sys_parts[3]);
-        obj_model_lods[i].lod_mid = (unsigned char *)(s[1] + (int)sys_parts[3]);
-        obj_model_lods[i].lod_near = (unsigned char *)(s[2] + (int)sys_parts[3]);
+        obj_model_lods[i].lod_far = (unsigned char *)(s[0] + (intptr_t)sys_parts[3]);
+        obj_model_lods[i].lod_mid = (unsigned char *)(s[1] + (intptr_t)sys_parts[3]);
+        obj_model_lods[i].lod_near = (unsigned char *)(s[2] + (intptr_t)sys_parts[3]);
     }
     obj_model_lod_count = i;
     obj_wingman_model_lod = i;
     r2 = obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
     s = (int *)sys_parts[1];
-    r2->lod_far = (unsigned char *)((int)s + s[2]);
-    r2->lod_mid = (unsigned char *)((int)sys_parts[1] + s[3]);
-    r2->lod_near = (unsigned char *)((int)sys_parts[1] + s[4]);
+    r2->lod_far = (unsigned char *)((intptr_t)s + s[2]);
+    r2->lod_mid = (unsigned char *)((intptr_t)sys_parts[1] + s[3]);
+    r2->lod_near = (unsigned char *)((intptr_t)sys_parts[1] + s[4]);
 
     plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)
@@ -5411,7 +5411,7 @@ void flt_frame(void)
             if (w->flags & 4) {
                 for (i = 0; i < 1; i++) {
                     /* FAKE(expr): the index goes first; &w->mode[disp_buf][i] swaps the operands of the add */
-                    Mode1C *rec = (Mode1C *)(i * 0x1C + (int)w->mode[disp_buf]);
+                    Mode1C *rec = (Mode1C *)(i * 0x1C + (intptr_t)w->mode[disp_buf]);
 
                     if (rec->flag == 1) {
                         ClearOTagR((u_long *)rec->ot, 2);
@@ -5441,10 +5441,10 @@ void flt_frame(void)
             for (; n > 0; n--) {
                 Slot6A8 *q = (Slot6A8 *)dbg_win_list[n - 1];
 
-                dbg_win_list[n] = (u32)q;
+                dbg_win_list[n] = (uintptr_t)q;
                 q->f8++;
             }
-            dbg_win_list[0] = (u32)w;
+            dbg_win_list[0] = (uintptr_t)w;
             ((Slot6A8 *)dbg_win_list[0])->f8 = 0;
             dbg_win_count++;
         }

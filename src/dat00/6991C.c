@@ -255,7 +255,7 @@ void win_draw_solid(void *arg)
     {
         u32 *ot = OT;
         menu_tile_count++;
-        *(u32 *)((char *)ot + 4) = (*(u32 *)((char *)ot + 4) & 0xFF000000) | ((u32)prim & 0xFFFFFF);
+        *(u32 *)((char *)ot + 4) = (*(u32 *)((char *)ot + 4) & 0xFF000000) | ((uintptr_t)prim & 0xFFFFFF);
     }
 
     prim++;
@@ -457,7 +457,7 @@ void menu_title_init(void) {
     menu_title_slide = 9;
     menu_title_sprt = (SPRT *)sys_heap_alloc(0x28);
     for (i = 0; i < 2; i++) {
-        menu_title_mode[i] = (int)sys_heap_alloc(0x18);
+        menu_title_mode[i] = (intptr_t)sys_heap_alloc(0x18);
     }
     for (i = 0; i < 2; i++) {
         SetDrawMode((DR_MODE *)menu_title_mode[i], 0, 0, 8, 0);

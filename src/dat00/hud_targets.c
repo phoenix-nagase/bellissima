@@ -786,8 +786,8 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
     min2 = 0x7FFFFFFF;
     hud_seek_tone = 0;
     /* FAKE(expr): plain int stores; as member stores they let the hud_seek_tone store sink below them */
-    ((int *)sel)[0] = (int)sel;
-    ((int *)sel)[1] = (int)sel;
+    ((int *)sel)[0] = (intptr_t)sel;
+    ((int *)sel)[1] = (intptr_t)sel;
     ((int *)sel)[2] = 0;
     ((int *)sel)[3] = -1;
     ang[2] = -cam_obj.m.rot.roll;
@@ -1018,7 +1018,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
         else
             lim = hud_data->fAC;
         /* FAKE(expr): obj_table[hud_target] as a shifted integer sum, so no table-address register is shared with the [0] read below (frame size) */
-        q = *(int **)((int)obj_table + (hud_target << 2)) + 9;
+        q = *(int **)((intptr_t)obj_table + (hud_target << 2)) + 9;
         vec_bearing(&obj_table[0]->m.pos.vx, q, &a);
         if (cam_mode == 1 || cam_mode == 5)
             b = a;
@@ -1039,7 +1039,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             int ok = a.w[4] >= 0xB && a.w[4] < lim && abs(a.w[0]) < lm && abs(a.w[1]) < lm;
             if (ok != 0 && pl[0x138 / 4] != 0 && !(t[0] & 4)) {
                 int rng = hud_data->f78; /* FAKE(var): loaded before the fifth argument is stored, which leaves that store for the delay slot */
-                if (hud_draw_seeker(hud_target, a.w, (int)(b.w), rng, side) != 0) {
+                if (hud_draw_seeker(hud_target, a.w, (intptr_t)(b.w), rng, side) != 0) {
                     hud_lock_timer = 0x14;
                     hud_lock_target = hud_target;
                 }
@@ -1066,7 +1066,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
         }
     } else if (best >= 0 && n == 0 && side2 != 0) {
         /* FAKE(expr): obj_table[best] as a shifted integer sum, as above */
-        int *t = *(int **)((int)obj_table + (best << 2));
+        int *t = *(int **)((intptr_t)obj_table + (best << 2));
         int *q;
         if (t[3] <= 0xFFFE) {
             q = t + 9;

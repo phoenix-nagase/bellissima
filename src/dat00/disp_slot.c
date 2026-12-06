@@ -26,7 +26,7 @@ void disp_slots_setup(void)
         p = (T0 *)((u8 *)disp_slots + i * 0x6A8);
         if (p->flags & 2) {
             n = dbg_win_count;
-            dbg_win_list[n] = (u32)p;
+            dbg_win_list[n] = (uintptr_t)p;
             p->idx = n;
             dbg_win_count = n + 1;
         }
@@ -399,7 +399,7 @@ void disp_slot_close(char *p)
         n = dbg_win_count - 1;
         if (i < n) {
             end = n;
-            q = (int **)((i << 2) + (int)dbg_win_list);
+            q = (int **)((i << 2) + (intptr_t)dbg_win_list);
             do {
                 r = q[1];
                 q[0] = r;

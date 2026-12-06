@@ -53,7 +53,7 @@ char demo_flight_initials[20] = {
 void cdld_file_frames(int arg) {
     int record[4];
 
-    record[0] = (int) filetab_entry(1, arg);
+    record[0] = (intptr_t) filetab_entry(1, arg);
     record[1] = 1;
     cdld_request_count((CdldRequest *)record);
 }
@@ -265,17 +265,17 @@ void demo_frame(void)
             *(int *)(pp + 4) = flags | 3;
 
             if (m > 0) {
-                p = (u32 *)(m * 4 + (int)dbg_win_list);
+                p = (u32 *)(m * 4 + (intptr_t)dbg_win_list);
                 do {
                     elem = (int *)p[-1];
-                    *p = (u32)elem;
+                    *p = (uintptr_t)elem;
                     elem[2] = elem[2] + 1;
                     p--;
                     m--;
                 } while (m > 0);
             }
 
-            dbg_win_list[0] = (u32)pp;
+            dbg_win_list[0] = (uintptr_t)pp;
             head = (int *)dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
             head[2] = 0;
@@ -355,7 +355,7 @@ void demo_draw(void) {
         tail:
             if (v > 0) {
                 v = v + (((v << 8) + v) << 8);
-                SetDrawTPage((DR_TPAGE *)((int)flt_fade_tpages + disp_buf * 8), 0, 1, 0x41);
+                SetDrawTPage((DR_TPAGE *)((intptr_t)flt_fade_tpages + disp_buf * 8), 0, 1, 0x41);
                 DRAW(v)
             }
         } else {

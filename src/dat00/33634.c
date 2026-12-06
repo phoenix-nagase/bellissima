@@ -670,7 +670,7 @@ int mnv_climb_by(Actor *p, int i, int sp, int rate)
 
 /* One step of levelling both roll (mnv_level_roll at rate c) and pitch
    (mnv_level_pitch at rate b); returns 1 when both are level. */
-int mnv_level_attitude(int a, int b, int c) { int x = mnv_level_roll((Actor *)a, c); return x & mnv_level_pitch((Actor *)a, b); }
+int mnv_level_attitude(intptr_t a, int b, int c) { int x = mnv_level_roll((Actor *)a, c); return x & mnv_level_pitch((Actor *)a, b); }
 
 /* Levels the roll. Moves the angle at +0x3C by the rate at +0x4C, which is stepped toward a1
    (or toward +-3 when the angle is near zero), and wraps the angle to
@@ -1116,7 +1116,7 @@ int mnv_bank_turn_step(char *base, int index, int rate, int speed)
     int w3C;
     int a, b;
 
-    p = (char *)(index * 2 + (u32)base);
+    p = (char *)(index * 2 + (uintptr_t)base);
     switch (*(short *)(p + 0xE4)) {
     case 0:
         t = ((Actor *)base)->goal.roll - ((Actor *)base)->m.rot.roll;

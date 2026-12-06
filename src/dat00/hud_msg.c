@@ -214,7 +214,7 @@ void hud_msg_set_line(unsigned char *p, int a3)
 
     total = 0;
     g = hud_msg_glyphs;
-    hud_msg_text = (int)p;
+    hud_msg_text = (intptr_t)p;
     q = p;
     for (i = 0; i < 0x40; ) {
         c = *q++;
@@ -417,7 +417,7 @@ void hud_msg_post(int arg)
 
         total = 0;
         g = hud_msg_glyphs;
-        hud_msg_text = (int)p;
+        hud_msg_text = (intptr_t)p;
         q = p;
         for (i = 0; i < 0x40; ) {
             c = *q++;

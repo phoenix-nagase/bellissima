@@ -469,18 +469,18 @@ int flt_link_mission(Reloc *arg)
 
     if (arg->flag) {
         arg->flag = 0;
-        arg->p[0] = (char *)arg + (int)arg->p[0];
-        arg->p[1] = (char *)arg + (int)arg->p[1];
-        arg->p[2] = (char *)arg + (int)arg->p[2];
-        arg->p[3] = (char *)arg + (int)arg->p[3];
-        arg->p[4] = (char *)arg + (int)arg->p[4];
-        arg->p[5] = (char *)arg + (int)arg->p[5];
-        arg->p[6] = (char *)arg + (int)arg->p[6];
-        arg->p[7] = (char *)arg + (int)arg->p[7];
-        arg->p[8] = (char *)arg + (int)arg->p[8];
-        arg->p[9] = (char *)arg + (int)arg->p[9];
-        arg->p[10] = (char *)arg + (int)arg->p[10];
-        arg->p[11] = (char *)arg + (int)arg->p[11];
+        arg->p[0] = (char *)arg + (intptr_t)arg->p[0];
+        arg->p[1] = (char *)arg + (intptr_t)arg->p[1];
+        arg->p[2] = (char *)arg + (intptr_t)arg->p[2];
+        arg->p[3] = (char *)arg + (intptr_t)arg->p[3];
+        arg->p[4] = (char *)arg + (intptr_t)arg->p[4];
+        arg->p[5] = (char *)arg + (intptr_t)arg->p[5];
+        arg->p[6] = (char *)arg + (intptr_t)arg->p[6];
+        arg->p[7] = (char *)arg + (intptr_t)arg->p[7];
+        arg->p[8] = (char *)arg + (intptr_t)arg->p[8];
+        arg->p[9] = (char *)arg + (intptr_t)arg->p[9];
+        arg->p[10] = (char *)arg + (intptr_t)arg->p[10];
+        arg->p[11] = (char *)arg + (intptr_t)arg->p[11];
     }
 
     p = t->p[0];
@@ -528,7 +528,7 @@ int flt_link_mission(Reloc *arg)
 
     v = *(int *)p;
     p += 4;
-    ai_script_nodes = (int)p;
+    ai_script_nodes = (intptr_t)p;
     p = t->p[8];
     ai_script_node_count = v;
 
@@ -1026,7 +1026,7 @@ void flt_init_mission(int arg)
         tgt_detect_range = 0x4E20;
         break;
     }
-    flt_mission_block = (int)sys_parts[4];
+    flt_mission_block = (intptr_t)sys_parts[4];
     flt_link_mission((Reloc *)sys_parts[4]);
     s3 = flt_placements;
     tgt_records = (TgtRecord *)sys_heap_alloc((flt_placement_count + 2) * sizeof(TgtRecord));

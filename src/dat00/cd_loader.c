@@ -82,7 +82,7 @@ int filetab_read(intptr_t base, int a1, int a2, int a3)
     buf[2] = a3;
 
 top1:
-    ret = (int)CdSearchFile((CdlFILE *)tmp, (unsigned char *)*p);
+    ret = (intptr_t)CdSearchFile((CdlFILE *)tmp, (unsigned char *)*p);
     switch (ret) {
     case -1:
         puts("SearchFalut");
@@ -96,7 +96,7 @@ top1:
     *(struct S4 *)((char *)p + 0x10) = *(struct S4 *)tmp;
     p++;
 cont1:
-    if ((int)p < (int)q + 12)
+    if ((intptr_t)p < (intptr_t)q + 12)
         goto top1;
 
     idx = 1;
@@ -120,7 +120,7 @@ cont1:
             tA = (intptr_t)filetab_count;
             tB = (intptr_t)filetab_entries;
             *(int *)(i + tA) = v;
-            *(int *)(i + tB) = (int)(cp + 8);
+            *(int *)(i + tB) = (intptr_t)(cp + 8);
             i += 4;
             cp += (*(int *)(cp + 4) << 3) + 8;
         }
@@ -134,13 +134,13 @@ cont1:
     *(int *)(tB + 8) = z;
 
     do {
-        cnt = *(int *)(idx + (int)filetab_count);
+        cnt = *(int *)(idx + (intptr_t)filetab_count);
         if (idx != 0)
             s3r = CdPosToInt((CdlLOC *)(buf + 6));
         else
             s3r = CdPosToInt((CdlLOC *)(buf + 4));
         i = 0;
-        arr = *(int **)(idx + (int)filetab_entries);
+        arr = *(int **)(idx + (intptr_t)filetab_entries);
         if (cnt > 0) {
             pp = arr + 1;
             do {
@@ -154,7 +154,7 @@ cont1:
         idx += 4;
     } while (idx < 8);
 
-    return (int)cp;
+    return (intptr_t)cp;
 }
 
 /* The address of entry idx of table type (0 to 3, 8 bytes an entry), or null
@@ -231,7 +231,7 @@ void cdld_ready_cb(unsigned char mode) {
     cdld_ready_count++;
     if (mode == 1) {
         CdGetSector((void *)buf, 3);
-        r = CdPosToInt((CdlLOC *)((int) buf));
+        r = CdPosToInt((CdlLOC *)((intptr_t) buf));
         if (cdld_last_sector == 0) {
             s = cdld_start_sector != r;
         } else if (r != cdld_last_sector + 1) {

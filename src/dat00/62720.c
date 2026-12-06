@@ -407,7 +407,7 @@ int save_read_card(void)
     p = (SaveFile *)sys_heap_alloc(0);
     save_status = save_read_file((char *)p);
     if (save_status == 0) {
-        memcpy((char *)((int)game_state + 0xE30), p, 0x200); /* FAKE(expr): file.head through an int, so the inline copy does not assume it aligned */
+        memcpy((char *)((intptr_t)game_state + 0xE30), p, 0x200); /* FAKE(expr): file.head through an int, so the inline copy does not assume it aligned */
         game_state->file.sys = p->sys;
 
         for (i = 0; i < 8; i++)
@@ -767,10 +767,10 @@ void viewer_load(int arg) {
     int *p;
     int i;
 
-    cdq_set_load_area((int)viewer_buf, 0, 0x100000, 0);
+    cdq_set_load_area((intptr_t)viewer_buf, 0, 0x100000, 0);
     menu_load_done = 0;
     viewer_entry = viewer_sel + 0xB3;
-    cdq_load_list(&viewer_entry, 1, (int)menu_load_done_cb);
+    cdq_load_list(&viewer_entry, 1, (intptr_t)menu_load_done_cb);
     /* The flag is set by the callback; read it on every pass. */
     while (menu_load_done == 0) {
     }
@@ -805,10 +805,10 @@ void viewer_show_model(int idx) {
 
     viewer_text = (char *)viewer_models[idx] + viewer_models[idx][1];
     viewer_rot_x = h;
-    viewer_mdl = (int)viewer_models[idx] + viewer_models[idx][2];
+    viewer_mdl = (intptr_t)viewer_models[idx] + viewer_models[idx][2];
 
     for (i = 2, q = viewer_models[idx] + 3; i < viewer_models[idx][0]; i++, q++)
-        sys_load_tim((int *)(*q + (int)viewer_models[idx]));
+        sys_load_tim((int *)(*q + (intptr_t)viewer_models[idx]));
 }
 
 /* Title-menu state 4, the model viewer: allocates on the first frame, then
@@ -985,14 +985,14 @@ void viewer_draw_model(void) {
     ot = (char *)(disp_buf << 2);
     /* FAKE(var): t holds the quad's byte offset and then disp_cur_slot, which
        keeps that load below the quad's address */
-    t = (int)ot + disp_buf;
+    t = (intptr_t)ot + disp_buf;
     t <<= 3;
     p = (POLY_FT4 *)((char *)viewer_bg + t);
     t = (intptr_t)disp_cur_slot;
     ot += t;
     setaddr(p, getaddr(*(u32 **)(ot + 0x178) + 0x7FF));
     ot = *(char **)(ot + 0x178);
-    a = (u32)p & 0xFFFFFF;
+    a = (uintptr_t)p & 0xFFFFFF;
     do { } while (0); /* FAKE(block): the tag word is read after the pointer and the masked address; purpose unknown */
     *(u32 *)(ot + 0x1FFC) = (*(u32 *)(ot + 0x1FFC) & 0xFF000000) | a;
     do { /* FAKE(block): keeps the store and the call's argument below the link; purpose unknown */
@@ -1000,7 +1000,7 @@ void viewer_draw_model(void) {
     } while (0);
     SetGeomScreen(0x180);
     SetGeomOffset(0xA0, 0xF0);
-    cam_apply(&cam_view, (int)&cam_view.eye);
+    cam_apply(&cam_view, (intptr_t)&cam_view.eye);
     v[2] = 0;
     v[0] = 0;
     cam_model_matrix_local(&cam_view, v, viewer_rot);
@@ -1117,7 +1117,7 @@ void sndtest_init(void)
     cdq_set_stream_list(buf, 0x1C);
     cdq_stream_ctl(0, 0xB40, 0x100);
 
-    sndtest_wave_buf = (int)sys_heap_alloc(0);
+    sndtest_wave_buf = (intptr_t)sys_heap_alloc(0);
     m = 0;
     p = (short *)sndtest_wave_buf;
     for (; m < 0x200; m++) {
@@ -1597,7 +1597,7 @@ void menu_frame(void) {
             i = dbg_win_count;
             *(int *)(s1 + 4) = (v1 & ~0x200) | 3;
             if (i > 0) {
-                p = (u32 *)((i << 2) + (int)dbg_win_list);
+                p = (u32 *)((i << 2) + (intptr_t)dbg_win_list);
                 do {
                     t = p[-1];
                     i--;
@@ -1606,7 +1606,7 @@ void menu_frame(void) {
                     p--;
                 } while (i > 0);
             }
-            dbg_win_list[0] = (u32)s1;
+            dbg_win_list[0] = (uintptr_t)s1;
             v1 = dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
             *(int *)(v1 + 8) = 0;

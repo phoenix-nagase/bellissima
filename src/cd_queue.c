@@ -34,7 +34,7 @@ int cdq_start_level = 0x1000;
 int cdq_end_action = 0;
 int cdq_fade_step = 0x40;
 unsigned cdq_exec_stage = 0;
-int cdq_sector_buf = (int)cdq_sector;
+int cdq_sector_buf = (intptr_t)cdq_sector;
 
 /* cd_queue's .sbss, 0x801DEC58-0x801DEC88: its statics, in this order. The
    volatile ones are updated by the CD callbacks, as in cd_loader. */

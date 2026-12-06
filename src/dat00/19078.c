@@ -379,7 +379,7 @@ void plr_m21_accomplished(PS *s2)
             cam_circle_radius -= 0x40;
             plr_m21_cam_height -= 0x10;
             cam_circle_height = plr_m21_cam_height - (s2->m.pos.vy >> 11);
-            cam_circle((int)&cam_obj, (int)(&s2->m.pos.vx));
+            cam_circle((intptr_t)&cam_obj, (intptr_t)(&s2->m.pos.vx));
             return;
         }
         if (plr_m21_cam_height >= 0xC8) {
@@ -393,15 +393,15 @@ void plr_m21_accomplished(PS *s2)
         if (cam_circle_radius < 0x400) {
             cam_circle_radius += 0x20;
         }
-        cam_circle((int)&cam_obj, (int)(&s2->m.pos.vx));
+        cam_circle((intptr_t)&cam_obj, (intptr_t)(&s2->m.pos.vx));
         return;
     stop:
-        cam_circle((int)&cam_obj, 0);
+        cam_circle((intptr_t)&cam_obj, 0);
         plr_stage_time = 0;
         plr_stage++;
         return;
     case 7:
-        cam_circle((int)&cam_obj, 0);
+        cam_circle((intptr_t)&cam_obj, 0);
         if (plr_stage_time >= NTSC_PAL(0x3A3, 0x308) || pad_raw == 0x802F) {
             sys_mode_done = 1;
             sys_next_mode = 3;
@@ -578,7 +578,7 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
     q->big_v1_x = q->v1_x * 4;
     q->big_v2_x = q->v2_x * 4;
     q->big_v1_z = q->big_v2_z = q->v1_z * 4;
-    return (int)p;
+    return (intptr_t)p;
 }
 
 /* Steps the 32 0xCC-byte sprite effects at fx_sprites (smoke, explosions,
@@ -594,7 +594,7 @@ void fx_sprite_update(void)
     FxSprite *p;
 
     for (i = 0, off = 0; i < 0x20; i++, off += 0xCC) {
-        q = (FxSprite *)(off + (u32)fx_sprites);
+        q = (FxSprite *)(off + (uintptr_t)fx_sprites);
         if ((q->flags & 0x100) == 0)
             continue;
         p = q;
@@ -877,7 +877,7 @@ int fx_spawn_shadow(int *v, int a, int b)
 
     t0->code_rgb = 0x2E808080;
     t0->fade_step = 0;
-    return (int)t0;
+    return (intptr_t)t0;
 }
 
 /* Starts an animated explosion sprite (callers pair it with the blast
@@ -1647,9 +1647,9 @@ int plr_land(PS *s2)
             cam_obj.m.vel.vz = s2->m.pos.vz;
             q = cam_obj_w;
             if (plr_stage_time == 0) {
-                cam_circle((int)q, (int)(&obj_table[0]->m.pos.vx));
+                cam_circle((intptr_t)q, (intptr_t)(&obj_table[0]->m.pos.vx));
             } else {
-                cam_circle((int)q, 0);
+                cam_circle((intptr_t)q, 0);
             }
             r = map_ground_height(&s2->m.pos.vx);
             if (flt_mission_flags & 0x200) {
@@ -1683,7 +1683,7 @@ int plr_land(PS *s2)
                     flt_phase_time = 0;
                 }
             } else if (plr_land_ground_y < r) {
-                cam_circle((int)&cam_obj, (int)(&obj_table[0]->m.pos.vx));
+                cam_circle((intptr_t)&cam_obj, (intptr_t)(&obj_table[0]->m.pos.vx));
                 plr_stage = 8;
                 plr_stage_time = 0;
             }
@@ -1697,7 +1697,7 @@ int plr_land(PS *s2)
             break;
         }
     case 7:
-        cam_circle((int)&cam_obj, 0);
+        cam_circle((intptr_t)&cam_obj, 0);
         if ((pad_pressed & 0x2000000) || plr_stage_time >= NTSC_PAL(0x1C3, 0x178)) {
             sys_mode_done = 1;
             sys_next_mode = 3;
@@ -1716,7 +1716,7 @@ int plr_land(PS *s2)
         cam_mode = 0;
         cam_target = 0;
         cam_obj.m.vel.vz = s2->m.pos.vz;
-        cam_circle((int)cam_obj_w, 0);
+        cam_circle((intptr_t)cam_obj_w, 0);
         s2->m.pos.vy += abs(cam_obj.m.rot.pitch);
         if (s2->m.pos.vy > (int)0xFFFE0000) {
             flt_phase = 8;

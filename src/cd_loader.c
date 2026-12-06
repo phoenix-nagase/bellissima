@@ -102,7 +102,7 @@ int *filetab_read(int *buf, char *a, char *b, char *c)
     names[1] = b;
     names[2] = c;
     for (i = 0; i < 3;) {
-        switch ((int)CdSearchFile(&file, (unsigned char *)names[i])) {
+        switch ((intptr_t)CdSearchFile(&file, (unsigned char *)names[i])) {
         case -1:
             puts("SearchFalut");
             break;
@@ -135,7 +135,7 @@ int *filetab_read(int *buf, char *a, char *b, char *c)
             continue;
         }
         filetab_count[i] = p[1];
-        filetab_entries[i] = (int)(p + 2);
+        filetab_entries[i] = (intptr_t)(p + 2);
         i++;
         p += p[1] * 2 + 2;
     }

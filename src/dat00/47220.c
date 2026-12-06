@@ -501,9 +501,9 @@ void mat_from_angles(int *a, int *m, short *o) {
     m[6] = 0;
     m[7] = 0;
     m[8] = 0x4000;
-    mat_rot_z(a[2], (int)m);
-    mat_rot_x(a[0], (int)m);
-    mat_rot_y(a[1], (int)m);
+    mat_rot_z(a[2], (intptr_t)m);
+    mat_rot_x(a[0], (intptr_t)m);
+    mat_rot_y(a[1], (intptr_t)m);
     mat_to_short(m, o);
 }
 
@@ -513,7 +513,7 @@ void mat_identity(int *a, short *b) { a[0] = 0x4000; a[4] = 0x4000; a[8] = 0x400
 /* Turns the matrix out by the rotation for the three angles in a
    (out = out * R(a), rebuilt by mat_orthonormalize), then stores its short
    form in o and its angles in c. */
-void mat_rotate_local(int *a, int *out, short *o, int c) {
+void mat_rotate_local(int *a, int *out, short *o, intptr_t c) {
     int m[9];
     m[0] = 0x4000;
     m[1] = 0;
@@ -524,10 +524,10 @@ void mat_rotate_local(int *a, int *out, short *o, int c) {
     m[6] = 0;
     m[7] = 0;
     m[8] = 0x4000;
-    mat_rot_z(a[2], (int)m);
-    mat_rot_x(a[0], (int)m);
-    mat_rot_y(a[1], (int)m);
-    mat_mul(out, (int)m);
+    mat_rot_z(a[2], (intptr_t)m);
+    mat_rot_x(a[0], (intptr_t)m);
+    mat_rot_y(a[1], (intptr_t)m);
+    mat_mul(out, (intptr_t)m);
     mat_orthonormalize(a, m, out);
     mat_to_short(out, o);
     mat_to_angles(o, (int *)c);
@@ -692,14 +692,14 @@ void mat_orthonormalize(int *a, int *m, int *out)
         i = 2;
     off = i << 2;
 
-    v0[0] = *(int *)(off + (int)m);
-    v0[1] = *(int *)(off + (int)m + 0xC);
-    v0[2] = *(int *)(off + (int)m + 0x18);
+    v0[0] = *(int *)(off + (intptr_t)m);
+    v0[1] = *(int *)(off + (intptr_t)m + 0xC);
+    v0[2] = *(int *)(off + (intptr_t)m + 0x18);
     vec_normalize(v0, v1);
 
-    *(int *)(off + (int)out) = v1[0];
-    *(int *)(off + (int)out + 0xC) = v1[1];
-    *(int *)(off + (int)out + 0x18) = v1[2];
+    *(int *)(off + (intptr_t)out) = v1[0];
+    *(int *)(off + (intptr_t)out + 0xC) = v1[1];
+    *(int *)(off + (intptr_t)out + 0x18) = v1[2];
 
     i = i - 1;
     if (i < 0)

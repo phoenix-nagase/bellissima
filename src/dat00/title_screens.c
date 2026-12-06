@@ -1189,8 +1189,8 @@ void title_story_text_init(int a) {
         } while (i < 0xB);
 #endif
     }
-    SetDrawMode((DR_MODE *)((int)title_story_text_modes), 0, 1, 0x40, 0);
-    SetDrawMode((DR_MODE *)((int)(title_story_text_modes + 0xC)), 0, 1, 0x40, 0);
+    SetDrawMode((DR_MODE *)((intptr_t)title_story_text_modes), 0, 1, 0x40, 0);
+    SetDrawMode((DR_MODE *)((intptr_t)(title_story_text_modes + 0xC)), 0, 1, 0x40, 0);
 #ifdef REGION_JAPAN
     caption_glyphs_clear();
     title_story_load_captions(a);
@@ -1250,7 +1250,7 @@ int title_story_text_draw(int a0, int a1)
 
         setaddr(t, getaddr(tp));
         /* FAKE(expr): the second half of addPrim through a plain word, not P_TAG */
-        *tp = (*tp & 0xFF000000) | ((u32)t & 0xFFFFFF);
+        *tp = (*tp & 0xFF000000) | ((uintptr_t)t & 0xFFFFFF);
         menu_tile_count = menu_tile_count + 1;
         v = (intptr_t)title_story_text_modes;
         ot2 = (u32 *)(disp_buf * 12 + v);
@@ -1372,7 +1372,7 @@ int title_story_cam_step(int unused)
 
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0xA0);
-    cam_apply(&cam_view, (int)&cam_view.eye);
+    cam_apply(&cam_view, (intptr_t)&cam_view.eye);
     for (i = 0; i < 11; i++)
         mmdl_render_ft((unsigned char *)title_story_models[i]);
     SetGeomScreen(0x180);

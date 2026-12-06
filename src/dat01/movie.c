@@ -46,7 +46,7 @@ void snd_cd_setup(int a0, int a1)
     SpuCommonAttr s;
     CdlATV atv[2] = { { 0x7F, 0, 0x7F, 0 }, { 0x44, 0x44, 0x44, 0x44 } };
 
-    CdMix((CdlATV *)(a0 == 0 ? (int)&atv[0] : (int)&atv[1]));
+    CdMix((CdlATV *)(a0 == 0 ? (intptr_t)&atv[0] : (intptr_t)&atv[1]));
 
     s.mask = 0x2C3;
     s.mvol.left = 0x3FFF;
@@ -244,7 +244,7 @@ void main(void) {
     }
     mov_vblank_limit = mov_vblank_limit - NTSC_PAL(6, 5);
     VSyncCallback((void (*)(void))mov_watchdog_cb);
-    mov_play((int)q, n, mask);
+    mov_play((intptr_t)q, n, mask);
     snd_mute();
     SetDefDispEnv((DISPENV *)&env, 0, 0, 0x140, 0x1E0);
     env.screen.w = 0x100;
@@ -281,7 +281,7 @@ void mov_play(int a, unsigned int end, short mask) {
 
     mov_end_frame = end;
     mov_set_dec_env(&mov_dec, 0x200, 0, 0x200, 0xF0);
-    mov_init(a, (int)mov_out_cb);
+    mov_init(a, (intptr_t)mov_out_cb);
     mov_next_vlc((int *)&mov_dec);
     mov_end = 0;
     for (;;) {
@@ -318,11 +318,11 @@ void mov_play(int a, unsigned int end, short mask) {
    slices starting at the first. The shape of the library sample's
    strSetDefDecEnv. */
 void mov_set_dec_env(DecEnv *p, int a1, int a2, int a3, int a4) {
-    p->vlcbuf[0] = (int)mov_vlcbuf0;
-    p->vlcbuf[1] = (int)mov_vlcbuf1;
-    p->imgbuf[0] = (int)mov_imgbuf0;
+    p->vlcbuf[0] = (intptr_t)mov_vlcbuf0;
+    p->vlcbuf[1] = (intptr_t)mov_vlcbuf1;
+    p->imgbuf[0] = (intptr_t)mov_imgbuf0;
     p->vlcid = 0;
-    p->imgbuf[1] = (int)mov_imgbuf1;
+    p->imgbuf[1] = (intptr_t)mov_imgbuf1;
     p->imgid = 0;
     p->rect[0].x = a1;
     p->rect[0].y = a2;

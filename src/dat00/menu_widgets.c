@@ -839,11 +839,11 @@ void win_update_all(void) {
         return;
     }
     if (win_active >= 0 && win_recs[win_active].state != 1) {
-        win_update((int)&win_recs[win_active]);
+        win_update((intptr_t)&win_recs[win_active]);
     } else {
         win_active = -1;
         for (i = 0; i < win_count; i++) {
-            win_update((int)&win_recs[i]);
+            win_update((intptr_t)&win_recs[i]);
         }
     }
     win_frame++;

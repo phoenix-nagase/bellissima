@@ -26,7 +26,7 @@ u8 pad_multitap;
 void cdld_file_frames(int arg) {
     int record[4]; /* FAKE(pad): wider than the two fields used; sizes the frame */
 
-    record[0] = (int)filetab_entry(1, arg);
+    record[0] = (intptr_t)filetab_entry(1, arg);
     record[1] = 1;
     cdld_request_count((CdldRequest *)record);
 }
@@ -196,7 +196,7 @@ void pad_set_act(int a0, unsigned int a1)
     i = a0 * 3;
     i <<= 1;
     p++;
-    q = (u8 *)(i + (int)p);
+    q = (u8 *)(i + (intptr_t)p);
     *q++ = a1;
     a1 >>= 8;
     *q++ = a1;
