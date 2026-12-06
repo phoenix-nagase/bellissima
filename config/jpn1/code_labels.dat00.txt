@@ -118,5 +118,6 @@ title_story_chars = 0x800B9870;
 title_story_tick = 0x800B9874;
 title_story_frames = 0x800B9878;
 title_story_len = 0x800B987C;
+save_menu_status = 0x800B9994;
 hud_msg_glyphs = 0x800BA248;
 func_8025CD40 = 0x8025CD40;

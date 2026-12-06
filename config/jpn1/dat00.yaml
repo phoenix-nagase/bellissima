@@ -447,8 +447,8 @@ segments:
       - {start: 0xA1700, type: sbss, vram: 0x800B98A0, name: sbss_keycfg}
       - {start: 0xA1700, type: .sbss, vram: 0x800B9950, name: 62720}
       - {start: 0xA1700, type: .sbss, vram: 0x800B9980, name: 6991C}
-      # menu_select's and 70DCC's statics.
-      - {start: 0xA1700, type: sbss, vram: 0x800B9984, name: sbss_menus}
+      - {start: 0xA1700, type: .sbss, vram: 0x800B9988, name: menu_select}
+      - {start: 0xA1700, type: .sbss, vram: 0x800B99A0, name: 70DCC}
       - {start: 0xA1700, type: .sbss, vram: 0x800B99B8, name: 80B7C}
       - {start: 0xA1700, type: .sbss, vram: 0x800B99C0, name: 851C4}
       # The SDK objects' own (libapi's, libgpu's), then from 0x800B7C58 the
@@ -463,8 +463,10 @@ segments:
       - {start: 0xA1700, type: .bss, vram: 0x800BB0C8, name: cd_loader}
       - {start: 0xA1700, type: .bss, vram: 0x800BB0D8, name: cd_queue}
       - {start: 0xA1700, type: .bss, vram: 0x800BBBA8, name: title_screens}
-      # keycfg's, menu_select's and 70DCC's statics.
-      - {start: 0xA1700, type: bss, vram: 0x800BBC30, name: bss_keycfg_menus}
+      # keycfg's statics.
+      - {start: 0xA1700, type: bss, vram: 0x800BBC30, name: bss_keycfg}
+      - {start: 0xA1700, type: .bss, vram: 0x800BBCB8, name: menu_select}
+      - {start: 0xA1700, type: .bss, vram: 0x800BBD18, name: 70DCC}
       # The SDK objects' own .bss (libapi to libcd's ISO9660.OBJ), then from
       # 0x800BBFC0 every common that is not small.
       - {start: 0xA1700, type: bss, vram: 0x800BBD78, name: bss_libs}

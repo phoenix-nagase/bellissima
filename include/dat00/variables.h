@@ -50,9 +50,6 @@ unsigned char keycfg_calib_min3[1];
 short keycfg_pad_rot_y;
 short keycfg_stick1_rot_y;
 short keycfg_stick2_rot_y;
-u8 D_800B7BF1;
-u8 D_800B7BF6;
-u8 D_800B7BF7;
 int replay_rec_total;
 int opt_screen;
 char *flt_fade_tpages;
@@ -471,8 +468,6 @@ int sys_work_rcnt;
 extern char D_800B97E8[];
 extern char D_800B97EA[]; /* ALIAS: D_800B97E8 + 2: the y halves of its pairs, read under its own name in keycfg_draw_label */
 extern unsigned short keycfg_binds_saved[];
-extern char save_menu_times[];
-extern char D_800B98D0[];
 extern int D_800B9930;
 extern int D_800B9934;
 extern int D_800B9938;

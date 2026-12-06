@@ -80,12 +80,17 @@ extern char *rank_name_tbl[];
 extern char *bonus_ac_name_tbl[];
 extern char menu_mission_target_tbl[];
 
+/* 70DCC's .sbss, 0x800B7BE0-0x800B7BF8: its statics, in this order. */
+static int msel_ofs_x;
+static int msel_ofs_y;
+static int acsel_takeoff_end;
+static int acsel_skip;
+static u8 brief_coord_buf[8]; /* a coordinate as text: axis letter, space, digits */
+
+/* 70DCC's .bss, 0x800B98D0-0x800B9930: 12-byte records, by id. */
+static char D_800B98D0[0x60];
+
 /* 70DCC's uninitialised data: commons, which the linker places. */
-int msel_ofs_x;
-int msel_ofs_y;
-int acsel_takeoff_end;
-int acsel_skip;
-u8 brief_coord_buf[8];
 int sup_with;
 SVECTOR *brief_trails[2];
 int acsel_saved_proj_from;
@@ -6490,12 +6495,12 @@ void brief_path_frame(void *base)
         n /= 10;
     } while (--i >= 2);
 
-    D_800B7BF1 = 0x20;
-    D_800B7BF7 = 0;
+    brief_coord_buf[1] = 0x20;
+    brief_coord_buf[7] = 0;
     brief_coord_buf[0] = 0x58;
     menu_print((int)brief_coord_buf, 10, 0x8C);
 
-    n = (D_800B7BF6 & 0xF) - w20c;
+    n = (brief_coord_buf[6] & 0xF) - w20c;
     i = 6;
     do {
         brief_coord_buf[i] = n % 10 + '0';
