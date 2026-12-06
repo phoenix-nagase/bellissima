@@ -88,6 +88,24 @@
 #define HARD_REG(r)
 #endif
 
+/* PART_NAME(type, name, target): `name`, used as an array of `type`, is a
+   second name for part of another object: `target` is the address it stands
+   for. In the matching build it is a symbol of its own that the link puts
+   there (a program's commons.c, or with PART_ASM_NAME the declaration's
+   assembler name `sym`), so the compiler does not know the two names are
+   one object; the code only matches so. PART_ASM_NAME_N declares it with a
+   size, n elements, where the code needs it seen as small data. A host compiler gets a constant
+   pointer to the part, and no second object. Each use has an ALIAS tag. */
+#ifdef PSX_BUILD
+#define PART_NAME(type, name, target) extern type name[]
+#define PART_ASM_NAME(type, name, sym, target) extern type name[] __asm__(sym)
+#define PART_ASM_NAME_N(type, name, n, sym, target) extern type name[n] __asm__(sym)
+#else
+#define PART_ASM_NAME_N(type, name, n, sym, target) static type *const name = (type *)(target)
+#define PART_NAME(type, name, target) static type *const name = (type *)(target)
+#define PART_ASM_NAME(type, name, sym, target) static type *const name = (type *)(target)
+#endif
+
 /* setTagLen(p, n): a packet's length set and its link cleared. The game does
    both in one store of the packet's first word; where a packet's link is a
    host pointer the two are separate fields. */

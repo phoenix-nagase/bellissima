@@ -9,10 +9,6 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern int menu_entry_mission[];
 
-/* Declared per unit: other units index msel_choice_missions with lui; menu_init_mission
-   reaches it as a scalar with $gp and its second byte with lui. */
-unsigned char msel_choice_missions;
-extern unsigned char msel_choice_missions_1[];
 
 /* Fill a 0x4C-byte record from its source entry, then copy it to the
    scratchpad at 0x14. */
@@ -487,12 +483,12 @@ void menu_init_mission(void) {
     msel_branch = p->branch;
     msel_stage_missions(p->stage, v);
     msel_choice_count = v[0];
-    msel_choice_missions = v[1];
-    msel_choice_missions_1[0] = v[2];
+    msel_choice_missions[0] = v[1];
+    msel_choice_missions[1] = v[2];
     for (i = 0; i < msel_choice_count; i++) {
         SaveSys *b = save_sys_rec;
 
-        b->missions[(&msel_choice_missions)[i]] |= 1;
+        b->missions[msel_choice_missions[i]] |= 1;
     }
 }
 

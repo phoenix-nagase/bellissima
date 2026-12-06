@@ -12,25 +12,11 @@ extern POLY_F4 *rec_sorties_bars[];
 extern RecSortie rec_sorties_list[];
 extern int rec_log_values[12];
 extern int D_800BF644[];
-/* ALIAS: menu_cam.c[0].from, c[1].from and c[1].to under their own symbols,
-   for shop_open, which addresses them apart from the rest of menu_cam */
-extern V16 menu_cam_eye_from;
-extern V16 menu_cam_at_from;
-extern V16 menu_cam_at_to;
-extern V16 menu_cam_eye_from;
-extern V16 menu_cam_at_from;
 
 /* ALIAS: the address of rec_log_values[13], the second word past its end (the second
    entry of snd_voices), for rec_log_layout's clearing loop */
-extern int rec_log_values_13[];
+PART_NAME(int, rec_log_values_13, rec_log_values + 13);
 
-/* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
-   one indexes it with lui and reads element 0 with $gp. */
-/* ALIAS: the common msel_choice_missions, read through $gp as a scalar */
-unsigned char b83e8 __asm__("msel_choice_missions");
-/* ALIAS: msel_choice_missions indexed; as msel_choice_missions+0 maspsx does not take an indexed
-   access of this file's small common for a $gp one and put a nop before it */
-extern unsigned char msel_choice_missions[] __asm__("msel_choice_missions+0");
 
 /* FAKE(block): state change for save_menu_run.  The do-while(0) doubles the weight of
  * arg's references, which orders the saved registers as in the original. */
@@ -296,9 +282,9 @@ void menu_lines_step(void) {
    choice boxes, and the camera towards its point. */
 void msel_mission_init(void) {
     msel_tab_new = 0;
-    menu_mission = msel_choice_missions[msel_choice];
+    menu_mission = msel_choice_missions_v[msel_choice];
     msel_choice_boxes_init();
-    msel_cam_to_point(msel_choice_missions[msel_choice]);
+    msel_cam_to_point(msel_choice_missions_v[msel_choice]);
     game_state->file.slot_bak = game_state->slot;
 }
 
@@ -460,11 +446,11 @@ void shop_open(int mode)
     cam_view.at.vy = -100;
     cam_view.at.vz = 100;
 
-    /* FAKE(expr): the two starts and the look-at target of menu_cam through
+    /* FAKE(expr): the eye's start and the look-at target of menu_cam through
        their own symbols; through menu_cam's fields the stores share an
        address register and the function is three instructions shorter */
-    do { menu_cam_eye_from = *(V16 *)&cam_view.eye; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
-    menu_cam_at_from = *(V16 *)cam_view_at;
+    do { menu_cam_eye_from[0] = *(V16 *)&cam_view.eye; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
+    menu_cam.c[1].from = *(V16 *)cam_view_at;
 
     menu_ac_loaded = -1;
     D_800B8268 = -1;
@@ -476,9 +462,9 @@ void shop_open(int mode)
     menu_move_step = 0;
     menu_scene_time = 0;
     do { menu_cam.c[0].to.w[0] = 800; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
-    menu_cam_at_to.w[0] = 0;
-    menu_cam_at_to.w[1] = -100;
-    menu_cam_at_to.w[2] = 100;
+    menu_cam_at_to[0].w[0] = 0;
+    menu_cam_at_to[0].w[1] = -100;
+    menu_cam_at_to[0].w[2] = 100;
     menu_proj_from = k;
     menu_proj_to = k;
 }
@@ -3100,7 +3086,7 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
                                             "\201@\202\360\203N\203\212\203A"));
                 str = buf;
             } else {
-                str = ((char **)msel_mission_captions)[b83e8];
+                str = ((char **)msel_mission_captions)[msel_choice_missions[0]];
             }
         } else {
             if (s->play_time == 0)
@@ -3146,7 +3132,7 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
                 menu_print("CLEARED :", 0x10, 0x1A0);
                 menu_print(((char **)msel_choice_names)[c], 0x20, 0x1B8);
             } else {
-                menu_print(((char **)msel_choice_names)[b83e8], 0x10, 0x1A0);
+                menu_print(((char **)msel_choice_names)[msel_choice_missions[0]], 0x10, 0x1A0);
             }
         } else {
             if (s->play_time == 0)

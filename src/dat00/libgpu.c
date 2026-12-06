@@ -35,7 +35,7 @@ unsigned char *memmove(unsigned char *d, unsigned char *s, int n) {
     return d;
 }
 
-void puts(char *s)
+int puts(const char *s)
 {
     unsigned char *p = (unsigned char *)s;
     unsigned char c;

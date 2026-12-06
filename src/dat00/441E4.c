@@ -995,9 +995,6 @@ extern int ai_goto_point_level(Actor *p, int a, int *b);
 extern int ai_attack_obj(Actor *p, int a, int b);
 extern int ai_bomb_point(Actor *p, int a, int *b);
 extern int ai_takeoff(Actor *p, int a);
-extern int ai_lift_off(Actor *p);
-extern int ai_vtol_takeoff(Actor *p);
-extern int ai_sink(Actor *p);
 extern int ai_loiter(Actor *p, int a, int *b);
 extern int ai_vertical_launch(Actor *p);
 

@@ -8,13 +8,9 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern unsigned char pad_cfg_analog_axes[];
-extern u8 pad_cfg_analog_calib[];
 extern u16 pad_cfg_joystick_key20[];
 extern unsigned char pad_cfg_joystick_axes[];
-extern u8 pad_cfg_joystick_axis2[];
-extern u8 pad_cfg_joystick_calib[];
 extern unsigned char pad_cfg_negcon_axes[];
-extern u8 pad_cfg_negcon_calib[];
 
 /* keycfg's .data, 0x800AD9E8-0x800AE958 in USA. */
 char *keycfg_action_names[26] = {
@@ -623,7 +619,7 @@ static unsigned short keycfg_binds_saved[24];
 /* ALIAS: keycfg_btn_screen + 2, the y halves of its pairs, read under a name of its
    own in keycfg_draw_label: reached through keycfg_btn_screen, the sum is kept for
    both halves and the frame grows by 8 bytes. */
-extern char D_800B97EA[] __asm__("keycfg_btn_screen+2");
+PART_ASM_NAME(char, D_800B97EA, "keycfg_btn_screen+2", keycfg_btn_screen + 2);
 
 /* keycfg's .sbss, 0x800B7AE0-0x800B7B90. */
 static unsigned char keycfg_item;
@@ -674,7 +670,7 @@ static SVECTOR keycfg_stick2_rot;
    small static it knows by name for a $gp one and puts a load-delay nop
    before it that retail does not have. */
 __asm__(".set keycfg_axes_saved_at, keycfg_axes_saved");
-extern unsigned char keycfg_axes_saved_at[];
+PART_NAME(unsigned char, keycfg_axes_saved_at, keycfg_axes_saved);
 
 /* Options screen (title menu entry 3): runs the sub-screen chosen by
    opt_screen (1 KEY CONFIG, 2 GAME CONFIG, 3 ADJUST SCREEN, 4 MODEL DISPLAY,
@@ -2021,7 +2017,7 @@ void keycfg_apply_mode(void)
     f = pad_mode_flags;
     mask = f & 4;
     type = (mask != 0);
-    if (pad_cfg_joystick_axis2[0] == 1)
+    if (pad_cfg_joystick_axes[2] == 1)
         type += 2;
     mask = f & 8;
     if (mask)
@@ -2341,9 +2337,9 @@ void keycfg_save_record(void)
     }
 
     i = 0;
-    src0 = pad_cfg_analog_calib;
-    src1 = pad_cfg_joystick_calib;
-    src2 = pad_cfg_negcon_calib;
+    src0 = (pad_cfg_analog_axes + 4);
+    src1 = (pad_cfg_joystick_axes + 4);
+    src2 = (pad_cfg_negcon_axes + 4);
     for (; i < 4; i++) {
         j = 0;
         k = i * 4;
@@ -2447,9 +2443,9 @@ top:
     } while (i < 4);
 
     i = 0;
-    s1 = pad_cfg_analog_calib;
-    s2 = pad_cfg_joystick_calib;
-    s3 = pad_cfg_negcon_calib;
+    s1 = (pad_cfg_analog_axes + 4);
+    s2 = (pad_cfg_joystick_axes + 4);
+    s3 = (pad_cfg_negcon_axes + 4);
     do {
         j = 0;
         off = i << 2;
@@ -2620,11 +2616,11 @@ int keycfg_calib_update(void)
         title_wipe = 2;
         keycfg_calib_needed = 0;
         if (pad_type == 2)
-            w = pad_cfg_negcon_calib;
+            w = (pad_cfg_negcon_axes + 4);
         else if (pad_type == 3 || pad_type == 5)
-            w = pad_cfg_joystick_calib;
+            w = (pad_cfg_joystick_axes + 4);
         else if (pad_type == 4)
-            w = pad_cfg_analog_calib;
+            w = (pad_cfg_analog_axes + 4);
         else
             return;
         for (i = start; i < n; i++) {
@@ -2759,11 +2755,11 @@ int keycfg_calib_update(void)
         title_wipe = 2;
         keycfg_calib_needed = 0;
         if (pad_type == 2)
-            w = (int)pad_cfg_negcon_calib;
+            w = (int)(pad_cfg_negcon_axes + 4);
         else if (pad_type == 3 || pad_type == 5)
-            w = (int)pad_cfg_joystick_calib;
+            w = (int)(pad_cfg_joystick_axes + 4);
         else if (pad_type == 4)
-            w = (int)pad_cfg_analog_calib;
+            w = (int)(pad_cfg_analog_axes + 4);
         else
             return;
         for (i = start; i < n; i++) {
@@ -2857,7 +2853,7 @@ int keycfg_calib_update(void)
     v = menu_tile_count;
     w <<= 2;
     v <<= 4;
-    t = (TILE *)(*(int *)((intptr_t)menu_tile_prims + w) + v);
+    t = (TILE *)(*(char **)((intptr_t)menu_tile_prims + w) + v);
     v = 1;
     menu_font = v;
     t->x0 = 0xC4;
@@ -2891,11 +2887,11 @@ int keycfg_calib_update(void)
         title_wipe = 2;
         keycfg_calib_needed = 0;
         if (pad_type == 2)
-            w = (intptr_t)pad_cfg_negcon_calib;
+            w = (intptr_t)(pad_cfg_negcon_axes + 4);
         else if (pad_type == 3 || pad_type == 5)
-            w = (intptr_t)pad_cfg_joystick_calib;
+            w = (intptr_t)(pad_cfg_joystick_axes + 4);
         else if (pad_type == 4)
-            w = (intptr_t)pad_cfg_analog_calib;
+            w = (intptr_t)(pad_cfg_analog_axes + 4);
         else
             RETURN_UNSET;
         for (i = start; i < n; i++) {

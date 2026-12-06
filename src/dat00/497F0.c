@@ -8,13 +8,10 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern Dev2A0 snd_common_attr;
-extern short snd_common_mvol[];
 extern char sys_unused_sprts[]; /* two 8x8 SPRT sys_init_timer_light fills in; nothing draws them */
 extern unsigned char snd_voice_of[];
 extern unsigned char snd_voice_of_last[];
 extern S4 snd_voices[];
-extern unsigned char snd_voices_timer[];
-extern unsigned char snd_voices_busy[];
 
 /* 497F0's .data, 0x800AC528-0x800ACED8. */
 /* Two rising 128-byte curves; nothing names them. */
@@ -229,7 +226,7 @@ void font_put_kanji(int a0, FontTextList *a1) {
         i = 0;
         for (; i < 0x100; i++) {
             if (arr[i + 5] == 0) {
-                fn((u8 *)(arr[261] + i * arr[262]), a0);
+                fn(*(u8 **)&arr[261] + i * arr[262], a0);
                 arr[i + 5] = a0 | 0xC0000000;
                 pr->u0 = (i >> 2) * *(int *)SCRATCHPAD(0x20);
                 pr->v0 = (i & 3) * *(int *)SCRATCHPAD(0x48);
@@ -241,7 +238,7 @@ void font_put_kanji(int a0, FontTextList *a1) {
             i = 0;
             for (; i < 0x100; i++) {
                 if (!(arr[i + 5] & 0x40000000)) {
-                    fn((u8 *)(arr[261] + i * arr[262]), a0);
+                    fn(*(u8 **)&arr[261] + i * arr[262], a0);
                     arr[i + 5] = a0 | 0xC0000000;
                     pr->u0 = (i >> 2) * *(int *)SCRATCHPAD(0x20);
                     pr->v0 = (i & 3) * *(int *)SCRATCHPAD(0x48);
@@ -263,7 +260,7 @@ void font_put_kanji(int a0, FontTextList *a1) {
         pr->w = w;
         if (a1->used == 0) {
             a1->used = 1;
-            a1->first = (intptr_t)pr;
+            a1->first = (u32 *)pr;
         }
         setTagLen(pr, 4);
         *(u_long *)&pr->r0 = 0x64808080;
@@ -320,7 +317,7 @@ void font_put_kana(unsigned id, FontTextList *ot)
 
     if (ot->used == 0) {
         ot->used = 1;
-        ot->first = (intptr_t)p;
+        ot->first = (u32 *)p;
     }
 
     setTagLen(p, 4);
@@ -366,7 +363,7 @@ void font_put_char(int id, FontTextList *arg)
         node = arg;
         if (node->used == 0) {
             node->used = 1;
-            node->first = (intptr_t)p;
+            node->first = (u32 *)p;
         }
         setTagLen(p, 4);
         *(u_long *)&p->r0 = 0x64808080;
@@ -406,13 +403,13 @@ void font_put_kana_alt(int a0, unsigned int a1)
     if (x < 0x53) {
         flag = 1;
         a1 = x * *(int *)SCRATCHPAD(0x48);
-        p = (SPRT *)(*(int *)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
+        p = (SPRT *)(*(char **)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
         p->u0 = *(int *)SCRATCHPAD(0x40) + a1;
         p->v0 = *(int *)SCRATCHPAD(0x44) + (a1 >> 8) * *(int *)SCRATCHPAD(0x20) + 0x40;
     } else {
         y = a1 - 0x8340;
         if (y < 0x54) {
-            p = (SPRT *)(*(int *)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
+            p = (SPRT *)(*(char **)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
             flag = 1;
             if (a1 <= 0x837E)
                 a1 = y * *(int *)SCRATCHPAD(0x48);
@@ -445,7 +442,7 @@ void font_put_kana_alt(int a0, unsigned int a1)
 
     if (node->used == 0) {
         node->used = flag;
-        node->first = (intptr_t)p;
+        node->first = (u32 *)p;
     }
 
     setTagLen(p, 4);
@@ -494,7 +491,7 @@ void font_put_char_alt(int id)
 
         if (node->used == 0) {
             node->used = 1;
-            node->first = (intptr_t)p;
+            node->first = (u32 *)p;
         }
         setTagLen(p, 4);
         *(u_long *)&p->r0 = 0x64808080;
@@ -556,7 +553,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
             p->h = h;
             if (node->used == 0) {
                 node->used = 1;
-                node->first = (intptr_t)p;
+                node->first = (u32 *)p;
             }
             setTagLen(p, 4);
             *(u_long *)&p->r0 = 0x64808080;
@@ -702,18 +699,18 @@ void snd_update(void)
     mask = 0;
 
     if (sys_paused == 1) {
-        if (snd_common_mvol[0] != 0x7FF) {
-            ((int *)snd_common_mvol)[-1] = 3;
-            snd_common_mvol[0] = 0x7FF;
-            snd_common_mvol[1] = 0x7FF;
-            SpuSetCommonAttr((SpuCommonAttr *)((char *)snd_common_mvol - 4));
+        if (snd_common_attr.x != 0x7FF) {
+            snd_common_attr.w0 = 3;
+            snd_common_attr.x = 0x7FF;
+            snd_common_attr.y = 0x7FF;
+            SpuSetCommonAttr((SpuCommonAttr *)&snd_common_attr);
         }
     } else {
-        if (snd_common_mvol[0] != 0x3FFF) {
-            ((int *)snd_common_mvol)[-1] = 3;
-            snd_common_mvol[0] = 0x3FFF;
-            snd_common_mvol[1] = 0x3FFF;
-            SpuSetCommonAttr((SpuCommonAttr *)((char *)snd_common_mvol - 4));
+        if (snd_common_attr.x != 0x3FFF) {
+            snd_common_attr.w0 = 3;
+            snd_common_attr.x = 0x3FFF;
+            snd_common_attr.y = 0x3FFF;
+            SpuSetCommonAttr((SpuCommonAttr *)&snd_common_attr);
         }
     }
 
@@ -724,7 +721,7 @@ void snd_update(void)
     off = 0;
 
     for (; i < 24; i++) {
-        p = snd_voices_timer + off;
+        p = &snd_voices[0].c + off;
         c = buf[i];
 
         if (c == one) {
@@ -733,7 +730,7 @@ void snd_update(void)
             mask |= one << i;
             snd_voice_free(i);
         } else if (c == 0) {
-            snd_voices_busy[off] = 0;
+            (&snd_voices[0].d)[off] = 0;
             p[0] = 0;
         } else {
             if (p[0] == 0) {
@@ -1250,7 +1247,7 @@ void sys_reset_state(void)
         r = sys_heap_alloc(0x64);
         i = 0x18;
         q = (int *)(r + 0x60);
-        sys_fps_samples = (intptr_t)r;
+        sys_fps_samples = (int *)r;
         do {
             *q = 0;
             i--;
@@ -1271,8 +1268,8 @@ void sys_reset_state(void)
 }
 
 /* Points the file table at 0x80016804, starts the CD loader and reads the
-   first word of D_80016800. */
-void sys_init_files(void) { filetab_set((int *)FIXED_RAM(0x80016804)); cdld_init(); sys_exec_base = D_80016800[0]; }
+   first word of the file table area at 0x80016800. */
+void sys_init_files(void) { filetab_set((int *)FIXED_RAM(0x80016804)); cdld_init(); sys_exec_base = *(int *)FIXED_RAM(0x80016800); }
 
 /* Stops drawing, callbacks, sound, CD and pads, and resets the GPU. */
 void sys_shutdown(void)

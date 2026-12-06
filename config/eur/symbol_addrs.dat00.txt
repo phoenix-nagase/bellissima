@@ -2031,6 +2031,7 @@ bonus_ac_name_tbl = 0x800AFDBC;
 menu_mission_target_tbl = 0x800AFDFC;
 debrief_row_labels = 0x800B0004;
 debrief_ace_types = 0x800B000C;
+debrief_term_labels = 0x800B0020;
 debrief_bonus_kill_counts = 0x800B0040;
 debrief_bonus_ac_tbl = 0x800B0064;
 debrief_ace_ac_tbl = 0x800B0088;

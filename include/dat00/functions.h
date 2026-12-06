@@ -4,6 +4,7 @@
 /* Prototypes of the game program's functions, by address. */
 
 #include "structs.h"
+#include "psyq/stdio.h"
 
 extern void __main(void);
 extern void map_draw_tris(MapFaceT *a, int n, Scratch3F24 *w);
@@ -14,7 +15,7 @@ extern void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F2
 extern void map_subdiv_quad(void *, void *, void *, void *, u32, u32, u32, u32, void *);
 extern void map_draw_tris_near(MapFaceT *a, unsigned char *u, int n, Scratch3F24 *w);
 extern void map_subdiv_tri(void *a, void *b, void *c, u32 ta, u32 tb, u32 tc, u32 lvl, void *mv);
-extern void map_draw(void *arg0);
+extern void map_draw(int arg0);
 extern void map_find_rows(unsigned char *w);
 extern void map_mark_line(int x0, int z0, int x1, int z1);
 extern void map_mark_line_x(int x, int z, int x1, int z1);
@@ -87,7 +88,7 @@ extern int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags);
 extern void fx_sprite_update(void);
 extern void plr_muzzle_flash_init(char *p, int n);
 extern void *fx_spawn_smoke(int *v, int a, int b, int c);
-extern int fx_spawn_shadow(int *, int, int);
+extern int *fx_spawn_shadow(int *, int, int);
 extern void *fx_spawn_explosion(int *v, int a, int b, int c);
 extern int wpn_spawn_missile(char *a, void *b, void *c, int d);
 extern int wpn_spawn_bullet(char *a, char *b, char *c, int d);
@@ -232,8 +233,11 @@ extern int ai_follow_obj(Actor *p, int a);
 extern int ai_head_to_step(Actor *p, int *q, int arg2, int arg3);
 extern int ai_head_to(Actor *p, int *q, int arg2, int arg3);
 extern int ai_sink_step(intptr_t pad);
+extern int ai_sink(Actor *p);
 extern int ai_lift_off_step(intptr_t pad);
+extern int ai_lift_off(Actor *p);
 extern int ai_vtol_takeoff_step(intptr_t pad);
+extern int ai_vtol_takeoff(Actor *p);
 extern int ai_vertical_launch_step(int *p);
 extern int mnv_fire_missile(Actor *p, int a);
 extern int mnv_level_fire(Actor *obj, int arg1);
@@ -346,7 +350,7 @@ extern void sys_shutdown(void);
 extern void sys_exec_load_done_cb(void);
 extern void sys_exec_load_and_run(void);
 extern int dbg_win_pick(void);
-extern int func_80064000(void);
+extern u8 *func_80064000(void);
 extern void func_80064008(void);
 extern void fog_clut_fade(int a, int b, int c, int d, int e, int f, int g);
 extern void sys_vsync_cb(void);
@@ -867,8 +871,7 @@ extern void debrief_commit(void);
 extern void debrief_commit_campaign(void);
 extern void debrief_commit_records(void);
 extern void debrief_add_time(void);
-/* PROTO: defined with an argument it only passes on; one caller leaves it unset. */
-extern void rank_init_prims();
+extern void rank_init_prims(void);
 extern void rank_init(void);
 extern void rank_rows_init(void);
 extern void rank_rows_leave(void);
@@ -883,7 +886,7 @@ extern void rank_grid_frame(void);
 extern void rank_draw_ac_model(int, int, int, int);
 extern void rank_draw_new_ac(void);
 extern void rank_draw_badge(int, int, int, int);
-extern void rank_gauge_init(int pad);
+extern void rank_gauge_init(void);
 extern int rank_gauge_draw(int);
 extern int rank_from_points(int a);
 extern void msel_stage_missions(int a0, int *a1);
@@ -901,21 +904,17 @@ extern void SysEnqIntRP(int, void *);
 extern void SysDeqIntRP(int arg, void *p);
 extern void DesablePAD(void);
 extern void _patch_pad(void);
-extern void SendPAD(void *a, int b, void *c, int d);
 extern void _SendPAD(void *, int, void *, int);
 extern void _send_pad(void *, int, void *, int);
 extern int rand(void);
 extern void srand(unsigned int value);
 extern u8 *strcat(u8 *dst, u8 *src);
 extern int strlen(char *s);
-/* PROTO: printf. An old-style definition; callers pass 1 to 5 arguments. */
-extern int printf();
 extern int prnt(int fd, char *fmt0, int *argp);
 extern unsigned char *memchr(unsigned char *s, int c, int n);
 extern void putchar(unsigned char c);
 extern int sprintf(char *buf, char *fmt, ...);
 extern unsigned char *memmove(unsigned char *d, unsigned char *s, int n);
-extern void puts(char *s);
 extern void exit(int a) __attribute__((noreturn));
 extern void InitCARD2(int mode);
 extern void StartCARD2(void);

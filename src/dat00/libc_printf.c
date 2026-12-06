@@ -1,3 +1,5 @@
+/* PROTO: printf is defined old-style below; the header's prototype is left out */
+#define PRINTF_OLD_STYLE
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"

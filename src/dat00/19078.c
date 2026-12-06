@@ -816,7 +816,7 @@ void *fx_spawn_smoke(int *v, int a, int b, int c)
    texture rectangle (written to fx_shadow_quad) starts at the two shorts at
    0x2A4 of the plr_actor block; returns the slot or 0. b is only clamped,
    as in fx_spawn_smoke, and not used. */
-int fx_spawn_shadow(int *v, int a, int b)
+int *fx_spawn_shadow(int *v, int a, int b)
 {
     int i;
     FxSprite *p;
@@ -877,7 +877,7 @@ int fx_spawn_shadow(int *v, int a, int b)
 
     t0->code_rgb = 0x2E808080;
     t0->fade_step = 0;
-    return (intptr_t)t0;
+    return (int *)t0;
 }
 
 /* Starts an animated explosion sprite (callers pair it with the blast

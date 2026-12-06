@@ -1,9 +1,9 @@
 #include "common.h"
 #include "psyq/libapi.h"
+#include "psyq/stdio.h"
 #include "structs.h"
 #include "variables.h"
 
-extern void puts(char *s);
 extern int *filetab_entry(int a, int b);
 extern void exit(int a) __attribute__((noreturn));
 

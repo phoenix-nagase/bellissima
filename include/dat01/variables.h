@@ -6,7 +6,6 @@
 
 #include "structs.h"
 
-extern unsigned int *D_80016800;
 extern int CD_cbsync;
 extern int CD_cbready;
 extern int CD_debug;

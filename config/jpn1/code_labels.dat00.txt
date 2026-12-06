@@ -9,7 +9,6 @@ save_str_card_error = 0x8001A884;
 save_str_unformatted = 0x8001A898;
 save_str_no_card = 0x8001A8B4;
 func_8001CD40 = 0x8001CD40;
-D_800A9524 = 0x800AB0A4;
 sky_high_bg_colors = 0x800AC400;
 vec_len_sq_tbl_last = 0x800AD0A0;
 snd_table_group = 0x800AE1AC;

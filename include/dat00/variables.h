@@ -6,10 +6,6 @@
 
 #include "structs.h"
 
-extern short D_1F800080[];
-extern int D_80010060[];
-extern int D_80016800[];
-extern int D_800A9524[];
 extern u32 sky_high_colors[8][4];
 extern int mission_flags_tbl[];
 #ifdef REGION_EUR
@@ -169,9 +165,9 @@ short D_800B8180;
 int sys_heap_mark;
 int menu_proj_from;
 int menu_proj_to;
-int *title_story_models;
+unsigned char **title_story_models;
 int sys_exec_base;
-int * volatile title_shapes;
+int ** volatile title_shapes;
 int dbg_error;
 char *menu_line_recs;
 int pad_repeat;
@@ -204,7 +200,7 @@ short **map_models;
 int menu_scene_time; /* likely: frames since the hangar or shop scene began */
 int demo_replay_view_prev;
 int hud_target_screen_dist;
-int sys_fps_samples;
+int *sys_fps_samples;
 int dbg_count_0;
 int cam_kill_time;
 char *msel_mission_rewards;
@@ -237,6 +233,11 @@ int flt_mission_flags; /* mission_flags_tbl[flt_mission] */
 u8 *hgr_unpack_buf;
 int pad_type;
 int menu_move_step; /* likely: step of the camera move or cover animation under way */
+unsigned char msel_choice_missions[4]; /* the offered missions; size: to the next name */
+/* ALIAS: msel_choice_missions indexed by a variable; under this name the assembler
+   front end does not take the indexed access of a small common for a $gp one
+   and put a nop before it */
+PART_ASM_NAME(unsigned char, msel_choice_missions_v, "msel_choice_missions+0", msel_choice_missions);
 int menu_tile_count;
 char *msel_choice_names;
 char *msel_mission_captions;
@@ -350,21 +351,24 @@ extern unsigned char shop_offered[];
 extern char *sys_parts[14]; /* the loaded packs' parts, filled by sys_load_pack */
 extern CamObj cam_obj;
 /* ALIAS: cam_obj as an array of words, for the accesses that only match that way */
-extern int cam_obj_w[] __asm__("cam_obj");
+PART_ASM_NAME(int, cam_obj_w, "cam_obj", &cam_obj);
 /* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
-   m.rot.pitch, m.rot.yaw, m.vel.vx, m.path.pitch), for the accesses that
+   m.rot.pitch, m.vel.vx, m.path.pitch), for the accesses that
    only match that way: through cam_obj's fields the compiler shares one
    address register among them, which retail does not */
-extern int cam_obj_rot[];
-extern int cam_obj_path_pitch[];
+PART_NAME(int, cam_obj_pos_y, &cam_obj.m.pos.vy);
+PART_NAME(int, cam_obj_pos_z, &cam_obj.m.pos.vz);
+PART_NAME(int, cam_obj_rot, &cam_obj.m.rot.pitch);
+PART_NAME(int, cam_obj_vel_x, &cam_obj.m.vel.vx);
+PART_NAME(int, cam_obj_path_pitch, &cam_obj.m.path.pitch);
 extern DispBuf sys_draw_ctxs[2];
 extern u16 pad_cfg_analog[];
 extern CamSet menu_cam; /* the menus' camera moves */
-/* ALIAS: menu_cam.c[0].from, c[1].from and c[1].to under their own symbols,
-   for shop_open, which addresses them apart from the rest of menu_cam */
+/* ALIAS: menu_cam.c[0].from and c[1].to under their own symbols, for
+   shop_open, which addresses them apart from the rest of menu_cam */
+PART_NAME(V16, menu_cam_eye_from, &menu_cam.c[0].from);
+PART_NAME(V16, menu_cam_at_to, &menu_cam.c[1].to);
 extern u16 pad_cfg_joystick[];
-extern int cam_obj_rot[];
-extern int cam_obj_path_pitch[];
 
 extern u16 pad_cfg_analog[];
 extern u16 pad_cfg_joystick[];
@@ -391,12 +395,15 @@ extern char title_wipe_area[];
 extern MATRIX gte_color_matrix;
 extern int tgt_tail_cands[];
 extern int hud_alert_counts[20];
-/* ALIAS: hud_alert_counts[7] under its own symbol, for one store in hud_update_alerts */
-extern int tgt_tail_cands[];
 extern CamView cam_view;
 /* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
    menu_select's accesses only match through these */
-extern int cam_view_at[];
+PART_NAME(int, cam_view_eye, &cam_view.eye.vx);
+PART_NAME(int, cam_view_eye_y, &cam_view.eye.vy);
+PART_NAME(int, cam_view_eye_z, &cam_view.eye.vz);
+PART_NAME(int, cam_view_at, &cam_view.at.vx);
+PART_NAME(int, cam_view_at_y, &cam_view.at.vy);
+PART_NAME(int, cam_view_at_z, &cam_view.at.vz);
 
 extern u16 pad_cfg_negcon[];
 extern u16 pad_cfg_digital[];

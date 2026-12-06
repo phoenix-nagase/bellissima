@@ -10,10 +10,6 @@
 extern int *viewer_models[];
 extern struct DIRENTRY card_dir[];
 
-/* Declared per unit: other units index msel_choice_missions with lui; menu_init_music
-   reaches it as a scalar with $gp and its second byte with lui. */
-unsigned char msel_choice_missions;
-extern unsigned char msel_choice_missions_1[];
 
 /* 62720's .data, 0x800AE97C-0x800AEC74 in USA. */
 char save_icon_clut[32] = {
@@ -983,7 +979,7 @@ void viewer_draw_model(void) {
 
     /* FAKE(var): one variable holds the frame index * 4, then the ordering
        table slot's base, then the table pointer; all three share a register */
-    ot = (char *)(disp_buf << 2);
+    ot = (char *)(intptr_t)(disp_buf << 2);
     /* FAKE(var): t holds the quad's byte offset and then disp_cur_slot, which
        keeps that load below the quad's address */
     t = (intptr_t)ot + disp_buf;
@@ -1500,7 +1496,7 @@ void menu_frame(void) {
     sys_frame_count = sys_frame_count + 1;
     menu_update_slots();
 
-    s1 = (u8 *)(func_80064000());
+    s1 = func_80064000();
     font_kanji_upload((KanjiCache *)font_kanji_cache);
     font_kanji_upload((KanjiCache *)(font_kanji_cache + 0x41C));
 
@@ -1819,13 +1815,13 @@ void menu_init_music(void)
     int a[5];
 
     a[0] = 0x15;
-    if (msel_choice_missions > 0x1C)
+    if (msel_choice_missions[0] > 0x1C)
         a[1] = 0x21;
     else
         a[1] = 0x20;
     a[2] = 0x11;
-    a[3] = t[msel_choice_missions];
-    a[4] = t[msel_choice_missions_1[0]];
+    a[3] = t[msel_choice_missions[0]];
+    a[4] = t[msel_choice_missions[1]];
     cdq_set_stream_list(a, 5);
     cdq_stream_ctl(0, 0xB40, 0x100);
 }

@@ -1,3 +1,5 @@
+/* PROTO: printf is defined old-style below; the header's prototype is left out */
+#define PRINTF_OLD_STYLE
 #include "common.h"
 #include "psyq/libgpu.h"
 #include "structs.h"
@@ -388,7 +390,7 @@ int strlen(char *s) {
     return n;
 }
 
-void puts(char *s)
+int puts(const char *s)
 {
     unsigned char *p = (unsigned char *)s;
     unsigned char c;

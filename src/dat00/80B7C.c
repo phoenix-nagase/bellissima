@@ -7,7 +7,6 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern int debrief_ace_ac[];
 extern POLY_F4 *rank_gauge_polys[];
 extern int debrief_rows[];
 extern int debrief_ground_kills[];
@@ -18,9 +17,7 @@ extern int debrief_slot_credit[];
 extern int debrief_kills[];
 extern int debrief_kills_slot4[];
 extern int debrief_kills_last[];
-extern int debrief_row_credit[];
-extern int debrief_terms[];
-extern int debrief_terms_total[];
+extern int debrief_row_credit[16]; /* seven row credits, then the eight terms of the total, the total last */
 
 /* Only this file reaches these. */
 extern POLY_FT4 *rank_grid_quads[];
@@ -91,22 +88,26 @@ char *debrief_log;
    70DCC.c's, and the jump tables after them are 8-aligned from this file's
    first string, not from 70DCC.c's in every release. */
 
+/* Two words before debrief_ace_types that no code reads by this name. */
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
 char *debrief_row_labels[2] __attribute__((section(".data"))) = { (char *)0x60606060, (char *)0x60606060 };
-int debrief_ace_types[13] = {
+int debrief_ace_types[5] = {
     8,
     0xC,
     0xF,
     0x16,
     0x24,
-    (intptr_t)"MISSION REWARD",
-    (intptr_t)"GROUND_TGT",
-    (intptr_t)"MACHINE GUN",
-    (intptr_t)"MSSL_LAUNCHER",
-    (intptr_t)"NON_TGT",
-    (intptr_t)"WINGMAN'S PAY",
-    (intptr_t)"DAMAGE",
-    (intptr_t)"TOTAL CREDIT",
+};
+/* The labels of rows 7 to 14 of the debriefing. */
+char *debrief_term_labels[8] = {
+    "MISSION REWARD",
+    "GROUND_TGT",
+    "MACHINE GUN",
+    "MSSL_LAUNCHER",
+    "NON_TGT",
+    "WINGMAN'S PAY",
+    "DAMAGE",
+    "TOTAL CREDIT",
 };
 unsigned char debrief_bonus_kill_counts[36] = {
     0, 1, 0, 1, 2, 0, 2, 2,
@@ -159,7 +160,7 @@ void debrief_init_prims(void) {
 }
 
 /* Debriefing setup. Clears three tables, points eight globals at the words
-   of debrief_terms, then scans the flight log debrief_log (game_state +
+   of the terms in debrief_row_credit, then scans the flight log debrief_log (game_state +
    0x64; x, y bytes, a 7-bit type at bit 18, bit 16 ends the list) for its
    bounding box and type
    counts, sets debrief_zoom to 2, 1 or 0 from the box size and centres the
@@ -210,7 +211,7 @@ void debrief_init(void)
     a0min = 0xFF;
     limit = 0x60;
 
-    base = (intptr_t)debrief_terms;
+    base = (intptr_t)&debrief_row_credit[7];
     debrief_ground_credit = (int *)(base + 4);
     debrief_gun_credit = (int *)(base + 8);
     debrief_launcher_credit = (int *)(base + 0xC);
@@ -274,7 +275,7 @@ void debrief_init(void)
     snd_play(0x69, 0x50, 0x50);
 }
 
-/* Fills in the 15 entries of the table at win_recs (positions, sizes and, from entry 7 on, a pointer from debrief_row_labels), sets a few fields of later entries and sets win_active to -1 and win_count to 0xF. */
+/* Fills in the 15 entries of the table at win_recs (positions, sizes and, from entry 7 on, a pointer from debrief_term_labels), sets a few fields of later entries and sets win_active to -1 and win_count to 0xF. */
 void debrief_rows_init(void)
 {
     int i;
@@ -317,7 +318,7 @@ void debrief_rows_init(void)
         ((Win *)p)->text_mode = -1;
         win_recs[i].text_pos = 0;
         if (i >= 7)
-            win_recs[i].text = debrief_row_labels[i];
+            win_recs[i].text = debrief_term_labels[i - 7];
     }
 
     r = (char *)win_recs;
@@ -638,14 +639,14 @@ void debrief_tally_log(void)
 
     i = 0;
     j = 15;
-    debrief_reward = &debrief_terms[0];
-    debrief_ground_credit = &debrief_terms[1];
-    debrief_gun_credit = &debrief_terms[2];
-    debrief_launcher_credit = &debrief_terms[3];
-    debrief_nontgt_credit = &debrief_terms[4];
-    debrief_wingman_pay = &debrief_terms[5];
-    debrief_damage_cost = &debrief_terms[6];
-    debrief_total = &debrief_terms[7];
+    debrief_reward = &debrief_row_credit[7];
+    debrief_ground_credit = &debrief_row_credit[8];
+    debrief_gun_credit = &debrief_row_credit[9];
+    debrief_launcher_credit = &debrief_row_credit[10];
+    debrief_nontgt_credit = &debrief_row_credit[11];
+    debrief_wingman_pay = &debrief_row_credit[12];
+    debrief_damage_cost = &debrief_row_credit[13];
+    debrief_total = &debrief_row_credit[14];
     debrief_type48_count = 0;
     debrief_branch_count = 0;
     debrief_ace_down = 0;
@@ -1255,7 +1256,7 @@ void debrief_check_branch(void) {
 
 /* Over the twelve slots of debrief_kills with types 0x4B-0x5C: sums the counts
    (type 0x5B excepted) and sets debrief_bonus_ac[0] from debrief_bonus_ac_tbl when the sum
-   matches debrief_bonus_kill_counts; a type 0x5B slot with count 1 sets debrief_ace_ac[0] from
+   matches debrief_bonus_kill_counts; a type 0x5B slot with count 1 sets debrief_bonus_ac[1] from
    debrief_ace_ac_tbl. */
 void debrief_check_unlocks(void)
 {
@@ -1267,7 +1268,7 @@ void debrief_check_unlocks(void)
     unsigned c;
 
     debrief_bonus_ac[0] = -1;
-    debrief_ace_ac[0] = -1;
+    debrief_bonus_ac[1] = -1;
     for (i = 0; i < 12; i++) {
         if (debrief_kills[i] > 0) {
             c = menu_targets[i];
@@ -1287,7 +1288,7 @@ void debrief_check_unlocks(void)
         debrief_bonus_ac[0] = c;
     idx = save_slot_rec->aces_down;
     if (found == 1)
-        debrief_ace_ac[0] = debrief_ace_ac_tbl[idx];
+        debrief_bonus_ac[1] = debrief_ace_ac_tbl[idx];
 }
 
 /* Commits the mission result: to the campaign record unless bit 0x400 of word
@@ -1297,7 +1298,7 @@ void debrief_commit(void) { if (!(game_state->flags & 0x400)) debrief_commit_cam
 /* Writes the mission result into the campaign record save_slot_rec: the mission,
    msel_branch, kill counts, credits (capped at 9999990), the mission time,
    the aircraft made available or given (debrief_new_ac, debrief_bonus_ac,
-   debrief_ace_ac) and the next stage (at most 0x14). */
+   debrief_bonus_ac[1]) and the next stage (at most 0x14). */
 void debrief_commit_campaign(void)
 {
     int a3 = 0;
@@ -1316,7 +1317,7 @@ void debrief_commit_campaign(void)
     save_slot_rec->f72[c] = debrief_gun_kills[0];
     save_slot_rec->f88[c] = debrief_launcher_kills[0];
     save_slot_rec->f9E[c] = debrief_ground_kills[0];
-    save_slot_rec->money = save_slot_rec->money + debrief_terms_total[0];
+    save_slot_rec->money = save_slot_rec->money + debrief_row_credit[14];
     if (save_slot_rec->money > 0x989676)
         save_slot_rec->money = 0x989676;
     save_slot_rec->stage_time[c] = game_state->end_time * 2;
@@ -1345,7 +1346,7 @@ void debrief_commit_campaign(void)
     }
     if (debrief_ace_down == 1)
         save_slot_rec->aces_down++;
-    k = debrief_ace_ac[0];
+    k = debrief_bonus_ac[1];
     if (k >= 0)
         save_slot_rec->bonus_ac[k] = 1;
     save_slot_rec->stage = save_slot_rec->stage + 1;
@@ -1437,10 +1438,9 @@ void debrief_add_time(void) {
 }
 
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
-   turn the tail call into a jump, so it saves $ra, calls, and restores. Its
-   argument reaches rank_gauge_init untouched, in the same register. */
-void rank_init_prims(int pad) {
-    rank_gauge_init(pad);
+   turn the tail call into a jump, so it saves $ra, calls, and restores. */
+void rank_init_prims(void) {
+    rank_gauge_init();
 }
 
 /* Rank screen setup: resets rank_state and the loaded-aircraft id, then sets
@@ -1662,7 +1662,7 @@ void rank_frame(void)
         } else if (debrief_new_ac > 0) {
             menu_title = 0xF;
             rank_state = 2;
-        } else if (debrief_ace_ac[0] < 0) {
+        } else if (debrief_bonus_ac[1] < 0) {
             rank_state = 6;
         } else {
             rank_state = 3;
@@ -1674,7 +1674,7 @@ void rank_frame(void)
             win_recs[14].text = ((char **)menu_bonus_ac_names)[s1];
         }
         if (rank_state == 3) {
-            s1 = debrief_ace_ac[0];
+            s1 = debrief_bonus_ac[1];
             menu_title = 0xD;
             if (s1 < 0)
                 rank_state = 4;
@@ -1714,7 +1714,7 @@ void rank_frame(void)
         menu_tile_count++;
     }
     if (rank_state == 4) {
-        if (debrief_bonus_ac[0] < 0 && debrief_ace_ac[0] < 0) {
+        if (debrief_bonus_ac[0] < 0 && debrief_bonus_ac[1] < 0) {
             rank_state = 6;
         } else {
             rank_grid_init();
@@ -2186,7 +2186,7 @@ void rank_draw_badge(int x, int y, int idx, int d)
 }
 
 /* Sets up the four flat quads of each buffer of the rank gauge. */
-void rank_gauge_init(int pad) {
+void rank_gauge_init(void) {
     int i, j;
     for (i = 0; i < 2; i++) {
         rank_gauge_polys[i] = (POLY_F4 *)sys_heap_alloc(0x60);

@@ -267,7 +267,7 @@ void demo_frame(void)
             if (m > 0) {
                 p = (u32 *)(m * 4 + (intptr_t)dbg_win_list);
                 do {
-                    elem = (DispSlot *)p[-1];
+                    elem = *(DispSlot **)&p[-1];
                     *p = (uintptr_t)elem;
                     elem->order = elem->order + 1;
                     p--;
@@ -335,7 +335,7 @@ void demo_draw(void) {
     }
     SAVE();
     bc = &cam_obj.m.pos.vx;
-    map_draw((void *)bc[1]);
+    map_draw(bc[1]);
     obj_draw_all();
     LOAD(CUR);
     if (bc[1] < (int)0xFCD68000 ||

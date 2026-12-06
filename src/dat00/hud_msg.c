@@ -11,8 +11,8 @@
 extern int hud_msg4_frames[];
 extern int hud_msg3_frames[];
 extern int hud_msg1_target[];
-extern int hud_alert_counts_7[];
-extern Ent8 hud_msg_queue_at[];
+/* ALIAS: entry 7 of hud_alert_counts under its own symbol, for hud_update_alerts */
+PART_NAME(int, hud_alert_counts_7, &hud_alert_counts[7]);
 
 /* hud_msg's .data, 0x800AAFB4-0x800AB1BC. */
 Pair2 hud_shake_offsets[5] = {
@@ -349,7 +349,7 @@ void hud_msg_post(int arg)
 
     hud_msg_queue_id[tidx].tag = a2;
     hud_msg_queued = tidx + 1;
-    hud_msg_queue_at[tidx].tag = flt_phase_time + a1;
+    hud_msg_queue_id[tidx].w = flt_phase_time + a1;
 }
 #else
 void hud_msg_post(int arg)
@@ -452,7 +452,7 @@ void hud_msg_post(int arg)
 
     hud_msg_queue_id[tidx].tag = a2;
     hud_msg_queued = tidx + 1;
-    hud_msg_queue_at[tidx].tag = flt_phase_time + a1;
+    hud_msg_queue_id[tidx].w = flt_phase_time + a1;
 }
 #endif
 
@@ -1182,7 +1182,7 @@ int hud_update_alerts(int a)
         hud_alert_mask &= ~0x1E0;
     if (hud_alert_mask & 0x60)
         hud_alert_mask &= ~0x180;
-    if (hud_alert_counts_7[0] % 48 > 0x18)
+    if (hud_alert_counts[7] % 48 > 0x18)
         hud_alert_mask &= ~0x80;
     if (hud_alert_counts[5] % 10 > 5)
         hud_alert_mask &= ~0x20;
@@ -1203,7 +1203,7 @@ int hud_update_alerts(int a)
    count flt_phase_time: queues entries through hud_msg_post, fills fields of
    game_state and calls cdq_stream_ctl. Then calls hud_msg_draw_box while
    hud_msg_timer counts down, passes to hud_msg_post and removes the queued
-   hud_msg_queue_id entries whose hud_msg_queue_at frame is flt_phase_time, and counts down hud_msg_hold, hud_alarm_delay and hud_alarm_hold.
+   hud_msg_queue_id entries whose frame (the second word) is flt_phase_time, and counts down hud_msg_hold, hud_alarm_delay and hud_alarm_hold.
    Japan also draws the box, empty, when no message is showing, unless in
    phases 4 to 0x10, or at plr_stage 7 in phase 0x100, with nothing queued. */
 #define W game_state
@@ -1434,11 +1434,11 @@ void hud_phase_events(void)
 
     if (hud_msg_queued != 0) {
         for (i = 0; i < hud_msg_queued; i++) {
-            if (hud_msg_queue_at[i].tag == flt_phase_time) {
+            if (hud_msg_queue_id[i].w == flt_phase_time) {
                 t = hud_msg_queue_id[i].tag;
                 for (j = i + 1; j < hud_msg_queued; j++) {
                     hud_msg_queue_id[j - 1].tag = hud_msg_queue_id[j].tag;
-                    hud_msg_queue_at[j - 1].tag = hud_msg_queue_at[j].tag;
+                    hud_msg_queue_id[j - 1].w = hud_msg_queue_id[j].w;
                 }
                 i--;
                 hud_msg_queued--;

@@ -151,7 +151,7 @@ int dbg_win_pick(void)
 }
 
 // name?: dbg_frame_stub (returns 0; callers keep the result as a pointer, purpose unknown)
-int func_80064000(void) { return 0; }
+u8 *func_80064000(void) { return 0; }
 
 // name?: dbg_win_update (empty; called each frame right after dbg_win_pick, purpose unknown)
 void func_80064008(void) {

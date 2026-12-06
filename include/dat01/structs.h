@@ -31,9 +31,9 @@ typedef struct {
 } CBCResult;
 
 typedef struct {
-    int vlcbuf[2];
+    int *vlcbuf[2];
     int vlcid;
-    int imgbuf[2];
+    int *imgbuf[2];
     int imgid;
     RECT rect[2];
     int rectid;
