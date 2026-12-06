@@ -18,7 +18,7 @@ static HudGaugePrims *hud_gauge_prims[2];
 /* 2CF84's uninitialised data: commons, which the linker places. */
 char *flt_map_obj_places;
 Placement *flt_placements;
-int flt_mission_block;
+char *flt_mission_block;
 char *flt_points;
 int evt_count;
 int mnv_node_count;
@@ -1026,7 +1026,7 @@ void flt_init_mission(int arg)
         tgt_detect_range = 0x4E20;
         break;
     }
-    flt_mission_block = (intptr_t)sys_parts[4];
+    flt_mission_block = (char *)sys_parts[4];
     flt_link_mission((Reloc *)sys_parts[4]);
     s3 = flt_placements;
     tgt_records = (TgtRecord *)sys_heap_alloc((flt_placement_count + 2) * sizeof(TgtRecord));

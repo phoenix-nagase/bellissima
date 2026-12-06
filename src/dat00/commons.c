@@ -179,7 +179,7 @@ int hud_ot SBSS;
 int tgt_records SBSS;
 int sys_heap_used SBSS;
 int debrief_damage_cost SBSS;
-int flt_mission_block SBSS;
+char *flt_mission_block SBSS;
 int flt_points SBSS;
 int dbg_menu_count SBSS;
 int plr_roll_path_pitch_tab SBSS;
