@@ -128,6 +128,9 @@ split: $(CONFIG)
 	@# Each object's .bss starts on a multiple of 8 in the original link; the
 	@# generated script's SUBALIGN(4) cannot say so (docs/toolchain.md, "Linking").
 	$(PYTHON) tools/ldalign.py --align 8 $(LD_SCRIPT) $(foreach p,$(PROGRAMS),config/$(REGION)/$(p).ld)
+	@# In dat00 each object's .sbss starts on a multiple of 8 too (docs/dat00.md,
+	@# "Cleared data"); in the boot module and dat01 it does not.
+	$(if $(filter dat00,$(PROGRAMS)),$(PYTHON) tools/ldalign.py --align 8 --section .sbss config/$(REGION)/dat00.ld)
 
 # src/cd_loader.c and src/cd_queue.c are the two translation units that use
 # $gp-relative addressing, so they alone were built with a non-zero small-data

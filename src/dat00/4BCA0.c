@@ -47,6 +47,9 @@
     { int t = *p; if (v) t |= 0x70; *p = t; } \
     p++;
 
+/* 4BCA0's uninitialised data: commons, which the linker places. */
+int dbg_cursor_rel_x;
+
 /* Finds the open debug window under the cursor (dbg_cursor_x/y, 8.8 fixed):
    its id goes to dbg_win_hover (-1 for none), the border, title-bar or corner
    part hit to dbg_win_hit_part, and the cursor relative to the window (to its

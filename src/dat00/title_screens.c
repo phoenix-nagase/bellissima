@@ -95,24 +95,47 @@ unsigned char title_free_desc_x[36] = {
     0x6D, 0x78, 0x84, 0x82, 0x67, 0x7E, 0x87, 0x76,
     0x69,
 };
+
+/* title_screens's .sbss, 0x800B7AA8-0x800B7AE0: its statics, in this order. */
+static int *title_story_secs;
+static int title_story_line;
+static int title_story_chars;
+static int title_story_tick;
+static int title_story_frames;
+static int title_story_len;
+static int title_cam_t;
+static int title_cam_seg;
+static int *title_cam_eye_path;
+static int *title_cam_at_path;
+static int *title_cam_seg_len;
+static int *title_cam_roll_path;
+static int title_cam_roll0;
+static int title_cam_roll1;
+
+/* title_screens's .bss, 0x800B9768-0x800B97E8: the story's message
+   pointers, then its captions, one per tick (no function of the USA and
+   European releases reads those). */
+#if defined(REGION_JPN1)
+static int title_story_msgs[6];
+static char *title_story_captions[28];
+#else
+static int title_story_msgs[5];
+static char *title_story_captions[USA_FRA_GER(27, 15, 15)];
+#endif
+
 /* title_screens's uninitialised data: commons, which the linker places. */
-int *title_story_secs;
-int title_story_line;
-int title_story_chars;
-int title_story_tick;
-int title_story_frames;
-int title_story_len;
-int title_cam_t;
-int title_cam_seg;
-int *title_cam_eye_path;
-int *title_cam_at_path;
-int *title_cam_seg_len;
-int *title_cam_roll_path;
-int title_cam_roll0;
-int title_cam_roll1;
 unsigned char title_game_avail[3];
 int title_rank_state;
 int title_save_state;
+int title_game_state;
+int title_game_choice;
+int title_level_sel;
+int title_game_wait;
+int title_free_choice;
+int title_rank_shown;
+int title_ending_state;
+int title_aircraft_sel;
+int title_save_timer;
 
 /* Title-mode frame: runs the screen chosen by title_screen (0 the top menu,
    1 the game-start menu, 2 loading a save, 3 the options, 6 the ending text,
@@ -1234,7 +1257,7 @@ int title_story_text_draw(int a0, int a1)
             menu_font_clut = 0;
 
             if (title_story_line == USA_JPN_JPN1(5, 5, 6)) {
-                menu_print(D_800B9778[0], 0x14, 0x30);
+                menu_print(title_story_msgs[USA_JPN_JPN1(4, 4, 5)], 0x14, 0x30);
             } else {
                 if (menu_print_typed(title_story_msgs[title_story_line], 0x14, 0x30,
                                   title_story_chars) == 0) {

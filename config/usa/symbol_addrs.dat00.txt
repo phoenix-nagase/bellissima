@@ -794,6 +794,8 @@ keycfg_analog_rstick_btns = 0x800AE950;
 keycfg_analog_lstick_btns = 0x800AE954;
 gamecfg_labels = 0x800AE958;
 save_icon_clut = 0x800AE97C;
+// The clut's first two colours read as 0x801DFFFF, inside the cleared data: no label there.
+D_801DFFFF = 0x801DFFFF; // ignore:True
 save_icon_0 = 0x800AE99C;
 save_icon_1 = 0x800AEA1C;
 save_icon_2 = 0x800AEA9C;

@@ -69,30 +69,44 @@ unsigned char hud_banner_seqs[208] = {
     0x18, 1, 5, 0x62, 0x3E, 0, 0xA6,
 };
 
-/* hud_msg's uninitialised data: commons, which the linker places. */
-int hud_tone_mode;
-int hud_tone_prev;
-int hud_tone_timer;
-int hud_shake;
-int hud_missiles_used_prev;
-unsigned int hud_missile_result;
-int hud_alarm_snd2;
-int hud_alarm_delay;
-int hud_alarm_prio;
-int hud_alarm_hold;
-int hud_msg_timer;
-unsigned short hud_msg_style;
-unsigned short hud_msg_sprite_h;
-int hud_msg_queued;
-int hud_banner_count;
-int hud_banner_prio;
-int hud_msg_prio;
-int hud_msg_hold;
-int hud_msg_text;
-int hud_msg_width;
-int hud_msg_dx;
-int hud_msg_dy;
-int hud_alt_agl;
+/* hud_msg's .sbss, 0x800B7940-0x800B799C: its statics, in this order. */
+static int hud_tone_mode;
+static int hud_tone_prev;
+static int hud_tone_timer;
+static int hud_shake;
+static int hud_missiles_used_prev;
+static unsigned int hud_missile_result;
+static int hud_alarm_snd2;
+static int hud_alarm_delay;
+static int hud_alarm_prio;
+static int hud_alarm_hold;
+static int hud_msg_timer;
+static unsigned short hud_msg_style;
+static unsigned short hud_msg_sprite_h;
+static int hud_msg_queued;
+static int hud_banner_count;
+static int hud_banner_prio;
+static int hud_msg_prio;
+static int hud_msg_hold;
+#ifdef REGION_JAPAN
+/* Japan has no message text, offsets or width here, but a word after
+   hud_alt_agl that the other releases' hud_msg_width maps to; no function
+   of this file names it there. */
+static int hud_alt_agl;
+static int hud_msg_width;
+#else
+static int hud_msg_text;
+static int hud_msg_width;
+static int hud_msg_dx;
+static int hud_msg_dy;
+static int hud_alt_agl;
+#endif
+
+/* hud_msg's .bss, 0x800B8790-0x800B8910. */
+#ifdef REGION_JAPAN
+static u8 hud_msg_kanji_pixels[13 * 0x80]; /* the glyphs hud_msg_load_kanji draws, 0x80 bytes each */
+#endif
+static int D_800B8790[0x180 / 4];
 
 /* hud_msg's .sdata, 0x800B70E8-0x800B70F0. */
 #ifdef REGION_JAPAN

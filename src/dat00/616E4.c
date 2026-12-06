@@ -6,6 +6,16 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* 616E4's uninitialised data: commons, which the linker places. */
+int card_ev_sw_ioe;
+int card_ev_sw_error;
+int card_ev_sw_timeout;
+int card_ev_sw_new;
+int card_ev_hw_ioe;
+int card_ev_hw_error;
+int card_ev_hw_timeout;
+int card_ev_hw_new;
+
 /* GAME CONFIG row a at y d: prints its label from gamecfg_labels (highlighted
    when gamecfg_cursor is a) and the two choices e and f, lighting e when
    the setting b equals c, else f. */

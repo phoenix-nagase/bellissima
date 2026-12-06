@@ -181,6 +181,12 @@ int D_800B7F74;
 int D_800B7F78;
 int D_800B7F7C;
 int D_800B7F88;
+int D_800B8184;
+int sys_rcnt_event;
+int D_800B8234;
+int font_glyph_sets;
+int D_800B856C;
+int D_800B8764;
 
 /* Finds or claims a cache slot for id a0 in the scratch_save_buf table (loading it through the scratchpad-selected loader when new) and adds a sprite for it to the list in a1_. */
 void font_put_kanji(int a0, u8 *a1_) {

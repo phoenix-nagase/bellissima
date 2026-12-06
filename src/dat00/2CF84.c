@@ -9,15 +9,28 @@
 #define IN_RANGE(x, lo, hi) ((x) >= (lo) && (x) <= (hi))
 #define LINK2(first, last) setaddr(last, getaddr(hud_ot)), setaddr(hud_ot, first)
 
+/* 2CF84's .sbss, 0x800B79F8-0x800B7A00: the two HUD panel prim blocks, one
+   per display buffer. */
+static HudGaugePrims *hud_gauge_prims[2];
+
 /* 2CF84's uninitialised data: commons, which the linker places. */
-HudGaugePrims *hud_gauge_prims[2];
 char *flt_map_obj_places;
 Placement *flt_placements;
 int flt_mission_block;
 char *flt_points;
+int D_800B8004;
+int D_800B8024;
+int D_800B8050;
+int D_800B805C;
+int D_800B80A8;
+int D_800B80EC;
+int D_800B82B4;
+int D_800B8338;
+int D_800B8408;
+int D_800B840C;
 
-/* Allocates the two 0x3C0-byte HUD panel prim blocks (hud_gauge_prims and
-   hud_gauge_prims_1) and initialises the primitives of both: two F3 lines, an F4
+/* Allocates the two 0x3C0-byte HUD panel prim blocks (hud_gauge_prims) and
+   initialises the primitives of both: two F3 lines, an F4
    and an F2 line in the D_800B807C colour, the sprite groups of the
    readouts (each a pair of fixed sprites and a chain of digit sprites), four
    marker sprites placed from hud_gauge_marker_offsets, a G4 quad and three tpage words. */
@@ -35,7 +48,7 @@ void hud_init_gauges(void) {
     SprtW *s;
 
     hud_gauge_prims[0] = (HudGaugePrims *)sys_heap_alloc(0x780);
-    hud_gauge_prims_1 = hud_gauge_prims[0] + 1;
+    hud_gauge_prims[1] = hud_gauge_prims[0] + 1;
     c0 = *((u8 *)D_800BC790[0] + 0x2A4);
     c1 = *((u8 *)D_800BC790[0] + 0x2A6);
     for (i = 0; i < 2; i++) {

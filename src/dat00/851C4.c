@@ -6,9 +6,14 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* 851C4's .sbss, 0x800B7C00-0x800B7C08: its statics, in this order. */
+static int dmgcost_percent;
+static int dmgcost_amount;
+
 /* 851C4's uninitialised data: commons, which the linker places. */
-int dmgcost_percent;
-int dmgcost_amount;
+int dmgcost_tick;
+int dmgcost_text_done;
+int dmgcost_text_len;
 
 /* The damage costs screen. Its read-only data follows 70DCC.c's jump
    tables, and it has its own "NOW LOADING" and "PRESS ANY BUTTON", which one

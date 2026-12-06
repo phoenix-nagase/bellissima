@@ -6,9 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* sys_exec's uninitialised data: commons, which the linker places. */
-int sys_exec_load_done;
-int sys_exec_state;
+/* sys_exec's .sbss, 0x800B7A28-0x800B7A30: its statics, in this order. */
+static int sys_exec_load_done;
+static int sys_exec_state;
 
 /* sys_exec's .sdata, 0x800B7104-0x800B710C. */
 RECT sys_exec_clear_rect[1] = {

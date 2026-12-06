@@ -39,8 +39,11 @@ options:
   disasm_unknown: true
   asm_inc_header: ""
   subalign: 4
-  ld_bss_is_noload: false
-  section_order: [".rodata", ".text", ".data", ".bss"]
+  # Cleared data is a section group of its own that the image does not hold
+  # (.dat00_bss, NOLOAD): the link places and sizes it, and the build pads
+  # the image to a whole sector (tools/padimage.py).
+  ld_bss_is_noload: true
+  section_order: [".rodata", ".text", ".data", ".sbss", ".bss"]
   ld_align_section_vram_end: false
   # crt0 loads $gp with this value (0x8001BFAC).
   gp_value: 0x800B8EC8
@@ -50,6 +53,9 @@ segments:
     type: code
     start: 0x0
     vram: 0x80018000
+    # Cleared data runs from the end of the image to 0x801F7FB8, the end
+    # crt0 clears to.
+    bss_size: 0x141068
     subsegments:
       # Read-only data. Each stretch of jump tables is marked as the read-only
       # data of the C file whose functions use it, so a converted switch's
@@ -404,7 +410,62 @@ segments:
       - {start: 0xA145C, type: .sdata, name: 70DCC, linker_section_order: .data}
       - {start: 0xA175C, type: .sdata, name: 80B7C, linker_section_order: .data}
       - {start: 0xA176C, type: .sdata, name: 851C4, linker_section_order: .data}
-      # .sbss and .bss, from 0x800B7930, which stay.
+      # A zero word that nothing names or reaches, after 851C4's literals:
+      # the cleared data starts on a multiple of 8 (docs/dat00.md, "Cleared
+      # data").
       - [0xA1770, data]
+      # Cleared data, which the image does not hold, laid out as the boot
+      # module's (main.yaml): each object's statics in a C file's `.sbss` or
+      # `.bss`, the commons as labels in raw splits. Every piece starts at
+      # the offset where the initialised data ends and is told apart by its
+      # address.
+      # First the word crt0 saves its return address in (it clears from
+      # there). Each object's .sbss starts on a multiple of 8 (the Makefile's
+      # ldalign.py --section .sbss); a raw piece after a C object's statics
+      # starts where they end, and holds the 4-byte hole before the next
+      # object when there is one.
+      - {start: 0xA1770, type: sbss, vram: 0x800B9770, name: sbss_crt0}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B9770, name: 19078}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B9778, name: hud_msg}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B97C8, name: hud_draw}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B97F8, name: hud_targets}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B9820, name: 2CF84}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B9828, name: 441E4}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B9840, name: 47220}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B9850, name: sys_exec}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B9858, name: cd_loader}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B9898, name: cd_queue}
+      # Eight bytes that nothing reaches: an object between cd_queue and
+      # title_screens, or the end or start of one of them.
+      - {start: 0xA1770, type: sbss, vram: 0x800B98C8, name: sbss_cd_queue_end}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B98D0, name: title_screens}
+      # keycfg's statics, still commons: the unit indexes its four-byte
+      # keycfg_axes_saved, and maspsx takes an indexed access of a small
+      # static for a $gp one and puts a nop before it where retail has none.
+      - {start: 0xA1770, type: sbss, vram: 0x800B9908, name: sbss_keycfg}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B99B8, name: 62720}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B99E8, name: 6991C}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B99F0, name: menu_select}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B9A08, name: 70DCC}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B9A20, name: 80B7C}
+      - {start: 0xA1770, type: .sbss, vram: 0x800B9A28, name: 851C4}
+      # The SDK objects' own (libapi's, libgpu's), then from 0x800B7C58 the
+      # small commons.
+      - {start: 0xA1770, type: sbss, vram: 0x800B9A30, name: sbss_libs}
+      # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
+      - {start: 0xA1770, type: .bss, vram: 0x800BA5B0, name: 19078}
+      - {start: 0xA1770, type: .bss, vram: 0x800BA5C0, name: hud_msg}
+      - {start: 0xA1770, type: .bss, vram: 0x800BADC0, name: hud_draw}
+      - {start: 0xA1770, type: .bss, vram: 0x800BB070, name: 46A68}
+      - {start: 0xA1770, type: .bss, vram: 0x800BB0F8, name: debug_menu}
+      - {start: 0xA1770, type: .bss, vram: 0x800BB138, name: cd_loader}
+      - {start: 0xA1770, type: .bss, vram: 0x800BB148, name: cd_queue}
+      - {start: 0xA1770, type: .bss, vram: 0x800BBC18, name: title_screens}
+      - {start: 0xA1770, type: .bss, vram: 0x800BBC98, name: keycfg}
+      - {start: 0xA1770, type: .bss, vram: 0x800BBD20, name: menu_select}
+      - {start: 0xA1770, type: .bss, vram: 0x800BBD80, name: 70DCC}
+      # The SDK objects' own .bss (libapi to libcd's ISO9660.OBJ), then from
+      # 0x800BBFC0 every common that is not small.
+      - {start: 0xA1770, type: bss, vram: 0x800BBDE0, name: bss_libs}
 
   - [0xA1800]

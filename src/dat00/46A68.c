@@ -6,6 +6,16 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* 46A68's .bss, 0x800B8BC0-0x800B8C46: its statics, in this order. Each
+   buffer is the two ports' (the second's follows the first's with no
+   padding between). */
+static short pad_buttons_prev[8];
+static char pad_recv_buf[2 * 0x22];
+static unsigned char pad_send_buf[2][25];
+
+/* 46A68's uninitialised data: commons, which the linker places. */
+unsigned char pad_multitap;
+
 /* Copies of ai_script_leaf, ai_script_next and ai_script_head (441E4): retail
    has them expanded in ai_script_step. */
 static inline int lk634(int a, int b) {
@@ -239,7 +249,7 @@ void pad_decode_all(void) {
         }
     }
 
-    p = pad_recv_buf2;
+    p = pad_recv_buf + 0x22;
     v = *(unsigned short *)p;
 
     if ((v & 0xFF) == 0 && (v >> 8) == 0x80) {

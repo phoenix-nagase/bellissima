@@ -55,15 +55,40 @@ char str_rec_aircraft[12] = "Aircraft";
 char str_rec_mission_log[12] = "Mission";
 char str_rec_best_time[12] = "Best Time";
 
+/* menu_select's .sbss, 0x800B7BC8-0x800B7BDC: its statics, in this order. */
+static int rec_log_leave;
+static int rec_times_bump;
+static int rec_times_leave;
+static int save_menu_status;
+static int shop_confirm;
+
+/* menu_select's .bss, 0x800B9870-0x800B98D0: the save slots' play times as
+   text. */
+static char save_menu_times[0x60];
+
 /* menu_select's uninitialised data: commons, which the linker places. */
-int rec_log_leave;
-int rec_times_bump;
-int rec_times_leave;
-int save_menu_status;
-int shop_confirm;
 int rec_sorties_grow;
 int D_800B7D50;
 int rec_setup;
+int rec_menu_sel;
+int shop_pending;
+int shop_sel;
+int save_menu_state;
+int rec_log_mission;
+int shop_count;
+int rec_page;
+int save_menu_slot;
+int save_menu_timer;
+int rec_rank;
+int rec_sorties_count;
+char msel_option_count;
+int rec_sorties_sel;
+int shop_mode;
+int save_menu_restart;
+int rec_sorties_nbars;
+int rec_times_top;
+int shop_shown;
+int shop_left;
 
 /* menu_select's .sdata, 0x800B752C-0x800B753C. */
 char str_sell[8] = "Sell";

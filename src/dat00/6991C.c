@@ -45,8 +45,15 @@ char menu_title_tab_y[224] = {
 char msel_str_mission[12] = "Mission";
 char msel_str_arsenal[12] = "Arsenal";
 
+/* 6991C's .sbss, 0x800B7BC0-0x800B7BC4. */
+static int menu_title_fade;
+
 /* 6991C's uninitialised data: commons, which the linker places. */
-int menu_title_fade;
+SPRT *menu_title_sprt;
+int D_800B82AC;
+int menu_title_shown;
+POLY_FT4 *msel_choice_pics;
+int menu_title_slide;
 
 /* Window state 2: per frame, steps the width, height, x and y toward the target in that
    order, one at a time (each step draws the window); once all four have

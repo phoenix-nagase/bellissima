@@ -80,12 +80,17 @@ extern char *rank_name_tbl[];
 extern char *bonus_ac_name_tbl[];
 extern char menu_mission_target_tbl[];
 
+/* 70DCC's .sbss, 0x800B7BE0-0x800B7BF8: its statics, in this order. */
+static int msel_ofs_x;
+static int msel_ofs_y;
+static int acsel_takeoff_end;
+static int acsel_skip;
+static u8 brief_coord_buf[8]; /* a coordinate as text: axis letter, space, digits */
+
+/* 70DCC's .bss, 0x800B98D0-0x800B9930: 12-byte records, by id. */
+static char D_800B98D0[0x60];
+
 /* 70DCC's uninitialised data: commons, which the linker places. */
-int msel_ofs_x;
-int msel_ofs_y;
-int acsel_takeoff_end;
-int acsel_skip;
-u8 brief_coord_buf[8];
 int sup_with;
 SVECTOR *brief_trails[2];
 int acsel_saved_proj_from;
@@ -120,6 +125,51 @@ int brief_map_ox;
 int brief_map_cz;
 int brief_map_oz;
 int brief_page;
+int D_800B8014;
+int D_800B801C;
+int D_800B8030;
+int msel_view;
+int acsel_count;
+int menu_bg_end;
+int brief_frames;
+int msel_route_len;
+int D_800B80A4;
+int sup_order_cursor;
+POLY_FT4 *D_800B8118[2];
+POLY_FT4 *msel_gauge_prims;
+int *mmdl_aircraft_flat;
+int *mmdl_aircraft;
+int *D_800B8168;
+POLY_FT4 *brief_open_quads;
+unsigned short D_800B81BC;
+unsigned short D_800B81BE;
+unsigned short D_800B81C4;
+int brief_trail_on;
+int mmdl_flat_at_back;
+int acsel_load_index;
+POLY_FT4 *brief_map_quads;
+int D_800B81F8;
+int acsel_slide_dir;
+int menu_wipe_mode;
+int brief_trail_reset_req;
+int acsel_frames;
+int sup_order_count;
+int D_800B8330;
+int brief_heading;
+int sup_wingman;
+POLY_FT4 *D_800B83F8[2];
+int acsel_path_index;
+unsigned char brief_menu_count;
+int acsel_slide_timer;
+int D_800B8618;
+char *D_800B8650;
+int msel_place_names;
+int sup_setup;
+int D_800B86D4;
+int brief_path_key;
+unsigned char D_800B8710;
+int D_800B8740;
+void *hgr_floor_rings[2];
 
 /* Saves the game to card slot id. Records id in save_sys_rec, clears bits 0x3400 of a flag word, copies two
    blocks of game_state into the slots for id, and returns save_write_card(). */
@@ -6478,12 +6528,12 @@ void brief_path_frame(void *base)
         n /= 10;
     } while (--i >= 2);
 
-    D_800B7BF1 = 0x20;
-    D_800B7BF7 = 0;
+    brief_coord_buf[1] = 0x20;
+    brief_coord_buf[7] = 0;
     brief_coord_buf[0] = 0x58;
     menu_print((int)brief_coord_buf, 10, 0x8C);
 
-    n = (D_800B7BF6 & 0xF) - w20c;
+    n = (brief_coord_buf[6] & 0xF) - w20c;
     i = 6;
     do {
         brief_coord_buf[i] = n % 10 + '0';

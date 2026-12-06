@@ -10,6 +10,10 @@
 #define SPW(i) (*(int *)(0x1F800000 + (i) * 4))
 #define REC66A4 ((DbgScratchSave *)scratch_save_buf)
 
+/* debug_menu's .bss, 0x800B8C48-0x800B8C88: the menu's entries, by index
+   into dbg_menu_labels. */
+static int dbg_menu_items[16];
+
 /* debug_menu's .data, 0x800ACED8-0x800ACF48. */
 char *dbg_menu_labels[12] = {
     "%F1%C7ROOT MENU\n",
@@ -35,6 +39,9 @@ unsigned char map_high_cells[64] = {
     0x0A, 0x0B, 0x0C, 0x0D, 0x0A, 0x0B, 0x0C, 0x0D,
     0x0E, 0x0F, 0, 1, 0x0E, 0x0F, 4, 5,
 };
+
+/* debug_menu's uninitialised data: commons, which the linker places. */
+int dbg_map_win;
 
 /* Builds the debug ROOT MENU (labels in dbg_menu_labels: 0 the title, 2 debug
    window on/off, 4 font, 5-7 and 10 start the title, briefing, game or

@@ -59,6 +59,32 @@ POLY_F4 *sky_flash_f4;
 POLY_G4 *sky_flash_g4;
 POLY_G4 *sky_flash_g4_fog;
 char *plr_exhaust_tpages;
+char *D_800B80B8;
+int D_800B80BC;
+int D_800B80E8;
+int D_800B8128;
+int D_800B813C;
+int D_800B81E8;
+int flt_start_pad_type;
+int D_800B821C;
+int D_800B8378;
+int D_800B83A4;
+int D_800B83DC;
+int fog_b;
+int fog_g;
+POLY_F4 *D_800B8454;
+POLY_G4 *D_800B845C;
+int fog_r;
+POLY_F4 *D_800B84B0;
+POLY_G4 *D_800B84B8;
+int D_800B84D0;
+int D_800B84EC;
+Quad24 *pause_box;
+int D_800B8524;
+POLY_G4 *D_800B85B4;
+POLY_G4 *D_800B8614;
+int sky_thunder_timer;
+int sky_flash_timer;
 
 /* crt0. The first Japanese release links it after the game code. */
 #ifndef REGION_JPN

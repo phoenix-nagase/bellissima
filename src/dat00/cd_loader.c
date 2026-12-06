@@ -5,25 +5,38 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* cd_loader's uninitialised data: commons, which the linker places. */
-volatile int cdld_mode;
-volatile int cdld_stage;
-volatile int cdld_error;
-volatile int cdld_remaining;
-int cdld_start_sector;
-volatile int cdld_frames;
-volatile int cdld_ready_count;
-volatile int cdld_ready_result0;
-volatile int cdld_ready_result1;
-volatile int cdld_last_sector;
-int cdld_dest;
-unsigned char cdld_filter_file;
-volatile unsigned short cdvol_level;
-unsigned short cdvol_start_level;
+/* cd_loader's .sbss, 0x800B7A30-0x800B7A6C: its statics, in this order, as
+   in the boot module's twin. The volatile ones are the loader's state that
+   its interrupt-driven callbacks update. */
+static volatile int cdld_mode;
+static volatile int cdld_stage;
+static volatile int cdld_error;
+static volatile int cdld_remaining;
+static int cdld_start_sector;
+static volatile int cdld_frames;
+static volatile int cdld_ready_count;
+static volatile int cdld_ready_result0;
+static volatile int cdld_ready_result1;
+static volatile int cdld_read_state; // name: cdld_started (likely: confirming that status bit 0x20 of the CdReady result marks the stream's data arriving)
+static volatile int cdld_last_sector;
+static int cdld_dest;
+/* The XA filter CdControlF(13) is given: file number, then channel. */
+static struct {
+    unsigned char file;
+    volatile unsigned char channel;
+} cdld_filter;
+static volatile unsigned short cdvol_level;
+static unsigned short cdvol_start_level;
+/* cd_loader's .bss: the request being served, which cdld_start copies
+   here. */
+static CdldRequest cdld_request;
 int *filetab_count;
 
 /* cd_loader's .sdata, 0x800B71AC-0x800B71B0. */
 volatile unsigned short cdvol_mono = 0;
+
+/* cd_loader's uninitialised data: commons, which the linker places. */
+int *filetab_entries;
 
 /* Points the file tables (counts, then entry arrays, of ACE2.DAT and
    ACE2.STH) at p; start-up passes the tables the boot module read. */
@@ -169,7 +182,7 @@ void cdld_init(void) {
     cdvol_set_mono(cdvol_mono);
     cdvol_set(0);
     cdvol_set_start(0x1000);
-    cdld_filter_file = 1;
+    cdld_filter.file = 1;
     VSyncCallback((int) cdld_vsync);
 }
 
@@ -279,7 +292,7 @@ void cdld_stream_step(void) {
     unsigned char arg;
     switch (cdld_stage) {
     case 1:
-        CdControlF(0xD, (unsigned char *)&cdld_filter_file);
+        CdControlF(0xD, (unsigned char *)&cdld_filter.file);
         cdld_stage = 2;
         break;
     case 2:
@@ -417,7 +430,7 @@ int cdld_start(CdldRequest *q)
         len = len * 50 / 60;
 #endif
         cdld_remaining = len;
-        cdld_filter_channel = ((FileEnt *)q->entry)->type;
+        cdld_filter.channel = ((FileEnt *)q->entry)->type;
         cdvol_mute(1);
         cdvol_level = cdvol_start_level;
         cdld_stage = n;
@@ -531,8 +544,8 @@ int cdld_set_channel(CdldRequest *r) {
             }
             cdld_stage = 4;
             cdld_request = *r;
-            cdld_filter_channel = (*r->entry >> 28) & 7;
-            CdControlF(13, (unsigned char *)&cdld_filter_file);
+            cdld_filter.channel = (*r->entry >> 28) & 7;
+            CdControlF(13, (unsigned char *)&cdld_filter.file);
         }
     }
     return 1;
