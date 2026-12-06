@@ -102,6 +102,9 @@ void SpuGetAllKeysStatus(u8 *out)
     for (; i < n; i++, p++) {
         q = (u8 *)((i << 4) + (u32)_spu_RXX);
         test = _spu_keystat & (one << i);
+        /* FAKE(expr): the voice's current envelope volume, reached by byte
+           offset from a non-volatile copy of _spu_RXX; indexed as halfwords
+           the registers come out differently */
         h = *(unsigned short *)(q + 0xC);
 
         if (test) {

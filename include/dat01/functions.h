@@ -116,7 +116,7 @@ extern unsigned int get_mode(int dfe, int dtd, unsigned int tpage);
 extern unsigned int get_cs(short x, short y);
 extern unsigned int get_ce(short x, short y);
 extern unsigned int get_ofs(short x, short y);
-extern int _otc(int a, int b);
+extern int _otc(unsigned int *ot, int n);
 extern unsigned int get_tw(RECT *tw);
 extern int get_dx(DRAWENV *env);
 extern DISPENV *PutDispEnv(DISPENV *env);

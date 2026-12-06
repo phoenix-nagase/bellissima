@@ -2089,10 +2089,10 @@ u32 *ClearOTagR(u32 *ot, int n)
     return ot;
 }
 
-void DrawPrim(unsigned char *p) {
-    int n = p[3];
+void DrawPrim(void *p) {
+    int n = ((P_TAG *)p)->len;
     gpu_driver_ptr->call[14](0);
-    gpu_driver_ptr->call[4](p + 4, n);
+    gpu_driver_ptr->call[4]((u32 *)p + 1, n);
 }
 
 int DrawOTag(void *ot)
