@@ -9,7 +9,6 @@ extern void CD_vol(void);
 extern int CD_getsector(void);
 extern char *CD_comstr[];
 extern char *CD_intstr[];
-extern char str_cd_none[];
 extern void CD_flush(void);
 extern int CD_sync(int mode, unsigned char *result);
 extern int CD_ready(int mode, unsigned char *result);
@@ -73,7 +72,7 @@ char *CdComstr(int id) {
 
     index = id & 0xFF;
     if (index >= 0x1C) {
-        return str_cd_none;
+        return "none";
     }
     return CD_comstr[index];
 }
@@ -83,7 +82,7 @@ char *CdIntstr(int id) {
 
     index = id & 0xFF;
     if (index >= 7) {
-        return str_cd_none;
+        return "none";
     }
     return CD_intstr[index];
 }

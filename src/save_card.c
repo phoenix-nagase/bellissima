@@ -5,7 +5,6 @@
 extern int get_tmd_addr(int a, int b, int *p, int *q, int *r);
 
 extern void callback(void);
-extern unsigned char fmt_gpu_dump_clut[];
 
 /* The save file's title, as the card menu shows it: "ACECOMBAT2" in
    full-width Shift-JIS. The first thing in this unit's read-only data; the
@@ -85,7 +84,6 @@ extern int card_read_file(int port, int slot, char *name, void *buf, int blocks)
 /* Name tables with a shared fallback string used when the id is out of range. */
 extern char *CD_comstr[];
 extern char *CD_intstr[];
-extern char str_cd_none[];
 
 extern void StartCARD2(void);
 extern void _card_write(int, int, int);

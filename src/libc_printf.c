@@ -7,7 +7,6 @@ extern int write(int fd, void *buf, int n);
 
 extern int get_tmd_addr(int a, int b, int *p, int *q, int *r);
 extern void callback(void);
-extern unsigned char fmt_gpu_dump_clut[];
 extern int prnt(int fd, char *fmt0, int *argp);
 extern unsigned char *memchr(unsigned char *s, int c, int n);
 extern void putchar(unsigned char c);
@@ -25,7 +24,6 @@ extern int filetab_entry(int, int);
 extern void cdld_request_count(int *record);
 extern char *CD_comstr[];
 extern char *CD_intstr[];
-extern char str_cd_none[];
 extern void StartCARD2(void);
 extern void _card_write(int, int, int);
 extern void _new_card(void);

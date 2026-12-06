@@ -62,16 +62,13 @@ segments:
       # The images' bytes are not in the C: the build writes them from the
       # image being matched (the Makefile's ASSETS).
       - [0x0, .rodata, boot]
-      # The two $gp units' slices. Each ends in its unit's one jump table,
-      # marked as the C file's own so a converted switch's table lands there;
-      # the strings before it stay assembly data. Each table follows four bytes
-      # of zero padding, which is the compiler's eight-byte alignment of jump
-      # tables measured from the start of its object's slice: 0x801CA82C and
-      # 0x801CA898.
-      - [0x282C, rodata, rodata_5AF4]
-      - [0x2884, .rodata, cd_loader]
-      - [0x2898, rodata, rodata_6E80]
-      - [0x28E0, .rodata, cd_queue]
+      # The two $gp units' slices, each its unit's literals and then its one
+      # jump table (under a non-zero -G the tables follow all the literals).
+      # Each table follows four bytes of zero padding, which is the compiler's
+      # eight-byte alignment of jump tables measured from the start of its
+      # object's slice: 0x801CA82C and 0x801CA898.
+      - [0x282C, .rodata, cd_loader]
+      - [0x2898, .rodata, cd_queue]
       # The save file's title and name and the card path formats, all of it
       # save_card.c's own: strings in the order of the functions that use them.
       - [0x28F4, .rodata, save_card]
@@ -83,13 +80,24 @@ segments:
       # is 8-aligned from 0x801CAB5C but not from 0x801CA948, so the two
       # formatters are two objects; see the code units below.
       - [0x2B5C, .rodata, libc_sprintf]
-      - [0x2C38, rodata, rodata_A014]
-      # Read-only data of getintr (0x801D8290) alone, including its jump table.
-      # It is contiguous and nothing else's, although CD_sync's data sits on
-      # both sides of it; the other functions of libcd_bios.c reach their
-      # strings by name, so this is all the read-only data its C emits.
-      - [0x3204, .rodata, libcd_bios]
-      - [0x3260, rodata, rodata_10818]
+      # The SDK units' slices, each the unit's own literals in the order of
+      # its functions. libgpu.c's has sys.c's version string between the
+      # literals of DumpDispEnv and ResetGraph, where its .data is defined.
+      - [0x2C38, .rodata, libgpu]
+      - [0x307C, .rodata, libcd_event]
+      - [0x3094, .rodata, libcd_sys]
+      # bios.c's: the command and interrupt names its tables point to, the
+      # two strings of the timeout alarm (an inline function defined above
+      # getintr, which is why they precede getintr's own strings and jump
+      # table at 0x801CB204), then the literals of CD_sync to CD_datasync
+      # with the version string where the rest of its .data is defined.
+      - [0x309C, .rodata, libcd_bios]
+      # libetc.c's has intr.c's version string between the literals of v_wait
+      # and trapIntr, where INTR.OBJ's .data is defined.
+      - [0x32EC, .rodata, libcd_iso9660]
+      - [0x34D8, .rodata, libcd_cdread]
+      - [0x351C, .rodata, libetc]
+      - [0x35C4, .rodata, libspu]
 
       # Code. It starts at 0x801CB60C with an empty function — the `jr $ra`
       # once taken for the last word of the read-only data — that main calls
@@ -135,9 +143,8 @@ segments:
       - [0xFA0C, c, libcd_event]
       # libcd's SYS.OBJ: CdStatus to CdPosToInt.
       - [0xFB24, c, libcd_sys]
-      # libcd's BIOS.OBJ: getintr to callback. Its read-only data is getintr's
-      # strings and jump table, the slice placed below; the strings of the
-      # rest are in the raw read-only splits around it.
+      # libcd's BIOS.OBJ: getintr to callback. Its read-only data is the slice
+      # from 0x801CB09C above.
       - [0x10290, c, libcd_bios]
       # libcd's ISO9660.OBJ (CdSearchFile to cd_iso_memcpy), then libc2's
       # strcmp and strncmp, which only it calls.

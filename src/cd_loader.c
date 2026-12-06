@@ -10,11 +10,6 @@ int *filetab_count;
 int *filetab_entries;
 extern void cdq_update(void);
 extern int CdReady(int mode, unsigned char *result);
-extern char str_filetab_search_retry[];
-extern char fmt_filetab_file_not_found[];
-extern char str_filetab_seek_retry[];
-extern char str_filetab_read_retry[];
-extern char str_filetab_read_error[];
 extern void *CdSearchFile(void *fpp, unsigned char *name);
 extern int printf(char *fmt, ...);
 extern void SystemError(int, int);
@@ -115,10 +110,10 @@ int *filetab_read(int *buf, char *a, char *b, char *c)
     for (i = 0; i < 3;) {
         switch ((int)CdSearchFile(&file, (unsigned char *)names[i])) {
         case -1:
-            puts(str_filetab_search_retry);
+            puts("SearchFalut");
             break;
         case 0:
-            printf(fmt_filetab_file_not_found, names[i]);
+            printf("File not found %s\n", names[i]);
             SystemError(0x43, 2);
             ChangeTh(0);
             exit(0);
@@ -131,13 +126,13 @@ int *filetab_read(int *buf, char *a, char *b, char *c)
     sectors = 1;
     for (i = 0; i < 2;) {
         while (CdControlB(2, (unsigned char *)&loc[i], 0) == 0) {
-            puts(str_filetab_seek_retry);
+            puts("CdlSetloc Falut");
         }
         while (CdRead(sectors, (int)p, 0x80) == 0) {
-            puts(str_filetab_read_retry);
+            puts("CdRead Falut");
         }
         if (CdReadSync(0, 0) != 0) {
-            puts(str_filetab_read_error);
+            puts("Read Error .. retry");
             continue;
         }
         size = ((unsigned int)(p[1] << 3) >> 11) + 1;
