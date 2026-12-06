@@ -10,7 +10,7 @@
 unsigned int st_ring_cd_regs[4] = { 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803 };
 
 void StSetRing(int a, int b) {
-    D_801ECF30 = a;
-    D_801ECF34 = b;
+    st_ring_addr = a;
+    st_ring_size = b;
     StClearRing();
 }

@@ -7,26 +7,26 @@
 #include "dat01/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern int D_801EB634;
-extern volatile unsigned short *D_801EB638;
-extern int D_801EB640;
-extern short D_801EB644;
-extern int D_801EB648;
+extern int st_back_frame;
+extern volatile unsigned short *st_sector_hdr;
+extern int st_frame_no;
+extern short st_sector_no;
+extern int st_mode;
 extern int D_801EB660;
-extern int D_801EB664;
-extern int D_801EB668;
-extern int D_801EB69C;
-extern int D_801EB6A0;
-extern int D_801EB6E8;
-extern int D_801EB6F0;
-extern int D_801EB6F8;
-extern volatile int D_801ECF10;
-extern int D_801ECF14;
-extern int D_801ECF1C;
-extern int D_801ECF20;
-extern int D_801ECF24;
-extern int D_801ECF28;
-extern int D_801ECF2C;
+extern int st_func1;
+extern int st_func2;
+extern int st_channel_next;
+extern int st_start_frame;
+extern int st_channel;
+extern int st_frame_done;
+extern int st_mem_sector;
+extern volatile int st_ring_idx_put;
+extern int st_ring_idx_frame;
+extern int st_ring_idx_get;
+extern int st_mem_src;
+extern int st_end_frame;
+extern int st_mask;
+extern int st_sector_data;
 
 /* libcd_stream's .data, 0x8018108C-0x8018115C. */
 unsigned int st_cd_reg_tbl[4] = { 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803 }; /* no symbol: nothing refers to these bytes */
@@ -80,14 +80,14 @@ void StCdInterrupt2(int pad) {
 
 void StClearRing(void)
 {
-    D_801ECF1C = 0;
-    D_801ECF14 = 0;
-    D_801ECF10 = 0;
-    D_801EB6F0 = 0;
-    init_ring_status(0, D_801ECF34);
+    st_ring_idx_get = 0;
+    st_ring_idx_frame = 0;
+    st_ring_idx_put = 0;
+    st_frame_done = 0;
+    init_ring_status(0, st_ring_size);
     StCdIntrFlag = 0;
-    D_801EB644 = 0;
-    D_801EB640 = 0;
+    st_sector_no = 0;
+    st_frame_no = 0;
 }
 
 void StUnSetRing(void)
@@ -107,25 +107,25 @@ void data_ready_callback(void)
     int w;
     void (*fn)();
 
-    p = (Obj *)(D_801ECF30 + (D_801ECF14 << 5));
+    p = (Obj *)(st_ring_addr + (st_ring_idx_frame << 5));
     p->type = 2;
-    *(CdlLOC *)D_801EB630 = *(CdlLOC *)((char *)p + 0x1C);
+    *(CdlLOC *)st_back_loc = *(CdlLOC *)((char *)p + 0x1C);
     v = p->val;
-    w = D_801ECF10;
-    fn = (void (*)())D_801EB664;
-    D_801EB634 = v;
-    D_801ECF14 = w;
+    w = st_ring_idx_put;
+    fn = (void (*)())st_func1;
+    st_back_frame = v;
+    st_ring_idx_frame = w;
     if (fn != 0)
         fn();
-    D_801EB6F0 = 0;
+    st_frame_done = 0;
 }
 
 int StGetBackloc(unsigned char *a0) {
     int ret;
 
     if (D_801EB660 == 0) {
-        CdIntToPos(CdPosToInt(D_801EB630) + 1, a0);
-        ret = D_801EB634;
+        CdIntToPos(CdPosToInt(st_back_loc) + 1, a0);
+        ret = st_back_frame;
     } else {
         ret = -1;
     }
@@ -138,14 +138,14 @@ void StSetStream(int a0, int a1, int a2, int a3, int a4) {
     int s2 = a4;
     StSetMask(1);
     s0 = s0 & 1;
-    D_801ECF20 = 0;
-    D_801EB664 = s1;
-    D_801EB648 = s0;
-    D_801EB6E8 = 0;
-    D_801EB69C = 0;
-    D_801EB644 = 0;
-    D_801EB640 = 0;
-    D_801EB668 = s2;
+    st_mem_src = 0;
+    st_func1 = s1;
+    st_mode = s0;
+    st_channel = 0;
+    st_channel_next = 0;
+    st_sector_no = 0;
+    st_frame_no = 0;
+    st_func2 = s2;
 }
 
 /* Psy-Q StFreeRing: frees the ring sectors of the frame whose data starts at
@@ -158,16 +158,16 @@ int StFreeRing(unsigned long *base)
     short *p;
     short *q;
 
-    idx = (base - (unsigned long *)(D_801ECF30 + D_801ECF34 * 32)) / 504;
-    p = (short *)(D_801ECF30 + idx * 32);
+    idx = (base - (unsigned long *)(st_ring_addr + st_ring_size * 32)) / 504;
+    p = (short *)(st_ring_addr + idx * 32);
     n = p[3];
     if (p[0] != 4)
         return 1;
     for (i = 0; i < n; i++) {
-        q = (short *)(D_801ECF30 + (i + idx) * 32);
+        q = (short *)(st_ring_addr + (i + idx) * 32);
         *q = 0;
     }
-    D_801ECF1C = i + idx;
+    st_ring_idx_get = i + idx;
     return 0;
 }
 
@@ -180,7 +180,7 @@ void init_ring_status(unsigned int a0, unsigned int a1)
         return;
 
     do {
-        *(int *)(D_801ECF30 + ((i + a0) << 5)) = 0;
+        *(int *)(st_ring_addr + ((i + a0) << 5)) = 0;
         i++;
     } while (i < a1);
 }
@@ -190,18 +190,18 @@ int StGetNext(unsigned long **a0, unsigned long **a1)
     volatile unsigned short *p;
     unsigned long *q;
 
-    p = (unsigned short *)(D_801ECF30 + D_801ECF1C * 32);
+    p = (unsigned short *)(st_ring_addr + st_ring_idx_get * 32);
     if (*p == 1) {
-        D_801ECF1C = 0;
-        if (D_801ECF24) {
+        st_ring_idx_get = 0;
+        if (st_end_frame) {
             *p = 0;
         }
-        p = (unsigned short *)(D_801ECF30 + D_801ECF1C * 32);
+        p = (unsigned short *)(st_ring_addr + st_ring_idx_get * 32);
     }
 
     if (*p == 2) {
         *p = 4;
-        q = (unsigned long *)(D_801ECF30 + D_801ECF34 * 32 + D_801ECF1C * 2016);
+        q = (unsigned long *)(st_ring_addr + st_ring_size * 32 + st_ring_idx_get * 2016);
         *a0 = q;
         *a1 = (unsigned long *)p;
         return 0;
@@ -215,13 +215,13 @@ int StGetNext(unsigned long **a0, unsigned long **a1)
    signature agrees. */
 void StSetMask(int a0, int a1, int a2)
 {
-    D_801ECF28 = a0;
-    D_801EB6A0 = a1;
-    D_801ECF24 = a2;
+    st_mask = a0;
+    st_start_frame = a1;
+    st_end_frame = a2;
 }
 
 /* libcd's stream data-ready handler: reads the sector header into the next
-   ring slot (by DMA from the drive, or from memory when D_801ECF20 is set),
+   ring slot (by DMA from the drive, or from memory when st_mem_src is set),
    checks it against the frame in progress, then starts the transfer of the
    sector's data. st_intr_exit_code records how it ended. */
 void StCdInterrupt(int pad)
@@ -237,13 +237,13 @@ void StCdInterrupt(int pad)
     unsigned int chcr;
     unsigned int i;
 
-    if (D_801EB6F0 == 1)
+    if (st_frame_done == 1)
         return;
 
-    if (D_801EB648 != 0 && (*st_mdec_out_chcr_reg & 0x1000000)) {
+    if (st_mode != 0 && (*st_mdec_out_chcr_reg & 0x1000000)) {
         StCdIntrFlag = 1;
-        if (D_801ECF20 != 0)
-            D_801EB6F8++;
+        if (st_mem_src != 0)
+            st_mem_sector++;
         st_intr_exit_code = 1;
         return;
     }
@@ -258,10 +258,10 @@ void StCdInterrupt(int pad)
         return;
     }
 
-    D_801EB638 = (unsigned short *)(D_801ECF30 + (D_801ECF10 << 5));
-    if (D_801EB638[0] != 0) {
-        if (D_801ECF20 != 0)
-            D_801EB6F8++;
+    st_sector_hdr = (unsigned short *)(st_ring_addr + (st_ring_idx_put << 5));
+    if (st_sector_hdr[0] != 0) {
+        if (st_mem_src != 0)
+            st_mem_sector++;
         st_intr_exit_code = 4;
         return;
     }
@@ -285,90 +285,90 @@ void StCdInterrupt(int pad)
     }
 
     chcr = 0x11000000;
-    if (D_801ECF20 != 0)
-        mem2mem(D_801EB638, D_801ECF20 + (D_801EB6F8 << 11), 8, 0);
+    if (st_mem_src != 0)
+        mem2mem(st_sector_hdr, st_mem_src + (st_mem_sector << 11), 8, 0);
     else
-        dma_execute(3, D_801EB638, 0, 8, chcr, 0, 0);
+        dma_execute(3, st_sector_hdr, 0, 8, chcr, 0, 0);
 
     while (*st_cd_dma_chcr_reg & 0x1000000)
         ;
 
-    *(CdlLOC *)(D_801EB638 + 14) = loc;
+    *(CdlLOC *)(st_sector_hdr + 14) = loc;
     *st_cd_rom_delay_reg = 0x20843;
     *st_com_delay_reg = 0x1325;
 
-    if (D_801ECF28 == 1 && D_801EB6A0 != 0) {
-        if (D_801EB6A0 != D_801EB638[4]) {
-            D_801EB638[0] = 0;
-            if (D_801ECF20 != 0)
-                D_801EB6F8++;
+    if (st_mask == 1 && st_start_frame != 0) {
+        if (st_start_frame != st_sector_hdr[4]) {
+            st_sector_hdr[0] = 0;
+            if (st_mem_src != 0)
+                st_mem_sector++;
             return;
         }
-        D_801ECF28 = 0;
+        st_mask = 0;
     }
 
-    if (D_801EB638[0] != 0x160 || ((D_801EB638[1] >> 10) & 0x1F) != D_801EB6E8) {
-        if (D_801ECF20 != 0)
-            D_801EB6F8 = 0;
+    if (st_sector_hdr[0] != 0x160 || ((st_sector_hdr[1] >> 10) & 0x1F) != st_channel) {
+        if (st_mem_src != 0)
+            st_mem_sector = 0;
         else
-            (void)D_801EB638[0]; /* FAKE(expr): discarded read of a volatile; kept from the matched draft */
+            (void)st_sector_hdr[0]; /* FAKE(expr): discarded read of a volatile; kept from the matched draft */
         st_intr_exit_code = 5;
-        D_801EB638[0] = 0;
+        st_sector_hdr[0] = 0;
         return;
     }
 
-    if (D_801EB644 != D_801EB638[2]
-        || (D_801EB640 != 0 && D_801EB640 != D_801EB638[4])) {
-        D_801EB640 = 0;
-        D_801EB644 = 0;
-        init_ring_status(D_801ECF14, D_801ECF10 - D_801ECF14);
-        D_801ECF10 = D_801ECF14;
-        D_801EB638[0] = 0;
-        if (D_801ECF20 != 0)
-            D_801EB6F8++;
+    if (st_sector_no != st_sector_hdr[2]
+        || (st_frame_no != 0 && st_frame_no != st_sector_hdr[4])) {
+        st_frame_no = 0;
+        st_sector_no = 0;
+        init_ring_status(st_ring_idx_frame, st_ring_idx_put - st_ring_idx_frame);
+        st_ring_idx_put = st_ring_idx_frame;
+        st_sector_hdr[0] = 0;
+        if (st_mem_src != 0)
+            st_mem_sector++;
         st_intr_exit_code = 6;
         return;
     }
 
-    if (D_801EB638[2] == 0) {
-        D_801EB644 = 0;
-        D_801EB640 = D_801EB638[4];
-        if (D_801ECF24 != 0 && (unsigned int)D_801EB640 >= (unsigned int)D_801ECF24) {
-            D_801EB640 = 0;
-            D_801EB644 = 0;
-            init_ring_status(D_801ECF14, D_801ECF10 - D_801ECF14);
-            D_801ECF10 = D_801ECF14;
-            D_801EB638[0] = 0;
-            D_801ECF28 = 1;
-            if (D_801EB668 != 0)
-                ((void (*)(void))D_801EB668)();
-            if (D_801ECF20 != 0)
-                D_801EB6F8++;
+    if (st_sector_hdr[2] == 0) {
+        st_sector_no = 0;
+        st_frame_no = st_sector_hdr[4];
+        if (st_end_frame != 0 && (unsigned int)st_frame_no >= (unsigned int)st_end_frame) {
+            st_frame_no = 0;
+            st_sector_no = 0;
+            init_ring_status(st_ring_idx_frame, st_ring_idx_put - st_ring_idx_frame);
+            st_ring_idx_put = st_ring_idx_frame;
+            st_sector_hdr[0] = 0;
+            st_mask = 1;
+            if (st_func2 != 0)
+                ((void (*)(void))st_func2)();
+            if (st_mem_src != 0)
+                st_mem_sector++;
             st_intr_exit_code = 7;
             return;
         }
-        if ((unsigned int)(D_801ECF34 - D_801ECF10 - 1) < D_801EB638[3]) {
-            if (D_801ECF24 == 0) {
-                D_801EB638[0] = 1;
-                D_801ECF28 = 1;
-                if (D_801EB668 != 0)
-                    ((void (*)(void))D_801EB668)();
-                if (D_801ECF20 != 0)
-                    D_801EB6F8++;
+        if ((unsigned int)(st_ring_size - st_ring_idx_put - 1) < st_sector_hdr[3]) {
+            if (st_end_frame == 0) {
+                st_sector_hdr[0] = 1;
+                st_mask = 1;
+                if (st_func2 != 0)
+                    ((void (*)(void))st_func2)();
+                if (st_mem_src != 0)
+                    st_mem_sector++;
                 st_intr_exit_code = 8;
                 return;
             }
-            if (*(short *)D_801ECF30 != 0) {
-                D_801EB638[0] = 0;
-                if (D_801ECF20 != 0)
-                    D_801EB6F8++;
+            if (*(short *)st_ring_addr != 0) {
+                st_sector_hdr[0] = 0;
+                if (st_mem_src != 0)
+                    st_mem_sector++;
                 st_intr_exit_code = 9;
                 return;
             }
-            D_801EB638[0] = 1;
-            dst = (unsigned int *)D_801ECF30;
-            src = (unsigned int *)D_801EB638;
-            D_801ECF10 = 0;
+            st_sector_hdr[0] = 1;
+            dst = (unsigned int *)st_ring_addr;
+            src = (unsigned int *)st_sector_hdr;
+            st_ring_idx_put = 0;
             i = 0;
             do {
                 *dst = *src;
@@ -376,16 +376,16 @@ void StCdInterrupt(int pad)
                 i++;
                 dst++;
             } while (i < 8);
-            D_801EB638 = (unsigned short *)D_801ECF30;
+            st_sector_hdr = (unsigned short *)st_ring_addr;
         }
-        D_801ECF14 = D_801ECF10;
+        st_ring_idx_frame = st_ring_idx_put;
     }
     st_intr_exit_code = 10;
 
-    D_801EB644++;
-    D_801ECF2C = D_801ECF30 + (D_801ECF34 << 5) + D_801ECF10 * 2016;
+    st_sector_no++;
+    st_sector_data = st_ring_addr + (st_ring_size << 5) + st_ring_idx_put * 2016;
 
-    if (D_801EB648 != 0) {
+    if (st_mode != 0) {
         chcr = 0x11000000;
         *st_cd_rom_delay_reg = 0x20943;
         *st_com_delay_reg = 0x1323;
@@ -394,30 +394,30 @@ void StCdInterrupt(int pad)
         chcr = 0x11400100;
     }
 
-    if (D_801EB638[3] - 1 == D_801EB638[2]) {
-        D_801EB6F0 = 1;
-        if (D_801ECF20 != 0) {
-            mem2mem(D_801ECF2C, D_801ECF20 + (D_801EB6F8 << 11) + 0x20, 0x1F8, 1);
-            D_801EB6F8++;
+    if (st_sector_hdr[3] - 1 == st_sector_hdr[2]) {
+        st_frame_done = 1;
+        if (st_mem_src != 0) {
+            mem2mem(st_sector_data, st_mem_src + (st_mem_sector << 11) + 0x20, 0x1F8, 1);
+            st_mem_sector++;
         } else {
-            dma_execute(3, D_801ECF2C, 0, 0x1F8, chcr, 1, 0);
+            dma_execute(3, st_sector_data, 0, 0x1F8, chcr, 1, 0);
         }
-        D_801EB644 = 0;
-        D_801EB640 = 0;
-        D_801EB6E8 = D_801EB69C;
+        st_sector_no = 0;
+        st_frame_no = 0;
+        st_channel = st_channel_next;
     } else {
-        if (D_801ECF20 != 0) {
-            mem2mem(D_801ECF2C, D_801ECF20 + (D_801EB6F8 << 11) + 0x20, 0x1F8, 0);
-            D_801EB6F8++;
+        if (st_mem_src != 0) {
+            mem2mem(st_sector_data, st_mem_src + (st_mem_sector << 11) + 0x20, 0x1F8, 0);
+            st_mem_sector++;
         } else {
-            dma_execute(3, D_801ECF2C, 0, 0x1F8, chcr, 0, 0);
+            dma_execute(3, st_sector_data, 0, 0x1F8, chcr, 0, 0);
         }
     }
 
     *st_com_delay_reg = 0x1325;
-    D_801EB638[0] = 3;
-    D_801ECF10 += 1;
-    if (D_801ECF20 != 0 && D_801EB6F0 != 0)
+    st_sector_hdr[0] = 3;
+    st_ring_idx_put += 1;
+    if (st_mem_src != 0 && st_frame_done != 0)
         data_ready_callback();
 }
 

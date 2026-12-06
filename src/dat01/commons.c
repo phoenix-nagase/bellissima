@@ -30,42 +30,42 @@ int filetab_count SBSS;
 int filetab_entries SBSS;
 
 /* .bss, from 0x801EB630. */
-int D_801EB630 BSS; /* size: to the next name */
-int D_801EB634 BSS;
-int D_801EB638 BSS;
+int st_back_loc BSS; /* size: to the next name */
+int st_back_frame BSS;
+int st_sector_hdr BSS;
 int D_801EB63C BSS; /* named by no code */
-int D_801EB640 BSS;
-short D_801EB644 BSS;
-int D_801EB648 BSS;
+int st_frame_no BSS;
+short st_sector_no BSS;
+int st_mode BSS;
 char pad_buttons_new[0x10] BSS ALIGN8;
 int D_801EB660 BSS;
-int D_801EB664 BSS;
-int D_801EB668 BSS;
+int st_func1 BSS;
+int st_func2 BSS;
 int StCdIntrFlag BSS;
 char pad_buttons[0x10] BSS ALIGN8;
 int mov_screen_x BSS;
 int mov_screen_y BSS;
-char D_801EB688[0x14] BSS ALIGN8; /* size: to the next name */
-int D_801EB69C BSS;
-int D_801EB6A0 BSS;
+char _spu_RQ[0x14] BSS ALIGN8; /* size: to the next name */
+int st_channel_next BSS;
+int st_start_frame BSS;
 char pad_analog[0x40] BSS ALIGN8;
-int D_801EB6E8 BSS;
+int st_channel BSS;
 int mov_end_frame BSS;
-int D_801EB6F0 BSS;
+int st_frame_done BSS;
 int mov_end BSS;
-int D_801EB6F8 BSS;
+int st_mem_sector BSS;
 int mov_frame_no BSS;
 char pad_ids[8] BSS ALIGN8;
 int sys_exec BSS;
 char pad_multitap BSS;
 char gpu_queue[0x1800] BSS ALIGN8; /* size: to the next name */
-int D_801ECF10 BSS;
-int D_801ECF14 BSS;
+int st_ring_idx_put BSS;
+int st_ring_idx_frame BSS;
 int D_801ECF18 BSS; /* named by no code */
-int D_801ECF1C BSS;
-int D_801ECF20 BSS;
-int D_801ECF24 BSS;
-int D_801ECF28 BSS;
-int D_801ECF2C BSS;
-int D_801ECF30 BSS;
-int D_801ECF34 BSS;
+int st_ring_idx_get BSS;
+int st_mem_src BSS;
+int st_end_frame BSS;
+int st_mask BSS;
+int st_sector_data BSS;
+int st_ring_addr BSS;
+int st_ring_size BSS;
