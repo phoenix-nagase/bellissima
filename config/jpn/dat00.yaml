@@ -313,8 +313,9 @@ segments:
       # 616E4's one object, gamecfg_labels, belongs to keycfg.c's object (#11):
       # its strings ("MUSIC LEVEL" ... "HUD_UNIT", 0x80019E2C-0x80019E68) lie
       # before keycfg's jump tables, in reverse as an initialiser's literals
-      # do, its first element is the "" at 0x800B72CC among keycfg's small
-      # literals (cc1 shares equal literals within one file), and the caption
+      # do, its first element is the "" at 0x800B72CC, 0x1AC before its
+      # other short strings and among those of keycfg's tables (cc1 shares
+      # equal literals within one file), and the caption
       # table France, Germany and Japan have right after it is read only by
       # keycfg.c's functions. So gamecfg_draw_choice's file starts no later
       # than keycfg.c; the two units' data must become C together.
