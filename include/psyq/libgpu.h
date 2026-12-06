@@ -1,6 +1,8 @@
 #ifndef PSYQ_LIBGPU_H
 #define PSYQ_LIBGPU_H
 
+#include "psyq/libgte.h"
+
 /* GPU primitive packets.
  *
  * Layouts recovered from the retail executable and cross-checked against the
@@ -326,5 +328,150 @@ typedef struct GpuQueue {
     int cbdata;
     unsigned long buf[21];
 } GpuQueue;
+
+/* One TMD primitive as ReadTMD returns it, every type in one layout: the
+   packet's header word, four colours, the texture page and palette, four
+   texture coordinates, the four vertices and normals (filled in from the
+   object's tables), the two tables, and the vertex and normal indices. */
+typedef struct {
+    unsigned int id;
+    unsigned char r0, g0, b0, p0;
+    unsigned char r1, g1, b1, p1;
+    unsigned char r2, g2, b2, p2;
+    unsigned char r3, g3, b3, p3;
+    unsigned short tpage, clut;
+    unsigned char u0, v0, u1, v1;
+    unsigned char u2, v2, u3, v3;
+    SVECTOR x0, x1, x2, x3;
+    SVECTOR n0, n1, n2, n3;
+    SVECTOR *v_ofs;
+    SVECTOR *n_ofs;
+    unsigned short vert0, vert1, vert2, vert3;
+    unsigned short norm0, norm1, norm2, norm3;
+} TMD_PRIM;
+
+/* A primitive packet of a TMD file, as the TMD reader takes it apart: the
+   header word (lengths, flags, mode), then by type the colours, texture
+   coordinates with the palette and texture page, and the normal and vertex
+   indices. Members are named after the reader's debug labels: F flat, G one
+   colour or normal per vertex, T textured, 3 or 4 vertices, L lit (with
+   normals). */
+typedef union {
+    unsigned int id;
+    struct {
+        unsigned int id;
+        unsigned char r0, g0, b0, p0;
+        unsigned short norm0, vert0, vert1, vert2;
+    } f3l;
+    struct {
+        unsigned int id;
+        unsigned char r0, g0, b0, p0;
+        unsigned short norm0, vert0, norm1, vert1, norm2, vert2;
+    } g3l;
+    struct {
+        unsigned int id;
+        unsigned char u0, v0; unsigned short clut;
+        unsigned char u1, v1; unsigned short tpage;
+        unsigned char u2, v2; unsigned short pad;
+        unsigned short norm0, vert0, vert1, vert2;
+    } ft3l;
+    struct {
+        unsigned int id;
+        unsigned char u0, v0; unsigned short clut;
+        unsigned char u1, v1; unsigned short tpage;
+        unsigned char u2, v2; unsigned short pad;
+        unsigned short norm0, vert0, norm1, vert1, norm2, vert2;
+    } gt3l;
+    struct {
+        unsigned int id;
+        unsigned char r0, g0, b0, p0;
+        unsigned short vert0, vert1, vert2, pad;
+    } f3;
+    struct {
+        unsigned int id;
+        unsigned char r0, g0, b0, p0;
+        unsigned char r1, g1, b1, p1;
+        unsigned char r2, g2, b2, p2;
+        unsigned short vert0, vert1, vert2, pad;
+    } g3;
+    struct {
+        unsigned int id;
+        unsigned char u0, v0; unsigned short clut;
+        unsigned char u1, v1; unsigned short tpage;
+        unsigned char u2, v2; unsigned short pad0;
+        unsigned char r0, g0, b0, p0;
+        unsigned short vert0, vert1, vert2, pad1;
+    } ft3;
+    struct {
+        unsigned int id;
+        unsigned char u0, v0; unsigned short clut;
+        unsigned char u1, v1; unsigned short tpage;
+        unsigned char u2, v2; unsigned short pad0;
+        unsigned char r0, g0, b0, p0;
+        unsigned char r1, g1, b1, p1;
+        unsigned char r2, g2, b2, p2;
+        unsigned short vert0, vert1, vert2, pad1;
+    } gt3;
+    struct {
+        unsigned int id;
+        unsigned char r0, g0, b0, p0;
+        unsigned short norm0, vert0, vert1, vert2, vert3, pad;
+    } f4l;
+    struct {
+        unsigned int id;
+        unsigned char r0, g0, b0, p0;
+        unsigned short norm0, vert0, norm1, vert1, norm2, vert2, norm3, vert3;
+    } g4l;
+    struct {
+        unsigned int id;
+        unsigned char u0, v0; unsigned short clut;
+        unsigned char u1, v1; unsigned short tpage;
+        unsigned char u2, v2; unsigned short pad0;
+        unsigned char u3, v3; unsigned short pad1;
+        unsigned short norm0, vert0, vert1, vert2, vert3, pad2;
+    } ft4l;
+    struct {
+        unsigned int id;
+        unsigned char u0, v0; unsigned short clut;
+        unsigned char u1, v1; unsigned short tpage;
+        unsigned char u2, v2; unsigned short pad0;
+        unsigned char u3, v3; unsigned short pad1;
+        unsigned short norm0, vert0, norm1, vert1, norm2, vert2, norm3, vert3;
+    } gt4l;
+    struct {
+        unsigned int id;
+        unsigned char r0, g0, b0, p0;
+        unsigned short vert0, vert1, vert2, vert3;
+    } f4;
+    struct {
+        unsigned int id;
+        unsigned char r0, g0, b0, p0;
+        unsigned char r1, g1, b1, p1;
+        unsigned char r2, g2, b2, p2;
+        unsigned char r3, g3, b3, p3;
+        unsigned short vert0, vert1, vert2, vert3;
+    } g4;
+    struct {
+        unsigned int id;
+        unsigned char u0, v0; unsigned short clut;
+        unsigned char u1, v1; unsigned short tpage;
+        unsigned char u2, v2; unsigned short pad0;
+        unsigned char u3, v3; unsigned short pad1;
+        unsigned char r0, g0, b0, p0;
+        unsigned short vert0, vert1, vert2, vert3;
+    } ft4;
+    struct {
+        unsigned int id;
+        unsigned char u0, v0; unsigned short clut;
+        unsigned char u1, v1; unsigned short tpage;
+        unsigned char u2, v2; unsigned short pad0;
+        unsigned char u3, v3; unsigned short pad1;
+        unsigned char r0, g0, b0, p0;
+        unsigned char r1, g1, b1, p1;
+        unsigned char r2, g2, b2, p2;
+        unsigned char r3, g3, b3, p3;
+        unsigned short vert0, vert1, vert2, vert3;
+    } gt4;
+} TmdPacket;
 
 #endif /* PSYQ_LIBGPU_H */
