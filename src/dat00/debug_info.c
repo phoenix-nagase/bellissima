@@ -233,4 +233,4 @@ void func_80067DA0(void) {
 /* The game state record. Its word follows this unit's literals in .sdata,
    before cd_loader's; no unit reaches it through $gp, so where it was
    defined is known only from that position. */
-GameState *game_state = (GameState *)0x80010000;
+GameState *game_state = (GameState *)FIXED_RAM(0x80010000);

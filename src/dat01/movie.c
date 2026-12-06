@@ -19,7 +19,7 @@ static int mov_imgbuf0[0x2D00 / 4];
 static int mov_imgbuf1[0x2D00 / 4];
 
 /* movie's .data, 0x8016F938-0x8016F94C. */
-unsigned char *mov_game_data = (unsigned char *)0x80010000;
+unsigned char *mov_game_data = (unsigned char *)FIXED_RAM(0x80010000);
 int mov_last_frame = 0x7FFFFFFF;
 volatile int mov_start_vblank = 0;
 int mov_width = 0;
@@ -111,7 +111,7 @@ void sys_init_files(void)
 {
     unsigned char *p;
 
-    filetab_set((void *)0x80016804);
+    filetab_set((void *)FIXED_RAM(0x80016804));
     cdld_init();
 
     p = (unsigned char *)D_80016800;

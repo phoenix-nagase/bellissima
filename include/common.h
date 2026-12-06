@@ -72,6 +72,14 @@
 #define SCRATCHPAD(off) ((char *)(0x1F800000 + (off)))
 #endif
 
+/* FIXED_RAM(addr): a fixed address in the console's main memory that the
+   programs agree on (the state the boot program leaves below them at
+   0x80010000, the file table, the boot program's load area), as a char *.
+   A host build can map them by defining it before this header. */
+#ifndef FIXED_RAM
+#define FIXED_RAM(addr) ((char *)(addr))
+#endif
+
 /* HARD_REG(r): a local variable kept in the named register of the console's
    processor. A host compiler has no such register and gets a plain local. */
 #ifdef PSX_BUILD
