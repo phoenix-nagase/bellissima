@@ -9,7 +9,6 @@
 extern short D_1F800080[];
 extern int D_80010060[];
 extern int D_80016800[];
-extern HudWarnMsgs hud_warn_msg_ids;
 extern char fmt_dbg_work_time[];
 extern char fmt_dbg_draw_time[];
 extern char D_80018D70[];

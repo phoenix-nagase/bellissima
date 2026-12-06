@@ -64,14 +64,12 @@ segments:
       - [0x180, .rodata, demo_replay]
       - [0x1A4, .rodata, hud_msg]
       - [0x25C, .rodata, hud_draw]
-      # hud_update_targets's table of message ids. 2A064.c's jump tables
-      # (0x80018420 on) are 0 mod 8, so its object's slice starts on a
-      # multiple of 8: here it would put them 4 bytes early. The object that
-      # holds the tables starts at 0x80018330 with hud_init_gauges's
-      # constants, and hud_update_targets (with hud_init_markers, whose
-      # .sbss statics it shares) is an object before it.
-      - [0x314, rodata]
-      - [0x330, .rodata, 2A064]
+      # hud_targets.c: hud_update_targets's table of message ids, the whole
+      # of the object's read-only data (it has no switch).
+      - [0x314, .rodata, hud_targets]
+      # 2CF84.c starts with hud_init_gauges's constants: its jump tables
+      # (0x80018420 on) are 0 mod 8 from here and 4 mod 8 from 0x80018314.
+      - [0x330, .rodata, 2CF84]
       - [0x4E4, .rodata, ai_air]
       - [0x590, .rodata, mnv_steps]
       - [0x5FC, .rodata, 38640]
@@ -187,7 +185,15 @@ segments:
       - [0x1F60C, c, hud_msg]
       - [0x23F70, c, hud_draw]
       - [0x2B6B4, c, 29FF4]   # between
-      - [0x2B724, c, 2A064]
+      # hud_init_markers to hud_update_targets: they share .sbss statics
+      # (0x800B79D0-0x800B79F4) and hud_update_targets's table is the
+      # object's only read-only data.
+      - [0x2B724, c, hud_targets]
+      # Found: hud_update_targets's table (0x80018314) ends the object
+      # before, since a slice starting there would put this object's jump
+      # tables 4 bytes off their 8-alignment, and the next constants
+      # (0x80018330) are hud_init_gauges's, the next function.
+      - [0x2E644, c, 2CF84]
       - [0x31320, c, 2FC60]   # between
       - [0x318F0, c, ai_air]
       - [0x3402C, c, 3296C]   # between
@@ -288,7 +294,7 @@ segments:
       - [0x94C6C, .data, 19078]
       - [0x951D0, .data, hud_msg]
       - [0x953D8, .data, hud_draw]
-      - [0x9541C, .data, 2A064]
+      - [0x9541C, .data, hud_targets]
       - [0x95610, .data, 3296C]
       - [0x95630, .data, tgt]
       - [0x95648, .data, 47220]
@@ -336,7 +342,7 @@ segments:
       - {start: 0xA1534, type: .sdata, name: flt_main, linker_section_order: .data}
       - {start: 0xA1594, type: .sdata, name: hud_msg, linker_section_order: .data}
       - {start: 0xA159C, type: .sdata, name: hud_draw, linker_section_order: .data}
-      - {start: 0xA15A4, type: .sdata, name: 2A064, linker_section_order: .data}
+      - {start: 0xA15A4, type: .sdata, name: hud_targets, linker_section_order: .data}
       - {start: 0xA15AC, type: .sdata, name: 47220, linker_section_order: .data}
       - {start: 0xA15B0, type: .sdata, name: sys_exec, linker_section_order: .data}
       - {start: 0xA15B8, type: .sdata, name: debug_menu, linker_section_order: .data}

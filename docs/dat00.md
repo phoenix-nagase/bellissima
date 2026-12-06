@@ -104,7 +104,8 @@ limit of one, and may hold several objects.
 | `hud_msg.c` | `0x80035F40`-`0x8003A8B0` | 19 | `0x80018224`-`0x8001825C` | one unit from here to its end by its interleaved `.sbss` statics (`0x800B7940`-`0x800B7998`) |
 | `hud_draw.c` | `0x8003A8B0`-`0x80041FF4` | 12 | `0x800182B4`-`0x80018314` | found: the table at `0x80018244` is followed by data of `hud_init_prims`, and everything before is one unit |
 | `29FF4.c` | `0x80041FF4`-`0x80042064` | 2 | | *between*: the table at `0x800182D4` (`hud_draw_radar`) is followed by constants of `hud_update_targets` (`0x80018314`) |
-| `2A064.c` | `0x80042064`-`0x80047C60` | 20 | `0x80018420`-`0x800184E4` | `hud_init_markers` to `hud_update_targets` share `.sbss` statics (`0x800B79D0`-`0x800B79F4`) |
+| `hud_targets.c` | `0x80042064`-`0x80044F84` | 8 | | `hud_init_markers` to `hud_update_targets` share `.sbss` statics (`0x800B79D0`-`0x800B79F4`); the object's read-only data is `hud_update_targets`'s table of message ids (`0x80018314`), and all of the old unit's `.data` and `.sdata` are its own |
+| `2CF84.c` | `0x80044F84`-`0x80047C60` | 12 | `0x80018420`-`0x800184E4` | found: the tables are 8-aligned from `hud_init_gauges`'s constants (`0x80018330`) and not from the message-id table before them, which `hud_update_targets`, the function before, reads |
 | `2FC60.c` | `0x80047C60`-`0x80048230` | 6 | | *between*: the table at `0x80018480` (`flt_init_mission`) is followed by constants of `death_update` (`0x800184E4`) |
 | `ai_air.c` | `0x80048230`-`0x8004A96C` | 9 | `0x8001850C`-`0x80018590` | last place for the boundary above |
 | `3296C.c` | `0x8004A96C`-`0x8004DF98` | 22 | | *between*: the tables at `0x8001857C` (`ai_air_update`) and `0x80018590` (`mnv_loop_step`) differ mod 8 |
@@ -156,7 +157,7 @@ the Makefile names the `-G0` units of dat00 (`DAT00_G0`) and builds the rest at 
 there.
 
 Seven switch functions are converted, one each in `70DCC.c`, `menu_widgets.c`,
-`keycfg.c`, `demo_main.c`, `2A064.c`, `ai_air.c` and `38640.c`, which shows the
+`keycfg.c`, `demo_main.c`, `2CF84.c`, `ai_air.c` and `38640.c`, which shows the
 placement working for a table at the start of a slice, after padding, in the
 middle of a stretch and next to another file's slice. The other fifteen
 owning units rest on the rebuild with their tables still attached to
@@ -206,7 +207,7 @@ at `0x800AF014` of `rec_menu_frame`).
 | `plr_flight.c` | none | 1 / 3 / 14 / 1; `flt_main.c`: `flt_check_end`, `col_find_obj`, `col_find_obj_swept`, `map_tile_height`, `snd_pan_1c_at`; `19078.c`: `cam_start_kill_view`, `plr_land` | | still open |
 | `1CEC8.c` | none | 0 / 0 / 2 / 4; `hud_msg.c`: `hud_reset_state`, `hud_phase_events`, `hud_update`, `hud_update_readouts` | | still open |
 | `29FF4.c` | none | 0 / 0 / 0 / 2 (both called only from `hud_msg.c`) | | still open |
-| `2FC60.c` | none | 0 / 2 (`death_pick_fall`, `death_pick_blast`) / 3 / 1 | `3296C.c` expands inline copies of `ai_set_state`, `obj_move_xz` and `obj_velocity_from_heading`; their record-offset helper also expands in `flt_main.c`, `hud_draw.c` and `2A064.c`, so a shared header is as likely | still open |
+| `2FC60.c` | none | 0 / 2 (`death_pick_fall`, `death_pick_blast`) / 3 / 1 | `3296C.c` expands inline copies of `ai_set_state`, `obj_move_xz` and `obj_velocity_from_heading`; their record-offset helper also expands in `flt_main.c`, `hud_draw.c` and `2CF84.c`, so a shared header is as likely | still open |
 | `3296C.c` | none; with `--data`, `vec_bearing_noroll`-`vec_bearing` share `0x800AB3F4` | 1 / 1 / 4 / 16, most from `38640.c`; `ai_air.c`: `death_update`, `ai_air_update` | the state halfwords at `+0xE4` as in `mnv_steps.c` | still open |
 | `obj_debris.c` | none | 0 / 1 / 0 / 0 | | still open |
 | `tgt.c` | none; with `--data`, `ai_fire_missile_at`-`ai_fire_missile` share `0x800AB414` | 0 / 0 / 2 / 24 | | still open |
