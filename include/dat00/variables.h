@@ -289,7 +289,7 @@ int menu_print_only;
 int sys_prim_ofs; /* likely: bytes used of the draw context's primitive buffer */
 int replay_fx_count;
 int D_800B85B0;
-extern char *title_label_prims[];
+extern POLY_FT4 *title_label_prims[];
 char *fx_sprites;
 extern POLY_F3 *opt_arrow_tris[];
 int win_frame;

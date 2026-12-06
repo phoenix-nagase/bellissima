@@ -1342,11 +1342,11 @@ void title_init_label_prims(void)
     POLY_FT4 *p;
 
     for (i = 0; i < 2; i++)
-        title_label_prims[i] = sys_heap_alloc(0xA0);
+        title_label_prims[i] = (POLY_FT4 *)sys_heap_alloc(0xA0);
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 4; j++) {
-            p = (POLY_FT4 *)(title_label_prims[i] + j * 0x28);
+            p = &title_label_prims[i][j];
             ((u32 *)p)[0] = 0x09000000;
             ((u32 *)p)[1] = 0x2C808080;
             p->tpage = 0x38;

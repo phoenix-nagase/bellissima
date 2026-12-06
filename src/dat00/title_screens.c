@@ -1393,7 +1393,7 @@ void title_top_init(void) {
 int title_top_update(void)
 {
     int i;
-    unsigned char *p;
+    POLY_FT4 *p;
     int c;
     int x0;
     int x1;
@@ -1427,19 +1427,19 @@ int title_top_update(void)
     }
     if (title_draw() > 0) {
         for (i = 0; i < 3; i++) {
-            p = (unsigned char *)title_label_prims[disp_buf] + i * 0x28;
+            p = &title_label_prims[disp_buf][i];
             if (title_cursor == i + 1) {
-                p[4] = 0x80;
-                p[5] = 0x80;
-                p[6] = 0x80;
+                p->r0 = 0x80;
+                p->g0 = 0x80;
+                p->b0 = 0x80;
             } else {
-                p[4] = 0x40;
-                p[5] = 0x40;
-                p[6] = 0x40;
+                p->r0 = 0x40;
+                p->g0 = 0x40;
+                p->b0 = 0x40;
             }
             addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1, p);
         }
-        p = (unsigned char *)title_label_prims[disp_buf] + 0x78;
+        p = &title_label_prims[disp_buf][3];
         {
             int t = (frame_counter * 2) & 0xFF;
             c = t + 0x10;
@@ -1448,90 +1448,90 @@ int title_top_update(void)
             c = 0x80;
         else if (c >= 0xA0)
             c = 0x11F - c;
-        p[4] = c;
-        p[5] = c;
-        p[6] = c;
+        p->r0 = c;
+        p->g0 = c;
+        p->b0 = c;
         if (title_cursor == 1) {
             y1 = 0x18;
             x1 = USA_FRG(0x4F, 0x6F);
-            p[0xD] = y1;
-            p[0x15] = y1;
+            p->v0 = y1;
+            p->v1 = y1;
             y1 = 0x2F;
             x0 = USA_JPN_JPN1(USA_FRG(0x78, 0x68), 0x78, 0x7A);
-            p[0x1D] = y1;
-            p[0x25] = y1;
+            p->v2 = y1;
+            p->v3 = y1;
             y1 = 0x140;
-            p[0x14] = x1;
-            p[0x24] = x1;
+            p->u1 = x1;
+            p->u3 = x1;
             x1 = USA_JPN_JPN1(USA_FRG(0xC8, 0xD8), 0xC8, 0xCA);
-            *(short *)(p + 0xA) = y1;
-            *(short *)(p + 0x12) = y1;
+            p->y0 = y1;
+            p->y1 = y1;
             y1 = 0x158;
-            p[0xC] = 0;
-            p[0x1C] = 0;
+            p->u0 = 0;
+            p->u2 = 0;
         } else if (title_cursor == 2) {
             x0 = USA_FRG(0x50, 0x70);
             y1 = 0x18;
             x1 = USA_FRG(0x9F, 0xAF);
-            p[0xD] = y1;
-            p[0x15] = y1;
+            p->v0 = y1;
+            p->v1 = y1;
             y1 = 0x2F;
-            p[0xC] = x0;
-            p[0x1C] = x0;
+            p->u0 = x0;
+            p->u2 = x0;
             x0 = USA_JPN_JPN1(USA_FRG(0x78, 0x80), 0x78, 0x7A);
-            p[0x1D] = y1;
-            p[0x25] = y1;
+            p->v2 = y1;
+            p->v3 = y1;
             y1 = 0x158;
-            p[0x14] = x1;
-            p[0x24] = x1;
+            p->u1 = x1;
+            p->u3 = x1;
             x1 = USA_JPN_JPN1(USA_FRG(0xC8, 0xC0), 0xC8, 0xCA);
-            *(short *)(p + 0xA) = y1;
-            *(short *)(p + 0x12) = y1;
+            p->y0 = y1;
+            p->y1 = y1;
             y1 = 0x170;
         } else if (title_cursor == 3) {
             x0 = USA_FRG(0xA0, 0xB0);
             y1 = 0x18;
             x1 = 0xEF;
-            p[0xD] = y1;
-            p[0x15] = y1;
+            p->v0 = y1;
+            p->v1 = y1;
             y1 = 0x2F;
-            p[0xC] = x0;
-            p[0x1C] = x0;
+            p->u0 = x0;
+            p->u2 = x0;
             x0 = USA_FRG(0x78, 0x80);
-            p[0x1D] = y1;
-            p[0x25] = y1;
+            p->v2 = y1;
+            p->v3 = y1;
             y1 = USA_JPN_JPN1(0x16F, 0x16F, 0x171);
-            p[0x14] = x1;
-            p[0x24] = x1;
+            p->u1 = x1;
+            p->u3 = x1;
             x1 = USA_FRG(0xC8, 0xC0);
-            *(short *)(p + 0xA) = y1;
-            *(short *)(p + 0x12) = y1;
+            p->y0 = y1;
+            p->y1 = y1;
             y1 = USA_JPN_JPN1(0x187, 0x187, 0x189);
         } else {
             x0 = 0x140;
             y1 = 1;
-            p[0x14] = y1;
-            p[0x1D] = y1;
-            p[0x24] = y1;
-            p[0x25] = y1;
+            p->u1 = y1;
+            p->v2 = y1;
+            p->u3 = y1;
+            p->v3 = y1;
             y1 = 0x1E0;
             x1 = 0x141;
-            *(short *)(p + 0xA) = y1;
-            *(short *)(p + 0x12) = y1;
+            p->y0 = y1;
+            p->y1 = y1;
             y1 = 0x1E1;
-            p[0xC] = 0;
-            p[0xD] = 0;
-            p[0x15] = 0;
-            p[0x1C] = 0;
+            p->u0 = 0;
+            p->v0 = 0;
+            p->v1 = 0;
+            p->u2 = 0;
         }
-        *(short *)(p + 0x08) = x0;
-        *(short *)(p + 0x10) = x1;
-        *(short *)(p + 0x18) = x0;
-        *(short *)(p + 0x1A) = y1;
-        *(short *)(p + 0x20) = x1;
+        p->x0 = x0;
+        p->x1 = x1;
+        p->x2 = x0;
+        p->y2 = y1;
+        p->x3 = x1;
         do { /* FAKE(block): purpose unknown; without it the link mask constants rise above the last vertex stores and x0 moves to another register */
         } while (0);
-        *(short *)(p + 0x22) = y1;
+        p->y3 = y1;
         addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1, p);
     }
     menu_font = 1;
