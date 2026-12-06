@@ -349,7 +349,8 @@ segments:
       - {start: 0xA12F4, type: .sdata, name: 6991C, linker_section_order: .data}
       # menu_select's short literals, its table strings among them (its
       # .data is C for USA only), and rec_times_mark_x/_y.
-      - [0xA1304, data]
+      - {start: 0xA1304, type: .sdata, name: menu_select, linker_section_order: .data}
+      - [0xA1324, data]
       - {start: 0xA13E8, type: .sdata, name: 70DCC, linker_section_order: .data}
       # From "EDGE": 70DCC's table strings (its .data is C for USA only)
       # among its variables and later literals; "Power" and "Defense"

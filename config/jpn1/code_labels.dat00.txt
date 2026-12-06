@@ -39,6 +39,7 @@ sndtest_str_exit = 0x800B92E4;
 sndtest_str_on = 0x800B92EC;
 msel_str_data = 0x800B92F4;
 msel_str_system = 0x800B92FC;
+str_rec_exit = 0x800B931C;
 str_no_play_time = 0x800B93E8;
 str_exit = 0x800B93F0;
 str_rookie = 0x800B93F8;
