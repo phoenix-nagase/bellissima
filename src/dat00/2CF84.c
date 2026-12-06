@@ -522,7 +522,7 @@ int flt_link_mission(Reloc *arg)
 
     v = *(int *)p;
     p += 4;
-    mnv_nodes = (int)p;
+    mnv_nodes = (MnvNode *)p;
     p = t->p[7];
     mnv_node_count = v;
 
@@ -535,7 +535,7 @@ int flt_link_mission(Reloc *arg)
     v = *(int *)p;
     p += 4;
     evt_count = v;
-    evt_table = p;
+    evt_table = (EvtEntry *)p;
 
     p = t->p[9];
     flt_mission_info = (unsigned char *)p;

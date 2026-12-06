@@ -603,6 +603,43 @@ typedef struct {
     int period;             /* gun: period less one; else the reload time after a shot */
 } AiSurfaceSpec;
 
+/* A node of the maneuver table (mnv_nodes, 0x1C bytes), reached by
+   Actor.mnv_seq and Actor.mnv_node: a maneuver (kind 0) that mnv_run_op
+   runs, a sequence of nodes (kind 1) or a pick among nodes by the frame
+   counter's low byte (kind 2). */
+typedef union {
+    struct {
+        unsigned char kind;
+        unsigned char op;           /* which mnv_ step runs it */
+        unsigned short speed_scale; /* into Actor.speed_scale_fx */
+        unsigned short delay;       /* frames, plus a random part up to delay_rand */
+        unsigned short delay_rand;
+        int arg[5];
+    } m;
+    struct {
+        unsigned char kind;
+        unsigned char n;
+        unsigned char child[13];
+        unsigned char thr[13];      /* kind 2: thresholds of the children */
+    } s;
+} MnvNode;
+
+/* An entry of the mission's event table (evt_table, 12 bytes), run by
+   evt_run: an action with up to two arguments, or a group of events. */
+typedef union {
+    struct {
+        unsigned char group;        /* 0 an action */
+        unsigned char kind;
+        short pad2;
+        int a, b;
+    } act;
+    struct {
+        unsigned char group;        /* not 0 */
+        unsigned char n;
+        unsigned char evt[10];
+    } grp;
+} EvtEntry;
+
 /* The flight record of a player aircraft (0x34 bytes; plr_ac_specs, by the
    aircraft index in word 2 of the player actor): hit points, the rates and
    limits of the three control axes, the top-speed loss and the
