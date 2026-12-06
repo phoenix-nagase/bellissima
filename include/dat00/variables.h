@@ -558,7 +558,7 @@ extern int D_800BD2CC[];
 extern u16 pad_cfg_digital[];
 extern u16 pad_cfg_digital_6[];
 extern int debrief_row_credit[];
-extern volatile GpuQueue D_800BD380[];
+extern volatile GpuQueue gpu_queue[];
 extern int debrief_terms[];
 extern int D_800BD348[];
 extern Ent8 hud_msg_queue_id[];

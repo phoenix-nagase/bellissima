@@ -58,7 +58,7 @@ int mov_frame_no BSS;
 char pad_ids[8] BSS ALIGN8;
 int sys_exec BSS;
 char pad_multitap BSS;
-char D_801EB710[0x1800] BSS ALIGN8; /* size: to the next name */
+char gpu_queue[0x1800] BSS ALIGN8; /* size: to the next name */
 int D_801ECF10 BSS;
 int D_801ECF14 BSS;
 int D_801ECF18 BSS; /* named by no code */

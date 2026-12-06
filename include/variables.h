@@ -48,7 +48,7 @@ extern int D_801F7D00;
    startup, and the one the exit path builds from the second before handing it
    to the BIOS. It is moved to point at that one on exit. */
 /* libgpu draw queue: 64 entries of {func, param, cbdata, copied packet}. */
-extern volatile GpuQueue D_801F7FF0[];
+extern volatile GpuQueue gpu_queue[];
 
 /* ------------------------------------------------------------------------
  * Library data that the hardware and the drivers are reached through.

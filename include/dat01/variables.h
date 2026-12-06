@@ -37,7 +37,7 @@ extern int D_801EB6A0;
 extern int D_801EB6E8;
 extern int D_801EB6F0;
 extern int D_801EB6F8;
-extern volatile GpuQueue D_801EB710[];
+extern volatile GpuQueue gpu_queue[];
 extern volatile int D_801ECF10;
 extern int D_801ECF14;
 extern int D_801ECF1C;

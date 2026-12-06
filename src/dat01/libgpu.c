@@ -8,9 +8,9 @@
 
 /* libgpu's .bss, 0x801E90C0-0x801E9204: sys.c's packet for _clr and its
    drawing-area tail, and the 256-byte table at 0x801E9104. */
-static unsigned long D_801E90C0[9];
-static unsigned long D_801E90E4[8];
-static unsigned char D_801E9104[0x100];
+static unsigned long gpu_clr_packet[9];
+static unsigned long gpu_clr_tail[8];
+static unsigned char gpu_ctlbuf[0x100];
 
 /* As in src/dat00/libgpu.c. */
 #define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
@@ -411,11 +411,11 @@ GpuDriver gpu_driver_tbl = {
 GpuDriver *gpu_driver_ptr = &gpu_driver_tbl;
 int (*GPU_printf)() = (int (*)())printf;
 unsigned char gpu_env_type = 0;
-unsigned char D_80180B91 = 0;
-unsigned char D_80180B92 = 0;
-unsigned char D_80180B93 = 0;
+unsigned char gpu_env_que = 0;
+unsigned char gpu_env_debug = 0;
+unsigned char gpu_env_reverse = 0;
 short gpu_env_w = 0;
-short D_80180B96 = 0;
+short gpu_env_h = 0;
 volatile int gpu_env_drawsync_pending = 0;
 int gpu_env_drawsync_cb = 0;
 unsigned char gpu_env_drawenv[92] = { 0 };
@@ -472,14 +472,14 @@ int ResetGraph(int mode)
         v = _reset(mode);
         *p = v;
         i = (v & 0xFF) << 2;
-        D_80180B91 = 1;
+        gpu_env_que = 1;
         gpu_env_w = *(int *)((char *)gpu_fb_w_tbl + i);
-        D_80180B96 = *(int *)((char *)gpu_fb_h_tbl + i);
+        gpu_env_h = *(int *)((char *)gpu_fb_h_tbl + i);
         memset(p + 0x10, -1, 0x5C);
         memset(p + 0x6C, -1, 0x14);
         return *p;
     default:
-        if (D_80180B92 >= 2)
+        if (gpu_env_debug >= 2)
             GPU_printf("ResetGraph(%d)...\n", mode);
         return gpu_driver_ptr->call[12](1);
     }
@@ -490,10 +490,10 @@ int SetGraphReverse(int arg) {
     int old;
     int r;
 
-    p = &D_80180B93;
+    p = &gpu_env_reverse;
     old = *p;
 
-    if (D_80180B92 >= 2) {
+    if (gpu_env_debug >= 2) {
         GPU_printf("SetGraphReverse(%d)...\n", arg);
     }
 
@@ -508,7 +508,7 @@ int SetGraphReverse(int arg) {
     gpu_driver_ptr->call[3](r);
 
     if (gpu_env_type == 2) {
-        gpu_driver_ptr->call[3](D_80180B93 ? 0x20000501 : 0x20000504);
+        gpu_driver_ptr->call[3](gpu_env_reverse ? 0x20000501 : 0x20000504);
     }
 
     return old;
@@ -518,21 +518,21 @@ int SetGraphDebug(int arg0) {
     unsigned char *p;
     int old;
 
-    p = &D_80180B92;
+    p = &gpu_env_debug;
     old = *p;
     *p = arg0;
     if ((arg0 & 0xFF) != 0) {
-        GPU_printf("SetGraphDebug:level:%d,type:%d reverse:%d\n", arg0 & 0xFF, gpu_env_type, D_80180B93);
+        GPU_printf("SetGraphDebug:level:%d,type:%d reverse:%d\n", arg0 & 0xFF, gpu_env_type, gpu_env_reverse);
     }
     return old;
 }
 
 int SetGraphQueue(int que)
 {
-    unsigned char *p = &D_80180B91;
+    unsigned char *p = &gpu_env_que;
     int old = *p;
 
-    if (D_80180B92 >= 2)
+    if (gpu_env_debug >= 2)
     {
         GPU_printf("SetGrapQue(%d)...\n", que);
     }
@@ -552,14 +552,14 @@ int GetGraphType(void) {
 }
 
 unsigned char GetGraphDebug(void) {
-    return D_80180B92;
+    return gpu_env_debug;
 }
 
 int DrawSyncCallback(int arg)
 {
     int old;
 
-    if (D_80180B92 >= 2) {
+    if (gpu_env_debug >= 2) {
         GPU_printf("DrawSyncCallback(%08x)...\n", arg);
     }
 
@@ -569,7 +569,7 @@ int DrawSyncCallback(int arg)
 }
 
 void SetDispMask(int mask) {
-    unsigned char *p = &D_80180B92;
+    unsigned char *p = &gpu_env_debug;
     unsigned char *q;
     int v;
     GpuDriver *g;
@@ -591,7 +591,7 @@ void SetDispMask(int mask) {
 }
 
 void DrawSync(int arg) {
-    if (D_80180B92 >= 2) {
+    if (gpu_env_debug >= 2) {
         GPU_printf("DrawSync(%d)...\n", arg);
     }
     gpu_driver_ptr->call[14](arg);
@@ -599,12 +599,12 @@ void DrawSync(int arg) {
 
 void checkRECT(const char *name, RECT *r)
 {
-    switch (D_80180B92) {
+    switch (gpu_env_debug) {
     case 1:
         if (r->w > gpu_env_w ||
             r->w + r->x > gpu_env_w ||
-            r->y > D_80180B96 ||
-            r->y + r->h > D_80180B96 ||
+            r->y > gpu_env_h ||
+            r->y + r->h > gpu_env_h ||
             r->w <= 0 ||
             r->x < 0 ||
             r->y < 0 ||
@@ -671,7 +671,7 @@ int MoveImage(RECT *rect, int x, int y)
 /* Links an ordering table front to back and terminates it. */
 u32 *ClearOTag(u32 *ot, int n)
 {
-    if (D_80180B92 >= 2)
+    if (gpu_env_debug >= 2)
         GPU_printf("ClearOTag(%08x,%d)...\n", ot, n);
 
     while (--n) {
@@ -685,7 +685,7 @@ u32 *ClearOTag(u32 *ot, int n)
 
 u32 *ClearOTagR(u32 *ot, int n)
 {
-    if (D_80180B92 >= 2)
+    if (gpu_env_debug >= 2)
     {
         GPU_printf("ClearOTagR(%08x,%d)...\n", ot, n);
     }
@@ -701,7 +701,7 @@ void DrawPrim(DR_MODE *p) {
 }
 
 void DrawOTag(int a0) {
-    if (D_80180B92 >= 2) {
+    if (gpu_env_debug >= 2) {
         GPU_printf("DrawOTag(%08x)...\n", a0);
     }
     gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], a0, 0, 0);
@@ -710,7 +710,7 @@ void DrawOTag(int a0) {
 DRAWENV *PutDrawEnv(DRAWENV *env) {
     unsigned char *flag;
 
-    flag = &D_80180B92;
+    flag = &gpu_env_debug;
     if (*flag >= 2) {
         GPU_printf("PutDrawEnv(%08x)...\n", env);
     }
@@ -732,7 +732,7 @@ void DrawOTagEnv(u32 *ot, DRAWENV *env) {
     int old;
     GpuDriver *g;
 
-    s3 = &D_80180B92;
+    s3 = &gpu_env_debug;
     if (*s3 >= 2) {
         GPU_printf("DrawOTagEnv(%08x,&08x)...\n", ot, env);
     }
@@ -775,7 +775,7 @@ DISPENV *PutDispEnv(DISPENV *env)
 
     flags = 0x8000000;
 
-    if (D_80180B92 >= 2)
+    if (gpu_env_debug >= 2)
         GPU_printf("PutDispEnv(%08x)...\n", env);
 
     gpu_driver_ptr->call[3](((unsigned)(gpu_env_type - 1) < 2 ?
@@ -815,7 +815,7 @@ DISPENV *PutDispEnv(DISPENV *env)
             flags |= 0x10;
         if (env->isinter)
             flags |= 0x20;
-        if (D_80180B93)
+        if (gpu_env_reverse)
             flags |= 0x80;
 
         if (env->disp.w >= 0x119) {
@@ -922,7 +922,7 @@ void SetDrawEnv(void *arg0, void *arg1)
         v[2] = (short)v[2] < 0 ? 0 :
                ((short)v[2] > gpu_env_w - 1 ? gpu_env_w - 1 : (short)v[2]);
         v[3] = (short)v[3] < 0 ? 0 :
-               ((short)v[3] > D_80180B96 - 1 ? D_80180B96 - 1 : (short)v[3]);
+               ((short)v[3] > gpu_env_h - 1 ? gpu_env_h - 1 : (short)v[3]);
 
         v[0] = v[0] - s0->ofs[0];
         v[1] = v[1] - s0->ofs[1];
@@ -968,7 +968,7 @@ void SetDrawEnv2(DR_ENV *out_arg, DRAWENV *s_arg)
         xy[2] = (short)xy[2] < 0 ? 0 :
                 ((short)xy[2] > gpu_env_w - 1 ? gpu_env_w - 1 : xy[2]);
         xy[3] = (short)xy[3] < 0 ? 0 :
-                ((short)xy[3] > D_80180B96 - 1 ? D_80180B96 - 1 : xy[3]);
+                ((short)xy[3] > gpu_env_h - 1 ? gpu_env_h - 1 : xy[3]);
 
         if ((xy[0] & 0x3F) || (xy[2] & 0x3F)) {
             xy[0] -= s->ofs[0];
@@ -1013,7 +1013,7 @@ unsigned int get_cs(short x, short y)
 {
     
     x = (x < 0) ? 0 : (x > gpu_env_w - 1 ? gpu_env_w - 1 : x);
-    y = (y < 0) ? 0 : (y > D_80180B96 - 1 ? D_80180B96 - 1 : y);
+    y = (y < 0) ? 0 : (y > gpu_env_h - 1 ? gpu_env_h - 1 : y);
     if ((unsigned)(gpu_env_type - 1) < 2)
         return 0xE3000000 | ((y & 0xFFF) << 12) | (x & 0xFFF);
     return 0xE3000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
@@ -1025,7 +1025,7 @@ unsigned int get_ce(short x, short y)
 {
     
     x = (x < 0) ? 0 : (x > gpu_env_w - 1 ? gpu_env_w - 1 : x);
-    y = (y < 0) ? 0 : (y > D_80180B96 - 1 ? D_80180B96 - 1 : y);
+    y = (y < 0) ? 0 : (y > gpu_env_h - 1 ? gpu_env_h - 1 : y);
     if ((unsigned)(gpu_env_type - 1) < 2)
         return 0xE4000000 | ((y & 0xFFF) << 12) | (x & 0xFFF);
     return 0xE4000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
@@ -1061,13 +1061,13 @@ int get_dx(DRAWENV *env)
     int r;
     switch (gpu_env_type) {
     case 1:
-        if (D_80180B93) {
+        if (gpu_env_reverse) {
             r = 1024 - env->clip.x - env->clip.w;
             return r;
         }
         break;
     case 2:
-        if (D_80180B93)
+        if (gpu_env_reverse)
             r = 1024 - env->clip.x - env->clip.w / 2;
         else
             r = env->clip.x / 2;
@@ -1108,30 +1108,30 @@ int _otc(int a, int b) {
 int _clr(RECT *rect, unsigned long color)
 {
     rect->w = CLAMP(rect->w, 0, gpu_env_w - 1);
-    rect->h = CLAMP(rect->h, 0, D_80180B96 - 1);
+    rect->h = CLAMP(rect->h, 0, gpu_env_h - 1);
     if ((rect->x & 0x3F) || (rect->w & 0x3F)) {
-        D_801E90C0[0] = ((unsigned long)D_801E90E4 & 0xFFFFFF) | 0x08000000;
-        D_801E90C0[1] = 0xE3000000;
-        D_801E90C0[2] = 0xE4FFFFFF;
-        D_801E90C0[3] = 0xE5000000;
-        D_801E90C0[4] = 0xE6000000;
-        D_801E90C0[5] = 0xE1000000 | (*gpu_gp1_reg & 0x7FF) | ((color >> 31) << 10);
-        D_801E90C0[6] = (color & 0xFFFFFF) | 0x60000000;
-        D_801E90C0[7] = *(unsigned long *)&rect->x;
-        D_801E90C0[8] = *(unsigned long *)&rect->w;
-        D_801E90E4[0] = 0x3FFFFFF;
-        D_801E90E4[1] = _param(3) | 0xE3000000;
-        D_801E90E4[2] = _param(4) | 0xE4000000;
-        D_801E90E4[3] = _param(5) | 0xE5000000;
+        gpu_clr_packet[0] = ((unsigned long)gpu_clr_tail & 0xFFFFFF) | 0x08000000;
+        gpu_clr_packet[1] = 0xE3000000;
+        gpu_clr_packet[2] = 0xE4FFFFFF;
+        gpu_clr_packet[3] = 0xE5000000;
+        gpu_clr_packet[4] = 0xE6000000;
+        gpu_clr_packet[5] = 0xE1000000 | (*gpu_gp1_reg & 0x7FF) | ((color >> 31) << 10);
+        gpu_clr_packet[6] = (color & 0xFFFFFF) | 0x60000000;
+        gpu_clr_packet[7] = *(unsigned long *)&rect->x;
+        gpu_clr_packet[8] = *(unsigned long *)&rect->w;
+        gpu_clr_tail[0] = 0x3FFFFFF;
+        gpu_clr_tail[1] = _param(3) | 0xE3000000;
+        gpu_clr_tail[2] = _param(4) | 0xE4000000;
+        gpu_clr_tail[3] = _param(5) | 0xE5000000;
     } else {
-        D_801E90C0[0] = 0x5FFFFFF;
-        D_801E90C0[1] = 0xE6000000;
-        D_801E90C0[2] = 0xE1000000 | (*gpu_gp1_reg & 0x7FF) | ((color >> 31) << 10);
-        D_801E90C0[3] = (color & 0xFFFFFF) | 0x02000000;
-        D_801E90C0[4] = *(unsigned long *)&rect->x;
-        D_801E90C0[5] = *(unsigned long *)&rect->w;
+        gpu_clr_packet[0] = 0x5FFFFFF;
+        gpu_clr_packet[1] = 0xE6000000;
+        gpu_clr_packet[2] = 0xE1000000 | (*gpu_gp1_reg & 0x7FF) | ((color >> 31) << 10);
+        gpu_clr_packet[3] = (color & 0xFFFFFF) | 0x02000000;
+        gpu_clr_packet[4] = *(unsigned long *)&rect->x;
+        gpu_clr_packet[5] = *(unsigned long *)&rect->w;
     }
-    _cwc(D_801E90C0);
+    _cwc(gpu_clr_packet);
     return 0;
 }
 
@@ -1147,7 +1147,7 @@ int _dws(RECT *rect, unsigned long *p)
     flag = 0;
     set_alarm();
     rect->w = CLAMP(rect->w, 0, gpu_env_w);
-    rect->h = CLAMP(rect->h, 0, D_80180B96);
+    rect->h = CLAMP(rect->h, 0, gpu_env_h);
     size = (rect->w * rect->h + 1) / 2;
     if (size <= 0)
         return -1;
@@ -1182,7 +1182,7 @@ int _drs(RECT *s, unsigned int *dst) {
     set_alarm();
 
     s->w = CLAMP(s->w, 0, gpu_env_w);
-    s->h = CLAMP(s->h, 0, D_80180B96);
+    s->h = CLAMP(s->h, 0, gpu_env_h);
     prod = s->w * s->h;
 
     half = (prod + 1) / 2;
@@ -1223,11 +1223,11 @@ int _drs(RECT *s, unsigned int *dst) {
 
 void _ctl(unsigned int value) {
     *gpu_gp1_reg = value;
-    D_801E9104[value >> 24] = (signed char) value;
+    gpu_ctlbuf[value >> 24] = (signed char) value;
 }
 
 unsigned char _getctl(int index) {
-    return D_801E9104[index];
+    return gpu_ctlbuf[index];
 }
 
 /* Sends n words to the data port. */
@@ -1273,7 +1273,7 @@ int _addque2(int (*func)(), unsigned long *param, int size, int cbdata)
     }
     gpu_addque_intr_mask = SetIntrMask(0);
     gpu_env_drawsync_pending = 1;
-    if (D_80180B91 == 0 ||
+    if (gpu_env_que == 0 ||
         (_qin == _qout && !(*gpu_dma_chcr_reg & 0x1000000) && gpu_env_drawsync_cb == 0)) {
         while (!(*gpu_gp1_reg & 0x4000000))
             ;
@@ -1288,13 +1288,13 @@ int _addque2(int (*func)(), unsigned long *param, int size, int cbdata)
     if (size) {
         p = param;
         for (i = 0; i < size / 4; i++)
-            D_801EB710[_qin].buf[i] = p[i];
-        D_801EB710[_qin].param = (unsigned long *)D_801EB710[_qin].buf;
+            gpu_queue[_qin].buf[i] = p[i];
+        gpu_queue[_qin].param = (unsigned long *)gpu_queue[_qin].buf;
     } else {
-        D_801EB710[_qin].param = param;
+        gpu_queue[_qin].param = param;
     }
-    D_801EB710[_qin].cbdata = cbdata;
-    D_801EB710[_qin].func = func;
+    gpu_queue[_qin].cbdata = cbdata;
+    gpu_queue[_qin].func = func;
     _qin = (_qin + 1) & 0x3F;
     SetIntrMask(gpu_addque_intr_mask);
     _exeque();
@@ -1314,10 +1314,10 @@ int _exeque(void)
             DMACallback(2, 0);
         while (!(*gpu_gp1_reg & 0x4000000))
             ;
-        D_801EB710[_qout].func(D_801EB710[_qout].param, D_801EB710[_qout].cbdata);
-        gpu_last_func[0] = (int)D_801EB710[_qout].func;
-        gpu_last_param = (int)D_801EB710[_qout].param;
-        gpu_last_cbdata = D_801EB710[_qout].cbdata;
+        gpu_queue[_qout].func(gpu_queue[_qout].param, gpu_queue[_qout].cbdata);
+        gpu_last_func[0] = (int)gpu_queue[_qout].func;
+        gpu_last_param = (int)gpu_queue[_qout].param;
+        gpu_last_cbdata = gpu_queue[_qout].cbdata;
         _qout = (_qout + 1) & 0x3F;
     }
     SetIntrMask(gpu_exeque_intr_mask);
@@ -1338,8 +1338,8 @@ int _reset(int mode) {
         *gpu_dma_chcr_reg = 0x401;
         *gpu_dma_dpcr_reg |= 0x800;
         *gpu_gp1_reg = 0;
-        memset(D_801E9104, 0, 0x100);
-        memset((unsigned char *)D_801EB710, 0, 0x1800);
+        memset(gpu_ctlbuf, 0, 0x100);
+        memset((unsigned char *)gpu_queue, 0, 0x1800);
         break;
     case 1:
     case 3:
