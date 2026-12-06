@@ -17,7 +17,7 @@ void dbg_info_draw(void)
 {
     int *save;
     int *src;
-    u8 *base;
+    Slot6A8 *base;
     int v2, v3, v7, v8, v13, v18;
 
     save = (int *)scratch_save_buf;
@@ -41,8 +41,8 @@ void dbg_info_draw(void)
     save[17] = *(int *)0x1F800044;
     save[18] = *(int *)0x1F800048;
 
-    base = (u8 *)disp_slots;
-    src = *(int **)(base + 0x1ADC);
+    base = disp_slots;
+    src = (int *)base[4].rec;
 
     *(int *)0x1F800000 = src[0];
     *(int *)0x1F800004 = src[1];
@@ -61,7 +61,7 @@ void dbg_info_draw(void)
     *(int *)0x1F80002C = src[11];
     *(int *)0x1F800030 = src[12];
     v13 = src[13];
-    disp_cur_slot = (int)(base + 0x1AA0);
+    disp_cur_slot = (int)&base[4];
     scratch_save_buf = (int)src;
     *(int *)0x1F80001C = v7;
     *(int *)0x1F800034 = v13;
@@ -74,7 +74,7 @@ void dbg_info_draw(void)
     *(int *)0x1F800004 = v3;
     *(int *)0x1F800048 = v18;
 
-    if (dbg_win_hover == *(int *)(base + 0x1AA0)) {
+    if (dbg_win_hover == base[4].id) {
         if (dbg_win_hit_part == 0) {
             if ((dbg_cursor_buttons & 0x200000) != 0) {
                 dbg_info_page = dbg_info_page + 1;
@@ -128,26 +128,26 @@ void dbg_info_stats(void)
     }
     font_printf("%5d.%02d.%01d\n", frame_counter / 3600, frame_counter / 60 - frame_counter / 3600 * 60, frame_counter / 6 - frame_counter / 60 * 10);
     font_printf("%5d.%02d.%01d\n", sys_frame_count / 1800, sys_frame_count / 30 - sys_frame_count / 1800 * 60, sys_frame_count / 3 - sys_frame_count / 30 * 10);
-    limit = *(int *)(disp_cur_slot + 0x1C);
-    if (*(int *)0x1F800004 >= limit)
+    limit = ((Slot6A8 *)disp_cur_slot)->h;
+    if (FONT_CUR->y >= limit)
         return;
     if (dbg_info_format & 4)
         font_printf("%4d.%03dKB Pbuf\n", (u32)sys_prim_ofs >> 10, (((u32)sys_prim_ofs & 0x3FF) * 1000) >> 10);
     else
         font_printf("%9Xh Pbuf\n", sys_prim_ofs);
-    if (*(int *)0x1F800004 >= limit)
+    if (FONT_CUR->y >= limit)
         return;
     if (dbg_info_format & 4)
         font_printf("%4d.%03dKB YM\n", (u32)sys_heap_used >> 10, (((u32)sys_heap_used & 0x3FF) * 1000) >> 10);
     else
         font_printf("%9Xh YM\n", sys_heap_used);
-    if (*(int *)0x1F800004 >= limit)
+    if (FONT_CUR->y >= limit)
         return;
     for (i = 0, sum = 0; i < 25; i++)
         sum += ((int *)sys_fps_samples)[i];
     sum *= 4;
     font_printf("%2d.%d Frame/sec\n", sum / 10, sum % 10);
-    if (*(int *)0x1F800004 >= limit)
+    if (FONT_CUR->y >= limit)
         return;
     font_printf("FT3%5d\n", ((u32)prim_ft3_next[0] - (u32)prim_ft3_buf[disp_buf]) >> 5);
     font_printf("FT4%5d\n", ((u32)prim_ft4_next - (u32)prim_ft4_buf[disp_buf]) / 40);
@@ -201,7 +201,7 @@ void dbg_info_camera(void)
     font_printf(fmt, dbg_count_4, dbg_count_5);
 
     if ((unsigned)(sys_mode - 4) < 2) {
-        if (*(int *)0x1F800004 < *(int *)(disp_cur_slot + 0x1C)) {
+        if (FONT_CUR->y < ((Slot6A8 *)disp_cur_slot)->h) {
             font_printf("STAGE%d\n", flt_mission);
 
             font_printf("ALT(%d)=%d %2d\n", plr_debug_cell, abs(plr_debug_ground_y / 10) >> 11, plr_debug_ground_hits);

@@ -126,7 +126,7 @@ static int sndtest_playing;
 static int sndtest_heap_save;
 static int sndtest_wave_buf;
 static int sndtest_wave_half;
-static char *sndtest_peak_l[2]; /* left and right */
+static int *sndtest_peak_l[2]; /* left and right */
 static char *sndtest_lines[2]; /* one per display buffer */
 static int sndtest_line_count;
 static int sndtest_view;
@@ -1076,9 +1076,9 @@ void sndtest_init(void)
     sndtest_heap_save = sys_heap_used;
 
     for (i = 0; i < 2; i++) {
-        sndtest_peak_l[i] = sys_heap_alloc(8);
+        sndtest_peak_l[i] = (int *)sys_heap_alloc(8);
         for (j = 0; j < 2; j++)
-            *(int *)(sndtest_peak_l[i] + j * 4) = 0;
+            sndtest_peak_l[i][j] = 0;
     }
 
     for (i = 0; i < 2; i++) {
@@ -1318,14 +1318,14 @@ int sndtest_draw(void)
         }
         if (-mna > mxa) mxa = -mna;
         if (-mnb > mxb) mxb = -mnb;
-        *(int *)sndtest_peak_l[0] = *(int *)(sndtest_peak_l[0] + 4);
-        *(int *)sndtest_peak_l[1] = *(int *)(sndtest_peak_l[1] + 4);
-        *(int *)(sndtest_peak_l[0] + 4) = mxa >> 8;
-        *(int *)(sndtest_peak_l[1] + 4) = mxb >> 8;
-        *(int *)(sndtest_peak_l[0] + 4) = (*(int *)(sndtest_peak_l[0] + 4) >> 3) + 1;
-        *(int *)(sndtest_peak_l[1] + 4) = (*(int *)(sndtest_peak_l[1] + 4) >> 3) + 1;
+        sndtest_peak_l[0][0] = sndtest_peak_l[0][1];
+        sndtest_peak_l[1][0] = sndtest_peak_l[1][1];
+        sndtest_peak_l[0][1] = mxa >> 8;
+        sndtest_peak_l[1][1] = mxb >> 8;
+        sndtest_peak_l[0][1] = (sndtest_peak_l[0][1] >> 3) + 1;
+        sndtest_peak_l[1][1] = (sndtest_peak_l[1][1] >> 3) + 1;
 
-        w = (int *)sndtest_peak_l[0];
+        w = sndtest_peak_l[0];
         k = w[1];
         v = w[0];
         if (k < v) {
@@ -1338,7 +1338,7 @@ int sndtest_draw(void)
             }
         } else
             c0 = k;
-        w = (int *)sndtest_peak_l[1];
+        w = sndtest_peak_l[1];
         k = w[1];
         v = w[0];
         if (k < v) {

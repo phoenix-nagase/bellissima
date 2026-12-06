@@ -156,12 +156,12 @@ int dbg_menu_update(void)
             if ((dbg_cursor_buttons & 0x200000) && sel >= 0) {
                 switch (dbg_menu_items[sel]) {
                 case 2: {
-                    u8 *e = (u8 *)disp_slots;
-                    int f = *(int *)(e + 0x1AA4);
+                    Slot6A8 *e = disp_slots;
+                    int f = e[4].flags;
                     if (f & 2)
-                        disp_slot_close((char *)(e + 0x1AA0));
+                        disp_slot_close(&e[4]);
                     else
-                        *(int *)(e + 0x1AA4) = f | 0x200;
+                        e[4].flags = f | 0x200;
                     break;
                 }
                 case 3:
@@ -310,12 +310,12 @@ int dbg_menu_update(void)
                     sys_next_mode = 5;
                     break;
                 case 8: {
-                    u8 *e = (u8 *)(dbg_map_win * 0x6A8 + (int)disp_slots);
-                    int f = *(int *)(e + 4);
+                    Slot6A8 *e = (Slot6A8 *)(dbg_map_win * 0x6A8 + (int)disp_slots);
+                    int f = e->flags;
                     if (f & 2)
-                        disp_slot_close((char *)e);
+                        disp_slot_close(e);
                     else
-                        *(int *)(e + 4) = f | 0x200;
+                        e->flags = f | 0x200;
                     break;
                 }
                 case 11:
@@ -323,7 +323,7 @@ int dbg_menu_update(void)
                     cam_target = 0;
                     return;
                 case 1:
-                    disp_slot_close((char *)rec);
+                    disp_slot_close((Slot6A8 *)rec);
                     return;
                 }
             }
