@@ -440,8 +440,8 @@ int GetVideoMode(void) {
 /* The first Japanese release links crt0 here, where the others link it
    first (flt_main.c, and InitHeap first in libapi.c). */
 #ifdef REGION_JPN
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/libetc", _start);
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/libetc", __main);
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/libetc", func_800AA418);
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/libetc", InitHeap);
+INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/libetc", _start); /* HASM: hand-written assembly */
+INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/libetc", __main); /* HASM: hand-written assembly (constructor table runner) */
+INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/libetc", func_800AA418); /* HASM: hand-written assembly (the second table runner) */
+INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/libetc", InitHeap); /* HASM: hand-written assembly */
 #endif

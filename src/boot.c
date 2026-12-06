@@ -626,7 +626,8 @@ void disp_set_640x480i(void) {
     disp_env[1].disp.isinter = 1;
 }
 
-/* Clear the whole frame buffer to black, twice, a frame apart. */
+/* Clear the whole frame buffer to black, twice, a frame apart. The first
+   Japanese release clears to (1, 1, 1); Rev 1 prints "Cleared" afterwards. */
 #ifdef REGION_JAPAN
 /* The frame buffer's rectangle, which the routine copies to its frame: 480
    lines in the first Japanese release, 511 from Rev 1 on. */
@@ -635,7 +636,20 @@ const RECT disp_clear_rect = { 0, 0, 640, 480 };
 #else
 const RECT disp_clear_rect = { 0, 0, 640, 511 };
 #endif
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/boot", disp_clear);
+void disp_clear(void) {
+    RECT rect = disp_clear_rect;
+
+    DrawSync(0);
+    VSync(0);
+    ClearImage(&rect, USA_JPN_JPN1(0, 1, 0), USA_JPN_JPN1(0, 1, 0), USA_JPN_JPN1(0, 1, 0));
+    DrawSync(0);
+    VSync(0);
+    ClearImage(&rect, USA_JPN_JPN1(0, 1, 0), USA_JPN_JPN1(0, 1, 0), USA_JPN_JPN1(0, 1, 0));
+    DrawSync(0);
+#ifdef REGION_JPN1
+    printf("Cleared\n");
+#endif
+}
 #else
 void disp_clear(void) {
     RECT rect = { 0, 0, 640, 511 };
@@ -662,17 +676,16 @@ void disp_set_320x240(void) {
 /* Show a title image: decompress it into a buffer and load it as a TIM, the
    pixels at the origin and the palette below the 480 lines of the screen. The
    first one clears the frame buffer beforehand. Both callers pass the same
-   value as the first for the second argument, which only Europe and Rev 1 of
-   Japan read: the image is shown at 640x240 when it is 0, interlaced at
-   640x480 otherwise. */
-#ifdef REGION_JPN
-INCLUDE_REGION_ASM("asm/jpn/main/nonmatchings/boot", boot_show_image);
-#else
+   value as the first for the second argument, which only Europe and Japan
+   read: the image is shown at 640x240 when it is 0, interlaced at 640x480
+   otherwise. The first Japanese release does not clear the frame buffer. */
 int boot_show_image(int which, int mode) {
+#ifndef REGION_JPN
     if (which == 0) {
         disp_clear();
     }
-#if defined(REGION_EUROPE) || defined(REGION_JPN1)
+#endif
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
     if (mode == 0) {
         disp_set_640x240();
     } else {
@@ -686,7 +699,6 @@ int boot_show_image(int which, int mode) {
     DrawSync(0);
     return 1;
 }
-#endif
 
 /* Counts down a shared timer, reloading it when it has run out, and reports
    whether this call was the one that reached zero. */

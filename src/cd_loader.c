@@ -181,10 +181,7 @@ int *filetab_entry(unsigned int type, unsigned int idx) {
 
 /* Resets the loader's state and installs cdld_vsync as its callback. The
    second store re-reads the variable the first just cleared, because both are
-   volatile. */
-#ifdef REGION_JPN
-INCLUDE_REGION_ASM("asm/jpn/main/nonmatchings/cd_loader", cdld_init);
-#else
+   volatile. Japan's first release sets stereo and volume 0x1000. */
 void cdld_init(void) {
     cdld_error = 0;
     cdld_stage = 0;
@@ -192,13 +189,17 @@ void cdld_init(void) {
     cdld_ready_result1 = 0;
     cdld_ready_result0 = cdld_ready_result1;
     cdld_read_state = 0;
+#ifdef REGION_JPN
+    cdvol_set_mono(0);
+    cdvol_set(0x1000);
+#else
     cdvol_set_mono(cdvol_mono);
     cdvol_set(0);
+#endif
     cdvol_set_start(0x1000);
     cdld_filter_file = 1;
     VSyncCallback((int) cdld_vsync);
 }
-#endif
 
 /* The CdSyncCallback (installed by cdld_start). Event 5 (disk error), once,
    resets the sequence and sends CdlNop. Event 2 advances cdld_stage one step
@@ -280,7 +281,39 @@ void cdld_sync_cb(unsigned char ev) {
 #endif
 
 #ifdef REGION_JPN1
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", func_801CF57C);
+/* Japan Rev 1's loader has dat00's shape: the recovery step and the two
+   sequences are functions of their own, as dat00's cdld_recover_step,
+   cdld_read_step and cdld_stream_step, which they equal. */
+
+/* Disc-error recovery step, on the CdSync status a and result p: stage 0
+   sends CdlNop while status bit 0x10 is set, else command 0x13 (GetTN);
+   stage 1 returns 1 once that completes, or goes back on a disk error. */
+// name: cdld_recover_step (the same code as dat00's cdld_recover_step)
+int func_801CF57C(int a, unsigned char *p) {
+    switch (cdld_stage) {
+    case 0:
+        if (a == 2) {
+            if (*p & 0x10) {
+                CdControlF(1, 0);
+            } else {
+                CdControlF(0x13, 0);
+                cdld_stage = 1;
+            }
+        }
+        return 0;
+    case 1:
+        if (a == 2) {
+            return 1;
+        }
+        if (a == 5) {
+            CdControlF(1, 0);
+            cdld_stage = 0;
+        }
+        return 0;
+    }
+    return 0;
+}
+
 /* Same as cdld_ready_cb below, which Japan Rev 1 links earlier. */
 void cdld_ready_cb(unsigned char mode) {
     int s = 0;
@@ -312,17 +345,160 @@ void cdld_ready_cb(unsigned char mode) {
         CdControlF(9, 0);
     }
 }
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", func_801CF734);
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", func_801CF830);
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", func_801CF8DC);
+
+/* Steps a data read (mode 0) on each completed command: Setmode 0xA0, ReadN
+   with cdld_ready_cb, then done, or a restart when sectors are missing. */
+// name: cdld_read_step (the same code as dat00's cdld_read_step)
+void func_801CF734(void) {
+    unsigned char buf[8];
+    switch (cdld_stage) {
+    case 1:
+        buf[0] = 0xA0;
+        CdControlF(0xE, (unsigned char *)buf);
+        cdld_stage = 2;
+        break;
+    case 2:
+        cdld_last_sector = 0;
+        CdReadyCallback((int)cdld_ready_cb);
+        CdControlF(6, 0);
+        cdld_stage = 3;
+        break;
+    case 3:
+        cdld_frames = 0;
+        cdld_ready_count = 0;
+        cdld_stage = 4;
+        break;
+    case 4:
+        if (cdld_remaining == 0) {
+            cdld_stage = 5;
+            CdSyncCallback(0);
+        } else {
+            cdld_stage = 0;
+            cdld_start(&cdld_request);
+        }
+        break;
+    }
+}
+
+/* Steps a stream (mode 1) on each completed command: Setfilter, Setmode 0xC8
+   (real-time ADPCM), ReadN, then unmutes, then done. */
+// name: cdld_stream_step (the same code as dat00's cdld_stream_step)
+void func_801CF830(void) {
+    unsigned char arg;
+    switch (cdld_stage) {
+    case 1:
+        CdControlF(0xD, (unsigned char *)&cdld_filter_file);
+        cdld_stage = 2;
+        break;
+    case 2:
+        arg = 0xC8;
+        CdControlF(0xE, (unsigned char *)&arg);
+        cdld_stage = 3;
+        break;
+    case 3:
+        CdControlF(6, 0);
+        cdld_stage = 4;
+        break;
+    case 4:
+        cdvol_mute(0);
+        cdld_frames = 0;
+        cdld_stage = 5;
+        break;
+    case 5:
+        cdld_stage = 6;
+        break;
+    }
+}
+
+/* The CdSyncCallback: a disk error (5) flags the error once and sends
+   CdlNop; a completed command (2) runs the step function of cdld_mode. */
+void cdld_sync_cb(unsigned char c) {
+    if (c == 5 && !(cdld_error & 1)) {
+        cdld_stage = 0;
+        cdld_error = cdld_error | 1;
+        cdld_frames = 0;
+        CdSyncCallback(0);
+        CdControlF(1, 0);
+    } else if (c == 2) {
+        switch (cdld_mode) {
+        case 0:
+            func_801CF734();
+            break;
+        case 1:
+            func_801CF830();
+            break;
+        case 2:
+            break;
+        }
+    }
+}
 #endif
 
 /* The VSyncCallback (installed by cdld_init): disc-error recovery every 8
    frames (dat00's cdld_recover_step inlined), else records CdReady, runs
    cdq_update and handles the timeouts and the stream's frame budget; the
-   stream timeout is 0x97 frames where dat00 has 0xB5. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", cdld_vsync);
+   stream timeout is 0x97 frames where dat00 and Japan have 0xB5. Japan's
+   Rev 1 has dat00's version, which calls the recovery step. */
+#ifdef REGION_JPN1
+void cdld_vsync(void) {
+    int s[2];
+
+    s[0] = 0;
+    s[1] = 0;
+    if (cdld_error & 1) {
+        cdld_frames = cdld_frames + 1;
+        *(volatile int *)&cdld_frames; /* FAKE(expr): volatile cast; as in dat00's cdld_vsync; purpose unknown */
+        if ((cdld_frames & 7) == 0) {
+            if (func_801CF57C(CdSync(1, (int)s), (unsigned char *)s)) {
+                cdld_read_state = 0;
+                cdld_stage = 0;
+                cdld_error = cdld_error & ~1;
+                cdld_start(&cdld_request);
+            }
+        }
+        return;
+    }
+    CdReady(1, (unsigned char *)s);
+    cdld_ready_result0 = s[0];
+    cdld_ready_result1 = s[1];
+    if (cdld_read_state < 0 && (s[0] & 0x20))
+        cdld_read_state = 1;
+    cdq_update();
+    if (!cdld_stage)
+        return;
+    switch (cdld_mode) {
+    case 0:
+        if (cdld_stage == 4 && cdld_ready_count == 0) {
+            cdld_frames = cdld_frames + 1;
+            if (cdld_frames >= 0xB5)
+                CdControlF(9, 0);
+        }
+        break;
+    case 1:
+        if (cdld_stage == 5) {
+            if (cdld_read_state > 0) {
+                if (cdld_remaining > 0) {
+                    cdld_remaining = cdld_remaining - 1;
+                    *(volatile int *)&cdld_remaining; /* FAKE(expr): volatile cast; as in dat00's cdld_vsync; purpose unknown */
+                } else {
+                    cdvol_mute(1);
+                    CdControlF(9, 0);
+                    cdld_read_state = 0;
+                }
+            } else {
+                cdld_frames = cdld_frames + 1;
+                if (cdld_frames >= 0xB5) {
+                    CdSyncCallback(0);
+                    cdld_stage = 0;
+                    cdld_start(&cdld_request);
+                }
+            }
+        }
+        break;
+    case 2:
+        break;
+    }
+}
 #else
 void cdld_vsync(void)
 {
@@ -427,7 +603,7 @@ void cdld_vsync(void)
         }
 
         cdld_frames = cdld_frames + 1;
-        if (cdld_frames < 0x97) {
+        if (cdld_frames < USA_JPN(0x97, 0xB5)) {
             return;
         }
         CdSyncCallback(0);
@@ -447,10 +623,7 @@ void cdld_vsync(void)
    length * 48 / 15 * 50 / 60 and the entry's 3-bit type, and calls
    cdvol_mute(1). It then copies the request to cdld_request, installs
    cdld_sync_cb as the sync callback and sends CdlSetloc with the entry's
-   position. Returns 1 if started, 0 if busy. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_loader", cdld_start);
-#else
+   position. Returns 1 if started, 0 if busy. Japan leaves out the 50/60. */
 int cdld_start(CdldRequest *q) {
     int n;
     int pos;
@@ -469,7 +642,9 @@ int cdld_start(CdldRequest *q) {
         }
     } else {
         len = ((FileEnt *)q->entry)->len * 48 / 15;
+#ifndef REGION_JAPAN
         len = len * 50 / 60;
+#endif
         cdld_remaining = len;
         cdld_filter_channel = ((FileEnt *)q->entry)->type;
         cdvol_mute(1);
@@ -487,7 +662,6 @@ int cdld_start(CdldRequest *q) {
     CdControlF(2, (unsigned char *)&pos);
     return 1;
 }
-#endif
 
 /* Converts the 28-bit value a request points to into a count, by its mode:
    mode 0 scales by 4 and divides by 2048, rounding up; mode 1 scales by 48/15

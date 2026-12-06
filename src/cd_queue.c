@@ -165,27 +165,31 @@ void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h) {
     cdq_flags |= 0x40000000;
 }
 
-static inline void swap_records(CdldRequest **v, int i, int j) {
+/* cdq_sort's two helpers; Japan's Rev 1 has them as functions of their own,
+   the other releases inline them. */
+#ifdef REGION_JPN1
+#define CDQ_HELPER
+#define compare_records func_801D052C
+#define swap_records func_801D0570
+#else
+#define CDQ_HELPER static inline
+#endif
+
+/* Compares two records by the disc position stored 4 bytes into each
+   record's entry. */
+CDQ_HELPER int compare_records(CdldRequest *a, CdldRequest *b) {
+    return CdPosToInt((int)(a->entry + 1)) - CdPosToInt((int)(b->entry + 1));
+}
+
+/* Swaps the record pointers v[i] and v[j]. */
+CDQ_HELPER void swap_records(CdldRequest **v, int i, int j) {
     CdldRequest *t = v[i];
     v[i] = v[j];
     v[j] = t;
 }
 
-static inline int compare_records(CdldRequest *a, CdldRequest *b) {
-    return CdPosToInt((int)(a->entry + 1)) - CdPosToInt((int)(b->entry + 1));
-}
-
-#ifdef REGION_JPN1
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_queue", func_801D052C);
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_queue", func_801D0570);
-#endif
-
 /* Sorts the record pointers v[left..right] by the disc position stored 4
-   bytes into each record's entry (quicksort, middle element as pivot; Japan
-   has a version of its own). */
-#ifdef REGION_JPN1
-INCLUDE_REGION_ASM("asm/jpn1/main/nonmatchings/cd_queue", cdq_sort);
-#else
+   bytes into each record's entry (quicksort, middle element as pivot). */
 void cdq_sort(CdldRequest **v, int left, int right) {
     int i, last;
 
@@ -203,7 +207,6 @@ void cdq_sort(CdldRequest **v, int left, int right) {
     cdq_sort(v, left, last - 1);
     cdq_sort(v, last + 1, right);
 }
-#endif
 
 /* Places up to 60 entries: for each id, looks up its entry with
    filetab_entry and allocates its length, rounded up to 2048-byte units,

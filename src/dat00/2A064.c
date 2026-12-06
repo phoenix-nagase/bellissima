@@ -1548,10 +1548,8 @@ static inline int Fade(int v, int m, int half)
 /* Links the HUD gauge primitives of the current display block into the
    ordering table: number readouts through hud_fill_readout, sprite cluts
    chosen by the hud_flags flags, and a gauge whose width and colour fade
-   from hud_data->f24 and f3C. */
-#ifdef REGION_JPN
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/2A064", hud_draw_gauges);
-#else
+   from hud_data->f24 and f3C. The first Japanese release rounds the damage
+   percentage the other way. */
 void hud_draw_gauges(void)
 {
     int *e = D_800BC790[0];
@@ -1605,7 +1603,11 @@ void hud_draw_gauges(void)
     ((SPRT *)p)->clut = D_800B81F0;
     addPrim(hud_ot, p);
     p = &base->s[8];
+#ifdef REGION_JPN
+    hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 7, 0xB1010C, 100 - hud_data->hp * 100 / 4096);
+#else
     hud_fill_readout((NumSprt *)p, D_800B81F0 << 16 | 7, 0xB1010C, (0x64000 - hud_data->hp * 100) / 4096);
+#endif
     LINK2(p, &base->s[11]);
 
     if (!(hud_flags & 0x80000)) {
@@ -1689,7 +1691,6 @@ void hud_draw_gauges(void)
         addPrim(hud_ot, p);
     addPrim(hud_ot, d);
 }
-#endif
 
 /* Turns the twelve section offsets of the loaded mission block into pointers
    (once, while its flag is set) and stores each section's count and data
