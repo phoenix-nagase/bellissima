@@ -347,9 +347,9 @@ segments:
       # before 6991C's "Data": 62720's or 6991C's, unknown which.
       - [0xA19B0, data]
       - {start: 0xA19B4, type: .sdata, name: 6991C, linker_section_order: .data}
-      # menu_select's short literals, its table strings among them (its
-      # .data is C for USA only), and rec_times_mark_x/_y.
       - {start: 0xA19C4, type: .sdata, name: menu_select, linker_section_order: .data}
+      # From "Rank": menu_select's further short literals, its table strings
+      # among them (its .data is C for USA only), and rec_times_mark_x/_y.
       - [0xA19EC, data]
       - {start: 0xA1AB0, type: .sdata, name: 70DCC, linker_section_order: .data}
       # From "EDGE": 70DCC's table strings (its .data is C for USA only)
