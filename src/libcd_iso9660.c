@@ -12,22 +12,36 @@ extern int CdRead(int, int, int);
 extern int CdReadSync(int, int);
 extern int strncmp(unsigned char *a, unsigned char *b, int n);
 extern int strcmp(int a0, int a1);
-extern char D_801E1B44[];
-extern unsigned char D_801E3138[];
-extern unsigned char D_801E31C4[];
 extern int cd_read(int a, int b, int c);
 extern void cd_iso_memcpy(unsigned char *dst, unsigned char *src, int n);
 extern int CD_debug;
 extern int CD_nopen;
 extern int cd_search_nopen;
-extern unsigned char D_801E1540[];
 extern void printf(char *fmt, ...);
 extern int _cmp(int a, int b);
 extern int CD_newmedia(void);
 extern int CD_searchdir(int id, int name);
 /* PROTO: CdSearchFile calls it without setting the argument register. */
 extern int CD_cachefile();
-extern int D_801E1B14[];
+
+/* libcd_iso9660's .bss, 0x801E1538-0x801E3938: the file cache (64
+   CdlFILEs), the directory cache (128 entries of 44 bytes) and the sector
+   buffer. */
+static CdlFILE D_801E1538[64];
+static int D_801E1B38[0x580];
+static unsigned char D_801E3138[0x800];
+/* ALIAS: the first cached file's name, under a name of its own */
+extern unsigned char D_801E1540[] __asm__("D_801E1538+8");
+/* ALIAS: the directory cache's words 1 to 3, and word 2 of the entry before
+   the first (an entry is 11 words; a directory number counts from 1) */
+extern int D_801E1B3C[] __asm__("D_801E1B38+4");
+extern int D_801E1B40[] __asm__("D_801E1B38+8");
+extern char D_801E1B44[] __asm__("D_801E1B38+12");
+extern int D_801E1B14[] __asm__("D_801E1B38-36");
+/* ALIAS: the sector buffer at 0x8C, where a primary volume descriptor has
+   its path table's sector, and the buffer's end */
+extern unsigned char D_801E31C4[] __asm__("D_801E3138+140");
+extern int D_801E3938 __asm__("D_801E3138+2048");
 
 /* libcd_iso9660's .data, 0x801DD2CC-0x801DD2D4. */
 int cd_cached_dir = 0;

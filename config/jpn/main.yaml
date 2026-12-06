@@ -206,19 +206,25 @@ segments:
       - {start: 0x18050, type: sbss, vram: 0x801E0050, name: sbss_crt0}
       - {start: 0x18050, type: .sbss, vram: 0x801E0054, name: cd_loader}
       - {start: 0x18050, type: .sbss, vram: 0x801E0094, name: cd_queue}
-      # 0x40 bytes no code here reaches by name (dat01's libapi reaches
-      # their counterpart, so the library objects' own), then the two small
-      # commons, filetab_count and filetab_entries, and
-      # in a release where .bss would not start on a multiple of 8, the
-      # padding before it.
+      # HASM(data): the library objects' own .sbss, 0x40 bytes that only
+      # hand-written routines reach (libgpu.c's card and GTE patches,
+      # libetc.c's pad ones; libapi's in dat01).
       - {start: 0x18050, type: sbss, vram: 0x801E00C4, name: sbss_libs}
+      # The two small commons, filetab_count and filetab_entries, and in a
+      # release where .bss would not start on a multiple of 8, the padding
+      # before it.
+      - {start: 0x18050, type: sbss, vram: 0x801E0104, name: sbss_commons}
       # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
       - {start: 0x18050, type: .bss, vram: 0x801E0110, name: boot}
       - {start: 0x18050, type: .bss, vram: 0x801E0148, name: cd_loader}
       - {start: 0x18050, type: .bss, vram: 0x801E0158, name: cd_queue}
       - {start: 0x18050, type: .bss, vram: 0x801E0C28, name: save_card}
-      # The library objects' own .bss (libc_printf to libetc), then from
-      # 0x801E3950 (boot_image_buf) every common that is not small.
-      - {start: 0x18050, type: bss, vram: 0x801E27E8, name: bss_libs}
+      - {start: 0x18050, type: .bss, vram: 0x801E27E8, name: libc_printf}
+      - {start: 0x18050, type: .bss, vram: 0x801E27F0, name: libgpu}
+      - {start: 0x18050, type: .bss, vram: 0x801E2950, name: libcd_bios}
+      - {start: 0x18050, type: .bss, vram: 0x801E2978, name: libcd_iso9660}
+      - {start: 0x18050, type: .bss, vram: 0x801E4D78, name: libetc}
+      # From 0x801E3950 (boot_image_buf) every common that is not small.
+      - {start: 0x18050, type: bss, vram: 0x801E4D90, name: bss_commons}
 
   - [0x18800]
