@@ -194,7 +194,7 @@ int D_800B7F88;
 int D_800B8184;
 int sys_rcnt_event;
 int D_800B8234;
-int font_glyph_sets;
+FontGlyphSet *font_glyph_sets;
 int D_800B856C;
 int D_800B8764;
 
@@ -1010,11 +1010,11 @@ void font_init(void) {
     q = font_table;
     p = q;
     font_state_count = 0;
-    q->cell_w = 4; q->wide_w = 8; q->cell_h = 6; q->set = (FontGlyphSet *)font_glyph_sets; q->alt_set = 0; q->kanji = 0;
+    q->cell_w = 4; q->wide_w = 8; q->cell_h = 6; q->set = font_glyph_sets; q->alt_set = 0; q->kanji = 0;
     q++;
-    q->cell_w = 6; q->wide_w = 0xC; q->cell_h = 0xC; q->set = (FontGlyphSet *)(font_glyph_sets + 0x1C); q->alt_set = 0; q->kanji = (KanjiCache *)(font_kanji_cache + 0x41C);
-    p[2].cell_w = 8; p[2].wide_w = 0x10; p[2].cell_h = 8; p[2].set = (FontGlyphSet *)(font_glyph_sets + 0x38); p[2].alt_set = 0; p[2].kanji = 0;
-    p[3].cell_w = 8; p[3].wide_w = 0x10; p[3].cell_h = 0x10; p[3].set = (FontGlyphSet *)(font_glyph_sets + 0x54); p[3].alt_set = 0; p[3].kanji = (KanjiCache *)font_kanji_cache;
+    q->cell_w = 6; q->wide_w = 0xC; q->cell_h = 0xC; q->set = font_glyph_sets + 1; q->alt_set = 0; q->kanji = (KanjiCache *)(font_kanji_cache + 0x41C);
+    p[2].cell_w = 8; p[2].wide_w = 0x10; p[2].cell_h = 8; p[2].set = font_glyph_sets + 2; p[2].alt_set = 0; p[2].kanji = 0;
+    p[3].cell_w = 8; p[3].wide_w = 0x10; p[3].cell_h = 0x10; p[3].set = font_glyph_sets + 3; p[3].alt_set = 0; p[3].kanji = (KanjiCache *)font_kanji_cache;
 }
 
 /* Allocates and fills the four glyph-set records font_table points at: cell
@@ -1024,43 +1024,43 @@ void font_init_glyph_sets(void)
     FontGlyphSet *p;
 
     p = (FontGlyphSet *)sys_heap_alloc(0x70);
-    font_glyph_sets = (int)p;
+    font_glyph_sets = p;
     p->cell_w = 4;
     p->cell_h = 6;
     p->row_w = 0x100;
     p->u = 0;
     p->v = 0;
 
-    ((FontGlyphSet *)font_glyph_sets)[0].page =
+    font_glyph_sets[0].page =
         (GetTPage(0, 0, 0x140, 0x100) & 0xFFFF) - 0x15;
-    ((FontGlyphSet *)font_glyph_sets)[0].clut = GetClut(0, 0x1E0) & 0xFFFF;
+    font_glyph_sets[0].clut = GetClut(0, 0x1E0) & 0xFFFF;
 
-    ((FontGlyphSet *)font_glyph_sets)[1].cell_w = 6;
-    ((FontGlyphSet *)font_glyph_sets)[1].cell_h = 0xC;
-    ((FontGlyphSet *)font_glyph_sets)[1].row_w = 0xFC;
-    ((FontGlyphSet *)font_glyph_sets)[1].u = 0;
-    ((FontGlyphSet *)font_glyph_sets)[1].v = 0xC;
-    ((FontGlyphSet *)font_glyph_sets)[1].page =
+    font_glyph_sets[1].cell_w = 6;
+    font_glyph_sets[1].cell_h = 0xC;
+    font_glyph_sets[1].row_w = 0xFC;
+    font_glyph_sets[1].u = 0;
+    font_glyph_sets[1].v = 0xC;
+    font_glyph_sets[1].page =
         (GetTPage(0, 0, 0x140, 0x100) & 0xFFFF) - 0x15;
-    ((FontGlyphSet *)font_glyph_sets)[1].clut = GetClut(0, 0x1E0) & 0xFFFF;
+    font_glyph_sets[1].clut = GetClut(0, 0x1E0) & 0xFFFF;
 
-    ((FontGlyphSet *)font_glyph_sets)[2].cell_w = 8;
-    ((FontGlyphSet *)font_glyph_sets)[2].cell_h = 8;
-    ((FontGlyphSet *)font_glyph_sets)[2].row_w = 0x100;
-    ((FontGlyphSet *)font_glyph_sets)[2].u = 0;
-    ((FontGlyphSet *)font_glyph_sets)[2].v = 0x30;
-    ((FontGlyphSet *)font_glyph_sets)[2].page =
+    font_glyph_sets[2].cell_w = 8;
+    font_glyph_sets[2].cell_h = 8;
+    font_glyph_sets[2].row_w = 0x100;
+    font_glyph_sets[2].u = 0;
+    font_glyph_sets[2].v = 0x30;
+    font_glyph_sets[2].page =
         (GetTPage(0, 0, 0x140, 0x100) & 0xFFFF) - 0x15;
-    ((FontGlyphSet *)font_glyph_sets)[2].clut = GetClut(0, 0x1E0) & 0xFFFF;
+    font_glyph_sets[2].clut = GetClut(0, 0x1E0) & 0xFFFF;
 
-    ((FontGlyphSet *)font_glyph_sets)[3].cell_h = 0x10;
-    ((FontGlyphSet *)font_glyph_sets)[3].cell_w = 8;
-    ((FontGlyphSet *)font_glyph_sets)[3].row_w = 0x100;
-    ((FontGlyphSet *)font_glyph_sets)[3].u = 0;
-    ((FontGlyphSet *)font_glyph_sets)[3].v = 0x50;
-    ((FontGlyphSet *)font_glyph_sets)[3].page =
+    font_glyph_sets[3].cell_h = 0x10;
+    font_glyph_sets[3].cell_w = 8;
+    font_glyph_sets[3].row_w = 0x100;
+    font_glyph_sets[3].u = 0;
+    font_glyph_sets[3].v = 0x50;
+    font_glyph_sets[3].page =
         (GetTPage(0, 0, 0x140, 0x100) & 0xFFFF) - 0x15;
-    ((FontGlyphSet *)font_glyph_sets)[3].clut = GetClut(0, 0x1E0) & 0xFFFF;
+    font_glyph_sets[3].clut = GetClut(0, 0x1E0) & 0xFFFF;
 }
 
 /* Allocates the two 256-slot kanji glyph caches (16x16 and 12x12 cells),
