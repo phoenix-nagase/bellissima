@@ -171,7 +171,7 @@ extern void obj_place_relative(int *a, int *b, int *c, int *d);
 extern void obj_fold_pitch(int *a);
 extern int mnv_bank_steer(Actor *p, int a, Bearing *b, int c, int d, int e, int f, int g, int h);
 extern int mnv_pitch_by(Actor *p, int a, int b, int c);
-extern int mnv_climb_by(); /* PROTO: defined (Actor *, int, int, int); callers in 38640.c pass the actor as char * or int */
+extern int mnv_climb_by(Actor *p, int i, int sp, int rate);
 int mnv_level_attitude(int a, int b, int c);
 extern int mnv_level_roll(int, int);
 extern int mnv_level_pitch(int, int);
