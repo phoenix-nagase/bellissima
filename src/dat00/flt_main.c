@@ -933,19 +933,19 @@ void map_subdiv_tri(void *a, void *b, void *c, u32 ta, u32 tb, u32 tc, u32 lvl, 
    camera height cam_obj.m.pos.vy is above -0x3A98000): the tiled pattern of
    map_draw_rows_high, or map_draw_objs and the map_cells grid of
    map_draw_rows. */
-void map_draw(void *arg0)
+void map_draw(int arg0)
 {
     int *s2;
     Scratch3F24 *s1;
     unsigned char *s0;
     int *q;
 
-    if (arg0 == (void *)0xFC568000)
+    if (arg0 == (int)0xFC568000)
         return;
 
     q = (int *)(disp_buf * 4 + (intptr_t)disp_cur_slot);
     s2 = &cam_obj.m.pos.vx;
-    ((Scratch3F24 *)SCRATCHPAD(0))->ot = (u32 *)q[0x5E];
+    ((Scratch3F24 *)SCRATCHPAD(0))->ot = *(u32 **)&q[0x5E];
 
     s1 = (Scratch3F24 *)SCRATCHPAD(0);
     if (map_high)
@@ -2379,7 +2379,7 @@ void obj_draw_sprites(FxSprite *a0, void *a1, Scratch3F24 *w)
         *(u_long *)&p->x1 = w->s.obj.sxy[1];
         *(u_long *)&p->x2 = w->s.obj.sxy[2];
         *(u_long *)&p->x3 = w->s.obj.sxy[3];
-        t = (int *)((int)r->frames + ((r->age >> 8) % r->frame_count) * 16);
+        t = (int *)((intptr_t)r->frames + ((r->age >> 8) % r->frame_count) * 16);
         *(u_long *)&p->u0 = t[0];
         *(u_long *)&p->u1 = t[1];
         *(u_long *)&p->u2 = t[2];
@@ -4934,7 +4934,7 @@ void flt_init_objects(void)
             *(u_long *)&((POLY_FT4 *)w)->r0 = 0x2C808080;
         }
     }
-    plr_shadow = (int *)fx_spawn_shadow(&plr_actor->m.pos.vx, 0x32, 0x80);
+    plr_shadow = fx_spawn_shadow(&plr_actor->m.pos.vx, 0x32, 0x80);
 
     wpn_bullets = sys_heap_alloc(0x1800);
     for (i = 0; i < 64; i++) {
@@ -5513,7 +5513,7 @@ void flt_draw(int a)
         LOAD(p);
     }
     SAVE();
-    map_draw((void *)cam_obj.m.pos.vy);
+    map_draw(cam_obj.m.pos.vy);
     obj_draw_all();
     LOAD((int *)scratch_save_buf);
     if (flt_phase != 0x40)

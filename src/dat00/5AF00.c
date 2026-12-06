@@ -327,13 +327,13 @@ void title_link_data(void)
     int *src;
     int *s0;
 
-    keycfg_pad1_models = (char **)sys_heap_alloc(8);
-    keycfg_pad2_models = (char **)sys_heap_alloc(0x10);
-    keycfg_pad3_models = (char **)sys_heap_alloc(0x10);
-    keycfg_pad4_models = (char **)sys_heap_alloc(0x14);
-    title_story_models = (int *)sys_heap_alloc(0x2c);
-    *(int **)&title_shapes = (int *)sys_heap_alloc(8);
-    mmdl_badge_models = (char **)sys_heap_alloc(0x58);
+    keycfg_pad1_models = (char **)sys_heap_alloc(2 * sizeof(char *));
+    keycfg_pad2_models = (char **)sys_heap_alloc(4 * sizeof(char *));
+    keycfg_pad3_models = (char **)sys_heap_alloc(4 * sizeof(char *));
+    keycfg_pad4_models = (char **)sys_heap_alloc(5 * sizeof(char *));
+    title_story_models = (unsigned char **)sys_heap_alloc(11 * sizeof(unsigned char *));
+    *(int ***)&title_shapes = (int **)sys_heap_alloc(2 * sizeof(int *));
+    mmdl_badge_models = (char **)sys_heap_alloc(22 * sizeof(char *));
 
     src = (int *)sys_parts[0];
     n = src[0];
@@ -347,9 +347,9 @@ void title_link_data(void)
         else if (i < 15)
             keycfg_pad4_models[i - 10] = (char *)sys_parts[0] + src[i + 1];
         else if (i < 26)
-            title_story_models[i - 15] = (intptr_t)sys_parts[0] + src[i + 1];
+            title_story_models[i - 15] = (unsigned char *)sys_parts[0] + src[i + 1];
         else if (i < 28)
-            title_shapes[i - 26] = (intptr_t)sys_parts[0] + src[i + 1];
+            title_shapes[i - 26] = (int *)((char *)sys_parts[0] + src[i + 1]);
         else
             s0 = (int *)((intptr_t)sys_parts[0] + src[i + 1]);
     }

@@ -226,7 +226,7 @@ void font_put_kanji(int a0, FontTextList *a1) {
         i = 0;
         for (; i < 0x100; i++) {
             if (arr[i + 5] == 0) {
-                fn((u8 *)(arr[261] + i * arr[262]), a0);
+                fn(*(u8 **)&arr[261] + i * arr[262], a0);
                 arr[i + 5] = a0 | 0xC0000000;
                 pr->u0 = (i >> 2) * *(int *)SCRATCHPAD(0x20);
                 pr->v0 = (i & 3) * *(int *)SCRATCHPAD(0x48);
@@ -238,7 +238,7 @@ void font_put_kanji(int a0, FontTextList *a1) {
             i = 0;
             for (; i < 0x100; i++) {
                 if (!(arr[i + 5] & 0x40000000)) {
-                    fn((u8 *)(arr[261] + i * arr[262]), a0);
+                    fn(*(u8 **)&arr[261] + i * arr[262], a0);
                     arr[i + 5] = a0 | 0xC0000000;
                     pr->u0 = (i >> 2) * *(int *)SCRATCHPAD(0x20);
                     pr->v0 = (i & 3) * *(int *)SCRATCHPAD(0x48);
@@ -260,7 +260,7 @@ void font_put_kanji(int a0, FontTextList *a1) {
         pr->w = w;
         if (a1->used == 0) {
             a1->used = 1;
-            a1->first = (intptr_t)pr;
+            a1->first = (u32 *)pr;
         }
         setTagLen(pr, 4);
         *(u_long *)&pr->r0 = 0x64808080;
@@ -317,7 +317,7 @@ void font_put_kana(unsigned id, FontTextList *ot)
 
     if (ot->used == 0) {
         ot->used = 1;
-        ot->first = (intptr_t)p;
+        ot->first = (u32 *)p;
     }
 
     setTagLen(p, 4);
@@ -363,7 +363,7 @@ void font_put_char(int id, FontTextList *arg)
         node = arg;
         if (node->used == 0) {
             node->used = 1;
-            node->first = (intptr_t)p;
+            node->first = (u32 *)p;
         }
         setTagLen(p, 4);
         *(u_long *)&p->r0 = 0x64808080;
@@ -403,13 +403,13 @@ void font_put_kana_alt(int a0, unsigned int a1)
     if (x < 0x53) {
         flag = 1;
         a1 = x * *(int *)SCRATCHPAD(0x48);
-        p = (SPRT *)(*(int *)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
+        p = (SPRT *)(*(char **)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
         p->u0 = *(int *)SCRATCHPAD(0x40) + a1;
         p->v0 = *(int *)SCRATCHPAD(0x44) + (a1 >> 8) * *(int *)SCRATCHPAD(0x20) + 0x40;
     } else {
         y = a1 - 0x8340;
         if (y < 0x54) {
-            p = (SPRT *)(*(int *)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
+            p = (SPRT *)(*(char **)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
             flag = 1;
             if (a1 <= 0x837E)
                 a1 = y * *(int *)SCRATCHPAD(0x48);
@@ -442,7 +442,7 @@ void font_put_kana_alt(int a0, unsigned int a1)
 
     if (node->used == 0) {
         node->used = flag;
-        node->first = (intptr_t)p;
+        node->first = (u32 *)p;
     }
 
     setTagLen(p, 4);
@@ -491,7 +491,7 @@ void font_put_char_alt(int id)
 
         if (node->used == 0) {
             node->used = 1;
-            node->first = (intptr_t)p;
+            node->first = (u32 *)p;
         }
         setTagLen(p, 4);
         *(u_long *)&p->r0 = 0x64808080;
@@ -553,7 +553,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
             p->h = h;
             if (node->used == 0) {
                 node->used = 1;
-                node->first = (intptr_t)p;
+                node->first = (u32 *)p;
             }
             setTagLen(p, 4);
             *(u_long *)&p->r0 = 0x64808080;
@@ -1247,7 +1247,7 @@ void sys_reset_state(void)
         r = sys_heap_alloc(0x64);
         i = 0x18;
         q = (int *)(r + 0x60);
-        sys_fps_samples = (intptr_t)r;
+        sys_fps_samples = (int *)r;
         do {
             *q = 0;
             i--;

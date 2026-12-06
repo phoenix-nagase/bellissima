@@ -2853,7 +2853,7 @@ int keycfg_calib_update(void)
     v = menu_tile_count;
     w <<= 2;
     v <<= 4;
-    t = (TILE *)(*(int *)((intptr_t)menu_tile_prims + w) + v);
+    t = (TILE *)(*(char **)((intptr_t)menu_tile_prims + w) + v);
     v = 1;
     menu_font = v;
     t->x0 = 0xC4;

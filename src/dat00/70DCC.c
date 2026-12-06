@@ -4539,10 +4539,10 @@ void mmdl_init_tables(void)
     int n;
     int *p;
 
-    brief_models = (char **)sys_heap_alloc(0x100);
-    mmdl_models = (char **)sys_heap_alloc(0x40);
-    mmdl_badge_models = (char **)sys_heap_alloc(0x58);
-    mmdl_bonus_ac_models = (char **)sys_heap_alloc(0x40);
+    brief_models = (char **)sys_heap_alloc(64 * sizeof(char *));
+    mmdl_models = (char **)sys_heap_alloc(16 * sizeof(char *));
+    mmdl_badge_models = (char **)sys_heap_alloc(22 * sizeof(char *));
+    mmdl_bonus_ac_models = (char **)sys_heap_alloc(16 * sizeof(char *));
 
     p = (int *)sys_parts[6];
     n = *p;
@@ -4760,8 +4760,8 @@ void mmdl_init_aircraft_tables(void)
     int n;
     int i;
 
-    mmdl_aircraft = (char **)sys_heap_alloc(0x80);
-    mmdl_aircraft_flat = (char **)sys_heap_alloc(0x40);
+    mmdl_aircraft = (char **)sys_heap_alloc(32 * sizeof(char *));
+    mmdl_aircraft_flat = (char **)sys_heap_alloc(16 * sizeof(char *));
     h = (int *)sys_parts[1];
     n = h[0];
     for (i = 0; i < n; i++) {
@@ -7534,7 +7534,7 @@ void menu_draw_arrow(int i, int x, int y)
             p->r2 = 0x80, p->g2 = 0xFF, p->b2 = 0x80;
         }
 
-        addPrim((u32 *)*(int *)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
+        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
     } else {
         if (d > 0) {
             p->r0 = 0x20, p->g0 = 0x80, p->b0 = 0x20;
@@ -7546,7 +7546,7 @@ void menu_draw_arrow(int i, int x, int y)
             p->r2 = 0, p->g2 = 0x10, p->b2 = 0;
         }
 
-        addPrim((u32 *)*(int *)(disp_buf * 4 + disp_cur_slot + 0x178) + 0, p);
+        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 0, p);
     }
 }
 

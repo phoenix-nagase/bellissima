@@ -769,7 +769,7 @@ typedef struct {
     int used;       /* set once a sprite is added this frame */
     DR_MODE dm;
     u32 ot[2];
-    int first;      /* the first sprite added this frame */
+    u32 *first;     /* the first sprite added this frame */
 } FontTextList;
 
 /* A display slot (0x6A8 bytes, eight at disp_slots; disp_init_slots): a

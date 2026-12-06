@@ -35,7 +35,13 @@ Rules that follow from them:
 - SDK functions are declared in `include/psyq/` with the SDK's own
   prototypes; a call that passes one of the game's own types casts it.
 
-What a 64-bit host still needs is listed in the port's own documentation:
-records that keep pointers in `int` members or in scratchpad words, sizes
-passed to the allocator for tables of pointers, and files whose offsets are
-turned into addresses in place.
+- A table of pointers is allocated as a count times `sizeof(T *)`, and a
+  common that holds a pointer is `void *` in the program's `commons.c`.
+
+What a 64-bit host still needs: the scratchpad words that hold pointers
+(the menu models' ordering table and packet buffer at 0x3D8 and 0x3DC, the
+text state's font entry), the file table at 0x80016804 (counts and entry
+addresses in one `int` array), records read from files whose offsets are
+turned into addresses in place (the HUD's message tables among them), and
+`Krom2RawAdd`'s result. The port's own documentation lists what it does
+about them.

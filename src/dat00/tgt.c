@@ -141,7 +141,7 @@ int tgt_player_threat(int *out)
         vec_bearing_noroll((Motion *)((char *)obj_table[0] + 0x24), (VECTOR *)p, (Bearing *)work);
         if (abs(work[0]) >= 0xE4) continue;
         if ((unsigned)(abs(work[1]) - 0xE4) < 0x639) continue;
-        *out = *(int *)(*(int *)q + 0xC);
+        *out = *(int *)(*(char **)q + 0xC);
         return 0;
     }
     for (i = 2; i < flt_placement_count + 1; i++) {

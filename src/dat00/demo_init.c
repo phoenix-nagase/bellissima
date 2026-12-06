@@ -923,7 +923,7 @@ void demo_init_objects(void)
             *(u_long *)&((POLY_FT4 *)q)->r0 = 0x2C808080;
         }
     }
-    plr_shadow = (int *)fx_spawn_shadow(&plr_actor->m.pos.vx, 0x32, 0x80);
+    plr_shadow = fx_spawn_shadow(&plr_actor->m.pos.vx, 0x32, 0x80);
 
     wpn_bullets = sys_heap_alloc(0x1800);
     for (i = 0; i < 64; i++) {

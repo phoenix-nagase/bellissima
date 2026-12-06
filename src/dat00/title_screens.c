@@ -1372,7 +1372,7 @@ int title_story_cam_step(int unused)
     SetGeomScreen(0xA0);
     cam_apply(&cam_view, (intptr_t)&cam_view.eye);
     for (i = 0; i < 11; i++)
-        mmdl_render_ft((unsigned char *)title_story_models[i]);
+        mmdl_render_ft(title_story_models[i]);
     SetGeomScreen(0x180);
     return title_cam_seg;
 }

@@ -979,7 +979,7 @@ void viewer_draw_model(void) {
 
     /* FAKE(var): one variable holds the frame index * 4, then the ordering
        table slot's base, then the table pointer; all three share a register */
-    ot = (char *)(disp_buf << 2);
+    ot = (char *)(intptr_t)(disp_buf << 2);
     /* FAKE(var): t holds the quad's byte offset and then disp_cur_slot, which
        keeps that load below the quad's address */
     t = (intptr_t)ot + disp_buf;
@@ -1496,7 +1496,7 @@ void menu_frame(void) {
     sys_frame_count = sys_frame_count + 1;
     menu_update_slots();
 
-    s1 = (u8 *)(func_80064000());
+    s1 = func_80064000();
     font_kanji_upload((KanjiCache *)font_kanji_cache);
     font_kanji_upload((KanjiCache *)(font_kanji_cache + 0x41C));
 

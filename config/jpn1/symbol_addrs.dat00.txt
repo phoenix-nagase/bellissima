@@ -1998,6 +1998,7 @@ bonus_ac_name_tbl = 0x800B1700;
 menu_mission_target_tbl = 0x800B1740;
 debrief_row_labels = 0x800B1948;
 debrief_ace_types = 0x800B1950;
+debrief_term_labels = 0x800B1964;
 debrief_bonus_kill_counts = 0x800B1984;
 debrief_bonus_ac_tbl = 0x800B19A8;
 debrief_ace_ac_tbl = 0x800B19CC;

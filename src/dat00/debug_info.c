@@ -144,7 +144,7 @@ void dbg_info_stats(void)
     if (FONT_CUR->y >= limit)
         return;
     for (i = 0, sum = 0; i < 25; i++)
-        sum += ((int *)sys_fps_samples)[i];
+        sum += sys_fps_samples[i];
     sum *= 4;
     font_printf("%2d.%d Frame/sec\n", sum / 10, sum % 10);
     if (FONT_CUR->y >= limit)

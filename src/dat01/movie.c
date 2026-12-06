@@ -318,11 +318,11 @@ void mov_play(intptr_t a, unsigned int end, short mask) {
    slices starting at the first. The shape of the library sample's
    strSetDefDecEnv. */
 void mov_set_dec_env(DecEnv *p, int a1, int a2, int a3, int a4) {
-    p->vlcbuf[0] = (intptr_t)mov_vlcbuf0;
-    p->vlcbuf[1] = (intptr_t)mov_vlcbuf1;
-    p->imgbuf[0] = (intptr_t)mov_imgbuf0;
+    p->vlcbuf[0] = mov_vlcbuf0;
+    p->vlcbuf[1] = mov_vlcbuf1;
+    p->imgbuf[0] = mov_imgbuf0;
     p->vlcid = 0;
-    p->imgbuf[1] = (intptr_t)mov_imgbuf1;
+    p->imgbuf[1] = mov_imgbuf1;
     p->imgid = 0;
     p->rect[0].x = a1;
     p->rect[0].y = a2;

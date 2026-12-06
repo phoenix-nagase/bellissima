@@ -10,8 +10,9 @@
    and the declarations elsewhere resolve to these definitions. That linker
    put each on its size rounded up to a power of two, at most 8, and a
    definition here says so by its type: char, short and int for 1, 2 and 4
-   bytes, a char array (which cc1 puts on a multiple of 4) otherwise, with
-   ALIGN8 when it is longer than 4. A size marked "to the next name" is the
+   bytes (void * for a word the units declare as a pointer, so that a host
+   with wider pointers gives it room), a char array (which cc1 puts on a
+   multiple of 4) otherwise, with ALIGN8 when it is longer than 4. A size marked "to the next name" is the
    distance to the next name code uses (the declarations give none); a
    common "named by no code" fills a hole that the alignment does not
    explain (the linker allocated every common an object declared, used or
@@ -26,13 +27,13 @@
 #define ALIGN8 __attribute__((aligned(8)))
 
 /* .sbss, from 0x80182AF0. */
-int filetab_count SBSS;
-int filetab_entries SBSS;
+void *filetab_count SBSS;
+void *filetab_entries SBSS;
 
 /* .bss, from 0x801EB630. */
 int st_back_loc BSS; /* size: to the next name */
 int st_back_frame BSS;
-int st_sector_hdr BSS;
+void *st_sector_hdr BSS;
 int D_801EB63C BSS; /* named by no code */
 int st_frame_no BSS;
 short st_sector_no BSS;
@@ -56,7 +57,7 @@ int mov_end BSS;
 int st_mem_sector BSS;
 int mov_frame_no BSS;
 char pad_ids[8] BSS ALIGN8;
-int sys_exec BSS;
+void *sys_exec BSS;
 char pad_multitap BSS;
 char gpu_queue[0x1800] BSS ALIGN8; /* size: to the next name */
 int st_ring_idx_put BSS;

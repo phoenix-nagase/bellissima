@@ -10,7 +10,7 @@
 extern POLY_FT4 *title_tile_prims[];
 extern POLY_FT4 *title_pic_prims[];
 extern POLY_FT4 *title_strip_prims[];
-extern int title_line_prims[];
+extern LINE_F2 *title_line_prims[];
 
 /* title_main's uninitialised data: commons, which the linker places. */
 int title_strip_scroll;
@@ -144,7 +144,7 @@ void title_frame(void) {
     *(int *)SCRATCHPAD(0x44) = src[17];
     *(int *)SCRATCHPAD(0x48) = src[18];
     title_update();
-    r = (u8 *)(func_80064000());
+    r = func_80064000();
 
     if (disp_slots[4].flags & 2) {
         dbg_info_draw();
@@ -878,9 +878,9 @@ void title_init_bg_prims(void)
     }
 
     for (i = 0; i < 2; i++) {
-        title_line_prims[i] = (intptr_t)sys_heap_alloc(0x4000);
+        title_line_prims[i] = (LINE_F2 *)sys_heap_alloc(0x4000);
         for (j = 0; j < USA_JPN(0x400, 0x800); j++) {
-            l = &((LINE_F2 *)title_line_prims[i])[j];
+            l = &title_line_prims[i][j];
             SetLineF2(l);
             l->r0 = 0;
             l->g0 = 0xFF;
@@ -1163,7 +1163,7 @@ int title_draw_shape(int idx, int mode, int scale)
     int limit;
     int i;
 
-    s = (int *)title_shapes[idx];
+    s = title_shapes[idx];
     tab = s + 2;
     n1 = s[1];
     n = s[0];
@@ -1187,7 +1187,7 @@ int title_draw_shape(int idx, int mode, int scale)
 
         q1 = tab[p[i * 2]];
         q2 = tab[p[i * 2 + 1]];
-        prim = (LINE_F2 *)(title_line_prims[disp_buf] + (title_line_count << 4));
+        prim = (LINE_F2 *)((char *)title_line_prims[disp_buf] + (title_line_count << 4));
 
         x1 = q1;
         x2 = q2;

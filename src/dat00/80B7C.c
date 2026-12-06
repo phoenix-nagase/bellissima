@@ -88,22 +88,26 @@ char *debrief_log;
    70DCC.c's, and the jump tables after them are 8-aligned from this file's
    first string, not from 70DCC.c's in every release. */
 
+/* Two words before debrief_ace_types that no code reads by this name. */
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
 char *debrief_row_labels[2] __attribute__((section(".data"))) = { (char *)0x60606060, (char *)0x60606060 };
-int debrief_ace_types[13] = {
+int debrief_ace_types[5] = {
     8,
     0xC,
     0xF,
     0x16,
     0x24,
-    (intptr_t)"MISSION REWARD",
-    (intptr_t)"GROUND_TGT",
-    (intptr_t)"MACHINE GUN",
-    (intptr_t)"MSSL_LAUNCHER",
-    (intptr_t)"NON_TGT",
-    (intptr_t)"WINGMAN'S PAY",
-    (intptr_t)"DAMAGE",
-    (intptr_t)"TOTAL CREDIT",
+};
+/* The labels of rows 7 to 14 of the debriefing. */
+char *debrief_term_labels[8] = {
+    "MISSION REWARD",
+    "GROUND_TGT",
+    "MACHINE GUN",
+    "MSSL_LAUNCHER",
+    "NON_TGT",
+    "WINGMAN'S PAY",
+    "DAMAGE",
+    "TOTAL CREDIT",
 };
 unsigned char debrief_bonus_kill_counts[36] = {
     0, 1, 0, 1, 2, 0, 2, 2,
@@ -271,7 +275,7 @@ void debrief_init(void)
     snd_play(0x69, 0x50, 0x50);
 }
 
-/* Fills in the 15 entries of the table at win_recs (positions, sizes and, from entry 7 on, a pointer from debrief_row_labels), sets a few fields of later entries and sets win_active to -1 and win_count to 0xF. */
+/* Fills in the 15 entries of the table at win_recs (positions, sizes and, from entry 7 on, a pointer from debrief_term_labels), sets a few fields of later entries and sets win_active to -1 and win_count to 0xF. */
 void debrief_rows_init(void)
 {
     int i;
@@ -314,7 +318,7 @@ void debrief_rows_init(void)
         ((Win *)p)->text_mode = -1;
         win_recs[i].text_pos = 0;
         if (i >= 7)
-            win_recs[i].text = debrief_row_labels[i];
+            win_recs[i].text = debrief_term_labels[i - 7];
     }
 
     r = (char *)win_recs;
