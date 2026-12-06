@@ -218,7 +218,7 @@ INCLUDE_ASM("asm/usa/dat01/nonmatchings/libapi", DesablePAD); /* HASM: hand-writ
 INCLUDE_ASM("asm/usa/dat01/nonmatchings/libapi", _patch_pad); /* HASM: hand-written assembly */
 
 /* Runs _send_pad, then _SendPAD with the same four arguments. */
-void SendPAD(void *a, int b, void *c, int d)
+void SendPAD(char *a, int b, char *c, int d)
 {
     void *p = a;
     int n = b;

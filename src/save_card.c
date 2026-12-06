@@ -28,7 +28,7 @@ extern void _SpuInit(int arg);
 extern void memcpy(int arg, void *src, int size);
 
 extern int filetab_entry(int, int);
-extern void cdld_request_count(int *record);
+extern int cdld_request_count(CdldRequest *r);
 
 /* sprintf-shaped: a buffer, a format, then the values. */
 extern int sprintf(char *buf, char *fmt, ...);
@@ -178,7 +178,7 @@ void cdld_file_frames(int arg) {
 
     record[0] = filetab_entry(1, arg);
     record[1] = 1;
-    cdld_request_count(record);
+    cdld_request_count((CdldRequest *)record);
 }
 
 /* A wrapper that adds nothing but a frame. The compiler of this era does not

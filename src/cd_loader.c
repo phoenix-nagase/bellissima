@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq/libapi.h"
+#include "psyq/stdio.h"
 #include "psyq/libetc.h"
 #include "structs.h"
 #include "variables.h"
@@ -11,7 +12,6 @@
 int *filetab_count;
 int *filetab_entries;
 extern void cdq_update(void);
-extern int printf(char *fmt, ...);
 extern void exit(int);
 typedef struct {
     int a;
@@ -66,7 +66,6 @@ void filetab_set(int *p) {
 extern void cdvol_mute(int a);
 extern void snd_cd_enable(int a);
 extern int abs(int);
-extern void puts(char *s);
 extern void cdvol_set(short track);
 extern void cdld_vsync(void);
 void cdvol_set_mono(short value);

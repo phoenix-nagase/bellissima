@@ -54,7 +54,7 @@ extern void cdld_init(void);
 extern int cdld_sync_cb(int);  /* callee 1, callers 0 */
 extern void cdld_vsync(void);
 extern int cdld_start(int);
-extern int cdld_request_count(int);  /* callee 1, callers 0 */
+extern int cdld_request_count(CdldRequest *r);
 extern int cdld_stop(void);
 extern int cdld_poll(void);
 extern int cdld_set_channel(int);
@@ -115,7 +115,7 @@ extern void format(int);  /* callee 0, callers 1 */
 extern int firstfile(int, int);  /* callee 0, callers 2 */
 extern int nextfile(int);  /* callee 0, callers 1 */
 extern void ChangeClearPAD(int);  /* callee 0, callers 1 */
-extern int printf(int, int, int, int);  /* callee 3, callers 4 */
+extern int printf(const char *fmt, ...);
 extern void prnt(int, int, int);
 extern int toupper(int);  /* callee 1, callers 0 */
 extern int tolower(int);  /* callee 1, callers 0 */
@@ -124,7 +124,7 @@ extern void putchar(unsigned char c);  /* callee 1, callers 4 */
 extern int strlen(int);
 extern int sprintf(int, int, int, int);
 extern int memmove(int, int, int);
-extern void puts(char *s);
+extern int puts(const char *s);
 extern int exit(int);  /* callee 0, callers 1 */
 extern void _card_info(int);  /* callee 0, callers 1 */
 extern void _card_load(int);  /* callee 0, callers 1 */
@@ -326,7 +326,7 @@ extern void disp_set_320x240(void);
 extern int boot_timer_step(int reload);
 extern void sys_load_done_cb(void);
 extern void boot_frame(void);
-extern void snd_cd_enable(void);
+extern void snd_cd_enable(int a);
 extern void sys_shutdown(void);
 extern void lzss_stream_reset(void);
 extern void filetab_set(int *p);

@@ -3,6 +3,7 @@
 #include "variables.h"
 #include "psyq/libgpu.h"
 #include "psyq/libapi.h"
+#include "psyq/stdio.h"
 #include "psyq/libetc.h"
 #include "structs.h"
 #include "sdk_internal.h"
@@ -60,7 +61,6 @@ extern void *memset(unsigned char *s, int c, int n);
 extern void putchar(unsigned char c);
 extern void checkRECT(const char *name, RECT *r);
 extern void SetDrawEnv2(DR_ENV *outArg, DRAWENV *srcArg);
-extern void printf(char *fmt, ...);
 
 extern unsigned char gpu_env_type;
 extern volatile unsigned int *gpu_gp0_reg;
@@ -91,7 +91,7 @@ unsigned char *memmove(unsigned char *d, unsigned char *s, int n) {
     return d;
 }
 
-void puts(char *s)
+int puts(const char *s)
 {
     unsigned char *p = (unsigned char *)s;
     unsigned char c;

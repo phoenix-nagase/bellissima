@@ -4,6 +4,7 @@
 /* Prototypes of the dat01 program's functions, by address. */
 
 #include "structs.h"
+#include "psyq/stdio.h"
 
 extern void __main(void);
 extern void snd_cd_setup(int a0, int a1);
@@ -56,19 +57,13 @@ extern void SysEnqIntRP(int, void *);
 extern void SysDeqIntRP(int, void *);
 extern void DesablePAD(void);
 extern void _patch_pad(void);
-extern void SendPAD(void *a, int b, void *c, int d);
 extern void _SendPAD(void *, int, void *, int);
 extern void _send_pad(void *, int, void *, int);
 extern int prnt(int fd, char *fmt0, int *argp);
 extern unsigned char *memchr(unsigned char *s, int c, int n);
-/* PROTO: defined with 4 arguments; callers pass 1 or 2 or 5. */
-extern int printf();
-/* PROTO: printf. An old-style definition; callers pass 1 to 5 arguments. */
-extern int printf();
 extern void putchar(unsigned char c);
 extern int strlen(char *s);
 extern int abs(int); /* a builtin: compiles to bgez/negu */
-extern void puts(char *s);
 extern void exit(int a) __attribute__((noreturn));
 extern void MDEC_reset(int arg);
 extern void MDEC_in(u32 *p, u32 x);

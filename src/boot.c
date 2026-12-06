@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq/libgpu.h"
 #include "psyq/libapi.h"
+#include "psyq/stdio.h"
 #include "psyq/libetc.h"
 #include "psyq/libspu.h"
 #include "variables.h"
@@ -52,7 +53,6 @@ extern void sys_shutdown(void);
 extern void sys_load_tim_pack(u32 *pack);
 
 /* printf, with the error messages it is given here. */
-extern void printf(char *fmt, ...);
 u8 boot_image_buf[0x14000];
 extern void disp_clear(void);
 extern void disp_set_640x480i(void);
@@ -984,7 +984,7 @@ void sys_exec_next(void) {
 
 /* Empty here: stands where the game program has snd_cd_enable, called by
    cdvol_mute with 0 before muting CD audio and 1 after setting its level. */
-void snd_cd_enable(void) {
+void snd_cd_enable(int a) {
 }
 
 /* Initialise the libraries, waiting until the CD-ROM is ready. The video

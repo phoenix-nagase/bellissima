@@ -1434,10 +1434,9 @@ void debrief_add_time(void) {
 }
 
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
-   turn the tail call into a jump, so it saves $ra, calls, and restores. Its
-   argument reaches rank_gauge_init untouched, in the same register. */
-void rank_init_prims(int pad) {
-    rank_gauge_init(pad);
+   turn the tail call into a jump, so it saves $ra, calls, and restores. */
+void rank_init_prims(void) {
+    rank_gauge_init();
 }
 
 /* Rank screen setup: resets rank_state and the loaded-aircraft id, then sets
@@ -2183,7 +2182,7 @@ void rank_draw_badge(int x, int y, int idx, int d)
 }
 
 /* Sets up the four flat quads of each buffer of the rank gauge. */
-void rank_gauge_init(int pad) {
+void rank_gauge_init(void) {
     int i, j;
     for (i = 0; i < 2; i++) {
         rank_gauge_polys[i] = (POLY_F4 *)sys_heap_alloc(0x60);

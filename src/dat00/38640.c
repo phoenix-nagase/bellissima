@@ -3443,8 +3443,8 @@ int ai_sink_step(intptr_t pad) {
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
    turn the tail call into a jump, so it saves $ra, calls, and restores. Its
    argument reaches ai_sink_step untouched, in the same register. */
-void ai_sink(int pad) {
-    ai_sink_step(pad);
+int ai_sink(Actor *p) {
+    return ai_sink_step((intptr_t)p);
 }
 
 /* Takeoff with preset arg1 of the three tables (rotation rate, climb rate,
@@ -3554,8 +3554,8 @@ int ai_lift_off_step(intptr_t pad)
    frame. The compiler of this era does not turn the tail call into a jump,
    so it saves $ra, calls, and restores. Its argument reaches
    ai_lift_off_step untouched, in the same register. */
-void ai_lift_off(int pad) {
-    ai_lift_off_step(pad);
+int ai_lift_off(Actor *p) {
+    return ai_lift_off_step((intptr_t)p);
 }
 
 /* Vertical takeoff: from a standstill rises by 0x5DC000 with exhaust at two
@@ -3636,8 +3636,8 @@ int ai_vtol_takeoff_step(intptr_t arg)
    but a frame. The compiler of this era does not turn the tail call into a
    jump, so it saves $ra, calls, and restores. Its argument reaches
    ai_vtol_takeoff_step untouched, in the same register. */
-void ai_vtol_takeoff(int pad) {
-    ai_vtol_takeoff_step(pad);
+int ai_vtol_takeoff(Actor *p) {
+    return ai_vtol_takeoff_step((intptr_t)p);
 }
 
 /* Behaviour op 1: one mnv_bank_turn with the arguments a to e, then 60

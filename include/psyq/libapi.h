@@ -23,6 +23,7 @@ extern int Krom2RawAdd(unsigned int);
 extern int OpenEvent(unsigned int desc, int spec, int mode, long (*func)());
 extern int ResetRCnt(int spec);
 extern void ReturnFromException(void);
+extern void SendPAD(char *, int, char *, int);
 extern int SetRCnt(int spec, unsigned short target, int mode);
 extern int StartCARD(void);
 extern int StartPAD(void);

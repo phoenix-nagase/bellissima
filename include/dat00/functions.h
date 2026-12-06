@@ -4,6 +4,7 @@
 /* Prototypes of the game program's functions, by address. */
 
 #include "structs.h"
+#include "psyq/stdio.h"
 
 extern void __main(void);
 extern void map_draw_tris(MapFaceT *a, int n, Scratch3F24 *w);
@@ -232,8 +233,11 @@ extern int ai_follow_obj(Actor *p, int a);
 extern int ai_head_to_step(Actor *p, int *q, int arg2, int arg3);
 extern int ai_head_to(Actor *p, int *q, int arg2, int arg3);
 extern int ai_sink_step(intptr_t pad);
+extern int ai_sink(Actor *p);
 extern int ai_lift_off_step(intptr_t pad);
+extern int ai_lift_off(Actor *p);
 extern int ai_vtol_takeoff_step(intptr_t pad);
+extern int ai_vtol_takeoff(Actor *p);
 extern int ai_vertical_launch_step(int *p);
 extern int mnv_fire_missile(Actor *p, int a);
 extern int mnv_level_fire(Actor *obj, int arg1);
@@ -867,8 +871,7 @@ extern void debrief_commit(void);
 extern void debrief_commit_campaign(void);
 extern void debrief_commit_records(void);
 extern void debrief_add_time(void);
-/* PROTO: defined with an argument it only passes on; one caller leaves it unset. */
-extern void rank_init_prims();
+extern void rank_init_prims(void);
 extern void rank_init(void);
 extern void rank_rows_init(void);
 extern void rank_rows_leave(void);
@@ -883,7 +886,7 @@ extern void rank_grid_frame(void);
 extern void rank_draw_ac_model(int, int, int, int);
 extern void rank_draw_new_ac(void);
 extern void rank_draw_badge(int, int, int, int);
-extern void rank_gauge_init(int pad);
+extern void rank_gauge_init(void);
 extern int rank_gauge_draw(int);
 extern int rank_from_points(int a);
 extern void msel_stage_missions(int a0, int *a1);
@@ -901,21 +904,17 @@ extern void SysEnqIntRP(int, void *);
 extern void SysDeqIntRP(int arg, void *p);
 extern void DesablePAD(void);
 extern void _patch_pad(void);
-extern void SendPAD(void *a, int b, void *c, int d);
 extern void _SendPAD(void *, int, void *, int);
 extern void _send_pad(void *, int, void *, int);
 extern int rand(void);
 extern void srand(unsigned int value);
 extern u8 *strcat(u8 *dst, u8 *src);
 extern int strlen(char *s);
-/* PROTO: printf. An old-style definition; callers pass 1 to 5 arguments. */
-extern int printf();
 extern int prnt(int fd, char *fmt0, int *argp);
 extern unsigned char *memchr(unsigned char *s, int c, int n);
 extern void putchar(unsigned char c);
 extern int sprintf(char *buf, char *fmt, ...);
 extern unsigned char *memmove(unsigned char *d, unsigned char *s, int n);
-extern void puts(char *s);
 extern void exit(int a) __attribute__((noreturn));
 extern void InitCARD2(int mode);
 extern void StartCARD2(void);

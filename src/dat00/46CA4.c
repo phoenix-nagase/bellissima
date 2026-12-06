@@ -65,7 +65,7 @@ void pad_init(void) {
         for (j = 24; j >= 0; j--) pad_send_buf[i][j] = 0;
     }
     InitPAD((char *)pad_recv_buf, 0x22, (char *)(pad_recv_buf + 0x22), 0x22);
-    SendPAD(pad_send_buf, 7, (char *)pad_send_buf + 0x19, 7);
+    SendPAD((char *)pad_send_buf, 7, (char *)pad_send_buf + 0x19, 7);
     StartPAD();
     pad_multitap = 0;
     for (i = 0; i < 8; i++) {

@@ -47,7 +47,7 @@ void pad_init(void)
         }
     }
     InitPAD((char *)pad_recv_buf[0], 0x22, (char *)pad_recv_buf[1], 0x22);
-    SendPAD(pad_send_buf[0], 7, pad_send_buf[1], 7);
+    SendPAD((char *)pad_send_buf[0], 7, (char *)pad_send_buf[1], 7);
     StartPAD();
     ChangeClearPAD(0);
     pad_multitap = 0;
