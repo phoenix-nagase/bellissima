@@ -404,8 +404,8 @@ void title_init_vars(void) { disp_interlace = 1; disp_w = 0x140; D_800B82F4 = 0;
 // name?: title_load_header (no caller found; what the header describes is not pinned)
 /* Allocates a buffer of the size at offset sys_heap_used of sys_heap (rounded
    down to a word), stores the two section pointers its header gives in
-   D_800BC0F0 and moves sys_heap_used back by the header's first minus fourth
-   word. */
+   D_800BC0F0 and moves sys_heap_used back by the distance from the second
+   section (the header's fourth word) to the address its first word gives. */
 void func_8006E7A0(void)
 {
     char *buf;
@@ -414,9 +414,7 @@ void func_8006E7A0(void)
     buf = sys_heap_alloc(*(unsigned int *)(sys_heap + sys_heap_used) >> 2 << 2);
     for (i = 0; i < 2; i++)
         D_800BC0F0[i] = buf + ((int *)buf)[i + 2];
-    do { /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
-        sys_heap_used -= ((int *)buf)[0] - ((int *)buf)[3];
-    } while (0);
+    sys_heap_used -= (buf + ((int *)buf)[0]) - (buf + ((int *)buf)[3]);
 }
 
 /* Sets up the two display environments, the geometry offset and the two
