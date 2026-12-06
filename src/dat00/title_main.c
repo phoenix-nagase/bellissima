@@ -792,7 +792,7 @@ void title_init_bg_prims(void)
 {
     int i, j;
     int u, v;
-    POLY_FT4 *p; /* FAKE(expr): its tag words are member stores; as setTagLen the last one is stored again after the loop */
+    POLY_FT4 *p; /* FAKE(expr): its tag words go through PrimWords; as setTagLen the last one is stored again after the loop */
     LINE_F2 *l;
 
     for (i = 0; i < 2; i++)
@@ -807,7 +807,7 @@ void title_init_bg_prims(void)
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 3; j++) {
             p = &title_pic_prims[i][j];
-            p->tag = 0x09000000;
+            ((PrimWords *)p)->w[0] = 0x09000000;
             *(u_long *)&p->r0 = 0x2C808080;
             p->clut = 0x7850;
             p->tpage = 0x8E;
@@ -825,7 +825,7 @@ void title_init_bg_prims(void)
 
         for (j = 0; j < 0x30; j++) {
             p = &title_tile_prims[i][j];
-            p->tag = 0x09000000;
+            ((PrimWords *)p)->w[0] = 0x09000000;
             *(u_long *)&p->r0 = 0x2C808080;
             if ((j & 0xF) >= 8) {
                 p->tpage = 0x8A;
@@ -845,7 +845,7 @@ void title_init_bg_prims(void)
 
         for (j = 0; j < 4; j++) {
             p = &title_strip_prims[i][j];
-            p->tag = 0x09000000;
+            ((PrimWords *)p)->w[0] = 0x09000000;
             *(u_long *)&p->r0 = 0x2C808080;
             if (j < 3) {
                 SetSemiTrans(p, 1);
@@ -861,7 +861,7 @@ void title_init_bg_prims(void)
         }
 
         p = &title_upper_quad[i];
-        p->tag = 0x09000000;
+        ((PrimWords *)p)->w[0] = 0x09000000;
         *(u_long *)&p->r0 = 0x2C808080;
         p->tpage = 0x18;
         p->clut = 0x7915;
@@ -869,7 +869,7 @@ void title_init_bg_prims(void)
         setXYWH(p, USA_JPN_JPN1(0x7A, 0x7A, 0x7C), 0x198, 0x50, 0x14);
 
         p = &title_lower_quad[i];
-        p->tag = 0x09000000;
+        ((PrimWords *)p)->w[0] = 0x09000000;
         *(u_long *)&p->r0 = 0x2C606060;
         p->tpage = 0x18;
         p->clut = 0x7A8E;

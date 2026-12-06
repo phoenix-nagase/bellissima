@@ -26,9 +26,8 @@ extern int cam_obj_rot_yaw[];
 #define VIS(f) ((s1 & (f)) != (f) && (s1 & ((f) << 16)) != ((f) << 16) && \
                 (s2 & (f)) != (f) && (s2 & ((f) << 16)) != ((f) << 16))
 
-/* FAKE(expr): the colour-and-code word stored through PrimWords; the same
-   store as *(u_long *)&p->r0 compiles to different code in sky_init, and
-   so do sky_init's tag words as setTagLen, which stay member stores */
+/* FAKE(expr): packet words stored through PrimWords; the same stores as
+   setTagLen and *(u_long *)&p->r0 compile to different code in sky_init */
 #define PRIM_W(p, o) (((PrimWords *)(p))->w[(o) / 4])
 
 /* flt_main's .data, 0x800AA874-0x800AAA50. */
@@ -3047,7 +3046,7 @@ void sky_init(void)
     for (i = 0; i < 2; i++) {
         f = &flt_fade_quads[i];
         PRIM_W(f, 4) = 0x2AFFFFFF;
-        f->tag = 0x05000000;
+        PRIM_W(f, 0) = 0x05000000;
         f->x0 = 0;
         f->y0 = 0;
         f->x1 = 0x140;
@@ -3065,14 +3064,14 @@ void sky_init(void)
         f->r0 = sky_top_r;
         f->g0 = sky_top_g;
         f->b0 = sky_top_b;
-        f->tag = 0x05000000;
+        PRIM_W(f, 0) = 0x05000000;
 
         f = &sky_high_f4[i];
-        f->tag = 0x05000000;
+        PRIM_W(f, 0) = 0x05000000;
         *(u_long *)&f->r0 = sky_high_colors[flt_mission_flags & 7][0] | 0x28000000;
 
         g = &sky_low_g4[i];
-        g->tag = 0x08000000;
+        PRIM_W(g, 0) = 0x08000000;
         PRIM_W(g, 4) = 0x38000000;
         g->r0 = sky_top_r;
         g->g0 = sky_top_g;
@@ -3089,7 +3088,7 @@ void sky_init(void)
 
         g = &sky_high_g4[i];
         j = flt_mission_flags & 7;
-        g->tag = 0x08000000;
+        PRIM_W(g, 0) = 0x08000000;
         *(u_long *)&g->r0 = sky_high_colors[j][0] | 0x38000000;
         *(u32 *)&g->r1 = sky_high_colors[j][0];
         *(u32 *)&g->r2 = sky_high_colors[j][1];
@@ -3103,7 +3102,7 @@ void sky_init(void)
         g->r1 = sky_mid_r;
         g->g1 = sky_mid_g;
         g->b1 = sky_mid_b;
-        g->tag = 0x08000000;
+        PRIM_W(g, 0) = 0x08000000;
         g->r2 = fog_r;
         g->g2 = fog_g;
         g->b2 = fog_b;
@@ -3113,7 +3112,7 @@ void sky_init(void)
 
         g = &sky_high_g4_fog[i];
         j = flt_mission_flags & 7;
-        g->tag = 0x08000000;
+        PRIM_W(g, 0) = 0x08000000;
         *(u_long *)&g->r0 = sky_high_colors[j][1] | 0x38000000;
         *(u32 *)&g->r1 = sky_high_colors[j][1];
         *(u32 *)&g->r2 = sky_high_colors[j][2];
@@ -3121,17 +3120,17 @@ void sky_init(void)
 
         f = &sky_flash_f4[i];
         *(u_long *)&f->r0 = 0x28888888;
-        f->tag = 0x05000000;
+        PRIM_W(f, 0) = 0x05000000;
 
         g = &sky_flash_g4[i];
         *(u_long *)&g->r0 = 0x38888888;
         *(u32 *)&g->r3 = 0x888888;
         *(u32 *)&g->r2 = 0x888888;
         *(u32 *)&g->r1 = 0x888888;
-        g->tag = 0x08000000;
+        PRIM_W(g, 0) = 0x08000000;
 
         g = &sky_flash_g4_fog[i];
-        g->tag = 0x08000000;
+        PRIM_W(g, 0) = 0x08000000;
         *(u_long *)&g->r0 = 0x38888888;
         *(u32 *)&g->r3 = 0x888888;
         *(u32 *)&g->r2 = 0x888888;
@@ -3140,14 +3139,14 @@ void sky_init(void)
         t = &sky_high_quad[i];
         *(u32 *)&t->u0 = 0x7A000000;
         *(u32 *)&t->u2 = 0x3F00;
-        t->tag = 0x09000000;
+        PRIM_W(t, 0) = 0x09000000;
         *(u_long *)&t->r0 = 0x2E808080;
         *(u32 *)&t->u1 = 0x38003F;
         *(u32 *)&t->u3 = 0x3F3F;
 
         for (j = 0; j < 6; j++) {
             t = &sky_body_quads[i][j];
-            t->tag = 0x09000000;
+            PRIM_W(t, 0) = 0x09000000;
             *(u_long *)&t->r0 = sky_body_colors[j] | 0x2E000000;
             *(u32 *)&t->u0 = sky_body_uv0[j];
             *(u32 *)&t->u1 = 0x38403F;
@@ -3158,7 +3157,7 @@ void sky_init(void)
         for (j = 0; j < 8; j++) {
             t = &sky_horizon_quads[i][j];
             *(u_long *)&t->r0 = 0x2E808080;
-            t->tag = 0x09000000;
+            PRIM_W(t, 0) = 0x09000000;
             switch (j & 3) {
             case 0:
                 *(u32 *)&t->u0 = 0x79C00000;

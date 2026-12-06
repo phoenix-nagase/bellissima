@@ -271,8 +271,7 @@ void font_put_kanji(int a0, FontTextList *a1) {
             pr->u0 = pr->u0 + arr[3];
         if (arr[4] != 0)
             pr->v0 = pr->v0 + arr[4];
-        pr->tag = (pr->tag & 0xFF000000) | (a1->ot[0] & 0xFFFFFF);
-        a1->ot[0] = (a1->ot[0] & 0xFF000000) | ((uintptr_t)pr & 0xFFFFFF);
+        addPrim(a1->ot, pr);
         sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)SCRATCHPAD(0) = *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x48);
     }
