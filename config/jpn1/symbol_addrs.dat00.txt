@@ -3210,7 +3210,6 @@ pad_buttons = 0x800BEFA8; // segment:dat00
 tgt_near_cand_keys = 0x800BEFB8; // segment:dat00
 acsel_types = 0x800BEFC8; // segment:dat00
 obj_table = 0x800BEFD8; // segment:dat00
-obj_table_2 = 0x800BEFE0; // segment:dat00
 D_800BC890 = 0x800BF0D8; // segment:dat00
 D_800BC894 = 0x800BF0DC; // segment:dat00
 D_800BC898 = 0x800BF0E0; // segment:dat00

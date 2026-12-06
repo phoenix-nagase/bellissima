@@ -45,7 +45,7 @@ void demo_replay_load_frame(void)
         r = &replay_fx_events[i];
         switch (r->w0 & 0xF) {
         case 0: {
-            int *q = obj_table[n0];
+            int *q = (int *)obj_table[n0];
             q[0] = r->w0;
             q[9] = r->x;
             q[10] = r->y;
@@ -113,7 +113,7 @@ void demo_replay_load_frame(void)
         }
     }
     for (; n0 < 64; n0++)
-        *obj_table[n0] = 0;
+        obj_table[n0]->flags = 0;
     for (; n4 < 64; n4++)
         ((Rec96 *)wpn_bullets)[n4].w[0] = 0;
     for (; n3 < 16; n3++)

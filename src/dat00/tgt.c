@@ -13,7 +13,7 @@ int ai_missile_kind_tbl[6] = { 0xFF000200, 0xE8000100, 0xD0000000, 0xE0020100, 0
    points left (word 6, the player's health gauge for object 0). */
 int tgt_alive(int i)
 {
-    int *p = obj_table[i];
+    int *p = (int *)obj_table[i];
     int r;
 
     if (!(((Actor *)p)->flags & 0x100))
@@ -43,7 +43,7 @@ int tgt_find_nearest(void *p, int dist, int kind, int bits)
     int d;
 
     for (; i < flt_placement_count + 1; i++) {
-        q = obj_table[i];
+        q = (int *)obj_table[i];
         w = ((Actor *)q)->flags;
         if ((w & 0x140) == 0x140 && ((Actor *)q)->hp > 0) {
             t = w & 0xF0000;
@@ -67,7 +67,7 @@ int tgt_nearest_enemy(int mask, int *out) {
     int minv = 0x7FFFFFFF;
     unsigned i;
     for (i = 2; i < flt_placement_count + 1; i++) {
-        int *e = obj_table[i];
+        int *e = (int *)obj_table[i];
         int fl = ((Actor *)e)->flags;
         if ((fl & 0x20940) == 0x20940 && ((Actor *)e)->hp > 0 && (mask & fl)) {
             if ((fl & 0x20) && tgt_detect_range < ((Actor *)e)->plr_dist) {
@@ -95,7 +95,7 @@ int tgt_threat_state(char *a) {
     if (v < 0) {
         r = 3;
     } else {
-        q = obj_table[v];
+        q = (int *)obj_table[v];
         if (((Actor *)q)->target == id) {
             r = ((Actor *)q)->missiles_out <= 0;
         } else {
@@ -209,7 +209,7 @@ int tgt_attack_role(void *a0v, int a1)
         return 2;
 
     f = ((Actor *)a0)->tgt;
-    q = obj_table[a1];
+    q = (int *)obj_table[a1];
     pt = tgt_records + f;
     pe = tgt_records + a1;
     t1 = pe->pursuers;
@@ -428,7 +428,7 @@ int ai_fire_mounted_gun(void *arg, V16 *v)
             return 0;
     }
 
-    vec_local_angles(&AP->m.rot.pitch, &AP->m.pos.vx, &((Actor *)obj_table[idx])->m.pos.vx, L.sp10);
+    vec_local_angles(&AP->m.rot.pitch, &AP->m.pos.vx, &obj_table[idx]->m.pos.vx, L.sp10);
 
     a = L.sp10[1];
     if (a < 0)
@@ -459,7 +459,7 @@ int ai_fire_mounted_gun(void *arg, V16 *v)
             if (temp % 3 != 0)
                 return 1;
 
-            FireAt(AP, v, &((Actor *)obj_table[idx])->m.pos.vx);
+            FireAt(AP, v, &obj_table[idx]->m.pos.vx);
         }
         return 1;
     }
@@ -682,7 +682,7 @@ int tgt_update(char *p, int a1, int a2)
     e = tgt_records + ((Actor *)p)->tgt;
     e->flags |= 1;
     e->lock_time += a1;
-    q = obj_table[e->target];
+    q = (int *)obj_table[e->target];
 
     if (a2 != 0) {
         lim = 0xE3;
@@ -765,9 +765,9 @@ int tgt_update_player(void)
     int dx, dy, t, z, ret;
 
     base = tgt_records;
-    obj0 = obj_table[0];
+    obj0 = (int *)obj_table[0];
     base->flags |= 1;
-    obj = obj_table[base->target];
+    obj = (int *)obj_table[base->target];
 
     vec_bearing((char *)obj0 + 0x24, (char *)obj + 0x24, &base->to_tgt);
 

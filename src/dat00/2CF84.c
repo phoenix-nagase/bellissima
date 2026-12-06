@@ -314,7 +314,7 @@ static inline int Fade(int v, int m, int half)
    percentage the other way. */
 void hud_draw_gauges(void)
 {
-    int *e = obj_table[0];
+    int *e = (int *)obj_table[0];
     HudGaugePrims *base = hud_gauge_prims[disp_buf];
     SprtW *p;
     PolyG4W *q;
@@ -609,7 +609,7 @@ void flt_init_map_objs(void)
             out->h30 = 0;
             out->h32 = 0;
             out->h34 = 0;
-            s0 = (Actor *)obj_table[in->parent];
+            s0 = obj_table[in->parent];
             s0->map_obj = i;
             s0->map_obj_kind = in->kind;
             s0->map_ofs_x = in->x << 11;
@@ -643,7 +643,7 @@ void flt_get_point(int idx, int *s1, int *s2)
         }
         break;
     case 1: {
-        int *t = obj_table[p->b1];
+        int *t = (int *)obj_table[p->b1];
         int v;
         s1[0] += t[9];
         s1[1] += t[10];
@@ -869,7 +869,7 @@ void obj_init_placed(Actor *p, Placement *q, int i)
         flt_get_point(((Placement *)q)->point, &p->m.pos.vx, &p->m.rot.pitch);
         p->m.path = p->m.rot;
         p->m.vel = p->m.pos;
-        obj_place_relative(obj_table[p->parent] + 0x24 / 4, &p->m.vel.vx, &p->m.path.pitch, &p->m.pos.vx);
+        obj_place_relative(&obj_table[p->parent]->m.pos.vx, &p->m.vel.vx, &p->m.path.pitch, &p->m.pos.vx);
     } else {
         flt_get_point(((Placement *)q)->point, &p->m.pos.vx, &p->m.rot.pitch);
         p->m.path = p->m.rot;
@@ -1037,13 +1037,13 @@ void flt_init_mission(void)
     tgt_clear_record(0);
     game_state->killers[0] = 0x80;
     for (i = 2, s3++; i < flt_placement_count + 1; i++, s3++) {
-        int *p = obj_table[i];
+        int *p = (int *)obj_table[i];
         obj_reset(p);
         obj_init_placed((Actor *)p, s3, i);
         game_state->killers[i - 1] = 0x80;
     }
     {
-        int *q = obj_table[1];
+        int *q = (int *)obj_table[1];
         q[0] = 0;
         q[5] = 0;
         q[3] = 0;
@@ -1067,7 +1067,7 @@ void flt_init_mission(void)
     D_800B86DC = -1;
     if (flt_mission_info[0x42] != 0) {
         for (i = 0; i < flt_mission_info[0x42]; i++) {
-            int *p = obj_table[flt_mission_info[0x43] + i];
+            int *p = (int *)obj_table[flt_mission_info[0x43] + i];
             if (i != game_state->wingman_order) {
                 ((Actor *)p)->flags &= ~0x100;
             } else {
@@ -1093,7 +1093,7 @@ void flt_init_mission(void)
     D_800B86FC = -1;
     if (flt_mission_info[0x44] != 0) {
         for (i = 0; i < flt_mission_info[0x44]; i++) {
-            int *p = obj_table[flt_mission_info[0x45] + i];
+            int *p = (int *)obj_table[flt_mission_info[0x45] + i];
             if (i != game_state->aces_down) {
                 ((Actor *)p)->flags &= ~0x100;
             } else {
@@ -1140,7 +1140,7 @@ void flt_init_mission(void)
         evt_radio_cue_last[0] = 0xD;
         break;
     case 25:
-        obj_table[2][0] |= 4;
+        obj_table[2]->flags |= 4;
         break;
     case 27:
         evt_radio_msg_id[0] = USA_JPN(USA_FRG(0x5F, 0x59), 0x59);
@@ -1155,7 +1155,7 @@ void flt_init_mission(void)
         break;
     case 32:
         {
-        int *q = obj_table[2];
+        int *q = (int *)obj_table[2];
         evt_radio_msg_id[0] = USA_JPN(USA_FRG(0x68, 0x62), 0x62);
         evt_radio_msg_count[0] = 1;
         evt_radio_cue_last[0] = 0xE;
@@ -1175,7 +1175,7 @@ void flt_init_mission(void)
         evt_radio_cue_last[0] = 0xF;
         D_800BC8BC[0] = USA_JPN_JPN1(USA_FRA_GER(0x78, 0x6F, 0x74), 0x68, 0x70);
         for (i = 3; i < 8; i++) {
-            *obj_table[i] |= 0x200000;
+            obj_table[i]->flags |= 0x200000;
         }
         break;
     }

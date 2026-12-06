@@ -464,8 +464,7 @@ extern u8 D_800BC74C[];
 extern short pad_buttons[8];
 extern int tgt_near_cand_keys[];
 extern unsigned char acsel_types[];
-extern int *obj_table[]; /* the 64 actors; entry 0 is the player's record */
-extern int *obj_table_2[];
+extern Actor *obj_table[64]; /* the 64 actors; entry 0 is the player's record */
 extern int D_800BC890[];
 extern int D_800BC894[];
 extern int D_800BC898[];

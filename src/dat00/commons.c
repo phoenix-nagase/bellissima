@@ -749,8 +749,7 @@ char D_800BC748[0x18] BSS ALIGN8; /* size: to the next name */
 char pad_buttons[0x10] BSS ALIGN8;
 char tgt_near_cand_keys[0x10] BSS ALIGN8; /* size: to the next name */
 char acsel_types[0x10] BSS ALIGN8; /* size: to the next name */
-char obj_table[8] BSS ALIGN8; /* size: to the next name */
-char obj_table_2[0xF8] BSS ALIGN8; /* size: to the next name */
+char obj_table[0x100] BSS ALIGN8; /* size: to the next name */
 int D_800BC890 BSS; /* size: to the next name */
 int D_800BC894 BSS; /* size: to the next name */
 int D_800BC898 BSS; /* size: to the next name */

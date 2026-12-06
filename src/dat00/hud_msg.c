@@ -1199,7 +1199,7 @@ int hud_update_alerts(int a)
 #define W game_state
 void hud_phase_events(void)
 {
-    int *o = obj_table[0];
+    int *o = (int *)obj_table[0];
     int i, j, t, a;
     int e;
 
@@ -1216,7 +1216,7 @@ void hud_phase_events(void)
         }
         if (flt_mission == 0x19) {
             if (sys_frame_count >= NTSC_PAL(0x1518, 0x1194))
-                *obj_table_2[0] &= ~4;
+                obj_table[2]->flags &= ~4;
             if (sys_frame_count >= NTSC_PAL(0x20D0, 0x1B58)) {
                 flt_ending = 1;
                 flt_phase = 0x10;
@@ -1470,7 +1470,7 @@ void hud_update(void)
     int k;
     int f;
 
-    o = obj_table[0];
+    o = (int *)obj_table[0];
     hud_data->n = 0;
     hud_missile_result = 0;
     if (o[10] < ((HudData *)flt_mission_info)->clock_base_frames && ((HudData *)flt_mission_info)->time_end_frames < o[10]) {
@@ -1511,11 +1511,11 @@ void hud_update(void)
     hud_data->hp = (o[6] << 12) / hud_data->hp_max;
     s3 = tgt_player_threat(&sp10);
     if ((flt_phase & 1) && (flt_mission_flags & 0x1000)
-        && ((flt_mission == 6 && obj_table[0][10] < (int)0xFF830000)
-            || (flt_mission == 0x10 && obj_table[0][10] < (int)0xFFA24000))) {
+        && ((flt_mission == 6 && obj_table[0]->m.pos.vy < (int)0xFF830000)
+            || (flt_mission == 0x10 && obj_table[0]->m.pos.vy < (int)0xFFA24000))) {
         s3 = 0;
     }
-    if (s3 == 0 || (obj_table[0][0] & 0x3000)) {
+    if (s3 == 0 || (obj_table[0]->flags & 0x3000)) {
         if (hud_flags & 0x20000000) {
             hud_clut = 0x7907;
         } else {
@@ -1529,7 +1529,7 @@ void hud_update(void)
         hud_flags &= ~0x10000000;
     }
 
-    if ((obj_table[0][0] & 0x1000) && hud_shake == 0) {
+    if ((obj_table[0]->flags & 0x1000) && hud_shake == 0) {
         hud_shake = 5;
     }
     if (hud_shake != 0) {
@@ -1578,7 +1578,7 @@ void hud_update(void)
                 if (e < 0) {
                     continue;
                 }
-                q = obj_table[e];
+                q = (int *)obj_table[e];
                 if (q[6] <= 0 && !(q[0] & 0x1000)) {
                     continue;
                 }
@@ -1597,7 +1597,7 @@ void hud_update(void)
                 }
             }
             if (hud_missile_result - 2 < 2) {
-                int *e = obj_table[t];
+                int *e = (int *)obj_table[t];
                 int s;
                 int a;
                 if (hud_missile_result == 2) {
@@ -1632,7 +1632,7 @@ void hud_update(void)
     }
     hud_missiles_used_prev = o[5];
 
-    if (s2 >= 0 && (!(obj_table[s2][0] & 0x20) || tgt_detect_range * 2 / 3 >= obj_table[s2][3])) {
+    if (s2 >= 0 && (!(obj_table[s2]->flags & 0x20) || tgt_detect_range * 2 / 3 >= obj_table[s2]->plr_dist)) {
         s4 = hud_actor_range_class(s2);
     } else if (sp14 >= 0) {
         s4 = hud_actor_range_class(sp14);
@@ -1726,14 +1726,14 @@ void hud_update(void)
             hud_data->jam_timer = hud_data->jam_timer - 1;
         }
         hud_data->jam_noise = 1;
-        if (flt_mission == 0x17 && obj_table[0][10] < (int)0xFC568000) {
+        if (flt_mission == 0x17 && obj_table[0]->m.pos.vy < (int)0xFC568000) {
             hud_data->jam_noise = 0;
             hud_data->radar_visible = 1;
         }
     }
 
     if (flt_mission == 0x18 && ((f = hud_data->event_flags) & 1)) {
-        int *q = obj_table_2[0];
+        int *q = (int *)obj_table[2];
         if (q[3] <= 0x1116F) {
             hud_data->event_flags = f & ~1;
             ((void (*)(int *))func_8005ED0C)(q);
@@ -1741,7 +1741,7 @@ void hud_update(void)
             hud_banner_play(0x17);
             hud_data->alt_warn_high = 0x80000000;
             evt_switch_music();
-        } else if ((q = obj_table[0])[10] < (int)0xFFC18000) {
+        } else if ((q = (int *)obj_table[0])[10] < (int)0xFFC18000) {
             hud_data->event_flags = f & ~1;
             ((void (*)(int *))func_8005ED58)(q);
             hud_msg_post(USA_JPN(USA_FRG(0x45, 0x42), 0x42));
@@ -1766,7 +1766,7 @@ void hud_update(void)
             hud_msg_post(USA_JPN(USA_FRG(0x5D, 0x57), 0x57));
             hud_banner_play(0xA);
         }
-    } else if (flt_mission == 0x21 && (obj_table_2[0][0] & 0x100)) {
+    } else if (flt_mission == 0x21 && (obj_table[2]->flags & 0x100)) {
         hud_data->event_flags |= 8;
     }
 }
@@ -1778,7 +1778,7 @@ void hud_update(void)
    results of vec_distance/vec_local_angles for it (f58-f60). */
 void hud_update_readouts(int *arg) {
     short sv[2];
-    int *o = obj_table[0];
+    int *o = (int *)obj_table[0];
     int *p = arg;
     int *q = p + 4;
     int v, d, k, a, s0, s1, s2, s3;

@@ -1404,7 +1404,7 @@ int ai_face_target(int pad)
         i = q->target;
         if (i < 0)
             i = 0;
-        s1 = obj_table[i];
+        s1 = (int *)obj_table[i];
         vec_bearing_noroll((Motion *)&p->m.pos.vx, (VECTOR *)((char *)s1 + 0x24), (Bearing *)buf);
         p->goal_yaw = buf[1];
         val = map_ground_height(&p->m.pos.vx);
@@ -2787,7 +2787,7 @@ int ai_approach_obj(Actor *p, int n, int j, int flag)
     unsigned int y;
 
     e = tgt_records + p->tgt;
-    v = *(VECTOR *)&((Actor *)obj_table[j])->m.pos;
+    v = *(VECTOR *)&obj_table[j]->m.pos;
     switch (p->a[n]) {
     case 0:
         d = -10000;
@@ -2839,7 +2839,7 @@ int ai_attack_pass(Actor *p, int a1, int a2)
         TgtRecord *q;
 
         next = a1 + 1;
-        bs = obj_table[a2];
+        bs = (int *)obj_table[a2];
         idx = ((Actor *)p)->tgt;
         *(VECTOR *)tmp = *(VECTOR *)((char *)bs + 0x24);
 
@@ -2979,7 +2979,7 @@ int ai_follow_obj(Actor *p, int a)
 {
     int n = a;
     int i = 0;
-    int *t = obj_table[n];
+    int *t = (int *)obj_table[n];
     AiAcSpec *r = ai_ac_specs + p->spec;
     TgtRecord *e = tgt_records + p->tgt;
     int k;
@@ -3161,7 +3161,7 @@ int ai_escort(Actor *s0, int s4, int s2)
         if (((sys_frame_count + s0->tgt) & 0x1F) != 0)
             return 0;
         {
-            int *p = obj_table[s1];
+            int *p = (int *)obj_table[s1];
             TgtRecord *q = tgt_records + s1;
             if ((*p & 1) == 0)
                 return 0;
@@ -3607,7 +3607,7 @@ int ai_vtol_takeoff_step(int arg)
             r = tgt_attacker_rank((char *)arg) ? 0 : tgt_find_nearest((void *)arg, 0x8000, 1, 0);
         if (r < 0)
             r = 0;
-        vec_local_angles(&AP->m.rot.pitch, &AP->m.pos.vx, obj_table[r] + 9, res);
+        vec_local_angles(&AP->m.rot.pitch, &AP->m.pos.vx, &obj_table[r]->m.pos.vx, res);
         AP->goal_yaw = res[1];
         AP->st[i] = 2;
         break;
@@ -3695,7 +3695,7 @@ int ai_vertical_launch_step(int *p)
         a->base_speed = 0;
         a->accel = 0x400;
         a->set_speed = 0x14000;
-        t = obj_table[0][0x38 / 4];
+        t = obj_table[0]->m.rot.yaw;
         a->m.rot.roll = 0;
         a->m.rot.pitch = 0x3FF;
         a->m.rot.yaw = t;

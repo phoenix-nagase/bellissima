@@ -220,8 +220,8 @@ void plr_m21_accomplished(PS *s2)
     case 0:
         snd_stop_all();
         for (i = 1; i < 64; i++) {
-            if (obj_table[i][0] & 0x100) {
-                obj_table[i][0] &= ~0x100;
+            if (obj_table[i]->flags & 0x100) {
+                obj_table[i]->flags &= ~0x100;
             }
         }
         {
@@ -1163,7 +1163,7 @@ void cam_start_kill_view(int n) {
     if (n != 0) {
         fl = flt_options;
         if ((fl & 3) && cam_mode != 3 && !(pad_held & 0x800) && !(pad_raw & 0x400000)) {
-            p = obj_table[n];
+            p = (int *)obj_table[n];
             if (p[6] <= 0) {
                 if (p[2] < 0x34) {
                     r = fl & 1;
@@ -1235,7 +1235,7 @@ void cam_mode_next(void) {
         }
     } else {
         for (i = cam_target + 1; i < 0x40; i++) {
-            if (obj_table[i][0] & 0x100) {
+            if (obj_table[i]->flags & 0x100) {
                 cam_target = i;
                 break;
             }
@@ -1264,7 +1264,7 @@ void cam_follow(void)
     int *pp;
 
     {
-        int *q = obj_table[cam_target];
+        int *q = (int *)obj_table[cam_target];
         cam_obj.m = *(Motion *)(q + 9);
     }
 
@@ -1282,7 +1282,7 @@ void cam_follow(void)
     if (cam_mode == 2) {
         {
             short *s = (short *)0x1F800000;
-            int *q = obj_table[cam_target];
+            int *q = (int *)obj_table[cam_target];
             s[0x48] = q[13];
             s[0x49] = q[14];
             s[0x4A] = q[15];
@@ -1321,7 +1321,7 @@ void cam_follow(void)
         cam_obj.m.path.yaw = 0;
         cam_obj_path_pitch[0] = 0;
 
-        vec_local_angles(sp2, &m->m.pos.vx, obj_table[cam_target] + 9, v);
+        vec_local_angles(sp2, &m->m.pos.vx, &obj_table[cam_target]->m.pos.vx, v);
 
         {
             short *sv = (short *)0x1F800090;
@@ -1350,7 +1350,7 @@ void cam_follow(void)
         cam_obj.m.pos.vy = m->m.pos.vy - ((*(int *)0x1F800084 + 0x32) << 11);
         cam_obj.m.pos.vz = m->m.pos.vz - (*(int *)0x1F800088 << 11);
 
-        vec_local_angles(sp2, base - 51, obj_table[cam_target] + 9, v);
+        vec_local_angles(sp2, base - 51, &obj_table[cam_target]->m.pos.vx, v);
 
         cam_obj.m.rot.roll = 0;
         cam_obj_rot[0] = v[0];
@@ -1645,7 +1645,7 @@ int plr_land(PS *s2)
             cam_obj.m.vel.vz = s2->m.pos.vz;
             q = cam_obj_w;
             if (plr_stage_time == 0) {
-                cam_circle((int)q, (int)(obj_table[0] + 9));
+                cam_circle((int)q, (int)(&obj_table[0]->m.pos.vx));
             } else {
                 cam_circle((int)q, 0);
             }
@@ -1681,7 +1681,7 @@ int plr_land(PS *s2)
                     flt_phase_time = 0;
                 }
             } else if (D_800B8700 < r) {
-                cam_circle((int)&cam_obj, (int)(obj_table[0] + 9));
+                cam_circle((int)&cam_obj, (int)(&obj_table[0]->m.pos.vx));
                 plr_stage = 8;
                 plr_stage_time = 0;
             }

@@ -167,11 +167,11 @@ void dbg_info_camera(void)
     int s1;
 
     if (cam_mode == 0) {
-        int *q = obj_table[0];
+        int *q = (int *)obj_table[0];
         s0 = &cam_obj.m.pos.vx;
         s1 = q[6];
     } else {
-        int *q = obj_table[cam_target];
+        int *q = (int *)obj_table[cam_target];
         s0 = q + 9;
         s1 = q[6];
     }

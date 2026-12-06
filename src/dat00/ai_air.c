@@ -1115,7 +1115,7 @@ int ai_surface_find_target(int *p, int a1, int a2, int a3, int arg5)
 
     if ((((Actor *)p)->flags & 0x10000) != 0) {
         idx = tgt_find_nearest(p, 0xEA60, 1, 0x40000);
-    } else if (((Actor *)p)->plr_dist < arg5 && ((Actor *)(obj_table[0]))->hp > 0) {
+    } else if (((Actor *)p)->plr_dist < arg5 && obj_table[0]->hp > 0) {
         idx = 0;
     } else {
         idx = tgt_find_nearest(p, 0xEA60, 3, 0);
@@ -1158,7 +1158,7 @@ int ai_find_target_ahead(u8 *a0, int a1, int a2, int a3, int a4)
     if (((Actor *)a0)->flags & 0x10000) {
         s1 = tgt_find_nearest(a0, 0xEA60, 3, 0x40000);
     } else if (a4 > ((Actor *)a0)->plr_dist &&
-               ((Actor *)(obj_table[0]))->hp > 0) {
+               obj_table[0]->hp > 0) {
         s1 = 0;
     } else {
         s1 = tgt_find_nearest(a0, 0xEA60, 3, 0);
@@ -1216,7 +1216,7 @@ void ai_surface_fire(char *p)
 
     if (((Actor *)p)->flags & 0x10000) {
         s2 = tgt_find_nearest(p, 0xEA60, 1, 0x40000);
-    } else if (((Actor *)p)->plr_dist < s5 && ((Actor *)(obj_table[0]))->hp > 0) {
+    } else if (((Actor *)p)->plr_dist < s5 && obj_table[0]->hp > 0) {
         s2 = 0;
     } else {
         s2 = tgt_find_nearest(p, 0xEA60, 3, 0);
@@ -1319,7 +1319,7 @@ void ai_fire_ahead(Actor *p) {
     if (((Actor *)s0)->flags & 0x10000)
         s2 = tgt_find_nearest(s0, 0xEA60, 3, 0x40000);
     else if (((Actor *)s0)->plr_dist < lim3
-             && ((Actor *)(obj_table[0]))->hp > 0)
+             && obj_table[0]->hp > 0)
         s2 = 0;
     else
         s2 = tgt_find_nearest(s0, 0xEA60, 3, 0);
@@ -1436,7 +1436,7 @@ void ai_surface_update(void *arg) {
     }
 
     if (p->parent != 0) {
-        int *s = obj_table[p->parent];
+        int *s = (int *)obj_table[p->parent];
         obj_place_relative((int *)((char *)s + 0x24), &p->m.vel.vx, &p->m.path.pitch, &p->m.pos.vx);
         if (((Actor *)s)->flags & 0x100) {
             if (((Actor *)s)->hp <= 0)

@@ -1810,7 +1810,7 @@ void obj_draw_all(void)
             }
         }
     }
-    if (cam_mode == 2 && cam_target == 0 && (*obj_table[0] & 0x700) == 0x700) {
+    if (cam_mode == 2 && cam_target == 0 && (obj_table[0]->flags & 0x700) == 0x700) {
         ob = (PS *)obj_table[0];
         m2[7] = 0;
         m2[6] = 0;
@@ -2004,9 +2004,9 @@ void obj_draw_all(void)
         int *o;
         char *t;
         int dx, dz;
-        if ((obj_table[i][0] & 0x500) != 0x500)
+        if ((obj_table[i]->flags & 0x500) != 0x500)
             continue;
-        o = obj_table[i];
+        o = (int *)obj_table[i];
         dx = o[9] - w->top.pos[0];
         x = dx >> 12;
         y = (o[10] - w->top.pos[1]) >> 12;
@@ -3678,7 +3678,7 @@ int col_find_obj(int *a)
 
     for (i = 0; i < 64; i++) {
         int *b;
-        int w = obj_table[i][0];
+        int w = obj_table[i]->flags;
 
         if ((w & 0x100100) != 0x100)
             continue;
@@ -3698,7 +3698,7 @@ int col_find_obj(int *a)
             thr = 0x20000;
             break;
         }
-        b = obj_table[i];
+        b = (int *)obj_table[i];
         if (abs(p[0] - b[9]) > thr)
             continue;
         if (abs(p[1] - b[10]) > thr)
@@ -3731,7 +3731,7 @@ int col_find_obj_swept(int *a, int *out)
     t6 = a[10] << 11;
     t7 = a[11] << 11;
     for (; i < 64; i++) {
-        int *b = obj_table[i];
+        int *b = (int *)obj_table[i];
         int *q;
         int thr;
         int dx, adx, ady, adz;
@@ -3918,7 +3918,7 @@ int col_test_world(int self, int *pos, int mode) {
             (u32)(pos[2] + 0x81C7FFF) <= 0x2BA5FFE)
             return 0;
     }
-    if (flt_mission == 0x21 && (obj_table_2[0][0] & 0x100) && gx == 0x74 && (u32)(gz - 0x71) < 8 &&
+    if (flt_mission == 0x21 && (obj_table[2]->flags & 0x100) && gx == 0x74 && (u32)(gz - 0x71) < 8 &&
         (u32)(pos[1] + 0x117FFF) <= 0x117FFE && (u32)(pos[0] + 0x5CBBFFF) <= 0x1827FE &&
         (u32)(pos[2] + 0xFBD637FF) <= 0x39377FE) {
         int *a = (int *)map_objs;
@@ -3986,7 +3986,7 @@ int col_test_world(int self, int *pos, int mode) {
 
     if (flt_phase & 1) {
         for (i = 0; i < 64; i++) {
-            g = obj_table[i][0];
+            g = obj_table[i]->flags;
             if ((g & 0x8000100) == 0x8000100 && (self & 0xF0000) != (g & 0xF0000)) {
                 switch ((g & 0xC000) >> 14) {
                 case 1:
@@ -4002,7 +4002,7 @@ int col_test_world(int self, int *pos, int mode) {
                     r = 0x20000;
                     break;
                 }
-                q = obj_table[i];
+                q = (int *)obj_table[i];
                 if (abs(pos[0] - q[9]) <= r && abs(pos[1] - q[10]) <= r && abs(pos[2] - q[11]) <= r)
                     return 3;
             }
@@ -4856,12 +4856,12 @@ void flt_init_objects(void)
 
     i = 0;
     for (j = 0; j < 1; j++) {
-        obj_table[i] = (int *)&plr_actor[j];
+        obj_table[i] = (Actor *)&plr_actor[j];
         plr_actor[j].slot = i;
         i++;
     }
     for (j = 0; j < 0x3F; j++) {
-        obj_table[i] = (int *)&((Actor *)obj_actors)[j];
+        obj_table[i] = &((Actor *)obj_actors)[j];
         ((Actor *)obj_actors)[j].slot = i;
         i++;
     }
@@ -5230,7 +5230,7 @@ void flt_frame(void)
             m = flt_phase;
             if (m != 0x40) {
                 for (i = 1; i < 0x40; i++) {
-                    int *o = obj_table[i];
+                    int *o = (int *)obj_table[i];
 
                     if (o[0] & 0x100) {
                         int d = vec_distance(&plr_actor->m.pos.vx, o + 9);

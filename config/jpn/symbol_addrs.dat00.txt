@@ -3595,7 +3595,6 @@ tgt_near_cand_keys = 0x800BF020; // segment:dat00
 acsel_types = 0x800BF030; // segment:dat00
 obj_table = 0x800BF040; // segment:dat00
 D_800BEFDC = 0x800BF044; // segment:dat00 jpn1's name
-obj_table_2 = 0x800BF048; // segment:dat00
 D_800BEFE4 = 0x800BF04C; // segment:dat00 jpn1's name
 D_800BC890 = 0x800BF140; // segment:dat00
 D_800BC894 = 0x800BF144; // segment:dat00

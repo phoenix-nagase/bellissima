@@ -929,12 +929,12 @@ void demo_init_objects(void)
 
     i = 0;
     for (j = 0; j < 1; j++) {
-        obj_table[i] = (int *)&plr_actor[j];
+        obj_table[i] = (Actor *)&plr_actor[j];
         plr_actor[j].slot = i;
         i++;
     }
     for (j = 0; j < 0x3F; j++) {
-        obj_table[i] = (int *)&((Actor *)obj_actors)[j];
+        obj_table[i] = &((Actor *)obj_actors)[j];
         ((Actor *)obj_actors)[j].slot = i;
         i++;
     }

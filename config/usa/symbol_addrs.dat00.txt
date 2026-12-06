@@ -937,7 +937,6 @@ disp_ofs_env = 0x800BC6F0; // segment:dat00
 pad_cfg_joystick_6 = 0x800BC714; // segment:dat00
 acsel_types = 0x800BC780; // segment:dat00
 obj_table = 0x800BC790; // segment:dat00
-obj_table_2 = 0x800BC798; // segment:dat00
 evt_radio_msg_id = 0x800BC8C4; // segment:dat00
 evt_radio_msg_count = 0x800BC8C8; // segment:dat00
 evt_radio_cue = 0x800BC8CC; // segment:dat00
