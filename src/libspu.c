@@ -23,14 +23,10 @@ extern unsigned short D_801DE48A[];
 void SpuStart(void);
 extern void _spu_FsetRXX(int i, unsigned int v, int shr);
 extern int _spu_init(int);
-extern char str_spu_wait_reset[];
 extern unsigned short D_801F7CB0[];
 extern void ExitCriticalSection(void);
 extern void EnterCriticalSection(void);
 extern void DeliverEvent(unsigned int, int);
-extern char fmt_spu_timeout[];
-extern char str_spu_wait_wrdy[];
-extern char str_spu_wait_dmaf_clear[];
 extern void printf(char *fmt, ...);
 
 /* va_arg for the stack-passed arguments, as in src/libc_sprintf.c. */
@@ -187,7 +183,7 @@ int _spu_init(int arg0) {
         do {
             wait++;
             if (wait >= 0xF01) {
-                printf(fmt_spu_timeout, str_spu_wait_reset);
+                printf("SPU:T/O [%s]\n", "wait (reset)");
                 break;
             }
         } while ((_spu_RXX[0xD7] & 0x7FF) != 0);
@@ -293,7 +289,7 @@ int _spu_writeByIO(unsigned short *src, unsigned int size)
                 do {
                     wi = wi + 1;
                     if (wi >= 0xF01) {
-                        printf(fmt_spu_timeout, str_spu_wait_wrdy);
+                        printf("SPU:T/O [%s]\n", "wait (wrdy H -> L)");
                         break;
                     }
                 } while (_spu_RXX[0xD7] & 0x400);
@@ -314,7 +310,7 @@ int _spu_writeByIO(unsigned short *src, unsigned int size)
         do {
             wi = wi + 1;
             if (wi >= 0xF01) {
-                printf(fmt_spu_timeout, str_spu_wait_dmaf_clear);
+                printf("SPU:T/O [%s]\n", "wait (dmaf clear/W)");
                 break;
             }
         } while ((_spu_RXX[0xD7] & 0x7FF) != (unsigned short)s3);

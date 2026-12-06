@@ -13,7 +13,6 @@ int get_dx(DRAWENV *env);
 
 extern int get_tmd_addr(int *a, int i, int *out_prim, int *out_vert, int *out_norm);
 extern int get_tim_addr(unsigned *p, unsigned *out);
-extern unsigned char fmt_gpu_dump_clut[];
 extern unsigned int get_ofs(short x, short y);
 extern int _addque2(int (*func)(), unsigned long *param, int size, int cbdata);
 extern unsigned char *memcpy(unsigned char *d, unsigned char *s, int n);
@@ -49,63 +48,14 @@ extern unsigned int get_cs(short x, short y);
 extern unsigned int get_ce(short x, short y);
 extern int unpack_packet(unsigned char *s, unsigned char *d);
 extern void *memset(unsigned char *s, int c, int n);
-extern char str_tmd_f3_lit[];
-extern char str_tmd_g3_lit[];
-extern char str_tmd_ft3_lit[];
-extern char str_tmd_gt3_lit[];
-extern char str_tmd_f3_unlit[];
-extern char str_tmd_g3_unlit[];
-extern char str_tmd_ft3_unlit[];
-extern char str_tmd_gt3_unlit[];
-extern char str_tmd_f4_lit[];
-extern char str_tmd_g4_lit[];
-extern char str_tmd_ft4_lit[];
-extern char str_tmd_gt4_lit[];
-extern char str_tmd_f4_unlit[];
-extern char str_tmd_g4_unlit[];
-extern char str_tmd_ft4_unlit[];
-extern char str_tmd_gt4_unlit[];
-extern char fmt_tmd_unknown_type[];
 extern void putchar(unsigned char c);
-extern unsigned char str_puts_null[];
-extern char fmt_gpu_dump_tpage[];
-extern char fmt_gpu_dump_disp[];
-extern char fmt_gpu_dump_screen[];
-extern char fmt_gpu_dump_isinter[];
-extern char fmt_gpu_dump_isrgb24[];
-extern char fmt_gpu_set_graph_debug[];
-extern char fmt_gpu_set_graph_queue[];
-extern char fmt_gpu_draw_sync_callback[];
-extern char fmt_gpu_set_disp_mask[];
-extern char fmt_gpu_draw_sync[];
-extern char str_gpu_clear_image[];
 extern void checkRECT(const char *name, RECT *r);
-extern char str_gpu_load_image[];
-extern char str_gpu_store_image[];
-extern char fmt_gpu_clear_otag_r[];
-extern char fmt_gpu_draw_otag[];
-extern char fmt_gpu_dump_clip[];
-extern char fmt_gpu_dump_ofs[];
-extern char fmt_gpu_dump_tw[];
-extern char fmt_gpu_dump_dtd[];
-extern char fmt_gpu_dump_dfe[];
-extern char fmt_gpu_set_graph_reverse[];
-extern char fmt_gpu_put_draw_env[];
 extern void SetDrawEnv2(unsigned int *outArg, DRAWENV *srcArg);
 typedef struct {
     int w[23];
 } Env5C;
-extern char fmt_gpu_draw_otag_env[];
-extern char fmt_tim_id[];
-extern char fmt_tim_mode[];
-extern char fmt_tim_addr[];
 extern void printf(char *fmt, ...);
 extern int GetGraphDebug(void);
-extern char str_tmd_analyzing[];
-extern char fmt_tmd_header[];
-extern char fmt_tmd_vert[];
-extern char fmt_tmd_norm[];
-extern char fmt_tmd_prim[];
 typedef struct {
     int data[23];
 } Env92;
@@ -116,17 +66,8 @@ extern volatile unsigned int *gpu_gp1_reg;
 extern volatile unsigned int *gpu_dma_madr_reg;
 extern volatile unsigned int *gpu_dma_bcr_reg;
 extern volatile unsigned int *gpu_dma_chcr_reg;
-extern char fmt_gpu_bad_rect[];
-extern char fmt_gpu_put_disp_env[];
-extern char fmt_gpu_timeout[];
-extern char fmt_gpu_timeout_func[];
-extern char fmt_gpu_rect_coords[];
-extern char fmt_gpu_rect_name[];
 
-extern char fmt_gpu_clear_otag[];
 
-extern char fmt_gpu_reset_graph_banner[];
-extern char fmt_gpu_reset_graph[];
 extern GpuDriver *gpu_driver_ptr;
 extern int (*GPU_printf)();
 extern unsigned char D_801DCE09;
@@ -138,70 +79,6 @@ extern void _cwc(unsigned long *p);
 extern void GPU_cw(unsigned int val);
 extern void ResetCallback(void);
 extern int _reset(int mode);
-
-/* libgpu's .data, 0x801DCDC0-0x801DCF38. */
-extern char str_gpu_sys_rcs_id[];
-void _addque(int (*)(), unsigned long *, int);
-int _clr(RECT *, unsigned long);
-void _ctl(unsigned int);
-int _cwb(unsigned int *, int);
-int _drs(RectXY *, unsigned int *);
-int _dws(RECT *, unsigned long *);
-unsigned char _getctl(int);
-int _otc(unsigned int *, int);
-int _status(void);
-int _sync(int);
-/* The driver table: sys.c's version string and its fifteen low-level routines. */
-GpuDriver gpu_driver_tbl = {
-    str_gpu_sys_rcs_id,
-    {
-        (int (*)())_addque, (int (*)())_addque2, (int (*)())_clr, (int (*)())_ctl,
-        (int (*)())_cwb, (int (*)())_cwc, (int (*)())_drs, (int (*)())_dws,
-        (int (*)())_exeque, (int (*)())_getctl, (int (*)())_otc, (int (*)())_param,
-        (int (*)())_reset, (int (*)())_status, (int (*)())_sync,
-    },
-};
-GpuDriver *gpu_driver_ptr = &gpu_driver_tbl;                /* -> gpu_driver_tbl */
-int (*GPU_printf)() = (int (*)())printf;                  /* print hook, -> printf at 0x801D0F60 */
-unsigned char gpu_env_type = 0;
-unsigned char D_801DCE09 = 0;
-unsigned char D_801DCE0A = 0;
-unsigned char D_801DCE0B = 0;
-short gpu_env_w = 0;
-short D_801DCE0E = 0;
-volatile int gpu_env_drawsync_pending = 0;              /* draw-sync callback pending */
-int gpu_env_drawsync_cb = 0;
-unsigned char gpu_env_drawenv[92] = { 0 };
-volatile DISPENV gpu_env_dispenv = { 0 };           /* current display environment */
-int gpu_fb_w_tbl[5] = { 0x400, 0x400, 0x400, 0x400, 0x400 };
-int gpu_fb_h_tbl[7] = { 0x200, 0x400, 0x400, 0x200, 0x400, 0x04FFFFFF, 0x80000000 };
-int gpu_move_packet_args[1] = { 0 };                    /* last three words of MoveImage's packet */
-unsigned int gpu_move_packet_dst = 0;
-unsigned int gpu_move_packet_size = 0;
-char gpu_ot_end_prim[20] = { -1, -1, -1, 4 };
-volatile unsigned int *gpu_gp0_reg = (volatile unsigned int *)0x1F801810;
-volatile unsigned int *gpu_gp1_reg = (volatile unsigned int *)0x1F801814;
-volatile unsigned int *gpu_dma_madr_reg = (volatile unsigned int *)0x1F8010A0;
-volatile unsigned int *gpu_dma_bcr_reg = (volatile unsigned int *)0x1F8010A4;
-volatile unsigned int *gpu_dma_chcr_reg = (volatile unsigned int *)0x1F8010A8;
-volatile unsigned int *gpu_otc_madr_reg = (volatile unsigned int *)0x1F8010E0;    /* 0x1F8010E0  DMA 6 (ordering table) address */
-volatile unsigned int *gpu_otc_bcr_reg = (volatile unsigned int *)0x1F8010E4;    /* 0x1F8010E4  DMA 6 block control */
-volatile unsigned int *gpu_otc_chcr_reg = (volatile unsigned int *)0x1F8010E8;    /* 0x1F8010E8  DMA 6 channel control */
-volatile unsigned int *gpu_dma_dpcr_reg = (volatile unsigned int *)0x1F8010F0;    /* 0x1F8010F0  DMA control */
-volatile int gpu_last_func[1] = { 0 };
-volatile int gpu_last_param = 0;
-volatile int gpu_last_cbdata = 0;
-unsigned int D_801DCF08 = 0; /* no symbol: nothing refers to these bytes */
-volatile int _qin = 0;
-volatile int _qout = 0;
-int gpu_addque_intr_mask = 0;
-int gpu_exeque_intr_mask = 0;
-int gpu_reset_intr_mask = 0;
-int gpu_alarm_vsync = 0;
-int gpu_alarm_count = 0;
-
-/* libgte's: InitGeom keeps its return address in the first word. */
-unsigned int D_801DCF28[4] = { 0 };
 
 /* Copies n bytes, backwards when the destination lies above the source;
    returns the destination pointer as the loop leaves it. */
@@ -220,7 +97,7 @@ void puts(char *s)
     unsigned char c;
 
     if (p == 0)
-        p = str_puts_null;
+        p = "<NULL>";
 
     while ((c = *p++) != 0)
         putchar(c);
@@ -389,13 +266,13 @@ int GetClut(int x, int y) {
 void DumpTPage(u16 tpage)
 {
     if (GetGraphType() == 1 || GetGraphType() == 2) {
-        GPU_printf(fmt_gpu_dump_tpage,
+        GPU_printf("tpage: (%d,%d,%d,%d)\n",
                    (tpage >> 9) & 3,
                    (tpage >> 7) & 3,
                    (tpage << 6) & 0x7C0,
                    (tpage << 3) & 0x300);
     } else {
-        GPU_printf(fmt_gpu_dump_tpage,
+        GPU_printf("tpage: (%d,%d,%d,%d)\n",
                    (tpage >> 7) & 3,
                    (tpage >> 5) & 3,
                    (tpage << 6) & 0x7C0,
@@ -404,7 +281,7 @@ void DumpTPage(u16 tpage)
 }
 
 void DumpClut(int value) {
-    GPU_printf(&fmt_gpu_dump_clut, (value & 0x3F) * 0x10,
+    GPU_printf("clut: (%d,%d)\n", (value & 0x3F) * 0x10,
                (unsigned int) (value & 0xFFFF) >> 6);
 }
 
@@ -609,20 +486,20 @@ int MargePrim(P_TAG *p0, P_TAG *p1) {
 }
 
 void DumpDrawEnv(DRAWENV *p) {
-    GPU_printf(fmt_gpu_dump_clip, p->clip.x, p->clip.y, p->clip.w, p->clip.h);
-    GPU_printf(fmt_gpu_dump_ofs, p->ofs[0], p->ofs[1]);
-    GPU_printf(fmt_gpu_dump_tw, p->tw.x, p->tw.y, p->tw.w, p->tw.h);
-    GPU_printf(fmt_gpu_dump_dtd, p->dtd);
-    GPU_printf(fmt_gpu_dump_dfe, p->dfe);
+    GPU_printf("clip (%3d,%3d)-(%d,%d)\n", p->clip.x, p->clip.y, p->clip.w, p->clip.h);
+    GPU_printf("ofs  (%3d,%3d)\n", p->ofs[0], p->ofs[1]);
+    GPU_printf("tw   (%d,%d)-(%d,%d)\n", p->tw.x, p->tw.y, p->tw.w, p->tw.h);
+    GPU_printf("dtd   %d\n", p->dtd);
+    GPU_printf("dfe   %d\n", p->dfe);
 
     if (GetGraphType() == 1 || GetGraphType() == 2) {
-        GPU_printf(fmt_gpu_dump_tpage,
+        GPU_printf("tpage: (%d,%d,%d,%d)\n",
                    (p->tpage >> 9) & 3,
                    (p->tpage >> 7) & 3,
                    (p->tpage << 6) & 0x7C0,
                    (p->tpage << 3) & 0x300);
     } else {
-        GPU_printf(fmt_gpu_dump_tpage,
+        GPU_printf("tpage: (%d,%d,%d,%d)\n",
                    (p->tpage >> 7) & 3,
                    (p->tpage >> 5) & 3,
                    (p->tpage << 6) & 0x7C0,
@@ -632,11 +509,75 @@ void DumpDrawEnv(DRAWENV *p) {
 
 void DumpDispEnv(DISPENV *env)
 {
-    GPU_printf(fmt_gpu_dump_disp, env->disp.x, env->disp.y, env->disp.w, env->disp.h);
-    GPU_printf(fmt_gpu_dump_screen, env->screen.x, env->screen.y, env->screen.w, env->screen.h);
-    GPU_printf(fmt_gpu_dump_isinter, env->isinter);
-    GPU_printf(fmt_gpu_dump_isrgb24, env->isrgb24);
+    GPU_printf("disp   (%3d,%3d)-(%d,%d)\n", env->disp.x, env->disp.y, env->disp.w, env->disp.h);
+    GPU_printf("screen (%3d,%3d)-(%d,%d)\n", env->screen.x, env->screen.y, env->screen.w, env->screen.h);
+    GPU_printf("isinter %d\n", env->isinter);
+    GPU_printf("isrgb24 %d\n", env->isrgb24);
 }
+
+/* libgpu's .data, 0x801DCDC0-0x801DCF38: sys.c's, defined where its
+   version string falls among the literals of the functions around it. */
+void _addque(int (*)(), unsigned long *, int);
+int _clr(RECT *, unsigned long);
+void _ctl(unsigned int);
+int _cwb(unsigned int *, int);
+int _drs(RectXY *, unsigned int *);
+int _dws(RECT *, unsigned long *);
+unsigned char _getctl(int);
+int _otc(unsigned int *, int);
+int _status(void);
+int _sync(int);
+/* The driver table: sys.c's version string and its fifteen low-level routines. */
+GpuDriver gpu_driver_tbl = {
+    "$Id: sys.c,v 1.129 1996/12/25 03:36:20 noda Exp $",
+    {
+        (int (*)())_addque, (int (*)())_addque2, (int (*)())_clr, (int (*)())_ctl,
+        (int (*)())_cwb, (int (*)())_cwc, (int (*)())_drs, (int (*)())_dws,
+        (int (*)())_exeque, (int (*)())_getctl, (int (*)())_otc, (int (*)())_param,
+        (int (*)())_reset, (int (*)())_status, (int (*)())_sync,
+    },
+};
+GpuDriver *gpu_driver_ptr = &gpu_driver_tbl;                /* -> gpu_driver_tbl */
+int (*GPU_printf)() = (int (*)())printf;                  /* print hook, -> printf at 0x801D0F60 */
+unsigned char gpu_env_type = 0;
+unsigned char D_801DCE09 = 0;
+unsigned char D_801DCE0A = 0;
+unsigned char D_801DCE0B = 0;
+short gpu_env_w = 0;
+short D_801DCE0E = 0;
+volatile int gpu_env_drawsync_pending = 0;              /* draw-sync callback pending */
+int gpu_env_drawsync_cb = 0;
+unsigned char gpu_env_drawenv[92] = { 0 };
+volatile DISPENV gpu_env_dispenv = { 0 };           /* current display environment */
+int gpu_fb_w_tbl[5] = { 0x400, 0x400, 0x400, 0x400, 0x400 };
+int gpu_fb_h_tbl[7] = { 0x200, 0x400, 0x400, 0x200, 0x400, 0x04FFFFFF, 0x80000000 };
+int gpu_move_packet_args[1] = { 0 };                    /* last three words of MoveImage's packet */
+unsigned int gpu_move_packet_dst = 0;
+unsigned int gpu_move_packet_size = 0;
+char gpu_ot_end_prim[20] = { -1, -1, -1, 4 };
+volatile unsigned int *gpu_gp0_reg = (volatile unsigned int *)0x1F801810;
+volatile unsigned int *gpu_gp1_reg = (volatile unsigned int *)0x1F801814;
+volatile unsigned int *gpu_dma_madr_reg = (volatile unsigned int *)0x1F8010A0;
+volatile unsigned int *gpu_dma_bcr_reg = (volatile unsigned int *)0x1F8010A4;
+volatile unsigned int *gpu_dma_chcr_reg = (volatile unsigned int *)0x1F8010A8;
+volatile unsigned int *gpu_otc_madr_reg = (volatile unsigned int *)0x1F8010E0;    /* 0x1F8010E0  DMA 6 (ordering table) address */
+volatile unsigned int *gpu_otc_bcr_reg = (volatile unsigned int *)0x1F8010E4;    /* 0x1F8010E4  DMA 6 block control */
+volatile unsigned int *gpu_otc_chcr_reg = (volatile unsigned int *)0x1F8010E8;    /* 0x1F8010E8  DMA 6 channel control */
+volatile unsigned int *gpu_dma_dpcr_reg = (volatile unsigned int *)0x1F8010F0;    /* 0x1F8010F0  DMA control */
+volatile int gpu_last_func[1] = { 0 };
+volatile int gpu_last_param = 0;
+volatile int gpu_last_cbdata = 0;
+unsigned int D_801DCF08 = 0; /* no symbol: nothing refers to these bytes */
+volatile int _qin = 0;
+volatile int _qout = 0;
+int gpu_addque_intr_mask = 0;
+int gpu_exeque_intr_mask = 0;
+int gpu_reset_intr_mask = 0;
+int gpu_alarm_vsync = 0;
+int gpu_alarm_count = 0;
+
+/* libgte's: InitGeom keeps its return address in the first word. */
+unsigned int D_801DCF28[4] = { 0 };
 
 /* Resets the drawing system. Modes 0, 3 and 5 reinitialise the GPU and the
    library's state (0 and 3 print the library's banner first); any other mode
@@ -650,7 +591,7 @@ int ResetGraph(int mode)
     switch (mode & 7) {
     case 0:
     case 3:
-        printf(fmt_gpu_reset_graph_banner, &gpu_driver_tbl, &gpu_env_type);
+        printf("ResetGraph:jtb=%08x,env=%08x\n", &gpu_driver_tbl, &gpu_env_type);
     case 5:
         p = &gpu_env_type;
         gpu_memset(p, 0, 0x80);
@@ -667,7 +608,7 @@ int ResetGraph(int mode)
         return *p;
     default:
         if (D_801DCE0A >= 2)
-            GPU_printf(fmt_gpu_reset_graph, mode);
+            GPU_printf("ResetGraph(%d)...\n", mode);
         return gpu_driver_ptr->call[12](1);
     }
 }
@@ -682,7 +623,7 @@ int SetGraphReverse(int mode) {
     p = &D_801DCE0B;
     old = *p;
     if (D_801DCE0A >= 2) {
-        GPU_printf(fmt_gpu_set_graph_reverse, mode);
+        GPU_printf("SetGraphReverse(%d)...\n", mode);
     }
     *p = mode;
     r = gpu_driver_ptr->call[9](8);
@@ -711,7 +652,7 @@ int SetGraphDebug(int level) {
 
     *p = level;
     if (t) {
-        GPU_printf(fmt_gpu_set_graph_debug, t, gpu_env_type, D_801DCE0B);
+        GPU_printf("SetGraphDebug:level:%d,type:%d reverse:%d\n", t, gpu_env_type, D_801DCE0B);
     }
     return old;
 }
@@ -724,7 +665,7 @@ int SetGraphQueue(int a)
     p = &D_801DCE09;
     old = *p;
     if (D_801DCE0A >= 2) {
-        GPU_printf(fmt_gpu_set_graph_queue, a);
+        GPU_printf("SetGrapQue(%d)...\n", a);
     }
     if (a == *p) {
         return old;
@@ -748,7 +689,7 @@ int DrawSyncCallback(int arg)
     int old;
 
     if (D_801DCE0A >= 2) {
-        GPU_printf(fmt_gpu_draw_sync_callback, arg);
+        GPU_printf("DrawSyncCallback(%08x)...\n", arg);
     }
 
     old = gpu_env_drawsync_cb;
@@ -763,7 +704,7 @@ void SetDispMask(int mask)
     int cmd;
 
     if (*p >= 2)
-        GPU_printf(fmt_gpu_set_disp_mask, mask);
+        GPU_printf("SetDispMask(%d)...\n", mask);
     if (mask == 0)
         gpu_memset(p + 0x6A, -1, 0x14);
     cmd = 0x3000001;
@@ -776,7 +717,7 @@ void SetDispMask(int mask)
 int DrawSync(int a0)
 {
     if (D_801DCE0A >= 2)
-        GPU_printf(fmt_gpu_draw_sync, a0);
+        GPU_printf("DrawSync(%d)...\n", a0);
     return gpu_driver_ptr->call[14](a0);
 }
 
@@ -793,20 +734,20 @@ void checkRECT(const char *name, RECT *r)
             r->x < 0 ||
             r->y < 0 ||
             r->h <= 0) {
-            GPU_printf(fmt_gpu_bad_rect, name);
-            GPU_printf(fmt_gpu_rect_coords, r->x, r->y, r->w, r->h);
+            GPU_printf("%s:bad RECT", name);
+            GPU_printf("(%d,%d)-(%d,%d)\n", r->x, r->y, r->w, r->h);
         }
         break;
     case 2:
-        GPU_printf(fmt_gpu_rect_name, name);
-        GPU_printf(fmt_gpu_rect_coords, r->x, r->y, r->w, r->h);
+        GPU_printf("%s:", name);
+        GPU_printf("(%d,%d)-(%d,%d)\n", r->x, r->y, r->w, r->h);
         break;
     }
 }
 
 int ClearImage(int a0, u8 a1, u8 a2, u8 a3)
 {
-    checkRECT(str_gpu_clear_image, (RECT *)a0);
+    checkRECT("ClearImage", (RECT *)a0);
     return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], a0, 8,
         (a3 << 16) | (a2 << 8) | a1);
 }
@@ -815,13 +756,13 @@ int ClearImage(int a0, u8 a1, u8 a2, u8 a3)
    command's top bit set. */
 int ClearImage2(int a0, u8 a1, u8 a2, u8 a3)
 {
-    checkRECT(str_gpu_clear_image, (RECT *)a0);
+    checkRECT("ClearImage", (RECT *)a0);
     return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], a0, 8,
         0x80000000 | (a3 << 16) | (a2 << 8) | a1);
 }
 
 void LoadImage(RECT *rect, unsigned int *data) {
-    checkRECT(str_gpu_load_image, (RECT *)((int)rect));
+    checkRECT("LoadImage", (RECT *)((int)rect));
     gpu_driver_ptr->call[1](gpu_driver_ptr->call[7], rect, 8, data);
 }
 
@@ -829,18 +770,17 @@ void StoreImage(int a, int b)
 {
     GpuDriver *d;
 
-    checkRECT((char *)((int)str_gpu_store_image), (RECT *)a);
+    checkRECT((char *)((int)"StoreImage"), (RECT *)a);
     d = gpu_driver_ptr;
     d->call[1](d->call[6], a, 8, b);
 }
 
-extern char str_gpu_move_image[];
 
 /* Copies a frame-buffer rectangle to (x, y); returns -1 for an empty one.
    The move packet's last three words are gpu_move_packet_args[0..2]. */
 int MoveImage(RECT *rect, int x, int y)
 {
-    checkRECT(str_gpu_move_image, rect);
+    checkRECT("MoveImage", rect);
     if (rect->w == 0 || rect->h == 0)
         return -1;
     gpu_move_packet_args[0] = ((int *)rect)[0];
@@ -853,7 +793,7 @@ int MoveImage(RECT *rect, int x, int y)
 u32 *ClearOTag(u32 *ot, int n)
 {
     if (D_801DCE0A >= 2)
-        GPU_printf(fmt_gpu_clear_otag, ot, n);
+        GPU_printf("ClearOTag(%08x,%d)...\n", ot, n);
 
     while (--n) {
         setlen(ot, 0);
@@ -867,7 +807,7 @@ u32 *ClearOTag(u32 *ot, int n)
 int ClearOTagR(u32 *prim, int n)
 {
     if (D_801DCE0A >= 2) {
-        GPU_printf(fmt_gpu_clear_otag_r, prim, n);
+        GPU_printf("ClearOTagR(%08x,%d)...\n", prim, n);
     }
     gpu_driver_ptr->call[10](prim, n);
     *prim = (u32)gpu_ot_end_prim & 0xFFFFFF;
@@ -883,7 +823,7 @@ void DrawPrim(unsigned char *p) {
 void DrawOTag(void *table)
 {
     if (D_801DCE0A >= 2)
-        GPU_printf(fmt_gpu_draw_otag, table);
+        GPU_printf("DrawOTag(%08x)...\n", table);
     gpu_driver_ptr->call[1](gpu_driver_ptr->call[5], table, 0, 0);
 }
 
@@ -895,7 +835,7 @@ int PutDrawEnv(int *arg) {
     s1 = arg;
     flag = &D_801DCE0A;
     if (*flag >= 2) {
-        GPU_printf(fmt_gpu_put_draw_env, s1);
+        GPU_printf("PutDrawEnv(%08x)...\n", s1);
     }
     s0 = s1 + 7;
     SetDrawEnv2((unsigned int *)s0, (DRAWENV *)s1);
@@ -916,7 +856,7 @@ void DrawOTagEnv(int ot, int env) {
 
     s3 = &D_801DCE0A;
     if (*s3 >= 2) {
-        GPU_printf(fmt_gpu_draw_otag_env, ot, env);
+        GPU_printf("DrawOTagEnv(%08x,&08x)...\n", ot, env);
     }
 
     s0 = env + 0x1C;
@@ -956,7 +896,7 @@ DISPENV *PutDispEnv(DISPENV *env)
     flags = 0x8000000;
 
     if (D_801DCE0A >= 2)
-        GPU_printf(fmt_gpu_put_disp_env, env);
+        GPU_printf("PutDispEnv(%08x)...\n", env);
 
     gpu_driver_ptr->call[3](((unsigned)(gpu_env_type - 1) < 2 ?
         ((env->disp.y & 0xFFF) << 12) | (get_dx((DRAWENV *)env) & 0xFFF) :
@@ -1581,12 +1521,12 @@ int get_alarm(void)
 
     if (gpu_alarm_vsync < VSync(-1) || gpu_alarm_count++ > 0xF0000) {
         *gpu_gp1_reg;
-        printf(fmt_gpu_timeout, (_qin - _qout) & 0x3F,
+        printf("GPU timeout:que=%d,stat=%08x,chcr=%08x,madr=%08x,", (_qin - _qout) & 0x3F,
                *gpu_gp1_reg, *gpu_dma_chcr_reg, *gpu_dma_madr_reg);
         func = gpu_last_func[0];
         param = gpu_last_param;
         cbdata = gpu_last_cbdata;
-        printf(fmt_gpu_timeout_func, func, param, cbdata);
+        printf("func=(%08x)(%08x,%08x)\n", func, param, cbdata);
 
         r = SetIntrMask(0);
         _qout = 0;
@@ -1735,15 +1675,15 @@ int get_tim_addr(unsigned *p, unsigned *out)
 
     v = GetGraphDebug();
     if (v == 2)
-        printf(fmt_tim_id, 0x10);
+        printf("id  =%08x\n", 0x10);
 
     v = GetGraphDebug();
     if (v == 2)
-        printf(fmt_tim_mode, out[0]);
+        printf("mode=%08x\n", out[0]);
 
     v = GetGraphDebug();
     if (v == 2)
-        printf(fmt_tim_addr, (int)p);
+        printf("timaddr=%08x\n", (int)p);
 
     if (out[0] & 8) {
         w = *p;
@@ -1772,15 +1712,15 @@ int get_tmd_addr(int *a, int i, int *out_prim, int *out_vert, int *out_norm)
 
     base = a + 3;
     if (GetGraphDebug() == 2)
-        printf(str_tmd_analyzing);
+        printf("analizing TMD...\n");
     if (GetGraphDebug() == 2)
-        printf(fmt_tmd_header, a[0], a[1], a[2], i);
+        printf("\tid=%08X, flags=%d, nobj=%d, objid=%d\n", a[0], a[1], a[2], i);
     if (GetGraphDebug() == 2)
-        printf(fmt_tmd_vert, base[i * 7], base[i * 7 + 1]);
+        printf("\tvert=%08X, nvert=%d\n", base[i * 7], base[i * 7 + 1]);
     if (GetGraphDebug() == 2)
-        printf(fmt_tmd_norm, base[i * 7 + 2], base[i * 7 + 3]);
+        printf("\tnorm=%08X, nnorm=%d\n", base[i * 7 + 2], base[i * 7 + 3]);
     if (GetGraphDebug() == 2)
-        printf(fmt_tmd_prim, base[i * 7 + 4], base[i * 7 + 5]);
+        printf("\tprim=%08X, nprim=%d\n", base[i * 7 + 4], base[i * 7 + 5]);
 
     p = (int *)(i * 28 + (int)base);
     *out_vert = (int)base + p[0];
@@ -1799,7 +1739,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
     switch ((*(unsigned int *)d = *(unsigned int *)s) & 0xFDFFFFFF) {
     case 0x20000304:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_f3_lit);
+            printf("F3L ");
         *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
         *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
         *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
@@ -1818,7 +1758,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x10;
     case 0x30000406:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_g3_lit);
+            printf("G3L ");
         *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
         *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
         *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
@@ -1837,7 +1777,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x14;
     case 0x24000507:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_ft3_lit);
+            printf("FT3L ");
         *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
         *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
         *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
@@ -1855,7 +1795,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x18;
     case 0x34000609:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_gt3_lit);
+            printf("GT3L ");
         *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
         *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
         *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
@@ -1873,7 +1813,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x1C;
     case 0x21010304:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_f3_unlit);
+            printf("F3 ");
         *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
         *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
         *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
@@ -1889,7 +1829,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x10;
     case 0x31010506:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_g3_unlit);
+            printf("G3 ");
         *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
         *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
         *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
@@ -1905,7 +1845,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x18;
     case 0x25010607:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_ft3_unlit);
+            printf("FT3 ");
         *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
         *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
         *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
@@ -1929,7 +1869,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x1C;
     case 0x35010809:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_gt3_unlit);
+            printf("GT3 ");
         *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
         *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
         *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
@@ -1953,7 +1893,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x24;
     case 0x28000405:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_f4_lit);
+            printf("F4L ");
         *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
         *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
         *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
@@ -1977,7 +1917,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x14;
     case 0x38000508:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_g4_lit);
+            printf("G4L ");
         *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
         *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
         *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
@@ -2001,7 +1941,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x18;
     case 0x2C000709:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_ft4_lit);
+            printf("FT4L ");
         *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
         *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
         *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
@@ -2023,7 +1963,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x20;
     case 0x3C00080C:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_gt4_lit);
+            printf("GT4L ");
         *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
         *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
         *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
@@ -2045,7 +1985,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x24;
     case 0x29010305:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_f4_unlit);
+            printf("F4 ");
         *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
         *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
         *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
@@ -2065,7 +2005,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x10;
     case 0x39010608:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_g4_unlit);
+            printf("G4 ");
         *(u8 *)(d + 0x4) = *(u8 *)(s + 0x4);
         *(u8 *)(d + 0x5) = *(u8 *)(s + 0x5);
         *(u8 *)(d + 0x6) = *(u8 *)(s + 0x6);
@@ -2085,7 +2025,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x1C;
     case 0x2D010709:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_ft4_unlit);
+            printf("FT4 ");
         *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
         *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
         *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
@@ -2115,7 +2055,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         return 0x20;
     case 0x3D010A0C:
         if (GetGraphDebug() == 2)
-            printf(str_tmd_gt4_unlit);
+            printf("GT4 ");
         *(u16 *)(d + 0x14) = *(u16 *)(s + 0xA);
         *(u16 *)(d + 0x16) = *(u16 *)(s + 0x6);
         *(u8 *)(d + 0x18) = *(u8 *)(s + 0x4);
@@ -2144,7 +2084,7 @@ int unpack_packet(unsigned char *s, unsigned char *d)
         *(u8 *)(d + 0x12) = *(u8 *)(s + 0x22);
         return 0x2C;
     }
-    printf(fmt_tmd_unknown_type, *(unsigned int *)d & 0xFDFFFFFF);
+    printf("unsupported type (%08x)\n", *(unsigned int *)d & 0xFDFFFFFF);
     return -1;
 }
 

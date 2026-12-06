@@ -15,21 +15,8 @@ extern int strcmp(int a0, int a1);
 extern char D_801E1B44[];
 extern unsigned char D_801E3138[];
 extern unsigned char D_801E31C4[];
-extern char str_cd_newmedia_pvd_read_error[];
-extern char str_cd001[];
-extern char str_cd_newmedia_format_error[];
-extern char fmt_cd_newmedia_pt_read_error[];
-extern char str_cd_newmedia_searching[];
-extern char fmt_cd_newmedia_dir_entry[];
-extern char fmt_cd_newmedia_dir_count[];
 extern int cd_read(int a, int b, int c);
 extern void cd_iso_memcpy(unsigned char *dst, unsigned char *src, int n);
-extern char fmt_cdsearch_path_level_error[];
-extern char fmt_cdsearch_dir_not_found[];
-extern char str_cdsearch_disc_error[];
-extern char fmt_cdsearch_searching[];
-extern char fmt_cdsearch_found[];
-extern char fmt_cdsearch_not_found[];
 extern int CD_debug;
 extern int CD_nopen;
 extern int cd_search_nopen;
@@ -40,10 +27,6 @@ extern int CD_newmedia(void);
 extern int CD_searchdir(int id, int name);
 /* PROTO: CdSearchFile calls it without setting the argument register. */
 extern int CD_cachefile();
-extern char str_cd_cachefile_read_error[];
-extern char str_cd_cachefile_searching[];
-extern char fmt_cd_cachefile_entry[];
-extern char fmt_cd_cachefile_file_count[];
 extern int D_801E1B14[];
 
 /* libcd_iso9660's .data, 0x801DD2CC-0x801DD2D4. */
@@ -92,25 +75,25 @@ void *CdSearchFile(void *fpp, unsigned char *name)
 
     if (i >= 8) {
         if (CD_debug > 0)
-            printf(fmt_cdsearch_path_level_error, name, i);
+            printf("%s: path level (%d) error\n", name, i);
         return 0;
     }
 
     if (dir[0] == 0) {
         if (CD_debug > 0)
-            printf(fmt_cdsearch_dir_not_found, name);
+            printf("%s: dir was not found\n", name);
         return 0;
     }
 
     *q = 0;
     if (CD_cachefile() == 0) {
         if (CD_debug > 0)
-            printf(str_cdsearch_disc_error);
+            printf("CdSearchFile: disc error\n");
         return 0;
     }
 
     if (CD_debug >= 2)
-        printf(fmt_cdsearch_searching, dir);
+        printf("CdSearchFile: searching %s...\n", dir);
 
     i = 0;
     base = D_801E1540;
@@ -123,7 +106,7 @@ void *CdSearchFile(void *fpp, unsigned char *name)
             break;
         if (_cmp((int)np, (int)dir) != 0) {
             if (CD_debug >= 2)
-                printf(fmt_cdsearch_found, dir);
+                printf("%s:  found\n", dir);
             *(CdlFILE *)fpp = *dp;
             return dp;
         }
@@ -132,7 +115,7 @@ void *CdSearchFile(void *fpp, unsigned char *name)
     }
 
     if (CD_debug > 0)
-        printf(fmt_cdsearch_not_found, dir);
+        printf("%s: not found\n", dir);
     return 0;
 }
 
@@ -156,25 +139,25 @@ int CD_newmedia(void)
     ret = cd_read(1, 0x10, (int)D_801E3138);
     if (ret != 1) {
         if (CD_debug > 0)
-            printf(str_cd_newmedia_pvd_read_error);
+            printf("CD_newmedia: Read error in cd_read(PVD)\n");
         return 0;
     }
 
-    if (strncmp(D_801E3138 + 1, str_cd001, 5) != 0) {
+    if (strncmp(D_801E3138 + 1, "CD001", 5) != 0) {
         if (CD_debug > 0)
-            printf(str_cd_newmedia_format_error);
+            printf("CD_newmedia: Disc format error in cd_read(PVD)\n");
         return 0;
     }
 
     lba = *(B4 *)D_801E31C4;
     if (cd_read(1, *(int *)&lba, (int)D_801E3138) != ret) {
         if (CD_debug > 0)
-            printf(fmt_cd_newmedia_pt_read_error, *(int *)&lba);
+            printf("CD_newmedia: Read error (PT:%08x)\n", *(int *)&lba);
         return 0;
     }
 
     if (CD_debug >= 2)
-        printf(str_cd_newmedia_searching);
+        printf("CD_newmedia: sarching dir..\n");
 
     p = D_801E3138;
     i = 0;
@@ -201,7 +184,7 @@ int CD_newmedia(void)
             p += c + step;
 
             if (CD_debug >= 2)
-                printf(fmt_cd_newmedia_dir_entry,
+                printf("\t%08x,%04x,%04x,%s\n",
                     *(int *)((unsigned char *)D_801E1B40 + off),
                     *(int *)((unsigned char *)D_801E1B38 + off),
                     *(int *)((unsigned char *)D_801E1B3C + off),
@@ -220,7 +203,7 @@ int CD_newmedia(void)
 
     cd_cached_dir = 0;
     if (CD_debug >= 2)
-        printf(fmt_cd_newmedia_dir_count, i);
+        printf("CD_newmedia: %d dir entries found\n", i);
     return 1;
 }
 
@@ -252,11 +235,11 @@ int CD_cachefile(int dir)
         return 1;
     if (cd_read(1, D_801E1B14[dir * 11], (int)D_801E3138) != 1) {
         if (CD_debug > 0)
-            printf(str_cd_cachefile_read_error);
+            printf("CD_cachefile: dir not found\n");
         return -1;
     }
     if (CD_debug > 1)
-        printf(str_cd_cachefile_searching);
+        printf("CD_cachefile: searching...\n");
     p = D_801E3138;
     i = 0;
     if (p < D_801E3138 + 0x800) {
@@ -268,10 +251,10 @@ int CD_cachefile(int dir)
             *(B4 *)&D_801E1538[i].size = *(B4 *)(p + 10);
             switch (i) {
             case 0:
-                __builtin_memcpy(D_801E1538[0].name, &str_dot, 2);
+                __builtin_memcpy(D_801E1538[0].name, ".", 2);
                 break;
             case 1:
-                __builtin_memcpy(D_801E1538[1].name, &str_dotdot, 3);
+                __builtin_memcpy(D_801E1538[1].name, "..", 3);
                 break;
             default:
                 cd_iso_memcpy((unsigned char *)D_801E1538[i].name, p + 33, p[32]);
@@ -279,7 +262,7 @@ int CD_cachefile(int dir)
                 break;
             }
             if (CD_debug > 1)
-                printf(fmt_cd_cachefile_entry, D_801E1538[i].pos.minute, D_801E1538[i].pos.second,
+                printf("\t(%02x:%02x:%02x) %8d %s\n", D_801E1538[i].pos.minute, D_801E1538[i].pos.second,
                        D_801E1538[i].pos.sector, D_801E1538[i].size, D_801E1538[i].name);
             p += *p;
             i++;
@@ -293,7 +276,7 @@ int CD_cachefile(int dir)
     if (i < 64)
         D_801E1538[i].name[0] = 0;
     if (CD_debug > 1)
-        printf(fmt_cd_cachefile_file_count, i);
+        printf("CD_cachefile: %d files found\n", i);
     return 1;
 }
 
