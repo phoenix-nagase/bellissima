@@ -2752,9 +2752,20 @@ int keycfg_calib_update(void)
 }
 #endif
 
-/* NeGcon calibration prompts ("Twist the ... half fully upwards"), then the pad model. */
+/* NeGcon calibration prompts ("Twist the ... half fully upwards"), then the
+   pad model. Japan shows only the captions, the last one blinking. */
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_calib_draw_twist);
+void keycfg_calib_draw_twist(int a0) {
+    if (a0 == 0) {
+        if (keycfg_calib_max1[0] < 0xC0)
+            MENU_CAPTION(keycfg_calib_captions[6]);
+        else if (keycfg_calib_min1[0] >= 0x41)
+            MENU_CAPTION(keycfg_calib_captions[7]);
+    } else if (frame_counter & 0x20) {
+        MENU_CAPTION(keycfg_calib_captions[8]);
+    }
+    keycfg_draw_pad2();
+}
 #else
 void keycfg_calib_draw_twist(int a0) {
     if (a0 == 0) {
