@@ -16,8 +16,8 @@ const char save_title[] = "\x82\x60\x82\x62\x82\x64\x82\x62\x82\x6E"
    sets, not from a declaration anywhere, so they are provisional. */
 extern unsigned int get_ofs(short x, short y);
 extern int _addque2(int (*func)(), unsigned long *param, int size, int cbdata);
-extern void CD_vol(void);
-extern int CD_getsector(void);
+extern int CD_vol(unsigned char *a);
+extern int CD_getsector(int a0, int a1);
 extern int strncmp(int a, int b, int c);
 extern void SysDeqIntRP(int arg, void *p);
 extern void _SpuInit(int arg);
@@ -33,8 +33,8 @@ extern void cdld_request_count(int *record);
    firstfile (B 0x42) and nextfile (B 0x43). */
 extern int TestEvent(int event);
 extern int format(char *name);
-extern DIRENTRY *firstfile(char *name, DIRENTRY *dir);
-extern DIRENTRY *nextfile(DIRENTRY *dir);
+extern struct DIRENTRY *firstfile(char *name, struct DIRENTRY *dir);
+extern struct DIRENTRY *nextfile(struct DIRENTRY *dir);
 /* sprintf-shaped: a buffer, a format, then the values. */
 extern int sprintf(char *buf, char *fmt, ...);
 extern void _card_info(int chan);
@@ -204,7 +204,7 @@ int card_ev_hw_ioe;
 int card_ev_hw_error;
 int card_ev_hw_timeout;
 int card_ev_hw_new;
-DIRENTRY card_dir[15];
+struct DIRENTRY card_dir[15];
 
 /* Builds a two-field record on the stack and hands it over. The frame is
    larger than the two fields need, so the local is wider than it is used.
@@ -468,7 +468,7 @@ void card_clear_hw_events(void) {
 /* List a card's files into the directory table; returns how many there are. */
 int card_dir_count(int port, int slot) {
     char path[32];
-    DIRENTRY *dir;
+    struct DIRENTRY *dir;
     int count = 0;
 
     sprintf(path, "bu%1d%1d:*", port, slot);

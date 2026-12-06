@@ -17,7 +17,7 @@ int cd_com_setloc_tbl[32] = {
     0, 0, 0, 1,
 };
 
-unsigned char CdStatus(void) {
+int CdStatus(void) {
     return CD_status.byte;
 }
 
@@ -25,12 +25,12 @@ int CdMode(void) {
     return CD_mode;
 }
 
-unsigned char CdLastCom(void) {
+int CdLastCom(void) {
     return CD_com;
 }
 
-unsigned char *CdLastPos(void) {
-    return &CD_pos;
+CdlLOC *CdLastPos(void) {
+    return (CdlLOC *)&CD_pos;
 }
 
 int CdReset(int mode) {
@@ -56,7 +56,7 @@ int CdSetDebug(int value) {
     return previous;
 }
 
-char *CdComstr(int id) {
+char *CdComstr(u_char id) {
     unsigned int index;
 
     index = id & 0xFF;
@@ -66,7 +66,7 @@ char *CdComstr(int id) {
     return CD_comstr[index];
 }
 
-char *CdIntstr(int id) {
+char *CdIntstr(u_char id) {
     unsigned int index;
 
     index = id & 0xFF;
@@ -78,26 +78,26 @@ char *CdIntstr(int id) {
 
 /* Forwards both its arguments and the result: its callers pass two values
    and test what comes back. */
-int CdSync(int a, int b) {
+int CdSync(int a, u_char *b) {
     return CD_sync(a, (unsigned char *)b);
 }
 
-int CdReady(int mode, unsigned char *result) {
+int CdReady(int mode, u_char *result) {
     return CD_ready(mode, result);
 }
 
-int CdSyncCallback(int value) {
+CdlCB CdSyncCallback(CdlCB value) {
     int previous = CD_cbsync;
 
-    CD_cbsync = value;
-    return previous;
+    CD_cbsync = (int)value;
+    return (CdlCB)previous;
 }
 
-int CdReadyCallback(int value) {
+CdlCB CdReadyCallback(CdlCB value) {
     int previous = CD_cbready;
 
-    CD_cbready = value;
-    return previous;
+    CD_cbready = (int)value;
+    return (CdlCB)previous;
 }
 
 /* The command with its retries, expanded in each of the three callers:
@@ -125,34 +125,34 @@ static inline int cd_cw(unsigned char com, unsigned char *param, unsigned char *
 
 /* Issues drive command com; returns 1 once it is accepted, 0 if every try
    failed. */
-int CdControl(unsigned char com, unsigned char *param, unsigned char *result)
+int CdControl(u_char com, u_char *param, u_char *result)
 {
     return cd_cw(com, param, result, 0) == 0;
 }
 
 /* CdControl without a result buffer, not waiting for the command to be
    acknowledged. */
-int CdControlF(unsigned char com, unsigned char *param)
+int CdControlF(u_char com, u_char *param)
 {
     return cd_cw(com, param, 0, 1) == 0;
 }
 
 /* Issues drive command com and waits for it to complete; returns 1 on
    completion. */
-int CdControlB(unsigned char com, unsigned char *param, unsigned char *result)
+int CdControlB(u_char com, u_char *param, u_char *result)
 {
     if (cd_cw(com, param, result, 0))
         return 0;
     return CD_sync(0, result) == 2;
 }
 
-int CdMix(void) {
-    CD_vol();
+int CdMix(CdlATV *vol) {
+    CD_vol((unsigned char *)vol);
     return 1;
 }
 
-int CdGetSector(void) {
-    return CD_getsector() == 0;
+int CdGetSector(void *madr, int size) {
+    return CD_getsector((int)madr, size) == 0;
 }
 
 void CdDataCallback(int value) {
@@ -163,18 +163,18 @@ int CdDataSync(int mode) {
     return CD_datasync(mode);
 }
 
-unsigned char *CdIntToPos(int i, unsigned char *p) {
+CdlLOC *CdIntToPos(int i, CdlLOC *p) {
     i += 150;
-    p[2] = itob(i % 75);
+    p->sector = itob(i % 75);
     i /= 75;
-    p[1] = itob(i % 60);
+    p->second = itob(i % 60);
     i /= 60;
-    p[0] = itob(i);
+    p->minute = itob(i);
     return p;
 }
 
 /* CdPosToInt: converts a BCD minute/second/frame position to a sector number. */
-int CdPosToInt(unsigned char *p) {
-    return ((((p[0] >> 4) * 10 + (p[0] & 0xF)) * 60 + ((p[1] >> 4) * 10 + (p[1] & 0xF))) * 75
-            + ((p[2] >> 4) * 10 + (p[2] & 0xF))) - 150;
+int CdPosToInt(CdlLOC *p) {
+    return ((((p->minute >> 4) * 10 + (p->minute & 0xF)) * 60 + ((p->second >> 4) * 10 + (p->second & 0xF))) * 75
+            + ((p->sector >> 4) * 10 + (p->sector & 0xF))) - 150;
 }

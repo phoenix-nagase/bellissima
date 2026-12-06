@@ -30,7 +30,6 @@ unsigned char disp_ots[0x20];
 extern void VSyncCallback(int arg);
 extern void SpuQuit(void);
 extern void card_stop(void);
-extern void CdFlush(void);
 extern void PadStop(void);
 extern void StopCallback(void);
 
@@ -38,7 +37,7 @@ extern void StopCallback(void);
    EnterCriticalSection (syscall 1) and Exec (A 0x43). */
 extern void FlushCache(void);
 extern void EnterCriticalSection(void);
-extern int Exec(EXEC *exec, int argc, int argv);
+extern int Exec(struct EXEC *exec, int argc, int argv);
 extern void disp_present(void);
 extern void disp_draw_ot(void);
 extern void boot_frame(void);
@@ -57,7 +56,6 @@ u8 boot_image_buf[0x14000];
 extern void ResetCallback(void);
 extern void SetVideoMode(int arg);
 extern void SpuInit(void);
-extern int CdInit(void);
 extern void PadInit(int arg);
 extern void disp_clear(void);
 extern void disp_set_640x480i(void);
@@ -115,7 +113,7 @@ volatile int boot_spu_data;
 u32 *volatile boot_tim_pack0;
 u32 *volatile boot_tim_pack1;
 u32 *boot_hdr_cursor;
-EXEC *sys_exec;
+struct EXEC *sys_exec;
 int disp_frames;
 
 /* Empty: the first thing main calls. */
@@ -728,7 +726,7 @@ void sys_init_files(void) {
     save_init(1);
     *(int *)0x80016800 = filetab_read((void *)0x80016804, "\\ACE2.DAT;1", "\\ACE2.STH;1", "\\ACE2.STP;1");
     cdld_init();
-    sys_exec = *(EXEC **)0x80016800;
+    sys_exec = *(struct EXEC **)0x80016800;
     boot_init_prims();
 }
 
@@ -777,10 +775,10 @@ void sys_load_done_cb(void) {
     sys_load_done = 0x1;
 }
 
-extern int cdq_read_exec_header(int idx, EXEC *dest);
+extern int cdq_read_exec_header(int idx, struct EXEC *dest);
 extern void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h);
 extern int cdq_load_list(u32 **ids, unsigned int n, void (*cb)(void));
-extern int cdq_load_entry(int idx, EXEC *src, void (*cb)(void));
+extern int cdq_load_entry(int idx, struct EXEC *src, void (*cb)(void));
 extern void SpuSetTransferCallback(void (*cb)(void));
 extern int SpuSetTransferStartAddr(int);
 extern int SpuWrite(int, int);

@@ -46,7 +46,7 @@ void snd_cd_setup(int a0, int a1)
     SpuCommonAttr s;
     CdlATV atv[2] = { { 0x7F, 0, 0x7F, 0 }, { 0x44, 0x44, 0x44, 0x44 } };
 
-    CdMix(a0 == 0 ? (int)&atv[0] : (int)&atv[1]);
+    CdMix((CdlATV *)(a0 == 0 ? (int)&atv[0] : (int)&atv[1]));
 
     s.mask = 0x2C3;
     s.mvol.left = 0x3FFF;
@@ -342,7 +342,7 @@ void mov_init(int a, int b)
 {
     DecDCTReset(0);
     DecDCToutCallback(b);
-    StSetRing((int)mov_ring, 0x20);
+    StSetRing((u_int *)mov_ring, 0x20);
     StSetStream(1, 1, -1, 0, 0);
     mov_kick_cd(a);
 }
@@ -395,7 +395,7 @@ int mov_next_vlc(int *a0) {
     t = !a0[2];
     a0[2] = t;
     DecDCTvlc(s1, a0[t]);
-    StFreeRing((unsigned long *)s1);
+    StFreeRing((u_int *)s1);
     return 1;
 }
 
@@ -415,7 +415,7 @@ int mov_next(unsigned char *s1)
     unsigned int u;
 
     i = 0x800000;
-    while (StGetNext((unsigned long **)(&loc.a), (unsigned long **)(&loc.b)) != 0) {
+    while (StGetNext((u_int **)(&loc.a), (u_int **)(&loc.b)) != 0) {
         if (mov_end != 0)
             return 0;
         if (--i == 0)

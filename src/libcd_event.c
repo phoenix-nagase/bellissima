@@ -7,13 +7,9 @@
 extern void DeliverEvent(unsigned int, int);
 extern void printf(char *fmt, ...);
 
-extern int CdReset(int mode);
 extern void def_cbsync(void);
 extern void def_cbready(void);
 extern void def_cbread(void);
-extern int CdSyncCallback(int value);
-extern int CdReadyCallback(int value);
-extern int CdReadCallback(int value);
 
 /* Resets the drive, retrying up to five times, and installs the default
    callbacks; returns 1, or 0 when every reset failed. */
@@ -27,9 +23,9 @@ int CdInit(void)
             return 0;
         }
     }
-    CdSyncCallback((int)def_cbsync);
-    CdReadyCallback((int)def_cbready);
-    CdReadCallback((int)def_cbread);
+    CdSyncCallback((CdlCB)def_cbsync);
+    CdReadyCallback((CdlCB)def_cbready);
+    CdReadCallback((CdlCB)def_cbread);
     return 1;
 }
 

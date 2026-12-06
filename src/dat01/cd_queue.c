@@ -149,7 +149,7 @@ static inline void swap_records(CdldRequest **v, int i, int j) {
 }
 
 static inline int compare_records(CdldRequest *a, CdldRequest *b) {
-    return CdPosToInt((unsigned char *)(a->entry + 1)) - CdPosToInt((unsigned char *)(b->entry + 1));
+    return CdPosToInt((CdlLOC *)(a->entry + 1)) - CdPosToInt((CdlLOC *)(b->entry + 1));
 }
 
 /* Sorts the record pointers v[left..right] by the disc position stored 4
@@ -295,7 +295,7 @@ int cdq_read_exec_header(int idx, Blob *dest) {
         cdq_exec_stage = 1;
         return 0;
     case 1:
-        while (CdRead(1, cdq_sector_buf, 0x80) == 0) {
+        while (CdRead(1, (u_long *)cdq_sector_buf, 0x80) == 0) {
             puts("CdRead Falut");
         }
         cdq_exec_stage = 2;
@@ -315,7 +315,7 @@ int cdq_read_exec_header(int idx, Blob *dest) {
         *dest = *(Blob *)(cdq_sector_buf + 0x10);
         p = filetab_entry(0, idx);
         p[0] = (p[0] & 0xF0000000) | ((p[0] & 0xFFFFFFF) - 0x200 & 0xFFFFFFF);
-        CdIntToPos(CdPosToInt((unsigned char *) (p + 1)) + 1, (unsigned char *)(p + 1));
+        CdIntToPos(CdPosToInt((CdlLOC *)(p + 1)) + 1, (CdlLOC *)(p + 1));
         cdq_exec_stage = 0;
         return 1;
     }

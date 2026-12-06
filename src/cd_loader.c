@@ -9,13 +9,10 @@
 int *filetab_count;
 int *filetab_entries;
 extern void cdq_update(void);
-extern int CdReady(int mode, unsigned char *result);
-extern void *CdSearchFile(void *fpp, unsigned char *name);
 extern int printf(char *fmt, ...);
 extern void SystemError(int, int);
 extern void ChangeTh(int);
 extern void exit(int);
-extern int CdControlB(unsigned char com, unsigned char *param, unsigned char *result);
 typedef struct {
     int a;
     int sector;
@@ -66,21 +63,10 @@ void filetab_set(int *p) {
     filetab_entries = p + 3;
 }
 
-extern int CdSync(int a, int b);
-extern int CdControlF(unsigned char com, unsigned char *param);
-extern int CdReadyCallback(int value);
-extern int CdSyncCallback(int value);
 extern void cdvol_mute(int a);
-extern int CdGetSector(int a, int b);
-extern int CdPosToInt(int a);
 extern void snd_cd_enable(int a);
-extern int CdMix(unsigned char *p);
 extern int abs(int);
-extern int CdControl(unsigned char com, unsigned char *param, unsigned char *result);
 extern void puts(char *s);
-extern int CdRead(int a, int b, int c);
-extern int CdReadSync(int a, int b);
-extern int CdIntToPos(int a, void *b);
 extern void cdvol_set(short track);
 extern void VSyncCallback(int callback);
 extern void cdld_vsync(void);
@@ -97,8 +83,8 @@ void cdvol_set_start(short level);
 int *filetab_read(int *buf, char *a, char *b, char *c)
 {
     char *names[3];
-    struct CdlLOC loc[3];
-    struct CdlFILE file;
+    CdlLOC loc[3];
+    CdlFILE file;
     int pos;
     int *p;
     int *q;
@@ -137,7 +123,7 @@ int *filetab_read(int *buf, char *a, char *b, char *c)
         while (CdControlB(2, (unsigned char *)&loc[i], 0) == 0) {
             puts("CdlSetloc Falut");
         }
-        while (CdRead(sectors, (int)p, 0x80) == 0) {
+        while (CdRead(sectors, (u_long *)p, 0x80) == 0) {
             puts("CdRead Falut");
         }
         if (CdReadSync(0, 0) != 0) {
@@ -160,14 +146,14 @@ int *filetab_read(int *buf, char *a, char *b, char *c)
     for (i = 0; i < 2; i++) {
         n = filetab_count[i];
         if (i == 0) {
-            base = CdPosToInt((int)&loc[0]);
+            base = CdPosToInt((CdlLOC *)&loc[0]);
         } else {
-            base = CdPosToInt((int)&loc[2]);
+            base = CdPosToInt((CdlLOC *)&loc[2]);
         }
         e = (SectorEnt *)filetab_entries[i];
         for (j = 0; j < n; j++) {
             q = &e->sector;
-            CdIntToPos(q[j * 2] + base, &pos);
+            CdIntToPos(q[j * 2] + base, (CdlLOC *)&pos);
             q[j * 2] = pos;
         }
     }
@@ -238,7 +224,7 @@ void cdld_sync_cb(unsigned char ev) {
             break;
         case 2:
             cdld_last_sector = 0;
-            CdReadyCallback((int) cdld_ready_cb);
+            CdReadyCallback((CdlCB)cdld_ready_cb);
             CdControlF(6, 0);
             cdld_stage = 3;
             break;
@@ -523,7 +509,7 @@ void cdld_vsync(void)
             return;
         }
 
-        result = CdSync(1, (int)pad);
+        result = CdSync(1, (u_char *)pad);
 
         switch (cdld_stage) {
         case 0:
@@ -664,8 +650,8 @@ int cdld_start(CdldRequest *q) {
     cdld_request = *q;
     cdld_mode = q->mode;
     pos = q->entry[1];
-    cdld_start_sector = CdPosToInt((int)&pos);
-    CdSyncCallback((int)cdld_sync_cb);
+    cdld_start_sector = CdPosToInt((CdlLOC *)&pos);
+    CdSyncCallback((CdlCB)cdld_sync_cb);
     CdControlF(2, (unsigned char *)&pos);
     return 1;
 }
@@ -821,7 +807,7 @@ static inline void set_cd_level(short lvl) {
         d[2] = v;
         d[3] = 0;
     }
-    CdMix(d);
+    CdMix((CdlATV *)d);
 }
 
 /* The level setter: set_cd_level as a function; cdvol_fade has the same
@@ -892,7 +878,7 @@ void cdvol_mute(int a) {
         c[2] = 0;
         c[3] = 0;
         snd_cd_enable(0);
-        CdMix(c);
+        CdMix((CdlATV *)c);
     } else {
         short lvl = cdvol_level;
         short v;
@@ -927,7 +913,7 @@ void cdvol_mute(int a) {
             d[2] = v;
             d[3] = 0;
         }
-        CdMix(d);
+        CdMix((CdlATV *)d);
         snd_cd_enable(1);
     }
 }
@@ -957,15 +943,15 @@ void cdld_ready_cb(unsigned char mode) {
     char buf[16];
     cdld_ready_count++;
     if (mode == 1) {
-        CdGetSector((int) buf, 3);
-        r = CdPosToInt((int) buf);
+        CdGetSector((void *)buf, 3);
+        r = CdPosToInt((CdlLOC *)buf);
         if (cdld_last_sector == 0) {
             s = cdld_start_sector != r;
         } else if (r != cdld_last_sector + 1) {
             s = 2;
         }
         cdld_last_sector = r;
-        CdGetSector(cdld_dest, 0x200);
+        CdGetSector((void *)cdld_dest, 0x200);
         cdld_remaining = cdld_remaining - 1;
         cdld_dest += 0x800;
         if (cdld_remaining == 0) {

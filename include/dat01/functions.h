@@ -118,44 +118,24 @@ extern int _version(int flags);
 extern void memset(unsigned char *p, int v, int n);
 extern void GPU_cw(unsigned int val);
 extern char *memcpy(char *dst, char *src, int n);
-extern void StSetRing(int a, int b);
-extern int CdInit(void);
 extern void def_cbsync(void);
 extern void def_cbready(void);
 extern void def_cbread(void);
 extern void DeliverEvent(unsigned int, int);
-extern unsigned char CdStatus(void);
-extern int CdMode(void);
-extern unsigned char *CdLastPos(void);
-extern int CdReset(int mode);
-extern void CdFlush(void);
-extern int CdSync(int a, int b);
-extern int CdReady(int mode, unsigned char *result);
-extern int CdSyncCallback(int value);
-extern int CdSyncCallback(int value);
-extern int CdReadyCallback(int value);
-extern int CdControl(unsigned char com, unsigned char *param, unsigned char *result);
-extern int CdControlF(unsigned char com, unsigned char *param);
-extern int CdControlB(unsigned char com, unsigned char *param, unsigned char *result);
-extern int CdMix();  /* PROTO: defined with no parameters; callers pass 1 argument */
-extern int CdGetSector();  /* PROTO: defined with no parameters; callers pass 2 arguments */
 extern void CdDataCallback(int value);
-extern unsigned char *CdIntToPos(int i, unsigned char *p);
-extern int CdPosToInt(unsigned char *p);
 extern int getintr(void);
 extern int CD_sync(int mode, unsigned char *result);
 extern int CD_ready(int mode, unsigned char *result);
 extern int CD_cw(unsigned char com, unsigned char *param, unsigned char *result, int mode);
-extern int CD_vol(); /* PROTO: defined with 1 argument; CdMix calls it with none */
+extern int CD_vol(unsigned char *a);
 extern void CD_flush(void);
 extern int CD_initvol(void);
 extern void CD_initintr(void);
 extern int CD_init(void);
 extern int CD_datasync(int mode);
 /* PROTO: defined with 2 arguments; callers pass 0. */
-extern int CD_getsector();
+extern int CD_getsector(int a0, int a1);
 extern void callback(void);
-extern void *CdSearchFile(void *fpp, unsigned char *name);
 extern int _cmp(int a, int b);
 extern int CD_newmedia(void);
 extern int CD_searchdir(int id, int name);
@@ -166,21 +146,9 @@ extern int strcmp(int, int);
 extern int strncmp(unsigned char *a, unsigned char *b, int n);
 extern void cb_read(unsigned char intr, unsigned char *result);
 extern int cd_read_retry(int mode);
-extern int CdRead(int a, int b, int c);
-extern int CdReadSync(int a, int b);
-extern int CdReadCallback(int value);
-extern int CdRead2(int arg);
-extern void StCdInterrupt2(int pad);
-extern void StClearRing(void);
-extern void StUnSetRing(void);
+extern void StCdInterrupt2(void);
 extern void data_ready_callback(void);
-extern void StSetStream(int a0, int a1, int a2, int a3, int a4);
-extern int StFreeRing(unsigned long *base);
 extern void init_ring_status(unsigned int a0, unsigned int a1);
-extern int StGetNext(unsigned long **a0, unsigned long **a1);
-/* PROTO: defined with 3 arguments; callers pass 1. */
-extern void StSetMask();
-extern void StCdInterrupt(int pad);
 /* PROTO: defined with 3 arguments; StCdInterrupt passes a fourth. */
 extern void mem2mem();
 /* Takes 6 arguments; StCdInterrupt passes a seventh. */

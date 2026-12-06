@@ -8,7 +8,7 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern int *viewer_models[];
-extern DIRENTRY card_dir[];
+extern struct DIRENTRY card_dir[];
 
 /* Declared per unit: other units index msel_choice_missions with lui; menu_init_music
    reaches it as a scalar with $gp and its second byte with lui. */
@@ -148,7 +148,7 @@ int viewer_mode;
    (firstfile/nextfile on "bu%1d%1d:*") into card_dir. */
 int card_dir_count(int port, int slot) {
     char path[32];
-    DIRENTRY *dir;
+    struct DIRENTRY *dir;
     int count = 0;
 
     sprintf(path, "bu%1d%1d:*", port, slot);

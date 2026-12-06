@@ -9,8 +9,8 @@
 /* libcd_cdrom's .data, 0x80180CB0-0x80180CC0. */
 unsigned int st_ring_cd_regs[4] = { 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803 };
 
-void StSetRing(int a, int b) {
-    st_ring_addr = a;
+void StSetRing(u_int *a, u_int b) {
+    st_ring_addr = (int)a;
     st_ring_size = b;
     StClearRing();
 }
