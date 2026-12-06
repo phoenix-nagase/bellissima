@@ -483,7 +483,7 @@ void mat_to_angles(short *a, int b)
     v5 = ((Mat *)a)->s[5];
     RotMatrixY(((int *)b)[1] = ratan2(v2, v8), (MATRIX *)0x1F800098);
     ApplyMatrixLV((MATRIX *)0x1F800098, (VECTOR *)&bufHigh, (VECTOR *)&bufLow);
-    TransposeMatrix((int *)a, (int *)0x1F800098);
+    TransposeMatrix((MATRIX *)a, (MATRIX *)0x1F800098);
     ApplyMatrixLV((MATRIX *)0x1F800098, (VECTOR *)&bufLow, (VECTOR *)&bufHigh);
     ((int *)b)[2] = -ratan2(bufHigh.w[1], bufHigh.w[0]);
     ((int *)b)[0] = -ratan2(v5, SquareRoot0(v8 * v8 + v2 * v2));

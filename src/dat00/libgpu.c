@@ -2956,7 +2956,7 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", ApplyMatrixLV); /* HASM: hand-w
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", ApplyRotMatrix); /* HASM: hand-written assembly */
 
-void *SetMulMatrix(void *a0, void *a1)
+MATRIX *SetMulMatrix(MATRIX *a0, MATRIX *a1)
 {
     _EMIT("lw $t0, 0x0($a0)\n\t"
           "lw $t1, 0x4($a0)\n\t"

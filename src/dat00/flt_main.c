@@ -956,7 +956,7 @@ void map_draw(void *arg0)
         map_find_rows((unsigned char *)0x1F800000);
 
     s0 = (unsigned char *)s1->s.map.cell_m;
-    TransposeMatrix((int *)&cam_obj.mat, (int *)s0);
+    TransposeMatrix((MATRIX *)&cam_obj.mat, (MATRIX *)s0);
     SetRotMatrix((MATRIX *)s0);
 
     if (map_high) {
@@ -1106,7 +1106,7 @@ void map_find_rows(unsigned char *w)
         W(0x40) = W(0x3E0) >> 10;
         W(0x60) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -1117,7 +1117,7 @@ void map_find_rows(unsigned char *w)
         W(0x44) = W(0x3E0) >> 10;
         W(0x64) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -1128,7 +1128,7 @@ void map_find_rows(unsigned char *w)
         W(0x48) = W(0x3E0) >> 10;
         W(0x68) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         if (g[1] > -0x800000)
             s = 0x5AA;
         else if (g[1] <= -0x2800000)
@@ -1145,7 +1145,7 @@ void map_find_rows(unsigned char *w)
         W(0x4C) = W(0x3E0) >> 10;
         W(0x6C) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -1780,8 +1780,8 @@ void obj_draw_all(void)
     w->sv[0] = 0;
     w->sv[2] = cam_obj.m.rot.roll;
     RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)w->view.m);
-    TransposeMatrix(w->view.m, m);
-    TransposeMatrix((int *)&cam_obj.mat, w->view.m);
+    TransposeMatrix((MATRIX *)w->view.m, (MATRIX *)m);
+    TransposeMatrix((MATRIX *)&cam_obj.mat, (MATRIX *)w->view.m);
     obj_draw_lines(w);
     obj_draw_sprites((Obj3F24 *)fx_sprites, m, w);
     i = 0;
@@ -1813,7 +1813,7 @@ void obj_draw_all(void)
                     w->sv[1] = b->ang[1];
                     w->sv[2] = b->ang[2];
                     RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
-                    SetMulMatrix(w->view.m, m);
+                    SetMulMatrix((MATRIX *)w->view.m, (MATRIX *)m);
                     if (w->dist <= lim)
                         mdl_draw_gt(wpn_missile_model_near, w);
                     else
@@ -1858,7 +1858,7 @@ void obj_draw_all(void)
                 }
                 w->sv[2] = 0;
                 RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-                SetMulMatrix(m, m2);
+                SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
                 mdl_draw_lit(ob->parts[2], w);
                 SetRotMatrix((MATRIX *)m);
             } else {
@@ -1877,7 +1877,7 @@ void obj_draw_all(void)
                 }
                 w->sv[2] = 0;
                 RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-                SetMulMatrix(m, m2);
+                SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
                 mdl_draw_lit(ob->parts[11], w);
                 SetRotMatrix((MATRIX *)m);
             } else {
@@ -1895,7 +1895,7 @@ void obj_draw_all(void)
             w->sv[2] = ob->part_rot[2][2];
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m3);
             MulMatrix((MATRIX *)m3, (MATRIX *)m2);
-            SetMulMatrix(m, m3);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m3);
             mdl_draw_lit(ob->parts[5], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1910,7 +1910,7 @@ void obj_draw_all(void)
             w->sv[2] = ob->part_rot[3][2];
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m3);
             MulMatrix((MATRIX *)m3, (MATRIX *)m2);
-            SetMulMatrix(m, m3);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m3);
             mdl_draw_lit(ob->parts[6], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1922,7 +1922,7 @@ void obj_draw_all(void)
             w->sv[2] = 0;
             w->sv[1] = 0;
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-            SetMulMatrix(m, m2);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
             mdl_draw_lit(ob->parts[7], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1934,7 +1934,7 @@ void obj_draw_all(void)
             w->sv[2] = 0;
             w->sv[1] = 0;
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-            SetMulMatrix(m, m2);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
             mdl_draw_lit(ob->parts[8], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1951,7 +1951,7 @@ void obj_draw_all(void)
             if (w->sv[1] < -0x200)
                 w->sv[1] = -0x200;
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-            SetMulMatrix(m, m2);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
             mdl_draw_lit(ob->parts[9], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1963,7 +1963,7 @@ void obj_draw_all(void)
             if (w->sv[1] > 0x200)
                 w->sv[1] = 0x200;
             RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
-            SetMulMatrix(m, m2);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m2);
             mdl_draw_lit(ob->parts[10], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -1983,7 +1983,7 @@ void obj_draw_all(void)
                 RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
                 MulMatrix((MATRIX *)m3, (MATRIX *)m2);
             }
-            SetMulMatrix(m, m3);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m3);
             mdl_draw_lit(ob->parts[3], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -2003,7 +2003,7 @@ void obj_draw_all(void)
                 RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m2);
                 MulMatrix((MATRIX *)m3, (MATRIX *)m2);
             }
-            SetMulMatrix(m, m3);
+            SetMulMatrix((MATRIX *)m, (MATRIX *)m3);
             mdl_draw_lit(ob->parts[4], w);
             SetRotMatrix((MATRIX *)m);
         }
@@ -2053,7 +2053,7 @@ void obj_draw_all(void)
         w->sv[1] = o->m.rot.yaw;
         w->sv[2] = o->m.rot.roll;
         RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
-        SetMulMatrix(w->view.m, m);
+        SetMulMatrix((MATRIX *)w->view.m, (MATRIX *)m);
         if (w->dist < t->dist2_near && (t->flags & 4))
             mdl_draw_gt(t->lod_near, w);
         else if (w->dist < t->dist2_mid && (t->flags & 2))
@@ -2089,7 +2089,7 @@ void obj_draw_all(void)
         w->view.m[6] = 0;
         w->view.m[5] = 0;
         gte_SetTransMatrix(w->view.m);
-        TransposeMatrix((int *)&cam_obj.mat, w->view.m);
+        TransposeMatrix((MATRIX *)&cam_obj.mat, (MATRIX *)w->view.m);
         gte_SetRotMatrix(w->view.m);
         for (i = 0; i < sky_rain_count; i++) {
             Obj804C *a = &((Obj804C *)sky_rain)[i];
@@ -2115,7 +2115,7 @@ void obj_draw_all(void)
         w->view.m[6] = 0;
         w->view.m[5] = 0;
         gte_SetTransMatrix(w->view.m);
-        TransposeMatrix((int *)&cam_obj.mat, w->view.m);
+        TransposeMatrix((MATRIX *)&cam_obj.mat, (MATRIX *)w->view.m);
         gte_SetRotMatrix(w->view.m);
         if (map_high != 0 || (flt_mission_flags & 0x200000))
             cnt = sky_star_count;
@@ -2171,7 +2171,7 @@ void obj_draw_all(void)
         w->sv[1] = b->ang[1];
         w->sv[2] = b->ang[2];
         RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
-        SetMulMatrix(w->view.m, m);
+        SetMulMatrix((MATRIX *)w->view.m, (MATRIX *)m);
         gte_ldv3c(v);
         gte_rtpt();
         gte_stsxy3c(w->s.mdl.sxy);
@@ -2865,7 +2865,7 @@ void map_find_rows_high(unsigned char *w)
         W(0x40) = W(0x3E0) >> 10;
         W(0x60) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -2876,7 +2876,7 @@ void map_find_rows_high(unsigned char *w)
         W(0x44) = W(0x3E0) >> 10;
         W(0x64) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -2887,7 +2887,7 @@ void map_find_rows_high(unsigned char *w)
         W(0x48) = W(0x3E0) >> 10;
         W(0x68) = -(W(0x3E8) >> 10);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         s = abs(g[1] + 0x3A98000);
         if (s < 0x800000)
             s = 0xB54;
@@ -2905,7 +2905,7 @@ void map_find_rows_high(unsigned char *w)
         W(0x4C) = W(0x3E0) >> 11;
         W(0x6C) = -(W(0x3E8) >> 11);
         RotMatrixYXZ((SVECTOR *)(w + 0x3D8), (MATRIX *)(w + 0x374));
-        SetMulMatrix(w + 0x374, w + 0x394);
+        SetMulMatrix((MATRIX *)(w + 0x374), (MATRIX *)(w + 0x394));
         H(0x3DA) = 0;
         H(0x3DC) = s;
         gte_ldv0(w + 0x3D8);
@@ -3905,7 +3905,7 @@ int col_test_world(int self, int *pos, int mode) {
             } while (0);
             if (f & 0x40000000) {
                 RotMatrixYXZ((SVECTOR *)&o->rot_x, (MATRIX *)0x1F800098);
-                TransposeMatrix((int *)0x1F800098, (int *)0x1F8000B8);
+                TransposeMatrix((MATRIX *)0x1F800098, (MATRIX *)0x1F8000B8);
                 SetRotMatrix((void *)0x1F8000B8);
                 *(int *)0x1F8000D4 = 0;
                 *(int *)0x1F8000D0 = 0;
@@ -4124,7 +4124,7 @@ int vec_local_angles(int *p0, int *p1, int *p2, short *p3)
     v[1] = p0[1];
     v[2] = p0[2];
     RotMatrixYXZ((SVECTOR *)v, (MATRIX *)k1);
-    TransposeMatrix(k1, k2);
+    TransposeMatrix((MATRIX *)k1, (MATRIX *)k2);
     SetRotMatrix((MATRIX *)k2);
     k1[5] = k1[6] = k1[7] = 0;
     SetTransMatrix((MATRIX *)k1);

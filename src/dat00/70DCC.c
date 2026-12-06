@@ -3504,7 +3504,7 @@ void acsel_draw(int k, int a1)
         r[0] = 0;
         RotMatrix((SVECTOR *)r, (MATRIX *)&m2);
         SetRotMatrix((MATRIX *)&m);
-        SetMulRotMatrix(&m2);
+        SetMulRotMatrix((MATRIX *)&m2);
         mmdl_render_aircraft(acsel_types[k] + 0x10, k, 0);
         mmdl_render_aircraft(acsel_types[k] + 0x20, k, 0);
     } else {
@@ -5635,7 +5635,7 @@ void cam_model_matrix(CamView *a0, int *a1, void *a2)
     SetTransMatrix((MATRIX *)&s);
     RotMatrix(a2, (MATRIX *)&m);
     SetRotMatrix((MATRIX *)&r);
-    SetMulRotMatrix(&m);
+    SetMulRotMatrix((MATRIX *)&m);
 }
 
 /* Builds a rotation matrix from rot, transforms dst by it and adds the
@@ -5664,7 +5664,7 @@ void cam_model_matrix_local(CamView *src, int *dst, void *rot)
     cam_set_eye((int *)&s.m2, dst);
     SetTransMatrix((MATRIX *)&s.m2);
     SetRotMatrix((MATRIX *)&s.m0);
-    SetMulRotMatrix(&s.m1);
+    SetMulRotMatrix((MATRIX *)&s.m1);
 }
 
 /* Turns the eye of camera view sp about its target in the horizontal
@@ -6418,7 +6418,7 @@ int brief_path_step(BriefPathKey *base)
         delta.vy = cur.vy - prev.vy;
 
         if (delta.vx || delta.vy || delta.vz)
-            VectorNormalSS((short *)&delta, &brief_path_dir);
+            VectorNormalSS((SVECTOR *)&delta, &brief_path_dir);
 
         brief_labels_on = 1;
 
@@ -7039,7 +7039,7 @@ void brief_draw_models(void)
         RotMatrix((SVECTOR *)w.rot, (MATRIX *)w.m);
 
         SetRotMatrix((void *)(cam_view_eye - 8));
-        SetMulRotMatrix(w.m);
+        SetMulRotMatrix((MATRIX *)w.m);
 
         if (idx < 12)
             mmdl_render_ft(brief_models[idx]);

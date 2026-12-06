@@ -2095,7 +2095,7 @@ void rank_draw_ac_model(int idx, int x, int y, int d)
     r[0] = 0;
     RotMatrix((SVECTOR *)r, (MATRIX *)m);
     SetRotMatrix((MATRIX *)&u);
-    SetMulRotMatrix(m);
+    SetMulRotMatrix((MATRIX *)m);
     SetGeomOffset(x, y);
     SetGeomScreen(0x180);
     mmdl_render_ft(mmdl_bonus_ac_models[idx]);
@@ -2138,7 +2138,7 @@ void rank_draw_new_ac(void)
     RotMatrix((SVECTOR *)rot, (MATRIX *)&m);
 
     SetRotMatrix((MATRIX *)q);
-    SetMulRotMatrix(&m);
+    SetMulRotMatrix((MATRIX *)&m);
 
     SetGeomOffset(0xFA, 0x140);
     SetGeomScreen(0x180);
@@ -2174,7 +2174,7 @@ void rank_draw_badge(int x, int y, int idx, int d)
     r[0] = 0;
     RotMatrix((SVECTOR *)r, (MATRIX *)m);
     SetRotMatrix((MATRIX *)&u);
-    SetMulRotMatrix(m);
+    SetMulRotMatrix((MATRIX *)m);
     SetGeomOffset(x, y);
     SetGeomScreen(0x180);
     mmdl_render_f(mmdl_badge_models[idx]);
