@@ -1487,7 +1487,6 @@ void menu_frame(void) {
     int s3;
     int s4;
     int s5;
-    int v0;
     int v1;
     int i;
     int j;
@@ -1553,12 +1552,10 @@ void menu_frame(void) {
 
     s4 = 0;
     s5 = 1;
-    v0 = *(volatile int *)&disp_buf ^ 1; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
-    v1 = *(volatile int *)&D_800B82D4;
     s3 = 0;
+    disp_buf ^= 1;
+    D_800B8360 = D_800B82D4;
     D_800B82D4 = 0;
-    disp_buf = v0;
-    D_800B8360 = v1;
 
     do {
         s1 = disp_slots + s3;
