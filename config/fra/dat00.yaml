@@ -110,6 +110,13 @@ segments:
       - [0x2CDC, rodata]
       - [0x30E0, .rodata, 62720]
       - [0x30FC, .rodata, menu_widgets]
+      # menu_select.c's literals and two constant tables, before its jump
+      # tables. They build as C for USA with "Best Rank" (read only by its
+      # USA-only .data, rec_rank_labels) written as a literal: the tables
+      # sit 8-aligned from 0x8001A2C0, so the object starts there, with that
+      # string. The other releases' piece starts with their own table
+      # strings (France: "Retour au menu" ...), which their C names, so
+      # this stays raw until those have a form per release.
       - [0x327C, rodata]
       - [0x35EC, .rodata, menu_select]
       - [0x3638, rodata]
