@@ -1192,8 +1192,8 @@ void msel_lines_init(void)
         }
     }
 
-    ((MenuLine *)menu_line_recs)[8].step = 1;
-    ((MenuLine *)menu_line_recs)[28].step = 1;
+    ((MenuLine *)menu_line_recs + 8)->step = 1;
+    ((MenuLine *)menu_line_recs + 28)->step = 1;
     SetGeomScreen(0x180);
 }
 
@@ -1222,10 +1222,10 @@ top:
             ((MenuLine *)(ofs + menu_line_recs))[-1].step = 1;
 
         if (i == one)
-            ((MenuLine *)menu_line_recs)[0].step = 1;
+            ((MenuLine *)menu_line_recs)->step = 1;
 
         if (i == 0x12)
-            ((MenuLine *)menu_line_recs)[17].step = 1;
+            ((MenuLine *)menu_line_recs + 17)->step = 1;
     }
 
     {
@@ -5899,25 +5899,25 @@ int brief_open_frame(void)
 
     if (brief_open_tick >= 0x20) {
         if (brief_open_tick == 0x20) {
-            ((MenuLine *)menu_line_recs)[34].step = 1;
+            ((MenuLine *)menu_line_recs + 34)->step = 1;
         }
         if (brief_open_tick == 0x22) {
             menu_snd_queue |= 0x400;
         }
         if (brief_open_tick == 0x24) {
-            ((MenuLine *)menu_line_recs)[35].step = 1;
+            ((MenuLine *)menu_line_recs + 35)->step = 1;
         }
         if (brief_open_tick == 0x26) {
             menu_snd_queue |= 0x400;
         }
         if (brief_open_tick == 0x30) {
-            ((MenuLine *)menu_line_recs)[36].step = 1;
+            ((MenuLine *)menu_line_recs + 36)->step = 1;
         }
         if (brief_open_tick == 0x32) {
             menu_snd_queue |= 0x400;
         }
         if (brief_open_tick == 0x34) {
-            ((MenuLine *)menu_line_recs)[37].step = 1;
+            ((MenuLine *)menu_line_recs + 37)->step = 1;
         }
         if (brief_open_tick == 0x36) {
             menu_snd_queue |= 0x400;

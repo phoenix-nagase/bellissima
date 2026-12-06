@@ -271,8 +271,8 @@ void menu_lines_init(void)
         off += 0x24;
     }
 
-    ((MenuLine *)p2)[0].step = 1;
-    ((MenuLine *)p2)[17].step = 1;
+    ((MenuLine *)p2)->step = 1;
+    ((MenuLine *)p2 + 17)->step = 1;
 }
 
 /* For each of the 0x22 records at menu_line_recs: when field 0x10 is 4 (except

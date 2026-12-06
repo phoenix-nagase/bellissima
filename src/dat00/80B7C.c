@@ -321,13 +321,13 @@ void debrief_rows_init(void)
     }
 
     r = (char *)win_recs;
-    ((Win *)r)[14].mode = 1;
-    ((Win *)r)[7].mode = 1;
+    ((Win *)r + 14)->mode = 1;
+    ((Win *)r + 7)->mode = 1;
     q = (char *)win_recs;
-    ((Win *)q)[14].from_w = 0xC8;
-    ((Win *)q)[14].w = 0xC8;
-    ((Win *)q)[14].to_w = 0xC8;
-    ((Win *)q)[15].style = 1;
+    ((Win *)q + 14)->from_w = 0xC8;
+    ((Win *)q + 14)->w = 0xC8;
+    ((Win *)q + 14)->to_w = 0xC8;
+    ((Win *)q + 15)->style = 1;
     win_active = -1;
     win_count = 0xF;
 }
