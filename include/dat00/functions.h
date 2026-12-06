@@ -773,7 +773,7 @@ extern void hgr_draw_floor(void);
 extern void hgr_draw_props(void);
 extern void hgr_load_aircraft(int a, int b);
 extern void hgr_upload_aircraft_tex(int, int);
-extern void hgr_unpack_aircraft(int);
+extern void hgr_unpack_aircraft(int a, int b);
 extern void menu_draw_frame(int x, int y, int w, int h);
 extern void acsel_init_gauges(void);
 #ifdef REGION_EUR

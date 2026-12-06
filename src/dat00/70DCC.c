@@ -3269,8 +3269,7 @@ void acsel_input(void)
     }
 
     if (D_800B86A4 == 1) {
-        /* PROTO: the call passes a second argument the callee does not take. */
-        ((void (*)(int, int))hgr_unpack_aircraft)(D_800BC780[acsel_load_index], acsel_load_index);
+        hgr_unpack_aircraft(D_800BC780[acsel_load_index], acsel_load_index);
         D_800B86A4 = 0;
     } else if (D_800B86A4 == 0xF) {
         D_800B86A4 = 1;
@@ -3730,7 +3729,7 @@ void hgr_draw_props(void) { mmdl_render_ft(D_800B8164[0]); mmdl_render_ft(D_800B
 
 /* Loads aircraft a for display slot b: unpacks its data and uploads its
    texture and palette. */
-void hgr_load_aircraft(int a, int b) { hgr_unpack_aircraft(a); hgr_upload_aircraft_tex(a, b); }
+void hgr_load_aircraft(int a, int b) { hgr_unpack_aircraft(a, b); hgr_upload_aircraft_tex(a, b); }
 
 /* Uploads the unpacked aircraft data at D_800B83D0 to VRAM: a 128-entry
    palette row and a 64x256 texture, at one of two places by the parity of
@@ -3751,8 +3750,9 @@ void hgr_upload_aircraft_tex(int a0, int a1) {
     DrawSync(0);
 }
 
-/* Unpacks entry a of the aircraft archive D_800BC0F0 into D_800B83D0. */
-void hgr_unpack_aircraft(int a) { lzss_decode((u8 *)((int)D_800BC0F0[0] + *(int *)((char *)D_800BC0F0[0] + a * 4 + 4)), D_800B83D0); }
+/* Unpacks entry a of the aircraft archive D_800BC0F0 into D_800B83D0. Both
+   callers pass the display slot as well, which it does not use. */
+void hgr_unpack_aircraft(int a, int b) { lzss_decode((u8 *)((int)D_800BC0F0[0] + *(int *)((char *)D_800BC0F0[0] + a * 4 + 4)), D_800B83D0); }
 
 /* Queues a box: six green TILE strokes marking its corners and edges, and
    a black semi-transparent TILE filling it. */
