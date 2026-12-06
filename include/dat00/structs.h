@@ -319,8 +319,8 @@ typedef struct {
     int f120, f124;
     int climbed;
     int spin_rate, f130;
-    int goal_pitch;
-    int goal_yaw, goal_roll, f140, goal_dx;
+    Angles goal;        /* attitude to reach; also a saved attitude and a bearing's angles */
+    int goal_dx;
     int goal_dy;
     int goal_dz;
     char pad150[4];

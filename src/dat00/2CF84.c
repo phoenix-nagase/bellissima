@@ -726,7 +726,7 @@ void obj_reset(int *arg0)
 
     *(V16 *)&p->turned_pitch = a;
     *(V16 *)&p->f124 = a;
-    *(V16 *)&p->goal_pitch = a;
+    *(V16 *)&p->goal.pitch = a;
     *(V16 *)&p->goal_dx = a;
 
     p->set_speed = 0x18000;
