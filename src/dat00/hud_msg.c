@@ -915,20 +915,21 @@ int hud_update_alerts(int a)
     if (sys_paused == 0) {
         s1 = plr_actor;
         if (hud_data->fuel <= 0) {
-            if (hud_alert_counts_8[0] == 0)
+            if (hud_alert_counts[8] == 0)
                 hud_alarm(4);
+            /* FAKE(expr): entry 7 through its own symbol; as hud_alert_counts[7] this store shares the address of entry 8 and the function is two instructions longer */
             hud_alert_counts_7[0] = 0;
-            hud_alert_counts_8[0]++;
+            hud_alert_counts[8]++;
         } else {
-            hud_alert_counts_8[0] = 0;
+            hud_alert_counts[8] = 0;
             if (hud_data->fuel < 0xCD) {
                 if (hud_alert_counts[7] == 0)
                     hud_msg_post(0x14);
-                if (hud_alert_counts_7[0] % 210 == 0 && hud_alert_counts_7[0] >= 0x6A)
+                if (hud_alert_counts[7] % 210 == 0 && hud_alert_counts[7] >= 0x6A)
                     hud_alarm(3);
-                hud_alert_counts_7[0]++;
+                hud_alert_counts[7]++;
             } else {
-                hud_alert_counts_7[0] = 0;
+                hud_alert_counts[7] = 0;
             }
         }
         if (flt_mission == 6 || flt_mission == 0x10 || flt_mission == 0x18 || (flt_phase & 0x100))
@@ -942,58 +943,58 @@ int hud_update_alerts(int a)
         }
         if ((hud_data->alt_warn_low < hud_alt_agl && s1->m.rot.pitch < 0x38)
             || (v < 0 && -flt_level * 40 - 10 < v)) {
-            if (hud_alert_counts_5[0] == 0)
+            if (hud_alert_counts[5] == 0)
                 hud_msg_post(0x15);
-            if (hud_alert_counts_5[0] % 100 == 0 && hud_alert_counts_5[0] >= 0x79)
+            if (hud_alert_counts[5] % 100 == 0 && hud_alert_counts[5] >= 0x79)
                 hud_alarm(2);
-            hud_alert_counts_5[0]++;
+            hud_alert_counts[5]++;
         } else {
-            hud_alert_counts_5[0] = 0;
+            hud_alert_counts[5] = 0;
         }
         if (hud_alt_agl < hud_data->alt_warn_high && s1->m.rot.pitch >= -0x37) {
-            if (hud_alert_counts_6[0] % 210 == 0)
+            if (hud_alert_counts[6] % 210 == 0)
                 hud_alarm(7);
-            hud_alert_counts_6[0]++;
+            hud_alert_counts[6]++;
         } else {
-            hud_alert_counts_6[0] = 0;
+            hud_alert_counts[6] = 0;
         }
         if ((unsigned int)((s1->m.pos.vz >> 11) + 0x82000) > 0x104000
             || (unsigned int)((s1->m.pos.vx >> 11) + 0x82000) > 0x104000
             || (flt_mission == 0x10 && abs(s1->m.rot.yaw) > 0x400)) {
-            if (hud_alert_counts_9[0] % 120 == 0)
+            if (hud_alert_counts[9] % 120 == 0)
                 hud_alarm(8);
-            hud_alert_counts_9[0]++;
+            hud_alert_counts[9]++;
         } else {
-            hud_alert_counts_9[0] = 0;
+            hud_alert_counts[9] = 0;
         }
         if (a == 0) {
-            if (hud_alert_counts_3[0] == 0xA)
+            if (hud_alert_counts[3] == 0xA)
                 hud_alarm(1);
-            hud_alert_counts_3[0]++;
+            hud_alert_counts[3]++;
         } else {
-            hud_alert_counts_3[0] = 0;
+            hud_alert_counts[3] = 0;
         }
         if (a == 1) {
-            if (hud_alert_counts_2[0] % 80 == 0)
+            if (hud_alert_counts[2] % 80 == 0)
                 hud_alarm(0);
-            if (hud_alert_counts_2[0] == 0x28 && tgt_records->target != D_800BC898[0]) {
+            if (hud_alert_counts[2] == 0x28 && tgt_records->target != D_800BC898[0]) {
                 hud_msg_post(1);
                 D_800BC898[0] = tgt_records->target;
             }
-            if (hud_alert_counts_2[0] == 0x64)
+            if (hud_alert_counts[2] == 0x64)
                 hud_msg_post(5);
-            hud_alert_counts_2[0]++;
+            hud_alert_counts[2]++;
         } else {
-            hud_alert_counts_2[0] = 0;
+            hud_alert_counts[2] = 0;
         }
         if (s1->plr_flags & 1) {
-            if (hud_alert_counts_4[0] == 0xA)
+            if (hud_alert_counts[4] == 0xA)
                 hud_msg_post(0x16);
-            if (hud_alert_counts_4[0] == 0)
+            if (hud_alert_counts[4] == 0)
                 hud_alarm(5);
-            hud_alert_counts_4[0]++;
+            hud_alert_counts[4]++;
         } else {
-            hud_alert_counts_4[0] = 0;
+            hud_alert_counts[4] = 0;
         }
         if (a == 2) {
             if (D_800BC890[0] == 0x5A)
@@ -1027,24 +1028,24 @@ int hud_update_alerts(int a)
             if (--hud_alert_counts[0] == 0)
                 hud_alarm(6);
         }
-        if (hud_alert_counts_8[0] == 1 || hud_alert_counts_7[0] == 1 || hud_alert_counts_5[0] == 1 || hud_alert_counts_6[0] == 1
-            || hud_alert_counts_9[0] == 1 || hud_alert_counts_4[0] == 1)
-            hud_alert_counts_1[0] = 0x1E;
-        if (hud_alert_counts_1[0] != 0)
-            hud_alert_counts_1[0]--;
+        if (hud_alert_counts[8] == 1 || hud_alert_counts[7] == 1 || hud_alert_counts[5] == 1 || hud_alert_counts[6] == 1
+            || hud_alert_counts[9] == 1 || hud_alert_counts[4] == 1)
+            hud_alert_counts[1] = 0x1E;
+        if (hud_alert_counts[1] != 0)
+            hud_alert_counts[1]--;
         switch (hud_missile_result) {
         case 1:
-            hud_alert_counts_11[0] = 0x14;
+            hud_alert_counts[11] = 0x14;
             break;
         case 2:
         case 3:
-            hud_alert_counts_10[0] = 0x14;
+            hud_alert_counts[10] = 0x14;
             break;
         }
-        if (hud_alert_counts_10[0] != 0)
-            hud_alert_counts_10[0]--;
-        if (hud_alert_counts_11[0] != 0) {
-            hud_alert_counts[11] = hud_alert_counts_11[0] - 1;
+        if (hud_alert_counts[10] != 0)
+            hud_alert_counts[10]--;
+        if (hud_alert_counts[11] != 0) {
+            hud_alert_counts[11] = hud_alert_counts[11] - 1;
             if (hud_alert_counts[11] == 2)
                 hud_msg_post(0x13);
         }
@@ -1076,12 +1077,12 @@ int hud_update_alerts(int a)
                 break;
             case 3:
                 if (plr_stage_time == 2) {
-                    hud_alert_counts_14[0] = 0x59;
-                    hud_alert_counts_15[0] = 0x12;
-                    hud_alert_counts_16[0] = 0x12;
-                    hud_alert_counts_17[0] = 0x12;
-                    hud_alert_counts_18[0] = 0x12;
-                    hud_alert_counts_19[0] = 0x12;
+                    hud_alert_counts[14] = 0x59;
+                    hud_alert_counts[15] = 0x12;
+                    hud_alert_counts[16] = 0x12;
+                    hud_alert_counts[17] = 0x12;
+                    hud_alert_counts[18] = 0x12;
+                    hud_alert_counts[19] = 0x12;
                     if (flt_mission_flags & 0x200) {
                         snd_stop(0x6A);
                         snd_stop(0x6B);
@@ -1096,14 +1097,14 @@ int hud_update_alerts(int a)
                         snd_stop(0x75);
                     }
                 }
-                if (plr_stage_time >= 0x1C && hud_alert_counts_15[0] < 0x59)
-                    hud_alert_counts_15[0] += 8;
-                if (plr_stage_time >= 0x1F && hud_alert_counts_16[0] < 0x59)
-                    hud_alert_counts_16[0] += 8;
-                if (plr_stage_time >= 0x2E && hud_alert_counts_17[0] < 0x59)
-                    hud_alert_counts_17[0] += 8;
-                if (plr_stage_time >= 0x38 && (plr_land_flags & 0x10000000) && hud_alert_counts_18[0] < 0x59)
-                    hud_alert_counts_18[0] += 8;
+                if (plr_stage_time >= 0x1C && hud_alert_counts[15] < 0x59)
+                    hud_alert_counts[15] += 8;
+                if (plr_stage_time >= 0x1F && hud_alert_counts[16] < 0x59)
+                    hud_alert_counts[16] += 8;
+                if (plr_stage_time >= 0x2E && hud_alert_counts[17] < 0x59)
+                    hud_alert_counts[17] += 8;
+                if (plr_stage_time >= 0x38 && (plr_land_flags & 0x10000000) && hud_alert_counts[18] < 0x59)
+                    hud_alert_counts[18] += 8;
                 break;
             case 4:
                 {
@@ -1113,14 +1114,14 @@ int hud_update_alerts(int a)
                 else if (pad_held & 0x20)
                     f = 1;
                 if (f != 0) {
-                    if (hud_alert_counts_19[0] < 0x59)
-                        hud_alert_counts_19[0] += 0x18;
-                } else if (hud_alert_counts_19[0] >= 0x13) {
-                    hud_alert_counts_19[0] -= 8;
+                    if (hud_alert_counts[19] < 0x59)
+                        hud_alert_counts[19] += 0x18;
+                } else if (hud_alert_counts[19] >= 0x13) {
+                    hud_alert_counts[19] -= 8;
                 }
                 }
-                if (hud_alert_counts_14[0] >= 0x13)
-                    hud_alert_counts_14[0] -= 8;
+                if (hud_alert_counts[14] >= 0x13)
+                    hud_alert_counts[14] -= 8;
                 if (!(sys_frame_count & 0x3F) && hud_data->runway_dist == 0)
                     hud_alarm(12);
                 if ((sys_frame_count & 0x7F) == 0x1F) {
@@ -1147,12 +1148,12 @@ int hud_update_alerts(int a)
         }
     }
     if (hud_flags & 0x08000000) {
-        hud_alert_counts_13[0] = 0x40;
-    } else if (hud_alert_counts_13[0] != 0) {
+        hud_alert_counts[13] = 0x40;
+    } else if (hud_alert_counts[13] != 0) {
         if (sys_paused == 0) {
-            hud_alert_counts_13[0] -= 0xC;
-            if (hud_alert_counts_13[0] < 0)
-                hud_alert_counts_13[0] = 0;
+            hud_alert_counts[13] -= 0xC;
+            if (hud_alert_counts[13] < 0)
+                hud_alert_counts[13] = 0;
         }
     }
     hud_alert_mask = 0;
@@ -1174,17 +1175,17 @@ int hud_update_alerts(int a)
         hud_alert_mask &= ~0x180;
     if (hud_alert_counts_7[0] % 48 > 0x18)
         hud_alert_mask &= ~0x80;
-    if (hud_alert_counts_5[0] % 10 > 5)
+    if (hud_alert_counts[5] % 10 > 5)
         hud_alert_mask &= ~0x20;
-    if (hud_alert_counts_6[0] % 10 > 5)
+    if (hud_alert_counts[6] % 10 > 5)
         hud_alert_mask &= ~0x40;
-    if (hud_alert_counts_9[0] % 36 > 0x12)
+    if (hud_alert_counts[9] % 36 > 0x12)
         hud_alert_mask &= ~0x200;
-    if (hud_alert_counts_2[0] % 25 > 0xC)
+    if (hud_alert_counts[2] % 25 > 0xC)
         hud_alert_mask &= ~4;
-    if (hud_alert_counts_3[0] % 4 > 2)
+    if (hud_alert_counts[3] % 4 > 2)
         hud_alert_mask &= ~8;
-    if (hud_alert_counts_4[0] % 15 > 7)
+    if (hud_alert_counts[4] % 15 > 7)
         hud_alert_mask &= ~0x10;
     return a;
 }

@@ -767,24 +767,7 @@ char brief_trail_last_z[8] BSS ALIGN8; /* size: to the next name */
 char D_800BCEE8[0x50] BSS ALIGN8; /* size: to the next name */
 char D_800BCF38[8] BSS ALIGN8; /* size: to the next name */
 char D_800BCF40[0x1C8] BSS ALIGN8; /* size: to the next name */
-int hud_alert_counts BSS; /* size: to the next name */
-int hud_alert_counts_1 BSS; /* size: to the next name */
-int hud_alert_counts_2 BSS; /* size: to the next name */
-int hud_alert_counts_3 BSS; /* size: to the next name */
-int hud_alert_counts_4 BSS; /* size: to the next name */
-int hud_alert_counts_5 BSS; /* size: to the next name */
-int hud_alert_counts_6 BSS; /* size: to the next name */
-int hud_alert_counts_7 BSS; /* size: to the next name */
-int hud_alert_counts_8 BSS; /* size: to the next name */
-int hud_alert_counts_9 BSS; /* size: to the next name */
-char hud_alert_counts_10[0xC] BSS ALIGN8; /* size: to the next name */
-int hud_alert_counts_13 BSS; /* size: to the next name */
-int hud_alert_counts_14 BSS; /* size: to the next name */
-int hud_alert_counts_15 BSS; /* size: to the next name */
-int hud_alert_counts_16 BSS; /* size: to the next name */
-int hud_alert_counts_17 BSS; /* size: to the next name */
-int hud_alert_counts_18 BSS; /* size: to the next name */
-int hud_alert_counts_19 BSS; /* size: to the next name */
+char hud_alert_counts[0x50] BSS ALIGN8; /* size: to the next name */
 char loadscr_pos[0x80] BSS ALIGN8; /* size: to the next name */
 char cam_view[0x20] BSS ALIGN8; /* size: to the next name */
 int cam_view_eye BSS; /* size: to the next name */
@@ -841,7 +824,7 @@ ALIAS_AT(pad_analog_1, pad_analog, 2);
 ALIAS_AT(pad_analog_2, pad_analog, 4);
 ALIAS_AT(pad_analog_3, pad_analog, 6);
 ALIAS_AT(gte_color_matrix_5, gte_color_matrix_4, 2);
-ALIAS_AT(hud_alert_counts_11, hud_alert_counts_10, 4);
+ALIAS_AT(hud_alert_counts_7, hud_alert_counts, 0x1C);
 ALIAS_AT(pad_cfg_negcon_2, pad_cfg_negcon, 4);
 ALIAS_AT(pad_cfg_negcon_6, pad_cfg_negcon, 12);
 ALIAS_AT(D_800BD27C, D_800BD278, 4);

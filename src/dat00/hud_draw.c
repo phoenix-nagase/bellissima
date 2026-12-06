@@ -1354,7 +1354,7 @@ void hud_draw_alerts(void)
             int m = 1 << i;
             q = p;
             if (hud_alert_mask & m) {
-                int c = hud_alert_counts_13[i - 13];
+                int c = hud_alert_counts[i];
 
                 q->clut = hud_clut;
                 q->tag.r0 = c;

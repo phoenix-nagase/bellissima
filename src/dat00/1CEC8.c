@@ -287,7 +287,7 @@ void hud_frame(int *arg)
     if (c & 0x83) {
         hud_data->flags |= 0x6E;
         if ((((pad_held & 0x1000) && (c & 1)) && cam_target == 0)
-            || hud_alert_counts_9[0] != 0)
+            || hud_alert_counts[9] != 0)
             hud_data->flags |= 0x10;
     } else if (c & 0x100) {
         int t = hud_data->flags;

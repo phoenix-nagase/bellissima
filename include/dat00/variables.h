@@ -493,25 +493,9 @@ extern int brief_trail_last_z[];
 extern char D_800BCEE8[];
 extern unsigned short D_800BCF38[];
 extern unsigned short D_800BCF40[];
-extern int hud_alert_counts[];
-extern int hud_alert_counts_1[];
-extern int hud_alert_counts_2[];
-extern int hud_alert_counts_3[];
-extern int hud_alert_counts_4[];
-extern int hud_alert_counts_5[];
-extern int hud_alert_counts_6[];
+extern int hud_alert_counts[20];
+/* ALIAS: hud_alert_counts[7] under its own symbol, for one store in hud_update_alerts */
 extern int hud_alert_counts_7[];
-extern int hud_alert_counts_8[];
-extern int hud_alert_counts_9[];
-extern int hud_alert_counts_10[];
-extern int hud_alert_counts_11[];
-extern int hud_alert_counts_13[];
-extern int hud_alert_counts_14[];
-extern int hud_alert_counts_15[];
-extern int hud_alert_counts_16[];
-extern int hud_alert_counts_17[];
-extern int hud_alert_counts_18[];
-extern int hud_alert_counts_19[];
 extern unsigned char loadscr_pos[];
 extern CamView cam_view;
 /* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
