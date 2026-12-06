@@ -585,20 +585,17 @@ with (a cache of 256 Kanji ROM glyphs in VRAM, `caption_glyphs_clear`,
 `func_80073E64`. Rev 1's caption tables of the title screens take France's
 names (`D_800AF7FC` and on).
 
-The rest are still the release's own assembly: in `dat00` 17 rewritten
-functions (22 in the first release), 2 rewritten under USA names
-(`hud_msg_draw_box`, `keycfg_calib_draw_twist`) and crt0's four in the
-first release; in the boot module the remaining rewritten functions and
-Rev 1's own, with `write`. Of those, the ones close to a release's C differ
-in code, not only in constants: statements added or dropped
-(`death_update`, `hud_reset_state`, `title_save_prompt` without
-the last of `title_save_msgs`), and, in the first release, `death_pick_blast`,
-`keycfg_draw_label` and `flt_init_light`. Rev 1's boot `cdvol_fade`, `cdvol_mute` and `cdld_ready_cb` are `dat00`'s
-C (`src/dat00/cd_loader.c`) rather than the boot module's, under
-`#ifdef REGION_JPN1` (`cdld_ready_cb` twice, once where Rev 1 links it); both
-Japanese releases' `cdld_request_count` is the boot module's C without the
-50/60 scaling. Own functions still assembly: 31 in Rev 1, 35 in the first
-release.
+Every rewritten function is now C in both Japanese releases, apart from
+crt0's four in the first release (`_start`, `__main`, `func_800AA418`,
+`InitHeap`), which are hand-written, and `boot_init_prims`, parked 2 words
+off (`tools/docs/matching/unsolved.md`). Rev 1's boot `cdvol_fade`,
+`cdvol_mute` and `cdld_ready_cb` are `dat00`'s C (`src/dat00/cd_loader.c`)
+rather than the boot module's, under `#ifdef REGION_JPN1` (`cdld_ready_cb`
+twice, once where Rev 1 links it); both Japanese releases'
+`cdld_request_count` is the boot module's C without the 50/60 scaling. Own
+functions still assembly (`make progress`): 2 in Rev 1, 6 in the first
+release; France and Germany 3 (`boot_init_prims`, `write`,
+`keycfg_calib_update`, 4 words off), Europe 2.
 
 What changed for Japan, as far as the shapes show: the HUD message box
 (three USA functions replaced by one, `hud_msg_draw_box` and `hud_msg_post`

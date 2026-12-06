@@ -407,9 +407,6 @@ const char msel_gauge_levels[33] = {
    (msel_choice into D_800B83E8) and starts the camera towards the new one,
    bit 0x20000 cycles the three camera views (msel_view); the selected
    mission goes to menu_mission. */
-#ifdef REGION_JPN
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/70DCC", msel_choice_input);
-#else
 void msel_choice_input(void)
 {
     int idx;
@@ -440,6 +437,7 @@ void msel_choice_input(void)
             p = save_slot_rec;
             val = D_800B83E8[msel_choice];
             menu_mission = val;
+#ifndef REGION_JPN /* the first Japanese release sets the route only after a move */
             if (p->stage == 0xD) {
                 if (val == 0x16) {
                     game_state->alt_route = 1;
@@ -449,6 +447,7 @@ void msel_choice_input(void)
                     p->alt_route = 0;
                 }
             }
+#endif
             return;
         }
     }
@@ -472,7 +471,6 @@ void msel_choice_input(void)
         msel_cam_to_point(menu_mission);
     }
 }
-#endif
 
 /* Starts both camera moves: record 1 from the vector at cam_view_at towards
    the point msel_points[arg] at count 1, record 0 from cam_view_eye (its target
@@ -1919,13 +1917,11 @@ int brief_text_durations[33] = {
 char str_take_off[12] = "Take Off";
 char str_information[12] = "Information";
 char str_information_title[12] = "Information";
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int sup_choice_labels[2] __attribute__((section(".data"))) = {
+int sup_choice_labels[] = {
     (int)"No Support",
     (int)"With Support",
 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int sup_wingman_names[2] __attribute__((section(".data"))) = { (int)"\"SLASH\"", (int)"\"EDGE\"" };
+int sup_wingman_names[] = { (int)"\"SLASH\"", (int)"\"EDGE\"" };
 int sup_order_texts[8] = {
     (int)"Cover my tail.",
     (int)"Engage enemy aircraft.",
@@ -5899,11 +5895,9 @@ int brief_open_frame(void)
 
 /* Draws a textured quad centred on x = 160 whose height follows
    mat_sin of the brief_open_tick counter (clamped to 0x20), framed by four
-   lines two pixels outside it; sets 0x800 in menu_snd_queue when the counter is
+   lines two pixels outside it (in Japan each line only as long as the
+   quad's side); sets 0x800 in menu_snd_queue when the counter is
    exactly 0x20. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/70DCC", brief_open_draw);
-#else
 void brief_open_draw(void) {
     int a;
     u32 *ot;
@@ -5911,7 +5905,6 @@ void brief_open_draw(void) {
     LINE_F2 *lp;
     int cy, w, h, res, d;
     int x0, x1, y0, y1;
-    int l, r, t, b;
 
     a = brief_open_tick;
     ot = ((Disp8008 *)D_800B8008)->ot[disp_buf];
@@ -5929,8 +5922,8 @@ void brief_open_draw(void) {
     x0 = 160 - w;
     x1 = 160 + w;
     p->x0 = x0;
-    p->x2 = x0;
     p->x1 = x1;
+    p->x2 = x0;
     p->x3 = x1;
     d = (h * res) >> 14;
     y0 = cy - d;
@@ -5940,53 +5933,48 @@ void brief_open_draw(void) {
     p->y2 = y1;
     p->y3 = y1;
     addPrim(ot + 2, p);
-    l = x0 - 2;
-    r = x1 + 2;
-    t = y0 - 2;
-    b = y1 + 2;
 
     lp = menu_line_prims[disp_buf] + menu_line_count;
-    lp->x0 = l;
-    lp->y0 = t;
-    lp->x1 = r;
-    lp->y1 = t;
+    lp->x0 = x0 - USA_JPN(2, 0);
+    lp->y0 = y0 - 2;
+    lp->x1 = x1 + USA_JPN(2, 0);
+    lp->y1 = y0 - 2;
     lp->tag.r0 = 0;
     lp->tag.g0 = 0x80;
     lp->tag.b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
     lp++;
-    lp->x0 = r;
-    lp->y0 = b;
-    lp->x1 = r;
-    lp->y1 = t;
+    lp->x0 = x1 + 2;
+    lp->y0 = y1 + USA_JPN(2, 0);
+    lp->x1 = x1 + 2;
+    lp->y1 = y0 - USA_JPN(2, 0);
     lp->tag.r0 = 0;
     lp->tag.g0 = 0x80;
     lp->tag.b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
     lp++;
-    lp->x0 = r;
-    lp->y0 = b;
-    lp->x1 = l;
-    lp->y1 = b;
+    lp->x0 = x1 + USA_JPN(2, 0);
+    lp->y0 = y1 + 2;
+    lp->x1 = x0 - USA_JPN(2, 0);
+    lp->y1 = y1 + 2;
     lp->tag.r0 = 0;
     lp->tag.g0 = 0x80;
     lp->tag.b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
     lp++;
-    lp->x0 = l;
-    lp->y0 = t;
-    lp->x1 = l;
-    lp->y1 = b;
+    lp->x0 = x0 - 2;
+    lp->y0 = y0 - USA_JPN(2, 0);
+    lp->x1 = x0 - 2;
+    lp->y1 = y1 + USA_JPN(2, 0);
     lp->tag.r0 = 0;
     lp->tag.g0 = 0x80;
     lp->tag.b0 = 0x40;
     addPrim(ot + 2, lp);
     menu_line_count++;
 }
-#endif
 
 /* Sets up the four line records at menu_line_recs entries 0x22-0x25 of the
    opening: two horizontal lines across the screen, two vertical ones. */

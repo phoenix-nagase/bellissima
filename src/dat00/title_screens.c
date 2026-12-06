@@ -84,8 +84,7 @@ char *title_level_labels[3] = {
     "NORMAL",
     "HARD",
 };
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-char *title_aircraft_labels[2] __attribute__((section(".data"))) = {
+char *title_aircraft_labels[] = {
     "NORMAL",
     "EXTRA",
 };
@@ -696,21 +695,10 @@ int title_save_msgs[8] = {
 };
 #endif
 
-#ifdef REGION_JAPAN
-/* Japan: the strings of title_save_prompt, which is assembly there. */
-const char title_str_format_card[] = "Format Memory card ?";
-const char title_str_yes_start[] = "YES@: START@Button";
-const char title_str_save_ok[] = "Save OK !";
-const char title_str_no_card[] = "No Memory card.";
-#endif
-
 /* Memory card save prompt ("Save"), stepped by title_save_state: checks the
    card, asks to format it ("Format Memory card ?"), writes the save and shows
-   "Save OK !" or "No Memory card.". France and Germany add a caption to
-   most states. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", title_save_prompt);
-#else
+   "Save OK !" or "No Memory card.". France, Germany and Japan add a
+   caption to most states; Japan has no warning while it writes. */
 void title_save_prompt(int a0)
 {
     int old;
@@ -735,7 +723,7 @@ void title_save_prompt(int a0)
         menu_font = 0;
         menu_print((int)USA_FRA_GER("YES@: START@Button", "OUI@: START@Button", "JA@@: START@Button"), 0x60, 0xE0);
         menu_print((int)USA_FRA_GER("NO@@:", "NON@:", "NEIN@:"), 0x60, 0x100);
-        menu_draw_button(pad_type == 2 ? 9 : USA_EUR(5, 4), 1, 0x88, 0xFC);
+        menu_draw_button(pad_type == 2 ? 9 : USA_EUR_JPN(5, 4), 1, 0x88, 0xFC);
         menu_print((int)"Button", 0xA8, 0x100);
         MENU_CAPTION(D_800AF81C[3]);
         break;
@@ -747,7 +735,9 @@ void title_save_prompt(int a0)
                 title_save_state = save_merge_write(a0);
         } else {
             menu_print(title_save_msgs[0], 0x40, 0xA0);
+#ifndef REGION_JAPAN
             menu_print(title_save_msgs[7], 0x40, 0xE0);
+#endif
             MENU_CAPTION(D_800AF81C[5]);
         }
         break;
@@ -757,7 +747,9 @@ void title_save_prompt(int a0)
             title_save_state = save_merge_write(a0);
         } else {
             menu_print(title_save_msgs[0], 0x40, 0xA0);
+#ifndef REGION_JAPAN
             menu_print(title_save_msgs[7], 0x40, 0xE0);
+#endif
             MENU_CAPTION(D_800AF81C[5]);
         }
         if (title_save_state == 2) {
@@ -774,7 +766,7 @@ void title_save_prompt(int a0)
         menu_font = 0;
         menu_print((int)USA_FRA_GER("YES@: START@Button", "OUI@: START@Button", "JA@@: START@Button"), 0x60, 0xE0);
         menu_print((int)USA_FRA_GER("NO@@:", "NON@:", "NEIN@:"), 0x60, 0x100);
-        menu_draw_button(pad_type == 2 ? 9 : USA_EUR(5, 4), 1, 0x88, 0xFC);
+        menu_draw_button(pad_type == 2 ? 9 : USA_EUR_JPN(5, 4), 1, 0x88, 0xFC);
         menu_print((int)"Button", 0xA8, 0x100);
         MENU_CAPTION(D_800AF81C[a0]);
         break;
@@ -803,7 +795,7 @@ void title_save_prompt(int a0)
     }
 
     if (title_save_state >= 0) {
-#ifdef REGION_EUROPE
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
         if (pad_pressed & 0x06000000)
 #else
         if (pad_raw_pressed & 0x8F0)
@@ -830,7 +822,7 @@ void title_save_prompt(int a0)
     }
 
     if (title_save_state == -5) {
-#ifdef REGION_EUROPE
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
         if (pad_pressed & 0x0E000000) {
 #else
         if (pad_raw_pressed & 0x8F0) {
@@ -844,7 +836,6 @@ void title_save_prompt(int a0)
     if (title_save_state != old)
         title_save_timer = 0;
 }
-#endif
 
 /* The story screens' texts, their sections and the camera paths. */
 #if defined(REGION_EUROPE)
@@ -949,20 +940,17 @@ char *D_800AF8B0[15] = {
 }; /* captions of the prologue */
 #endif
 #if defined(REGION_EUROPE)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_msgs_ending[2] __attribute__((section(".data"))) = {
+int title_story_msgs_ending[] = {
     (int)"Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
     (int)"\n    However, the city suffered great damage\n    from the enemy's heavy missile attack,\n    and we incurred many losses, losing half\n    of our invading forces.\n\n    Record  : The military corps'\n@@@@@@@@@@@@@@@@@@@intelligence division.\n",
 };
 #elif defined(REGION_JPN)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_msgs_ending[2] __attribute__((section(".data"))) = {
+int title_story_msgs_ending[] = {
     (int)"Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
     (int)"\n    However, the city suffered great damage\n    by the enemy's heavy missile attack,\n    and we lost half of our forces who had\n    invaded the city.\n\n    Record  : The military corps'\n                                       intelligence division.\n",
 };
 #else
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_msgs_ending[2] __attribute__((section(".data"))) = {
+int title_story_msgs_ending[] = {
     (int)"Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
     (int)"\n    However, the city suffered great damage\n    from the enemy's heavy missile attack,\n    and we incurred many losses, losing half\n    of our invading forces.\n\n    Record  : The military corps'\n                                       intelligence division.\n",
 };
@@ -1003,33 +991,24 @@ char *D_800AF8F0[7] = {
 }; /* and of the ending */
 #endif
 #if defined(REGION_EUR)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_prologue[2] __attribute__((section(".data"))) = { 0x17110A04, 0x1B };
+int title_story_secs_prologue[] = { 0x17110A04, 0x1B };
 #elif defined(REGION_FRA)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_prologue[2] __attribute__((section(".data"))) = { 0x0C090502, 0xE };
+int title_story_secs_prologue[] = { 0x0C090502, 0xE };
 #elif defined(REGION_GER)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_prologue[2] __attribute__((section(".data"))) = { 0x0D0A0602, 0xF };
+int title_story_secs_prologue[] = { 0x0D0A0602, 0xF };
 #elif defined(REGION_JPN1)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_prologue[2] __attribute__((section(".data"))) = { 0x120E0905, 0x1B18 };
+int title_story_secs_prologue[] = { 0x120E0905, 0x1B18 };
 #else
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_prologue[2] __attribute__((section(".data"))) = { 0x18120B05, 0x1B };
+int title_story_secs_prologue[] = { 0x18120B05, 0x1B };
 #endif
 #if defined(REGION_EUR)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_ending[1] __attribute__((section(".data"))) = { 0xB05 };
+int title_story_secs_ending[] = { 0xB05 };
 #elif defined(REGION_FRA)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_ending[1] __attribute__((section(".data"))) = { 0x603 };
+int title_story_secs_ending[] = { 0x603 };
 #elif defined(REGION_GER)
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_ending[1] __attribute__((section(".data"))) = { 0x703 };
+int title_story_secs_ending[] = { 0x703 };
 #else
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int title_story_secs_ending[1] __attribute__((section(".data"))) = { 0xB04 };
+int title_story_secs_ending[] = { 0xB04 };
 #endif
 int title_cam_rolls[9] = { -432, -367, -218, -68 };
 int title_cam_seg_lens[9] = {
@@ -1132,12 +1111,9 @@ void title_story_load_captions(int a)
 #endif
 
 /* Selects the sequence's text: message pointers (title_story_msgs), seconds per
-   message and total length; prologue (0) or ending (1); France and Germany
-   also copy that sequence's captions to title_story_captions. Sets up two
-   draw modes. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", title_story_text_init);
-#else
+   message and total length; prologue (0) or ending (1); France, Germany
+   and Japan also copy that sequence's captions to title_story_captions.
+   Sets up two draw modes; Japan then loads the captions' glyphs. */
 void title_story_text_init(int a) {
     int i = 0;
     title_story_frames = 0;
@@ -1150,13 +1126,19 @@ void title_story_text_init(int a) {
         do {
             title_story_msgs[i] = title_story_msgs_prologue[i];
             i++;
-        } while (i < 5);
+        } while (i < USA_JPN_JPN1(5, 5, 6));
 #ifdef REGION_FRA_GER
         i = 0;
         do {
             title_story_captions[i] = D_800AF8B0[i];
             i++;
         } while (i < USA_FRA_GER(0, 0xE, 0xF));
+#elif defined(REGION_JAPAN)
+        i = 0;
+        do {
+            title_story_captions[i] = (char *)D_800AF214[i];
+            i++;
+        } while (i < 0x1B);
 #endif
     } else {
         title_story_len = USA_FRA_GER(0xB, 6, 7);
@@ -1171,12 +1153,21 @@ void title_story_text_init(int a) {
             title_story_captions[i] = D_800AF8F0[i];
             i++;
         } while (i < USA_FRA_GER(0, 6, 7));
+#elif defined(REGION_JAPAN)
+        i = 0;
+        do {
+            title_story_captions[i] = (char *)D_800AF288[i];
+            i++;
+        } while (i < 0xB);
 #endif
     }
     SetDrawMode((DR_MODE *)((int)D_800BD220), 0, 1, 0x40, 0);
     SetDrawMode((DR_MODE *)((int)(D_800BD220 + 0xC)), 0, 1, 0x40, 0);
-}
+#ifdef REGION_JAPAN
+    caption_glyphs_clear();
+    title_story_load_captions(a);
 #endif
+}
 
 /* Fade tile and text step: links a full-screen or panel TILE and the draw
  * mode into the ordering table, then steps the scrolling message string;

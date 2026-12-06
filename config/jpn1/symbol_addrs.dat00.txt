@@ -3431,13 +3431,6 @@ keycfg_response_update = 0x80076B7C; // type:func
 keycfg_calib_draw_twist = 0x80078C90; // type:func
 gamecfg_set_defaults = 0x80079EA8; // type:func
 rec_times_init = 0x800881B8; // type:func
-// Data at an address whose USA name is another variable's: a name of its
-// own, since splat would name it after its address.
-D_800AF194_jpn1 = 0x800AF194;
-// Elements of the save prompt's captions (D_800AF81C), which
-// title_save_prompt, assembly here, reaches by these names.
-D_800AF188 = 0x800AF188;
-D_800AF18C = 0x800AF18C;
 // This release's own strings after 536B0.c's jump tables: a name of their
 // This release's own strings after demo_init.c's jump tables: a name of their
 // own, since splat would name them D_800191C4, the USA name of other data.
@@ -3503,11 +3496,3 @@ save_captions = 0x800B0D80; // size:0x2C
 keycfg_captions = 0x800B0444;
 keycfg_calib_captions = 0x800B0488;
 gamecfg_captions = 0x800B0638;
-D_800B0490 = 0x800B0490; // keycfg_calib_captions[2], for the assembly
-D_800B0494 = 0x800B0494; // keycfg_calib_captions[3], for the assembly
-D_800B0498 = 0x800B0498; // keycfg_calib_captions[4], for the assembly
-D_800B049C = 0x800B049C; // keycfg_calib_captions[5], for the assembly
-D_800B04A0 = 0x800B04A0; // keycfg_calib_captions[6], for the assembly
-D_800B04A4 = 0x800B04A4; // keycfg_calib_captions[7], for the assembly
-D_800B04A8 = 0x800B04A8; // keycfg_calib_captions[8], for the assembly
-D_8001ADDC = 0x8001ADDC; // menu_select.c's literal for the cleared stage, for the assembly (save_menu_draw_row)

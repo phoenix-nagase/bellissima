@@ -3,7 +3,13 @@
    loads the constant 2 into v1 before pad_type into v0 for the button's
    compare; this loads pad_type first and swaps the two registers.
    Also tried: pad_type != 2, a switch, a ternary argument (19 off, y
-   constant-folded), the button number in a local (size differs). */
+   constant-folded), the button number in a local (size differs).
+   Tried (2026-12-05): 2 == pad_type, y = 0x180 set again under
+   pad_type == 2, y set after the CANCEL print, y set in each arm (8 bytes
+   more), the Japanese body without the FAKE(var) locals plus the tile
+   (14 off). sched1 ties the three insns before the branch (y's constant,
+   the load, the 2) and keeps the later insn nearer the branch, so retail
+   needs the 2 first, then the load, then y's constant in insn order. */
 int keycfg_calib_update(void)
 {
     unsigned char start, n, hi, lo, c;

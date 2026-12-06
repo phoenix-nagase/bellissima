@@ -393,10 +393,6 @@ segments:
       # loadscr_load's "", a second one after demo_mission_titles'.
       - {start: 0xA16AC, type: .sdata, name: sys_load, linker_section_order: .data}
       - {start: 0xA16B0, type: .sdata, name: title_screens, linker_section_order: .data}
-      # Empty in USA: in Japan the two strings only the assembly of
-      # title_save_prompt names ("NO@@:", "Button") lie here, after
-      # title_screens' literals and before keycfg's.
-      - [0xA16FC, data]
       - {start: 0xA16FC, type: .sdata, name: keycfg, linker_section_order: .data}
       - {start: 0xA195C, type: .sdata, name: 62720, linker_section_order: .data}
       # A zero word that nothing names or reaches, after 62720's "ON" and
