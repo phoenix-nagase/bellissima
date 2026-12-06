@@ -167,9 +167,9 @@ int D_800B80A4;
 int sup_order_cursor;
 POLY_FT4 *sup_icon_quads[2];
 POLY_FT4 *msel_gauge_prims;
-int *mmdl_aircraft_flat;
-int *mmdl_aircraft;
-int *brief_models;
+char **mmdl_aircraft_flat;
+char **mmdl_aircraft;
+char **brief_models;
 POLY_FT4 *brief_open_quads;
 unsigned short brief_path_prev_x;
 unsigned short brief_path_prev_y;
@@ -4552,35 +4552,35 @@ void mmdl_init_tables(void)
     int n;
     int *p;
 
-    brief_models = (int *)sys_heap_alloc(0x100);
-    mmdl_models = (int *)sys_heap_alloc(0x40);
-    mmdl_badge_models = (int *)sys_heap_alloc(0x58);
-    mmdl_bonus_ac_models = (int *)sys_heap_alloc(0x40);
+    brief_models = (char **)sys_heap_alloc(0x100);
+    mmdl_models = (char **)sys_heap_alloc(0x40);
+    mmdl_badge_models = (char **)sys_heap_alloc(0x58);
+    mmdl_bonus_ac_models = (char **)sys_heap_alloc(0x40);
 
     p = (int *)sys_parts[6];
     n = *p;
     for (i = 0; i < n; i++) {
-        brief_models[i] = (intptr_t)sys_parts[6] + p[i + 1];
+        brief_models[i] = (char *)sys_parts[6] + p[i + 1];
     }
 
     p = (int *)sys_parts[5];
     n = *p;
     for (i = 0; i < n; i++) {
         if (n < 0x10) {
-            mmdl_models[i] = (intptr_t)sys_parts[5] + p[i + 1];
+            mmdl_models[i] = (char *)sys_parts[5] + p[i + 1];
         }
     }
 
     p = ((int **)mmdl_models)[12];
     n = *p;
     for (i = 0; i < n; i++) {
-        mmdl_badge_models[i] = (intptr_t)((int **)mmdl_models)[12] + p[i + 1];
+        mmdl_badge_models[i] = (char *)((int **)mmdl_models)[12] + p[i + 1];
     }
 
     p = ((int **)mmdl_models)[13];
     n = *p;
     for (i = 0; i < n; i++) {
-        mmdl_bonus_ac_models[i] = (intptr_t)((int **)mmdl_models)[13] + p[i + 1];
+        mmdl_bonus_ac_models[i] = (char *)((int **)mmdl_models)[13] + p[i + 1];
     }
 }
 
@@ -4706,7 +4706,7 @@ void mmdl_render_ft(unsigned char *arg)
 
 /* Saves the scratchpad words to scratch_save_buf, sets the OT and primitive buffer
    pointers, draws model a with mmdl_draw_gt and restores the scratchpad. */
-void mmdl_render_gt(int a)
+void mmdl_render_gt(char *a)
 {
     int *p;
     int *q;
@@ -4773,15 +4773,15 @@ void mmdl_init_aircraft_tables(void)
     int n;
     int i;
 
-    mmdl_aircraft = (int *)sys_heap_alloc(0x80);
-    mmdl_aircraft_flat = (int *)sys_heap_alloc(0x40);
+    mmdl_aircraft = (char **)sys_heap_alloc(0x80);
+    mmdl_aircraft_flat = (char **)sys_heap_alloc(0x40);
     h = (int *)sys_parts[1];
     n = h[0];
     for (i = 0; i < n; i++) {
         if (i < 32) {
-            mmdl_aircraft[i] = (intptr_t)sys_parts[1] + h[i + 1];
+            mmdl_aircraft[i] = (char *)sys_parts[1] + h[i + 1];
         } else {
-            mmdl_aircraft_flat[i - 32] = (intptr_t)sys_parts[1] + h[i + 1];
+            mmdl_aircraft_flat[i - 32] = (char *)sys_parts[1] + h[i + 1];
         }
     }
 }
@@ -5367,7 +5367,7 @@ unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int flag)
 /* Projects the vertex triples of a record through the GTE into the scratchpad
    (screen XY, depths), then runs its two optional follow-up routines with a
    mode of 0xC or 0xD from the low bit of a1 (when a1 >= 0). */
-void mmdl_draw_gt(intptr_t a0, int a1, int a2)
+void mmdl_draw_gt(char *a0, int a1, int a2)
 {
     MdlHead *p;
     int n;
@@ -5396,7 +5396,7 @@ void mmdl_draw_gt(intptr_t a0, int a1, int a2)
             a1 = 0xC;
     }
 
-    base = a0 + p->faces;
+    base = (intptr_t)a0 + p->faces;
 
     if (p->ntri != 0)
         base = (intptr_t)mmdl_draw_gt3((MdlFaceGT3 *)base, p->ntri, a1, a2);

@@ -134,7 +134,7 @@ static int sndtest_view;
 /* 62720's uninitialised data: commons, which the linker places. */
 int viewer_entry;
 char *viewer_text;
-int viewer_mdl;
+char *viewer_mdl;
 POLY_FT4 *viewer_bg;
 char *viewer_buf;
 int viewer_model_count;
@@ -805,7 +805,7 @@ void viewer_show_model(int idx) {
 
     viewer_text = (char *)viewer_models[idx] + viewer_models[idx][1];
     viewer_rot_x = h;
-    viewer_mdl = (intptr_t)viewer_models[idx] + viewer_models[idx][2];
+    viewer_mdl = (char *)viewer_models[idx] + viewer_models[idx][2];
 
     for (i = 2, q = viewer_models[idx] + 3; i < viewer_models[idx][0]; i++, q++)
         sys_load_tim((int *)(*q + (intptr_t)viewer_models[idx]));

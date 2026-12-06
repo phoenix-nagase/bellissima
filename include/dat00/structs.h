@@ -929,7 +929,7 @@ typedef struct {
     short leave_time;
 } DemoText;
 
-typedef struct { int f0; int f4; } DK2;
+typedef struct { char *f0; char *f4; } DK2;
 
 
 typedef struct {
