@@ -68,17 +68,15 @@ void menu_update(void)
         int n = win_count;
         int a = D_800B86A4;
         int b = menu_page_switching;
-        int p = (int)win_recs;
+        Win *p = win_recs;
 
-    top:
-        if (a != 0 || b != 0) {
-            if (*(short *)(p + 0xC) > 0)
-                (*(short *)(p + 0xC))--;
-        }
-        p += 0x2C;
-        i++;
-        if (i < n)
-            goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto loop (loop.md goto-loop), not tried) */
+        do {
+            if (a != 0 || b != 0) {
+                if (p[i].step > 0)
+                    p[i].step--;
+            }
+            i++;
+        } while (i < n);
     }
 
     menu_title_draw_cur();
