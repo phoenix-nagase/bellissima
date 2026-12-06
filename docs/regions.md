@@ -228,7 +228,7 @@ shares less than half its shape. `dat01`, Europe: `main` 760 to 856
 
 ## Link order
 
-The question that matters for the sixteen *between* files of
+The question that matters for the *between* files of
 `docs/dat00.md`: does any build link the game's objects in another order?
 It does not. In every release, every piece that has a counterpart lies in
 USA's order, with three kinds of exception, none of which moves a block of

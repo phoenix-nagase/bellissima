@@ -6,84 +6,15 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* 46A68's .bss, 0x800B8BC0-0x800B8C46: its statics, in this order. Each
+/* This file's .bss, 0x800B8BC0-0x800B8C46: its statics, in this order. Each
    buffer is the two ports' (the second's follows the first's with no
    padding between). */
 static short pad_buttons_prev[8];
 static char pad_recv_buf[2 * 0x22];
 static unsigned char pad_send_buf[2][25];
 
-/* 46A68's uninitialised data: commons, which the linker places. */
+/* This file's uninitialised data: commons, which the linker places. */
 unsigned char pad_multitap;
-
-/* Copies of ai_script_leaf, ai_script_next and ai_script_head (441E4): retail
-   has them expanded in ai_script_step. */
-static inline int lk634(int a, int b) {
-    S2D *p = (S2D *)((char *)ai_script_nodes + a * 24);
-    int v;
-    switch (p->a) {
-    case 0: return a;
-    case 1:
-        if (b >= p->n) v = -1; else v = p->d[b];
-        if (v >= 0) return lk634(v, b);
-        return -1;
-    }
-}
-
-static inline int lk6A8(int a, int b) { S2D *p = (S2D *)((char *)ai_script_nodes + a * 24); if (p->a != 1) return -1; b++; { int v; if (b >= p->n) v = -1; else v = p->d[b]; return v; } }
-
-static inline short lk6F4(char *p) { return *(short*)(p+0x98); }
-
-/* Steps the state of slot i of p (states 0-3): follows the event chain from
-   the node at p + 0x98, runs the event entry when ai_run_op reports 1,
-   and returns 1 when the node at p + 0x98 is negative or the chain has no
-   next entry, else 0. */
-int ai_script_step(Actor *p, int i)
-{
-    int v, t;
-
-    switch (p->a[i]) {
-    case 0:
-        if (lk6F4((char *)p) < 0)
-            return 1;
-        v = *(int *)((char *)p + 0xA0);
-        if (v & 0x10)
-            *(int *)((char *)p + 0xA0) = v & ~0x10;
-        else
-            *(int *)((char *)p + 0xBC) = 0;
-        ai_set_state(p, i, 1);
-        return 0;
-    case 1:
-        t = lk634(lk6F4((char *)p), *(int *)((char *)p + 0xBC));
-        *(int *)((char *)p + 0xB8) = t;
-        ai_set_state(p, i, 2);
-        return 0;
-    case 2:
-        {
-        int r = ai_run_op(p, i + 1);
-        if (r == 0)
-            return 0;
-        if (r == 1) {
-            S2D *q = (S2D *)((char *)ai_script_nodes + *(int *)((char *)p + 0xB8) * 24);
-            t = *(short *)&q->d[0];
-            if (t != 0xFF)
-                evt_run(t);
-        }
-        }
-        ai_set_state(p, i, 3);
-        return 0;
-    case 3:
-        *(int *)((char *)p + 0xC0) = 0;
-        if (lk6A8(lk6F4((char *)p), *(int *)((char *)p + 0xBC)) < 0) {
-            ai_set_state(p, i, 0);
-            return 1;
-        }
-        *(int *)((char *)p + 0xBC) = *(int *)((char *)p + 0xBC) + 1;
-        ai_set_state(p, i, 1);
-        return 0;
-    }
-    return 0;
-}
 
 // name?: obj_clear_marked_active (clears the active flag 0x100 of placed objects with 0x20001 set, at the start of the landing; what 0x20001 marks is unknown)
 void obj_deactivate_marked(void) {
