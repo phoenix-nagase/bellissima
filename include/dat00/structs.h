@@ -231,7 +231,7 @@ typedef struct {
     short text_mode;    /* 0 typed out, 1 whole, 2 one character, negative none */
     short text_pos;     /* characters typed so far */
     short to_x;         /* animation target */
-    unsigned short to_y;
+    short to_y;
     short to_w, to_h;
     short from_x;       /* animation start */
     short from_y, from_w, from_h;

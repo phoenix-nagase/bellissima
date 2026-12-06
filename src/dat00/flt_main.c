@@ -194,7 +194,7 @@ void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
         for (; i <= w->s.map.area.box.x1; i++, j++) {
             int b = 1 << j;
             if (w->s.map.area.box.rows[idx] & b)
-                goto found; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: same found/again shape as map_draw_rows_high) */
+                goto found; /* FAKE(goto): jumps past the re-test below; a break runs it again after the loop (2 words, a reload of the mask) */
         }
         {
             int b = 1 << j;
@@ -202,13 +202,10 @@ void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
                 continue;
         }
     found:
-        k = 0x16;
         x = w->s.map.area.box.rows[idx];
-    again:
-        if (!(x & (b = 1 << k))) {
-            k--;
-            if (k >= 0)
-                goto again;
+        for (k = 0x16; k >= 0; k--) {
+            if (x & (b = 1 << k))
+                break;
         }
         if (k < 0)
             return;
@@ -2623,7 +2620,7 @@ void map_draw_rows_high(Scratch3F24 *w, int y, int idx, int h)
         for (; i <= w->s.map.area.box.x1; i++, j++) {
             int b = 1 << j;
             if (w->s.map.area.box.rows[idx] & b)
-                goto found; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: jump out of the inner loop past a retest, and the documented goto bit-search loop) */
+                goto found; /* FAKE(goto): jumps past the re-test below; a break runs it again after the loop (2 words, a reload of the mask) */
         }
         {
             int b = 1 << j;
@@ -2631,13 +2628,10 @@ void map_draw_rows_high(Scratch3F24 *w, int y, int idx, int h)
                 continue;
         }
     found:
-        k = 0x16;
         x = w->s.map.area.box.rows[idx];
-    again:
-        if (!(x & (b = 1 << k))) {
-            k--;
-            if (k >= 0)
-                goto again;
+        for (k = 0x16; k >= 0; k--) {
+            if (x & (b = 1 << k))
+                break;
         }
         if (k < 0)
             return;
@@ -4958,7 +4952,6 @@ void flt_init_player(PS *p)
     int c;
     int y;
     unsigned short *q;
-    PlrAcSpec *e;
     int *buf;
     int o;
 
@@ -5028,17 +5021,16 @@ void flt_init_player(PS *p)
     if ((u32)p->throttle_max >= 0x100) {
         p->throttle_max = 0x80;
     }
-    e = (PlrAcSpec *)(k * 0x34 + (int)plr_ac_specs); /* FAKE(expr): the integer sum gives retail's operand order; &plr_ac_specs[k] swaps it */
-    switch (e->roll_band & 0xF) {
+    switch (plr_ac_specs[k].roll_band & 0xF) {
     case 0:
-        p->roll_ret[2] = e->roll_ret * 0xD9 / 256;
+        p->roll_ret[2] = plr_ac_specs[k].roll_ret * 0xD9 / 256;
         break;
     case 1:
-        p->roll_ret[0] = e->roll_ret * 0xCC / 256;
-        p->roll_ret[2] = e->roll_ret * 0xE6 / 256;
+        p->roll_ret[0] = plr_ac_specs[k].roll_ret * 0xCC / 256;
+        p->roll_ret[2] = plr_ac_specs[k].roll_ret * 0xE6 / 256;
         break;
     case 2:
-        p->roll_ret[0] = e->roll_ret * 0xB3 / 256;
+        p->roll_ret[0] = plr_ac_specs[k].roll_ret * 0xB3 / 256;
         break;
     }
     h = D_800BC0F0[0];

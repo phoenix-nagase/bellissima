@@ -925,10 +925,10 @@ void rec_panels_init(void)
         menu_boxes[i].flags = 7;
         menu_boxes[i].kind = 1;
         menu_boxes[i].timer = 0;
-        menu_boxes[i].sx = (u16)menu_boxes->x;
-        menu_boxes[i].sy = (u16)menu_boxes->y;
-        menu_boxes[i].sw = (u16)menu_boxes->w;
-        menu_boxes[i].sh = (u16)menu_boxes->h;
+        menu_boxes[i].sx = menu_boxes->x;
+        menu_boxes[i].sy = menu_boxes->y;
+        menu_boxes[i].sw = menu_boxes->w;
+        menu_boxes[i].sh = menu_boxes->h;
     }
     menu_boxes->state = 3;
     r = menu_boxes;
@@ -1393,10 +1393,10 @@ void rec_sorties_panel_init(void) {
     p->flags = 7;
     q->kind = 1;
     q->timer = 0;
-    q->sx = (u16)q->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
-    q->sy = (u16)q->y;
-    q->sw = (u16)q->w;
-    q->sh = (u16)q->h;
+    q->sx = q->x;
+    q->sy = q->y;
+    q->sw = q->w;
+    q->sh = q->h;
 }
 
 /* Sets up the rec_sorties_count 0x2C-byte menu entries at win_recs: the first
@@ -1651,10 +1651,10 @@ void rec_log_panel_init(void)
     q->tw = 0x48;
     q->timer = 0;
     q->th = 0x6C;
-    q->sx = (u16)q->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
-    q->sy = (u16)q->y;
-    q->sw = (u16)q->w;
-    q->sh = (u16)q->h;
+    q->sx = q->x;
+    q->sy = q->y;
+    q->sw = q->w;
+    q->sh = q->h;
 }
 
 /* Fills the twelve menu entries of the list at win_recs: a title, a text
@@ -1878,9 +1878,7 @@ void rec_log_frame(void)
             if (win_recs[i + 2].state == 1) {
                 fmt_int_right(D_800BF618[i], buf, 4);
                 buf[0] = 0x78;
-                menu_print((int)buf, 0x10C,
-                    /* FAKE(expr): win_recs[i + 2].to_y read signed; the field is unsigned for its other users */
-                    *(short *)(i * 0x2C + (char *)win_recs + 0x72) + 8);
+                menu_print((int)buf, 0x10C, win_recs[i + 2].to_y + 8);
             }
         }
     }
@@ -2273,7 +2271,7 @@ void save_menu_layout(void)
     int b2;
     int b3;
     int b4;
-    int t;
+    short t;
     int v;
     char *p2;
     char *q;
@@ -2298,17 +2296,16 @@ void save_menu_layout(void)
         ((Win *)(y + b))->to_w = 0x48;
         ((Win *)(y + b))->to_h = 0x1C;
 
-        /* FAKE(expr): the unsigned short casts give retail's unsigned loads of to_x, to_w, to_h */
-        t = (unsigned short)((Win *)b)->to_x;
+        t = ((Win *)b)->to_x;
         ((Win *)(y + b))->from_x = t;
         ((Win *)(y + b))->x = t;
         t = ((Win *)b)->to_y;
         ((Win *)(y + b))->from_y = t;
         ((Win *)(y + b))->y = t;
-        t = (unsigned short)((Win *)b)->to_w;
+        t = ((Win *)b)->to_w;
         ((Win *)(y + b))->from_w = t;
         ((Win *)(y + b))->w = t;
-        t = (unsigned short)((Win *)b)->to_h;
+        t = ((Win *)b)->to_h;
         ((Win *)(y + b))->from_h = t;
         ((Win *)(y + b))->h = t;
 
