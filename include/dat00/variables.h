@@ -522,14 +522,12 @@ extern LandRect land_rect; /* the runway plr_land lands on */
 extern char menu_text_static_sprts[];
 extern CamSet acsel_saved_cams;
 extern int rec_log_values[12];
-extern int rec_log_values_2[];
-extern int rec_log_values_9[];
-extern int rec_log_values_10[];
-extern int rec_log_values_11[];
+/* ALIAS: the address of rec_log_values[13], the second word past its end (the second
+   entry of snd_voices), for rec_log_layout's clearing loop */
+extern int rec_log_values_13[];
 extern S4 snd_voices[];
 extern unsigned char snd_voices_timer[];
 extern unsigned char snd_voices_busy[];
-extern int D_800BF644[];
 extern char sys_heap[];
 extern DemoText *demo_texts[];
 extern int tgt_player_attackers[];

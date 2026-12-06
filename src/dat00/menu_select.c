@@ -1684,7 +1684,8 @@ void rec_log_layout(void)
     tbl = rec_log_values;
     str = menu_mission_targets(rec_log_mission);
     for (i = 11; i >= 0; i--) {
-        D_800BF644[i - 11] = 0;
+        /* FAKE(expr): rec_log_values[i + 2] through the symbol of entry 13, where the loop starts; through rec_log_values it shares tbl's register and is two instructions longer. The twelve words cleared from entry 2 run two past the end, into snd_voices. */
+        rec_log_values_13[i - 11] = 0;
     }
     for (i = 0; i < 12; i++) {
         *((char *)&win_recs[i] + 2) = 3;
@@ -1805,9 +1806,9 @@ void rec_log_layout(void)
     EN(0)[9].text = (int)str_ground_tgt;
     EN(0)[10].text = (int)str_machine_gun;
     EN(0)[11].text = (int)str_mssl_launcher;
-    rec_log_values_9[0] = save_slot_rec->f9E[rec_log_stage];
-    rec_log_values_10[0] = save_slot_rec->f72[rec_log_stage];
-    rec_log_values_11[0] = save_slot_rec->f88[rec_log_stage];
+    rec_log_values[9] = save_slot_rec->f9E[rec_log_stage];
+    rec_log_values[10] = save_slot_rec->f72[rec_log_stage];
+    rec_log_values[11] = save_slot_rec->f88[rec_log_stage];
     win_count = 0xC;
 }
 
@@ -1877,9 +1878,9 @@ void rec_log_frame(void)
     }
 
     for (; i < 10; i++) {
-        if (rec_log_values_2[i] > 0) {
+        if (rec_log_values[i + 2] > 0) {
             if (win_recs[i + 2].state == 1) {
-                fmt_int_right(rec_log_values_2[i], buf, 4);
+                fmt_int_right(rec_log_values[i + 2], buf, 4);
                 buf[0] = 0x78;
                 menu_print((int)buf, 0x10C, win_recs[i + 2].to_y + 8);
             }

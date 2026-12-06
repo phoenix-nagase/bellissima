@@ -928,10 +928,6 @@ menu_text_static_modes = 0x800BEB80; // segment:dat00
 land_rect = 0x800BEBB8; // segment:dat00
 menu_text_static_sprts = 0x800BEBC8; // segment:dat00
 rec_log_values = 0x800BF610; // segment:dat00
-rec_log_values_2 = 0x800BF618; // segment:dat00
-rec_log_values_9 = 0x800BF634; // segment:dat00
-rec_log_values_10 = 0x800BF638; // segment:dat00
-rec_log_values_11 = 0x800BF63C; // segment:dat00
 // The clut's first two colours read as 0x801DFFFF, inside the cleared data: no label there.
 D_801DFFFF = 0x801DFFFF; // ignore:True
 save_icon_0 = 0x800AE99C;
