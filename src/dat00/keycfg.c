@@ -1254,9 +1254,6 @@ int keycfg_axis_action(int i, int b)
    TILE behind it and two green line TILEs (red-green when menu_font_clut is 5)
    from the entry's screen point in D_800B97E8 to the label. Returns the
    text number. */
-#ifdef REGION_JPN
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/keycfg", keycfg_draw_label);
-#else
 int keycfg_draw_label(int idx)
 {
     int x;
@@ -1312,8 +1309,10 @@ int keycfg_draw_label(int idx)
             s = (int)"TURN_R";
         else if (t == 2)
             s = (int)"TURN_L";
+#ifndef REGION_JPN /* the first Japanese release has no TURN label */
         else if (t == 0x15)
             s = (int)"TURN";
+#endif
         else
             goto def; /* FAKE(goto): reaches the final else arm from two branches; kept from the matched draft (pass 2: kept; three copies of the default arm swap two saved registers (jump-reorg cross-jump)) */
     } else if (keycfg_yaw_type == 1) {
@@ -1393,7 +1392,6 @@ int keycfg_draw_label(int idx)
     } while (j < 2);
     return t;
 }
-#endif
 
 /* Draws the label of every button entry of the current pad (keycfg_draw_label), or the TYPE E list. */
 void keycfg_draw_labels(void) {
@@ -2501,15 +2499,120 @@ void keycfg_calib_reset(void) { int i; for (i = 0; i < 4; i++) { keycfg_calib_ma
    draws the prompt and, on confirm with every axis near 0x80 and its range
    wide enough, stores low, centre, high and dead zone per axis. */
 #if defined(REGION_JAPAN)
-/* The two strings the assembly reaches by name: "CANCEL: " (misspelt in
-   the first Japanese release) and "Button". */
-#ifdef REGION_JPN
-const char D_8001A514[] = "CANSEL: ";
-#else
-const char D_8001A514[] = "CANCEL: ";
-#endif
-char D_800B9248[8] = "Button";
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_calib_update);
+/* Japan: the prompt elsewhere and no tile behind it ("CANCEL: " misspelt
+   in the first release). */
+int keycfg_calib_update(void)
+{
+    unsigned char start, n, hi, lo, c;
+    int i, y;
+    unsigned char *w;
+    char pad[8]; /* FAKE(pad): frame size */
+
+    cam_view.eye.vz = -0xAF0;
+    cam_view.at.vx = 0;
+    cam_view.at.vy = 0;
+    cam_view.at.vz = 0;
+    if (pad_type == 2) {
+        start = 1; n = 2; hi = 0xC0; lo = 0x40; c = 0x10;
+    } else if (pad_type == 3) {
+        n = 4; hi = 0xD0; lo = 0x30; start = 0; c = 0x10;
+    } else if (pad_type == 5) {
+        n = 3; hi = 0xB0; start = 0; c = 0x10;
+        keycfg_calib_max3[0] = 0xFF;
+        keycfg_calib_min3[0] = 0;
+        lo = 0x50;
+    } else if (pad_type == 4) {
+        start = 0; n = 4; hi = 0xD0; lo = 0x30; c = 0x20;
+    }
+    for (i = start; i < n; i++) {
+        if (keycfg_calib_max[i] < pad_analog[0][i]) {
+            if (pad_type == 2) {
+                if (pad_pressed & 0x2000000) {
+                    keycfg_calib_max[i] = pad_analog[0][i];
+                    if (keycfg_calib_max[i] < hi) snd_play(4, 0x54, 0x54); else snd_play(7, 0x54, 0x54);
+                }
+            } else {
+                if (keycfg_calib_max[i] < hi && pad_analog[0][i] >= hi)
+                    snd_play(7, 0x54, 0x54);
+                keycfg_calib_max[i] = pad_analog[0][i];
+            }
+        }
+        if (pad_analog[0][i] < keycfg_calib_min[i]) {
+            if (pad_type == 2) {
+                if (pad_pressed & 0x2000000) {
+                    keycfg_calib_min[i] = pad_analog[0][i];
+                    if (lo < keycfg_calib_min[i]) snd_play(4, 0x54, 0x54); else snd_play(7, 0x54, 0x54);
+                }
+            } else {
+                if (lo < keycfg_calib_min[i] && pad_analog[0][i] <= lo)
+                    snd_play(7, 0x54, 0x54);
+                keycfg_calib_min[i] = pad_analog[0][i];
+            }
+        }
+    }
+    if (pad_type == 2)
+        keycfg_calib_draw_twist(keycfg_calib_stage);
+    else if (pad_type == 3 || pad_type == 5 || pad_type == 4)
+        keycfg_calib_draw_sticks(keycfg_calib_stage);
+    if (keycfg_calib_stage == 0) {
+        for (i = start; i < n; i++) {
+            if (lo < keycfg_calib_min[i] || keycfg_calib_max[i] < hi) {
+                keycfg_calib_stage = 0;
+                break;
+            }
+            keycfg_calib_stage = 1;
+        }
+    }
+    menu_font = 0;
+    y = 0xBC;
+    if (pad_type == 2)
+        y = 0x78;
+    menu_print((int)USA_JPN_JPN1("CANCEL: ", "CANSEL: ", "CANCEL: "), 0x6E, y);
+    menu_draw_button(pad_type == 2 ? 9 : 4, 1, 0xA0, y - 4);
+    menu_print((int)"Button", 0xB4, y);
+    menu_font = 1;
+    if (pad_pressed & 0x8000000) {
+        snd_play(2, 0x54, 0x54);
+        title_wipe = 2;
+        return;
+    }
+    if (title_wipe == 0 && (pad_pressed & 0x2000000)) {
+        for (i = start; i < n; i++) {
+            keycfg_calib_mid[i] = pad_analog[0][i];
+            if (pad_type == 5 && i == 2)
+                keycfg_calib_mid2[0] = (keycfg_calib_min2[0] + keycfg_calib_max2[0]) >> 1;
+            if (keycfg_calib_mid[i] < 0x80 - c)
+                return;
+            if (0x80 + c < keycfg_calib_mid[i])
+                return;
+            if (keycfg_calib_min[i] > lo)
+                return;
+            if (keycfg_calib_max[i] < hi)
+                return;
+        }
+        snd_play(1, 0x54, 0x54);
+        title_wipe = 2;
+        keycfg_calib_needed = 0;
+        if (pad_type == 2)
+            w = D_800BD27C;
+        else if (pad_type == 3 || pad_type == 5)
+            w = D_800BC74C;
+        else if (pad_type == 4)
+            w = D_800BC564;
+        else
+            return;
+        for (i = start; i < n; i++) {
+            w[i * 4 + 0] = keycfg_calib_min[i];
+            w[i * 4 + 1] = keycfg_calib_mid[i];
+            w[i * 4 + 2] = keycfg_calib_max[i];
+            w[i * 4 + 3] = c;
+        }
+    }
+    if (title_wipe == 3) {
+        keycfg_save_record();
+        opt_screen = 0;
+    }
+}
 #elif defined(REGION_FRA_GER)
 /* The two strings the assembly reaches by name: "CANCEL: " and "Button". */
 const char D_8001A968[] = "CANCEL: ";
@@ -2649,9 +2752,20 @@ int keycfg_calib_update(void)
 }
 #endif
 
-/* NeGcon calibration prompts ("Twist the ... half fully upwards"), then the pad model. */
+/* NeGcon calibration prompts ("Twist the ... half fully upwards"), then the
+   pad model. Japan shows only the captions, the last one blinking. */
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_calib_draw_twist);
+void keycfg_calib_draw_twist(int a0) {
+    if (a0 == 0) {
+        if (keycfg_calib_max1[0] < 0xC0)
+            MENU_CAPTION(keycfg_calib_captions[6]);
+        else if (keycfg_calib_min1[0] >= 0x41)
+            MENU_CAPTION(keycfg_calib_captions[7]);
+    } else if (frame_counter & 0x20) {
+        MENU_CAPTION(keycfg_calib_captions[8]);
+    }
+    keycfg_draw_pad2();
+}
 #else
 void keycfg_calib_draw_twist(int a0) {
     if (a0 == 0) {
@@ -2680,10 +2794,8 @@ void keycfg_calib_draw_twist(int a0) {
    reached, otherwise the prompt to release them and press Start; a marker
    per stick and the triangles showing both sticks' range; then the scene's
    camera in modes 3 and 4. France and Germany add a caption to each
-   prompt, and one per mode outside mode 0. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/keycfg", keycfg_calib_draw_sticks);
-#else
+   prompt, and one per mode outside mode 0; Japan shows only the captions
+   (the one outside mode 0 blinking), without the tile behind them. */
 int keycfg_calib_draw_sticks(int mode)
 {
     int lo, hi;
@@ -2707,6 +2819,20 @@ int keycfg_calib_draw_sticks(int mode)
         lo = 0x30;
         break;
     }
+#ifdef REGION_JAPAN
+    if (mode == 0) {
+        if (lo < keycfg_calib_min[0] || lo < keycfg_calib_min2[0])
+            MENU_CAPTION(keycfg_calib_captions[2]);
+        else if (keycfg_calib_max[0] < 0x100 - hi || keycfg_calib_max2[0] < 0x100 - hi)
+            MENU_CAPTION(keycfg_calib_captions[3]);
+        else if (lo < keycfg_calib_min1[0] || lo < keycfg_calib_min3[0])
+            MENU_CAPTION(keycfg_calib_captions[4]);
+        else if (keycfg_calib_max1[0] < 0x100 - hi || keycfg_calib_max3[0] < 0x100 - hi)
+            MENU_CAPTION(keycfg_calib_captions[5]);
+    } else if (frame_counter & 0x20) {
+        MENU_CAPTION(keycfg_calib_captions[mode]);
+    }
+#else
     menu_font = 1;
     if (mode == 0) {
         if (lo < keycfg_calib_min[0] || lo < keycfg_calib_min2[0]) {
@@ -2736,6 +2862,7 @@ int keycfg_calib_draw_sticks(int mode)
     t->tag.code |= 2;
     addPrim(OT(1), t);
     menu_tile_count++;
+#endif
 
     b[0] = (keycfg_calib_min[0] - 0x80) / 2;
     b[1] = (keycfg_calib_max[0] - 0x80) / 2;
@@ -2819,7 +2946,6 @@ int keycfg_calib_draw_sticks(int mode)
         keycfg_draw_pad4();
     }
 }
-#endif
 
 /* Draws the model of the connected pad (pad_type), except on the analog pad's TYPE E. */
 void keycfg_draw_pad(void)

@@ -2334,16 +2334,10 @@ int save_menu_load(int a) {
 
 /* Save or load screen (mode 1 or 0), stepped once per frame (state in
  * save_menu_state): reads the memory card, lists the slots, confirms, saves or
- * loads, offers to format; draws the bottom TILE bar and returns 0, 1 or 2. */
-#if defined(REGION_JAPAN)
-/* The read-only strings and column positions that this function's and
-   save_menu_draw_list's assembly reach by name; together here, since the
-   compiler names no section for a constant that follows assembly. */
-const char D_8001ADE8[] = "PRESS ANY BUTTON";
-const int save_menu_col_x[4] = { 0x20, 0x64, 0xb0, 0xe8 };
-const char D_8001AE0C[] = "KEY MODE : ";
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", save_menu_run);
-#elif defined(REGION_FRA_GER)
+ * loads, offers to format; draws the bottom TILE bar and returns 0, 1 or 2.
+ * Japan draws no bar and loads the screens' caption glyphs on entry and
+ * on leaving. */
+#if defined(REGION_FRA_GER) || defined(REGION_JAPAN)
 int save_menu_run(int mode)
 {
     int flag = 0;
@@ -2365,6 +2359,11 @@ int save_menu_run(int mode)
             return ret;
         }
         menu_print((int)str_card_checking, 0x3C, 0xB4);
+#ifdef REGION_JAPAN
+        caption_glyphs_clear();
+        save_load_captions();
+        msel_load_mission_captions();
+#endif
         save_menu_timer = 0;
         save_menu_state = 1;
         break;
@@ -2610,6 +2609,7 @@ int save_menu_run(int mode)
         break;
     }
     menu_draw_bg(arg);
+#ifndef REGION_JAPAN
     t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 0;
     t->y0 = 0x198;
@@ -2619,11 +2619,20 @@ int save_menu_run(int mode)
     t->tag.code &= ~2;
     addPrim(OT(2), t);
     menu_tile_count++;
+#endif
     if (ret > 0) {
         if (mode == 1) {
             msel_state = 4;
+#ifdef REGION_JAPAN
+            caption_glyphs_clear();
+            menu_load_captions();
+#endif
             msel_reenter();
         } else if (mode == 0) {
+#ifdef REGION_JAPAN
+            caption_glyphs_clear();
+            opt_load_captions();
+#endif
             title_back_to_top();
         }
         if (ret == 2) {
@@ -2929,25 +2938,6 @@ int save_menu_run(int mode)
    the rows through save_menu_draw_row (the row save_menu_slot selected, its record's
    byte 1 set to 2), a footer tile and the footer texts (the second chosen by
    bit 0 of the word at game_state + 0x1248). */
-#ifdef REGION_JAPAN
-/* The strings of the small data the assembly reaches by name, then the
-   confirmation box's: one run, since the compiler names no section for a
-   variable that follows assembly. */
-char D_800B9380[] = "TIME";
-char D_800B9388[] = "CLEARED";
-char D_800B9390[] = "MISSION";
-char D_800B9398[] = "CREDIT";
-char D_800B93A0[] = "LEVEL";
-char D_800B93A8[] = "NOVICE";
-char D_800B93B0[] = "EXPERT";
-char str_confirm_buy[] = "BUY ?";
-char str_confirm_sell[] = "SELL ?";
-char str_confirm_yes[] = USA_FRA_GER("YES:", "OUI@:", "JA@@:");
-char str_confirm_start[] = "START";
-char str_confirm_button[] = "Button";
-char str_confirm_no[] = USA_FRA_GER("NO  :", "NON@:", "NEIN@:");
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", save_menu_draw_list);
-#else
 void save_menu_draw_list(void)
 {
     int pos[4] = { 0x20, 0x64, 0xb0, 0xe8 };
@@ -2998,14 +2988,16 @@ void save_menu_draw_list(void)
     t->y0 = 0x168;
     t->w = 4;
     t->h = 0x20;
-    t->tag.g0 = 0x3C;
     t->tag.r0 = 0;
+    t->tag.g0 = 0x3C;
     t->tag.b0 = 0;
     t->tag.code &= 0xFD;
 
     menu_font_clut = 0;
     menu_font_prop = 1;
+#ifndef REGION_JAPAN
     menu_font = 2;
+#endif
 
     addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, t);
     menu_tile_count++;
@@ -3017,19 +3009,20 @@ void save_menu_draw_list(void)
     else
         menu_print((int)"EXPERT", 0x5A, 0x176);
 }
-#endif
 
 /* Prints two numbers and a table string for record arg0 at height arg1,
    and for the record save_menu_slot selects one or two more strings
-   (France and Germany: one caption, through func_8008BFE8). */
+   (France, Germany and Japan: one caption). */
 /* PROTO: int though no value is returned; retail keeps v0 live at the
    end as for an int function. */
-#if defined(REGION_JAPAN)
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", save_menu_draw_row);
-#elif defined(REGION_FRA_GER)
+#if defined(REGION_FRA_GER) || defined(REGION_JAPAN)
 int save_menu_draw_row(int arg0, int arg1, int arg2)
 {
+#ifdef REGION_JAPAN
+    char buf[0x28];
+#else
     char buf[0x60];
+#endif
     SaveSlot *s;
     char *str;
 
@@ -3051,13 +3044,18 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
         s->level = 2;
     menu_print(save_menu_levels[s->level], 0xE8, arg1);
 
+#ifdef REGION_JAPAN
+    if (arg0 == save_menu_slot) {
+#else
     if (arg0 == save_menu_slot && save_menu_state != 10) {
+#endif
         unsigned char idx = s->stage;
         if (idx != 0) {
             unsigned char c = s->stage_mission[idx - 1];
             if (c != 0xFF) {
                 strcpy(buf, ((char **)D_800B8410)[c]);
-                strcat(buf, USA_FRA_GER("", "\n@@termin\351e.", "\n@@erfolgreich abgeschlossen."));
+                strcat(buf, USA_FRA_GER_JPN("", "\n@@termin\351e.", "\n@@erfolgreich abgeschlossen.",
+                                            "\201@\202\360\203N\203\212\203A"));
                 str = buf;
             } else {
                 str = ((char **)D_800B8410)[b83e8];
@@ -3068,7 +3066,7 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
             else
                 str = ((char **)D_800B8410)[0];
         }
-        func_8008BFE8(str);
+        MENU_CAPTION(str);
     }
 }
 #else
@@ -3121,16 +3119,13 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
 #endif
 
 /* The confirmation box's small strings: variables of the small data, in
-   this order there. Japan's are defined above save_menu_draw_list, with the
-   other strings of the small data that follow assembly. */
-#ifndef REGION_JAPAN
+   this order there. */
 char str_confirm_buy[] = "BUY ?";
 char str_confirm_sell[] = "SELL ?";
 char str_confirm_yes[] = USA_FRA_GER("YES:", "OUI@:", "JA@@:");
 char str_confirm_start[] = "START";
 char str_confirm_button[] = "Button";
 char str_confirm_no[] = USA_FRA_GER("NO  :", "NON@:", "NEIN@:");
-#endif
 
 /* Draws the confirmation box: the question (BUY ?/SELL ? for the shop, mode
    3, else by the save screen's state) over the two button lines. Europe
