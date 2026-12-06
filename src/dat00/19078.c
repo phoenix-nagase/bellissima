@@ -422,7 +422,7 @@ void fx_debris_update(void) {
     FxDebris *node;
 
     for (i = 0, off = 0; i < 0x40; i++, off += 0xA8) {
-        p = (int *)(off + fx_debris);
+        p = (int *)(off + (intptr_t)fx_debris);
         flags = *p;
         if (flags & 0x100) {
             node = (FxDebris *)p;

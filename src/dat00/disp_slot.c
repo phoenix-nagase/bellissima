@@ -52,7 +52,7 @@ void disp_slots_setup(void)
     t14 = q[14];
 
     disp_cur_slot = (char *)base;
-    scratch_save_buf = (int)q;
+    scratch_save_buf = (char *)q;
 
     *(u32 *)0x1F800000 = t0;
     *(u32 *)0x1F800004 = t1;

@@ -71,7 +71,7 @@ int disp_init_slots(int w, int h, int n, int d)
         r->f1C = r->src->set->clut;
         disp_cur_slot = (char *)s;
         font_state_count++;
-        scratch_save_buf = (int)r;
+        scratch_save_buf = (char *)r;
         r->f20 = r->src->cell_h;
         r->glyph_set = r->src->set->page;
         r->alt_glyph_set = r->src->alt_set->page;

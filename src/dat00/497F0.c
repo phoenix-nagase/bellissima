@@ -1194,7 +1194,7 @@ void sys_reset_state(void)
     s[2] = (unsigned short)GetTPage(0, 0, 0x140, 0x100) - 0x15;
     s[4] = 0xA0;
 
-    sys_draw_ctx = (int)sys_draw_ctxs;
+    sys_draw_ctx = (char *)sys_draw_ctxs;
     one = 1;
     s[3] = 0;
     dbg_cursor_y = 0;

@@ -847,7 +847,7 @@ extern void debrief_window_map(void);
 extern void debrief_window_tally(void);
 extern void debrief_frame(void);
 extern int debrief_replay(void);
-extern int debrief_log_more(int a);
+extern int debrief_log_more(intptr_t a);
 extern void debrief_tally_log(void);
 extern void debrief_add_kill(int a0, int a1, int a2);
 extern int debrief_target_slot(int);

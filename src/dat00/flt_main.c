@@ -4488,7 +4488,7 @@ int flt_init_slots(void)
     p->b = 0;
     p->g = 0;
     p->r = 0;
-    scratch_save_buf = (int)p->rec;
+    scratch_save_buf = (char *)p->rec;
     p->flags |= 0x480;
     p = &s[3];
     disp_cur_slot = (char *)p;
@@ -4497,7 +4497,7 @@ int flt_init_slots(void)
     p->x = 0;
     p->w = 0x140;
     p->h = 0xF0;
-    scratch_save_buf = (int)p->rec;
+    scratch_save_buf = (char *)p->rec;
     p = &s[2];
     disp_cur_slot = (char *)p;
     p->flags = 7;
@@ -4505,7 +4505,7 @@ int flt_init_slots(void)
     p->x = 0;
     p->w = 0x140;
     p->h = 0xF0;
-    scratch_save_buf = (int)p->rec;
+    scratch_save_buf = (char *)p->rec;
 }
 
 /* Scratchpad words and the save record scratch_save_buf points to; SAVE copies the
@@ -4593,7 +4593,7 @@ void flt_load_env(void)
     {
         int *c = (int *)disp_slots[1].rec;
         disp_cur_slot = (char *)&disp_slots[1];
-        scratch_save_buf = (int)c;
+        scratch_save_buf = (char *)c;
         LOAD(c);
     }
     disp_slots[1].r = flt_clear_r;
@@ -4604,7 +4604,7 @@ void flt_load_env(void)
     {
         int *c = (int *)disp_slots[4].rec;
         disp_cur_slot = (char *)&disp_slots[4];
-        scratch_save_buf = (int)c;
+        scratch_save_buf = (char *)c;
         LOAD(c);
     }
     INIT();
@@ -4612,7 +4612,7 @@ void flt_load_env(void)
     SAVE();
     {
         int *c = (int *)disp_slots[4].rec;
-        scratch_save_buf = (int)c;
+        scratch_save_buf = (char *)c;
         disp_cur_slot = (char *)&disp_slots[4];
         LOAD(c);
     }
@@ -4745,7 +4745,7 @@ void flt_init_objects(void)
     D_800B8270 = sys_heap_alloc(0x40);
     plr_actor = (PS *)sys_heap_alloc(0x3F8);
     obj_actors = sys_heap_alloc(0x5B8C);
-    fx_debris = (u32)sys_heap_alloc(0x2A00);
+    fx_debris = (char *)sys_heap_alloc(0x2A00);
     fx_debris_count = 0x40;
     for (i = 0; i < fx_debris_count; i++) {
         ((FxDebris *)fx_debris)[i].flags = 0;
@@ -5439,7 +5439,7 @@ void flt_frame(void)
     }
     sys_prim_ofs = 0;
     dbg_sp_count = 0;
-    sys_draw_ctx = (int)&sys_draw_ctxs[disp_buf];
+    sys_draw_ctx = (char *)&sys_draw_ctxs[disp_buf];
     prim_f3_next = prim_f3_buf[disp_buf];
     prim_f4_next = prim_f4_buf[disp_buf];
     {
@@ -5491,7 +5491,7 @@ void flt_draw(int a)
     {
         int *p = (int *)disp_slots[1].rec;
         disp_cur_slot = (char *)&disp_slots[1];
-        scratch_save_buf = (int)p;
+        scratch_save_buf = (char *)p;
         LOAD(p);
     }
     sky_draw();
@@ -5499,7 +5499,7 @@ void flt_draw(int a)
     {
         int *p = (int *)disp_slots[3].rec;
         disp_cur_slot = (char *)&disp_slots[3];
-        scratch_save_buf = (int)p;
+        scratch_save_buf = (char *)p;
         LOAD(p);
     }
     SAVE();
@@ -5540,7 +5540,7 @@ void flt_draw(int a)
     {
         int *p = (int *)disp_slots[2].rec;
         disp_cur_slot = (char *)&disp_slots[2];
-        scratch_save_buf = (int)p;
+        scratch_save_buf = (char *)p;
         LOAD(p);
     }
     if (sys_paused == 1) {

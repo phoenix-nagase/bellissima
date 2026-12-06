@@ -134,7 +134,7 @@ void title_frame(void) {
     *(int *)0x1F800028 = src[10];
     *(int *)0x1F80002C = src[11];
     disp_cur_slot = (char *)(base + 0x13F8);
-    scratch_save_buf = (int)src;
+    scratch_save_buf = (char *)src;
     *(int *)0x1F80001C = v7;
     *(int *)0x1F800030 = src[12];
     *(int *)0x1F800034 = src[13];
@@ -273,7 +273,7 @@ void title_frame(void) {
 
     j = disp_buf;
 
-    sys_draw_ctx = (int)&sys_draw_ctxs[j];
+    sys_draw_ctx = (char *)&sys_draw_ctxs[j];
     prim_f3_next = prim_f3_buf[j];
     prim_f4_next = prim_f4_buf[j];
     *(char **)prim_ft3_next = prim_ft3_buf[j];
@@ -336,7 +336,7 @@ void title_update(void)
     *(int *)0x1F80002C = q[11];
     *(int *)0x1F800030 = q[12];
     disp_cur_slot = (char *)disp_slots + 0x13F8;
-    scratch_save_buf = (int)q;
+    scratch_save_buf = (char *)q;
     *(int *)0x1F800034 = q[13];
     *(int *)0x1F800038 = q[14];
     *(int *)0x1F80003C = q[15];
@@ -561,14 +561,14 @@ void title_init_slots(void)
     fp[6] = a3;
     fp[7] = t0;
     fp = (int *)((char *)fp + 0x6A8);
-    scratch_save_buf = (int)t9;
+    scratch_save_buf = (char *)t9;
     t9 = (int *)fp[15];
     fp[1] = t1;
     fp[4] = 0;
     fp[5] = 0;
     fp[6] = a3;
     fp[7] = t0;
-    scratch_save_buf = (int)t9;
+    scratch_save_buf = (char *)t9;
 
     /* block 2: first context at a0 */
     t9 = (int *)a0[0x1434 / 4];
@@ -584,7 +584,7 @@ void title_init_slots(void)
     *(char *volatile *)&disp_cur_slot = (char *)fp; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
     fp = (int *)((char *)a0 + 0x13F8);
     disp_cur_slot = (char *)fp;
-    scratch_save_buf = (int)t9;
+    scratch_save_buf = (char *)t9;
     t9[7] = xp[6];
     t9[8] = ((int *)t9[5])[2];
     t9[9] = ((int *)((int *)t9[5])[3])[5];
@@ -629,7 +629,7 @@ void title_init_slots(void)
     t9[10] = ((int *)((int *)t9[5])[3])[2];
     fp = (int *)((char *)a0 + 0xD50);
     disp_cur_slot = (char *)fp;
-    scratch_save_buf = (int)t9;
+    scratch_save_buf = (char *)t9;
     t9[15] = ((int *)((int *)t9[5])[4])[2];
 
     /* block 4 */
@@ -667,7 +667,7 @@ void title_init_slots(void)
     a0[0x1AB0 / 4] = 2;
     a0[0x1AB4 / 4] = 0x20;
     a0[0x1AD4 / 4] = (int)dbg_info_toggle_format;
-    scratch_save_buf = (int)t9;
+    scratch_save_buf = (char *)t9;
     a0[0x1AA4 / 4] = a0[0x1AA4 / 4] | 0x40;
 
     cp = (char *)fp;
@@ -729,7 +729,7 @@ void title_init_slots(void)
     fp = (int *)((char *)p + 0x2148);
     *(int *)0x1F800010 = d1;
     disp_cur_slot = (char *)fp;
-    scratch_save_buf = (int)t9;
+    scratch_save_buf = (char *)t9;
     t9[14] = ((int *)((int *)t9[5])[4])[5];
     t9[10] = ((int *)((int *)t9[5])[3])[2];
     t9[15] = ((int *)((int *)t9[5])[4])[2];

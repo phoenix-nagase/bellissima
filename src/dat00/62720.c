@@ -1627,7 +1627,7 @@ void menu_frame(void) {
 
     j = disp_buf;
 
-    sys_draw_ctx = (int)&sys_draw_ctxs[j];
+    sys_draw_ctx = (char *)&sys_draw_ctxs[j];
     *(char **)prim_ft3_next = prim_ft3_buf[j];
     prim_ft4_next = prim_ft4_buf[j];
     prim_gt3_next = prim_gt3_buf[j];
@@ -1691,7 +1691,7 @@ void menu_update_slots(void) {
         SPW(11) = src[11];
         SPW(12) = src[12];
         disp_cur_slot = (char *)&disp_slots[1];
-        scratch_save_buf = (int)src;
+        scratch_save_buf = (char *)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
         SPW(15) = src[15];
@@ -1705,7 +1705,7 @@ void menu_update_slots(void) {
 
         SPW(0) = src[0];
         disp_cur_slot = (char *)&disp_slots[3];
-        scratch_save_buf = (int)src;
+        scratch_save_buf = (char *)src;
         SPW(1) = src[1];
         SPW(2) = src[2];
         SPW(3) = src[3];
@@ -1744,7 +1744,7 @@ void menu_update_slots(void) {
         SPW(11) = src[11];
         SPW(12) = src[12];
         disp_cur_slot = (char *)&disp_slots[2];
-        scratch_save_buf = (int)src;
+        scratch_save_buf = (char *)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
         SPW(15) = src[15];

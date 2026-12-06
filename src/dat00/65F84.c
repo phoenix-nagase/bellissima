@@ -281,7 +281,7 @@ void menu_init_slots(void)
     s->w = disp_w;
     s->h = disp_h;
     r = s->rec;
-    scratch_save_buf = (int)r;
+    scratch_save_buf = (char *)r;
 
     s = disp_slots + 1;
     disp_cur_slot = (char *)s;
@@ -291,7 +291,7 @@ void menu_init_slots(void)
     s->w = disp_w;
     s->h = disp_h;
     r = s->rec;
-    scratch_save_buf = (int)r;
+    scratch_save_buf = (char *)r;
     *(int *)0x1F80001C = 0x7A88;
 
     s = disp_slots + 3;
@@ -302,7 +302,7 @@ void menu_init_slots(void)
     s->w = disp_w;
     s->h = disp_h;
     r = s->rec;
-    scratch_save_buf = (int)r;
+    scratch_save_buf = (char *)r;
     r->src = font_table + 3;
     r->font_no = 3;
     FILLREC(r)
@@ -318,7 +318,7 @@ void menu_init_slots(void)
     s->w = disp_w;
     s->h = disp_h;
     r = s->rec;
-    scratch_save_buf = (int)r;
+    scratch_save_buf = (char *)r;
     r->src = font_table + 3;
     r->font_no = 3;
     FILLREC(r)
@@ -329,7 +329,7 @@ void menu_init_slots(void)
     *(int *)0x1F800010 = 1;
 
     r = s->rec;
-    scratch_save_buf = (int)r;
+    scratch_save_buf = (char *)r;
     s->flags = 0xC;
     s->w = 0x50;
     s->h = 0x60;
@@ -352,7 +352,7 @@ void menu_init_slots(void)
     s->w = 0x48;
     s->h = dbg_menu_count * 12;
     r = s->rec;
-    scratch_save_buf = (int)r;
+    scratch_save_buf = (char *)r;
     r->src = font_table + 1;
     r->font_no = 1;
     FILLREC(r)

@@ -85,7 +85,7 @@ int *debrief_total;
 int debrief_new_ac;
 int debrief_zoom;
 int rank_cursor;
-int debrief_log;
+char *debrief_log;
 
 /* The debriefing and the rank screen. Their strings and data follow
    70DCC.c's, and the jump tables after them are 8-aligned from this file's
@@ -229,7 +229,7 @@ void debrief_init(void)
     debrief_ace_down = 0;
     debrief_wingman_down = 0;
 
-    debrief_log = (int)((GameState *)str)->log;
+    debrief_log = (char *)((GameState *)str)->log;
     debrief_killers = (unsigned char *)(str + 0x864);
     rank_gauge_value = p863->points;
     p = (u32 *)debrief_log;
@@ -615,7 +615,7 @@ int debrief_replay(void)
 
 /* Returns 1 unless log word a carries the end bit (bit 16); at the end plays
    sound 0x69, lists the targets hit and returns 0. */
-int debrief_log_more(int a) { int v; a = a * 4 + debrief_log; v = *(unsigned short *)(a + 2) & 1; if (v == 1) { snd_stop(0x69); debrief_list_targets(); return 0; } return 1; }
+int debrief_log_more(intptr_t a) { int v; a = a * 4 + (intptr_t)debrief_log; v = *(unsigned short *)(a + 2) & 1; if (v == 1) { snd_stop(0x69); debrief_list_targets(); return 0; } return 1; }
 
 /* Walks the command words at debrief_log: resets the list state, then for
    each run marked by bit 17 dispatches every entry by its type (0x5B, 0x60
@@ -650,7 +650,7 @@ void debrief_tally_log(void)
     debrief_branch_count = 0;
     debrief_ace_down = 0;
     debrief_wingman_down = 0;
-    debrief_log = (int)game_state->log;
+    debrief_log = (char *)game_state->log;
     debrief_killers = game_state->killers;
     rank_gauge_value = save_slot_rec->points;
 
@@ -857,7 +857,7 @@ int debrief_draw_marks(void)
     int y;
     unsigned char *p;
     TILE *tile;
-    int bp;
+    intptr_t bp;
 
     cnt = 0;
     idx = 0;
@@ -865,7 +865,7 @@ int debrief_draw_marks(void)
     base_y = menu_boxes->y - 0x50;
 
     for (;;) {
-        while (bp = debrief_log, t = *(unsigned *)(idx * 4 + bp) >> 17 & 1, t == 1) {
+        while (bp = (intptr_t)debrief_log, t = *(unsigned *)(idx * 4 + bp) >> 17 & 1, t == 1) {
             p = (unsigned char *)(idx * 4 + bp);
             w = *(unsigned *)p;
             op = (w >> 18) & 0x7F;

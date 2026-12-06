@@ -286,7 +286,7 @@ void demo_frame(void)
     dbg_sp_count = 0;
     {
     int t = disp_buf;
-    sys_draw_ctx = (int)&sys_draw_ctxs[t];
+    sys_draw_ctx = (char *)&sys_draw_ctxs[t];
     prim_f3_next = prim_f3_buf[t];
     prim_f4_next = prim_f4_buf[t];
     { POLY_FT3 **p9 = prim_ft3_next; *p9 = (POLY_FT3 *)prim_ft3_buf[t]; }
@@ -322,7 +322,7 @@ void demo_draw(void) {
     {
         Ctx *np = (Ctx *)disp_slots[1].rec;
         disp_cur_slot = (char *)&disp_slots[1];
-        scratch_save_buf = (int)np;
+        scratch_save_buf = (char *)np;
         LOAD(np);
     }
     ((void (*)(char *))sky_draw)(disp_cur_slot);
@@ -330,7 +330,7 @@ void demo_draw(void) {
     {
         Ctx *np = (Ctx *)disp_slots[3].rec;
         disp_cur_slot = (char *)&disp_slots[3];
-        scratch_save_buf = (int)np;
+        scratch_save_buf = (char *)np;
         LOAD(np);
     }
     SAVE();
@@ -383,7 +383,7 @@ void demo_draw(void) {
     {
         Ctx *np = (Ctx *)disp_slots[2].rec;
         disp_cur_slot = (char *)&disp_slots[2];
-        scratch_save_buf = (int)np;
+        scratch_save_buf = (char *)np;
         LOAD(np);
     }
     if (game_state->flags & 0x1000) {

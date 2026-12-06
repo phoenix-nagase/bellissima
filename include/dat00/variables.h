@@ -117,7 +117,7 @@ int pad_held;
 char *menu_obj_values;
 int replay_start;
 int cam_mode_saved;
-int sys_draw_ctx;
+char *sys_draw_ctx;
 char *disp_cur_slot; /* the disp_slots entry being drawn into; its ordering tables are at 0x178 */
 int tgt_attacker_cap_20000;
 unsigned char *menu_targets;
@@ -185,7 +185,7 @@ int flt_phase;
 AiSurfaceSpec *ai_surface_specs; /* by a surface actor's weapon field */
 int hud_flags;
 int font_kanji_cache;
-int scratch_save_buf;
+char *scratch_save_buf;
 short *debrief_type_points;
 int flt_phase_time;
 int *keycfg_pad4_models;
@@ -274,7 +274,7 @@ int opt_screen_new;
 int flt_end_phase;
 int snd_mono;
 short *debrief_mission_points;
-u32 fx_debris;
+char *fx_debris;
 int *hud_map_center;
 extern char *prim_f3_buf[];
 extern int demo_flight_no;

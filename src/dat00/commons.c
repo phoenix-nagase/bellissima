@@ -226,7 +226,7 @@ int brief_text_state SBSS;
 int brief_map_ox SBSS;
 int brief_map_cz SBSS;
 int brief_map_oz SBSS;
-int sys_draw_ctx SBSS;
+char *sys_draw_ctx SBSS;
 int brief_page SBSS;
 int hud_circle SBSS;
 int evt_count SBSS;
@@ -366,7 +366,7 @@ int hud_flags SBSS;
 int col_tile_kind2_end SBSS;
 int pad_repeat_count SBSS;
 int font_kanji_cache SBSS;
-int scratch_save_buf SBSS;
+char *scratch_save_buf SBSS;
 int debrief_type_points SBSS;
 int flt_phase_time SBSS;
 int D_800B8234 SBSS;
@@ -558,7 +558,7 @@ int snd_mono SBSS;
 int D_800B8558 SBSS;
 int D_800B855C SBSS; /* named by no code */
 int debrief_mission_points SBSS;
-int fx_debris SBSS;
+char *fx_debris SBSS;
 int hud_map_center SBSS;
 int D_800B856C SBSS;
 int shop_mode SBSS;
@@ -671,7 +671,7 @@ int D_800B8764 SBSS;
 char hgr_floor_rings[8] SBSS ALIGN8;
 int sys_frame_total SBSS;
 int sys_work_rcnt SBSS;
-int debrief_log SBSS;
+char *debrief_log SBSS;
 
 /* ALIAS: names inside a common that units reach: each a symbol at its
    offset in the common, defined after the commons. */
