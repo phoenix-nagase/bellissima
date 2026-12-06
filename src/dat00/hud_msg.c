@@ -105,7 +105,7 @@ int hud_small_text_off = 0;
    alarm delay, banner letters, message box and queue, message offsets.
    Declared inline: retail expands it in hud_update_readouts. */
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/hud_msg", hud_reset_state);
+inline void hud_reset_state(void) { hud_shake = 0; hud_missiles_used_prev = 0; hud_alarm_delay = 0; hud_tone_mode = 0; hud_tone_prev = 0; hud_banner_count = 0; hud_banner_prio = 0; hud_msg_timer = 0; hud_msg_queued = 0; }
 #else
 inline void hud_reset_state(void) { hud_shake = 0; hud_missiles_used_prev = 0; hud_alarm_delay = 0; hud_tone_mode = 0; hud_tone_prev = 0; hud_banner_count = 0; hud_banner_prio = 0; hud_msg_timer = 0; hud_msg_queued = 0; hud_msg_dy = 0; hud_msg_dx = 0; }
 #endif
@@ -211,7 +211,7 @@ void hud_msg_set_line(unsigned char *p, int a3)
 #ifdef REGION_JAPAN
 /* Japan: draws the Kanji ROM glyphs of two-byte string s (at most 13
    characters) into hud_msg_kanji_pixels, one below the other, and loads them
-   to VRAM at D_800B8EAC, 16 rows a character; sets hud_msg_dy from the
+   to VRAM at D_800B8EAC, 16 rows a character; sets hud_msg_timer from the
    length and hud_msg_style from style. No caller found. */
 void hud_msg_load_kanji(unsigned char *s, int style)
 {
@@ -224,7 +224,7 @@ void hud_msg_load_kanji(unsigned char *s, int style)
     }
     hud_msg_sprite_h = D_800B8EAC.h = n * 8; /* FAKE(expr): one assignment of the other; two statements compute n * 8 after the LoadImage arguments */
     LoadImage(&D_800B8EAC, (u32 *)hud_msg_kanji_pixels);
-    hud_msg_dy = n * 2 + 0x18;
+    hud_msg_timer = n * 2 + 0x18;
     hud_msg_style = ((style << 4) >> 4) | 0x7800;
 }
 #endif
@@ -242,9 +242,92 @@ void hud_banner_post(int pad) {
    measures the line with the font table, and queues its fourth byte in
    hud_msg_queue_id (four slots). arg 0 clears the message state. Europe
    leaves hud_msg_dy alone and queues with other delays; France and Germany
-   number the messages differently. */
+   number the messages differently. Japan's strings are 32 bytes of
+   two-byte characters, drawn with the Kanji ROM as hud_msg_load_kanji
+   does, and its queue delays differ. */
 #ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/hud_msg", hud_msg_post);
+void hud_msg_post(int arg)
+{
+    unsigned char *s1;
+    unsigned char *p;
+    int a3;
+    int n;
+    int flags;
+    int d;
+    int tidx;
+    int a2;
+    int a1;
+
+    if (arg == 0) {
+        hud_flags &= 0xF7FFFFFF;
+        hud_msg_queued = 0;
+        hud_msg_prio = 0;
+        hud_msg_hold = 0;
+        return;
+    }
+
+    flags = flt_phase;
+    if ((flags & 0x100) && (unsigned)(arg - 0x28) >= 0x13)
+        return;
+    if ((flags & 0x1C) && arg < 0x44)
+        return;
+    if (!(flt_options & 0x200) && arg < 0x1E)
+        return;
+    if (D_800B8690 == 8 && hud_data->time_left_sec >= 0x1FD2)
+        return;
+
+    s1 = (unsigned char *)hud_msg_table + arg * 4;
+    if (hud_msg_prio >= s1[0])
+        return;
+    hud_msg_hold = 0x1E;
+    hud_msg_prio = s1[0];
+    if (s1[1] != 0)
+        snd_play(s1[1], 0x7F, 0x7F);
+
+    if (s1[2] != 0) {
+        p = (unsigned char *)(hud_msg_strings + (s1[2] << 5));
+        a3 = 7;
+        if ((unsigned)(arg - 0x1E) < 0xA) {
+            a3 = 5;
+            hud_flags |= 0x08000000;
+        }
+        if ((unsigned)(arg - 0x28) < 9 || (unsigned)(arg - 0x68) < 0xA) {
+            a3 = 4;
+            hud_flags |= 0x08000000;
+        }
+        if ((unsigned)(arg - 0x44) < 0x24) {
+            a3 = 4;
+            hud_flags |= 0x08000000;
+        }
+
+        for (n = 0; p[n] != 0; n += 2) {
+            if (n >= 0x1A)
+                break;
+            font_kanji_glyph16(hud_msg_kanji_pixels + n * 0x40, (p[n] << 8) | p[n + 1]);
+        }
+        hud_msg_sprite_h = D_800B8EAC.h = n * 8; /* FAKE(expr): as in hud_msg_load_kanji */
+        LoadImage(&D_800B8EAC, (u32 *)hud_msg_kanji_pixels);
+        hud_msg_timer = n * 2 + 0x18;
+        hud_msg_style = a3 | 0x7800;
+    }
+
+    d = s1[3];
+    a2 = d & 0xFF;
+    if (a2 == 0)
+        return;
+    tidx = hud_msg_queued;
+    if (tidx >= 4)
+        return;
+    a1 = 0x2C;
+    if ((unsigned)(d - 0x28) < 0x13)
+        a1 = 0x1E;
+    if ((unsigned)(d - 0x68) < 0xA)
+        a1 = 0x4B;
+
+    hud_msg_queue_id[tidx].tag = a2;
+    hud_msg_queued = tidx + 1;
+    hud_msg_queue_at[tidx].tag = flt_phase_time + a1;
+}
 #else
 void hud_msg_post(int arg)
 {
@@ -769,10 +852,8 @@ void hud_flush_small_text(void) {
 
 /* Draws the radio message box: sets the colour and position of this frame's
    records in hud_data, adds them to the hud_ot list and, when a0 is set,
-   draws the message line with hud_msg_draw_text (a2/a3). */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/hud_msg", hud_msg_draw_box);
-#else
+   draws the message line with hud_msg_draw_text (a2/a3). Japan links
+   the message sprite instead. */
 void hud_msg_draw_box(int a0, int a1, unsigned short a2, int a3)
 {
     HudData *base = hud_data;
@@ -790,17 +871,22 @@ void hud_msg_draw_box(int a0, int a1, unsigned short a2, int a3)
     addPrim(hud_ot, s2);
     s2++;
 
+#ifdef REGION_JAPAN
+    if (a0 != 0) {
+        addPrim(hud_ot, r);
+    }
+#else
     if (a0 != 0) {
         s0->w = hud_msg_width + 6;
         s0->x0 = ((0xA0 - hud_msg_width) >> 1) + hud_msg_dx + 0x4D;
         s0->y0 = hud_msg_dy + 0xDC;
         hud_msg_draw_text(0, (unsigned char *)hud_msg_text, a2, a3);
     }
+#endif
 
     addPrim(hud_ot, s0);
     addPrim(hud_ot, s2);
 }
-#endif
 
 /* Per-frame cockpit alerts (time, altitude, stall, area, lock-on and so on): steps the condition counters hud_alert_counts..,
    queues cues through hud_msg_post and hud_alarm, and builds the
