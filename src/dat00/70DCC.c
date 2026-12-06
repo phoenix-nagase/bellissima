@@ -20,7 +20,7 @@ extern short brief_path_dir_z[];
 extern int acsel_gauge_w[];
 extern int D_800BC248[];
 extern short brief_intro_path[];
-extern CamSet menu_cam;
+extern CamSet menu_cam; /* the menus' camera moves; the menu_cam_ names are its fields */
 extern int menu_cam_dist[];
 extern int menu_cam_eye_count[];
 extern int menu_cam_at_from_z[];

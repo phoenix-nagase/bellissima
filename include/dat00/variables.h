@@ -155,8 +155,6 @@ int map_scroll_x;
 int map_scroll_z;
 int fx_debris_count;
 AiAcSpec *ai_ac_specs;
-extern POLY_FT4 *title_strip_prims[];
-AiAcSpec *ai_ac_specs;
 int *D_800B8140;
 int *keycfg_pad1_models;
 int *keycfg_pad2_models;
@@ -191,8 +189,6 @@ int scratch_save_buf;
 short *debrief_type_points;
 int flt_phase_time;
 int *keycfg_pad4_models;
-extern TILE *brief_blip_tiles[];
-int *keycfg_pad4_models;
 int D_800B8258;
 int *D_800B8260;
 int D_800B8264;
@@ -205,8 +201,6 @@ char title_screen_new;
 int tgt_attacker_max;
 char *msel_mission_names;
 short **map_models;
-int menu_scene_time;
-extern POLY_FT4 *rec_sorties_icons[];
 int menu_scene_time; /* likely: frames since the hangar or shop scene began */
 int demo_replay_view_prev;
 int D_800B82B8;
@@ -223,10 +217,6 @@ int D_800B82E8;
 int D_800B82F0;
 int D_800B82F4;
 char title_wipe;
-int disp_ofs_x;
-int *keycfg_pad3_models;
-extern POLY_F4 *rec_sorties_bars[];
-extern unsigned char *menu_wipe_strips[];
 int disp_ofs_x;
 int *keycfg_pad3_models;
 int demo_text_count;
@@ -250,10 +240,6 @@ int menu_move_step; /* likely: step of the camera move or cover animation under 
 int menu_tile_count;
 char *msel_choice_names;
 char *msel_mission_captions;
-extern POLY_FT4 *menu_button_quads[];
-char *msel_choice_names;
-char *msel_mission_captions;
-extern unsigned char *menu_wipe_bars[];
 int sys_frame_vblanks;
 char *prim_f3_next;
 char *prim_f4_next;
@@ -281,8 +267,6 @@ char title_screen;
 int sys_draw_rcnt;
 char msel_option_cursor; /* likely: the option the cursor is on, below msel_option_count */
 int dbg_win_count;
-char *replay_fx_buf;
-extern int title_line_prims[];
 char *replay_fx_buf;
 int dbg_win_hover;
 int menu_print_reveal;
@@ -321,13 +305,8 @@ char menu_page_new; /* likely: 1 on the first frame of a menu page */
 int D_800B8624;
 SaveSlot *save_slot_rec;
 volatile int menu_load_done; /* set by the load callback menu_load_done_cb */
-int brief_mode_new;
-int msel_tab_new;
-extern POLY_FT4 *msel_marker_quads[];
-volatile int menu_load_done; /* set by the load callback menu_load_done_cb */
 int brief_mode_new; /* likely: 1 on the first frame of a briefing mode */
 int msel_tab_new; /* likely: 1 on the first frame of a mission-select tab */
-extern int brief_sprite_modes[];
 SaveSys *save_sys_rec;
 int D_800B8674;
 extern TILE *menu_tile_prims[];
@@ -345,9 +324,6 @@ char *prim_gt3_next;
 char *prim_ft4_next;
 unsigned char *D_800B86B4;
 char *prim_gt4_next;
-extern char brief_path_dir[];
-extern short brief_path_dir_y[];
-extern short brief_path_dir_z[];
 int sky_rain_count;
 int D_800B86DC;
 int tgt_player_tailing;
@@ -371,37 +347,15 @@ char *wpn_missiles;
 int sys_frame_total; /* likely: frames drawn since sys_reset_state, paused or not */
 int sys_work_rcnt;
 extern unsigned char shop_offered[];
-extern char *sys_parts[];
-extern u32 *sys_parts_1[];
-extern u32 *sys_parts_2[];
-extern int *sys_parts_3[];
-extern int sys_parts_5[];
-extern int sys_parts_6[];
-extern u32 *sys_parts_7[];
-extern u32 *sys_parts_8[];
-extern HudBlock *sys_parts_9[];
-extern HudBlock *sys_parts_13[];
-extern int D_800BC0D0[];
-extern int D_800BC0D4[];
-extern int D_800BC0D8[];
-extern int D_800BC0DC[];
-extern int D_800BC0E0[];
-extern int D_800BC0E4[];
-extern int D_800BC0E8[];
-extern int D_800BC0EC[];
 extern char *sys_parts[]; /* the loaded packs' parts, filled by sys_load_pack; sys_parts_N is entry N */
 extern u32 *sys_parts_1[];
 extern u32 *sys_parts_2[];
 extern int *sys_parts_3[];
-extern Reloc *sys_parts_4[];
 extern int sys_parts_5[];
 extern int sys_parts_6[];
 extern u32 *sys_parts_7[];
 extern u32 *sys_parts_8[];
 extern HudBlock *sys_parts_9[];
-extern u32 *sys_parts_10[];
-extern u32 *sys_parts_11[];
-extern int sys_parts_12[];
 extern HudBlock *sys_parts_13[];
 extern CamObj cam_obj;
 /* ALIAS: cam_obj as an array of words, for the accesses that only match that way */
@@ -429,98 +383,20 @@ extern char disp_ofs_env[];
 extern short pad_buttons[8];
 extern int tgt_near_cand_keys[];
 extern unsigned char acsel_types[];
-extern int *obj_table[];
-extern int *obj_table_2[];
-extern int D_800BC8BC[];
-extern int D_800BC8C0[];
-extern int evt_radio_msg_id[];
-extern int evt_radio_msg_count[];
-extern int evt_radio_cue[];
-extern int evt_radio_cue_last[];
-extern int cam_obj_pos_y[];
-extern int cam_obj_pos_z[];
-extern int cam_obj_rot[];
-extern int cam_obj_rot_yaw[];
-extern int cam_obj_rot_roll[];
-extern int cam_obj_vel_x[];
-extern int cam_obj_path_pitch[];
-extern short pad_buttons_new[8];
-extern int acsel_gauge_w[];
-extern int D_800BC248[];
-extern char sys_draw_ctxs[];
-extern unsigned short sys_draw_ctx0_scr_x[];
-extern unsigned short sys_draw_ctx0_scr_y[];
-extern char sys_draw_ctx0_isinter[];
-extern char sys_draw_ctxs_1[];
-extern unsigned short sys_draw_ctx1_scr_x[];
-extern unsigned short sys_draw_ctx1_scr_y[];
-extern char sys_draw_ctx1_isinter[];
-extern short brief_intro_path[];
-extern Dev2A0 snd_common_attr;
-extern short snd_common_mvol[];
-extern DIRENTRY card_dir[];
-extern u16 pad_cfg_analog[];
-extern u16 pad_cfg_analog_6[];
-extern unsigned char D_800BC560[];
-extern u8 D_800BC564[];
-extern char D_800BC578[];
-extern CamSet menu_cam; /* the menus' camera moves; the menu_cam_ names are its fields */
-extern int menu_cam_dist[];
-extern V16 menu_cam_eye_from;
-extern int menu_cam_eye_from_y;
-extern int menu_cam_eye_from_z;
-extern int menu_cam_eye_to[];
-extern int menu_cam_eye_to_y;
-extern int menu_cam_eye_to_z;
-extern int menu_cam_eye_count[];
-extern V16 menu_cam_at_from;
-extern int menu_cam_at_from_y;
-extern int menu_cam_at_from_z[];
-extern int menu_cam_at_to[];
-extern int menu_cam_at_to_y[];
-extern int menu_cam_at_to_z[];
-extern int menu_cam_at_count[];
-extern unsigned char snd_voice_of[];
-extern unsigned char snd_voice_of_last[];
-extern u16 pad_cfg_joystick[];
-extern u16 pad_cfg_joystick_6[];
-extern u16 D_800BC730[];
-extern char disp_ofs_env[];
-extern unsigned char D_800BC748[];
-extern u8 D_800BC74A[];
-extern u8 D_800BC74C[];
-extern short pad_buttons[8];
-extern int tgt_near_cand_keys[];
-extern unsigned char acsel_types[];
 extern int *obj_table[]; /* the 64 actors; entry 0 is the player's record */
 extern int *obj_table_2[];
-extern int D_800BC890[];
-extern int D_800BC894[];
-extern int D_800BC898[];
-extern int D_800BC89C[];
-extern int D_800BC8A0[];
-extern int D_800BC8A4[];
-extern int D_800BC8A8[];
-extern int D_800BC8AC[];
-extern int D_800BC8B0[];
-extern int D_800BC8B4[];
-extern int D_800BC8B8[];
 extern int D_800BC8BC[];
 extern int D_800BC8C0[];
 extern int evt_radio_msg_id[];
 extern int evt_radio_msg_count[];
 extern int evt_radio_cue[];
 extern int evt_radio_cue_last[];
-extern volatile unsigned short D_800BC8D8[];
 extern int tgt_tail_cand_keys[];
 extern int pad_axes[];
 extern int pad_axis_pitch;
 extern int pad_axis_roll;
 extern int pad_axis_yaw[];
 extern short pad_analog[8][4];
-extern unsigned short pad_analog_1[];
-extern unsigned short pad_analog_2[];
-extern unsigned short pad_analog_3[];
 extern short gte_light_matrix[];
 extern int tgt_near_cands[];
 extern char title_wipe_area[];
@@ -529,37 +405,6 @@ extern int tgt_tail_cands[];
 extern int hud_alert_counts[];
 extern int hud_alert_counts_9[];
 extern int hud_alert_counts_13[];
-extern short gte_color_matrix_1[];
-extern short gte_color_matrix_2[];
-extern short gte_color_matrix_4[];
-extern short gte_color_matrix_5[];
-extern int tgt_tail_cands[];
-extern int brief_trail_last_x[];
-extern int brief_trail_last_y[];
-extern int brief_trail_last_z[];
-extern char D_800BCEE8[];
-extern unsigned short D_800BCF38[];
-extern unsigned short D_800BCF40[];
-extern int hud_alert_counts[];
-extern int hud_alert_counts_1[];
-extern int hud_alert_counts_2[];
-extern int hud_alert_counts_3[];
-extern int hud_alert_counts_4[];
-extern int hud_alert_counts_5[];
-extern int hud_alert_counts_6[];
-extern int hud_alert_counts_7[];
-extern int hud_alert_counts_8[];
-extern int hud_alert_counts_9[];
-extern int hud_alert_counts_10[];
-extern int hud_alert_counts_11[];
-extern int hud_alert_counts_13[];
-extern int hud_alert_counts_14[];
-extern int hud_alert_counts_15[];
-extern int hud_alert_counts_16[];
-extern int hud_alert_counts_17[];
-extern int hud_alert_counts_18[];
-extern int hud_alert_counts_19[];
-extern unsigned char loadscr_pos[];
 extern CamView cam_view;
 /* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
    menu_select's accesses only match through these */
@@ -572,42 +417,6 @@ extern int land_rect_x0;
 extern int land_rect_z0;
 extern int land_rect_x1;
 extern int land_rect_z1;
-extern int cam_view_at_y[];
-extern int cam_view_at_z[];
-extern int cam_view_roll[];
-extern char title_story_text_modes[];
-extern u16 pad_cfg_negcon[];
-extern u16 pad_cfg_negcon_2[];
-extern u16 pad_cfg_negcon_6[];
-extern unsigned char D_800BD278[];
-extern u8 D_800BD27C[];
-extern int debrief_kills[];
-extern int D_800BD2A0[];
-extern int D_800BD2CC[];
-extern u16 pad_cfg_digital[];
-extern u16 pad_cfg_digital_6[];
-extern int debrief_row_credit[];
-extern volatile GpuQueue D_800BD380[];
-extern int debrief_terms[];
-extern int D_800BD348[];
-extern Ent8 hud_msg_queue_id[];
-extern Ent8 hud_msg_queue_at[];
-extern char menu_text_static_modes[];
-extern int land_rect_x0;
-extern int land_rect_z0;
-extern int land_rect_x1;
-extern int land_rect_z1;
-extern char menu_text_static_sprts[];
-extern CamSet acsel_saved_cams;
-extern int rec_log_values[12];
-extern int rec_log_values_2[];
-extern int rec_log_values_9[];
-extern int rec_log_values_10[];
-extern int rec_log_values_11[];
-extern S4 snd_voices[];
-extern unsigned char snd_voices_timer[];
-extern unsigned char snd_voices_busy[];
-extern int D_800BF644[];
 extern char sys_heap[];
 extern DemoText *demo_texts[];
 extern int tgt_player_attackers[];
@@ -624,25 +433,9 @@ extern char *keycfg_captions[18]; /* captions of the key configuration: the EXIT
 extern char *keycfg_calib_captions[9]; /* captions of the stick calibration: 2 by mode, 4 stick directions, 3 for the neGcon twist */
 extern char *msel_captions[6];
 #ifdef REGION_FRA_GER
-extern char *caption_sprts[]; /* the caption printer's (caption_queue_text) sprites (per display buffer) */
+extern char *caption_sprts[]; /* the caption printer's (func_800825B0) sprites (per display buffer) */
 int caption_count; /* and its count of sprites queued */
 #endif
-extern int caption_modes[]; /* the caption printer's (caption_queue_text) draw-mode packets, */
-extern char *caption_sprts[]; /* sprites (per display buffer) */
-int caption_count; /* and count of sprites queued */
-#endif
-extern char *D_800B16D4[]; /* the caption per aircraft type (Europe: D_800AF698) */
-extern char *gamecfg_captions[]; /* captions of the GAME CONFIG rows */
-extern unsigned char D_800B1234[]; /* glyph widths of the caption font */
-extern char *save_captions[11]; /* captions of the save screen (France, Germany, Japan): 0 for a record with no play time, 1-5 its states, 8-10 overwrite and format */
-extern char *D_800B15AC[]; /* captions of the wingman orders */
-#endif
-
-#ifdef REGION_JAPAN
-/* Japan only, under Rev 1's names. */
-extern char *D_800B1A48[]; /* captions of the damage costs screen, one per 64 ticks */
-extern POLY_FT4 *caption_glyph_sprts[]; /* the caption's 80 glyph sprites per display buffer (count caption_glyph_count) */
-extern int caption_glyph_codes[]; /* the caption glyph cache: the character code in each of 256 VRAM cells */
 #endif
 
 #endif /* DAT00_VARIABLES_H */

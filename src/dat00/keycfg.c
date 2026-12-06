@@ -2672,8 +2672,8 @@ int keycfg_calib_update(void)
         n = 4; hi = 0xD0; lo = 0x30; start = 0; c = 0x10;
     } else if (pad_type == 5) {
         n = 3; hi = 0xB0; start = 0; c = 0x10;
-        keycfg_calib_max3[0] = 0xFF;
-        keycfg_calib_min3[0] = 0;
+        keycfg_calib_max[3] = 0xFF;
+        keycfg_calib_min[3] = 0;
         lo = 0x50;
     } else if (pad_type == 4) {
         start = 0; n = 4; hi = 0xD0; lo = 0x30; c = 0x20;
@@ -2752,7 +2752,7 @@ int keycfg_calib_update(void)
         for (i = start; i < n; i++) {
             keycfg_calib_mid[i] = pad_analog[0][i];
             if (pad_type == 5 && i == 2)
-                keycfg_calib_mid2[0] = (keycfg_calib_min2[0] + keycfg_calib_max2[0]) >> 1;
+                keycfg_calib_mid[2] = (keycfg_calib_min[2] + keycfg_calib_max[2]) >> 1;
             if (keycfg_calib_mid[i] < 0x80 - c)
                 return;
             if (0x80 + c < keycfg_calib_mid[i])
