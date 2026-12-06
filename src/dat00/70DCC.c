@@ -407,9 +407,6 @@ const char msel_gauge_levels[33] = {
    (msel_choice into D_800B83E8) and starts the camera towards the new one,
    bit 0x20000 cycles the three camera views (msel_view); the selected
    mission goes to menu_mission. */
-#ifdef REGION_JPN
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/70DCC", msel_choice_input);
-#else
 void msel_choice_input(void)
 {
     int idx;
@@ -440,6 +437,7 @@ void msel_choice_input(void)
             p = save_slot_rec;
             val = D_800B83E8[msel_choice];
             menu_mission = val;
+#ifndef REGION_JPN /* the first Japanese release sets the route only after a move */
             if (p->stage == 0xD) {
                 if (val == 0x16) {
                     game_state->alt_route = 1;
@@ -449,6 +447,7 @@ void msel_choice_input(void)
                     p->alt_route = 0;
                 }
             }
+#endif
             return;
         }
     }
@@ -472,7 +471,6 @@ void msel_choice_input(void)
         msel_cam_to_point(menu_mission);
     }
 }
-#endif
 
 /* Starts both camera moves: record 1 from the vector at cam_view_at towards
    the point msel_points[arg] at count 1, record 0 from cam_view_eye (its target
