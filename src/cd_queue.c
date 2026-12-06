@@ -16,7 +16,6 @@ extern void exit(int a) __attribute__((noreturn));
 
 
 /* The loader's table of up to 60 entry records. */
-extern CdldRequest cdq_list[];
 extern void cdq_sort(CdldRequest **v, int left, int right);
 
 
@@ -27,6 +26,12 @@ extern int cdld_set_channel(CdldRequest *r);
 extern int cdvol_fade(short a, short b);
 extern void cdvol_set_start(short level);
 
+/* cd_queue's .bss, 0x801DED18-0x801DF7E8: a sector buffer, which
+   cdq_sector_buf points to, and the loader's table of up to 60 entry
+   records. */
+static char cdq_sector[0x800];
+static CdldRequest cdq_list[60];
+
 /* cd_queue's .sdata, 0x801DEBF8-0x801DEC14. */
 volatile int cdq_flags = 0;
 volatile int cdq_state = 0;
@@ -36,20 +41,22 @@ int cdq_start_level = 0x1000;
 int cdq_end_action = 0;
 int cdq_fade_step = 0x40;
 unsigned cdq_exec_stage = 0;
-int cdq_sector_buf = (int)((char *)&cdld_request + 0x10);
+int cdq_sector_buf = (int)cdq_sector;
 
-/* cd_queue's uninitialised data: commons, which the linker places. The
+/* cd_queue's .sbss, 0x801DEC58-0x801DEC88: its statics, in this order. The
    volatile ones are updated by the CD callbacks, as in cd_loader. */
-int cdq_count;
-int cdq_next_end_action;
-volatile int cdq_stream_index;
-int cdq_area_base;
-int cdq_area_top;
-int cdq_area_limit;
-int cdq_area_bottom;
-int cdq_load_callback;
-volatile int cdq_load_index;
-int cdq_fade_target;
+static int cdq_count;
+static int cdq_unused0; /* FAKE(pad): four cleared bytes no code reaches; purpose unknown */
+static int cdq_fade_target;
+static int cdq_next_end_action;
+static int cdq_unused1; /* FAKE(pad): four cleared bytes no code reaches; purpose unknown */
+static volatile int cdq_stream_index;
+static int cdq_area_base;
+static int cdq_area_top;
+static int cdq_area_limit;
+static int cdq_area_bottom;
+static int cdq_load_callback;
+static volatile int cdq_load_index;
 
 int cdq_get_state(void) {
     return cdq_state;

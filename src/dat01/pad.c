@@ -6,6 +6,18 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
+/* pad's .bss, 0x801E9020-0x801E90A8: its statics, in this order. The two
+   ports' buffers are one object each: the second port's follows the first's
+   with no padding between. */
+static u16 pad_buttons_prev[8];
+static u16 pad_recv_buf[2][0x22 / 2];
+static u8 pad_send_buf[2][25];
+
+/* pad's uninitialised data: commons, which the linker places. */
+u16 pad_analog[8][4];
+u8 pad_ids[8];
+u8 pad_multitap;
+
 /* Builds a two-field record on the stack and hands it over. The frame is
    larger than the two fields need, so the local is wider than it is used.
    It is cdld_request_count's frame count for entry arg of file table 1,
@@ -29,13 +41,13 @@ void pad_init(void)
     u8 *p;
 
     for (i = 0; i < 2; i++) {
-        p = pad_send_buf + i * 25;
+        p = pad_send_buf[0] + i * 25;
         for (j = 0x18; j >= 0; j--) {
             p[j] = 0;
         }
     }
-    InitPAD((int)pad_recv_buf, 0x22, (int)((u8 *)pad_recv_buf + 0x22), 0x22);
-    SendPAD(pad_send_buf, 7, pad_send_buf + 0x19, 7);
+    InitPAD((int)pad_recv_buf[0], 0x22, (int)pad_recv_buf[1], 0x22);
+    SendPAD(pad_send_buf[0], 7, pad_send_buf[1], 7);
     StartPAD();
     ChangeClearPAD(0);
     pad_multitap = 0;
@@ -122,7 +134,7 @@ void pad_decode_all(void)
     u32 v;
 
     i = 0;
-    p = pad_recv_buf;
+    p = pad_recv_buf[0];
     v = *p;
     pad_multitap = 0;
 
@@ -143,7 +155,7 @@ void pad_decode_all(void)
         }
     }
 
-    p = pad_recv_buf2;
+    p = pad_recv_buf[1];
     v = *p;
 
     if ((v & 0xFF) == 0 && (v >> 8) == 0x80) {
@@ -174,10 +186,10 @@ void pad_set_act(int a0, unsigned int a1)
     int i;
 
     if (a0 < 4) {
-        q = pad_send_buf;
+        q = pad_send_buf[0];
         p = q;
     } else {
-        p = pad_send_buf2;
+        p = pad_send_buf[1];
     }
     i = 1;
     *p = i;

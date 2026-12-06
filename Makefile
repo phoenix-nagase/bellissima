@@ -81,7 +81,7 @@ C_FILES     := $(shell find src -maxdepth 1 -name '*.c' 2>/dev/null | sort)
 # Another release's split disassembles every function (tools/regionmap.py),
 # which also writes out the data a C unit owns (its `.rodata`, `.data` or
 # `.sdata` subsegment, as <unit>.<section>.s): the C supplies that.
-OWNED_RODATA = $(foreach c,$(2),$(foreach s,rodata data sdata,asm/$(REGION)/$(1)/data/$(basename $(notdir $(c))).$(s).s))
+OWNED_RODATA = $(foreach c,$(2),$(foreach s,rodata data sdata sbss bss,asm/$(REGION)/$(1)/data/$(basename $(notdir $(c))).$(s).s))
 S_FILES     := $(filter-out $(call OWNED_RODATA,main,$(C_FILES)),\
                $(shell find asm/$(REGION)/main -name '*.s' -not -path '*/nonmatchings/*' 2>/dev/null | sort))
 O_FILES     := $(addprefix $(BUILD)/,$(addsuffix .o,$(S_FILES) $(C_FILES)))
@@ -125,6 +125,9 @@ split: $(CONFIG)
 	@$(foreach p,$(PROGRAMS),echo "splitting $(p)" && \
 	    rm -rf asm/$(REGION)/$(p) config/$(REGION)/$(p).ld && \
 	    $(PYTHON) -m splat split config/$(REGION)/$(p).yaml >/dev/null &&) true
+	@# Each object's .bss starts on a multiple of 8 in the original link; the
+	@# generated script's SUBALIGN(4) cannot say so (docs/toolchain.md, "Linking").
+	$(PYTHON) tools/ldalign.py --align 8 $(LD_SCRIPT) $(foreach p,$(PROGRAMS),config/$(REGION)/$(p).ld)
 
 # src/cd_loader.c and src/cd_queue.c are the two translation units that use
 # $gp-relative addressing, so they alone were built with a non-zero small-data
@@ -182,8 +185,12 @@ $(ELF): $(O_FILES) $(UNDEF_LD) $(GP_LD) $(LD_SCRIPT)
 	$(LD) -EL --no-check-sections -T $(GP_LD) -T $(UNDEF_LD) -T $(LD_SCRIPT) \
 	      -Map $(BUILD)/main.map -o $@ $(O_FILES)
 
+# The cleared sections (.sbss, .bss) are not loaded, so the flat binary ends at
+# the last initialised byte; the zeros that fill the image's last sector are
+# written here, not taken from the target.
 $(IMAGE): $(ELF)
 	$(OBJCOPY) -O binary $< $@
+	$(PYTHON) tools/padimage.py $@
 
 $(EXE): $(IMAGE)
 	$(PYTHON) tools/mkexe.py $< $@ --entry $(ENTRY) --addr $(LOAD_ADDR) \
@@ -216,6 +223,7 @@ $(BUILD)/$(1).elf: $$($(1)_O) $(BUILD)/undefined.$(1).ld config/$(REGION)/$(1).l
 
 $(BUILD)/$(1).text: $(BUILD)/$(1).elf
 	$(OBJCOPY) -O binary $$< $$@
+	$(PYTHON) tools/padimage.py $$@
 
 $(BUILD)/$(1).exe: $(BUILD)/$(1).text
 	$(PYTHON) tools/mkexe.py $$< $$@ --entry $$($(1)_ENTRY) --addr $$($(1)_ADDR) \
