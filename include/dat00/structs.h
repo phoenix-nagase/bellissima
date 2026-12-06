@@ -204,8 +204,7 @@ typedef struct { unsigned int w0, w1; short v[8]; } Quad24;
 
 
 
-/* A camera move: from, to and a frame count (the two at menu_cam_eye_from and
-   menu_cam_at_from). */
+/* A camera move: from, to and a frame count (the two of menu_cam). */
 typedef struct { V16 from; V16 to; int count; } CamMove;
 
 
@@ -1340,8 +1339,9 @@ typedef struct { unsigned char c[30]; } Order30;
 
 typedef struct { short v[4]; } Short4;
 
-/* Two camera records (eye and look-at) behind a two-word header. */
-typedef struct { int h[2]; CamMove c[2]; } CamSet;
+/* The menus' camera: the distance cam_orbit keeps and two moves, c[0] of
+   the eye and c[1] of the point looked at. */
+typedef struct { int f0; int dist; CamMove c[2]; } CamSet;
 
 typedef struct { short s[96]; } S96;
 

@@ -717,17 +717,7 @@ char card_dir[0x258] BSS ALIGN8; /* size: to the next name */
 char pad_cfg_analog[0x40] BSS ALIGN8; /* size: to the next name */
 char D_800BC560[0x18] BSS ALIGN8; /* size: to the next name */
 char D_800BC578[0x28] BSS ALIGN8; /* size: to the next name */
-int menu_cam BSS; /* size: to the next name */
-int menu_cam_dist BSS; /* size: to the next name */
-char menu_cam_eye_from[0x10] BSS ALIGN8; /* size: to the next name */
-int menu_cam_eye_to BSS; /* size: to the next name */
-int menu_cam_eye_to_y BSS;
-int menu_cam_eye_to_z BSS;
-int D_800BC5C4 BSS; /* named by no code */
-char menu_cam_eye_count[0x14] BSS ALIGN8; /* size: to the next name */
-int menu_cam_at_to BSS; /* size: to the next name */
-char menu_cam_at_to_y[0xC] BSS ALIGN8; /* size: to the next name */
-int menu_cam_at_count BSS; /* size: to the next name */
+char menu_cam[0x50] BSS ALIGN8; /* size: to the next name */
 char snd_voice_of[0xFE] BSS ALIGN8; /* size: to the next name */
 short snd_voice_of_last BSS; /* size: to the next name */
 char disp_ofs_env[0x18] BSS ALIGN8; /* size: to the next name */
@@ -837,9 +827,9 @@ ALIAS_AT(sys_draw_ctx1_scr_y, sys_draw_ctx1_scr_x, 2);
 ALIAS_AT(snd_common_mvol, snd_common_attr, 4);
 ALIAS_AT(pad_cfg_analog_6, pad_cfg_analog, 12);
 ALIAS_AT(D_800BC564, D_800BC560, 4);
-ALIAS_AT(menu_cam_at_from, menu_cam_eye_count, 4);
-ALIAS_AT(menu_cam_at_from_z, menu_cam_eye_count, 12);
-ALIAS_AT(menu_cam_at_to_z, menu_cam_at_to_y, 4);
+ALIAS_AT(menu_cam_eye_from, menu_cam, 8);
+ALIAS_AT(menu_cam_at_from, menu_cam, 0x2C);
+ALIAS_AT(menu_cam_at_to, menu_cam, 0x3C);
 ALIAS_AT(pad_cfg_joystick_6, pad_cfg_joystick, 12);
 ALIAS_AT(D_800BC74A, D_800BC748, 2);
 ALIAS_AT(D_800BC74C, D_800BC748, 4);

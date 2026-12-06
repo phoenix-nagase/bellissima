@@ -423,22 +423,12 @@ extern u16 pad_cfg_analog_6[];
 extern unsigned char D_800BC560[];
 extern u8 D_800BC564[];
 extern char D_800BC578[];
-extern CamSet menu_cam; /* the menus' camera moves; the menu_cam_ names are its fields */
-extern int menu_cam_dist[];
+extern CamSet menu_cam; /* the menus' camera moves */
+/* ALIAS: menu_cam.c[0].from, c[1].from and c[1].to under their own symbols,
+   for shop_open, which addresses them apart from the rest of menu_cam */
 extern V16 menu_cam_eye_from;
-extern int menu_cam_eye_from_y;
-extern int menu_cam_eye_from_z;
-extern int menu_cam_eye_to[];
-extern int menu_cam_eye_to_y;
-extern int menu_cam_eye_to_z;
-extern int menu_cam_eye_count[];
 extern V16 menu_cam_at_from;
-extern int menu_cam_at_from_y;
-extern int menu_cam_at_from_z[];
-extern int menu_cam_at_to[];
-extern int menu_cam_at_to_y[];
-extern int menu_cam_at_to_z[];
-extern int menu_cam_at_count[];
+extern V16 menu_cam_at_to;
 extern unsigned char snd_voice_of[];
 extern unsigned char snd_voice_of_last[];
 extern u16 pad_cfg_joystick[];

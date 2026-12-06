@@ -42,8 +42,6 @@ extern unsigned char msel_choice_missions[] __asm__("msel_choice_missions+0");
 #define SCR(a) (*(int *)(0x1F800000 + (a)))
 #define BASE ((int *)0x1F800000)
 #define TBL ((short *)0x1F80027C)
-/* The two camera records starting at menu_cam_eye_from. */
-#define CAM ((CamMove *)&menu_cam_eye_from)
 #define MB win_recs
 
 /* 70DCC's data, defined further down where its strings and constants fall
@@ -391,14 +389,14 @@ void msel_map_frame(void)
     if (msel_cam_mode == 3) {
         sel = win_recs[msel_choice_count + 3].state;
         if (sel == 1) {
-            CAM[1].from = *(V16 *)&cam_view.at;
-            CAM[1].to = pos;
-            CAM[1].count = sel;
-            CAM[0].from = *(V16 *)&cam_view.eye;
-            CAM[0].to = pos;
-            CAM[0].count = sel;
-            menu_cam_eye_to_y -= 0x640;
-            menu_cam_eye_to_z -= 0x708;
+            menu_cam.c[1].from = *(V16 *)&cam_view.at;
+            menu_cam.c[1].to = pos;
+            menu_cam.c[1].count = sel;
+            menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+            menu_cam.c[0].to = pos;
+            menu_cam.c[0].count = sel;
+            menu_cam.c[0].to.w[1] -= 0x640;
+            menu_cam.c[0].to.w[2] -= 0x708;
             msel_lines_reset();
             msel_cam_mode = 0;
         }
@@ -412,15 +410,15 @@ void msel_map_frame(void)
 #else
     if ((pad_raw_pressed & 0x8F0) && msel_cam_mode != 0) {
 #endif
-        CAM[1].from = *(V16 *)&cam_view.at;
-        CAM[1].to = pos;
-        CAM[1].count = 1;
-        CAM[0].from = *(V16 *)&cam_view.eye;
-        CAM[0].to = pos;
-        CAM[0].count = 1;
+        menu_cam.c[1].from = *(V16 *)&cam_view.at;
+        menu_cam.c[1].to = pos;
+        menu_cam.c[1].count = 1;
+        menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+        menu_cam.c[0].to = pos;
+        menu_cam.c[0].count = 1;
         msel_grid_reveal = 0x100;
-        menu_cam_eye_to_y -= 0x640;
-        menu_cam_eye_to_z -= 0x708;
+        menu_cam.c[0].to.w[1] -= 0x640;
+        menu_cam.c[0].to.w[2] -= 0x708;
         msel_lines_reset();
         msel_cam_mode = 0;
     }
@@ -524,8 +522,8 @@ void msel_choice_input(void)
 
 /* Starts both camera moves: record 1 from the vector at cam_view_at towards
    the point msel_points[arg] at count 1, record 0 from cam_view_eye (its target
-   too when idle) with the target x of record 1, the offsets at menu_cam_eye_to_y and
-   menu_cam_eye_to_z chosen by msel_view. */
+   too when idle) with the target x of record 1, the offsets at menu_cam.c[0].to.w[1] and
+   menu_cam.c[0].to.w[2] chosen by msel_view. */
 void msel_cam_to_point(int arg)
 {
     V16 pos;
@@ -535,25 +533,25 @@ void msel_cam_to_point(int arg)
     pos.w[0] = v->x;
     pos.w[1] = 0;
     pos.w[2] = v->z;
-    CAM[1].from = *(V16 *)&cam_view.at;
-    CAM[1].to = pos;
-    CAM[1].count = 1;
-    CAM[0].from = *(V16 *)&cam_view.eye;
-    if (CAM[0].count == 0)
+    menu_cam.c[1].from = *(V16 *)&cam_view.at;
+    menu_cam.c[1].to = pos;
+    menu_cam.c[1].count = 1;
+    menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+    if (menu_cam.c[0].count == 0)
         /* ALIAS: cam_view_eye, named from cam_view_at so its address is not shared */
-        CAM[0].to = ((V16 *)&cam_view.at)[-1];
-    CAM[0].to.w[0] = CAM[1].to.w[0];
+        menu_cam.c[0].to = ((V16 *)&cam_view.at)[-1];
+    menu_cam.c[0].to.w[0] = menu_cam.c[1].to.w[0];
     if (msel_view == 0) {
-        menu_cam_eye_to_y = -0x640;
-        menu_cam_eye_to_z = menu_cam_at_to_z[0] - 0x708;
+        menu_cam.c[0].to.w[1] = -0x640;
+        menu_cam.c[0].to.w[2] = menu_cam.c[1].to.w[2] - 0x708;
     } else if (msel_view == 1) {
-        menu_cam_eye_to_y = -0x352;
-        menu_cam_eye_to_z = menu_cam_at_to_z[0] - 0x3E8;
+        menu_cam.c[0].to.w[1] = -0x352;
+        menu_cam.c[0].to.w[2] = menu_cam.c[1].to.w[2] - 0x3E8;
     } else if (msel_view == 2) {
-        menu_cam_eye_to_y = -0xC80;
-        menu_cam_eye_to_z = menu_cam_at_to_z[0] - 0x190;
+        menu_cam.c[0].to.w[1] = -0xC80;
+        menu_cam.c[0].to.w[2] = menu_cam.c[1].to.w[2] - 0x190;
     }
-    CAM[0].count = 1;
+    menu_cam.c[0].count = 1;
 }
 
 #ifdef REGION_JAPAN
@@ -737,8 +735,6 @@ void msel_init_prims(void)
    through a cached address. */
 extern int bd208[] __asm__("cam_view_at");
 
-/* The two camera moves at menu_cam_eye_from and menu_cam_at_from, as one array. */
-
 /* Sets up the ground grid: allocates the 17 rows of 17 vertices at
    msel_grid_rows (x from -0x800 in steps of 0x100, z = (8 - row) << 8), clears
    the vectors at cam_view_eye and cam_view_at, and starts both camera moves
@@ -789,18 +785,18 @@ void msel_grid_init(void)
     v.vy = 0;
     v.vz = q->z;
 
-    CAM[1].from = *(V16 *)&cam_view.at;
-    CAM[1].to = *(V16 *)&v;
-    CAM[1].count = 1;
-    CAM[0].from = *(V16 *)p;
-    CAM[0].to = *(V16 *)&v;
-    CAM[0].count = 1;
-    CAM[0].to.w[1] -= 0x640;
-    CAM[0].to.w[2] -= 0x708;
+    menu_cam.c[1].from = *(V16 *)&cam_view.at;
+    menu_cam.c[1].to = *(V16 *)&v;
+    menu_cam.c[1].count = 1;
+    menu_cam.c[0].from = *(V16 *)p;
+    menu_cam.c[0].to = *(V16 *)&v;
+    menu_cam.c[0].count = 1;
+    menu_cam.c[0].to.w[1] -= 0x640;
+    menu_cam.c[0].to.w[2] -= 0x708;
 }
 
 /* Draws the 16x16 ground grid: while msel_grid_reveal is 0x100 it steps the two
-   camera moves (menu_cam_at_from towards menu_cam_at_to, menu_cam_eye_from towards menu_cam_eye_to,
+   camera moves (menu_cam.c[1].from towards menu_cam.c[1].to, menu_cam.c[0].from towards menu_cam.c[0].to,
    over 20 frames) into cam_view, eases the geometry offset, projects the
    17x17 vertices at msel_grid_rows and links each on-screen quad of msel_grid_quads
    into the ordering table by its mean depth. Below 0x100 each quad's width
@@ -817,12 +813,12 @@ void msel_grid_draw(void)
 
     if (msel_grid_reveal == 0x100) {
         {
-        int *c = menu_cam_at_count;
-        if (menu_cam_at_count[0] > 0) {
-            if (menu_cam_at_count[0] >= 20) {
-                *(V16 *)&cam_view.at = *(V16 *)menu_cam_at_to;
+        int *c = &menu_cam.c[1].count;
+        if (menu_cam.c[1].count > 0) {
+            if (menu_cam.c[1].count >= 20) {
+                *(V16 *)&cam_view.at = menu_cam.c[1].to;
                 *c = 0;
-                menu_cam_dist[0] = cam_distance_xz(&cam_view);
+                menu_cam.dist = cam_distance_xz(&cam_view);
             } else {
                 tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
                 cam_view.at = tmp;
@@ -831,12 +827,12 @@ void msel_grid_draw(void)
         }
         }
         {
-        int *c = menu_cam_eye_count;
-        if (menu_cam_eye_count[0] > 0) {
-            if (menu_cam_eye_count[0] >= 20) {
-                *(V16 *)&cam_view.eye = *(V16 *)menu_cam_eye_to;
+        int *c = &menu_cam.c[0].count;
+        if (menu_cam.c[0].count > 0) {
+            if (menu_cam.c[0].count >= 20) {
+                *(V16 *)&cam_view.eye = menu_cam.c[0].to;
                 *c = 0;
-                menu_cam_dist[0] = cam_distance_xz(&cam_view);
+                menu_cam.dist = cam_distance_xz(&cam_view);
             } else {
                 tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
                 cam_view.eye = tmp;
@@ -1709,23 +1705,23 @@ void brief_info_init(void)
         rec = (unsigned char *)brief_data + USA_FRG(0x12FC, 0x183C) + (brief_point_index << 6);
     }
 
-    menu_cam_at_from.w[0] = cam_view.at.vx + brief_map_ox;
-    menu_cam_at_from.w[1] = cam_view.at.vy;
-    menu_cam_at_from.w[2] = brief_map_oz - cam_view.at.vz;
+    menu_cam.c[1].from.w[0] = cam_view.at.vx + brief_map_ox;
+    menu_cam.c[1].from.w[1] = cam_view.at.vy;
+    menu_cam.c[1].from.w[2] = brief_map_oz - cam_view.at.vz;
     s38 = *(short *)(rec + 0x38);
-    menu_cam_at_to[0] = s38;
+    menu_cam.c[1].to.w[0] = s38;
     s3A = *(short *)(rec + 0x3A);
-    menu_cam_at_to_y[0] = s3A;
+    menu_cam.c[1].to.w[1] = s3A;
     s3C = *(short *)(rec + 0x3C);
-    menu_cam_at_to_z[0] = s3C;
-    menu_cam_eye_from.w[0] = cam_view.eye.vx + brief_map_ox;
-    menu_cam_eye_from.w[1] = cam_view.eye.vy;
-    menu_cam_eye_from.w[2] = brief_map_oz - cam_view.eye.vz;
-    menu_cam_eye_to[0] = s38;
-    menu_cam_eye_to_y = s3A - 0x258;
-    menu_cam_eye_to_z = s3C + 0x190;
-    menu_cam_at_to_z[2] = 1;
-    (&menu_cam_eye_to_z)[2] = 1;
+    menu_cam.c[1].to.w[2] = s3C;
+    menu_cam.c[0].from.w[0] = cam_view.eye.vx + brief_map_ox;
+    menu_cam.c[0].from.w[1] = cam_view.eye.vy;
+    menu_cam.c[0].from.w[2] = brief_map_oz - cam_view.eye.vz;
+    menu_cam.c[0].to.w[0] = s38;
+    menu_cam.c[0].to.w[1] = s3A - 0x258;
+    menu_cam.c[0].to.w[2] = s3C + 0x190;
+    menu_cam.c[1].count = 1;
+    menu_cam.c[0].count = 1;
 
     brief_info_panel_init();
 }
@@ -1796,29 +1792,29 @@ void brief_info_frame(void) {
     r = (unsigned char *)brief_data + (brief_point_index * 64 + USA_FRG(0x12FC, 0x183C));
     if (found == 1) {
         int x, y, z;
-        menu_cam_at_from.w[0] = cam_view.at.vx + brief_map_ox;
-        menu_cam_at_from.w[1] = bd20c[0];
-        menu_cam_at_from.w[2] = brief_map_oz - cam_view.at.vz;
-        menu_cam_at_to[0] = x = *(short *)(r + 0x38);
-        menu_cam_at_to_y[0] = y = *(short *)(r + 0x3A);
-        menu_cam_at_to_z[0] = z = *(short *)(r + 0x3C);
-        menu_cam_eye_from.w[0] = bd1f8[0] + brief_map_ox;
-        menu_cam_eye_from.w[1] = bd1f8[1];
-        menu_cam_eye_from.w[2] = brief_map_oz - bd1f8[2];
-        menu_cam_eye_to[0] = x;
-        menu_cam_eye_to_y = y - 600;
-        menu_cam_eye_to_z = z + 400;
-        menu_cam_at_count[0] = found;
-        menu_cam_eye_count[0] = found;
+        menu_cam.c[1].from.w[0] = cam_view.at.vx + brief_map_ox;
+        menu_cam.c[1].from.w[1] = bd20c[0];
+        menu_cam.c[1].from.w[2] = brief_map_oz - cam_view.at.vz;
+        menu_cam.c[1].to.w[0] = x = *(short *)(r + 0x38);
+        menu_cam.c[1].to.w[1] = y = *(short *)(r + 0x3A);
+        menu_cam.c[1].to.w[2] = z = *(short *)(r + 0x3C);
+        menu_cam.c[0].from.w[0] = bd1f8[0] + brief_map_ox;
+        menu_cam.c[0].from.w[1] = bd1f8[1];
+        menu_cam.c[0].from.w[2] = brief_map_oz - bd1f8[2];
+        menu_cam.c[0].to.w[0] = x;
+        menu_cam.c[0].to.w[1] = y - 600;
+        menu_cam.c[0].to.w[2] = z + 400;
+        menu_cam.c[1].count = found;
+        menu_cam.c[0].count = found;
     }
     {
-        int *c = menu_cam_at_count;
-        if (menu_cam_at_count[0] > 0) {
+        int *c = &menu_cam.c[1].count;
+        if (menu_cam.c[1].count > 0) {
             moving = 1;
-            if (menu_cam_at_count[0] >= 20) {
-                *(V16 *)&cam_view.at = *(V16 *)menu_cam_at_to;
+            if (menu_cam.c[1].count >= 20) {
+                *(V16 *)&cam_view.at = menu_cam.c[1].to;
                 *c = 0;
-                menu_cam_dist[0] = cam_distance_xz(&cam_view);
+                menu_cam.dist = cam_distance_xz(&cam_view);
             } else {
                 tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
                 cam_view.at = tmp;
@@ -1827,13 +1823,13 @@ void brief_info_frame(void) {
         }
     }
     {
-        int *c = menu_cam_eye_count;
-        if (menu_cam_eye_count[0] > 0) {
+        int *c = &menu_cam.c[0].count;
+        if (menu_cam.c[0].count > 0) {
             moving = 1;
-            if (menu_cam_eye_count[0] >= 20) {
-                *(V16 *)&cam_view.eye = *(V16 *)menu_cam_eye_to;
+            if (menu_cam.c[0].count >= 20) {
+                *(V16 *)&cam_view.eye = menu_cam.c[0].to;
                 *c = 0;
-                menu_cam_dist[0] = cam_distance_xz(&cam_view);
+                menu_cam.dist = cam_distance_xz(&cam_view);
             } else {
                 tmp = vec_lerp((VECTOR *)(c - 8), (VECTOR *)(c - 4), *c, 20);
                 *(VECTOR *)bd1f8 = tmp;
@@ -1890,7 +1886,7 @@ void brief_info_frame(void) {
     menu_font = 1;
     if (!moving) {
         if (menu_page_switching == 0) {
-            cam_orbit(&cam_view, -4, menu_cam_dist[0]);
+            cam_orbit(&cam_view, -4, menu_cam.dist);
         }
     } else {
         int x = cam_view.at.vx;
@@ -2169,7 +2165,7 @@ void sup_init_prims(void)
 /* Support screen setup. Resets the state of a screen: counters and flags, copies of menu_screen_heap_mark,
    of the halfword at 0x58 of the save_slot_rec record and of the word at 0xC28
    of the brief_data block, the two vectors at cam_view_eye and cam_view_at, and
-   menu_cam_dist from cam_distance_xz; calls cdq_stream_ctl(1, 1, 2) unless
+   menu_cam.dist from cam_distance_xz; calls cdq_stream_ctl(1, 1, 2) unless
    cdq_get_stream_index returns 2. */
 void sup_init(void)
 {
@@ -2191,7 +2187,7 @@ void sup_init(void)
     cam_view.at.vx = 0;
     cam_view.at.vy = -100;
     cam_view.at.vz = 800;
-    menu_cam_dist[0] = cam_distance_xz((CamView *)(cam_view_eye - 8));
+    menu_cam.dist = cam_distance_xz((CamView *)(cam_view_eye - 8));
     if (cdq_get_stream_index() != 2)
         cdq_stream_ctl(1, 1, 2);
 }
@@ -2633,23 +2629,23 @@ int acsel_takeoff = 0;
    and sets the camera limits for the current side. */
 void sup_order_init(void) {
     sup_order_layout();
-    menu_cam_eye_from = *(V16 *)&cam_view.eye;
-    menu_cam_at_from = *(V16 *)&cam_view.at;
+    menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+    menu_cam.c[1].from = *(V16 *)&cam_view.at;
     menu_scene_time = 0;
     sup_order_cursor = 0;
     menu_title = 3;
     menu_move_step = 0;
     if (sup_wingman == 0) {
-        menu_cam_at_to[0] = 0x3C0;
-        menu_cam_eye_to[0] = -0x7F8;
+        menu_cam.c[1].to.w[0] = 0x3C0;
+        menu_cam.c[0].to.w[0] = -0x7F8;
     } else {
-        menu_cam_at_to[0] = -0x3C0;
-        menu_cam_eye_to[0] = 0x7F8;
+        menu_cam.c[1].to.w[0] = -0x3C0;
+        menu_cam.c[0].to.w[0] = 0x7F8;
     }
-    menu_cam_at_to_y[0] = -0x64;
-    menu_cam_at_to_z[0] = 0x3C0;
-    menu_cam_eye_to_y = -0x428;
-    menu_cam_eye_to_z = 0x2F8;
+    menu_cam.c[1].to.w[1] = -0x64;
+    menu_cam.c[1].to.w[2] = 0x3C0;
+    menu_cam.c[0].to.w[1] = -0x428;
+    menu_cam.c[0].to.w[2] = 0x2F8;
 }
 
 /* Wingman order list, per frame: shows the chosen wingman's aircraft for the
@@ -2789,14 +2785,14 @@ void sup_draw_aircraft(int entity, int unused)
         menu_move_step = 0;
         menu_scene_time = 0;
         if (D_800B8740 < entity)
-            menu_cam_at_from_z[0] = -0x3C0;
+            menu_cam.c[1].from.w[2] = -0x3C0;
         else
-            menu_cam_at_from_z[0] = 0x780;
+            menu_cam.c[1].from.w[2] = 0x780;
         D_800B8740 = entity;
     }
 
     if (menu_move_step < 0x11) {
-        p = (int *)&menu_cam_at_from;
+        p = (int *)&menu_cam.c[1].from;
         out1 = vec_lerp((VECTOR *)p, (VECTOR *)(p + 4), menu_move_step, 0x10);
         *(V16 *)&cam_view.at = *(V16 *)&out1;
         out2 = vec_lerp((VECTOR *)(p - 9), (VECTOR *)(p - 5), menu_move_step, 0x10);
@@ -2811,9 +2807,9 @@ void sup_draw_aircraft(int entity, int unused)
             sup_orbit_step = -3;
         cam_view_eye_y[0] =
             mat_sin(((menu_scene_time - 0x40) << 3) & 0xFF8) / 24 - 0x460;
-        cam_orbit((CamView *)&cam_view_eye_y[-9], sup_orbit_step, menu_cam_dist[0]);
+        cam_orbit((CamView *)&cam_view_eye_y[-9], sup_orbit_step, menu_cam.dist);
     } else {
-        menu_cam_dist[0] = cam_distance_xz(&cam_view);
+        menu_cam.dist = cam_distance_xz(&cam_view);
     }
 
     menu_scene_time++;
@@ -3028,17 +3024,17 @@ void acsel_init(void)
     v = -acsel_cursor * 3000;
     *p = v + 800;
     p[4] = v;
-    CAM[0].from = *(V16 *)p;
+    menu_cam.c[0].from = *(V16 *)p;
 
-    CAM[1].from = *(V16 *)&cam_view.at;
-    CAM[0].to.w[0] = -acsel_cursor * 3000 + 800;
-    CAM[0].to.w[1] = -800;
-    CAM[0].to.w[2] = 1800;
-    CAM[1].to.w[0] = -acsel_cursor * 3000;
-    CAM[1].to.w[1] = -100;
-    CAM[1].to.w[2] = 100;
+    menu_cam.c[1].from = *(V16 *)&cam_view.at;
+    menu_cam.c[0].to.w[0] = -acsel_cursor * 3000 + 800;
+    menu_cam.c[0].to.w[1] = -800;
+    menu_cam.c[0].to.w[2] = 1800;
+    menu_cam.c[1].to.w[0] = -acsel_cursor * 3000;
+    menu_cam.c[1].to.w[1] = -100;
+    menu_cam.c[1].to.w[2] = 100;
 
-    menu_cam_dist[0] = cam_distance_xz((CamView *)(p - 8));
+    menu_cam.dist = cam_distance_xz((CamView *)(p - 8));
     hgr_load_aircraft(acsel_types[acsel_cursor], acsel_cursor);
 
     if (acsel_count >= 2) {
@@ -3339,15 +3335,15 @@ void acsel_draw(int k, int a1)
     if (acsel_slide_dir != 0) {
         if (acsel_slide_timer == 0) {
             acsel_saved_cams = menu_cam;
-            CAM[0].from = *(V16 *)&cam_view.eye;
-            CAM[1].from = *(V16 *)&cam_view.at;
-            CAM[0].to = *(V16 *)&cam_view.eye;
-            CAM[1].to = *(V16 *)&cam_view.at;
+            menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+            menu_cam.c[1].from = *(V16 *)&cam_view.at;
+            menu_cam.c[0].to = *(V16 *)&cam_view.eye;
+            menu_cam.c[1].to = *(V16 *)&cam_view.at;
             d = 3000;
             if (acsel_slide_dir > 0)
                 d = -3000;
-            CAM[0].to.w[0] += d;
-            CAM[1].to.w[0] += d;
+            menu_cam.c[0].to.w[0] += d;
+            menu_cam.c[1].to.w[0] += d;
             acsel_saved_cams.c[0].from.w[0] += d;
             acsel_saved_cams.c[1].from.w[0] += d;
             acsel_saved_cams.c[0].to.w[0] += d;
@@ -3373,14 +3369,14 @@ void acsel_draw(int k, int a1)
             if (++acsel_path_index == 6)
                 acsel_path_index = 0;
             menu_move_step = 0;
-            CAM[0].from = acsel_path_eye[i];
-            CAM[1].from = acsel_path_target[i];
-            CAM[0].to = acsel_path_eye[acsel_path_index];
-            CAM[1].to = acsel_path_target[acsel_path_index];
-            CAM[0].from.w[0] -= k * 3000;
-            CAM[1].from.w[0] -= k * 3000;
-            CAM[0].to.w[0] -= k * 3000;
-            CAM[1].to.w[0] -= k * 3000;
+            menu_cam.c[0].from = acsel_path_eye[i];
+            menu_cam.c[1].from = acsel_path_target[i];
+            menu_cam.c[0].to = acsel_path_eye[acsel_path_index];
+            menu_cam.c[1].to = acsel_path_target[acsel_path_index];
+            menu_cam.c[0].from.w[0] -= k * 3000;
+            menu_cam.c[1].from.w[0] -= k * 3000;
+            menu_cam.c[0].to.w[0] -= k * 3000;
+            menu_cam.c[1].to.w[0] -= k * 3000;
             menu_proj_from = acsel_path_proj[i];
             menu_proj_to = acsel_path_proj[acsel_path_index];
         }
@@ -3392,9 +3388,9 @@ void acsel_draw(int k, int a1)
     }
     acsel_frames++;
     if (*cnt <= lim) {
-        ra = vec_lerp((VECTOR *)&CAM[1].from, (VECTOR *)&CAM[1].to, *cnt, lim);
+        ra = vec_lerp((VECTOR *)&menu_cam.c[1].from, (VECTOR *)&menu_cam.c[1].to, *cnt, lim);
         cam_view.at = ra;
-        rb = vec_lerp((VECTOR *)&CAM[0].from, (VECTOR *)&CAM[0].to, *cnt, lim);
+        rb = vec_lerp((VECTOR *)&menu_cam.c[0].from, (VECTOR *)&menu_cam.c[0].to, *cnt, lim);
         cam_view.eye = rb;
         menu_proj_dist = (menu_proj_to - menu_proj_from) * *cnt / lim + menu_proj_from;
         *cnt += 1;
@@ -6447,7 +6443,7 @@ int brief_path_step(BriefPathKey *base)
 
             if (s1->orbit_angle != 0) {
                 temp = cam_distance_xz((CamView *)&cam_view_eye[-8]);
-                menu_cam_dist[0] = temp;
+                menu_cam.dist = temp;
                 cam_orbit((CamView *)&cam_view_eye[-8],
                               (s1->orbit_angle * brief_path_tick) / s1->duration, temp);
             }

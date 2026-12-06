@@ -419,7 +419,7 @@ void msel_arsenal_frame(void) {
 
 /* Stores `mode` (5 or 6 into menu_title by whether it is zero), runs
    shop_list_init and shop_layout, then sets the two view vectors at
-   cam_view_eye and their copies and step values at menu_cam_eye_from. */
+   cam_view_eye and their copies and step values at menu_cam.c[0].from. */
 void shop_open(int mode)
 {
     int v;
@@ -442,22 +442,25 @@ void shop_open(int mode)
     cam_view.at.vy = -100;
     cam_view.at.vz = 100;
 
+    /* FAKE(expr): the two starts and the look-at target of menu_cam through
+       their own symbols; through menu_cam's fields the stores share an
+       address register and the function is three instructions shorter */
     do { menu_cam_eye_from = *(V16 *)&cam_view.eye; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
     menu_cam_at_from = *(V16 *)cam_view_at;
 
     menu_ac_loaded = -1;
     D_800B8268 = -1;
-    menu_cam_eye_to_y = -800;
-    menu_cam_eye_to_z = 1600;
+    menu_cam.c[0].to.w[1] = -800;
+    menu_cam.c[0].to.w[2] = 1600;
 
     k = 384;
     acsel_takeoff_tick = 0;
     menu_move_step = 0;
     menu_scene_time = 0;
-    do { menu_cam_eye_to[0] = 800; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
-    menu_cam_at_to[0] = 0;
-    menu_cam_at_to_y[0] = -100;
-    menu_cam_at_to_z[0] = 100;
+    do { menu_cam.c[0].to.w[0] = 800; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
+    menu_cam_at_to.w[0] = 0;
+    menu_cam_at_to.w[1] = -100;
+    menu_cam_at_to.w[2] = 100;
     menu_proj_from = k;
     menu_proj_to = k;
 }
@@ -770,19 +773,19 @@ void shop_draw_aircraft(int id)
     VECTOR out2;
 
     if (id != shop_shown) {
-        menu_cam_eye_from = *(V16 *)&cam_view.eye;
-        menu_cam_at_from = *(V16 *)&cam_view.at;
+        menu_cam.c[0].from = *(V16 *)&cam_view.eye;
+        menu_cam.c[1].from = *(V16 *)&cam_view.at;
 
         t = -id * 3000;
         menu_move_step = 0;
         menu_scene_time = 0;
         shop_shown = id;
-        menu_cam_at_to[0] = t;
-        menu_cam_at_to_y[0] = -100;
-        menu_cam_at_to_z[0] = 100;
-        menu_cam_eye_to[0] = t + 800;
-        menu_cam_eye_to_y = -800;
-        menu_cam_eye_to_z = 1600;
+        menu_cam.c[1].to.w[0] = t;
+        menu_cam.c[1].to.w[1] = -100;
+        menu_cam.c[1].to.w[2] = 100;
+        menu_cam.c[0].to.w[0] = t + 800;
+        menu_cam.c[0].to.w[1] = -800;
+        menu_cam.c[0].to.w[2] = 1600;
         menu_proj_from = 0x180;
         menu_proj_to = 0x180;
     }
@@ -791,7 +794,7 @@ void shop_draw_aircraft(int id)
         step = 0x10;
 
     if (step >= menu_move_step) {
-        p = (int *)&menu_cam_at_from;
+        p = (int *)&menu_cam.c[1].from;
         out1 = vec_lerp((VECTOR *)p, (VECTOR *)(p + 4), menu_move_step, step);
         *(V16 *)&cam_view.at = *(V16 *)&out1;
         out2 = vec_lerp((VECTOR *)(p - 9), (VECTOR *)(p - 5), menu_move_step, step);
