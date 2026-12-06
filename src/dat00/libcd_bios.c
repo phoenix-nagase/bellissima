@@ -20,6 +20,13 @@
         }                                           \
     }
 
+/* libcd_bios's .bss, 0x800B9A98-0x800B9ABC: three 8-byte results and the
+   timeout alarm. */
+static char D_800B9A98[8];
+static char D_800B9AA0[8];
+static char D_800B9AA8[8];
+static CdAlarm D_800B9AB0;
+
 /* libcd_bios's .data, 0x800B52D4-0x800B55E8. */
 /* The library's "Ps" stamp: the first bytes of this object's data. */
 unsigned int cd_bios_ps_stamp[2] = { 0x0C047350, 0x003799DA };

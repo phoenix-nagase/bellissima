@@ -6,6 +6,12 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
+/* libgpu's .bss, 0x801E90C0-0x801E9204: sys.c's packet for _clr and its
+   drawing-area tail, and the 256-byte table at 0x801E9104. */
+static unsigned long D_801E90C0[9];
+static unsigned long D_801E90E4[8];
+static unsigned char D_801E9104[0x100];
+
 /* As in src/dat00/libgpu.c. */
 #define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
 

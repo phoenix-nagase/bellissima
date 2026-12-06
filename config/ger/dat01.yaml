@@ -173,32 +173,39 @@ segments:
       - [0x21118, .data, libcd_cdread]
       - [0x21148, .data, libcd_stream]
       - [0x21218, .data, libetc]
-      # crt0's two words (_start reads the first, 0x8000, as the stack size):
-      # its data is linked between libetc's and libspu's, where the first
-      # Japanese dat00 links its code too, so no unit here owns them.
-      - [0x22320, data]
+      # HASM(data): crt0's two words (_start, hand-written, reads the first,
+      # 0x8000, as the stack size): its data is linked between libetc's and
+      # libspu's, where the first Japanese dat00 links its code too.
+      - [0x22320, data, crt0]
       - [0x22328, .data, libspu]
       - {start: 0x22AFC, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x22B00, type: .sdata, name: cd_queue, linker_section_order: .data}
       # Cleared data, which the image does not hold, laid out as the boot
       # module's (main.yaml): each object's statics in a C file's `.sbss` or
-      # `.bss`, the commons as labels in raw splits. Every piece starts at
-      # the offset where the initialised data ends and is told apart by its
-      # address. First the word crt0 saves its return address in (it clears
-      # from there).
+      # `.bss`, the commons in commons.c. Every piece starts at the offset
+      # where the initialised data ends and is told apart by its address.
+      # HASM(data): first the word crt0 (_start, hand-written) saves its
+      # return address in (it clears from there).
       - {start: 0x22B1C, type: sbss, vram: 0x80182B1C, name: sbss_crt0}
       - {start: 0x22B1C, type: .sbss, vram: 0x80182B24, name: cd_loader}
       - {start: 0x22B1C, type: .sbss, vram: 0x80182B60, name: cd_queue}
-      # 0x20 bytes of libapi's own, then the two small commons,
-      # filetab_count and filetab_entries.
+      # HASM(data): 0x20 bytes of libapi's own .sbss, which only its
+      # hand-written pad routines reach.
       - {start: 0x22B1C, type: sbss, vram: 0x80182B90, name: sbss_libs}
+      # The small commons, defined in commons.c in the original linker's
+      # order (as the others below).
+      - {start: 0x22B1C, type: .sbss, vram: 0x80182BB0, name: commons}
       # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
       - {start: 0x22B1C, type: .bss, vram: 0x80182BB8, name: movie}
       - {start: 0x22B1C, type: .bss, vram: 0x801E8600, name: cd_loader}
       - {start: 0x22B1C, type: .bss, vram: 0x801E8610, name: cd_queue}
       - {start: 0x22B1C, type: .bss, vram: 0x801E90E0, name: pad}
-      # The library objects' own .bss (libapi to libcd's ISO9660.OBJ), then
-      # from 0x801EB630 every common that is not small.
-      - {start: 0x22B1C, type: bss, vram: 0x801E9168, name: bss_libs}
+      - {start: 0x22B1C, type: .bss, vram: 0x801E9168, name: libapi}
+      - {start: 0x22B1C, type: .bss, vram: 0x801E9178, name: libc_printf}
+      - {start: 0x22B1C, type: .bss, vram: 0x801E9180, name: libgpu}
+      - {start: 0x22B1C, type: .bss, vram: 0x801E92C8, name: libcd_bios}
+      - {start: 0x22B1C, type: .bss, vram: 0x801E92F0, name: libcd_iso9660}
+      # From 0x801EB630 every common that is not small.
+      - {start: 0x22B1C, type: .bss, vram: 0x801EB6F0, name: commons}
 
   - [0x23000]

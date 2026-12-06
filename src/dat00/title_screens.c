@@ -422,22 +422,21 @@ int title_game_update(void)
             snd = 1;
             if (title_free_choice == 0) {
                 title_game_state = 2;
-                goto snd1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; a copy of the call here takes snd as the constant 1 and is not cross-jumped; goto ret became break) */
+            } else {
+                title_game_state = 5;
+                snd_play(1, 0x54, 0x54);
+                title_save_state = -1;
+                break;
             }
-            title_game_state = 5;
-            snd_play(1, 0x54, 0x54);
-            title_save_state = -1;
-            break;
-        }
-        if (pad_pressed & 0x8000000) {
+        } else if (pad_pressed & 0x8000000) {
             W->flags &= ~0x400;
             SYS->flags &= ~0x400;
             title_game_init();
             snd = 2;
-        snd1:
-            snd_play(snd, 0x54, 0x54);
+        } else {
             return 1;
         }
+        snd_play(snd, 0x54, 0x54);
         return 1;
 
     case 5:
@@ -1526,7 +1525,7 @@ int title_top_update(void)
         *(short *)(p + 0x18) = x0;
         *(short *)(p + 0x1A) = y1;
         *(short *)(p + 0x20) = x1;
-        do { /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
+        do { /* FAKE(block): purpose unknown; without it the link mask constants rise above the last vertex stores and x0 moves to another register */
         } while (0);
         *(short *)(p + 0x22) = y1;
         addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, p);

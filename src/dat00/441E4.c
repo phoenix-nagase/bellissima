@@ -316,7 +316,7 @@ int mnv_seq_child(S2C *p, int i) { int r; if (i < p->n) r = p->d[i]; else r = -1
 inline int mnv_seq_leaf(int a, int b) {
     unsigned char *n;
     int i, x, thr;
-top:
+
     n = (unsigned char *)mnv_nodes + a * 28;
     switch (n[0]) {
     case 0:
@@ -324,15 +324,13 @@ top:
     case 1:
         if (!(b < n[1])) x = -1; else x = (n + b)[2];
         if (x < 0) return -1;
-        a = x;
-        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; for (;;) with continue hoists the mnv_nodes load and the 1) */
+        return mnv_seq_leaf(x, b);
     case 2:
         thr = *(unsigned char *)&D_800B84E0;
         for (i = 0; i < n[1]; i++) {
             if (!((n + i)[0xF] < thr)) break;
         }
-        a = (n + i)[2];
-        goto top;
+        return mnv_seq_leaf((n + i)[2], b);
     }
 }
 

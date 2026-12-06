@@ -6,6 +6,12 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* libgpu's .bss, 0x800B9950-0x800B9A94: sys.c's packet for _clr and its
+   drawing-area tail, and the 256-byte table at 0x800B9994. */
+static unsigned long D_800B9950[9];
+static unsigned long D_800B9974[8];
+static unsigned char D_800B9994[0x100];
+
 #define CAT_(a, b) a##b
 #define CTC2_3(r, g, b) CAT_(__as, m__) volatile ("ctc2 %0,$13\n\tctc2 %1,$14\n\tctc2 %2,$15" : : "r"(r), "r"(g), "r"(b))
 #define _CAT(a, b) a##b

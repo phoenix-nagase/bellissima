@@ -3033,7 +3033,7 @@ int ai_follow_obj(Actor *p, int a)
 
     switch (p->st[i]) {
     case 0: {
-        do { v = i + 1; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
+        do { v = i + 1; } while (0); /* FAKE(block): doubles the weight of i, set once to 0 so its life counts double; without both blocks i and n swap s5/s6 */
         for (; v < 4; v++)
             p->st[v] = 0;
         p->c8A = 9;
@@ -3113,7 +3113,7 @@ int ai_follow_obj(Actor *p, int a)
             return 0;
         vec_bearing_noroll((Motion *)(t + 9), (VECTOR *)&p->m.pos.vx, &out);
         if (out.dist > 0)
-            do { p->st[i] = 0; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
+            do { p->st[i] = 0; } while (0); /* FAKE(block): as above, weight for i */
         break;
     default:
         return 0;
@@ -3142,8 +3142,11 @@ int ai_escort(Actor *s0, int s4, int s2)
         TgtRecord *b = tgt_records;
         TgtRecord *e = b + s0->tgt;
         int v = e->pursuer;
-        if (v >= 0 && (e = b + v, e->to_tgt.dist < 0x6D60)) /* FAKE(expr): the comma form keeps the branch layout */
-            s1 = v;
+        if (v >= 0) {
+            e = b + v;
+            if (e->to_tgt.dist < 0x6D60)
+                s1 = v;
+        }
     }
 
     if (s0->a[s4] != 2 && ((D_800B84E0 + s0->tgt) & 0x1F) == 0 &&

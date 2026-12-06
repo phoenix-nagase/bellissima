@@ -6,6 +6,13 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
+/* libapi's .bss, 0x801E90A8-0x801E90B8: the handler block SetPatchPad
+   registers with SysEnqIntRP. */
+static int D_801E90A8;
+static int D_801E90AC;
+static int D_801E90B0;
+static int D_801E90B4;
+
 /* libapi's .data, 0x8016F94C-0x8016F970. */
 u32 *rcnt_intr_regs = (u32 *)0x1F801070;
 RCntRegs *rcnt_regs = (RCntRegs *)0x1F801100;
