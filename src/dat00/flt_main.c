@@ -4641,10 +4641,9 @@ void cam_init(void) {
 /* Sets the GTE light matrix's first row (0x1000, -0x1000, 0x1000) and the
    colour matrix's first column (0xC8 while bit 0x800 of D_800B83B4 is set,
    else 0x44C), clearing its other first- and second-row entries (not in
-   the first Japanese release). Defined without a prototype: flt_init_player passes it two pointers into the
-   model header, which it does not read. */
-/* PROTO: defined unprototyped on purpose; flt_init_player passes it two pointers it does not read */
-void flt_init_light()
+   the first Japanese release). flt_init_player passes it two pointers into
+   the model header, which it does not read. */
+void flt_init_light(char *a, char *b)
 {
     gte_light_matrix[1] = -0x1000;
     gte_light_matrix[0] = gte_light_matrix[2] = 0x1000;
