@@ -212,7 +212,7 @@ segments:
       # between them; debrief_log_init to evt_run share .sbss statics.
       - [0x44E68, c, ai_speed]
       - [0x4588C, c, 441E4]
-      - [0x48110, c, 46A68]   # between
+      - [0x4834C, c, 46CA4]   # between
       - [0x488C8, c, 47220]
       - [0x4AEA0, c, 497F0]   # between
       - [0x4D118, c, sys_exec]
@@ -456,7 +456,7 @@ segments:
       - {start: 0xA1D80, type: .bss, vram: 0x800BABE0, name: 19078}
       - {start: 0xA1D80, type: .bss, vram: 0x800BABF0, name: hud_msg}
       - {start: 0xA1D80, type: .bss, vram: 0x800BAD70, name: hud_draw}
-      - {start: 0xA1D80, type: .bss, vram: 0x800BB020, name: 46A68}
+      - {start: 0xA1D80, type: .bss, vram: 0x800BB020, name: 46CA4}
       - {start: 0xA1D80, type: .bss, vram: 0x800BB0A8, name: debug_menu}
       - {start: 0xA1D80, type: .bss, vram: 0x800BB0E8, name: cd_loader}
       - {start: 0xA1D80, type: .bss, vram: 0x800BB0F8, name: cd_queue}

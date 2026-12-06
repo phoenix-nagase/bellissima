@@ -114,8 +114,8 @@ limit of one, and may hold several objects.
 | `38640.c` | `0x80050640`-`0x80059B2C` | 65 | `0x800188B4`-`0x800189D0` | last place for the boundary above; the unit runs to `mnv_level_fire`, whose constant (`0x800188A4`) precedes its tables |
 | `tgt.c` | `0x80059B2C`-`0x8005B7C0` | 26 | | *between*: the tables at `0x800189BC` (`ai_head_to_step`) and `0x800189D0` (`ai_update_speed`) differ mod 8 |
 | `ai_speed.c` | `0x8005B7C0`-`0x8005C1E4` | 1 | `0x800189D0`-`0x80018A3C` | last place for the boundary above |
-| `441E4.c` | `0x8005C1E4`-`0x8005EA68` | 32 | `0x80018A3C`-`0x80018B40` | found: `ai_update_speed`'s tables end at `0x80018A3C`, not a multiple of 8 from `0x800189D0`, and `mnv_run_op`'s follows unpadded; `debrief_log_init` on share `.sbss` statics with `evt_run` |
-| `46A68.c` | `0x8005EA68`-`0x8005F220` | 9 | | *between*: the table at `0x80018AF4` (`ai_run_op`) is followed by constants of `pad_read` (`0x80018B40`). `pad_init` to `pad_set_act` share `.bss` statics, so are in one object |
+| `441E4.c` | `0x8005C1E4`-`0x8005ECA4` | 33 | `0x80018A3C`-`0x80018B40` | found: `ai_update_speed`'s tables end at `0x80018A3C`, not a multiple of 8 from `0x800189D0`, and `mnv_run_op`'s follows unpadded; `debrief_log_init` on share `.sbss` statics with `evt_run`. It ends after `ai_script_step` at the earliest: that function has `ai_script_leaf`, `ai_script_next` and `ai_script_head` expanded in place, which nothing calls ("Inline expansions" below) |
+| `46CA4.c` | `0x8005ECA4`-`0x8005F220` | 8 | | *between*: the table at `0x80018AF4` (`ai_run_op`) is followed by constants of `pad_read` (`0x80018B40`). `pad_init` to `pad_set_act` share `.bss` statics, so are in one object |
 | `47220.c` | `0x8005F220`-`0x800617F0` | 28 | `0x80018B68` | `pad_vib_start` and `pad_read` share `.sbss` statics (`0x800B7A1C`) |
 | `497F0.c` | `0x800617F0`-`0x80063A60` | 39 | | *between*: the table at `0x80018B68` (`font_printf`) is followed by a string of `sys_exec_load_and_run` (`0x80018C40`) |
 | `sys_exec.c` | `0x80063A60`-`0x80063CA0` | 2 | `0x80018C50` | `sys_exec_load_done_cb` and `sys_exec_load_and_run` share a `.sbss` static (`0x800B7A28`) |
