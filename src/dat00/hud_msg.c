@@ -1179,11 +1179,10 @@ int hud_update_alerts(int a)
    count flt_phase_time: queues entries through hud_msg_post, fills fields of
    game_state and calls cdq_stream_ctl. Then calls hud_msg_draw_box while
    hud_msg_timer counts down, passes to hud_msg_post and removes the queued
-   hud_msg_queue_id entries whose hud_msg_queue_at frame is flt_phase_time, and counts down hud_msg_hold, hud_alarm_delay and hud_alarm_hold. */
+   hud_msg_queue_id entries whose hud_msg_queue_at frame is flt_phase_time, and counts down hud_msg_hold, hud_alarm_delay and hud_alarm_hold.
+   Japan also draws the box, empty, when no message is showing, unless in
+   phases 4 to 0x10, or at plr_stage 7 in phase 0x100, with nothing queued. */
 #define W game_state
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/hud_msg", hud_phase_events);
-#else
 void hud_phase_events(void)
 {
     int *o = D_800BC790[0];
@@ -1370,7 +1369,7 @@ void hud_phase_events(void)
                 if (plr_stage == 3 && plr_stage_time >= 0x4C) {
                     plr_stage = 4;
                     plr_stage_time = 0;
-                    hud_msg_post(USA_FRG(0x36, 0x35));
+                    hud_msg_post(USA_JPN(USA_FRG(0x36, 0x35), 0x35));
                     cdq_stream_ctl(0, 0xD80, 0x100);
                     cdq_stream_ctl(1, 1, 4);
                 }
@@ -1379,7 +1378,7 @@ void hud_phase_events(void)
         if (plr_stage == 7 && plr_stage_time == 1) {
             if (plr_land_flags & 0x10000000) {
                 hud_banner_play(0x12);
-                hud_msg_post(USA_FRG(0x37, 0x36));
+                hud_msg_post(USA_JPN(USA_FRG(0x37, 0x36), 0x36));
             } else {
                 hud_banner_play(0x12);
             }
@@ -1391,13 +1390,23 @@ void hud_phase_events(void)
 
     if (hud_msg_timer != 0) {
         if ((hud_data->flags & 0x20) && (flt_options & 0x100)) {
+#ifdef REGION_JAPAN
+            hud_msg_draw_box(hud_msg_timer >= 5, 0, hud_msg_style, hud_msg_sprite_h);
+#else
             hud_msg_draw_box(hud_msg_timer >= 5, hud_msg_timer < 6 ? hud_msg_timer * 20 : 0x80, hud_msg_style, hud_msg_sprite_h);
+#endif
         }
         if (D_800B84D4 == 0) {
             if (--hud_msg_timer == 0)
                 hud_flags &= ~0x8000000;
         }
     }
+#ifdef REGION_JAPAN
+    else if ((hud_data->flags & 0x20) && (flt_options & 0x100)) {
+        if ((!(flt_phase & 0x1C) && !((flt_phase & 0x100) && plr_stage == 7)) || hud_msg_queued != 0)
+            hud_msg_draw_box(0, 0, hud_msg_style, 0);
+    }
+#endif
 
     if (hud_msg_queued != 0) {
         for (i = 0; i < hud_msg_queued; i++) {
@@ -1421,7 +1430,6 @@ void hud_phase_events(void)
     if (hud_alarm_hold != 0 && --hud_alarm_hold == 0)
         hud_alarm_prio = 0;
 }
-#endif
 #undef W
 
 /* Per-frame HUD update: picks the clut and colour (D_800B81F0,
