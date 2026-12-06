@@ -21,7 +21,6 @@ extern int CD_getsector(void);
 extern int strncmp(int a, int b, int c);
 extern void SysDeqIntRP(int arg, void *p);
 extern void _SpuInit(int arg);
-extern unsigned char D_801E3940[];
 
 /* Copies a block of the given size; the two callers below pass the sizes of a
    drawing environment (92) and a display environment (20). */

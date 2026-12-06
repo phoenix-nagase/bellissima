@@ -6,6 +6,9 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
+/* libc_printf's .bss, 0x801E90B8-0x801E90BC: putchar's output column. */
+static int D_801E90B8;
+
 /* libc_printf's .data, 0x8016F970-0x8016FB40. */
 unsigned char ctype_tbl[129] = {
     0, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,

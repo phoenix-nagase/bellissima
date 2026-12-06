@@ -25,14 +25,18 @@ void InterruptCallback(int a, int b);
 extern void callback(void);
 extern int VSync(int a);
 extern void CD_flush(void);
-extern char D_801E1518[];
-extern char D_801E1510[];
 extern void puts(char *s);
 extern int CD_debug;
 extern int CD_nopen;
 extern void printf(char *fmt, ...);
 extern int CheckCallback(void);
-extern char D_801E1520[];
+
+/* libcd_bios's .bss, 0x801E1510-0x801E1534: three 8-byte results and the
+   timeout alarm. */
+static char D_801E1510[8];
+static char D_801E1518[8];
+static char D_801E1520[8];
+static CdAlarm D_801E1528;
 
 /* libcd_bios's .data, 0x801DCFB8-0x801DD2CC. */
 /* The library's "Ps" stamp: the first bytes of this object's data. */

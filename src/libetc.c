@@ -22,8 +22,6 @@ extern void SysEnqIntRP(int, void *);
 extern void HookEntryInt(int *);
 void PAD_init(); /* PROTO: defined with 4 arguments; the caller passes 2 */
 extern void SysDeqIntRP(int arg, void *p);
-extern int D_801E3940;
-extern int D_801E3944;
 extern void EnablePAD(void);
 extern void StartPAD2(void);
 extern void PAD_dr(void);
@@ -48,6 +46,15 @@ extern int setjmp(int *);
 extern void *startIntrVSync(void);
 extern void *startIntrDMA(void);
 extern void v_wait(int a0, int a1);
+
+/* libetc's .bss, 0x801E3938-0x801E3950: PadInit's buffer, then the
+   handler block SetPatchPad registers with SysEnqIntRP. */
+static int D_801E3938;
+static int D_801E393C; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
+static int D_801E3940;
+static int D_801E3944;
+static int D_801E3948;
+static int D_801E394C;
 
 /* libetc's .data, 0x801DD304-0x801DE418. */
 IntrEnv *restartIntr(void);

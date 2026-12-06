@@ -179,10 +179,10 @@ segments:
       - [0x152CC, .data, libcd_iso9660]
       - [0x152D4, .data, libcd_cdread]
       - [0x15304, .data, libetc]
-      # crt0's two words (_start reads the first, 0x8000, as the stack size):
-      # linked between libetc's and libspu's data, as in dat00 and dat01, so
-      # no unit here owns them.
-      - [0x16418, data]
+      # HASM(data): crt0's two words (_start, hand-written, reads the first,
+      # 0x8000, as the stack size): linked between libetc's and libspu's
+      # data, as in dat00 and dat01.
+      - [0x16418, data, crt0]
       - [0x16420, .data, libspu]
       - {start: 0x16BF4, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x16BF8, type: .sdata, name: cd_queue, linker_section_order: .data}
@@ -196,24 +196,30 @@ segments:
       # (`int x;`) got its address from the original linker in an order no
       # other linker repeats, so the commons are labels in raw splits
       # (`sbss`, `bss`) and the C's commons resolve to them.
-      # .sbss starts on a multiple of 8: a word of padding, then the word
-      # crt0 saves its return address in (it clears from there, 0x801DEC18).
+      # HASM(data): .sbss starts on a multiple of 8: a word of padding, then
+      # the word crt0 (_start, hand-written) saves its return address in (it
+      # clears from there, 0x801DEC18).
       - {start: 0x16C14, type: sbss, vram: 0x801DEC14, name: sbss_crt0}
       - {start: 0x16C14, type: .sbss, vram: 0x801DEC1C, name: cd_loader}
       - {start: 0x16C14, type: .sbss, vram: 0x801DEC58, name: cd_queue}
-      # 0x40 bytes no code here reaches by name (dat01's libapi reaches
-      # their counterpart, so the library objects' own), then the two small
-      # commons, filetab_count and filetab_entries, and
-      # in a release where .bss would not start on a multiple of 8, the
-      # padding before it.
+      # HASM(data): the library objects' own .sbss, 0x40 bytes that only
+      # hand-written routines reach (libgpu.c's card and GTE patches,
+      # libetc.c's pad ones; libapi's in dat01).
       - {start: 0x16C14, type: sbss, vram: 0x801DEC88, name: sbss_libs}
+      # The small commons, defined in commons.c in the original linker's
+      # order (as the others below).
+      - {start: 0x16C14, type: .sbss, vram: 0x801DECC8, name: commons}
       # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
       - {start: 0x16C14, type: .bss, vram: 0x801DECD0, name: boot}
       - {start: 0x16C14, type: .bss, vram: 0x801DED08, name: cd_loader}
       - {start: 0x16C14, type: .bss, vram: 0x801DED18, name: cd_queue}
       - {start: 0x16C14, type: .bss, vram: 0x801DF7E8, name: save_card}
-      # The library objects' own .bss (libc_printf to libetc), then from
-      # 0x801E3950 (boot_image_buf) every common that is not small.
-      - {start: 0x16C14, type: bss, vram: 0x801E13A8, name: bss_libs}
+      - {start: 0x16C14, type: .bss, vram: 0x801E13A8, name: libc_printf}
+      - {start: 0x16C14, type: .bss, vram: 0x801E13B0, name: libgpu}
+      - {start: 0x16C14, type: .bss, vram: 0x801E1510, name: libcd_bios}
+      - {start: 0x16C14, type: .bss, vram: 0x801E1538, name: libcd_iso9660}
+      - {start: 0x16C14, type: .bss, vram: 0x801E3938, name: libetc}
+      # From 0x801E3950 (boot_image_buf) every common that is not small.
+      - {start: 0x16C14, type: .bss, vram: 0x801E3950, name: commons}
 
   - [0x17000]

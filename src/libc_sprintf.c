@@ -14,7 +14,6 @@ extern int CD_getsector(void);
 extern int strncmp(int a, int b, int c);
 extern void SysDeqIntRP(int arg, void *p);
 extern void _SpuInit(int arg);
-extern unsigned char D_801E3940[];
 extern void memcpy(int arg, void *src, int size);
 extern int filetab_entry(int, int);
 extern void cdld_request_count(int *record);

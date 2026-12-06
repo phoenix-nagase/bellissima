@@ -19,23 +19,7 @@ extern WordByte CD_status;
 extern unsigned char CD_mode;
 extern unsigned char CD_com;
 
-
-
-
-
-extern u32 *D_801E14F8;
-
 extern unsigned char CD_pos;
-
-extern unsigned char D_801E13F4[];
-
-
-
-
-extern int D_801E3938;
-
-
-
 
 /* ------------------------------------------------------------------------
  * Recovered from how the code accesses each address, by tools/dataref.py:
@@ -54,25 +38,6 @@ extern short str_dotdot;
 extern signed char D_801CB49A;
 extern int CD_nopen;
 extern int D_801DF51C[];
-extern int D_801E13A8;
-/* libgpu's packet for _clr, and its drawing-area tail. */
-extern unsigned long D_801E13B0[];
-extern unsigned long D_801E13D4[];
-extern int D_801E14FC;
-extern int D_801E1500;
-extern int D_801E1504;
-extern int D_801E1508;
-/* libcd's timeout alarm (BIOS.OBJ). */
-extern CdAlarm D_801E1528;
-/* libcd's cached directory (ISO9660.OBJ): a CdlFILE per entry. */
-extern CdlFILE D_801E1538[];
-extern unsigned char D_801E1540[];
-extern int D_801E1B14[];
-extern int D_801E1B38[];
-extern int D_801E1B3C[];
-extern int D_801E1B40[];
-extern int D_801E3948;
-extern int D_801E394C;
 /* Two TIM packs: a count, then offsets to each image. */
 /* Memory-card event handles, opened at startup: four for the software card
    driver's results (done, error, timeout, new card), then four for the

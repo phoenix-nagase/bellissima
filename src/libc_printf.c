@@ -18,7 +18,6 @@ extern int CD_getsector(void);
 extern int strncmp(int a, int b, int c);
 extern void SysDeqIntRP(int arg, void *p);
 extern void _SpuInit(int arg);
-extern unsigned char D_801E3940[];
 extern void memcpy(int arg, void *src, int size);
 extern int filetab_entry(int, int);
 extern void cdld_request_count(int *record);
@@ -71,6 +70,9 @@ unsigned char ctype_tbl[129] = {
     2, 2, 2, 2, 0x10, 0x10, 0x10, 0x10,
     0x20,
 };
+
+/* libc_printf's .bss, 0x801E13A8-0x801E13AC: putchar's output column. */
+static int D_801E13A8;
 
 /* printf: formats to the console through the formatter at prnt.
    An old-style definition, so that it gives no prototype: callers pass one
