@@ -42,20 +42,18 @@ void disp_clear(void) {
 int title_run(void)
 {
     RECT r;
-    int one;
-
-    one = 1;
     title_init();
     pad_read();
     VSync(0);
-loop:
-    if (sys_mode_done != one) {
+    while (1) {
+        if (sys_mode_done == 1) {
+            break;
+        }
         pad_read();
         pad_repeat_update();
         func_80067DA0();
         snd_update();
         title_frame();
-        goto loop; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented unrotated goto loop (loop.md goto-loop), not tried) */
     }
     VSync(0);
     SetDispMask(0);
@@ -190,10 +188,11 @@ void title_frame(void) {
 
     s4 = 0;
     s5 = 1;
-    v0 = *(volatile int *)&disp_buf ^ 1; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
-    v1 = *(volatile int *)&D_800B82D4;
+    v0 = disp_buf;
+    v1 = D_800B82D4;
     s3 = 0;
     D_800B82D4 = 0;
+    v0 ^= 1;
     disp_buf = v0;
     D_800B8360 = v1;
 
@@ -462,7 +461,7 @@ void disp_init(void)
     p1 = prim_f4_buf;
     p0 = prim_f3_buf;
 
-top:
+    do {
     if (D_800B8558 == mode)
         size = 0x600;
     else
@@ -500,8 +499,7 @@ top:
     p2++;
     p1++;
     p0++;
-    if ((int)p5 < (int)(base + 2))
-        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto-closed outer loop (loop.md goto-loop), not tried) */
+    } while ((int)p5 < (int)(base + 2));
 
     idx = disp_buf;
     a = prim_f3_buf[idx];
