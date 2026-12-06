@@ -4475,7 +4475,7 @@ void flt_init_pause(void) {
    slot 1 also gets a black colour and flags 0x483. */
 int flt_init_slots(void)
 {
-    Slot6A8 *s = (Slot6A8 *)disp_slots;
+    Slot6A8 *s = disp_slots;
     Slot6A8 *p;
 
     p = &s[1];
@@ -4591,19 +4591,19 @@ void flt_load_env(void)
 
     SAVE();
     {
-        int *c = *(int **)(disp_slots + 0x6E4);
-        disp_cur_slot = (int)(disp_slots + 0x6A8);
+        int *c = (int *)disp_slots[1].rec;
+        disp_cur_slot = (int)&disp_slots[1];
         scratch_save_buf = (int)c;
         LOAD(c);
     }
-    *(int *)(disp_slots + 0x6C8) = flt_clear_r;
-    *(int *)(disp_slots + 0x6CC) = flt_clear_g;
-    *(int *)(disp_slots + 0x6D0) = flt_clear_b - 8;
+    disp_slots[1].r = flt_clear_r;
+    disp_slots[1].g = flt_clear_g;
+    disp_slots[1].b = flt_clear_b - 8;
     disp_slot_set_envs((void *)disp_cur_slot);
     SAVE();
     {
-        int *c = *(int **)(disp_slots + 0x1ADC);
-        disp_cur_slot = (int)(disp_slots + 0x1AA0);
+        int *c = (int *)disp_slots[4].rec;
+        disp_cur_slot = (int)&disp_slots[4];
         scratch_save_buf = (int)c;
         LOAD(c);
     }
@@ -4611,9 +4611,9 @@ void flt_load_env(void)
     PART(1);
     SAVE();
     {
-        int *c = *(int **)(disp_slots + 0x1ADC);
+        int *c = (int *)disp_slots[4].rec;
         scratch_save_buf = (int)c;
-        disp_cur_slot = (int)(disp_slots + 0x1AA0);
+        disp_cur_slot = (int)&disp_slots[4];
         LOAD(c);
     }
     INIT();
@@ -5218,7 +5218,7 @@ top:
    instead of the one strip each frame. */
 void flt_frame(void)
 {
-    char *w;
+    Slot6A8 *w;
     int i;
     int m;
     int k;
@@ -5356,31 +5356,31 @@ void flt_frame(void)
     ResetGraph(1);
     PutDispEnv((DISPENV *)sys_draw_ctx);
     if (map_high != map_high_prev) {
-        u8 *b = disp_slots;
+        Slot6A8 *b = disp_slots;
         int c;
 
-        w = (char *)b + 0x6A8;
+        w = b + 1;
         if (map_high != 0) {
             c = sky_high_colors[flt_mission_flags & 7][3];
-            *(int *)(b + 0x75C) = c;
+            *(int *)&b[1].env[1].isbg = c;
         } else {
-            c = *(int *)(b + 0x6D4);
-            *(int *)(b + 0x75C) = c;
+            c = b[1].f2C;
+            *(int *)&b[1].env[1].isbg = c;
         }
-        *(int *)(b + 0x700) = c;
-        SetDrawEnv(w + 0xF8, w + 0x40);
-        SetDrawEnv(w + 0x138, w + 0x9C);
+        *(int *)&b[1].env[0].isbg = c;
+        SetDrawEnv(w->drenv[0], &w->env[0]);
+        SetDrawEnv(w->drenv[1], &w->env[1]);
     }
-    if (*(int *)(disp_slots + 0x6AC) & 2)
-        disp_slot_draw(disp_slots + 0x6A8);
-    if (*(int *)(disp_slots + 0x13FC) & 2)
-        disp_slot_draw(disp_slots + 0x13F8);
-    if (*(int *)(disp_slots + 0xD54) & 2)
-        disp_slot_draw(disp_slots + 0xD50);
+    if (disp_slots[1].flags & 2)
+        disp_slot_draw(&disp_slots[1]);
+    if (disp_slots[3].flags & 2)
+        disp_slot_draw(&disp_slots[3]);
+    if (disp_slots[2].flags & 2)
+        disp_slot_draw(&disp_slots[2]);
     for (m = dbg_win_count - 1; m >= 0; m--) {
-        u8 *e = (u8 *)dbg_win_list[m];
+        Slot6A8 *e = (Slot6A8 *)dbg_win_list[m];
 
-        if (*(int *)(e + 4) & 2)
+        if (e->flags & 2)
             disp_slot_draw(e);
     }
     {
@@ -5392,47 +5392,48 @@ void flt_frame(void)
         sys_frame_ticks = n;
     }
     for (k = 0; k < 8; k++) {
-        w = (char *)disp_slots + k * 0x6A8;
+        w = disp_slots + k;
 
-        if (*(int *)(w + 4) & 0x102) {
-            ClearOTagR(*(u32 **)(w + 0x178 + disp_buf * 4), *(int *)(w + 0xC));
-            if (*(int *)(w + 4) & 4) {
+        if (w->flags & 0x102) {
+            ClearOTagR(w->ot[disp_buf], w->depth);
+            if (w->flags & 4) {
                 for (i = 0; i < 1; i++) {
-                    int *rec = (int *)(i * 0x1C + *(int *)(w + 0x180 + disp_buf * 4));
+                    /* FAKE(expr): the index goes first; &w->mode[disp_buf][i] swaps the operands of the add */
+                    Mode1C *rec = (Mode1C *)(i * 0x1C + (int)w->mode[disp_buf]);
 
-                    if (*rec == 1) {
-                        ClearOTagR((u32 *)((char *)rec + 0x10), 2);
-                        *(int *)(i * 0x1C + *(int *)(w + 0x180 + disp_buf * 4)) = 0;
+                    if (rec->flag == 1) {
+                        ClearOTagR(rec->ot, 2);
+                        w->mode[disp_buf][i].flag = 0;
                     }
                 }
             }
-            if (*(int *)(w + 4) & 8)
-                ClearOTagR((u32 *)(w + 0x568 + disp_buf * 4), 1);
+            if (w->flags & 8)
+                ClearOTagR(&w->ot1[disp_buf], 1);
             {
-                int *v = *(int **)(w + 0x3C);
+                Rec4C *v = w->rec;
 
-                v[0] = v[2];
+                v->f0 = v->f8;
             }
             {
-                int *v = *(int **)(w + 0x3C);
+                Rec4C *v = w->rec;
 
-                v[1] = v[3];
+                v->f4 = v->fC;
             }
-            if (*(int *)(w + 4) & 0x100)
-                *(int *)(w + 4) &= ~0x100;
+            if (w->flags & 0x100)
+                w->flags &= ~0x100;
         }
-        if (*(int *)(w + 4) & 0x200) {
+        if (w->flags & 0x200) {
             int n = dbg_win_count;
 
-            *(int *)(w + 4) = (*(int *)(w + 4) & ~0x200) | 3;
+            w->flags = (w->flags & ~0x200) | 3;
             for (; n > 0; n--) {
-                int *q = (int *)dbg_win_list[n - 1];
+                Slot6A8 *q = (Slot6A8 *)dbg_win_list[n - 1];
 
                 dbg_win_list[n] = (u32)q;
-                q[2]++;
+                q->f8++;
             }
             dbg_win_list[0] = (u32)w;
-            ((int *)dbg_win_list[0])[2] = 0;
+            ((Slot6A8 *)dbg_win_list[0])->f8 = 0;
             dbg_win_count++;
         }
     }
@@ -5488,16 +5489,16 @@ void flt_draw(int a)
     }
     SAVE();
     {
-        int *p = *(int **)(disp_slots + 0x6E4);
-        disp_cur_slot = (int)(disp_slots + 0x6A8);
+        int *p = (int *)disp_slots[1].rec;
+        disp_cur_slot = (int)&disp_slots[1];
         scratch_save_buf = (int)p;
         LOAD(p);
     }
     sky_draw();
     SAVE();
     {
-        int *p = *(int **)(disp_slots + 0x1434);
-        disp_cur_slot = (int)(disp_slots + 0x13F8);
+        int *p = (int *)disp_slots[3].rec;
+        disp_cur_slot = (int)&disp_slots[3];
         scratch_save_buf = (int)p;
         LOAD(p);
     }
@@ -5537,8 +5538,8 @@ void flt_draw(int a)
     }
     SAVE();
     {
-        int *p = *(int **)(disp_slots + 0xD8C);
-        disp_cur_slot = (int)(disp_slots + 0xD50);
+        int *p = (int *)disp_slots[2].rec;
+        disp_cur_slot = (int)&disp_slots[2];
         scratch_save_buf = (int)p;
         LOAD(p);
     }

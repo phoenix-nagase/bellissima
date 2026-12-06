@@ -27,7 +27,7 @@ int disp_init_slots(int w, int h, int n, int d)
     int *depth = (int *)d;
 
     tpage = GetTPage(0, 0, 0x100, 0x100);
-    disp_slots = (u8 *)sys_heap_alloc(n * 0x6A8);
+    disp_slots = (Slot6A8 *)sys_heap_alloc(n * 0x6A8);
     dbg_win_list = (u32 *)sys_heap_alloc(n * 4);
     if (depth == 0) {
         depth = (int *)sys_heap_alloc(n * 4);
@@ -41,11 +41,11 @@ int disp_init_slots(int w, int h, int n, int d)
         depth[7] = 3;
     }
     for (i = 0; i < n; i++) {
-        ((Slot6A8 *)disp_slots)[i].depth = depth[i];
+        disp_slots[i].depth = depth[i];
     }
     font_state_count = 0;
     for (i = 0; i < 8; i++) {
-        s = (Slot6A8 *)disp_slots + i;
+        s = disp_slots + i;
         s->f8 = -1;
         s->w = 0xA0;
         s->h = 0x78;

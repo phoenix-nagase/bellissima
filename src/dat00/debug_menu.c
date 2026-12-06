@@ -83,7 +83,7 @@ void dbg_menu_build(void) {
    the block from dbg_cursor_x and dbg_cursor_y and calls disp_slot_set_envs. */
 int dbg_menu_update(void)
 {
-    u8 *b = disp_slots;
+    u8 *b = (u8 *)disp_slots;
     int fl = *(int *)(b + 0x214C);
     u8 *rec = b + 0x2148;
     int sel;
@@ -156,7 +156,7 @@ int dbg_menu_update(void)
             if ((dbg_cursor_buttons & 0x200000) && sel >= 0) {
                 switch (dbg_menu_items[sel]) {
                 case 2: {
-                    u8 *e = disp_slots;
+                    u8 *e = (u8 *)disp_slots;
                     int f = *(int *)(e + 0x1AA4);
                     if (f & 2)
                         disp_slot_close((char *)(e + 0x1AA0));
@@ -192,7 +192,7 @@ int dbg_menu_update(void)
                         save[17] = SPW(17);
                         save[18] = SPW(18);
                     }
-                    s = *(int **)(disp_slots + 0x1ADC);
+                    s = (int *)disp_slots[4].rec;
                     SPW(0) = s[0];
                     SPW(1) = s[1];
                     SPW(2) = s[2];
@@ -206,7 +206,7 @@ int dbg_menu_update(void)
                     SPW(10) = s[10];
                     SPW(11) = s[11];
                     SPW(12) = s[12];
-                    disp_cur_slot = (int)(disp_slots + 0x1AA0);
+                    disp_cur_slot = (int)&disp_slots[4];
                     scratch_save_buf = (int)s;
                     SPW(13) = s[13];
                     SPW(14) = s[14];
@@ -268,8 +268,8 @@ int dbg_menu_update(void)
                         r->f48 = SPW(18);
                     }
 {
-                    int *t = *(int **)(disp_slots + 0x2184);
-                    disp_cur_slot = (int)(disp_slots + 0x2148);
+                    int *t = (int *)disp_slots[5].rec;
+                    disp_cur_slot = (int)&disp_slots[5];
                     scratch_save_buf = (int)t;
                     SPW(0) = t[0];
                     SPW(1) = t[1];

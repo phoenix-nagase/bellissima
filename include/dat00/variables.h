@@ -84,7 +84,7 @@ int flt_phase_before_replay;
 int replay_recording;
 int mnv_nodes;
 int menu_page_step;
-u8 *disp_slots;
+Slot6A8 *disp_slots;
 u32 *dbg_win_list;
 MapObjKind *flt_map_obj_kinds;
 int flt_ceiling;

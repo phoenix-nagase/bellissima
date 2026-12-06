@@ -183,7 +183,7 @@ void demo_frame(void)
     PutDispEnv((DISPENV *)sys_draw_ctx);
 
     if (map_high != map_high_prev) {
-        q = disp_slots;
+        q = (u8 *)disp_slots;
         pp = q + 0x6A8;
 
         if (map_high) {
@@ -199,14 +199,14 @@ void demo_frame(void)
         SetDrawEnv(pp + 0x138, pp + 0x9C);
     }
 
-    if (*(int *)(disp_slots + 0x6AC) & 2) {
-        disp_slot_draw(disp_slots + 0x6A8);
+    if (disp_slots[1].flags & 2) {
+        disp_slot_draw(&disp_slots[1]);
     }
-    if (*(int *)(disp_slots + 0x13FC) & 2) {
-        disp_slot_draw(disp_slots + 0x13F8);
+    if (disp_slots[3].flags & 2) {
+        disp_slot_draw(&disp_slots[3]);
     }
-    if (*(int *)(disp_slots + 0xD54) & 2) {
-        disp_slot_draw(disp_slots + 0xD50);
+    if (disp_slots[2].flags & 2) {
+        disp_slot_draw(&disp_slots[2]);
     }
 
     for (i = dbg_win_count - 1; i >= 0; i--) {
@@ -228,7 +228,7 @@ void demo_frame(void)
     }
 
     for (k = 0; k < 8; k++) {
-        pp = disp_slots + k * 0x6A8;
+        pp = (u8 *)disp_slots + k * 0x6A8;
 
         if (*(int *)(pp + 4) & 0x102) {
             ClearOTagR(*(void **)(pp + 0x178 + disp_buf * 4), *(int *)(pp + 0xC));
@@ -320,16 +320,16 @@ void demo_draw(void) {
     }
     SAVE();
     {
-        Ctx *np = *(Ctx **)(disp_slots + 0x6E4);
-        disp_cur_slot = (int)(disp_slots + 0x6A8);
+        Ctx *np = (Ctx *)disp_slots[1].rec;
+        disp_cur_slot = (int)&disp_slots[1];
         scratch_save_buf = (int)np;
         LOAD(np);
     }
     ((void (*)(int))sky_draw)(disp_cur_slot);
     SAVE();
     {
-        Ctx *np = *(Ctx **)(disp_slots + 0x1434);
-        disp_cur_slot = (int)(disp_slots + 0x13F8);
+        Ctx *np = (Ctx *)disp_slots[3].rec;
+        disp_cur_slot = (int)&disp_slots[3];
         scratch_save_buf = (int)np;
         LOAD(np);
     }
@@ -381,8 +381,8 @@ void demo_draw(void) {
     }
     SAVE();
     {
-        Ctx *np = *(Ctx **)(disp_slots + 0xD8C);
-        disp_cur_slot = (int)(disp_slots + 0xD50);
+        Ctx *np = (Ctx *)disp_slots[2].rec;
+        disp_cur_slot = (int)&disp_slots[2];
         scratch_save_buf = (int)np;
         LOAD(np);
     }
