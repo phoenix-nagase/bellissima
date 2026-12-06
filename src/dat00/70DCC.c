@@ -5344,8 +5344,7 @@ unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int flag)
 
 /* Projects the vertex triples of a record through the GTE into the scratchpad
    (screen XY, depths), then runs its two optional follow-up routines with a
-   mode of 0xC or 0xD from the low bit of a1 (when a1 >= 0). The unsigned
-   entry test keeps a reference to i that the plain n != 0 drops. */
+   mode of 0xC or 0xD from the low bit of a1 (when a1 >= 0). */
 void mmdl_draw_gt(int a0, int a1, int a2)
 {
     MdlHead *p;
@@ -5354,22 +5353,18 @@ void mmdl_draw_gt(int a0, int a1, int a2)
     int base;
     int i;
 
-    i = 0;
     p = (MdlHead *)a0;
     n = p->nvert;
     src = (u8 *)(p + 1);
 
-    if ((unsigned)i < n) { /* FAKE(expr): the unsigned entry test keeps a reference to i that a plain n != 0 drops */
-        do {
-            gte_ldv3c(src + i * 8);
-            gte_rtpt();
-            gte_stsxy3c((u32 *)0x1F800000 + i);
-            gte_stsz3c((u32 *)0x1F8003EC);
-            ((u16 *)0x1F80027C)[i] = *(u32 *)0x1F8003EC;
-            ((u16 *)0x1F80027E)[i] = *(u32 *)0x1F8003F0;
-            ((u16 *)0x1F800280)[i] = *(u32 *)0x1F8003F4;
-            i += 3;
-        } while (i < n);
+    for (i = 0; i < n; i += 3) {
+        gte_ldv3c(src + i * 8);
+        gte_rtpt();
+        gte_stsxy3c((u32 *)0x1F800000 + i);
+        gte_stsz3c((u32 *)0x1F8003EC);
+        ((u16 *)0x1F80027C)[i] = *(u32 *)0x1F8003EC;
+        ((u16 *)0x1F80027E)[i] = *(u32 *)0x1F8003F0;
+        ((u16 *)0x1F800280)[i] = *(u32 *)0x1F8003F4;
     }
 
     if (a1 >= 0) {
