@@ -332,7 +332,7 @@ int sys_load_pack(void *a, int b, int c, int d)
 
     if (c < 0) {
         sys_parts[d] = s1;
-        return;
+        RETURN_UNSET;
     }
 
     for (i = 0; i < b; i++) {

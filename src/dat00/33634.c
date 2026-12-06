@@ -27,12 +27,12 @@ int ai_update(char *obj)
         if (((Actor *)obj)->c88 == 1
             && ((Actor *)obj)->plr_dist > 0xFFFF) {
             ((Actor *)obj)->flags &= ~0x200;
-            return;
+            RETURN_UNSET;
         }
         if (((Actor *)obj)->c88 == 3
             && ((Actor *)obj)->plr_dist > 0x88B8) {
             ((Actor *)obj)->flags &= ~0x200;
-            return;
+            RETURN_UNSET;
         }
 
         idx = ((Actor *)obj)->tgt;

@@ -1404,7 +1404,7 @@ int title_top_update(void)
     if (title_screen_new == 1) {
         title_top_init();
         title_screen_new = 0;
-        return;
+        RETURN_UNSET;
     }
     if (pad_pressed != 0)
         title_idle_timer = 0;

@@ -618,7 +618,7 @@ int shop_frame(void)
     menu_font = 1;
     } else {
         menu_font = 1;
-        return;
+        RETURN_UNSET;
     }
     if (pad_pressed & 0x6000000) {
         idx = acsel_types[shop_sel];

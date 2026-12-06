@@ -45,6 +45,18 @@
 #define NTSC_PAL(n, p) (n)
 #endif
 
+/* RETURN_UNSET: a return with no value in a function that has a result
+   type. The function is int so that the compiler keeps the result register
+   live to its exit (the original most likely left the type out); its callers
+   ignore the result on these paths. GCC 2.7.2 accepts a bare return there; a
+   host compiler does not, and for it the result is 0. The build defines
+   __GNUC__ as 2. */
+#if __GNUC__ == 2
+#define RETURN_UNSET return
+#else
+#define RETURN_UNSET return 0
+#endif
+
 /* USA_EUR(u, e): any other constant that differs between USA and the
    European releases. */
 #if defined(REGION_EUROPE)

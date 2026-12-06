@@ -1658,7 +1658,7 @@ int plr_land(PS *s2)
                     plr_stage_time = 0;
                     plr_stage = 0;
                     flt_phase_time = 0;
-                    return;
+                    RETURN_UNSET;
                 }
             } else {
                 sp[0] = s2->m.pos.vx;
@@ -1670,7 +1670,7 @@ int plr_land(PS *s2)
                     plr_stage_time = 0;
                     plr_stage = 0;
                     flt_phase_time = 0;
-                    return;
+                    RETURN_UNSET;
                 }
             }
             if (r < plr_land_ground_y || col_test_world(0, &s2->m.pos.vx, 1) != 0) {
@@ -1736,10 +1736,10 @@ int plr_land(PS *s2)
 
         plr_update_ground((Actor *)s2, &s2->m);
         if (plr_stage >= 5) {
-            return;
+            RETURN_UNSET;
         }
         if (!(s2->plr_flags & 4)) {
-            return;
+            RETURN_UNSET;
         }
         n = 0;
         p = &s2->m.pos.vx;
@@ -1762,7 +1762,7 @@ int plr_land(PS *s2)
             if ((plr_land_flags & 0x10000000) && abs(s2->m.rot.yaw) > 0x700 && abs(p[2] - land_rect.z1) < 0x1F4000) {
                 plr_land_flags |= 0x20000000;
             }
-            return;
+            RETURN_UNSET;
         }
     }
     flt_phase = 8;

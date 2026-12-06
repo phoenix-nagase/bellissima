@@ -3538,7 +3538,7 @@ int flt_check_end(int a0) {
         if (pad_raw == 0x802F) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
     }
 
@@ -3549,17 +3549,17 @@ int flt_check_end(int a0) {
         if (a1 == 0) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
         if (plr_land_flags & 0x01000000) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
         if (!(flt_mission_flags & 0x100)) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
         if (flt_phase == 0x40)
             demo_replay_clear();
@@ -3568,42 +3568,42 @@ int flt_check_end(int a0) {
         plr_stage = 0;
         flt_phase_time = 0;
         plr_muzzle_flash[0].flags = 0;
-        return;
+        RETURN_UNSET;
     }
 
     state = flt_phase;
     c = 0x40;
     if (state == c)
-        return;
+        RETURN_UNSET;
 
     v = flt_phase_time;
     if (a2 < v) {
         if (flt_mission_flags & 0x800000) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
         if (flt_ending) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
         if (plr_land_flags & 0x01000000) {
             sys_mode_done = 1;
             sys_next_mode = 3;
-            return;
+            RETURN_UNSET;
         }
     } else {
         if (!(pad_raw & 0x20))
-            return;
+            RETURN_UNSET;
         if (v < 0x1F)
-            return;
+            RETURN_UNSET;
         if (flt_ending)
-            return;
+            RETURN_UNSET;
         if (flt_mission_flags & 0x800000)
-            return;
+            RETURN_UNSET;
         if (plr_land_flags & 0x01000000)
-            return;
+            RETURN_UNSET;
     }
 
     flt_phase_before_replay = state;
@@ -4203,7 +4203,7 @@ int snd_play_at(int id, int vol, void *pos)
 
     r = vec_local_angles(&cam_obj.m.rot.pitch, &cam_obj.m.pos.vx, pos, ang);
     if (r > 0x8000)
-        return;
+        RETURN_UNSET;
     b = vol - (r >> 8);
     h0 = abs(ang[1] + 0x400);
     if (h0 > 0x800)

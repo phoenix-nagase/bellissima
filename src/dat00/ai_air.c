@@ -362,7 +362,7 @@ int tgt_rank_candidate(Actor *p, int a)
     f &= 4;
     e->flags = f;
     if (f == 0)
-        return;
+        RETURN_UNSET;
 
     s0 = e->to_plr.dist;
     b = (char *)obj_table[0];

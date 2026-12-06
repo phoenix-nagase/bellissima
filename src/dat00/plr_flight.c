@@ -281,7 +281,7 @@ int flt_update(void)
         plr_update_ground((Actor *)plr_actor, &plr_actor->m);
     } else if (flt_phase & 0x100) {
         plr_land(plr_actor);
-        return;
+        RETURN_UNSET;
     } else if (flt_phase & 0x14) {
         if (flt_mission == 0x1F && flt_phase == 4 && !(game_state->events & 1)) {
             flt_ending = 1;
@@ -482,7 +482,7 @@ int flt_update(void)
         }
     }
     if (flt_phase == 0x40)
-        return;
+        RETURN_UNSET;
 
     tgt_frame();
     for (i = 1; i < 0x40; i++) {
@@ -1699,7 +1699,7 @@ int plr_crash(PS *p)
         if (col_test_world(p->flags, &p->m.pos.vx, 0) != 0) {
             plr_stage = 0;
             plr_stage_time = 0;
-            return;
+            RETURN_UNSET;
         }
         obj_move(&p->m.pos.vx);
         if (sys_frame_count & 1)
@@ -1710,7 +1710,7 @@ int plr_crash(PS *p)
             cam_obj.m.pos.vx = p->m.pos.vx + 0x1F4000;
             cam_obj.m.pos.vy = p->m.pos.vy - 0x1F4000;
             cam_obj.m.pos.vz = p->m.pos.vz + 0x1F4000;
-            return;
+            RETURN_UNSET;
         }
         q = &cam_obj.m.pos.vx;
         p->m.vel.vy += 0xD11;

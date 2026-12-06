@@ -2870,7 +2870,7 @@ int keycfg_calib_update(void)
     if (pad_pressed & 0x8000000) {
         snd_play(2, 0x54, 0x54);
         title_wipe = 2;
-        return;
+        RETURN_UNSET;
     }
     if (title_wipe == 0 && (pad_pressed & 0x2000000)) {
         for (i = start; i < n; i++) {
@@ -2878,13 +2878,13 @@ int keycfg_calib_update(void)
             if (pad_type == 5 && i == 2)
                 keycfg_calib_mid[2] = (keycfg_calib_min[2] + keycfg_calib_max[2]) >> 1;
             if (keycfg_calib_mid[i] < 0x80 - c)
-                return;
+                RETURN_UNSET;
             if (0x80 + c < keycfg_calib_mid[i])
-                return;
+                RETURN_UNSET;
             if (keycfg_calib_min[i] > lo)
-                return;
+                RETURN_UNSET;
             if (keycfg_calib_max[i] < hi)
-                return;
+                RETURN_UNSET;
         }
         snd_play(1, 0x54, 0x54);
         title_wipe = 2;
@@ -2896,7 +2896,7 @@ int keycfg_calib_update(void)
         else if (pad_type == 4)
             w = (int)pad_cfg_analog_calib;
         else
-            return;
+            RETURN_UNSET;
         for (i = start; i < n; i++) {
             ((unsigned char *)w)[i * 4 + 0] = keycfg_calib_min[i];
             ((unsigned char *)w)[i * 4 + 1] = keycfg_calib_mid[i];

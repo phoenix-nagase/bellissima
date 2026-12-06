@@ -462,7 +462,7 @@ int menu_box_step(MenuBox *arg)
     t = p->timer;
 
     if (type == 9)
-        return;
+        RETURN_UNSET;
 
     if (type == 1 || type == 5) {
         p->x = p->sx + ((p->tx - p->sx) * t >> 4);

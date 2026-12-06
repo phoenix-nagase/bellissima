@@ -284,10 +284,10 @@ int win_draw(char *p)
     Win *s = (Win *)p;
     int old;
 
-    if (s->x >= 0x141) return;
-    if (s->x + s->w < 0) return;
-    if (s->y >= 0x1E1) return;
-    if (s->y + s->h < 0) return;
+    if (s->x >= 0x141) RETURN_UNSET;
+    if (s->x + s->w < 0) RETURN_UNSET;
+    if (s->y >= 0x1E1) RETURN_UNSET;
+    if (s->y + s->h < 0) RETURN_UNSET;
 
     if (s->text_mode >= 0) {
         if (s->font_on == 1) {
@@ -330,7 +330,7 @@ int win_draw(char *p)
             menu_font = old;
     }
 
-    if (s->mode >= 3) return;
+    if (s->mode >= 3) RETURN_UNSET;
 
     if (s->mode == 0) {
         if (s->bright < 8)

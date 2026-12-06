@@ -840,7 +840,7 @@ int main(void)
         sys_prev_mode = sys_mode;
         sys_mode = state;
         if (state == 0)
-            return;
+            RETURN_UNSET;
         switch (state) {
         case 2:
             state = title_run();

@@ -321,10 +321,10 @@ int dbg_menu_update(void)
                 case 11:
                     cam_mode = 0;
                     cam_target = 0;
-                    return;
+                    RETURN_UNSET;
                 case 1:
                     disp_slot_close((char *)rec);
-                    return;
+                    RETURN_UNSET;
                 }
             }
         }

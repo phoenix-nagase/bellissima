@@ -1070,7 +1070,7 @@ int debrief_draw_count(int type, int idx, int x, int y)
         int i = type - 8;
 
         if ((unsigned)i >= 4)
-            return;
+            RETURN_UNSET;
         if (win_recs[i + 8].state == 0) {
             win_recs[i + 8].state = 1;
             win_recs[i + 8].text_mode = 1;

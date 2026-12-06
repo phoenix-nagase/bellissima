@@ -2612,7 +2612,7 @@ int sup_choice_frame(void)
     }
     if (sup_state == 2) {
         sup_leave();
-        return;
+        RETURN_UNSET;
     }
     if (sup_with == 1 && menu_boxes[sup_wingman + 1].state == 0)
         sup_draw_wingmen();
@@ -3216,7 +3216,7 @@ int acsel_frame(void)
         if (t == 1) {
             acsel_takeoff = t;
             save_slot_rec->last_ac = acsel_types[acsel_cursor];
-            return;
+            RETURN_UNSET;
         }
     }
 
@@ -6132,7 +6132,7 @@ int brief_view_frame(void)
     }
     if (brief_mode < 2) {
         if (brief_view_tick < 0x40) {
-            return;
+            RETURN_UNSET;
         }
         if (brief_view_tick < 0x60) {
             brief_bg = 0;
@@ -7416,9 +7416,9 @@ int menu_wipe_step(int arg0, int arg1)
     TILE *p;
 
     if (arg1 < 0)
-        return;
+        RETURN_UNSET;
     if (menu_wipe_tick < 0)
-        return;
+        RETURN_UNSET;
 
     size = 0x150;
     t = disp_buf * 12;
