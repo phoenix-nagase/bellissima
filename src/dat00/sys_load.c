@@ -310,7 +310,7 @@ void sys_load_demo(void)
    each of the b sections it lists; with c > 0 the size up to the entry c
    from the end is taken from sys_heap_used. Declared int, but returns no
    value. */
-/* PROTO: declared int although it returns no value */
+/* PROTO: declared int although it returns no value; as void the exit loses the instruction that keeps v0 live */
 int sys_load_pack(void *a, int b, int c, int d)
 {
     int i, j;
@@ -384,7 +384,11 @@ void loadscr_init_prims(void *a)
     c1 = 0x6F;
     c2 = 4;
     c3 = 0x80;
-    q = (volatile u8 *)(arg0 + 0x76); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    /* FAKE(expr): volatile keeps q a plain stepped pointer at the sprite's b0. Without
+       it the stores are split over two stepped registers; SPRT field stores
+       indexed by i (with sp stepped for the calls or not) use one register
+       based at the record's start and leave the clut constant in the loop. */
+    q = (volatile u8 *)(arg0 + 0x76);
 
     arg0[0x18] = 1;
     arg0[0x1A] = 0x10;
@@ -402,7 +406,7 @@ void loadscr_init_prims(void *a)
         i++;
         q[6] = c0;
         q[7] = c1;
-        *(volatile s16 *)(q + 0xA) = c2; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+        *(volatile s16 *)(q + 0xA) = c2; /* FAKE(expr): volatile, as for q above */
         *(volatile s16 *)(q + 0xC) = c2;
         *(volatile s16 *)(q + 0x8) = clut;
         q[-2] = c3;
@@ -417,11 +421,11 @@ void loadscr_init_prims(void *a)
     d1 = 0x140;
     d2 = 0xF0;
     d3 = 8;
-    p = (volatile u8 *)(arg0 + 0x20E); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    p = (volatile u8 *)(arg0 + 0x20E); /* FAKE(expr): volatile, as for q above */
 
     do {
         SetTile(tp);
-        *(volatile s16 *)(p + 2) = 0; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+        *(volatile s16 *)(p + 2) = 0; /* FAKE(expr): volatile, as for q above */
         *(volatile s16 *)(p + 4) = 0;
         *(volatile s16 *)(p + 6) = d1;
         *(volatile s16 *)(p + 8) = d2;
