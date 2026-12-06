@@ -866,7 +866,7 @@ void msel_data_frame(void) {
     }
     msel_option_input();
     win_count = 6;
-    MENU_CAPTION(D_800B13B4[D_800B8521]);
+    MENU_CAPTION(D_800B13AC[2 + D_800B8521]);
     if (pad_pressed & 0x6000000) {
         rec_open(D_800B8521);
         msel_state = 6;
@@ -2141,7 +2141,7 @@ void save_load_captions(void)
     int i;
 
     for (i = 0; i < 0xB; i++)
-        caption_glyphs_load(D_800B0D80[i]);
+        caption_glyphs_load(save_captions[i]);
     caption_glyphs_load(D_8001ADDC);
     save_load_status_captions();
 }
@@ -2158,7 +2158,7 @@ void msel_system_frame(void) {
     }
     msel_option_input();
     win_count = 6;
-    MENU_CAPTION(D_800B13BC[D_800B8521]);
+    MENU_CAPTION(D_800B13AC[4 + D_800B8521]);
     if (pad_pressed & 0x6000000) {
         c = D_800B8521;
         if (c == 0) {
@@ -2308,7 +2308,7 @@ int save_menu_run(int mode)
         break;
     case 1:
         if (save_menu_timer < 4) {
-            MENU_CAPTION(D_800B1468);
+            MENU_CAPTION(save_captions[4]);
             menu_print((int)str_card_checking, 0x3C, 0xB4);
             menu_draw_bg(arg);
             save_menu_timer++;
@@ -2405,11 +2405,11 @@ int save_menu_run(int mode)
         menu_draw_confirm(mode);
         arg = -1;
         if (mode == 0) {
-            MENU_CAPTION(D_800B1464);
+            MENU_CAPTION(save_captions[3]);
         } else if (*(int *)((char *)game_state + (v = save_menu_slot * 0x21C) + 0x154C) == 0) {
-            MENU_CAPTION(D_800B145C);
+            MENU_CAPTION(save_captions[1]);
         } else {
-            MENU_CAPTION(D_800B1478);
+            MENU_CAPTION(save_captions[8]);
         }
         if (pad_pressed & 0x8000000) {
             snd_play(2, 0x54, 0x54);
@@ -2425,7 +2425,7 @@ int save_menu_run(int mode)
         break;
     case 5:
         if (mode != 0)
-            MENU_CAPTION(D_800B1460);
+            MENU_CAPTION(save_captions[2]);
         menu_draw_confirm(mode);
         arg = -1;
         if (save_menu_timer < 6) {
@@ -2459,7 +2459,7 @@ int save_menu_run(int mode)
         }
         menu_draw_confirm(mode);
         arg = -1;
-        MENU_CAPTION(D_800B146C);
+        MENU_CAPTION(save_captions[5]);
         if (pad_pressed & 0x6000000) {
             ret = 1;
             snd_play(1, 0x54, 0x54);
@@ -2511,7 +2511,7 @@ int save_menu_run(int mode)
     case 8:
         menu_draw_confirm(mode);
         arg = -1;
-        MENU_CAPTION(D_800B147C);
+        MENU_CAPTION(save_captions[9]);
         if (pad_pressed & 0x8000000) {
             snd_play(2, 0x54, 0x54);
             save_menu_state = 0xA;
@@ -2524,7 +2524,7 @@ int save_menu_run(int mode)
         break;
     case 9:
         arg = -1;
-        MENU_CAPTION(D_800B1480);
+        MENU_CAPTION(save_captions[10]);
         menu_draw_confirm(mode);
         if (save_menu_timer < 4) {
             save_menu_timer++;
@@ -2988,7 +2988,7 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
             }
         } else {
             if (s->play_time == 0)
-                str = D_800B1458;
+                str = save_captions[0];
             else
                 str = ((char **)D_800B8410)[0];
         }

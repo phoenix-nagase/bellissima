@@ -3657,3 +3657,4 @@ caption_sprts = 0x800BA4F8; // segment:dat00
 caption_count = 0x800BA760; // segment:dat00
 // The story screen's caption per tick (title_story_text_init fills it).
 title_story_captions = 0x800BBC2C; // segment:dat00
+save_captions = 0x800B1458; // size:0x2C

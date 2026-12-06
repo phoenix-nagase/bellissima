@@ -3728,3 +3728,4 @@ save_str_no_space = 0x8001A860; // type:asciz
 save_str_card_error = 0x8001A884; // type:asciz
 save_str_unformatted = 0x8001A898; // type:asciz
 save_str_no_card = 0x8001A8B4; // type:asciz
+save_captions = 0x800B0D80; // size:0x2C
