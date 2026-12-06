@@ -71,7 +71,7 @@ extern int StCdIntrFlag;
 extern unsigned short pad_buttons[];
 extern int mov_screen_x;
 extern int mov_screen_y;
-extern unsigned short D_801EB688[];
+extern volatile unsigned short D_801EB688[];
 extern int D_801EB69C;
 extern int D_801EB6A0;
 extern u16 pad_analog[][4];
