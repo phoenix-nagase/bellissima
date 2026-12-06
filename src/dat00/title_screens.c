@@ -1525,7 +1525,7 @@ int title_top_update(void)
         *(short *)(p + 0x18) = x0;
         *(short *)(p + 0x1A) = y1;
         *(short *)(p + 0x20) = x1;
-        do { /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
+        do { /* FAKE(block): purpose unknown; without it the link mask constants rise above the last vertex stores and x0 moves to another register */
         } while (0);
         *(short *)(p + 0x22) = y1;
         addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, p);
