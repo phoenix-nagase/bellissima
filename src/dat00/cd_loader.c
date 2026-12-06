@@ -84,7 +84,7 @@ top1:
     switch (ret) {
     case -1:
         puts("SearchFalut");
-        goto cont1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto-closed loop around a switch on a call (frontend.md switch-on-call), not tried) */
+        goto cont1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (a do-while with continue for the retry has the -1 hoisted into a saved register and no copy of the result) */
     case 0:
         printf("File not found %s\n", *p);
         SystemError(0x43, 2);
@@ -347,8 +347,7 @@ void cdld_vsync(void) {
     s[0] = 0;
     s[1] = 0;
     if (cdld_error & 1) {
-        cdld_frames = cdld_frames + 1;
-        *(volatile int *)&cdld_frames; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+        cdld_frames++;
         if ((cdld_frames & 7) == 0) {
             if (cdld_recover_step(CdSync(1, (int)s), (unsigned char *)s)) {
                 cdld_read_state = 0;
@@ -379,8 +378,7 @@ void cdld_vsync(void) {
         if (cdld_stage == 5) {
             if (cdld_read_state > 0) {
                 if (cdld_remaining > 0) {
-                    cdld_remaining = cdld_remaining - 1;
-                    *(volatile int *)&cdld_remaining; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+                    cdld_remaining--;
                 } else {
                     cdvol_mute(1);
                     CdControlF(9, 0);

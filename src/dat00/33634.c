@@ -42,7 +42,7 @@ int ai_update(char *obj)
         rec = tgt_records + idx;
 
         if (time <= 0x8FFFF && (((Actor *)obj)->flags & 0x20000)) {
-            v = *(volatile int *)&sys_frame_count; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+            v = sys_frame_count;
             f = rec->flags;
             flags = f | 4;
             rec->flags = flags;
@@ -92,7 +92,7 @@ void vec_angles_to(void *va, int *b, int *out) {
     r = -catan((dx << 12) / dz);
     out[1] = r;
     if (dz >= 0) {
-        /* FAKE(block): a do-while (0) block, as a macro expands: dx gets the register order */
+        /* FAKE(block): a do-while (0) block, as a macro expands: it weights dx's test, so dx ranks above dy in global-alloc (without it dx has 5 refs over 31 insns against dy's 2 over 6) */
         do {
             if (dx >= 0)
                 r += 0x800;

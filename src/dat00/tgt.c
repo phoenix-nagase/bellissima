@@ -174,8 +174,9 @@ int tgt_player_threat(int *out)
 }
 
 /* Position (1-based) of a in the list of actors attacking the player
-   (tgt_player_attackers, tgt_attacker_max entries); 0 when a is not on it. */
-int tgt_attacker_rank(char *a) {
+   (tgt_player_attackers, tgt_attacker_max entries); 0 when a is not on it.
+   Inline: tgt_attack_role has it expanded. */
+inline int tgt_attacker_rank(char *a) {
     int i;
     int v = ((Actor *)a)->tgt;
     for (i = 0; i < tgt_attacker_max; i++) {
@@ -198,13 +199,10 @@ int tgt_attack_role(void *a0v, int a1)
     int *q;
     TgtRecord *pt;
     TgtRecord *pe;
-    int *p;
     int r;
     int t1;
     int n;
-    int key;
     int x;
-    int i;
 
     n = 0;
     if (a1 < 0)
@@ -217,20 +215,7 @@ int tgt_attack_role(void *a0v, int a1)
     t1 = pe->pursuers;
 
     if (a1 == 0) {
-        i = 0;
-        key = f;
-        if (n < tgt_attacker_max) {
-            n = tgt_attacker_max;
-            p = tgt_player_attackers;
-            for (; i < n; i++, p++) {
-                if (key == *p) {
-                    r = i + 1;
-                    goto check; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; r = 0 before the search with break instead differs (pass 2: kept; the check block copied into the found arm is 8 bytes short) */
-                }
-            }
-        }
-        r = 0;
-    check:
+        r = tgt_attacker_rank((char *)a0);
         n = tgt_attacker_max;
         if (r == 0)
             return 2;

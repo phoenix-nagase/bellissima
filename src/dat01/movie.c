@@ -79,8 +79,7 @@ void snd_mute(void) {
    are scaled the same way, for 50 fields a second. */
 void mov_watchdog_cb(void)
 {
-    mov_vblanks = mov_vblanks + 1;
-    (void)mov_vblanks; /* FAKE(expr): discarded read; kept from the matched draft; purpose unknown */
+    mov_vblanks++;
 
     if (mov_vblanks % NTSC_PAL(30, 25) == 0) {
         if (mov_vblanks >= mov_stall_from) {
@@ -415,15 +414,14 @@ int mov_next(unsigned char *s1)
     int x, y, z, r;
     unsigned int u;
 
-    for (i = 0x800000; i != 0; i--) {
-        if (StGetNext((unsigned long **)(&loc.a), (unsigned long **)(&loc.b)) == 0)
-            goto ready; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; the ready block inside the loop's if, or break with an i == 0 test after the loop, differ) */
+    i = 0x800000;
+    while (StGetNext((unsigned long **)(&loc.a), (unsigned long **)(&loc.b)) != 0) {
         if (mov_end != 0)
             return 0;
+        if (--i == 0)
+            return 0;
     }
-    return 0;
 
-ready:
     if (loc.b->frame_count >= mov_end_frame)
         mov_end = 1;
     mov_frame_no = loc.b->frame_count;

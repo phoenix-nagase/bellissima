@@ -418,8 +418,6 @@ int menu_init_data(void) {
    the shared graphics and tables, notes the heap in menu_screen_heap_mark and clamps a
    mission number above 0x14 to 0. */
 void menu_init_state(void) {
-    char *p;
-    int v;
     menu_page = 3;
     menu_page_new = 1;
     menu_tick = 0;
@@ -431,11 +429,9 @@ void menu_init_state(void) {
     menu_init_common();
     menu_init_data();
     menu_snd_reset();
-    p = (char *)game_state;
-    v = *(int *)(p + 0x28); /* FAKE(expr): GameState.stage, raw: the field form changes the assembly */
     menu_screen_heap_mark = sys_heap_used;
-    if (v > 0x14) {
-        *(int *)(p + 0x28) = 0; /* FAKE(expr): GameState.stage, as above */
+    if (game_state->stage > 0x14) {
+        game_state->stage = 0;
     }
 }
 
@@ -784,7 +780,7 @@ int save_sys_merge(SaveSys *a)
    word that follows them (the check is save_sys_check_sum). The first value of n
    is never read. */
 void save_sys_set_sum(SaveSys *data) {
-    int n = 0; /* FAKE(dead): the first value of n is never read */
+    int n = 0; /* FAKE(dead): the first value of n is never read; an insn in front of p's copy keeps the parameter in its register and p in the next (any dead initialiser there does it) */
     u8 *p = (u8 *)data;
     int i;
 

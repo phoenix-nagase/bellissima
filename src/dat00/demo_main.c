@@ -166,7 +166,8 @@ void demo_frame(void)
 
     demo_draw();
     DrawSync(0);
-    /* FAKE(dead): pp is still 0 here, so this call never runs. */
+    /* pp is still 0 here, so this call never runs; retail has the test and
+       the call all the same (title_frame's has a value to test). */
     if (pp) {
         disp_slot_set_envs(pp);
     }

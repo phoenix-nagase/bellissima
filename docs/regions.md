@@ -458,10 +458,9 @@ HUD message queue's delays, and the key-configuration types.
   against the release's value; `make progress` counts a release's
   `INCLUDE_REGION_ASM` lines by evaluating the `REGION_` conditions.
 
-Of the 110 differing pieces each, everything is C but six functions:
-Europe's stub `write` and one in `dat00`,
-`keycfg_calib_update` (a near-miss draft, 4 words, a compare's operand
-order). `sup_order_layout` (FAKE(var): a copy of `rec`), `save_menu_run`
+Of the 110 differing pieces each, everything is C but the BIOS stub
+`write` (assembly, as in USA). `keycfg_calib_update` takes the prompt row
+at 0x180 for both pad kinds, where the others have 0x1B8 and 0x1A4. `sup_order_layout` (FAKE(var): a copy of `rec`), `save_menu_run`
 (FAKE(block): identical `if (mode)` arms) and `dat01`'s `main` were matched
 with the permuter's form. The
 same C builds both releases; where they differ it is constants
@@ -593,8 +592,7 @@ rather than the boot module's, under `#ifdef REGION_JPN1` (`cdld_ready_cb`
 twice, once where Rev 1 links it); both Japanese releases'
 `cdld_request_count` is the boot module's C without the 50/60 scaling. Own
 functions still assembly (`make progress`): 1 in Rev 1, 5 in the first
-release; France and Germany 2 (`write`, `keycfg_calib_update`, 4 words
-off), Europe 1.
+release; France and Germany 1 (`write`), Europe 1.
 
 What changed for Japan, as far as the shapes show: the HUD message box
 (three USA functions replaced by one, `hud_msg_draw_box` and `hud_msg_post`

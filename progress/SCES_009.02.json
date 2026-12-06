@@ -1,21 +1,21 @@
 {
 "measures": {
 "total_code": 703952,
-"matched_code": 702268,
+"matched_code": 703952,
 "total_data": 2042343,
 "matched_data": 2042151,
 "total_functions": 1968,
-"matched_functions": 1967,
-"complete_code": 680484,
-"complete_data": 2034902,
+"matched_functions": 1968,
+"complete_code": 703952,
+"complete_data": 2042151,
 "total_units": 108,
-"complete_units": 103,
-"fuzzy_match_percent": 99.76077914403255,
-"matched_code_percent": 99.76077914403255,
+"complete_units": 104,
+"fuzzy_match_percent": 100.0,
+"matched_code_percent": 100.0,
 "matched_data_percent": 99.9905990325817,
-"matched_functions_percent": 99.94918699186992,
-"complete_code_percent": 96.66624997158897,
-"complete_data_percent": 99.63566354916877
+"matched_functions_percent": 100.0,
+"complete_code_percent": 100.0,
+"complete_data_percent": 99.9905990325817
 },
 "units": [
 {
@@ -10838,22 +10838,22 @@
 {
 "name": "dat00/keycfg",
 "measures": {
-"fuzzy_match_percent": 92.82427134821886,
+"fuzzy_match_percent": 100.0,
 "total_code": 23468,
-"matched_code": 21784,
-"matched_code_percent": 92.82427134821886,
+"matched_code": 23468,
+"matched_code_percent": 100.0,
 "total_data": 7249,
 "matched_data": 7249,
 "matched_data_percent": 100.0,
 "total_functions": 57,
-"matched_functions": 56,
-"matched_functions_percent": 98.24561403508773,
-"complete_code": 0,
-"complete_code_percent": 0.0,
-"complete_data": 0,
-"complete_data_percent": 0.0,
+"matched_functions": 57,
+"matched_functions_percent": 100.0,
+"complete_code": 23468,
+"complete_code_percent": 100.0,
+"complete_data": 7249,
+"complete_data_percent": 100.0,
 "total_units": 1,
-"complete_units": 0
+"complete_units": 1
 },
 "sections": [
 {
@@ -11241,7 +11241,7 @@
 {
 "name": "keycfg_calib_update",
 "size": 1684,
-"fuzzy_match_percent": 0.0,
+"fuzzy_match_percent": 100.0,
 "metadata": {
 "virtual_address": 2147979252
 }
@@ -11336,7 +11336,7 @@
 }
 ],
 "metadata": {
-"complete": false,
+"complete": true,
 "module_name": "dat00",
 "progress_categories": [
 "dat00"
@@ -20466,21 +20466,21 @@
 "name": "dat00 (the game)",
 "measures": {
 "total_code": 578156,
-"matched_code": 576472,
+"matched_code": 578156,
 "total_data": 1388299,
 "matched_data": 1388107,
 "total_functions": 1278,
-"matched_functions": 1277,
-"complete_code": 554688,
-"complete_data": 1380858,
+"matched_functions": 1278,
+"complete_code": 578156,
+"complete_data": 1388107,
 "total_units": 68,
-"complete_units": 63,
-"fuzzy_match_percent": 99.70872913192979,
-"matched_code_percent": 99.70872913192979,
+"complete_units": 64,
+"fuzzy_match_percent": 100.0,
+"matched_code_percent": 100.0,
 "matched_data_percent": 99.98617012617599,
-"matched_functions_percent": 99.92175273865415,
-"complete_code_percent": 95.940887926442,
-"complete_data_percent": 99.46402035872676
+"matched_functions_percent": 100.0,
+"complete_code_percent": 100.0,
+"complete_data_percent": 99.98617012617599
 }
 },
 {
