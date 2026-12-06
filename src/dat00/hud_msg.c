@@ -1762,9 +1762,6 @@ void hud_update(void)
    counters from D_800B84E0), updates the hud_flags bits, and when
    plr_stage is 3 or 4 sets a point (f64) between D_800BEBB8..C4 and the
    results of vec_distance/vec_local_angles for it (f58-f60). */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/hud_msg", hud_update_readouts);
-#else
 void hud_update_readouts(int *arg) {
     short sv[2];
     int *o = D_800BC790[0];
@@ -1893,4 +1890,3 @@ void hud_update_readouts(int *arg) {
         }
     }
 }
-#endif
