@@ -200,13 +200,15 @@ segments:
       # tables 4 bytes off their 8-alignment, and the next constants
       # (0x80018330) are hud_init_gauges's, the next function.
       - [0x2E644, c, 2CF84]
-      - [0x31320, c, 2FC60]   # between
-      - [0x318F0, c, ai_air]
-      - [0x3402C, c, 3296C]   # between
+      - [0x31320, c, ai_air]
+      - [0x34CF4, c, 33634]   # between
       - [0x37658, c, mnv_steps]
       - [0x39B48, c, obj_debris]   # between
       - [0x39D00, c, 38640]
       - [0x431EC, c, tgt]   # between
+      # ai_speed starts at ai_step_speed (0x8005B670) or earlier: nothing
+      # calls that function and ai_update_speed has it expanded in place, so
+      # it is an inline function of ai_update_speed's object.
       # 0x8005C1E4: ai_update_speed's four tables are multiples of 8 from
       # 0x800189D0 and mnv_run_op's at 0x80018A3C is not, so a unit ends
       # between them; debrief_log_init to evt_run share .sbss statics.
@@ -340,7 +342,7 @@ segments:
       - [0x951D0, .data, hud_msg]
       - [0x953D8, .data, hud_draw]
       - [0x9541C, .data, hud_targets]
-      - [0x95610, .data, 3296C]
+      - [0x95610, .data, 33634]
       - [0x95630, .data, tgt]
       - [0x95648, .data, 47220]
       - [0x96744, .data, 497F0]

@@ -106,9 +106,8 @@ limit of one, and may hold several objects.
 | `29FF4.c` | `0x80041FF4`-`0x80042064` | 2 | | *between*: the table at `0x800182D4` (`hud_draw_radar`) is followed by constants of `hud_update_targets` (`0x80018314`) |
 | `hud_targets.c` | `0x80042064`-`0x80044F84` | 8 | | `hud_init_markers` to `hud_update_targets` share `.sbss` statics (`0x800B79D0`-`0x800B79F4`); the object's read-only data is `hud_update_targets`'s table of message ids (`0x80018314`), and all of the old unit's `.data` and `.sdata` are its own |
 | `2CF84.c` | `0x80044F84`-`0x80047C60` | 12 | `0x80018420`-`0x800184E4` | found: the tables are 8-aligned from `hud_init_gauges`'s constants (`0x80018330`) and not from the message-id table before them, which `hud_update_targets`, the function before, reads |
-| `2FC60.c` | `0x80047C60`-`0x80048230` | 6 | | *between*: the table at `0x80018480` (`flt_init_mission`) is followed by constants of `death_update` (`0x800184E4`) |
-| `ai_air.c` | `0x80048230`-`0x8004A96C` | 9 | `0x8001850C`-`0x80018590` | last place for the boundary above |
-| `3296C.c` | `0x8004A96C`-`0x8004DF98` | 22 | | *between*: the tables at `0x8001857C` (`ai_air_update`) and `0x80018590` (`mnv_loop_step`) differ mod 8 |
+| `ai_air.c` | `0x80047C60`-`0x8004B634` | 20 | `0x8001850C`-`0x80018590` | found: one object from `ai_set_state` to `ai_surface_update`, which has `ai_set_state`, `obj_move_xz` and `obj_velocity_from_heading` expanded in place, the last two called by nothing ("Inline expansions" below). The table at `0x80018480` (`flt_init_mission`) is followed by constants of `death_update` (`0x800184E4`), so the object starts no earlier than `ai_set_state` |
+| `33634.c` | `0x8004B634`-`0x8004DF98` | 17 | | *between*: the tables at `0x8001857C` (`ai_air_update`) and `0x80018590` (`mnv_loop_step`) differ mod 8 |
 | `mnv_steps.c` | `0x8004DF98`-`0x80050488` | 9 | `0x80018590`-`0x800185FC` | last place for the boundary above |
 | `obj_debris.c` | `0x80050488`-`0x80050640` | 1 | | *between*: the table at `0x800185E8` (`mnv_takeoff`) is followed by constants of `death_blast_puff` (`0x800185FC`) |
 | `38640.c` | `0x80050640`-`0x80059B2C` | 65 | `0x800188B4`-`0x800189D0` | last place for the boundary above; the unit runs to `mnv_level_fire`, whose constant (`0x800188A4`) precedes its tables |
