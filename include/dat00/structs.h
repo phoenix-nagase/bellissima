@@ -1545,4 +1545,14 @@ struct SprtTagW {
 };
 struct S4 { char b[4]; };
 
+/* One draw buffer of the loading screen. */
+typedef struct {
+    /* 0x000 */ DRAWENV draw;
+    /* 0x05C */ DISPENV disp;
+    /* 0x070 */ SPRT sprites[16];
+    /* 0x1B0 */ DR_MODE modes[2];
+    /* 0x1C8 */ u_long ot[16];
+    /* 0x208 */ TILE tiles[2];
+} LoadScreen; /* 0x228 */
+
 #endif /* DAT00_STRUCTS_H */

@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern unsigned char loadscr_bufs[];
+extern LoadScreen loadscr_bufs[];
 /* The screen x and y of the two display environments in loadscr_bufs. */
 extern unsigned short loadscr_disp0_screen_x[];
 extern unsigned short loadscr_disp0_screen_y[];
@@ -24,7 +24,7 @@ char loadscr_str_menu_restart[56] = "Data Transfer... OK\nGarbage Collecting...\
 
 /* sys_load's uninitialised data: commons, which the linker places. */
 int sys_load_done;
-unsigned char *loadscr_cur;
+LoadScreen *loadscr_cur;
 unsigned char loadscr_tick;
 
 /* Loads the files of the state in sys_mode behind the loading screen, then
@@ -368,9 +368,8 @@ void sys_load_done_cb(void) { sys_load_done = 1; }
 
 /* Sets up one loading-screen draw buffer: 16 sprites, two translucent
    full-screen tiles and two draw modes. */
-void loadscr_init_prims(void *a)
+void loadscr_init_prims(LoadScreen *arg0)
 {
-    u8 *arg0 = a;
     int clut;
     SPRT *sp;
     int i;
@@ -387,7 +386,7 @@ void loadscr_init_prims(void *a)
     volatile u8 *p;
 
     clut = 0x780C;
-    sp = (SPRT *)(arg0 + 0x70);
+    sp = arg0->sprites;
     i = 0;
     c0 = 0xD8;
     c1 = 0x6F;
@@ -397,17 +396,17 @@ void loadscr_init_prims(void *a)
        it the stores are split over two stepped registers; SPRT field stores
        indexed by i (with sp stepped for the calls or not) use one register
        based at the record's start and leave the clut constant in the loop. */
-    q = (volatile u8 *)(arg0 + 0x76);
+    q = (volatile u8 *)&arg0->sprites[0].b0;
 
-    arg0[0x18] = 1;
-    arg0[0x1A] = 0x10;
-    arg0[0x19] = 0;
-    arg0[0x1B] = 0;
-    *(s16 *)(arg0 + 0xC) = 0;
-    *(s16 *)(arg0 + 0x10) = 0;
-    *(s16 *)(arg0 + 0xE) = 0;
-    *(s16 *)(arg0 + 0x12) = 0;
-    *(s16 *)(arg0 + 0x14) = 0x15;
+    arg0->draw.isbg = 1;
+    arg0->draw.g0 = 0x10;
+    arg0->draw.r0 = 0;
+    arg0->draw.b0 = 0;
+    arg0->draw.tw.x = 0;
+    arg0->draw.tw.w = 0;
+    arg0->draw.tw.y = 0;
+    arg0->draw.tw.h = 0;
+    arg0->draw.tpage = 0x15;
 
     do {
         SetSprt(sp);
@@ -425,12 +424,12 @@ void loadscr_init_prims(void *a)
         sp++;
     } while (i < 16);
 
-    tp = (TILE *)(arg0 + 0x208);
+    tp = arg0->tiles;
     j = 0;
     d1 = 0x140;
     d2 = 0xF0;
     d3 = 8;
-    p = (volatile u8 *)(arg0 + 0x20E); /* FAKE(expr): volatile, as for q above */
+    p = (volatile u8 *)&arg0->tiles[0].b0; /* FAKE(expr): volatile, as for q above */
 
     do {
         SetTile(tp);
@@ -447,8 +446,8 @@ void loadscr_init_prims(void *a)
         tp++;
     } while (j < 2);
 
-    SetDrawMode((DR_MODE *)(arg0 + 0x1B0), 0, 0, 0x55, 0);
-    SetDrawMode((DR_MODE *)(arg0 + 0x1BC), 0, 0, 0x15, 0);
+    SetDrawMode(&arg0->modes[0], 0, 0, 0x55, 0);
+    SetDrawMode(&arg0->modes[1], 0, 0, 0x15, 0);
 }
 
 /* Moves the 16 loading-screen sprites to random positions. */
@@ -466,16 +465,16 @@ void loadscr_scatter(short *p) {
 void loadscr_init(void)
 {
     int h = 0xF0;
-    unsigned char *p = loadscr_bufs;
+    LoadScreen *p = loadscr_bufs;
 
     disp_clear();
     SetDispMask(0);
     ResetGraph(1);
 
-    SetDefDrawEnv((DRAWENV *)p, 0, 0, 0x140, h);
-    SetDefDrawEnv((DRAWENV *)(p + 0x228), 0, 0xF0, 0x140, h);
-    SetDefDispEnv((DISPENV *)(p + 0x5C), 0, 0xF0, 0x140, h);
-    SetDefDispEnv((DISPENV *)(p + 0x284), 0, 0, 0x140, h);
+    SetDefDrawEnv(&p[0].draw, 0, 0, 0x140, h);
+    SetDefDrawEnv(&p[1].draw, 0, 0xF0, 0x140, h);
+    SetDefDispEnv(&p[0].disp, 0, 0xF0, 0x140, h);
+    SetDefDispEnv(&p[1].disp, 0, 0, 0x140, h);
 
     if (sys_mode != 1) {
         GameState *q = game_state;
@@ -493,8 +492,8 @@ void loadscr_init(void)
         }
     }
 
-    loadscr_init_prims(loadscr_bufs);
-    loadscr_init_prims(loadscr_bufs + 0x228);
+    loadscr_init_prims(&loadscr_bufs[0]);
+    loadscr_init_prims(&loadscr_bufs[1]);
     loadscr_scatter((short *)loadscr_pos);
     menu_text_init_static();
     SetDispMask(1);
@@ -512,14 +511,14 @@ void loadscr_load(void *a0, int a1, char *a2)
     int count;
     int mode;
     int n;
-    unsigned char *q;
+    LoadScreen *q;
     unsigned short u0, u1;
     char *str;
     int px;
     int py;
-    unsigned char *bf;
-    unsigned char *sp;
-    unsigned char *ot;
+    LoadScreen *bf;
+    SPRT *sp;
+    u_long *ot;
     short *pos;
     int i;
 
@@ -572,27 +571,27 @@ void loadscr_load(void *a0, int a1, char *a2)
 
         q = loadscr_bufs;
         if (loadscr_cur == q)
-            q += 0x228;
+            q++;
         loadscr_cur = q;
-        ClearOTag((u_long *)(q + 0x1C8), 0x10);
+        ClearOTag(q->ot, 0x10);
 
         pos = (short *)loadscr_pos;
         i = 0;
         bf = loadscr_cur;
-        sp = bf + 0x70;
-        addPrim(bf + 0x1C8, bf + 0x208);
-        addPrim(bf + 0x1C8, bf + 0x1B0);
+        sp = bf->sprites;
+        addPrim(bf->ot, bf->tiles);
+        addPrim(bf->ot, &bf->modes[0]);
         loadscr_scatter(pos);
-        ot = bf + 0x1C8;
+        ot = bf->ot;
         for (; i < n; i++, pos += 4) {
             u0 = pos[0];
             u1 = pos[1];
-            ((SPRT *)sp)->x0 = u0;
-            ((SPRT *)sp)->y0 = u1;
+            sp->x0 = u0;
+            sp->y0 = u1;
             addPrim(ot, sp);
-            sp += 0x14;
+            sp++;
         }
-        addPrim(ot, loadscr_cur + 0x1BC);
+        addPrim(ot, &loadscr_cur->modes[1]);
         menu_text_begin_clut();
 
         mode = sys_mode;
@@ -638,10 +637,10 @@ void loadscr_load(void *a0, int a1, char *a2)
             loadscr_tick++;
         DrawSync(0);
         VSync(0);
-        PutDispEnv((DISPENV *)(loadscr_cur + 0x5C));
-        PutDrawEnv((DRAWENV *)loadscr_cur);
-        DrawOTag((u_long *)(loadscr_cur + 0x1C8));
-        loadscr_cur[0x18] = 0;
+        PutDispEnv(&loadscr_cur->disp);
+        PutDrawEnv(&loadscr_cur->draw);
+        DrawOTag(loadscr_cur->ot);
+        loadscr_cur->draw.isbg = 0;
         count++;
     }
     DrawSync(0);

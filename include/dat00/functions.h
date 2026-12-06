@@ -417,7 +417,7 @@ extern void sys_load_demo(void);
 extern int sys_load_pack(void *, int, int, int);
 extern void sys_load_tim_pack(u32 *pack);
 extern void sys_load_done_cb(void);
-extern void loadscr_init_prims(void *p);
+extern void loadscr_init_prims(LoadScreen *p);
 extern void loadscr_scatter(short *p);
 extern void loadscr_init(void);
 extern void loadscr_load(void *, int, char *);
