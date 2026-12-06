@@ -6,32 +6,6 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-#ifdef REGION_USA /* REGION(data): defined for USA only; the other releases differ here and keep the range as assembly */
-/* 616E4's .data, 0x800AE958-0x800AE97C. */
-extern char D_800B72CC[];
-extern char D_800B7478[];
-extern char D_800B7480[];
-extern char D_800B7488[];
-extern char gamecfg_str_hud_unit[];
-extern char gamecfg_str_music_level[];
-extern char gamecfg_str_se_level[];
-extern char gamecfg_str_sound_mode[];
-extern char gamecfg_str_target_view[];
-int gamecfg_labels[9] = {
-    (int)D_800B72CC,
-    (int)D_800B7488,
-    (int)gamecfg_str_hud_unit,
-    (int)D_800B7480,
-    (int)D_800B7478,
-    (int)gamecfg_str_target_view,
-    (int)gamecfg_str_sound_mode,
-    (int)gamecfg_str_se_level,
-    (int)gamecfg_str_music_level,
-};
-#else
-extern int gamecfg_labels[];
-#endif
-
 /* GAME CONFIG row a at y d: prints its label from gamecfg_labels (highlighted
    when gamecfg_cursor is a) and the two choices e and f, lighting e when
    the setting b equals c, else f. */

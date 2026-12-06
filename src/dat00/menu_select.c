@@ -19,47 +19,43 @@ extern unsigned char D_800B83E8[] __asm__("D_800B83E8+0");
 #define NEXT_STATE(n) do { win_count = 0; save_menu_state = (n); arg = 0; } while (0)
 #define OT(i) (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + (i))
 
-#ifdef REGION_USA /* REGION(data): defined for USA only; the other releases differ here and keep the range as assembly */
-/* menu_select's .data, 0x800AEFC4-0x800AF0A8. */
-extern char D_8001A2C0[];
-extern char D_800B754C[];
+/* menu_select's .data, 0x800AEFC4-0x800AF0A8 in USA. */
+#if defined(REGION_FRA)
+char *msel_captions[6] = {
+    "Acheter avion",
+    "Vendre avion",
+    "Consulter donn\351es de campagne",
+    "Consulter donn\351es personnelles",
+    "Enregistrer donn\351es dans la carte m\351moire",
+    "Retour au menu",
+};
+#elif defined(REGION_GER)
+char *msel_captions[6] = {
+    "Flugzeug kaufen",
+    "Flugzeug verkaufen",
+    "Einsatzdaten anzeigen",
+    "Pers\366nliche Daten anzeigen",
+    "Daten auf Memory Card speichern",
+    "Zur\374ck zu Titelbildschirm",
+};
+#elif defined(REGION_JAPAN)
+char *msel_captions[6] = {
+    "\213@\221\314\202\360\215w\223\374\202\267\202\351",
+    "\213@\221\314\202\360\224\204\213p\202\267\202\351",
+    "\203L\203\203\203\223\203y\201[\203\223\203f\201[\203^\202\360\214\251\202\351",
+    "\203p\201[\203\\\203i\203\213\203f\201[\203^\202\360\214\251\202\351",
+    "\203\201\203\202\203\212\201[\203J\201[\203h\202\311\203f\201[\203^\202\360\225\333\221\266\202\267\202\351",
+    "\203^\203C\203g\203\213\211\346\226\312\202\311\226\337\202\351",
+};
+#endif
 char str_campaign_data[16] = "Campaign Data";
 char str_personal_data[16] = "Personal Data";
 char str_rec_decoration[12] = "Decoration";
 char str_rec_aircraft[12] = "Aircraft";
 char str_rec_mission_log[12] = "Mission";
 char str_rec_best_time[12] = "Best Time";
-/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
-int rec_rank_labels[2] __attribute__((section(".data"))) = { (int)D_800B754C, (int)D_8001A2C0 };
-char D_800AF01C[12] = "GROUND_TGT";
-char D_800AF028[16] = "MACHINE GUN";
-char D_800AF038[16] = "MSSL_LAUNCHER";
-char str_title_screen[16] = "Title Screen";
-char str_card_checking[68] = "Now Checking.\nDo not turn power off,\n    or remove Memory card !";
-int save_menu_levels[3] = { (int)str_level_easy, (int)str_level_normal, (int)str_level_hard };
-#else
-extern char str_campaign_data[];
-extern char str_personal_data[];
-extern char str_rec_decoration[];
-extern char str_rec_aircraft[];
-extern char str_rec_mission_log[];
-extern char str_rec_best_time[];
-extern int rec_rank_labels[];
-extern char D_800AF01C[];
-extern char D_800AF028[];
-extern char D_800AF038[];
-extern char str_title_screen[];
-extern char str_card_checking[];
-extern int save_menu_levels[];
-#endif
 
 /* menu_select's uninitialised data: commons, which the linker places. */
-char str_confirm_buy[8];
-char str_confirm_sell[8];
-char D_800B75F8[8];
-char D_800B7600[8];
-char D_800B7608[8];
-char D_800B7610[8];
 int rec_log_leave;
 int rec_times_bump;
 int rec_times_leave;
@@ -388,7 +384,7 @@ void msel_arsenal_frame(void) {
     }
     win_count = 6;
     msel_option_input();
-    MENU_CAPTION(D_800B13AC[D_800B8521]);
+    MENU_CAPTION(msel_captions[D_800B8521]);
     if (pad_pressed & 0x6000000) {
         shop_pending = 1;
         msel_state = 5;
@@ -866,7 +862,7 @@ void msel_data_frame(void) {
     }
     msel_option_input();
     win_count = 6;
-    MENU_CAPTION(D_800B13AC[2 + D_800B8521]);
+    MENU_CAPTION(msel_captions[2 + D_800B8521]);
     if (pad_pressed & 0x6000000) {
         rec_open(D_800B8521);
         msel_state = 6;
@@ -1040,6 +1036,17 @@ void rec_frame(void) {
     }
 }
 
+/* The two headings of the rank line, and labels of the record screens. */
+/* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
+int rec_rank_labels[2] __attribute__((section(".data"))) = {
+    (int)"Rank",
+    (int)"Best Rank",
+};
+char D_800AF01C[12] = "GROUND_TGT";
+char D_800AF028[16] = "MACHINE GUN";
+char D_800AF038[16] = "MSSL_LAUNCHER";
+char str_title_screen[16] = "Title Screen";
+
 /* Data menu: moves the index rec_menu_sel (0..3) by bits 0x400000 and
    0x200000 of pad_pressed and marks that record of win_recs, queues a TILE
    and the page texts (two layouts by D_800B8204), then on bits 0x6000000 or
@@ -1091,29 +1098,29 @@ void rec_menu_frame(void)
         menu_font_clut = -0x174;
         if (D_800B8204 == 0) {
             menu_font = 0;
-            menu_print((int)D_800B7554, 0xF6, 0x22);
+            menu_print((int)"Level", 0xF6, 0x22);
             menu_box_band(menu_boxes, 1, 8);
             menu_font_clut = -0x177;
-            menu_print((int)D_800B755C, 0xF5, 0x56);
+            menu_print((int)"Credit", 0xF5, 0x56);
             menu_font = 0;
             menu_font_clut = 0;
             sel = save_slot_rec->level;
             if (sel == 0)
-                menu_print((int)str_level_easy, 0xF8, 0x3C);
+                menu_print((int)"EASY", 0xF8, 0x3C);
             else if (sel == 1)
-                menu_print((int)str_level_normal, 0xF0, 0x3C);
+                menu_print((int)"NORMAL", 0xF0, 0x3C);
             else if (sel == 2)
-                menu_print((int)str_level_hard, 0xF8, 0x3C);
+                menu_print((int)"HARD", 0xF8, 0x3C);
             menu_font = 4;
             fmt_int_right(save_slot_rec->money, buf, 0xC);
             menu_font_prop = 0;
             menu_print((int)buf, 0xDC, 0x72);
         } else {
             menu_font = 0;
-            menu_print((int)D_8001A2CC, 0xEE, 0x22);
+            menu_print((int)"Destroyed", 0xEE, 0x22);
             menu_box_band(menu_boxes, 1, 4);
             menu_font_clut = -0x178;
-            menu_print((int)D_8001A2D8, 0xE6, 0x56);
+            menu_print((int)"Hits Suffered", 0xE6, 0x56);
             menu_font_clut = 0;
             sel = save_sys_rec->kills;
             menu_font_prop = 0;
@@ -1526,9 +1533,9 @@ void rec_sorties_frame(void)
         menu_font_clut = -0x174;
         menu_font = 0;
         menu_font_prop = 1;
-        menu_print((int)D_8001A2E8, 0xE3, 0x22);
+        menu_print((int)"Sorties Flown", 0xE3, 0x22);
         menu_font_clut = -0x177;
-        menu_print((int)D_800B757C, 0xFC, 0x56);
+        menu_print((int)"[%]", 0xFC, 0x56);
         menu_font_clut = 0;
         menu_font_prop = 0;
         menu_font = 4;
@@ -1861,10 +1868,10 @@ void rec_log_frame(void)
         menu_font_prop = 1;
         menu_font = 0;
         menu_font_clut = -0x174;
-        menu_print((int)D_800B7580, 0x25, 0x9A);
+        menu_print((int)"Time", 0x25, 0x9A);
 
         menu_font_clut = -0x178;
-        menu_print((int)str_rec_log_best_time, 0x1C, 0xCE);
+        menu_print((int)"BestTime", 0x1C, 0xCE);
 
         buf8 = buf + 8;
         menu_font_clut = 0;
@@ -1924,7 +1931,7 @@ void rec_times_init(void) {
 void rec_times_frame(void)
 {
     char buf[20];
-    Order30 order;
+    Order30 order = { { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32 } };
     int i;
     int c;
     int j;
@@ -1932,7 +1939,6 @@ void rec_times_frame(void)
     int w;
     TILE *t;
 
-    order = rec_times_order;
     i = 0;
     if (rec_setup == 1) {
         for (; i < 30; i++) {
@@ -1979,14 +1985,14 @@ void rec_times_frame(void)
         rec_times_bump = -6;
     menu_font = 0;
     menu_font_clut = 0;
-    menu_print((int)D_8001A324, 0x16, 0x28);
-    menu_print((int)str_level_easy, 0x56, 0x40);
-    menu_print((int)str_level_normal, 0xA2, 0x40);
-    menu_print((int)str_level_hard, 0xEE, 0x40);
+    menu_print((int)"CODENAME", 0x16, 0x28);
+    menu_print((int)"EASY", 0x56, 0x40);
+    menu_print((int)"NORMAL", 0xA2, 0x40);
+    menu_print((int)"HARD", 0xEE, 0x40);
     menu_font = 1;
     for (i = 0; i < 4; i++) {
-        Short4 xs = *(Short4 *)rec_times_mark_x;
-        Short4 ys = *(Short4 *)rec_times_mark_y;
+        Short4 xs = { { 0x10, 0x50, 0x9c, 0xe8 } };
+        Short4 ys = { { 0x20, 0x38, 0x38, 0x38 } };
 
         t = menu_tile_prims[disp_buf] + menu_tile_count;
         t->x0 = xs.v[i];
@@ -2129,12 +2135,63 @@ void msel_system_layout(void)
     }
     win_recs[4].to_y = 0x64;
     win_recs[5].to_y = 0xA0;
-    win_recs[4].text = (int)str_save;
+    win_recs[4].text = (int)"Save";
     win_recs[5].text = (int)str_title_screen;
 }
 
+/* The save screen's captions (where the release has captions), its card check message and the difficulty names of its rows. */
+#if defined(REGION_FRA)
+char *save_captions[11] = {
+    "Aucune donn\351e trouv\351e",
+    "Enregistrer ce fichier ?",
+    "Enregistrement en cours. \nNe retirez pas la carte m\351moire \net n'\351teignez pas !",
+    "Charger ces donn\351es ?",
+    "Acc\350s \340 la carte m\351moire en cours. \nNe retirez pas la carte m\351moire \net n'\351teignez pas !",
+    "Continuer la partie ?",
+    "S\351lectionnez le fichier \340 charger",
+    "S\351lectionnez le fichier \340 enregistrer",
+    "Remplacer l'ancien fichier ?",
+    "Formater la carte m\351moire ?",
+    "Formatage en cours. \nNe retirez pas la carte m\351moire \net n'\351teignez pas !",
+}; /* captions of the save screen (France, Germany, Japan): 0 for a record with no play time, 1-5 its states, 8-10 overwrite and format */
+#elif defined(REGION_GER)
+char *save_captions[11] = {
+    "Keine Daten gefunden",
+    "Datei speichern?",
+    "Speicherung. \nNicht ausschalten, \n@@und nicht die Memory Card entfernen !",
+    "Daten laden?",
+    "Zugriff auf Memory Card. \nNicht ausschalten, \n@@und nicht die Memory Card entfernen !",
+    "Spiel fortsetzen?",
+    "Zu ladende Datei ausw\344hlen",
+    "Zu speichernde Datei ausw\344hlen",
+    "Alte Datei \374berschreiben?",
+    "Memory Card formatieren?",
+    "Formatierung. \nNicht ausschalten, \n@@und nicht die Memory Card entfernen!",
+}; /* captions of the save screen (France, Germany, Japan): 0 for a record with no play time, 1-5 its states, 8-10 overwrite and format */
+#elif defined(REGION_JAPAN)
+char *save_captions[11] = {
+    "\203f\201[\203^\202\252\202\240\202\350\202\334\202\271\202\361\201B",
+    "\203\201\203\202\203\212\201[\203J\201[\203h\202\311\203Z\201[\203u\202\265\202\334\202\267\202\251\201H",
+    "\203\201\203\202\203\212\201[\203J\201[\203h\202\311\203Z\201[\203u\222\206\202\305\202\267\201B",
+    "\203f\201[\203^\202\360\203\215\201[\203h\202\265\202\334\202\267\202\251\201H",
+    "\203\201\203\202\203\212\201[\203J\201[\203h\202\311\203A\203N\203Z\203X\222\206\202\305\202\267\201B",
+    "\202\261\202\314\202\334\202\334\203Q\201[\203\200\202\360\221\261\202\257\202\334\202\267\202\251\201H",
+    "\203\215\201[\203h\202\267\202\351\203f\201[\203^\202\360\221I\202\361\202\305\202\255\202\276\202\263\202\242\201B",
+    "\203Z\201[\203u\202\267\202\351\203f\201[\203^\202\360\221I\202\361\202\305\202\255\202\276\202\263\202\242\201B",
+    "\203\201\203\202\203\212\201[\203J\201[\203h\202\311\217\343\217\221\202\253\202\265\202\334\202\267\202\251\201H",
+    "\203\201\203\202\203\212\201[\203J\201[\203h\202\360\217\211\212\372\211\273\202\265\202\334\202\267\202\251\201H",
+    "\217\211\212\372\211\273\222\206\202\305\202\267\201B",
+}; /* captions of the save screen (France, Germany, Japan): 0 for a record with no play time, 1-5 its states, 8-10 overwrite and format */
+#endif
+char str_card_checking[68] = "Now Checking.\nDo not turn power off,\n    or remove Memory card !";
+int save_menu_levels[3] = {
+    (int)"EASY",
+    (int)"NORMAL",
+    (int)"HARD",
+};
+
 #ifdef REGION_JAPAN
-/* Japan: loads the glyphs of the save screen's captions, D_8001ADDC's and
+/* Japan: loads the glyphs of the save screen's captions, a status word's and
    the save statuses'. */
 void save_load_captions(void)
 {
@@ -2142,7 +2199,7 @@ void save_load_captions(void)
 
     for (i = 0; i < 0xB; i++)
         caption_glyphs_load(save_captions[i]);
-    caption_glyphs_load(D_8001ADDC);
+    caption_glyphs_load("\201@\202\360\203N\203\212\203A");
     save_load_status_captions();
 }
 #endif
@@ -2158,7 +2215,7 @@ void msel_system_frame(void) {
     }
     msel_option_input();
     win_count = 6;
-    MENU_CAPTION(D_800B13AC[4 + D_800B8521]);
+    MENU_CAPTION(msel_captions[4 + D_800B8521]);
     if (pad_pressed & 0x6000000) {
         c = D_800B8521;
         if (c == 0) {
@@ -2249,7 +2306,7 @@ void save_menu_layout(void)
         p2 += w;
         v = *(int *)(p2 + 0x1BC);
         if (v == 0) {
-            ((Win *)(y + (int)win_recs))->text = (int)str_none;
+            ((Win *)(y + (int)win_recs))->text = (int)"NONE";
         } else {
             q = save_menu_times + z;
             fmt_play_time(v, q);
@@ -2280,6 +2337,12 @@ int save_menu_load(int a) {
  * save_menu_state): reads the memory card, lists the slots, confirms, saves or
  * loads, offers to format; draws the bottom TILE bar and returns 0, 1 or 2. */
 #if defined(REGION_JAPAN)
+/* The read-only strings and column positions that this function's and
+   save_menu_draw_list's assembly reach by name; together here, since the
+   compiler names no section for a constant that follows assembly. */
+const char D_8001ADE8[] = "PRESS ANY BUTTON";
+const int save_menu_col_x[4] = { 0x20, 0x64, 0xb0, 0xe8 };
+const char D_8001AE0C[] = "KEY MODE : ";
 INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", save_menu_run);
 #elif defined(REGION_FRA_GER)
 int save_menu_run(int mode)
@@ -2492,7 +2555,7 @@ int save_menu_run(int mode)
         save_menu_timer++;
         save_draw_status(save_menu_status);
         menu_font = 2;
-        menu_print((int)D_8001A3BC, 0x50, 0x118);
+        menu_print((int)"PRESS ANY BUTTON", 0x50, 0x118);
         if (pad_pressed & 0x0E000000) {
             if (save_menu_status == 2 && mode == flag) {
                 snd_play(1, 0x54, 0x54);
@@ -2696,12 +2759,12 @@ int save_menu_run(int mode)
         menu_font = 1;
         arg = -1;
         if (mode == 0) {
-            menu_print((int)D_8001A330, 0x10, 0x1A0);
+            menu_print((int)"Load this file ?", 0x10, 0x1A0);
         } else if (*(int *)((char *)game_state + (v = save_menu_slot * 0x21C) + 0x154C) == 0) {
-            menu_print((int)D_8001A344, 0x40, 0x1A0);
+            menu_print((int)"Save this file ?", 0x40, 0x1A0);
         } else if (frame_counter & 0x18) {
             menu_font_clut = 5;
-            menu_print((int)str_save_overwrite, 0x40, 0x1A0);
+            menu_print((int)"Overwrite old file ?", 0x40, 0x1A0);
             menu_font_clut = flag;
         }
         menu_font = 2;
@@ -2719,8 +2782,8 @@ int save_menu_run(int mode)
         break;
     case 5:
         menu_font = one = 1;
-        menu_print((int)D_8001A370, 0x40, 0x1A0);
-        menu_print((int)D_8001A38C, 0x20, 0x1B8);
+        menu_print((int)"Now accessing Memory card.", 0x40, 0x1A0);
+        menu_print((int)"Do not turn power off, or remove Memory card!", 0x20, 0x1B8);
         menu_draw_confirm(mode);
         arg = -1;
         if (save_menu_timer < 6) {
@@ -2778,7 +2841,7 @@ int save_menu_run(int mode)
         save_menu_timer++;
         save_draw_status(save_menu_status);
         menu_font = 2;
-        menu_print((int)D_8001A3BC, 0x50, 0x118);
+        menu_print((int)"PRESS ANY BUTTON", 0x50, 0x118);
 #ifdef REGION_EUROPE
         if (pad_pressed & 0x0E000000) {
 #else
@@ -2813,8 +2876,8 @@ int save_menu_run(int mode)
         break;
     case 9:
         menu_font = 1;
-        menu_print((int)str_formatting, 0x10, 0x1A0);
-        menu_print((int)D_8001A3E0, 0x20, 0x1B8);
+        menu_print((int)"Now formatting.", 0x10, 0x1A0);
+        menu_print((int)"Do not turn power off, or remove Memory card !", 0x20, 0x1B8);
         menu_draw_confirm(mode);
         arg = -1;
         if (save_menu_timer < 4) {
@@ -2868,26 +2931,40 @@ int save_menu_run(int mode)
    byte 1 set to 2), a footer tile and the footer texts (the second chosen by
    bit 0 of the word at game_state + 0x1248). */
 #ifdef REGION_JAPAN
+/* The strings of the small data the assembly reaches by name, then the
+   confirmation box's: one run, since the compiler names no section for a
+   variable that follows assembly. */
+char D_800B9380[] = "TIME";
+char D_800B9388[] = "CLEARED";
+char D_800B9390[] = "MISSION";
+char D_800B9398[] = "CREDIT";
+char D_800B93A0[] = "LEVEL";
+char D_800B93A8[] = "NOVICE";
+char D_800B93B0[] = "EXPERT";
+char str_confirm_buy[] = "BUY ?";
+char str_confirm_sell[] = "SELL ?";
+char str_confirm_yes[] = USA_FRA_GER("YES:", "OUI@:", "JA@@:");
+char str_confirm_start[] = "START";
+char str_confirm_button[] = "Button";
+char str_confirm_no[] = USA_FRA_GER("NO  :", "NON@:", "NEIN@:");
 INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/menu_select", save_menu_draw_list);
 #else
 void save_menu_draw_list(void)
 {
-    int pos[4];
+    int pos[4] = { 0x20, 0x64, 0xb0, 0xe8 };
     int i;
     TILE *t;
     int j;
-
-    *(PosCopy4 *)pos = *(PosCopy4 *)save_menu_col_x;
 
     menu_font = 0;
     menu_font_clut = 0;
     menu_font_prop = 1;
 
-    menu_print((int)D_800B75A8, 0x20, 0x24);
-    menu_print((int)D_800B75B0, 0x64, 0x18);
-    menu_print((int)D_800B75B8, 0x64, 0x28);
-    menu_print((int)D_800B75C0, 0xB0, 0x24);
-    menu_print((int)D_800B75C8, 0xE8, 0x24);
+    menu_print((int)"TIME", 0x20, 0x24);
+    menu_print((int)"CLEARED", 0x64, 0x18);
+    menu_print((int)"MISSION", 0x64, 0x28);
+    menu_print((int)"CREDIT", 0xB0, 0x24);
+    menu_print((int)"LEVEL", 0xE8, 0x24);
 
     i = 0;
     j = 0;
@@ -2934,12 +3011,12 @@ void save_menu_draw_list(void)
     addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, t);
     menu_tile_count++;
 
-    menu_print((int)D_8001A420, 0x20, 0x176);
+    menu_print((int)"KEY MODE : ", 0x20, 0x176);
 
     if (game_state->file.sys.pad_mode & 1)
-        menu_print((int)D_800B75D0, 0x5A, 0x176);
+        menu_print((int)"NOVICE", 0x5A, 0x176);
     else
-        menu_print((int)D_800B75D8, 0x5A, 0x176);
+        menu_print((int)"EXPERT", 0x5A, 0x176);
 }
 #endif
 
@@ -2981,7 +3058,7 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
             unsigned char c = s->stage_mission[idx - 1];
             if (c != 0xFF) {
                 strcpy(buf, ((char **)D_800B8410)[c]);
-                strcat(buf, D_8001B59C);
+                strcat(buf, USA_FRA_GER("", "\n@@termin\351e.", "\n@@erfolgreich abgeschlossen."));
                 str = buf;
             } else {
                 str = ((char **)D_800B8410)[b83e8];
@@ -3027,14 +3104,14 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
         if (idx != 0) {
             unsigned char c = s->stage_mission[idx - 1];
             if (c != 0xFF) {
-                menu_print((int)D_8001A42C, 0x10, 0x1A0);
+                menu_print((int)"CLEARED :", 0x10, 0x1A0);
                 menu_print(((int *)D_800B8404)[c], 0x20, 0x1B8);
             } else {
                 menu_print(((int *)D_800B8404)[b83e8], 0x10, 0x1A0);
             }
         } else {
             if (s->play_time == 0)
-                menu_print((int)D_800B75E0, 0x10, 0x1A0);
+                menu_print((int)"No Data", 0x10, 0x1A0);
             else
                 menu_print(((int *)D_800B8404)[0], 0x10, 0x1A0);
         }
@@ -3042,6 +3119,18 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
 
     menu_font_prop = 0;
 }
+#endif
+
+/* The confirmation box's small strings: variables of the small data, in
+   this order there. Japan's are defined above save_menu_draw_list, with the
+   other strings of the small data that follow assembly. */
+#ifndef REGION_JAPAN
+char str_confirm_buy[] = "BUY ?";
+char str_confirm_sell[] = "SELL ?";
+char str_confirm_yes[] = USA_FRA_GER("YES:", "OUI@:", "JA@@:");
+char str_confirm_start[] = "START";
+char str_confirm_button[] = "Button";
+char str_confirm_no[] = USA_FRA_GER("NO  :", "NON@:", "NEIN@:");
 #endif
 
 /* Draws the confirmation box: the question (BUY ?/SELL ? for the shop, mode
@@ -3067,20 +3156,20 @@ void menu_draw_confirm(int arg0)
         menu_print(sel, 0x8C, 0xC8);
         s0 = 1;
     } else if (save_menu_state == 6) {
-        menu_print((int)D_8001A438, 0x8C, 0xC8);
+        menu_print((int)"CONTINUE ?", 0x8C, 0xC8);
         s0 = 1;
     } else if ((unsigned)(save_menu_state - 8) < 2) {
-        menu_print((int)str_confirm_format, 0x70, 0xC8);
+        menu_print((int)"Format Memory card ?", 0x70, 0xC8);
     } else if (arg0 == 1) {
-        menu_print((int)str_confirm_save, 0x8C, 0xC8);
+        menu_print((int)"SAVE OK ?", 0x8C, 0xC8);
     } else {
-        menu_print((int)str_confirm_load, 0x8C, 0xC8);
+        menu_print((int)"LOAD OK ?", 0x8C, 0xC8);
     }
 
-    menu_print((int)D_800B75F8, 0x78, 0xF0);
+    menu_print((int)str_confirm_yes, 0x78, 0xF0);
 
     if (s0 == 0) {
-        menu_print((int)D_800B7600, 0x98, 0xF0);
+        menu_print((int)str_confirm_start, 0x98, 0xF0);
 #if defined(REGION_EUROPE) || defined(REGION_JAPAN)
     } else if (pad_type == 2) {
         menu_draw_button(8, 0, 0xA0, 0xEC);
@@ -3093,10 +3182,10 @@ void menu_draw_confirm(int arg0)
     }
 #endif
 
-    menu_print((int)D_800B7608, 0xC4, 0xF0);
-    menu_print((int)D_800B7610, 0x78, 0x10C);
+    menu_print((int)str_confirm_button, 0xC4, 0xF0);
+    menu_print((int)str_confirm_no, 0x78, 0x10C);
     menu_draw_button((pad_type == 2) ? 9 : USA_EUR_JPN(5, 4), 0, 0xA0, 0x108);
-    menu_print((int)D_800B7608, 0xC4, 0x10C);
+    menu_print((int)str_confirm_button, 0xC4, 0x10C);
 
     for (i = 0; i < 2; i++) {
         p = menu_tile_prims[disp_buf] + menu_tile_count;

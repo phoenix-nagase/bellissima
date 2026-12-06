@@ -130,7 +130,7 @@ limit of one, and may hold several objects.
 | `title_screens.c` | `0x800708E8`-`0x80072F00` | 22 | `0x80019A5C`-`0x80019A94` | last place for the boundary above |
 | `5AF00.c` | `0x80072F00`-`0x80073D60` | 12 | | *between*: the table at `0x80019A7C` (`title_game_update`) is followed by strings of `opt_menu_update` (`0x80019BC8`), whose unit's tables start with `opt_update`'s |
 | `keycfg.c` | `0x80073D60`-`0x800796E4` | 57 | `0x80019E74`-`0x80019F14` | last place for the boundary above |
-| `616E4.c` | `0x800796E4`-`0x8007A720` | 13 | | *between*: the table at `0x80019EFC` (`gamecfg_update`) is followed by strings of `card_dir_count` (`0x80019F14`) |
+| `616E4.c` | `0x800796E4`-`0x8007A720` | 13 | | *between*: the table at `0x80019EFC` (`gamecfg_update`) is followed by strings of `card_dir_count` (`0x80019F14`). `gamecfg_labels`, which only `gamecfg_draw_choice` and `gamecfg_draw_volume` read, is defined in `keycfg.c` (its literals are shared with that file's and lie before its jump tables), so the boundary is after `gamecfg_draw_volume` |
 | `62720.c` | `0x8007A720`-`0x8007FCF0` | 73 | `0x8001A26C` | last place for the boundary above |
 | `menu_text.c` | `0x8007FCF0`-`0x80080428` | 9 | | *between*: the tables at `0x8001A26C` (`menu_update`) and `0x8001A288` (`menu_print`) differ mod 8 |
 | `menu_widgets.c` | `0x80080428`-`0x8008191C` | 15 | `0x8001A288`-`0x8001A2C0` | last place for the boundary above |

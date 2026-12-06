@@ -301,18 +301,18 @@ void title_draw_mission_pic(int a1)
 
 #ifdef REGION_JAPAN
 /* Japan: loads the glyphs of the key configuration's captions: its rows'
-   values (D_800B0A98 on, 17, and D_800B0488, 9) and the 24 button
+   values (keycfg_captions, 17, and keycfg_calib_captions, 9) and the 24 button
    actions. */
 void keycfg_load_captions(void)
 {
     int i;
 
     for (i = 0; i < 0x11; i++)
-        caption_glyphs_load((&D_800B0A98)[i]);
+        caption_glyphs_load(keycfg_captions[i]);
     for (i = 0; i < 9; i++)
-        caption_glyphs_load(D_800B0488[i]);
+        caption_glyphs_load(keycfg_calib_captions[i]);
     for (i = 0; i < 0x18; i++)
-        caption_glyphs_load(D_800AFCF8[i]);
+        caption_glyphs_load(keycfg_action_captions[i]);
 }
 #endif
 

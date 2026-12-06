@@ -105,30 +105,19 @@ segments:
       - [0x10C0, .rodata, 536B0]
       - [0x11C4, rodata]
       - [0x1FB4, .rodata, title_screens]
-      - [0x1FEC, rodata]
-      - [0x267C, .rodata, keycfg]
+      # keycfg.c's table strings and literals, then its jump tables. The
+      # GAME CONFIG labels' strings and "PER MISSION" are among them, before
+      # the tables, so the GAME CONFIG functions up to gamecfg_draw are this
+      # object's.
+      - [0x1FEC, .rodata, keycfg]
       - [0x271C, rodata]
       - [0x2B30, .rodata, 62720]
       - [0x2B4C, .rodata, menu_widgets]
-      # menu_select.c's literals and two constant tables, before its jump
-      # tables. They build as C for USA with "Best Rank" (read only by its
-      # USA-only .data, rec_rank_labels) written as a literal: the tables
-      # sit 8-aligned from 0x8001A2C0, so the object starts there, with that
-      # string. The other releases' piece starts with their own table
-      # strings (France: "Retour au menu" ...), which their C names, so
-      # this stays raw until those have a form per release. The form is
-      # known (tools/datac.py --releases; docs/workflow.md, "One source for
-      # data the releases do not share"): the six captions are one table at
-      # the top of the file, and save_captions (eleven pointers, France,
-      # Germany, Japan) with str_card_checking and save_menu_levels is
-      # defined before save_menu_load, since its strings lie between
-      # "CODENAME" and "PRESS ANY BUTTON" there. Left to do: the function
-      # literals of 0x8001A2CC-0x8001A474 and of .sdata 0x9F54C, the two
-      # copied constants (rec_times_order, 30 bytes from 0x8001A304;
-      # save_menu_col_x), and Japan's three assembly functions, which name
-      # elements of save_captions and their own strings.
-      - [0x2B84, rodata]
-      - [0x2E54, .rodata, menu_select]
+      # menu_select.c's table strings, literals and copied constants, then
+      # its jump tables. The object starts here: its tables sit 8-aligned
+      # from 0x8001A2C0. In France, Germany and Japan the piece starts with
+      # the strings of the six menu captions (msel_captions).
+      - [0x2B84, .rodata, menu_select]
       - [0x2EA0, rodata]
       - [0x3D70, .rodata, 70DCC]
       - [0x3DFC, rodata]
@@ -309,17 +298,14 @@ segments:
       - [0x96AE0, .data, 536B0]
       - [0x97160, data]
       - [0x97590, .data, 5AF00]
-      - [0x9763C, data]
-      # 616E4's one object, gamecfg_labels, belongs to keycfg.c's object (#11):
-      # its strings ("MUSIC LEVEL" ... "HUD_UNIT", 0x80019E2C-0x80019E68) lie
-      # before keycfg's jump tables, in reverse as an initialiser's literals
-      # do, its first element is the "" at 0x800B72CC, 0x1AC before its
-      # other short strings and among those of keycfg's tables (cc1 shares
-      # equal literals within one file), and the caption
-      # table France, Germany and Japan have right after it is read only by
-      # keycfg.c's functions. So gamecfg_draw_choice's file starts no later
-      # than keycfg.c; the two units' data must become C together.
-      - [0x98614, data]
+      - [0x9763C, .data, keycfg]
+      # gamecfg_labels (0x96958, read only by 616E4.c's gamecfg_draw_choice
+      # and gamecfg_draw_volume) is defined in keycfg.c: its strings lie
+      # before keycfg's jump tables, its "" is the one keycfg's caption
+      # table emits, and the caption table France, Germany and Japan have
+      # after it shares its first string with keycfg's. So keycfg.c's object
+      # reaches at least to gamecfg_draw_volume, and 616E4.c (#11) is cut too
+      # early: its boundary lies between gamecfg_draw_volume and card_init.
       - [0x9865C, data]
       - [0x98984, .data, menu_text]
       - [0x989B4, .data, menu_widgets]
@@ -330,7 +316,7 @@ segments:
       # strings open menu_select's read-only data there, before "Best Rank".
       # So 6991C (#11) is not menu_widgets' object: nothing of it lies
       # before menu_widgets' tables.
-      - [0x98CD4, data]
+      - [0x98CD4, .data, menu_select]
       - [0x98DFC, data]
       - [0x99A7C, .data, libapi]
       - [0x99AA0, .data, libc_printf]
@@ -363,19 +349,21 @@ segments:
       # only (REGION(data)), so they stay raw while that does.
       - [0xA0FD0, data]
       - {start: 0xA0FF4, type: .sdata, name: title_screens, linker_section_order: .data}
-      # keycfg's, 616E4's and 62720's table strings and variables, among
-      # their functions' literals: the tables are C for USA only
-      # (REGION(data)), so the literals they hold stay raw with them.
+      # Empty in USA: in Japan the two strings only the assembly of
+      # title_save_prompt names ("NO@@:", "Button") lie here, after
+      # title_screens' literals and before keycfg's.
       - [0xA100C, data]
+      - {start: 0xA101C, type: .sdata, name: keycfg, linker_section_order: .data}
+      # 62720's table strings and variables, among its functions' literals:
+      # the tables are C for USA only (REGION(data)), so the literals they
+      # hold stay raw with them.
+      - [0xA129C, data]
       - {start: 0xA12CC, type: .sdata, name: 62720, linker_section_order: .data}
       # A zero word that nothing names or reaches, after 62720's "ON" and
       # before 6991C's "Data": 62720's or 6991C's, unknown which.
       - [0xA12F0, data]
       - {start: 0xA12F4, type: .sdata, name: 6991C, linker_section_order: .data}
       - {start: 0xA1304, type: .sdata, name: menu_select, linker_section_order: .data}
-      # From "Rank": menu_select's further short literals, its table strings
-      # among them (its .data is C for USA only), and rec_times_mark_x/_y.
-      - [0xA1324, data]
       - {start: 0xA13E8, type: .sdata, name: 70DCC, linker_section_order: .data}
       # From "EDGE": 70DCC's table strings (its .data is C for USA only)
       # among its variables and later literals; "Power" and "Defense"
