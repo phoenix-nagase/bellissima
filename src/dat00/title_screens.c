@@ -422,22 +422,21 @@ int title_game_update(void)
             snd = 1;
             if (title_free_choice == 0) {
                 title_game_state = 2;
-                goto snd1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; a copy of the call here takes snd as the constant 1 and is not cross-jumped; goto ret became break) */
+            } else {
+                title_game_state = 5;
+                snd_play(1, 0x54, 0x54);
+                title_save_state = -1;
+                break;
             }
-            title_game_state = 5;
-            snd_play(1, 0x54, 0x54);
-            title_save_state = -1;
-            break;
-        }
-        if (pad_pressed & 0x8000000) {
+        } else if (pad_pressed & 0x8000000) {
             W->flags &= ~0x400;
             SYS->flags &= ~0x400;
             title_game_init();
             snd = 2;
-        snd1:
-            snd_play(snd, 0x54, 0x54);
+        } else {
             return 1;
         }
+        snd_play(snd, 0x54, 0x54);
         return 1;
 
     case 5:
