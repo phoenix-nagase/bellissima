@@ -6213,10 +6213,6 @@ void brief_trail_reset(void)
     }
 }
 
-/* ALIAS: the common brief_path_dir, reached through $gp by brief_trail_draw; the
-   header's view is unsized. */
-short b86c0[4] __asm__("brief_path_dir");
-
 /* Draws the two 64-point trails of brief_trails as a strip of 63 quads and a
    two-triangle marker at cam_view_at. Unless brief_trail_reset_req asks for a reset, it
    first shifts the trails when the position has moved more than 0x40 and
@@ -6280,7 +6276,7 @@ void brief_trail_draw(void)
             brief_trail_last_y[0] = h;
             brief_trail_last_z[0] = brief_map_oz - cam_view.at.vz;
             if (brief_path_key < *(short *)(brief_path + 0xC)) {
-                brief_heading = ratan2(b86c0[0], -brief_path_dir_z[0]);
+                brief_heading = ratan2(brief_path_dir.vx, -brief_path_dir.vz);
             }
         }
         sn = mat_sin(brief_heading);
@@ -6312,13 +6308,13 @@ void brief_trail_draw(void)
     q[0].vx = cam_view.at.vx - (sn >> 12);
     q[0].vz = cam_view.at.vz - (cs >> 12);
     q[1].vx = cam_view.at.vx + (sn >> 7);
-    q[1].vy = h + (brief_path_dir_y[0] >> 5);
+    q[1].vy = h + (brief_path_dir.vy >> 5);
     q[1].vz = cam_view.at.vz + (cs >> 7);
     q[2].vx = cam_view.at.vx - (cs >> 7) - (sn >> 7);
-    q[2].vy = h - (brief_path_dir_y[0] >> 5);
+    q[2].vy = h - (brief_path_dir.vy >> 5);
     q[2].vz = cam_view.at.vz + (sn >> 7) - (cs >> 7);
     q[3].vx = cam_view.at.vx + (cs >> 7) - (sn >> 7);
-    q[3].vy = h - (brief_path_dir_y[0] >> 5);
+    q[3].vy = h - (brief_path_dir.vy >> 5);
     q[3].vz = cam_view.at.vz - (sn >> 7) - (cs >> 7);
     for (i = 0; i < 4; i++) {
         sc->z[0][i] = RotTransPers((short *)&q[i], (short *)&sc->xy[0][i], &p, &f);
@@ -6396,7 +6392,7 @@ int brief_path_step(BriefPathKey *base)
         delta.vy = cur.vy - prev.vy;
 
         if (delta.vx || delta.vy || delta.vz)
-            VectorNormalSS((short *)&delta, brief_path_dir);
+            VectorNormalSS((short *)&delta, &brief_path_dir);
 
         brief_labels_on = 1;
 

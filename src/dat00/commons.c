@@ -677,8 +677,6 @@ int debrief_log SBSS;
    offset in the common, defined after the commons. */
 ALIAS_AT(msel_choice_missions_1, msel_choice_missions, 1);
 ALIAS_AT(debrief_ace_ac, debrief_bonus_ac, 4);
-ALIAS_AT(brief_path_dir_y, brief_path_dir, 2);
-ALIAS_AT(brief_path_dir_z, brief_path_dir, 4);
 
 /* .bss, from 0x800BBEC0. */
 char D_800BBEC0[0x100] BSS ALIGN8; /* named only as the end of libcd_iso9660's sector buffer */
