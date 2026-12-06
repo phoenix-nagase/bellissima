@@ -1651,10 +1651,10 @@ void rec_log_panel_init(void)
     q->tw = 0x48;
     q->timer = 0;
     q->th = 0x6C;
-    q->sx = (u16)q->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
-    q->sy = (u16)q->y;
-    q->sw = (u16)q->w;
-    q->sh = (u16)q->h;
+    q->sx = q->x;
+    q->sy = q->y;
+    q->sw = q->w;
+    q->sh = q->h;
 }
 
 /* Fills the twelve menu entries of the list at win_recs: a title, a text
