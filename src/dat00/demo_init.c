@@ -716,13 +716,13 @@ void demo_init_gfx(void)
     char *t0, *t1, *t2, *t3, *t4, *t5;
     int n;
 
-    SetDefDispEnv((DISPENV *)(sys_draw_ctxs + 0x18), 0, 0, disp_w, disp_h);
-    SetDefDispEnv((DISPENV *)sys_draw_ctxs, 0, disp_h, disp_w, disp_h);
+    SetDefDispEnv(&sys_draw_ctxs[1].disp, 0, 0, disp_w, disp_h);
+    SetDefDispEnv(&sys_draw_ctxs[0].disp, 0, disp_h, disp_w, disp_h);
     opt_apply_screen_offset();
     SetGeomOffset(disp_w / 2, disp_h / 2);
     SetGeomScreen(0x180);
     sys_prim_ofs = 0;
-    for (i = 0, p = sys_draw_ctxs; i < 2; i++) {
+    for (i = 0, p = (char *)sys_draw_ctxs; i < 2; i++) {
         *(void **)(p + 0x14) = sys_heap_alloc(0x4000);
         p += 0x18;
     }

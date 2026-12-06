@@ -164,13 +164,13 @@ void menu_upload_tims(void) {
    disp_interlace is set, as menu_init_globals leaves it), the screen offset, the
    geometry offset and the projection. */
 void menu_init_gfx(void) {
-    SetDefDispEnv((DISPENV *)(sys_draw_ctxs + 0x18), 0, 0, disp_w, disp_h);
+    SetDefDispEnv(&sys_draw_ctxs[1].disp, 0, 0, disp_w, disp_h);
     if (disp_interlace == 0) {
-        SetDefDispEnv((DISPENV *)sys_draw_ctxs, disp_h, 0, disp_w, disp_h);
+        SetDefDispEnv(&sys_draw_ctxs[0].disp, disp_h, 0, disp_w, disp_h);
     } else {
-        SetDefDispEnv((DISPENV *)sys_draw_ctxs, 0, 0, disp_w, disp_h);
-        sys_draw_ctxs[0x28] = 1;
-        sys_draw_ctxs[0x10] = 1;
+        SetDefDispEnv(&sys_draw_ctxs[0].disp, 0, 0, disp_w, disp_h);
+        sys_draw_ctxs[1].disp.isinter = 1;
+        sys_draw_ctxs[0].disp.isinter = 1;
     }
     opt_apply_screen_offset();
     SetGeomOffset(disp_w / 2, disp_h / 2);
@@ -196,7 +196,7 @@ void menu_alloc_prims(void)
     char **rr;
 
     i = 0;
-    p = sys_draw_ctxs;
+    p = (char *)sys_draw_ctxs;
     sys_prim_ofs = 0;
     do {
         *(char **)(p + 0x14) = sys_heap_alloc(0x6000);
@@ -242,7 +242,7 @@ void menu_alloc_prims_min(void) {
     int i;
     char *p;
     sys_prim_ofs = 0;
-    for (i = 0, p = sys_draw_ctxs; i < 2; i++, p += 0x18) {
+    for (i = 0, p = (char *)sys_draw_ctxs; i < 2; i++, p += 0x18) {
         *(char **)(p + 0x14) = sys_heap_alloc(0x1000);
     }
     for (i = 0; i < 2; i++) {

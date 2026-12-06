@@ -4350,18 +4350,18 @@ void flt_init_gfx(void)
     char *a, *b, *c, *d, *e, *f;
     int idx;
 
-    env = sys_draw_ctxs_1;
+    env = (char *)&sys_draw_ctxs[1];
     SetDefDispEnv((DISPENV *)env, 0, 0, disp_w, disp_h);
     if (disp_interlace == 0) {
         SetDefDispEnv((DISPENV *)(env - 0x18), 0, disp_h, disp_w, disp_h);
     } else {
         SetDefDispEnv((DISPENV *)(env - 0x18), 0, 0, disp_w, disp_h);
-        sys_draw_ctx1_isinter[0] = 1;
-        sys_draw_ctx0_isinter[0] = 1;
+        sys_draw_ctxs[1].disp.isinter = 1;
+        sys_draw_ctxs[0].disp.isinter = 1;
     }
     opt_apply_screen_offset();
     i = 0;
-    p = sys_draw_ctxs;
+    p = (char *)sys_draw_ctxs;
     SetGeomOffset(disp_w / 2, disp_h / 2);
     SetGeomScreen(0x180);
     sys_prim_ofs = 0;
@@ -5430,7 +5430,7 @@ void flt_frame(void)
     }
     sys_prim_ofs = 0;
     D_800B8624 = 0;
-    sys_draw_ctx = (int)(sys_draw_ctxs + disp_buf * 0x18);
+    sys_draw_ctx = (int)&sys_draw_ctxs[disp_buf];
     prim_f3_next = prim_f3_buf[disp_buf];
     prim_f4_next = prim_f4_buf[disp_buf];
     {

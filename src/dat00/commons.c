@@ -702,12 +702,7 @@ char caption_glyph_codes[0x400] BSS ALIGN8; /* size: to the next name */
 char pad_buttons_new[0x10] BSS ALIGN8;
 char acsel_gauge_w[0x18] BSS ALIGN8; /* size: to the next name */
 char D_800BC248[8] BSS ALIGN8; /* size: to the next name */
-char sys_draw_ctxs[8] BSS ALIGN8; /* size: to the next name */
-char sys_draw_ctx0_scr_x[8] BSS ALIGN8; /* size: to the next name */
-char sys_draw_ctx0_isinter[8] BSS ALIGN8; /* size: to the next name */
-char sys_draw_ctxs_1[8] BSS ALIGN8; /* size: to the next name */
-char sys_draw_ctx1_scr_x[8] BSS ALIGN8; /* size: to the next name */
-char sys_draw_ctx1_isinter[8] BSS ALIGN8; /* size: to the next name */
+char sys_draw_ctxs[0x30] BSS ALIGN8; /* size: to the next name */
 char brief_intro_path[0x20] BSS ALIGN8; /* size: to the next name */
 char snd_common_attr[0x28] BSS ALIGN8; /* size: to the next name */
 char card_dir[0x258] BSS ALIGN8; /* size: to the next name */
@@ -805,8 +800,6 @@ ALIAS_AT(cam_obj_rot, cam_obj, 0x10);
 ALIAS_AT(cam_obj_rot_yaw, cam_obj, 0x14);
 ALIAS_AT(cam_obj_vel_x, cam_obj, 0x34);
 ALIAS_AT(cam_obj_path_pitch, cam_obj, 0x44);
-ALIAS_AT(sys_draw_ctx0_scr_y, sys_draw_ctx0_scr_x, 2);
-ALIAS_AT(sys_draw_ctx1_scr_y, sys_draw_ctx1_scr_x, 2);
 ALIAS_AT(snd_common_mvol, snd_common_attr, 4);
 ALIAS_AT(pad_cfg_analog_6, pad_cfg_analog, 12);
 ALIAS_AT(D_800BC564, D_800BC560, 4);

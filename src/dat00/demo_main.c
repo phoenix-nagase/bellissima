@@ -286,7 +286,7 @@ void demo_frame(void)
     D_800B8624 = 0;
     {
     int t = disp_buf;
-    sys_draw_ctx = (int)(sys_draw_ctxs + t * 24);
+    sys_draw_ctx = (int)&sys_draw_ctxs[t];
     prim_f3_next = prim_f3_buf[t];
     prim_f4_next = prim_f4_buf[t];
     { POLY_FT3 **p9 = prim_ft3_next; *p9 = (POLY_FT3 *)prim_ft3_buf[t]; }
