@@ -6591,7 +6591,6 @@ void brief_map_draw(void)
     LINE_F2 *l;
     int x0, y0, x1, y1;
     int cnt;
-    short b, a, c;
 
     mask = 1 << save_slot_rec->level;
     q = brief_map_quads + disp_buf;
@@ -6599,18 +6598,7 @@ void brief_map_draw(void)
         if (brief_view_tick == 0x30)
             menu_snd_queue |= 0x800;
         if (brief_view_tick < 0x10) {
-            c = 0x8E;
-            q->y0 = c;
-            q->y1 = c;
-            a = 0x70;
-            b = 0xD1;
-            c = 0x150;
-            q->x0 = a;
-            q->x1 = b;
-            q->x2 = a;
-            q->y2 = c;
-            q->x3 = b;
-            q->y3 = c;
+            setXYWH(q, 0x70, 0x8E, 0x61, 0xC2);
         } else if (brief_view_tick < 0x30) {
             int s, c2, d, a, b, a3, a0;
             s = mat_sin((brief_view_tick + 0x10) << 6) * 0x60 >> 15;
@@ -6630,39 +6618,15 @@ void brief_map_draw(void)
             q->x3 = a + 0xD0;
             q->y3 = b + 0x150;
         } else {
-            a = 8;
-            c = 0xBE;
-            b = 0x69;
-            q->y0 = c;
-            q->y1 = c;
-            c = 0x180;
-            q->x0 = a;
-            q->x1 = b;
-            q->x2 = a;
-            q->y2 = c;
-            q->x3 = b;
-            q->y3 = c;
+            setXYWH(q, 8, 0xBE, 0x61, 0xC2);
         }
         addPrim(OTP + 1, q);
         return;
     }
     last = 0;
     n = 0;
-    a = 8;
-    c = 0xBE;
     e = (u8 *)brief_data;
-    b = 0x69;
-    do { /* FAKE(block): kept from the matched draft; purpose unknown */
-        q->y0 = c;
-        q->y1 = c;
-        c = 0x180;
-        q->x0 = a;
-        q->x1 = b;
-        q->x2 = a;
-        q->y2 = c;
-        q->x3 = b;
-        q->y3 = c;
-    } while (0);
+    setXYWH(q, 8, 0xBE, 0x61, 0xC2);
     for (i = 0; i < *(int *)(e + USA_FRG(0xCF4, 0x1234)); e = (u8 *)brief_data, i++) {
         Blip *r = (Blip *)(e + USA_FRG(0xCF8, 0x1238) + i * 0xC);
         if (!(r->mask & mask))
