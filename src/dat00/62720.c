@@ -1274,12 +1274,7 @@ int sndtest_draw(void)
     menu_font = 0;
     sndtest_line_count = 0;
     off = (sndtest_wave_half == 0) << 9;
-    {
-        /* FAKE(var): the second buffer's offset as its own sum; written inline the
-           add order differs */
-        int o2 = off + 0x400;
-        s6 = (short *)(sndtest_wave_buf + o2);
-    }
+    s6 = (short *)(sndtest_wave_buf + 0x400 + off);
     s5 = (short *)(sndtest_wave_buf + off);
     ot = ((Disp8008 *)D_800B8008)->ot[disp_buf];
     if (snd_mono == 1)
