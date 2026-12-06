@@ -93,7 +93,7 @@ void title_frame(void) {
 
     dbg_win_pick();
     func_80064008();
-    D_800B84D4 = 0;
+    sys_paused = 0;
     func_8006E34C();
     save = (int *)scratch_save_buf;
     save[0] = *(int *)0x1F800000;
@@ -111,7 +111,7 @@ void title_frame(void) {
     save[13] = *(int *)0x1F800034;
     save[14] = *(int *)0x1F800038;
     save[15] = *(int *)0x1F80003C;
-    D_800B84E0 = D_800B84E0 + 1;
+    sys_frame_count = sys_frame_count + 1;
     save[16] = *(int *)0x1F800040;
     save[17] = *(int *)0x1F800044;
     save[18] = *(int *)0x1F800048;
@@ -129,7 +129,7 @@ void title_frame(void) {
     *(int *)0x1F800024 = src[9];
     *(int *)0x1F800028 = src[10];
     *(int *)0x1F80002C = src[11];
-    D_800B8008 = (int)(base + 0x13F8);
+    disp_cur_slot = (int)(base + 0x13F8);
     scratch_save_buf = (int)src;
     *(int *)0x1F80001C = v7;
     *(int *)0x1F800030 = src[12];
@@ -152,17 +152,17 @@ void title_frame(void) {
         disp_slot_set_envs(r);
     }
 
-    D_800B8770 = D_800B8770 + 1;
+    sys_frame_total = sys_frame_total + 1;
     sys_work_rcnt = GetRCnt(0xF2000001);
     sys_work_vblanks = sys_frame_vblanks;
-    VSync(D_800B7D38);
+    VSync(sys_vsync_mode);
     sys_frame_vblanks = 0;
     ResetRCnt(0xF2000001);
     ResetGraph(1);
 
-    if (D_800B7E7C == 1) {
-        d = (int)D_800BC6F0;
-        SetDefDispEnv((DISPENV *)d, D_800B833C >> 8, D_800B8348 >> 8, 0x140, 0xF0);
+    if (disp_ofs_on == 1) {
+        d = (int)disp_ofs_env;
+        SetDefDispEnv((DISPENV *)d, disp_ofs_x >> 8, disp_ofs_y >> 8, 0x140, 0xF0);
         PutDispEnv((DISPENV *)d);
     } else {
         PutDispEnv((DISPENV *)sys_draw_ctx);
@@ -191,11 +191,11 @@ void title_frame(void) {
     s4 = 0;
     s5 = 1;
     v0 = *(volatile int *)&disp_buf ^ 1; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
-    v1 = *(volatile int *)&D_800B82D4;
+    v1 = *(volatile int *)&sys_vblank_count;
     s3 = 0;
-    D_800B82D4 = 0;
+    sys_vblank_count = 0;
     disp_buf = v0;
-    D_800B8360 = v1;
+    sys_frame_ticks = v1;
 
     do {
         s0 = disp_slots + s3;
@@ -257,7 +257,7 @@ void title_frame(void) {
         s3 += 0x6A8;
     } while (s4 < 8);
 
-    D_800B85A8 = 0;
+    sys_prim_ofs = 0;
     D_800B7D3C = 0;
     D_800B874C = 0;
     D_800B8624 = 0;
@@ -268,7 +268,7 @@ void title_frame(void) {
 
     j = disp_buf;
 
-    sys_draw_ctx = (int)(D_800BC250 + j * 24);
+    sys_draw_ctx = (int)(sys_draw_ctxs + j * 24);
     prim_f3_next = prim_f3_buf[j];
     prim_f4_next = prim_f4_buf[j];
     *(char **)prim_ft3_next = prim_ft3_buf[j];
@@ -277,7 +277,7 @@ void title_frame(void) {
     prim_gt4_next = prim_gt4_buf[j];
 
     ((void (*)(void *, void *))DrawSyncCallback)((void *)sys_drawsync_cb,
-                                              (void *)D_800BC250);
+                                              (void *)sys_draw_ctxs);
 
 }
 
@@ -287,7 +287,7 @@ void func_8006E34C(void) {
 
 /* Saves scratchpad words 0..0x48 (all but 0x1C) to the buffer scratch_save_buf
    points to, loads them from the one at 0x1434 of disp_slots, makes that
-   buffer the current one with D_800B8008 at 0x13F8, then calls
+   buffer the current one with disp_cur_slot at 0x13F8, then calls
    title_screen_update and dbg_menu_update. */
 void title_update(void)
 {
@@ -330,7 +330,7 @@ void title_update(void)
     *(int *)0x1F800028 = q[10];
     *(int *)0x1F80002C = q[11];
     *(int *)0x1F800030 = q[12];
-    D_800B8008 = (int)disp_slots + 0x13F8;
+    disp_cur_slot = (int)disp_slots + 0x13F8;
     scratch_save_buf = (int)q;
     *(int *)0x1F800034 = q[13];
     *(int *)0x1F800038 = q[14];
@@ -388,7 +388,7 @@ void title_init(void) {
     title_start_stream();
     title_init_state();
     t = disp_buf * 92 + 0x40;
-    PutDrawEnv(D_800B8008 + t);
+    PutDrawEnv(disp_cur_slot + t);
     PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }
@@ -405,7 +405,7 @@ void title_init_vars(void) { disp_interlace = 1; disp_w = 0x140; D_800B82F4 = 0;
 // name?: title_load_header (no caller found; what the header describes is not pinned)
 /* Allocates a buffer of the size at offset sys_heap_used of sys_heap (rounded
    down to a word), stores the two section pointers its header gives in
-   D_800BC0F0 and moves sys_heap_used back by the header's first minus fourth
+   sys_parts and moves sys_heap_used back by the header's first minus fourth
    word. */
 void func_8006E7A0(void)
 {
@@ -414,14 +414,14 @@ void func_8006E7A0(void)
 
     buf = sys_heap_alloc(*(unsigned int *)(sys_heap + sys_heap_used) >> 2 << 2);
     for (i = 0; i < 2; i++)
-        D_800BC0F0[i] = buf + ((int *)buf)[i + 2];
+        sys_parts[i] = buf + ((int *)buf)[i + 2];
     do { /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
         sys_heap_used -= ((int *)buf)[0] - ((int *)buf)[3];
     } while (0);
 }
 
 /* Sets up the two display environments, the geometry offset and the two
-   0x4000-byte buffers of D_800BC250, then allocates the six per-buffer
+   0x4000-byte buffers of sys_draw_ctxs, then allocates the six per-buffer
    primitive lists (the 0x20-byte one sized by D_800B8558) and writes the
    length and code bytes of the 0x28- and 0x34-byte primitives. */
 void disp_init(void)
@@ -433,25 +433,25 @@ void disp_init(void)
     char *a, *b, *c, *d, *e, *f;
     char **p0, **p1, **p2, **p3, **p4, **p5, **base, **q;
 
-    SetDefDispEnv((DISPENV *)D_800BC268, 0, 0, disp_w, disp_h);
+    SetDefDispEnv((DISPENV *)sys_draw_ctxs_1, 0, 0, disp_w, disp_h);
 
     if (disp_interlace == 0) {
-        SetDefDispEnv((DISPENV *)(D_800BC268 - 0x18), 0,
+        SetDefDispEnv((DISPENV *)(sys_draw_ctxs_1 - 0x18), 0,
                       disp_h, disp_w, disp_h);
     } else {
-        SetDefDispEnv((DISPENV *)(D_800BC268 - 0x18), 0,
+        SetDefDispEnv((DISPENV *)(sys_draw_ctxs_1 - 0x18), 0,
                       0, disp_w, disp_h);
-        D_800BC278[0] = 1;
-        D_800BC260[0] = 1;
+        sys_draw_ctx1_isinter[0] = 1;
+        sys_draw_ctx0_isinter[0] = 1;
     }
 
     opt_apply_screen_offset();
     SetGeomOffset(disp_w / 2, disp_h / 2);
     SetGeomScreen(0x180);
-    D_800B85A8 = 0;
+    sys_prim_ofs = 0;
 
     for (i = 0; i < 2; i++)
-        ((DispBuf *)D_800BC250)[i].buf = sys_heap_alloc(0x4000);
+        ((DispBuf *)sys_draw_ctxs)[i].buf = sys_heap_alloc(0x4000);
 
     mode = 4;
     p5 = prim_gt4_buf;
@@ -551,7 +551,7 @@ void title_init_slots(void)
     a1 = (int)font_table;
     a0 = fp;
     t9 = (int *)fp[15];
-    D_800B8008 = (int)fp;
+    disp_cur_slot = (int)fp;
     fp[1] = a2;
     fp[4] = 0;
     fp[5] = 0;
@@ -578,9 +578,9 @@ void title_init_slots(void)
     t9[5] = e1;
     t9[6] = t1;
     xp = (int *)((int *)t9[5])[3];
-    *(volatile int *)&D_800B8008 = (int)fp; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    *(volatile int *)&disp_cur_slot = (int)fp; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
     fp = (int *)((char *)a0 + 0x13F8);
-    D_800B8008 = (int)fp;
+    disp_cur_slot = (int)fp;
     scratch_save_buf = (int)t9;
     t9[7] = xp[6];
     t9[8] = ((int *)t9[5])[2];
@@ -625,7 +625,7 @@ void title_init_slots(void)
     t9[14] = ((int *)((int *)t9[5])[4])[5];
     t9[10] = ((int *)((int *)t9[5])[3])[2];
     fp = (int *)((char *)a0 + 0xD50);
-    D_800B8008 = (int)fp;
+    disp_cur_slot = (int)fp;
     scratch_save_buf = (int)t9;
     t9[15] = ((int *)((int *)t9[5])[4])[2];
 
@@ -656,7 +656,7 @@ void title_init_slots(void)
     fp = (int *)((char *)a0 + 0x1AA0);
     s2 = 0x188;
     s1 = 0;
-    D_800B8008 = (int)fp;
+    disp_cur_slot = (int)fp;
     t9 = (int *)a0[0x1ADC / 4];
     a0[0x1AA4 / 4] = 12;
     a0[0x1AB8 / 4] = 0x50;
@@ -725,7 +725,7 @@ void title_init_slots(void)
     t9[9] = ((int *)((int *)t9[5])[3])[5];
     fp = (int *)((char *)p + 0x2148);
     *(int *)0x1F800010 = d1;
-    D_800B8008 = (int)fp;
+    disp_cur_slot = (int)fp;
     scratch_save_buf = (int)t9;
     t9[14] = ((int *)((int *)t9[5])[4])[5];
     t9[10] = ((int *)((int *)t9[5])[3])[2];
@@ -900,7 +900,7 @@ int title_draw(void)
     int c;
     int off;
 
-    ot = (u32 *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x178) + 8);
+    ot = (u32 *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8);
 
     if (title_phase == 0) {
         title_phase = title_intro_step();
@@ -988,7 +988,7 @@ void title_draw_tiles(void)
             p->tag.r0 = mode;
  p->tag.g0 = mode;
  p->tag.b0 = mode;
-            addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 3, p);
+            addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 3, p);
         }
     }
 
@@ -996,7 +996,7 @@ void title_draw_tiles(void)
     p->tag.r0 = mode;
  p->tag.g0 = mode;
  p->tag.b0 = mode;
-    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 4, p);
+    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 4, p);
 
     mode = mode >> 2;
 
@@ -1029,7 +1029,7 @@ v = title_strip_scroll; if (v < 0xFF) x = v; else x = v - 0xFF;
         if (x > 0) {
             p->x0 = y; p->y0 = 0; p->x1 = y + x; p->y1 = 0; p->x2 = y; p->y2 = 0x80; p->x3 = y + x; p->y3 = 0x80;
             p->u0 = z; p->v0 = 0xC0; p->u1 = z + x; p->v1 = 0xC0; p->u2 = z; p->v2 = 0xFF; p->u3 = z + x; p->v3 = 0xFF;
-            addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, p);
+            addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, p);
         }
     }
 
@@ -1229,8 +1229,8 @@ int title_draw_shape(int idx, int mode, int scale)
                 ((short *)prim)[6] = x2;
                 ((short *)prim)[7] = y2;
 
-                setaddr(prim, getaddr(*(u32 **)((u8 *)(disp_buf * 4 + D_800B8008) + 0x178) + 1));
-                setaddr(*(u32 **)((u8 *)(disp_buf * 4 + D_800B8008) + 0x178) + 1, prim);
+                setaddr(prim, getaddr(*(u32 **)((u8 *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 1));
+                setaddr(*(u32 **)((u8 *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 1, prim);
                 title_line_count = title_line_count + 1;
             }
         }

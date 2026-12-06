@@ -20,7 +20,7 @@ void menu_update(void)
     if (menu_page_switching == 1) {
         pad_pressed = 0;
         pad_held = 0;
-        D_800B8620 = 0;
+        menu_page_new = 0;
     }
 
     if (menu_page < 3)
@@ -33,7 +33,7 @@ void menu_update(void)
     if (menu_page >= 7)
         menu_page = 6;
 
-    D_800B8170 = 0;
+    caption_glyph_count = 0;
     menu_line_count = 0;
     menu_tile_count = 0;
 
@@ -94,7 +94,7 @@ void menu_update(void)
             if (menu_page_step == 9) {
                 menu_wipe_tick = 0;
             } else {
-                D_800B8620 = 1;
+                menu_page_new = 1;
                 menu_page = menu_page + menu_page_step;
             }
             menu_page_step = 0;

@@ -42,13 +42,13 @@ int ai_update(char *obj)
         rec = tgt_records + idx;
 
         if (time <= 0x8FFFF && (((Actor *)obj)->flags & 0x20000)) {
-            v = *(volatile int *)&D_800B84E0; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+            v = *(volatile int *)&sys_frame_count; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
             f = rec->flags;
             flags = f | 4;
             rec->flags = flags;
             if (v % 16 == ((Actor *)obj)->tgt / 4) {
                 vec_bearing(obj + 0x24,
-                              (char *)D_800BC790[0] + 0x24,
+                              (char *)obj_table[0] + 0x24,
                               &rec->to_plr);
                 rec->flags |= 2;
             } else {

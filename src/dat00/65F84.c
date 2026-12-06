@@ -6,10 +6,10 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Declared per unit: other units index D_800B83E8 with lui; menu_init_mission
+/* Declared per unit: other units index msel_choice_missions with lui; menu_init_mission
    reaches it as a scalar with $gp and its second byte with lui. */
-unsigned char D_800B83E8;
-extern unsigned char D_800B83E9[];
+unsigned char msel_choice_missions;
+extern unsigned char msel_choice_missions_1[];
 
 /* Fill a 0x4C-byte record from its source entry, then copy it to the
    scratchpad at 0x14. */
@@ -97,8 +97,8 @@ void menu_init_async(void) {
 void menu_async_done(void) { sys_heap_used = menu_heap_mark; menu_link_parts(); menu_upload_tims(); menu_alloc_prims(); menu_init_state_async(); menu_init_music(); }
 
 /* menu_link_parts for the two buffers menu_entry_ids returns: resolves the
-   offset tables of both into D_800BC0F0[0..8] and moves sys_heap_used by the
-   part of the first buffer before D_800BC10C[0]. */
+   offset tables of both into sys_parts[0..8] and moves sys_heap_used by the
+   part of the first buffer before sys_parts_7[0]. */
 // name?: menu_link_parts_ids (never referenced; menu_link_parts on the entry numbers menu_entry_ids returns, read as addresses)
 void menu_link_parts_by_ids(void)
 {
@@ -114,29 +114,29 @@ void menu_link_parts_by_ids(void)
         a[1] = o1;
         b = a[0];
         for (i = 0; i < 2; i++) {
-            D_800BC0F0[i] = (char *)(b + ((int *)b)[2 + i]);
+            sys_parts[i] = (char *)(b + ((int *)b)[2 + i]);
         }
         for (i = 2, b = a[1]; i < 9; i++) {
-            D_800BC0F0[i] = (char *)(b + ((int *)b)[i]);
+            sys_parts[i] = (char *)(b + ((int *)b)[i]);
         }
-        sys_heap_used += (int)D_800BC10C[0] - a[0];
+        sys_heap_used += (int)sys_parts_7[0] - a[0];
     }
 }
 
-/* Points D_800BC0F0[0..8] at the parts of the two loaded entries (the
+/* Points sys_parts[0..8] at the parts of the two loaded entries (the
    aircraft set's two, then the mission's seven) and moves the heap
-   sys_heap_used to the mission's part 5 (D_800BC10C). */
+   sys_heap_used to the mission's part 5 (sys_parts_7). */
 void menu_link_parts(void) {
     int i;
     int b = menu_entry_ac;
     for (i = 0; i < 2; i++) {
-        D_800BC0F0[i] = (char *)(b + ((int *)b)[2 + i]);
+        sys_parts[i] = (char *)(b + ((int *)b)[2 + i]);
     }
     b = menu_entry_mission[0];
     for (i = 2; i < 9; i++) {
-        D_800BC0F0[i] = (char *)(b + ((int *)b)[i]);
+        sys_parts[i] = (char *)(b + ((int *)b)[i]);
     }
-    sys_heap_used += (int)D_800BC10C[0] - menu_entry_ac;
+    sys_heap_used += (int)sys_parts_7[0] - menu_entry_ac;
 }
 
 /* Display globals of state 3: 320x480, interlaced (disp_interlace), and the heap
@@ -144,19 +144,19 @@ void menu_link_parts(void) {
    320x240. */
 void menu_init_globals(void) { disp_interlace = 1; disp_w = 0x140; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; disp_h = 0x1E0; sys_heap_used = sys_heap_mark; }
 
-/* Uploads every TIM of the two packs D_800BC10C and D_800BC110 (the
+/* Uploads every TIM of the two packs sys_parts_7 and sys_parts_8 (the
    mission's parts 5 and 6). */
 void menu_upload_tims(void) {
     int i, n;
     u32 *p;
-    n = *D_800BC10C[0];
-    for (i = 0, p = D_800BC10C[0] + 1; i < n; i++, p++) {
-        sys_load_tim((int *)(*p + (u32)D_800BC10C[0]));
+    n = *sys_parts_7[0];
+    for (i = 0, p = sys_parts_7[0] + 1; i < n; i++, p++) {
+        sys_load_tim((int *)(*p + (u32)sys_parts_7[0]));
     }
     i = 0;
-    n = *D_800BC110[0];
-    for (p = D_800BC110[0] + 1; i < n; i++, p++) {
-        sys_load_tim((int *)(*p + (u32)D_800BC110[0]));
+    n = *sys_parts_8[0];
+    for (p = sys_parts_8[0] + 1; i < n; i++, p++) {
+        sys_load_tim((int *)(*p + (u32)sys_parts_8[0]));
     }
 }
 
@@ -164,20 +164,20 @@ void menu_upload_tims(void) {
    disp_interlace is set, as menu_init_globals leaves it), the screen offset, the
    geometry offset and the projection. */
 void menu_init_gfx(void) {
-    SetDefDispEnv((DISPENV *)(D_800BC250 + 0x18), 0, 0, disp_w, disp_h);
+    SetDefDispEnv((DISPENV *)(sys_draw_ctxs + 0x18), 0, 0, disp_w, disp_h);
     if (disp_interlace == 0) {
-        SetDefDispEnv((DISPENV *)D_800BC250, disp_h, 0, disp_w, disp_h);
+        SetDefDispEnv((DISPENV *)sys_draw_ctxs, disp_h, 0, disp_w, disp_h);
     } else {
-        SetDefDispEnv((DISPENV *)D_800BC250, 0, 0, disp_w, disp_h);
-        D_800BC250[0x28] = 1;
-        D_800BC250[0x10] = 1;
+        SetDefDispEnv((DISPENV *)sys_draw_ctxs, 0, 0, disp_w, disp_h);
+        sys_draw_ctxs[0x28] = 1;
+        sys_draw_ctxs[0x10] = 1;
     }
     opt_apply_screen_offset();
     SetGeomOffset(disp_w / 2, disp_h / 2);
     SetGeomScreen(0x180);
 }
 
-/* Allocates the two 0x6000-byte packet areas (D_800BC250 + 0x14) and, per
+/* Allocates the two 0x6000-byte packet areas (sys_draw_ctxs + 0x14) and, per
    frame buffer, 512 POLY_GT3 and 512 POLY_GT4 packets with their tag lengths
    and codes set. */
 void menu_alloc_prims(void)
@@ -196,8 +196,8 @@ void menu_alloc_prims(void)
     char **rr;
 
     i = 0;
-    p = D_800BC250;
-    D_800B85A8 = 0;
+    p = sys_draw_ctxs;
+    sys_prim_ofs = 0;
     do {
         *(char **)(p + 0x14) = sys_heap_alloc(0x6000);
         i++;
@@ -241,8 +241,8 @@ void menu_alloc_prims(void)
 void menu_alloc_prims_min(void) {
     int i;
     char *p;
-    D_800B85A8 = 0;
-    for (i = 0, p = D_800BC250; i < 2; i++, p += 0x18) {
+    sys_prim_ofs = 0;
+    for (i = 0, p = sys_draw_ctxs; i < 2; i++, p += 0x18) {
         *(char **)(p + 0x14) = sys_heap_alloc(0x1000);
     }
     for (i = 0; i < 2; i++) {
@@ -271,7 +271,7 @@ void menu_init_slots(void)
     int i;
 
     s = (Slot6A8 *)disp_slots;
-    D_800B8008 = (int)s;
+    disp_cur_slot = (int)s;
     s->flags = 7;
     s->x = 0;
     s->y = 0;
@@ -281,7 +281,7 @@ void menu_init_slots(void)
     scratch_save_buf = (int)r;
 
     s = (Slot6A8 *)disp_slots + 1;
-    D_800B8008 = (int)s;
+    disp_cur_slot = (int)s;
     s->flags = 3;
     s->x = 0;
     s->y = 0;
@@ -292,7 +292,7 @@ void menu_init_slots(void)
     *(int *)0x1F80001C = 0x7A88;
 
     s = (Slot6A8 *)disp_slots + 3;
-    D_800B8008 = (int)s;
+    disp_cur_slot = (int)s;
     s->flags = 7;
     s->x = 0;
     s->y = 0;
@@ -308,7 +308,7 @@ void menu_init_slots(void)
     *(int *)0x1F80001C = 0x7A88;
 
     s = (Slot6A8 *)disp_slots + 2;
-    D_800B8008 = (int)s;
+    disp_cur_slot = (int)s;
     s->flags = 7;
     s->x = 0;
     s->y = 0;
@@ -321,7 +321,7 @@ void menu_init_slots(void)
     FILLREC(r)
     TOSCR(r)
     s = (Slot6A8 *)disp_slots + 4;
-    D_800B8008 = (int)s;
+    disp_cur_slot = (int)s;
     *(int *)0x1F80001C = 0x7A88;
     *(int *)0x1F800010 = 1;
 
@@ -342,7 +342,7 @@ void menu_init_slots(void)
     }
 
     s = (Slot6A8 *)disp_slots + 5;
-    D_800B8008 = (int)s;
+    disp_cur_slot = (int)s;
     s->flags = 0xC;
     s->x = 0xA0;
     s->y = 0x78;
@@ -415,16 +415,16 @@ int menu_init_data(void) {
 }
 
 /* Starts the menus on page 3 (msel_frame): resets the page state, sets up
-   the shared graphics and tables, notes the heap in D_800B84CC and clamps a
+   the shared graphics and tables, notes the heap in menu_screen_heap_mark and clamps a
    mission number above 0x14 to 0. */
 void menu_init_state(void) {
     char *p;
     int v;
     menu_page = 3;
-    D_800B8620 = 1;
+    menu_page_new = 1;
     menu_tick = 0;
     msel_state = 1;
-    D_800B864C = 1;
+    brief_mode_new = 1;
     menu_page_switching = 0;
     menu_page_step = 0;
     D_800B86A4 = 0;
@@ -433,7 +433,7 @@ void menu_init_state(void) {
     menu_snd_reset();
     p = (char *)game_state;
     v = *(int *)(p + 0x28); /* FAKE(expr): GameState.stage, raw: the field form changes the assembly */
-    D_800B84CC = sys_heap_used;
+    menu_screen_heap_mark = sys_heap_used;
     if (v > 0x14) {
         *(int *)(p + 0x28) = 0; /* FAKE(expr): GameState.stage, as above */
     }
@@ -441,7 +441,7 @@ void menu_init_state(void) {
 
 /* menu_init_state's resets for the background-load route; also sets up the
    ranking graphics. */
-void menu_init_state_async(void) { msel_state = 1; D_800B864C = 1; menu_page_switching = 0; menu_page_step = 0; D_800B86A4 = 0; menu_init_data(); rank_init_prims(); D_800B84CC = sys_heap_used; }
+void menu_init_state_async(void) { msel_state = 1; brief_mode_new = 1; menu_page_switching = 0; menu_page_step = 0; D_800B86A4 = 0; menu_init_data(); rank_init_prims(); menu_screen_heap_mark = sys_heap_used; }
 
 /* Picks the first page after a flight: 1 (debrief_frame), or 0
    (dmgcost_frame) when the state's +0x54 is negative or, with +0x5C clear,
@@ -461,9 +461,9 @@ void menu_init_result_state(void) {
         menu_page = 1;
     }
     menu_init_tables();
-    D_800B8620 = 1;
+    menu_page_new = 1;
     menu_tick = 0;
-    D_800B864C = 1;
+    brief_mode_new = 1;
     menu_page_switching = 0;
     menu_page_step = 0;
     D_800B86A4 = 0;
@@ -471,7 +471,7 @@ void menu_init_result_state(void) {
     menu_snd_reset();
 }
 
-/* Copy the three words at D_800BC0F8 and fields of the record at save_slot_rec
+/* Copy the three words at sys_parts_2 and fields of the record at save_slot_rec
    into the game state, look up the record's entries with msel_stage_missions and set bit 0
    of each listed byte of save_sys_rec. */
 void menu_init_mission(void) {
@@ -479,21 +479,21 @@ void menu_init_mission(void) {
     SaveSlot *p;
     int i;
 
-    D_800B8478 = D_800BC0F8[0];
-    D_800B8040[0] = (int)D_800BC0F8[1];
-    D_800B8040[1] = (int)D_800BC0F8[2];
+    msel_map_data = sys_parts_2[0];
+    msel_choice_data[0] = (int)sys_parts_2[1];
+    msel_choice_data[1] = (int)sys_parts_2[2];
     p = save_slot_rec;
     game_state->stage = p->stage;
     game_state->alt_route = p->alt_route;
     msel_branch = p->branch;
     msel_stage_missions(p->stage, v);
     msel_choice_count = v[0];
-    D_800B83E8 = v[1];
-    D_800B83E9[0] = v[2];
+    msel_choice_missions = v[1];
+    msel_choice_missions_1[0] = v[2];
     for (i = 0; i < msel_choice_count; i++) {
         SaveSys *b = save_sys_rec;
 
-        b->missions[(&D_800B83E8)[i]] |= 1;
+        b->missions[(&msel_choice_missions)[i]] |= 1;
     }
 }
 

@@ -61,7 +61,7 @@ void dbg_info_draw(void)
     *(int *)0x1F80002C = src[11];
     *(int *)0x1F800030 = src[12];
     v13 = src[13];
-    D_800B8008 = (int)(base + 0x1AA0);
+    disp_cur_slot = (int)(base + 0x1AA0);
     scratch_save_buf = (int)src;
     *(int *)0x1F80001C = v7;
     *(int *)0x1F800034 = v13;
@@ -127,14 +127,14 @@ void dbg_info_stats(void)
         font_printf("%10d\n", D_800B82F4);
     }
     font_printf("%5d.%02d.%01d\n", frame_counter / 3600, frame_counter / 60 - frame_counter / 3600 * 60, frame_counter / 6 - frame_counter / 60 * 10);
-    font_printf("%5d.%02d.%01d\n", D_800B84E0 / 1800, D_800B84E0 / 30 - D_800B84E0 / 1800 * 60, D_800B84E0 / 3 - D_800B84E0 / 30 * 10);
-    limit = *(int *)(D_800B8008 + 0x1C);
+    font_printf("%5d.%02d.%01d\n", sys_frame_count / 1800, sys_frame_count / 30 - sys_frame_count / 1800 * 60, sys_frame_count / 3 - sys_frame_count / 30 * 10);
+    limit = *(int *)(disp_cur_slot + 0x1C);
     if (*(int *)0x1F800004 >= limit)
         return;
     if (dbg_info_format & 4)
-        font_printf("%4d.%03dKB Pbuf\n", (u32)D_800B85A8 >> 10, (((u32)D_800B85A8 & 0x3FF) * 1000) >> 10);
+        font_printf("%4d.%03dKB Pbuf\n", (u32)sys_prim_ofs >> 10, (((u32)sys_prim_ofs & 0x3FF) * 1000) >> 10);
     else
-        font_printf("%9Xh Pbuf\n", D_800B85A8);
+        font_printf("%9Xh Pbuf\n", sys_prim_ofs);
     if (*(int *)0x1F800004 >= limit)
         return;
     if (dbg_info_format & 4)
@@ -159,7 +159,7 @@ void dbg_info_stats(void)
 }
 
 /* Debug info page 1: the camera (No=Camera, HUD, COCKPIT or object), the
-   position of the current D_800BC790 entry, and stage and stick figures. */
+   position of the current obj_table entry, and stage and stick figures. */
 void dbg_info_camera(void)
 {
     int *s0;
@@ -167,11 +167,11 @@ void dbg_info_camera(void)
     int s1;
 
     if (cam_mode == 0) {
-        int *q = D_800BC790[0];
+        int *q = obj_table[0];
         s0 = &cam_obj.m.pos.vx;
         s1 = q[6];
     } else {
-        int *q = D_800BC790[cam_target];
+        int *q = obj_table[cam_target];
         s0 = q + 9;
         s1 = q[6];
     }
@@ -201,17 +201,17 @@ void dbg_info_camera(void)
     font_printf(fmt, D_800B82F0, D_800B82F4);
 
     if ((unsigned)(sys_mode - 4) < 2) {
-        if (*(int *)0x1F800004 < *(int *)(D_800B8008 + 0x1C)) {
-            font_printf("STAGE%d\n", D_800B8690);
+        if (*(int *)0x1F800004 < *(int *)(disp_cur_slot + 0x1C)) {
+            font_printf("STAGE%d\n", flt_mission);
 
             font_printf("ALT(%d)=%d %2d\n", plr_debug_cell, abs(plr_debug_ground_y / 10) >> 11, D_800B82E8);
 
             if (dbg_info_format & 8) {
                 font_printf("%C6REPLAY%C7(%d)\n%d(%d)\n", replay_capacity, demo_replay_frame,
-                              D_800B835C);
+                              replay_frames);
             } else {
                 font_printf("%C6REPLAY%C7(%d)\n%d(%d)\n", replay_capacity / 30,
-                              demo_replay_frame / 30, D_800B835C / 30);
+                              demo_replay_frame / 30, replay_frames / 30);
             }
 
             font_printf("PIT %d\n", pad_axis_pitch);

@@ -126,16 +126,16 @@ void menu_text_init(void) {
     }
 }
 
-/* As menu_text_init with fixed buffers of 0x40 SPRTs (D_800BEBC8,
-   D_800BEB80) and draw-mode texture page 0x15; used by the loading screen. */
+/* As menu_text_init with fixed buffers of 0x40 SPRTs (menu_text_static_sprts,
+   menu_text_static_modes) and draw-mode texture page 0x15; used by the loading screen. */
 void menu_text_init_static(void) {
     int i;
     int j;
     u32 *p;
 
     for (i = 0; i < 2; i++) {
-        menu_text_sprts[i] = D_800BEBC8 + i * 0x500;
-        menu_text_modes[i] = (int)(D_800BEB80 + i * 0x18);
+        menu_text_sprts[i] = menu_text_static_sprts + i * 0x500;
+        menu_text_modes[i] = (int)(menu_text_static_modes + i * 0x18);
     }
 
     for (i = 0; i < 2; i++) {
@@ -224,12 +224,12 @@ void menu_text_flush(void) {
     if (menu_text_count != 0) {
 #endif
         CatPrim((int *)(menu_text_sprts[disp_buf] + (menu_text_count * 20 - 0x14)), menu_text_modes[disp_buf] + 0xC);
-        AddPrims((P_TAG *)*(int *)(disp_buf * 4 + D_800B8008 + 0x178), (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));
+        AddPrims((P_TAG *)*(int *)(disp_buf * 4 + disp_cur_slot + 0x178), (P_TAG *)menu_text_modes[disp_buf], (P_TAG *)(menu_text_modes[disp_buf] + 0xC));
     }
 #ifdef REGION_FRA_GER
     if (caption_count > 0) {
         CatPrim((int *)(caption_sprts[disp_buf] + (caption_count * 20 - 0x14)), caption_modes[disp_buf] + 0xC);
-        AddPrims((P_TAG *)*(int *)(disp_buf * 4 + D_800B8008 + 0x178), (P_TAG *)caption_modes[disp_buf], (P_TAG *)(caption_modes[disp_buf] + 0xC));
+        AddPrims((P_TAG *)*(int *)(disp_buf * 4 + disp_cur_slot + 0x178), (P_TAG *)caption_modes[disp_buf], (P_TAG *)(caption_modes[disp_buf] + 0xC));
     }
 #endif
 }
