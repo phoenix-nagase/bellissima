@@ -236,7 +236,7 @@ void hud_msg_load_kanji(unsigned char *s, int style)
             break;
         font_kanji_glyph16(hud_msg_kanji_pixels + n * 0x40, (s[n] << 8) | s[n + 1]);
     }
-    hud_msg_sprite_h = D_800B8EAC.h = n * 8; /* FAKE(expr): one assignment of the other; two statements compute n * 8 after the LoadImage arguments */
+    hud_msg_sprite_h = D_800B8EAC.h = n * 8;
     LoadImage(&D_800B8EAC, (u32 *)hud_msg_kanji_pixels);
     hud_msg_timer = n * 2 + 0x18;
     hud_msg_style = ((style << 4) >> 4) | 0x7800;
@@ -319,7 +319,7 @@ void hud_msg_post(int arg)
                 break;
             font_kanji_glyph16(hud_msg_kanji_pixels + n * 0x40, (p[n] << 8) | p[n + 1]);
         }
-        hud_msg_sprite_h = D_800B8EAC.h = n * 8; /* FAKE(expr): as in hud_msg_load_kanji */
+        hud_msg_sprite_h = D_800B8EAC.h = n * 8;
         LoadImage(&D_800B8EAC, (u32 *)hud_msg_kanji_pixels);
         hud_msg_timer = n * 2 + 0x18;
         hud_msg_style = a3 | 0x7800;
