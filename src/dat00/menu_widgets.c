@@ -614,7 +614,7 @@ void menu_box_draw_crosshair(MenuBox *src)
     menu_tile_count++;
 
     if (src->flags & 1) {
-        AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
+        AddPrims((P_TAG *)(*(char **)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
                       (P_TAG *)(p - 5), (P_TAG *)p);
     } else {
         AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8),
@@ -727,8 +727,8 @@ void menu_box_draw_frame(MenuBox *s)
         b = p - 2;
         CatPrim((int *)a, (void *)b);
         if (s->flags & 1) {
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FF8), (P_TAG *)a, (P_TAG *)b);
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)d, (P_TAG *)p);
+            AddPrims((P_TAG *)(*(char **)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FF8), (P_TAG *)a, (P_TAG *)b);
+            AddPrims((P_TAG *)(*(char **)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)d, (P_TAG *)p);
         } else {
             AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)a, (P_TAG *)b);
             AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)d, (P_TAG *)p);
@@ -742,7 +742,7 @@ void menu_box_draw_frame(MenuBox *s)
         CatPrim((int *)b, (void *)c);
         CatPrim((int *)c, (void *)p);
         if (s->flags & 1) {
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)a, (P_TAG *)p);
+            AddPrims((P_TAG *)(*(char **)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)a, (P_TAG *)p);
         } else {
             AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)a, (P_TAG *)p);
         }

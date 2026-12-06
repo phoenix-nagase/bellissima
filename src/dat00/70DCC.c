@@ -998,7 +998,7 @@ Pair2 *msel_project_point(Pair2 *out, int idx, int n)
     return out;
 }
 
-#define OT_8008AC28 ((u32 *)*(int *)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178))
+#define OT_8008AC28 ((u32 *)*(char **)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178))
 #define EMIT_8008AC28() \
     poly = menu_line_prims[disp_buf] + menu_line_count; \
     poly->x0 = prev.x; \
@@ -3741,9 +3741,9 @@ void hgr_draw_floor(void)
     }
 
     idx = disp_buf;
-    ot = (u32 *)(*(int *)(idx * 4 + disp_cur_slot + 0x178) + 0x1FFC);
+    ot = (u32 *)(*(char **)(idx * 4 + disp_cur_slot + 0x178) + 0x1FFC);
     setaddr(p, getaddr(ot));
-    setaddr(*(int *)(idx * 4 + disp_cur_slot + 0x178) + 0x1FFC, hgr_floor_quads[idx]);
+    setaddr(*(char **)(idx * 4 + disp_cur_slot + 0x178) + 0x1FFC, hgr_floor_quads[idx]);
 }
 
 /* Draws the hangar models mmdl_models[0], [1] and [3]. */
@@ -7351,7 +7351,7 @@ void menu_draw_bg(int a)
         t->b0 = a;
         CatPrim((int *)p, (void *)t);
         CatPrim((int *)t, (void *)q);
-        AddPrims((P_TAG *)(*(int *)(disp_buf * 4 + disp_cur_slot + 0x178) + 0x1FFC), (P_TAG *)p, (P_TAG *)q);
+        AddPrims((P_TAG *)(*(char **)(disp_buf * 4 + disp_cur_slot + 0x178) + 0x1FFC), (P_TAG *)p, (P_TAG *)q);
     }
 }
 
@@ -7489,7 +7489,7 @@ int menu_wipe_step(int arg0, int arg1)
 
     CatPrim((int *)(menu_wipe_strips[disp_buf] + 0x1D0), (void *)v18);
 
-    AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
+    AddPrims((P_TAG *)(*(char **)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
                   (P_TAG *)v10, (P_TAG *)v18);
 
     menu_wipe_tick = menu_wipe_tick + 1;

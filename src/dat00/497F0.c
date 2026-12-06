@@ -594,7 +594,7 @@ int font_print(u8 *str, int a1, int a2) {
     u8 c;
 
     idx = *(int *)SCRATCHPAD(0x24);
-    base = (u8 *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x180));
+    base = (u8 *)(*(char **)(disp_cur_slot + disp_buf * 4 + 0x180));
     a3 = (intptr_t)((Rec4C *)scratch_save_buf)->src;
     s3 = base + idx * 28;
 

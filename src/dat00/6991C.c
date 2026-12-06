@@ -439,10 +439,10 @@ void menu_line_update(char *arg)
     prim->b0 = p->b << 4;
 
     if (p->layer == 0) {
-        addPrim((u32 *)(*(int *)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 0x1FFC), (u32 *)prim);
+        addPrim((u32 *)(*(char **)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 0x1FFC), (u32 *)prim);
     }
     if (p->layer == 1) {
-        addPrim((u32 *)(*(int *)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 0x8), (u32 *)prim);
+        addPrim((u32 *)(*(char **)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 0x8), (u32 *)prim);
     }
 
     menu_line_count = menu_line_count + 1;
