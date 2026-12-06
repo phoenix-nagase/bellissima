@@ -113,98 +113,50 @@ int CdReadyCallback(int value) {
 
 extern int CD_cw(unsigned char com, unsigned char *param, unsigned char *result, int mode);
 
-/* Issues drive command com, with its position first when it takes one; up
-   to four tries. Returns 1 once the command is accepted, 0 if every try
+/* The command with its retries, expanded in each of the three callers:
+   issues drive command com, with its position first when it takes one; up to
+   four tries. Returns 0 once the command is accepted, -1 if every try
    failed. */
-int CdControl(unsigned char com, unsigned char *param, unsigned char *result)
+static inline int cd_cw(unsigned char com, unsigned char *param, unsigned char *result, int mode)
 {
-    int cnt = 4;
+    int cnt;
     int old = CD_cbsync;
-    int ret;
 
-    while (cnt--) {
-        int c = com;
-        int *tbl = cd_com_setloc_tbl;
-        int *p = &tbl[c];
-
-        ret = 0;
+    for (cnt = 4; cnt--;) {
         CD_cbsync = 0;
         if (com != 1 && (CD_status.byte & 0x10))
             CD_cw(1, 0, 0, 0);
-        if (param != 0 && *p != 0) {
-            if (CD_cw(2, param, result, 0) != 0)
-                continue;
+        if (param == 0 || cd_com_setloc_tbl[com] == 0 || CD_cw(2, param, result, 0) == 0) {
+            CD_cbsync = old;
+            if (CD_cw(com, param, result, mode) == 0)
+                return 0;
         }
-        CD_cbsync = old;
-        if (CD_cw(com, param, result, 0) == 0)
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; return ret + 1 in the loop instead differs (pass 2: kept; break with the exhaustion test at the loop head, or a cnt == -1 test after the loop, differ) */
     }
     CD_cbsync = old;
-    ret = -1;
-done:
-    return ret + 1;
+    return -1;
+}
+
+/* Issues drive command com; returns 1 once it is accepted, 0 if every try
+   failed. */
+int CdControl(unsigned char com, unsigned char *param, unsigned char *result)
+{
+    return cd_cw(com, param, result, 0) == 0;
 }
 
 /* CdControl without a result buffer, not waiting for the command to be
    acknowledged. */
 int CdControlF(unsigned char com, unsigned char *param)
 {
-    int cnt = 4;
-    int old = CD_cbsync;
-    int ret;
-
-    while (cnt--) {
-        int c = com;
-        int *tbl = cd_com_setloc_tbl;
-        int *p = &tbl[c];
-
-        ret = 0;
-        CD_cbsync = 0;
-        if (com != 1 && (CD_status.byte & 0x10))
-            CD_cw(1, 0, 0, 0);
-        if (param != 0 && *p != 0) {
-            if (CD_cw(2, param, 0, 0) != 0)
-                continue;
-        }
-        CD_cbsync = old;
-        if (CD_cw(com, param, 0, 1) == 0)
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; same exit shape as CdControl, not tried) */
-    }
-    CD_cbsync = old;
-    ret = -1;
-done:
-    return ret + 1;
+    return cd_cw(com, param, 0, 1) + 1;
 }
 
-/* Issues drive command com, with its position first when it takes one, and
-   waits for it to complete; up to four tries. Returns 1 on completion. */
+/* Issues drive command com and waits for it to complete; returns 1 on
+   completion. */
 int CdControlB(unsigned char com, unsigned char *param, unsigned char *result)
 {
-    int cnt = 4;
-    int old = CD_cbsync;
-    int c = com;
-    int ret;
-
-    while (cnt--) {
-        CD_cbsync = 0;
-        if (c != 1 && (CD_status.byte & 0x10))
-            CD_cw(1, 0, 0, 0);
-        if (param != 0 && cd_com_setloc_tbl[c] != 0) {
-            if (CD_cw(2, param, result, 0) != 0)
-                continue;
-        }
-        CD_cbsync = old;
-        if (CD_cw(com, param, result, 0) == 0) {
-            ret = 0;
-            goto done; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; same exit shape as CdControl, not tried) */
-        }
-    }
-    CD_cbsync = old;
-    ret = -1;
-done:
-    if (ret != 0)
+    if (cd_cw(com, param, result, 0))
         return 0;
-    return CD_sync(0, (unsigned char *)result) == 2;
+    return CD_sync(0, result) == 2;
 }
 
 int CdMix(void) {
