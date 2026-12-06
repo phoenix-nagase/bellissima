@@ -36,7 +36,7 @@
         *(int *)SCRATCHPAD(0x48) = r->wide_w;
 #define ISDIGIT(x) ((x) >= '0' && (x) <= '9')
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
-#define FONTS ((char *)((DispSlot *)disp_cur_slot)->mode[disp_buf])
+#define FONTS (((DispSlot *)disp_cur_slot)->mode[disp_buf])
 
 #define READ_AXES(tbl) \
     pad_scale_axes(buf, (tbl) + 0x22); \
@@ -869,7 +869,7 @@ void font_printf(char *fmt, ...)
 {
     char *ap;
     u8 *p;
-    char *s7, *s6, *s5;
+    FontTextList *s7, *s6, *s5;
     int zero;
     char *buf;
     int width;
@@ -882,12 +882,12 @@ void font_printf(char *fmt, ...)
     buf = (char *)SCRATCHPAD(0x180);
     {
         FontEntry *src = ((FontState *)scratch_save_buf)->src;
-        char *base = FONTS;
-        s5 = base + FONT_CUR->glyph_set * 0x1C;
+        FontTextList *base = FONTS;
+        s5 = base + FONT_CUR->glyph_set;
         if (src->alt_set != 0)
-            s7 = base + FONT_CUR->alt_glyph_set * 0x1C;
+            s7 = base + FONT_CUR->alt_glyph_set;
         if (src->kanji != 0)
-            s6 = base + src->kanji->page * 0x1C;
+            s6 = base + src->kanji->page;
     }
     p = (u8 *)fmt;
     ap = (char *)&fmt + sizeof(fmt);
@@ -945,20 +945,20 @@ void font_printf(char *fmt, ...)
                 int n = *p - '0';
                 if (n < 4) {
 #define R ((FontState *)scratch_save_buf)
-                    char *base;
+                    FontTextList *base;
                     R->src = font_table + n;
                     R->font_no = n;
                     FILLREC(R)
                     TOSCR(R)
                     base = FONTS;
-                    s5 = base + FONT_CUR->glyph_set * 0x1C;
+                    s5 = base + FONT_CUR->glyph_set;
                     if (R->src->alt_set != 0)
-                        s7 = base + FONT_CUR->alt_glyph_set * 0x1C;
+                        s7 = base + FONT_CUR->alt_glyph_set;
                     else
                         s7 = 0;
                     s6 = 0;
                     if (R->src->kanji != 0)
-                        s6 = FONTS + R->src->kanji->page * 0x1C;
+                        s6 = FONTS + R->src->kanji->page;
 #undef R
                 }
             }

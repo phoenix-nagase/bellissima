@@ -64,27 +64,27 @@ void demo_replay_load_frame(void)
             fx_spawn_explosion(&r->x, r->a, r->b, *(int *)&r->c);
             break;
         case 4: {
-            Rec96 *q = (Rec96 *)wpn_bullets + n4;
-            q->w[0] = r->w0;
-            q->w[1] = r->x;
-            q->w[2] = r->y;
-            q->w[3] = r->z;
-            q->w[9] = r->a;
+            Bullet *q = (Bullet *)wpn_bullets + n4;
+            q->flags = r->w0;
+            q->x = r->x;
+            q->y = r->y;
+            q->z = r->z;
+            q->tail_x = r->a;
             n4++;
-            q->w[10] = r->b;
-            q->w[11] = r->c;
+            q->tail_y = r->b;
+            q->tail_z = r->c;
             break;
         }
         case 3: {
-            Rec96 *q = (Rec96 *)wpn_missiles + n3;
-            q->w[18] = r->w0;
-            q->w[0] = r->x;
-            q->w[1] = r->y;
-            q->w[2] = r->z;
-            q->w[4] = r->a;
+            Missile *q = (Missile *)wpn_missiles + n3;
+            q->w48 = r->w0;
+            q->pos.vx = r->x;
+            q->pos.vy = r->y;
+            q->pos.vz = r->z;
+            q->w10 = r->a;
             n3++;
-            q->w[5] = r->b;
-            q->w[6] = r->c;
+            q->w14 = r->b;
+            q->w18 = r->c;
             break;
         }
         case 8: {
@@ -115,9 +115,9 @@ void demo_replay_load_frame(void)
     for (; n0 < 64; n0++)
         obj_table[n0]->flags = 0;
     for (; n4 < 64; n4++)
-        ((Rec96 *)wpn_bullets)[n4].w[0] = 0;
+        ((Bullet *)wpn_bullets)[n4].flags = 0;
     for (; n3 < 16; n3++)
-        ((Rec96 *)wpn_missiles)[n3].w[18] = 0;
+        ((Missile *)wpn_missiles)[n3].w48 = 0;
     for (; n8 < map_obj_count; n8++) {
         MapObj *q = map_objs + n8;
         if ((q->flags & 0x4000100) != 0x4000100)

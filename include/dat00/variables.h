@@ -106,7 +106,7 @@ int *plr_roll_path_pitch_tab;
 POLY_F4 *flt_fade_quads;
 int hud_blend_mode;
 Rec24 *replay_fx_events;
-unsigned char *flt_mission_info;
+MissionInfo *flt_mission_info;
 char **mmdl_bonus_ac_models;
 int demo_replay_frame;
 int sys_next_mode;
@@ -289,7 +289,7 @@ int menu_print_only;
 int sys_prim_ofs; /* likely: bytes used of the draw context's primitive buffer */
 int replay_fx_count;
 int D_800B85B0;
-extern char *title_label_prims[];
+extern POLY_FT4 *title_label_prims[];
 char *fx_sprites;
 extern POLY_F3 *opt_arrow_tris[];
 int win_frame;

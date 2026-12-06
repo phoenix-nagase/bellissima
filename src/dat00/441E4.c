@@ -747,7 +747,7 @@ inline void evt_obj_damage(int i, int n) {
 
 /* Event kinds 4 (side 0) and 3 (side 1): adds the object bits m to
    evt_fail_mask or evt_goal_mask; when the bits set reach the mission's
-   limit (flt_mission_info words 0x47, 0x46) the mission ends failed (0x10) or
+   limit (flt_mission_info fails_needed, goals_needed) the mission ends failed (0x10) or
    accomplished (4, as when no target objects remain). */
 inline void evt_count_objs(int side, unsigned m) {
     int n;
@@ -758,7 +758,7 @@ inline void evt_count_objs(int side, unsigned m) {
         for (i = 0; i < 32; i++) {
             if (m & (1 << i)) n++;
         }
-        if (n >= flt_mission_info[0x47]) {
+        if (n >= flt_mission_info->fails_needed) {
             flt_ending = 1;
             flt_phase = 0x10;
             plr_stage_time = 0;
@@ -772,7 +772,7 @@ inline void evt_count_objs(int side, unsigned m) {
         for (i = 0; i < 32; i++) {
             if (m & (1 << i)) n++;
         }
-        if (n >= flt_mission_info[0x46]) {
+        if (n >= flt_mission_info->goals_needed) {
             flt_phase = 4;
             plr_stage_time = 0;
             plr_stage = 0;

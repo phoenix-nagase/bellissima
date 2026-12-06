@@ -96,7 +96,11 @@ void demo_replay_clear(void)
     int i;
     int n;
     int k;
-    char *p, *p2, *p3, *p5, *p6;
+    FxSprite *p;
+    Bullet *p2;
+    Missile *p3;
+    MapObj *p5;
+    FxDebris *p6;
 
     demo_replay_frame = replay_start;
     if (sys_mode != 5) {
@@ -104,27 +108,27 @@ void demo_replay_clear(void)
             demo_replay_view = (demo_replay_view + 1) & 3;
     }
 
-    p = fx_sprites;
+    p = (FxSprite *)fx_sprites;
     demo_loops = demo_loops + 1;
     plr_muzzle_flash->flags = 0;
     for (i = 0; i < 0x20; i++) {
-        if ((*(int *)p & 0xF) != 3)
-            *(int *)p = 0;
-        p += 0xCC;
+        if ((p->flags & 0xF) != 3)
+            p->flags = 0;
+        p++;
     }
 
-    p2 = wpn_bullets;
-    p2 += 0x17A0;
+    p2 = (Bullet *)wpn_bullets;
+    p2 += 63;
     for (i = 0x3F; i >= 0; i--) {
-        *(int *)p2 = 0;
-        p2 -= 0x60;
+        p2->flags = 0;
+        p2--;
     }
 
-    p3 = wpn_missiles;
-    p3 += 0x5A0;
+    p3 = (Missile *)wpn_missiles;
+    p3 += 15;
     for (i = 0xF; i >= 0; i--) {
-        *(int *)(p3 + 0x48) = 0;
-        p3 -= 0x60;
+        p3->w48 = 0;
+        p3--;
     }
 
     for (i = 1; i < 0x40; i++)
@@ -133,21 +137,21 @@ void demo_replay_clear(void)
     if (map_obj_count > 0) {
         k = 0x4000100;
         n = map_obj_count;
-        p5 = (char *)map_objs;
+        p5 = map_objs;
         i = 0;
         do {
-            if ((*(int *)p5 & k) != k)
-                *(int *)p5 = 0;
+            if ((p5->flags & k) != k)
+                p5->flags = 0;
             i++;
-            p5 += 0x48;
+            p5++;
         } while (i < n);
     }
 
-    p6 = (char *)fx_debris;
-    p6 += 0x2958;
+    p6 = (FxDebris *)fx_debris;
+    p6 += 63;
     for (i = 0x3F; i >= 0; i--) {
-        *(int *)p6 = 0;
-        p6 -= 0xA8;
+        p6->flags = 0;
+        p6--;
     }
 }
 
@@ -335,7 +339,7 @@ void hud_init_state(HudInitArgs *a, int b)
     int *t4;
     HudData *g;
     HudData *h;
-    unsigned char *c;
+    MissionInfo *c;
     GameState *s;
     int f49;
     int f48;
@@ -361,13 +365,13 @@ void hud_init_state(HudInitArgs *a, int b)
     g->f18 = 0;
     f49 = s->hud_dir != 0;
     f48 = s->units != 0;
-    t = *(int *)(c + 0x20);
+    t = c->clock_min;
     g->clock_min = t;
-    g->time_left_sec = *(int *)(c + 0x24);
-    g->clock_base_frames = *(int *)(c + 0x20) * NTSC_PAL(1800, 1500);
-    g->time_end_frames = *(int *)(c + 0x24) * NTSC_PAL(30, 25);
-    t2 = c[0x40];
-    v48 = c[0x48];
+    g->time_left_sec = c->time_limit_sec;
+    g->clock_base_frames = c->clock_min * NTSC_PAL(1800, 1500);
+    g->time_end_frames = c->time_limit_sec * NTSC_PAL(30, 25);
+    t2 = c->f40;
+    v48 = c->radar_clear;
     g->radar_mode = 0;
     g->radar_tgt = -1;
     g->radar_lock = -1;
@@ -471,22 +475,22 @@ void hud_init_packets(void)
 
     for (i = 0, p = (u8 *)hud_data->text[0]; i < 200; i++, p += 0x14) {
         SetSprt((SPRT *)p);
-        p[4] = 0x80;
-        p[5] = 0x80;
-        p[6] = 0x80;
-        *(u32 *)(p + 0x10) = 0x60004;
-        *(u16 *)(p + 0xE) = 0x7903;
+        ((SPRT *)p)->r0 = 0x80;
+        ((SPRT *)p)->g0 = 0x80;
+        ((SPRT *)p)->b0 = 0x80;
+        *(u_long *)&((SPRT *)p)->w = 0x60004;
+        ((SPRT *)p)->clut = 0x7903;
     }
 
     for (i = 0, p = (u8 *)hud_data->banner[0]; i < 0x78; i++, p += 0x34) {
         SetPolyGT4((POLY_GT4 *)p);
         SetSemiTrans((void *)p, 1);
         if (i & 1) {
-            *(u16 *)(p + 0x1A) = 0x458;
-            *(u16 *)(p + 0xE) = 0x790C;
+            ((POLY_GT4 *)p)->tpage = 0x458;
+            ((POLY_GT4 *)p)->clut = 0x790C;
         } else {
-            *(u16 *)(p + 0x1A) = 0x438;
-            *(u16 *)(p + 0xE) = 0x7905;
+            ((POLY_GT4 *)p)->tpage = 0x438;
+            ((POLY_GT4 *)p)->clut = 0x7905;
         }
     }
 

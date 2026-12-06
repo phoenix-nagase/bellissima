@@ -195,8 +195,8 @@ void demo_frame(void)
         }
         *(int *)&q[1].env[0].isbg = t;
 
-        SetDrawEnv((DR_ENV *)((DispSlot *)pp)->drenv[0], &((DispSlot *)pp)->env[0]);
-        SetDrawEnv((DR_ENV *)((DispSlot *)pp)->drenv[1], &((DispSlot *)pp)->env[1]);
+        SetDrawEnv(&((DispSlot *)pp)->drenv[0], &((DispSlot *)pp)->env[0]);
+        SetDrawEnv(&((DispSlot *)pp)->drenv[1], &((DispSlot *)pp)->env[1]);
     }
 
     if (disp_slots[1].flags & 2) {

@@ -77,7 +77,6 @@ typedef struct {
 } HudData;
 
 
-typedef struct { unsigned int w0, w1; short v[8]; } Quad24;
 
 
 
@@ -599,12 +598,6 @@ typedef struct {
     s16 from_x0, from_y0, from_x1, from_y1;
 } MenuLine;
 
-typedef struct {
-    int f[0x88 / 4];
-    char v0[0x20];
-    char v1[0x20];
-    int uv;
-} Obj3F24;
 
 /* Model headers read by mdl_draw_ft (tag 0x5920), mdl_draw_gt (0x5930) and
    mdl_draw_lit (0x5940): face counts, vertex count and the offsets from the
@@ -738,7 +731,6 @@ typedef struct {
     V16 ofs;                    /* offset from the parent actor, when placed on one */
 } MapObj;
 
-typedef struct { int w[24]; } Rec96;
 
 typedef struct { u32 w[10]; } PrimWords;
 
@@ -770,25 +762,15 @@ typedef struct {
 /* The text state in use, at the start of the scratchpad. */
 #define FONT_CUR ((FontState *)SCRATCHPAD(0))
 
-/* A textured quadrilateral packet written as words. */
+/* One text layer of a display slot (DispSlot.mode holds an array per draw
+   buffer, indexed by the font's page): its sprites are chained on ot[0]
+   behind the drawing-mode packet. */
 typedef struct {
-    u32 tag, code, xy0;
-    union { u32 w; struct { u8 u, v; u16 c; } b; } uv0;
-    u32 xy1;
-    union { u32 w; struct { u8 u, v; u16 c; } b; } uv1;
-    u32 xy2;
-    union { u32 w; struct { u8 u, v; u16 c; } b; } uv2;
-    u32 xy3;
-    union { u32 w; struct { u8 u, v; u16 c; } b; } uv3;
-} FT4W;
-
-/* A flag, a drawing-mode packet and a two-entry ordering table. */
-typedef struct {
-    int flag;
+    int used;       /* set once a sprite is added this frame */
     DR_MODE dm;
     u32 ot[2];
-    int pad;
-} Mode1C;
+    int first;      /* the first sprite added this frame */
+} FontTextList;
 
 /* A display slot (0x6A8 bytes, eight at disp_slots; disp_init_slots): a
    screen area with its own drawing environments, ordering tables and text
@@ -805,15 +787,15 @@ typedef struct {
     int draw_fn, f38;
     FontState *rec;
     DRAWENV env[2];
-    u32 drenv[2][16];
+    DR_ENV drenv[2];
     u32 *ot[2];
-    Mode1C *mode[2];
-    u32 tile[2][4];
-    FT4W ft[2];
-    FT4W digit[2][11];
+    FontTextList *mode[2];
+    TILE tile[2];
+    POLY_FT4 ft[2];
+    POLY_FT4 digit[2][11];
     u32 ot1[2];
     DRAWENV env2[2];
-    u32 drenv2[2][16];
+    DR_ENV drenv2[2];
 } DispSlot;
 
 typedef struct {
@@ -877,16 +859,20 @@ typedef struct {
     int f0, f4, f8, fC;
 } SC;
 
+/* A gun round (wpn_bullets holds 64), drawn as a line by obj_draw_lines. */
 typedef struct {
-    u32 flags;
-    int f4, f8, fC, f10;
-    int vel_x, vel_y, vel_z;
-    int f20;
-    int f24, f28, f2C;
-    int f30;
-    int f34, f38, f3C;
-    int pad[8];
-} SP;
+    /* 0x00 */ u32 flags;       /* 0x100 in use */
+    /* 0x04 */ int x, y, z;     /* world position */
+    /* 0x10 */ int f10;
+    /* 0x14 */ int vel_x, vel_y, vel_z; /* added to the position each step */
+    /* 0x20 */ int f20;
+    /* 0x24 */ int tail_x, tail_y, tail_z;  /* the line's other end, from the position */
+    /* 0x30 */ int f30;
+    /* 0x34 */ int age;         /* steps flown */
+    /* 0x38 */ int life;        /* steps it flies */
+    /* 0x3C */ int hit_steps;   /* ? steps during which it can hit an object */
+    /* 0x40 */ LINE_F2 prims[2];    /* one per draw buffer */
+} Bullet;
 
 typedef struct { int w[4]; } Chunk16;
 
@@ -1007,26 +993,24 @@ typedef struct {
 } HudMarker;
 
 /* A sprite effect (fx_sprites, smoke and the like), spawned by
-   fx_spawn_smoke and its siblings and stepped by fx_sprite_update: v holds
-   the quad's corner offsets. */
+   fx_spawn_smoke and its siblings, stepped by fx_sprite_update and drawn by
+   obj_draw_sprites: v holds the quad's corner offsets, far and near. */
 typedef struct {
-    int flags;
-    int v0;         
-    int v1;         
-    int v2;         
-    int v3;         
-    int age;        
-    int lifetime;        
-    int age_step;        
-    int code_rgb;        
-    int fade;        
-    int fade_step;        
-    int frame_count;        
-    int mode;        
-    volatile int radius;
-    char pad[0x50]; 
-    SVECTOR v[8];  
-    int *cb;        
+    /* 0x00 */ int flags;
+    /* 0x04 */ int x, y, z;     /* world position */
+    /* 0x10 */ int grow;        /* added to radius each step */
+    /* 0x14 */ int age;
+    /* 0x18 */ int lifetime;
+    /* 0x1C */ int age_step;
+    /* 0x20 */ int code_rgb;
+    /* 0x24 */ int fade;
+    /* 0x28 */ int fade_step;
+    /* 0x2C */ int frame_count;
+    /* 0x30 */ int mode;
+    /* 0x34 */ volatile int radius;
+    /* 0x38 */ POLY_FT4 prims[2];   /* one per draw buffer */
+    /* 0x88 */ SVECTOR v[8];
+    /* 0xC8 */ int *frames;     /* four texture words per frame */
 } FxSprite;
 
 typedef struct {
@@ -1091,7 +1075,7 @@ typedef struct {
     int pad20[3];
     int n;                      /* frames */
     int pad30[2];
-    FT4W prim[2];               /* per frame buffer */
+    POLY_FT4 prim[2];           /* per frame buffer */
     int pad88[16];
     int *uv;                    /* its row of plr_muzzle_flash_tbl: four texture words per frame */
 } MuzzleFlash;
@@ -1133,13 +1117,6 @@ typedef struct {
     u32 wh;
 } NumSprt;
 
-typedef struct {
-    int used;
-    int pad[3];
-    int ot;
-    int f14;
-    int first;
-} FontTextList;
 
 typedef struct {
     int page_count;
@@ -1245,24 +1222,6 @@ typedef struct {
 } UvQuad;
 
 typedef struct { int p[4]; } PosCopy4;
-
-/* POLY_FT4 with its tag and colour/code words whole. */
-typedef struct {
-    u32 tag;
-    u32 code;
-    short x0, y0;
-    u8 u0, v0;
-    u16 clut;
-    short x1, y1;
-    u8 u1, v1;
-    u16 tpage;
-    short x2, y2;
-    u8 u2, v2;
-    u16 pad0;
-    short x3, y3;
-    u8 u3, v3;
-    u16 pad1;
-} PolyFT4W;
 
 /* A record of hud_banner_letters (hud_banner_draw): flags 0x10 = active, low nibble = kind
    of animation; `kind` indexes the BannerGlyph table hud_banner_glyphs. */
@@ -1544,5 +1503,38 @@ struct SprtTagW {
     short h;
 };
 struct S4 { char b[4]; };
+
+/* The mission's settings block (flt_mission_info, from the mission file). */
+typedef struct {
+    /* 0x00 */ int pad00[8];
+    /* 0x20 */ int clock_min;       /* the clock at the start, in minutes */
+    /* 0x24 */ int time_limit_sec;
+    /* 0x28 */ int time_warn_sec;   /* ? seconds flown after which time_warn_mode applies; 0 never */
+    /* 0x2C */ int pad2C;
+    /* 0x30 */ int band_top;        /* ? hud_frame tests the player's word 10 against this pair */
+    /* 0x34 */ int band_bottom;
+    /* 0x38 */ int pad38[2];
+    /* 0x40 */ u8 f40;
+    /* 0x41 */ u8 time_warn_mode;
+    /* 0x42 */ u8 wingman_count;
+    /* 0x43 */ u8 wingman_first;    /* index in obj_table */
+    /* 0x44 */ u8 ace_count;
+    /* 0x45 */ u8 ace_first;
+    /* 0x46 */ u8 goals_needed;     /* goal events that complete the mission */
+    /* 0x47 */ u8 fails_needed;     /* fail events that fail it */
+    /* 0x48 */ u8 radar_clear;
+    /* 0x49 */ u8 attacker_max;
+    /* 0x4A */ u8 attacker_cap[3];  /* at 10000, 20000 and 40000 */
+} MissionInfo;
+
+/* One draw buffer of the loading screen. */
+typedef struct {
+    /* 0x000 */ DRAWENV draw;
+    /* 0x05C */ DISPENV disp;
+    /* 0x070 */ SPRT sprites[16];
+    /* 0x1B0 */ DR_MODE modes[2];
+    /* 0x1C8 */ u_long ot[16];
+    /* 0x208 */ TILE tiles[2];
+} LoadScreen; /* 0x228 */
 
 #endif /* DAT00_STRUCTS_H */

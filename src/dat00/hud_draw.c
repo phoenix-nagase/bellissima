@@ -2410,7 +2410,7 @@ void hud_draw_map(void)
         pt = hud_map_pts;
         col = hud_map_cols;
         for (i = 0; i < hud_map_blip_count; i++, col++, v += 2, pt++, q++) {
-            *(int *)&q->r0 = *col;
+            *(u_long *)&q->r0 = *col;
             *(int *)&q->x0 = *(int *)v;
             *(int *)&q->u0 = *pt;
             addPrim(hud_ot, q);
@@ -2687,7 +2687,7 @@ void hud_init_radar(void)
         tp = p->msl;
         for (j = 0; j < 0x10; j++, tp++) {
             SetTile(tp);
-            *(unsigned int *)&tp->r0 = 0x60D0D080;
+            *(u_long *)&tp->r0 = 0x60D0D080;
             *(unsigned int *)&tp->w = 0x20002;
         }
         sp = p->mark;
@@ -2713,7 +2713,7 @@ void hud_init_radar(void)
         tp = p->noise;
         for (j = 0; j < 0x23; j++, tp++) {
             SetTile(tp);
-            *(unsigned int *)&tp->r0 = 0x6000FF00;
+            *(u_long *)&tp->r0 = 0x6000FF00;
             if (j % 7) {
                 *(unsigned int *)&tp->w = 0x10001;
             } else {
@@ -3061,7 +3061,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
                 spr++;
                 break;
             case 4:
-                *(int *)&tile->r0 = hud_radar_colors[b->kind] | 0x60000000;
+                *(u_long *)&tile->r0 = hud_radar_colors[b->kind] | 0x60000000;
                 X = (b->x - 1) & 0xFFFF;
                 Y = b->y - 1;
                 *(int *)&tile->x0 = (Y << 16) | X;

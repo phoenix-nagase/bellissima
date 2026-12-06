@@ -8,7 +8,7 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern POLY_FT4 *title_tile_prims[];
-extern u8 *title_pic_prims[];
+extern POLY_FT4 *title_pic_prims[];
 extern POLY_FT4 *title_strip_prims[];
 extern int title_line_prims[];
 
@@ -21,11 +21,11 @@ int pad_repeat_count;
 int title_phase;
 int title_tile_scroll;
 int title_intro_hold;
-u8 *title_upper_quad; /* ? */ /* one POLY_FT4 per buffer, 80x20 at y 0x198 of the title screen; what it shows is not pinned */
+POLY_FT4 *title_upper_quad; /* ? */ /* one POLY_FT4 per buffer, 80x20 at y 0x198 of the title screen; what it shows is not pinned */
 int title_intro_timer;
 int D_800B8558;
 int title_fade;
-u8 *title_lower_quad; /* ? */ /* one POLY_FT4 per buffer, 16 high at y 0x1B8 of the title screen; what it shows is not pinned */
+POLY_FT4 *title_lower_quad; /* ? */ /* one POLY_FT4 per buffer, 16 high at y 0x1B8 of the title screen; what it shows is not pinned */
 
 /* Clears the disp_w x 480 frame buffer area, waiting a frame after each of
    two passes. */
@@ -792,23 +792,23 @@ void title_init_bg_prims(void)
 {
     int i, j;
     int u, v;
-    PolyFT4W *p;
+    POLY_FT4 *p; /* FAKE(expr): its tag words go through PrimWords; as setTagLen the last one is stored again after the loop */
     LINE_F2 *l;
 
     for (i = 0; i < 2; i++)
-        title_pic_prims[i] = sys_heap_alloc(0x78);
+        title_pic_prims[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
     for (i = 0; i < 2; i++)
         title_tile_prims[i] = (POLY_FT4 *)sys_heap_alloc(0x780);
     for (i = 0; i < 2; i++)
         title_strip_prims[i] = (POLY_FT4 *)sys_heap_alloc(0xA0);
-    title_lower_quad = sys_heap_alloc(0x50);
-    title_upper_quad = sys_heap_alloc(0x50);
+    title_lower_quad = (POLY_FT4 *)sys_heap_alloc(0x50);
+    title_upper_quad = (POLY_FT4 *)sys_heap_alloc(0x50);
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 3; j++) {
-            p = (PolyFT4W *)(title_pic_prims[i] + j * 0x28);
-            p->tag = 0x09000000;
-            p->code = 0x2C808080;
+            p = &title_pic_prims[i][j];
+            ((PrimWords *)p)->w[0] = 0x09000000;
+            *(u_long *)&p->r0 = 0x2C808080;
             p->clut = 0x7850;
             p->tpage = 0x8E;
             if (j == 0) {
@@ -824,9 +824,9 @@ void title_init_bg_prims(void)
         }
 
         for (j = 0; j < 0x30; j++) {
-            p = (PolyFT4W *)&title_tile_prims[i][j];
-            p->tag = 0x09000000;
-            p->code = 0x2C808080;
+            p = &title_tile_prims[i][j];
+            ((PrimWords *)p)->w[0] = 0x09000000;
+            *(u_long *)&p->r0 = 0x2C808080;
             if ((j & 0xF) >= 8) {
                 p->tpage = 0x8A;
                 p->clut = 0x7890;
@@ -844,9 +844,9 @@ void title_init_bg_prims(void)
         }
 
         for (j = 0; j < 4; j++) {
-            p = (PolyFT4W *)&title_strip_prims[i][j];
-            p->tag = 0x09000000;
-            p->code = 0x2C808080;
+            p = &title_strip_prims[i][j];
+            ((PrimWords *)p)->w[0] = 0x09000000;
+            *(u_long *)&p->r0 = 0x2C808080;
             if (j < 3) {
                 SetSemiTrans(p, 1);
                 p->tpage = 0x28;
@@ -860,17 +860,17 @@ void title_init_bg_prims(void)
             }
         }
 
-        p = (PolyFT4W *)(title_upper_quad + i * 0x28);
-        p->tag = 0x09000000;
-        p->code = 0x2C808080;
+        p = &title_upper_quad[i];
+        ((PrimWords *)p)->w[0] = 0x09000000;
+        *(u_long *)&p->r0 = 0x2C808080;
         p->tpage = 0x18;
         p->clut = 0x7915;
         setUVWH(p, 0, 0, 0x50, 0x14);
         setXYWH(p, USA_JPN_JPN1(0x7A, 0x7A, 0x7C), 0x198, 0x50, 0x14);
 
-        p = (PolyFT4W *)(title_lower_quad + i * 0x28);
-        p->tag = 0x09000000;
-        p->code = 0x2C606060;
+        p = &title_lower_quad[i];
+        ((PrimWords *)p)->w[0] = 0x09000000;
+        *(u_long *)&p->r0 = 0x2C606060;
         p->tpage = 0x18;
         p->clut = 0x7A8E;
         setUVWH(p, 0, 0x40, USA_JPN(0xE4, 0xD0), 0x10);
@@ -882,9 +882,9 @@ void title_init_bg_prims(void)
         for (j = 0; j < USA_JPN(0x400, 0x800); j++) {
             l = &((LINE_F2 *)title_line_prims[i])[j];
             SetLineF2(l);
-            ((u8 *)l)[4] = 0;
-            ((u8 *)l)[5] = 0xFF;
-            ((u8 *)l)[6] = 0;
+            l->r0 = 0;
+            l->g0 = 0xFF;
+            l->b0 = 0;
         }
     }
 }
@@ -895,7 +895,7 @@ void title_init_bg_prims(void)
 int title_draw(void)
 {
     u32 *ot;
-    u32 *p;
+    POLY_FT4 *p;
     int color;
     int i;
     int c;
@@ -918,10 +918,10 @@ int title_draw(void)
             color = 0x80;
 
         for (i = 0; i < 3; i++) {
-            p = (u32 *)(title_pic_prims[disp_buf] + i * 0x28);
-            ((u8 *)p)[4] = color;
-            ((u8 *)p)[5] = color;
-            ((u8 *)p)[6] = color;
+            p = &title_pic_prims[disp_buf][i];
+            p->r0 = color;
+            p->g0 = color;
+            p->b0 = color;
             addPrim(ot, p);
         }
 
@@ -931,10 +931,10 @@ int title_draw(void)
             title_fade = c + 8;
 
         off = disp_buf * 0x28;
-        p = (u32 *)(title_lower_quad + off);
+        p = (POLY_FT4 *)((u8 *)title_lower_quad + off);
         addPrim(ot, p);
 
-        p = (u32 *)(title_upper_quad + off);
+        p = (POLY_FT4 *)((u8 *)title_upper_quad + off);
         addPrim(ot, p);
 
         if (title_phase == 1)
@@ -1180,14 +1180,14 @@ int title_draw_shape(int idx, int mode, int scale)
         short y2;
         int b1;
         int b2;
-        u32 *prim;
+        LINE_F2 *prim;
 
         if (i >= n1)
             return 1;
 
         q1 = tab[p[i * 2]];
         q2 = tab[p[i * 2 + 1]];
-        prim = (u32 *)(title_line_prims[disp_buf] + (title_line_count << 4));
+        prim = (LINE_F2 *)(title_line_prims[disp_buf] + (title_line_count << 4));
 
         x1 = q1;
         x2 = q2;
@@ -1225,10 +1225,10 @@ int title_draw_shape(int idx, int mode, int scale)
 
             if (y1 < 0x1E1 && y2 < 0x1E1 &&
                 y1 >= 0 && y2 >= 0) {
-                ((short *)prim)[4] = x1;
-                ((short *)prim)[5] = y1;
-                ((short *)prim)[6] = x2;
-                ((short *)prim)[7] = y2;
+                prim->x0 = x1;
+                prim->y0 = y1;
+                prim->x1 = x2;
+                prim->y1 = y2;
 
                 setaddr(prim, getaddr(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1));
                 setaddr(((DispSlot *)disp_cur_slot)->ot[disp_buf] + 1, prim);
@@ -1342,13 +1342,13 @@ void title_init_label_prims(void)
     POLY_FT4 *p;
 
     for (i = 0; i < 2; i++)
-        title_label_prims[i] = sys_heap_alloc(0xA0);
+        title_label_prims[i] = (POLY_FT4 *)sys_heap_alloc(0xA0);
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 4; j++) {
-            p = (POLY_FT4 *)(title_label_prims[i] + j * 0x28);
-            ((u32 *)p)[0] = 0x09000000;
-            ((u32 *)p)[1] = 0x2C808080;
+            p = &title_label_prims[i][j];
+            setTagLen(p, 9);
+            *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 0x38;
             SetSemiTrans(p, 1);
 

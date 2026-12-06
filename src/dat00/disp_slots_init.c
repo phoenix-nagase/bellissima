@@ -6,9 +6,6 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-#define UV4(p, a, b, c, d, e, f, g, h) \
-    ((p)[0xC] = (a), (p)[0xD] = (b), (p)[0x14] = (c), (p)[0x15] = (d), \
-     (p)[0x1C] = (e), (p)[0x1D] = (f), (p)[0x24] = (g), (p)[0x25] = (h))
 #define SL ((DispSlot *)disp_cur_slot)
 
 /* Allocates the slots at disp_slots (n of them; the first eight are set up)
@@ -23,7 +20,7 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
     int ofs, top, mid, low, bot;
     DispSlot *s;
     FontState *r;
-    unsigned char *p;
+    POLY_FT4 *p;
     int *depth = (int *)d;
 
     tpage = GetTPage(0, 0, 0x100, 0x100);
@@ -115,40 +112,40 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
         SL->env[1].r0 = SL->r;
         SL->env[1].g0 = SL->g;
         SL->env[1].b0 = SL->b;
-        SetDrawEnv((DR_ENV *)SL->drenv[0], &SL->env[0]);
-        SetDrawEnv((DR_ENV *)SL->drenv[1], &SL->env[1]);
+        SetDrawEnv(&SL->drenv[0], &SL->env[0]);
+        SetDrawEnv(&SL->drenv[1], &SL->env[1]);
         SL->ot[0] = (u32 *)sys_heap_alloc(SL->depth * 4);
         SL->ot[1] = (u32 *)sys_heap_alloc(SL->depth * 4);
         ClearOTagR((u_long *)SL->ot[0], SL->depth);
         ClearOTagR((u_long *)SL->ot[1], SL->depth);
         for (j = 0; j < 2; j++) {
-            SL->mode[j] = (Mode1C *)sys_heap_alloc(0x1C);
+            SL->mode[j] = (FontTextList *)sys_heap_alloc(0x1C);
             for (k = 0; k < 1; k++) {
-                SL->mode[j][k].flag = 0;
+                SL->mode[j][k].used = 0;
                 ClearOTagR((u_long *)SL->mode[j][k].ot, 2);
                 SetDrawMode(&SL->mode[j][k].dm, 0, 0, k + 0x15, 0);
             }
         }
         for (j = 0; j < 2; j++) {
-            u32 *t = SL->tile[j];
-            t[0] = 0x03000000;
-            t[1] = 0x60000000;
-            t[2] = 0;
+            TILE *t = &SL->tile[j];
+            setTagLen(t, 3);
+            *(u_long *)&t->r0 = 0x60000000;
+            *(u_long *)&t->x0 = 0;
         }
         for (j = 0; j < 2; j++) {
-            u32 *f = (u32 *)&SL->ft[j];
-            f[0] = 0x09000000;
-            f[1] = 0x2C808080;
-            f[2] = 0;
-            f[4] = 0x10;
-            f[6] = 0x100000;
-            f[8] = 0x100010;
-            f[3] = 0;
-            f[5] = 0xF;
-            f[7] = 0xF0000;
-            f[9] = 0xF000F;
-            ((u16 *)f)[7] = 0x7800;
-            ((u16 *)f)[11] = 5;
+            POLY_FT4 *f = &SL->ft[j];
+            setTagLen(f, 9);
+            *(u_long *)&f->r0 = 0x2C808080;
+            *(u_long *)&f->x0 = 0;
+            *(u_long *)&f->x1 = 0x10;
+            *(u_long *)&f->x2 = 0x100000;
+            *(u_long *)&f->x3 = 0x100010;
+            *(u_long *)&f->u0 = 0;
+            *(u_long *)&f->u1 = 0xF;
+            *(u_long *)&f->u2 = 0xF0000;
+            *(u_long *)&f->u3 = 0xF000F;
+            f->clut = 0x7800;
+            f->tpage = 5;
         }
         j = 0;
         ofs = 0;
@@ -158,31 +155,31 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
         bot = 0x97;
         for (; j < 2; j++) {
             for (k = 0; k < 11; k++) {
-                p = (unsigned char *)&SL->digit[j][k];
-                *(int *)(p + 0) = 0x09000000;
-                *(int *)(p + 0x10) = 8;
-                *(int *)(p + 0x18) = 0x80000;
-                *(short *)(p + 0xE) = 0x7842;
-                *(int *)(p + 4) = 0x2C808080;
-                *(short *)(p + 0x16) = 0x15;
-                *(int *)(p + 8) = 0;
-                *(int *)(p + 0x20) = 0x80008;
+                p = &SL->digit[j][k];
+                setTagLen(p, 9);
+                *(u_long *)&p->x1 = 8;
+                *(u_long *)&p->x2 = 0x80000;
+                p->clut = 0x7842;
+                *(u_long *)&p->r0 = 0x2C808080;
+                p->tpage = 0x15;
+                *(u_long *)&p->x0 = 0;
+                *(u_long *)&p->x3 = 0x80008;
                 switch (k) {
                 case 0:
                 case 1:
                 case 2:
-                    UV4(p, k * 8, mid, k * 8 + 6, mid, k * 8, low, k * 8 + 6, low);
+                    setUV4(p, k * 8, mid, k * 8 + 6, mid, k * 8, low, k * 8 + 6, low);
                     break;
                 case 4:
                 case 9:
-                    UV4(p, (k - 3) * 8 + ofs, top, (k - 3) * 8 + ofs + 7, top, (k - 3) * 8 + ofs, mid, (k - 3) * 8 + ofs + 7, mid);
+                    setUV4(p, (k - 3) * 8 + ofs, top, (k - 3) * 8 + ofs + 7, top, (k - 3) * 8 + ofs, mid, (k - 3) * 8 + ofs + 7, mid);
                     break;
                 case 6:
                 case 7:
-                    UV4(p, (k - 3) * 8 + ofs, top, (k - 3) * 8 + ofs + 8, top, (k - 3) * 8 + ofs, bot, (k - 3) * 8 + ofs + 8, bot);
+                    setUV4(p, (k - 3) * 8 + ofs, top, (k - 3) * 8 + ofs + 8, top, (k - 3) * 8 + ofs, bot, (k - 3) * 8 + ofs + 8, bot);
                     break;
                 default:
-                    UV4(p, (k - 3) * 8 + ofs, top, (k - 3) * 8 + ofs + 8, top, (k - 3) * 8 + ofs, mid, (k - 3) * 8 + ofs + 8, mid);
+                    setUV4(p, (k - 3) * 8 + ofs, top, (k - 3) * 8 + ofs + 8, top, (k - 3) * 8 + ofs, mid, (k - 3) * 8 + ofs + 8, mid);
                     break;
                 }
             }
@@ -195,7 +192,7 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
         } else {
             SetDefDrawEnv(&SL->env2[1], 0, 0, w, h);
         }
-        SetDrawEnv((DR_ENV *)SL->drenv2[0], &SL->env2[0]);
-        SetDrawEnv((DR_ENV *)SL->drenv2[1], &SL->env2[1]);
+        SetDrawEnv(&SL->drenv2[0], &SL->env2[0]);
+        SetDrawEnv(&SL->drenv2[1], &SL->env2[1]);
     }
 }

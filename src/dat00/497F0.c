@@ -198,17 +198,16 @@ FontGlyphSet *font_glyph_sets;
 int D_800B856C;
 int D_800B8764;
 
-/* Finds or claims a cache slot for id a0 in the scratch_save_buf table (loading it through the scratchpad-selected loader when new) and adds a sprite for it to the list in a1_. */
-void font_put_kanji(int a0, u8 *a1_) {
-    int *a1 = (int *)a1_;
-    unsigned char *pr;
+/* Finds or claims a cache slot for id a0 in the scratch_save_buf table (loading it through the scratchpad-selected loader when new) and adds a sprite for it to the list in a1. */
+void font_put_kanji(int a0, FontTextList *a1) {
+    SPRT *pr;
     int *arr;
     void (*fn)(u8 *, int);
     int i;
     int v;
     int x, y, z, w;
 
-    pr = (unsigned char *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
+    pr = (SPRT *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
     arr = (int *)((FontState *)scratch_save_buf)->src->kanji;
 
     fn = font_kanji_glyph16;
@@ -219,9 +218,9 @@ void font_put_kanji(int a0, u8 *a1_) {
         v = arr[i + 5];
         if (a0 == (v & 0xFFFF)) {
             arr[i + 5] = v | 0x40000000;
-            pr[0xC] = (i >> 2) * *(int *)SCRATCHPAD(0x20);
+            pr->u0 = (i >> 2) * *(int *)SCRATCHPAD(0x20);
             w = i;
-            pr[0xD] = (w & 3) * *(int *)SCRATCHPAD(0x48);
+            pr->v0 = (w & 3) * *(int *)SCRATCHPAD(0x48);
             break;
         }
     }
@@ -232,8 +231,8 @@ void font_put_kanji(int a0, u8 *a1_) {
             if (arr[i + 5] == 0) {
                 fn((u8 *)(arr[261] + i * arr[262]), a0);
                 arr[i + 5] = a0 | 0xC0000000;
-                pr[0xC] = (i >> 2) * *(int *)SCRATCHPAD(0x20);
-                pr[0xD] = (i & 3) * *(int *)SCRATCHPAD(0x48);
+                pr->u0 = (i >> 2) * *(int *)SCRATCHPAD(0x20);
+                pr->v0 = (i & 3) * *(int *)SCRATCHPAD(0x48);
                 break;
             }
         }
@@ -244,8 +243,8 @@ void font_put_kanji(int a0, u8 *a1_) {
                 if (!(arr[i + 5] & 0x40000000)) {
                     fn((u8 *)(arr[261] + i * arr[262]), a0);
                     arr[i + 5] = a0 | 0xC0000000;
-                    pr[0xC] = (i >> 2) * *(int *)SCRATCHPAD(0x20);
-                    pr[0xD] = (i & 3) * *(int *)SCRATCHPAD(0x48);
+                    pr->u0 = (i >> 2) * *(int *)SCRATCHPAD(0x20);
+                    pr->v0 = (i & 3) * *(int *)SCRATCHPAD(0x48);
                     break;
                 }
             }
@@ -256,24 +255,23 @@ void font_put_kanji(int a0, u8 *a1_) {
         x = *(int *)SCRATCHPAD(0);
         y = *(int *)SCRATCHPAD(0x4);
         z = *(int *)SCRATCHPAD(0x20);
-        *(short *)(pr + 8) = x;
-        *(short *)(pr + 0xA) = y;
+        pr->x0 = x;
+        *(short *)((u8 *)pr + 0xA) = y; /* FAKE(expr): y0 by raw offset; as a field store it is scheduled after the load of the width */
         w = *(int *)SCRATCHPAD(0x48);
-        *(short *)(pr + 0xE) = *(int *)SCRATCHPAD(0x1C) + *(int *)SCRATCHPAD(0x10);
-        *(short *)(pr + 0x12) = z;
-        *(short *)(pr + 0x10) = w;
-        if (a1[0] == 0) {
-            a1[0] = 1;
-            a1[6] = (intptr_t)pr;
+        pr->clut = *(int *)SCRATCHPAD(0x1C) + *(int *)SCRATCHPAD(0x10);
+        pr->h = z;
+        pr->w = w;
+        if (a1->used == 0) {
+            a1->used = 1;
+            a1->first = (intptr_t)pr;
         }
-        *(int *)pr = 0x04000000;
-        *(int *)(pr + 4) = 0x64808080;
+        setTagLen(pr, 4);
+        *(u_long *)&pr->r0 = 0x64808080;
         if (arr[3] != 0)
-            pr[0xC] = pr[0xC] + arr[3];
+            pr->u0 = pr->u0 + arr[3];
         if (arr[4] != 0)
-            pr[0xD] = pr[0xD] + arr[4];
-        *(unsigned int *)pr = (*(unsigned int *)pr & 0xFF000000) | (a1[4] & 0xFFFFFF);
-        a1[4] = (a1[4] & 0xFF000000) | ((uintptr_t)pr & 0xFFFFFF);
+            pr->v0 = pr->v0 + arr[4];
+        addPrim(a1->ot, pr);
         sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)SCRATCHPAD(0) = *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x48);
     }
@@ -282,7 +280,7 @@ void font_put_kanji(int a0, u8 *a1_) {
 /* Text output, one two-byte character: codes 0x829F.. and 0x8340.. pick a
    glyph cell (when the font record's field 0x10 is set), then a sprite at the
    scratchpad cursor is added to the list in ot and the cursor x advances. */
-void font_put_kana(unsigned id, u8 *ot)
+void font_put_kana(unsigned id, FontTextList *ot)
 {
     int *base;
     int *ptr;
@@ -320,14 +318,14 @@ void font_put_kana(unsigned id, u8 *ot)
     p->h = *(int *)SCRATCHPAD(0x20);
     p->clut = *(int *)SCRATCHPAD(0x1C) + *(int *)SCRATCHPAD(0x10);
 
-    if (*(int *)ot == 0) {
-        *(int *)ot = 1;
-        *(int *)(ot + 0x18) = (intptr_t)p;
+    if (ot->used == 0) {
+        ot->used = 1;
+        ot->first = (intptr_t)p;
     }
 
-    *(int *)p = 0x04000000;
-    *(int *)&p->r0 = 0x64808080;
-    addPrim(ot + 0x10, p);
+    setTagLen(p, 4);
+    *(u_long *)&p->r0 = 0x64808080;
+    addPrim(ot->ot, p);
 
     sys_prim_ofs = sys_prim_ofs + 0x14;
     *(int *)SCRATCHPAD(0) = *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x48);
@@ -337,42 +335,42 @@ void font_put_kana(unsigned id, u8 *ot)
    (cell from the code, position from the scratchpad cursor) to the list in
    arg and advance the cursor x; 10 moves the cursor to the next line; any
    other code only advances x. */
-void font_put_char(int id, u8 *arg)
+void font_put_char(int id, FontTextList *arg)
 {
-    char *p;
+    SPRT *p;
     int a, b, c, d, e, f;
     FontTextList *node;
 
     if ((unsigned int)(id - 0x21) < 0x5E) {
         id = (id - 0x21) * *(int *)SCRATCHPAD(0x34);
 
-        p = (char *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
+        p = (SPRT *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
 
-        p[0xC] = *(int *)SCRATCHPAD(0x2C) + id % *(int *)SCRATCHPAD(0x28);
-        p[0xD] = *(int *)SCRATCHPAD(0x30) +
+        p->u0 = *(int *)SCRATCHPAD(0x2C) + id % *(int *)SCRATCHPAD(0x28);
+        p->v0 = *(int *)SCRATCHPAD(0x30) +
                  (id / *(int *)SCRATCHPAD(0x28)) * *(int *)SCRATCHPAD(0x20);
 
         a = *(int *)SCRATCHPAD(0);
         b = *(int *)SCRATCHPAD(0x4);
-        *(short *)(p + 0x8) = a;
-        *(short *)(p + 0xA) = b;
+        p->x0 = a;
+        p->y0 = b;
 
         c = *(int *)SCRATCHPAD(0x34);
-        ((SPRT *)p)->w = c;
+        p->w = c;
         d = *(int *)SCRATCHPAD(0x10);
         f = *(int *)SCRATCHPAD(0x20);
         e = *(int *)SCRATCHPAD(0x1C) + d;
-        *(short *)(p + 0xE) = e;
-        *(short *)(p + 0x12) = f;
+        p->clut = e;
+        p->h = f;
 
-        node = (FontTextList *)arg;
+        node = arg;
         if (node->used == 0) {
             node->used = 1;
             node->first = (intptr_t)p;
         }
-        *(int *)p = 0x04000000;
-        *(int *)&((SPRT *)p)->r0 = 0x64808080;
-        addPrim(&node->ot, p);
+        setTagLen(p, 4);
+        *(u_long *)&p->r0 = 0x64808080;
+        addPrim(node->ot, p);
         sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)SCRATCHPAD(0) =
             *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x34);
@@ -433,7 +431,7 @@ void font_put_kana_alt(int a0, unsigned int a1)
         return;
 
     k = *(int *)SCRATCHPAD(0x38);
-    node0 = *(FontTextList **)(disp_cur_slot + disp_buf * 4 + 0x180);
+    node0 = ((DispSlot *)disp_cur_slot)->mode[disp_buf];
 
     p->x0 = *(int *)SCRATCHPAD(0);
     p->y0 = *(int *)SCRATCHPAD(0x4);
@@ -450,9 +448,9 @@ void font_put_kana_alt(int a0, unsigned int a1)
         node->first = (intptr_t)p;
     }
 
-    *(int *)p = 0x04000000;
-    *(int *)&p->r0 = 0x64808080;
-    addPrim(&node->ot, p);
+    setTagLen(p, 4);
+    *(u_long *)&p->r0 = 0x64808080;
+    addPrim(node->ot, p);
 
 
     sys_prim_ofs = sys_prim_ofs + 0x14;
@@ -465,7 +463,7 @@ void font_put_kana_alt(int a0, unsigned int a1)
    advances x. */
 void font_put_char_alt(int id)
 {
-    char *p;
+    SPRT *p;
     int a, b, c, d, e, f, n;
     FontTextList *node;
     FontTextList *base;
@@ -474,33 +472,33 @@ void font_put_char_alt(int id)
         id = (id - 0x21) * *(int *)SCRATCHPAD(0x34);
 
         n = *(int *)SCRATCHPAD(0x38);
-        base = *(FontTextList **)(disp_cur_slot + disp_buf * 4 + 0x180);
-        p = (char *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
+        base = ((DispSlot *)disp_cur_slot)->mode[disp_buf];
+        p = (SPRT *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
 
-        p[0xC] = *(int *)SCRATCHPAD(0x2C) + id;
-        p[0xD] = *(int *)SCRATCHPAD(0x30) + (id >> 8) * *(int *)SCRATCHPAD(0x20);
+        p->u0 = *(int *)SCRATCHPAD(0x2C) + id;
+        p->v0 = *(int *)SCRATCHPAD(0x30) + (id >> 8) * *(int *)SCRATCHPAD(0x20);
 
         a = *(int *)SCRATCHPAD(0);
         b = *(int *)SCRATCHPAD(0x4);
-        *(short *)(p + 0x8) = a;
-        *(short *)(p + 0xA) = b;
+        p->x0 = a;
+        p->y0 = b;
 
         c = *(int *)SCRATCHPAD(0x34);
-        ((SPRT *)p)->w = c;
+        p->w = c;
         d = *(int *)SCRATCHPAD(0x10);
         f = *(int *)SCRATCHPAD(0x20);
         e = *(int *)SCRATCHPAD(0x1C) + d;
-        *(short *)(p + 0xE) = e;
+        p->clut = e;
         node = base + n;
-        *(short *)(p + 0x12) = f;
+        p->h = f;
 
         if (node->used == 0) {
             node->used = 1;
             node->first = (intptr_t)p;
         }
-        *(int *)p = 0x04000000;
-        *(int *)&((SPRT *)p)->r0 = 0x64808080;
-        addPrim(&node->ot, p);
+        setTagLen(p, 4);
+        *(u_long *)&p->r0 = 0x64808080;
+        addPrim(node->ot, p);
         sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)SCRATCHPAD(0) =
             *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x34);
@@ -538,6 +536,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
     base = disp_buf * 4 + (intptr_t)disp_cur_slot;
     k = *(int *)SCRATCHPAD(0x24);
     step = *(int *)SCRATCHPAD(0x34);
+    /* FAKE(expr): DispSlot.mode[disp_buf] by raw offset from base; the field form loads disp_buf after disp_cur_slot */
     node = *(FontTextList **)(base + 0x180) + k;
     v1c = *(int *)SCRATCHPAD(0x1C);
     w = v1c + *(int *)SCRATCHPAD(0x10);
@@ -559,9 +558,9 @@ void font_print_ascii(unsigned char *str, int x, int y)
                 node->used = 1;
                 node->first = (intptr_t)p;
             }
-            *(int *)p = 0x04000000;
-            *(int *)&p->r0 = 0x64808080;
-            addPrim(&node->ot, p);
+            setTagLen(p, 4);
+            *(u_long *)&p->r0 = 0x64808080;
+            addPrim(node->ot, p);
             sys_prim_ofs = sys_prim_ofs + 0x14;
             cur += step;
         } else {
@@ -585,26 +584,26 @@ void font_print_ascii(unsigned char *str, int x, int y)
    unset, as in retail. */
 int font_print(u8 *str, int a1, int a2) {
     u8 *s0;
-    u8 *s2 = 0;
-    u8 *s1 = 0;
-    u8 *s3;
-    u8 *base;
+    FontTextList *s2 = 0;
+    FontTextList *s1 = 0;
+    FontTextList *s3;
+    FontTextList *base;
     intptr_t a3;
     int idx;
     u8 c;
 
     idx = *(int *)SCRATCHPAD(0x24);
-    base = (u8 *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x180));
+    base = ((DispSlot *)disp_cur_slot)->mode[disp_buf];
     a3 = (intptr_t)((FontState *)scratch_save_buf)->src;
-    s3 = base + idx * 28;
+    s3 = base + idx;
 
     if (((FontEntry *)a3)->alt_set != 0)
-        s2 = base + *(int *)SCRATCHPAD(0x38) * 28;
+        s2 = base + *(int *)SCRATCHPAD(0x38);
 
     s0 = str;
 
     if (((FontEntry *)a3)->kanji != 0)
-        s1 = base + ((FontEntry *)a3)->kanji->page * 28;
+        s1 = base + ((FontEntry *)a3)->kanji->page;
 
     *(int *)SCRATCHPAD(0) = a1;
     *(int *)SCRATCHPAD(0x4) = a2;
@@ -1112,7 +1111,7 @@ void sys_init_timer_light(void)
     ExitCriticalSection();
     for (i = 0; i < 2; i++) {
         p = (struct SprtTagW *)sys_unused_sprts + i;
-        p->tag = 0x4000000;
+        setTagLen(p, 4);
         p->rgb_code = 0x64808080;
         p->x0 = 0xA0;
         p->y0 = 0x78;

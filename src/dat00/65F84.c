@@ -338,10 +338,10 @@ void menu_init_slots(void)
     s->draw_fn = (intptr_t)dbg_info_toggle_format;
     s->flags |= 0x40;
     for (i = 0; i < 2; i++) {
-        ((u8 *)s->tile[i])[4] = 0;
-        ((u8 *)s->tile[i])[5] = 0;
-        ((u8 *)s->tile[i])[6] = 0;
-        SetSemiTrans(s->tile[i], 1);
+        s->tile[i].r0 = 0;
+        s->tile[i].g0 = 0;
+        s->tile[i].b0 = 0;
+        SetSemiTrans(&s->tile[i], 1);
     }
 
     s = disp_slots + 5;
@@ -360,9 +360,9 @@ void menu_init_slots(void)
     *(int *)SCRATCHPAD(0x1C) = 0x7A88;
     s->flags |= 0x40;
     for (i = 0; i < 2; i++) {
-        ((u8 *)s->tile[i])[4] = 0;
-        ((u8 *)s->tile[i])[5] = 0;
-        ((u8 *)s->tile[i])[6] = 0;
+        s->tile[i].r0 = 0;
+        s->tile[i].g0 = 0;
+        s->tile[i].b0 = 0;
     }
 }
 

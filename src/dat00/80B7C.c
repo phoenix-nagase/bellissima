@@ -144,7 +144,7 @@ void debrief_init_prims(void) {
     for (i = 0; i < 2; i++) {
         POLY_FT4 *p = b + i;
         setTagLen(p, 9);
-        *(u32 *)&p->r0 = 0x2C808080;
+        *(u_long *)&p->r0 = 0x2C808080;
         p->tpage = 5;
         p->clut = 0x7B40;
         p->x0 = 0x10;
@@ -313,7 +313,7 @@ void debrief_rows_init(void)
         win_recs[i].text_dx = 4;
         win_recs[i].text_dy = 6;
         p = (char *)(i * 0x2C + (intptr_t)win_recs);
-        p[0x13] = 0;
+        ((Win *)p)->font_on = 0;
         ((Win *)p)->text_mode = -1;
         win_recs[i].text_pos = 0;
         if (i >= 7)
@@ -321,13 +321,13 @@ void debrief_rows_init(void)
     }
 
     r = (char *)win_recs;
-    r[0x269] = 1;
-    r[0x135] = 1;
+    ((Win *)r)[14].mode = 1;
+    ((Win *)r)[7].mode = 1;
     q = (char *)win_recs;
-    *(short *)(q + 0x28C) = 0xC8;
-    *(short *)(q + 0x270) = 0xC8;
-    *(short *)(q + 0x284) = 0xC8;
-    q[0x294] = 1;
+    ((Win *)q)[14].from_w = 0xC8;
+    ((Win *)q)[14].w = 0xC8;
+    ((Win *)q)[14].to_w = 0xC8;
+    ((Win *)q)[15].style = 1;
     win_active = -1;
     win_count = 0xF;
 }
@@ -1766,9 +1766,9 @@ void rank_grid_init_prims(void)
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 32; j++) {
             p = &rank_grid_quads[i][j];
-            *(u32 *)p = 0x09000000;
+            setTagLen(p, 9);
             p->tpage = 9;
-            *(u32 *)&p->r0 = 0x2C808080;
+            *(u_long *)&p->r0 = 0x2C808080;
             if (j < 16)
                 p->clut = ((j * 16 + 0x100) >> 4) + 0x78C0;
             else
@@ -2047,17 +2047,17 @@ void rank_grid_frame(void)
 
                 p = rank_grid_quads[disp_buf] + i;
                 if (i == rank_cursor) {
-                    *(u32 *)((u8 *)p + 4) = 0x2C808080;
+                    *(u_long *)&p->r0 = 0x2C808080;
                 } else {
-                    *(u32 *)((u8 *)p + 4) = 0x2C303030;
+                    *(u_long *)&p->r0 = 0x2C303030;
                 }
                 addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
 
                 p = rank_grid_quads[disp_buf] + (i + 16);
                 if (i == rank_cursor) {
-                    *(u32 *)((u8 *)p + 4) = 0x2C808080;
+                    *(u_long *)&p->r0 = 0x2C808080;
                 } else {
-                    *(u32 *)((u8 *)p + 4) = 0x2C303030;
+                    *(u_long *)&p->r0 = 0x2C303030;
                 }
                 addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
             }
