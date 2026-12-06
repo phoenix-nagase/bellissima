@@ -764,7 +764,7 @@ int ai_scripted_step(Actor *self)
     unsigned short *tbl = (unsigned short *)(D_800B8208 + self->weapon * 28);
 
     if (self->flags2 & 1)
-        goto dec; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: jumps from the entry and from a switch case into later if bodies) */
+        goto dec; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (the dec gotos can go as in ai_fighter_step; goto state3 cannot: retail's case-2 branch lands past the a[i] test, and with i in a register jump cannot thread a break there, as in ai_evasive_step) */
     if (self->a[0] != 0) {
         switch (tgt_threat_state((char *)self)) {
         case 0: {
@@ -894,7 +894,7 @@ dec:
             return 0;
         if (self->flags2 & 1)
             return 0;
-        do { int four = 4; self->a[i] = four; } while (0); /* FAKE(block): the last constant 4 store sits in this do-while (0), which gives i the register order of the original */
+        do { int four = 4; self->a[i] = four; } while (0); /* FAKE(block): the last constant 4 store sits in this do-while (0), which gives i the register order of the original (i has 13 refs and needs 14: set once to a constant, its life is doubled, as in ai_follow_obj; ai_set_state(self, i, 4) folds i to 0 in places) */
         { int j; for (j = k; j < 6; j++) self->a[j] = 0;
     for (j = 3; j >= 0; j--) self->st[j] = 0;
     self->turned_pitch = 0; self->turned_yaw = 0; self->turned_roll = 0; }
