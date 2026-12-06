@@ -168,13 +168,13 @@ int StGetNext(unsigned long **a0, unsigned long **a1)
     volatile unsigned short *p;
     unsigned long *q;
 
-    p = (volatile unsigned short *)(D_801ECF30 + D_801ECF1C * 32); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    p = (unsigned short *)(D_801ECF30 + D_801ECF1C * 32);
     if (*p == 1) {
         D_801ECF1C = 0;
         if (D_801ECF24) {
             *p = 0;
         }
-        p = (volatile unsigned short *)(D_801ECF30 + D_801ECF1C * 32); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+        p = (unsigned short *)(D_801ECF30 + D_801ECF1C * 32);
     }
 
     if (*p == 2) {
@@ -236,7 +236,7 @@ void StCdInterrupt(int pad)
         return;
     }
 
-    D_801EB638 = (volatile unsigned short *)(D_801ECF30 + (D_801ECF10 << 5)); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    D_801EB638 = (unsigned short *)(D_801ECF30 + (D_801ECF10 << 5));
     if (D_801EB638[0] != 0) {
         if (D_801ECF20 != 0)
             D_801EB6F8++;
@@ -354,7 +354,7 @@ void StCdInterrupt(int pad)
                 i++;
                 dst++;
             } while (i < 8);
-            D_801EB638 = (volatile unsigned short *)D_801ECF30; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+            D_801EB638 = (unsigned short *)D_801ECF30;
         }
         D_801ECF14 = D_801ECF10;
     }
