@@ -212,28 +212,28 @@ void menu_lines_init(void)
     off = 0;
 
     for (; i < 17; i++) {
-        ((u8 *)(off + menu_line_recs))[4] = 0;
-        ((u8 *)(off + menu_line_recs))[5] = 0;
-        ((u8 *)(off + menu_line_recs))[6] = a1v;
-        ((u8 *)(off + menu_line_recs))[7] = 0;
+        ((MenuLine *)(off + menu_line_recs))->layer = 0;
+        ((MenuLine *)(off + menu_line_recs))->r = 0;
+        ((MenuLine *)(off + menu_line_recs))->g = a1v;
+        ((MenuLine *)(off + menu_line_recs))->b = 0;
 
         v1 = y1;
         y1 = y1 + 20;
         p1 = menu_line_recs;
 
-        *(s16 *)(off + p1 + 0x1C) = v1;
-        *(s16 *)(off + p1 + 0x08) = v1;
-        *(s16 *)(off + p1 + 0x14) = v1;
-        *(s16 *)(off + p1 + 0x1E) = 0;
-        *(s16 *)(off + p1 + 0x0A) = 0;
-        *(s16 *)(off + p1 + 0x16) = 0;
-        *(s16 *)(off + p1 + 0x20) = v1;
-        *(s16 *)(off + p1 + 0x0C) = v1;
-        *(s16 *)(off + p1 + 0x18) = v1;
-        *(s16 *)(off + p1 + 0x22) = 0;
-        *(s16 *)(off + p1 + 0x0E) = 0;
-        *(s16 *)(off + p1 + 0x1A) = w1;
-        *(s16 *)(off + p1 + 0x10) = 0;
+        ((MenuLine *)(off + p1))->from_x0 = v1;
+        ((MenuLine *)(off + p1))->x0 = v1;
+        ((MenuLine *)(off + p1))->to_x0 = v1;
+        ((MenuLine *)(off + p1))->from_y0 = 0;
+        ((MenuLine *)(off + p1))->y0 = 0;
+        ((MenuLine *)(off + p1))->to_y0 = 0;
+        ((MenuLine *)(off + p1))->from_x1 = v1;
+        ((MenuLine *)(off + p1))->x1 = v1;
+        ((MenuLine *)(off + p1))->to_x1 = v1;
+        ((MenuLine *)(off + p1))->from_y1 = 0;
+        ((MenuLine *)(off + p1))->y1 = 0;
+        ((MenuLine *)(off + p1))->to_y1 = w1;
+        ((MenuLine *)(off + p1))->step = 0;
 
         off += 0x24;
     }
@@ -245,34 +245,34 @@ void menu_lines_init(void)
     y2 = 0x14;
 
     for (; i < 17; i++) {
-        ((u8 *)(off + menu_line_recs))[4] = 0;
-        ((u8 *)(off + menu_line_recs))[5] = 0;
-        ((u8 *)(off + menu_line_recs))[6] = a2v;
-        ((u8 *)(off + menu_line_recs))[7] = 0;
+        ((MenuLine *)(off + menu_line_recs))->layer = 0;
+        ((MenuLine *)(off + menu_line_recs))->r = 0;
+        ((MenuLine *)(off + menu_line_recs))->g = a2v;
+        ((MenuLine *)(off + menu_line_recs))->b = 0;
 
         v2 = y2;
         y2 = y2 + 40;
         p2 = menu_line_recs;
 
-        *(s16 *)(off + p2 + 0x1C) = 0;
-        *(s16 *)(off + p2 + 0x08) = 0;
-        *(s16 *)(off + p2 + 0x14) = 0;
-        *(s16 *)(off + p2 + 0x1E) = v2;
-        *(s16 *)(off + p2 + 0x0A) = v2;
-        *(s16 *)(off + p2 + 0x16) = v2;
-        *(s16 *)(off + p2 + 0x20) = 0;
-        *(s16 *)(off + p2 + 0x0C) = 0;
-        *(s16 *)(off + p2 + 0x22) = v2;
-        *(s16 *)(off + p2 + 0x0E) = v2;
-        *(s16 *)(off + p2 + 0x1A) = v2;
-        *(s16 *)(off + p2 + 0x18) = w2;
-        *(s16 *)(off + p2 + 0x10) = 0;
+        ((MenuLine *)(off + p2))->from_x0 = 0;
+        ((MenuLine *)(off + p2))->x0 = 0;
+        ((MenuLine *)(off + p2))->to_x0 = 0;
+        ((MenuLine *)(off + p2))->from_y0 = v2;
+        ((MenuLine *)(off + p2))->y0 = v2;
+        ((MenuLine *)(off + p2))->to_y0 = v2;
+        ((MenuLine *)(off + p2))->from_x1 = 0;
+        ((MenuLine *)(off + p2))->x1 = 0;
+        ((MenuLine *)(off + p2))->from_y1 = v2;
+        ((MenuLine *)(off + p2))->y1 = v2;
+        ((MenuLine *)(off + p2))->to_y1 = v2;
+        ((MenuLine *)(off + p2))->to_x1 = w2;
+        ((MenuLine *)(off + p2))->step = 0;
 
         off += 0x24;
     }
 
-    *(s16 *)(p2 + 0x10) = 1;
-    *(s16 *)(p2 + 0x274) = 1;
+    ((MenuLine *)p2)[0].step = 1;
+    ((MenuLine *)p2)[17].step = 1;
 }
 
 /* For each of the 0x22 records at menu_line_recs: when field 0x10 is 4 (except
@@ -282,11 +282,11 @@ void menu_lines_step(void) {
     int i;
 
     for (i = 0; i < 0x22; i++) {
-        if (*(s16 *)(i * 0x24 + menu_line_recs + 0x10) == 4 && i != 0x10) {
-            *(s16 *)(i * 0x24 + menu_line_recs + 0x34) = 1;
+        if (((MenuLine *)(i * 0x24 + menu_line_recs))->step == 4 && i != 0x10) {
+            ((MenuLine *)(i * 0x24 + menu_line_recs))[1].step = 1;
         }
-        if (((u8 *)(i * 0x24 + menu_line_recs))[6] >= 4) {
-            ((u8 *)(i * 0x24 + menu_line_recs))[6]--;
+        if (((MenuLine *)(i * 0x24 + menu_line_recs))->g >= 4) {
+            ((MenuLine *)(i * 0x24 + menu_line_recs))->g--;
         }
         menu_line_update(menu_line_recs + i * 0x24);
     }
