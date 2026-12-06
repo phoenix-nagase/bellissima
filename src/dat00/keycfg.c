@@ -1254,9 +1254,6 @@ int keycfg_axis_action(int i, int b)
    TILE behind it and two green line TILEs (red-green when menu_font_clut is 5)
    from the entry's screen point in D_800B97E8 to the label. Returns the
    text number. */
-#ifdef REGION_JPN
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/keycfg", keycfg_draw_label);
-#else
 int keycfg_draw_label(int idx)
 {
     int x;
@@ -1312,8 +1309,10 @@ int keycfg_draw_label(int idx)
             s = (int)"TURN_R";
         else if (t == 2)
             s = (int)"TURN_L";
+#ifndef REGION_JPN /* the first Japanese release has no TURN label */
         else if (t == 0x15)
             s = (int)"TURN";
+#endif
         else
             goto def; /* FAKE(goto): reaches the final else arm from two branches; kept from the matched draft (pass 2: kept; three copies of the default arm swap two saved registers (jump-reorg cross-jump)) */
     } else if (keycfg_yaw_type == 1) {
@@ -1393,7 +1392,6 @@ int keycfg_draw_label(int idx)
     } while (j < 2);
     return t;
 }
-#endif
 
 /* Draws the label of every button entry of the current pad (keycfg_draw_label), or the TYPE E list. */
 void keycfg_draw_labels(void) {
