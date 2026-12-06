@@ -1535,6 +1535,29 @@ struct SprtTagW {
 };
 struct S4 { char b[4]; };
 
+/* The mission's settings block (flt_mission_info, from the mission file). */
+typedef struct {
+    /* 0x00 */ int pad00[8];
+    /* 0x20 */ int clock_min;       /* the clock at the start, in minutes */
+    /* 0x24 */ int time_limit_sec;
+    /* 0x28 */ int time_warn_sec;   /* ? seconds flown after which time_warn_mode applies; 0 never */
+    /* 0x2C */ int pad2C;
+    /* 0x30 */ int band_top;        /* ? hud_frame tests the player's word 10 against this pair */
+    /* 0x34 */ int band_bottom;
+    /* 0x38 */ int pad38[2];
+    /* 0x40 */ u8 f40;
+    /* 0x41 */ u8 time_warn_mode;
+    /* 0x42 */ u8 wingman_count;
+    /* 0x43 */ u8 wingman_first;    /* index in obj_table */
+    /* 0x44 */ u8 ace_count;
+    /* 0x45 */ u8 ace_first;
+    /* 0x46 */ u8 goals_needed;     /* goal events that complete the mission */
+    /* 0x47 */ u8 fails_needed;     /* fail events that fail it */
+    /* 0x48 */ u8 radar_clear;
+    /* 0x49 */ u8 attacker_max;
+    /* 0x4A */ u8 attacker_cap[3];  /* at 10000, 20000 and 40000 */
+} MissionInfo;
+
 /* One draw buffer of the loading screen. */
 typedef struct {
     /* 0x000 */ DRAWENV draw;

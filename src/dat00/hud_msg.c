@@ -1483,7 +1483,7 @@ void hud_update(void)
     o = (int *)obj_table[0];
     hud_data->n = 0;
     hud_missile_result = 0;
-    if (o[10] < ((HudData *)flt_mission_info)->clock_base_frames && ((HudData *)flt_mission_info)->time_end_frames < o[10]) {
+    if (o[10] < flt_mission_info->band_top && flt_mission_info->band_bottom < o[10]) {
         s4 = 0;
         x = 0x60;
         y = 0x1E4;
@@ -1803,11 +1803,11 @@ void hud_update_readouts(int *arg) {
     }
     hud_data->time_left_sec = (hud_data->time_end_frames - sys_frame_count + NTSC_PAL(29, 24)) / NTSC_PAL(30, 25);
     hud_data->clock_min = (hud_data->clock_base_frames + sys_frame_count + NTSC_PAL(29, 24)) / NTSC_PAL(1800, 1500);
-    if (*(int *)(flt_mission_info + 0x28) != 0
-        && *(int *)(flt_mission_info + 0x24) - hud_data->time_left_sec >= *(int *)(flt_mission_info + 0x28)) {
-        if (flt_mission_info[0x41] == 1) {
+    if (flt_mission_info->time_warn_sec != 0
+        && flt_mission_info->time_limit_sec - hud_data->time_left_sec >= flt_mission_info->time_warn_sec) {
+        if (flt_mission_info->time_warn_mode == 1) {
             hud_flags = (hud_flags & ~0x40000) | 0x20000;
-        } else if (flt_mission_info[0x41] == 2) {
+        } else if (flt_mission_info->time_warn_mode == 2) {
             hud_flags &= ~0x40000;
             hud_flags &= ~0x20000;
         } else {

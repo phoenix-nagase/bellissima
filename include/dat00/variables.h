@@ -106,7 +106,7 @@ int *plr_roll_path_pitch_tab;
 POLY_F4 *flt_fade_quads;
 int hud_blend_mode;
 Rec24 *replay_fx_events;
-unsigned char *flt_mission_info;
+MissionInfo *flt_mission_info;
 int *mmdl_bonus_ac_models;
 int demo_replay_frame;
 int sys_next_mode;

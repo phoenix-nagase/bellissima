@@ -459,7 +459,7 @@ void hud_draw_gauges(void)
 /* Turns the twelve section offsets of the loaded mission block into pointers
    (once, while its flag is set) and stores each section's count and data
    in globals: the placement records, the points, three type tables, the
-   manoeuvre and AI nodes, the event table, the byte table flt_mission_info and
+   manoeuvre and AI nodes, the event table, the settings block flt_mission_info and
    the map object types and records. Returns the map object count. */
 int flt_link_mission(Reloc *arg)
 {
@@ -538,7 +538,7 @@ int flt_link_mission(Reloc *arg)
     evt_table = (EvtEntry *)p;
 
     p = t->p[9];
-    flt_mission_info = (unsigned char *)p;
+    flt_mission_info = (MissionInfo *)p;
 
     p = t->p[10];
     v = *(int *)p;
@@ -1055,10 +1055,10 @@ void flt_init_mission(int arg)
     }
     tgt_clear_record(1);
     flt_init_map_objs();
-    tgt_attacker_max = flt_mission_info[0x49];
-    tgt_attacker_cap_10000 = flt_mission_info[0x4A];
-    tgt_attacker_cap_20000 = flt_mission_info[0x4B];
-    tgt_attacker_cap_40000 = flt_mission_info[0x4C];
+    tgt_attacker_max = flt_mission_info->attacker_max;
+    tgt_attacker_cap_10000 = flt_mission_info->attacker_cap[0];
+    tgt_attacker_cap_20000 = flt_mission_info->attacker_cap[1];
+    tgt_attacker_cap_40000 = flt_mission_info->attacker_cap[2];
     tgt_attacker_cap_default = 1;
     {
     int *t = &s4->model;
@@ -1068,9 +1068,9 @@ void flt_init_mission(int arg)
         s4->flags |= 0x20;
     }
     flt_wingman_obj = -1;
-    if (flt_mission_info[0x42] != 0) {
-        for (i = 0; i < flt_mission_info[0x42]; i++) {
-            int *p = (int *)obj_table[flt_mission_info[0x43] + i];
+    if (flt_mission_info->wingman_count != 0) {
+        for (i = 0; i < flt_mission_info->wingman_count; i++) {
+            int *p = (int *)obj_table[flt_mission_info->wingman_first + i];
             if (i != game_state->wingman_order) {
                 ((Actor *)p)->flags &= ~0x100;
             } else {
@@ -1089,20 +1089,20 @@ void flt_init_mission(int arg)
                         p[0] &= ~0x20;
                     }
                 }
-                flt_wingman_obj = flt_mission_info[0x43] + i;
+                flt_wingman_obj = flt_mission_info->wingman_first + i;
             }
         }
     }
     flt_ace_obj = -1;
-    if (flt_mission_info[0x44] != 0) {
-        for (i = 0; i < flt_mission_info[0x44]; i++) {
-            int *p = (int *)obj_table[flt_mission_info[0x45] + i];
+    if (flt_mission_info->ace_count != 0) {
+        for (i = 0; i < flt_mission_info->ace_count; i++) {
+            int *p = (int *)obj_table[flt_mission_info->ace_first + i];
             if (i != game_state->aces_down) {
                 ((Actor *)p)->flags &= ~0x100;
             } else {
                 ((char *)p)[0x88] = 2;
                 ((Actor *)p)->flags |= 0x300;
-                flt_ace_obj = flt_mission_info[0x45] + i;
+                flt_ace_obj = flt_mission_info->ace_first + i;
             }
         }
     }
