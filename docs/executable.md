@@ -88,10 +88,11 @@ a candidate. Units are therefore split where other evidence supports it:
   string length after a BIOS call stub and no twin of `sprintf` at all.
   So `0x801D1788` and `0x801D17B8` both start objects.
 - `0x801D8290`-`0x801D9978` (`libcd_bios.c`) is libcd's BIOS.OBJ, whose code its
-  PsyQ 3.7 signature matches exactly. Its read-only data in C is getintr's
-  alone (strings and jump table), contiguous even though `CD_sync`'s data
-  sits on both sides of it: the other functions reach their strings by
-  name. The table, `0x801CB24C`, is 8-aligned from `0x801CB09C`, where the
+  PsyQ 3.7 signature matches exactly. Its read-only data is one slice from `0x801CB09C`:
+  the command and interrupt names its tables point to, the two strings of
+  the timeout alarm (an inline function defined above getintr, so they
+  precede getintr's own strings and jump table although `CD_sync` is the
+  first to use them), then the literals of the later functions. The table, `0x801CB24C`, is 8-aligned from `0x801CB09C`, where the
   command and interrupt names begin (strings of a table in the writable
   data, emitted where the table is defined), and the two strings before the
   function's own (`CD timeout: `, used only by later functions) are an
@@ -110,8 +111,11 @@ state of the main state machine. They had been taken for a function because the
 boundary was rounded up to 16 bytes.
 
 The read-only region also holds about 10 KB, from `0x801C8020` to
-`0x801CA724`, that no code references directly. It is presumably reached
-through pointer tables and is not yet mapped.
+`0x801CA724`, that no code references directly: the two LZSS-compressed
+title images that `boot_images` in boot.c's data points to. They are boot.c's
+own, defined between the functions whose strings surround them; the build
+writes their bytes from the image being matched (the Makefile's `ASSETS`).
+Every unit's read-only data is now produced by its C file.
 
 The last non-zero byte in the image is at `0x801DEC13`.
 

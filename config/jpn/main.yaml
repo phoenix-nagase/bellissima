@@ -148,9 +148,8 @@ segments:
       - [0x10E4C, c, libcd_event]
       # libcd's SYS.OBJ: CdStatus to CdPosToInt.
       - [0x10F64, c, libcd_sys]
-      # libcd's BIOS.OBJ: getintr to callback. Its read-only data is getintr's
-      # strings and jump table, the slice placed below; the strings of the
-      # rest are in the raw read-only splits around it.
+      # libcd's BIOS.OBJ: getintr to callback. Its read-only data is the slice
+      # from 0x801CB09C above.
       - [0x116D0, c, libcd_bios]
       # libcd's ISO9660.OBJ (CdSearchFile to cd_iso_memcpy), then libc2's
       # strcmp and strncmp, which only it calls.
@@ -186,6 +185,10 @@ segments:
       - [0x17860, .data, libspu]
       - {start: 0x18034, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x18034, type: .sdata, name: cd_queue, linker_section_order: .data}
+      # Cleared data: the word of padding that aligns .sbss, then .sbss and
+      # .bss (crt0 clears from 0x801DEC18) and the zeros that pad the image
+      # to a whole sector. All zero; it stays a raw split until the link
+      # places cleared sections itself.
       - [0x18050, data]
 
   - [0x18800]
