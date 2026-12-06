@@ -3431,13 +3431,6 @@ keycfg_response_update = 0x80076B7C; // type:func
 keycfg_calib_draw_twist = 0x80078C90; // type:func
 gamecfg_set_defaults = 0x80079EA8; // type:func
 rec_times_init = 0x800881B8; // type:func
-// Data at an address whose USA name is another variable's: a name of its
-// own, since splat would name it after its address.
-D_800AF194_jpn1 = 0x800AF194;
-// Elements of the save prompt's captions (D_800AF81C), which
-// title_save_prompt, assembly here, reaches by these names.
-D_800AF188 = 0x800AF188;
-D_800AF18C = 0x800AF18C;
 // This release's own strings after 536B0.c's jump tables: a name of their
 // This release's own strings after demo_init.c's jump tables: a name of their
 // own, since splat would name them D_800191C4, the USA name of other data.

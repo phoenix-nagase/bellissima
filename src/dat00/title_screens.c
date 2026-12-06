@@ -696,21 +696,10 @@ int title_save_msgs[8] = {
 };
 #endif
 
-#ifdef REGION_JAPAN
-/* Japan: the strings of title_save_prompt, which is assembly there. */
-const char title_str_format_card[] = "Format Memory card ?";
-const char title_str_yes_start[] = "YES@: START@Button";
-const char title_str_save_ok[] = "Save OK !";
-const char title_str_no_card[] = "No Memory card.";
-#endif
-
 /* Memory card save prompt ("Save"), stepped by title_save_state: checks the
    card, asks to format it ("Format Memory card ?"), writes the save and shows
-   "Save OK !" or "No Memory card.". France and Germany add a caption to
-   most states. */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_screens", title_save_prompt);
-#else
+   "Save OK !" or "No Memory card.". France, Germany and Japan add a
+   caption to most states; Japan has no warning while it writes. */
 void title_save_prompt(int a0)
 {
     int old;
@@ -735,7 +724,7 @@ void title_save_prompt(int a0)
         menu_font = 0;
         menu_print((int)USA_FRA_GER("YES@: START@Button", "OUI@: START@Button", "JA@@: START@Button"), 0x60, 0xE0);
         menu_print((int)USA_FRA_GER("NO@@:", "NON@:", "NEIN@:"), 0x60, 0x100);
-        menu_draw_button(pad_type == 2 ? 9 : USA_EUR(5, 4), 1, 0x88, 0xFC);
+        menu_draw_button(pad_type == 2 ? 9 : USA_EUR_JPN(5, 4), 1, 0x88, 0xFC);
         menu_print((int)"Button", 0xA8, 0x100);
         MENU_CAPTION(D_800AF81C[3]);
         break;
@@ -747,7 +736,9 @@ void title_save_prompt(int a0)
                 title_save_state = save_merge_write(a0);
         } else {
             menu_print(title_save_msgs[0], 0x40, 0xA0);
+#ifndef REGION_JAPAN
             menu_print(title_save_msgs[7], 0x40, 0xE0);
+#endif
             MENU_CAPTION(D_800AF81C[5]);
         }
         break;
@@ -757,7 +748,9 @@ void title_save_prompt(int a0)
             title_save_state = save_merge_write(a0);
         } else {
             menu_print(title_save_msgs[0], 0x40, 0xA0);
+#ifndef REGION_JAPAN
             menu_print(title_save_msgs[7], 0x40, 0xE0);
+#endif
             MENU_CAPTION(D_800AF81C[5]);
         }
         if (title_save_state == 2) {
@@ -774,7 +767,7 @@ void title_save_prompt(int a0)
         menu_font = 0;
         menu_print((int)USA_FRA_GER("YES@: START@Button", "OUI@: START@Button", "JA@@: START@Button"), 0x60, 0xE0);
         menu_print((int)USA_FRA_GER("NO@@:", "NON@:", "NEIN@:"), 0x60, 0x100);
-        menu_draw_button(pad_type == 2 ? 9 : USA_EUR(5, 4), 1, 0x88, 0xFC);
+        menu_draw_button(pad_type == 2 ? 9 : USA_EUR_JPN(5, 4), 1, 0x88, 0xFC);
         menu_print((int)"Button", 0xA8, 0x100);
         MENU_CAPTION(D_800AF81C[a0]);
         break;
@@ -803,7 +796,7 @@ void title_save_prompt(int a0)
     }
 
     if (title_save_state >= 0) {
-#ifdef REGION_EUROPE
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
         if (pad_pressed & 0x06000000)
 #else
         if (pad_raw_pressed & 0x8F0)
@@ -830,7 +823,7 @@ void title_save_prompt(int a0)
     }
 
     if (title_save_state == -5) {
-#ifdef REGION_EUROPE
+#if defined(REGION_EUROPE) || defined(REGION_JAPAN)
         if (pad_pressed & 0x0E000000) {
 #else
         if (pad_raw_pressed & 0x8F0) {
@@ -844,7 +837,6 @@ void title_save_prompt(int a0)
     if (title_save_state != old)
         title_save_timer = 0;
 }
-#endif
 
 /* The story screens' texts, their sections and the camera paths. */
 #if defined(REGION_EUROPE)

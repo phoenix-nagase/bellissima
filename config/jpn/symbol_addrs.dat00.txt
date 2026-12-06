@@ -1890,6 +1890,11 @@ loadscr_str_demo = 0x800AF134;
 loadscr_str_bonus = 0x800AF144;
 loadscr_str_menu = 0x800AF154;
 loadscr_str_menu_restart = 0x800AF184;
+D_800AF12C = 0x800AF188; // jpn1's name
+D_800AF130 = 0x800AF18C; // jpn1's name
+D_800AF188 = 0x800AF1E4; // jpn1's name
+D_800AF18C = 0x800AF1E8; // jpn1's name
+D_800AF194 = 0x800AF1F0; // jpn1's name
 title_game_labels = 0x800AF1F8;
 title_level_labels = 0x800AF204;
 title_aircraft_labels = 0x800AF210;
@@ -3791,11 +3796,6 @@ save_str_card_error = 0x8001A864; // type:asciz
 save_str_unformatted = 0x8001A878; // type:asciz
 save_str_no_card = 0x8001A894; // type:asciz
 save_captions = 0x800B0DD8; // size:0x2C
-// Elements of the save prompt's captions (D_800AF81C), which
-// title_save_prompt, assembly here, reaches: Rev 1's names.
-D_800AF188 = 0x800AF1E4;
-D_800AF18C = 0x800AF1E8;
-D_800AF194_jpn1 = 0x800AF1F0;
 keycfg_captions = 0x800B049C;
 keycfg_calib_captions = 0x800B04E0;
 gamecfg_captions = 0x800B0690;
