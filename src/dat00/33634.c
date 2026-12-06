@@ -1049,27 +1049,26 @@ int mnv_yaw_by(Actor *p, int idx, int dir)
 
     case 2:
         if (dir < 0) {
+            dir = -1;
             c = p->m.rot_rate.yaw;
-            x = c + 1;
+            x = c - dir;
             if (abs(x) <= 0) {
-                dir = -1;
-                goto set; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; the store written in this arm is not cross-jumped into the other arm's; the update gotos became returns) */
-            } else if (x < 0) {
-                p->m.rot_rate.yaw = x;
-            } else {
-                p->m.rot_rate.yaw = c - 1;
-            }
-        } else {
-            c = p->m.rot_rate.yaw;
-            x = c - 1;
-            if (abs(x) <= 0) {
-                dir = 1;
-            set:
                 p->m.rot_rate.yaw = dir;
             } else if (x < 0) {
                 p->m.rot_rate.yaw = c + 1;
             } else {
-                p->m.rot_rate.yaw = x;
+                p->m.rot_rate.yaw = c - 1;
+            }
+        } else {
+            dir = 1;
+            c = p->m.rot_rate.yaw;
+            x = c - dir;
+            if (abs(x) <= 0) {
+                p->m.rot_rate.yaw = dir;
+            } else if (x < 0) {
+                p->m.rot_rate.yaw = c + 1;
+            } else {
+                p->m.rot_rate.yaw = c - 1;
             }
         }
 
