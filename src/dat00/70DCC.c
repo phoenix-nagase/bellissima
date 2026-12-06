@@ -1772,7 +1772,6 @@ void brief_info_frame(void) {
     int m;
     unsigned char *r;
     unsigned char *q;
-    unsigned char *b;
 
     m = 1 << save_slot_rec->level;
     if (D_800B864C == 1) {
@@ -1781,36 +1780,17 @@ void brief_info_frame(void) {
     win_count = 1;
     if (pad_pressed & 0x5000000) {
         menu_snd_queue |= 0x80;
-        if (++D_800B8330 == ((N12F8 *)brief_data)->n) {
-            if (pad_pressed & 0x4000000) {
-            quit:
-                brief_info_exit();
-                return;
-            }
-            D_800B8330 = 0;
+        STEP_UP();
+        while (q[USA_FRG(0x12FD, 0x183D)] == 0x55 || !(q[USA_FRG(0x12FC, 0x183C)] & m)) {
+            STEP_UP();
         }
-        q = (unsigned char *)brief_data + D_800B8330 * 64;
-        goto up_test; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; not tried: up/down scans closed by backward gotos) */
-    up_next:
-        b = (unsigned char *)brief_data;
-        if (++D_800B8330 == ((N12F8 *)b)->n) {
-            if (pad_pressed & 0x4000000) goto quit;
-            D_800B8330 = 0;
-        }
-        q = b + D_800B8330 * 64;
-    up_test:
-        if (q[USA_FRG(0x12FD, 0x183D)] == 0x55) goto up_next;
-        if (!(q[USA_FRG(0x12FC, 0x183C)] & m)) goto up_next;
         found = 1;
     } else if (pad_pressed & 0x800000) {
         menu_snd_queue |= 0x80;
         STEP_DOWN();
-        goto down_test;
-    down_next:
-        STEP_DOWN();
-    down_test:
-        if (q[USA_FRG(0x12FD, 0x183D)] == 0x55) goto down_next;
-        if (!(q[USA_FRG(0x12FC, 0x183C)] & m)) goto down_next;
+        while (q[USA_FRG(0x12FD, 0x183D)] == 0x55 || !(q[USA_FRG(0x12FC, 0x183C)] & m)) {
+            STEP_DOWN();
+        }
         found = 1;
     }
     r = (unsigned char *)brief_data + (D_800B8330 * 64 + USA_FRG(0x12FC, 0x183C));
