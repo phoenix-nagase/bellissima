@@ -2696,14 +2696,14 @@ int ai_carpet_bomb(char *arg, int v)
 int ai_engage(void *arg, int idx, int mode)
 {
     TgtRecord *a;
-    char *s5;
+    AiPilotSpec *s5;
     int s2;
     int v;
     int flag;
     int t;
 
     a = tgt_records + AP->tgt;
-    s5 = (char *)ai_pilot_specs + AP->weapon * 0x1C;
+    s5 = ai_pilot_specs + AP->weapon;
     v = AP->a[idx];
     s2 = a->target;
 
@@ -2723,10 +2723,10 @@ int ai_engage(void *arg, int idx, int mode)
         }
         tgt_set_target((char *)arg, mode);
         if (flag == 0) {
-            AP->state_timer = *(unsigned short *)(s5 + 0x16);
+            AP->state_timer = s5->attack_time;
             ai_set_state(arg, idx, 1);
         } else {
-            AP->state_timer = *(unsigned short *)(s5 + 0x18);
+            AP->state_timer = s5->support_time;
             ai_set_state(arg, idx, 2);
         }
         break;

@@ -545,6 +545,46 @@ typedef struct {
     int missile;            /* index in ai_missile_kind_tbl */
 } AiAcSpec;
 
+/* The pilot record of an AI aircraft (0x1C bytes): ai_pilot_specs holds
+   them, reached by Actor.weapon of an aircraft. The times its state machine
+   runs on, the maneuver sequences it picks and its missile load. */
+typedef struct {
+    unsigned short pursued_max;     /* time with a pursuer before it evades */
+    unsigned short evade_time;
+    unsigned char seq4;             /* ? a maneuver sequence */
+    unsigned char seq_break;        /* sequence flown after an attack's missiles are spent */
+    unsigned short tailed_max;      /* time tailed before it breaks away */
+    unsigned short break_time;
+    unsigned char seq_far;          /* maneuver sequences by the player's distance */
+    unsigned char seq_mid;
+    unsigned char seq_near;
+    unsigned char seq_shake;        /* sequence for shaking off a pursuer */
+    unsigned char seq_missile_a;    /* ? sequences for evading a missile */
+    unsigned char seq_missile_b;    /* ? */
+    unsigned char f10;
+    unsigned char missiles;         /* missiles carried */
+    unsigned short reload_idle;     /* reload time set while it has no target */
+    unsigned short reload;          /* reload time after a missile */
+    unsigned short attack_time;     /* state time as the lead attacker */
+    unsigned short support_time;    /* ? state time in the other attack role */
+    unsigned char head_on;          /* chance in 255 of flying at the target instead of banking to it */
+    unsigned char pad1B;
+} AiPilotSpec;
+
+/* The weapon record of a surface actor (0x24 bytes): ai_surface_specs holds
+   them, reached by Actor.weapon of a surface actor. The weapon type, the
+   limits a target must lie inside and two times. */
+typedef struct {
+    int kind;               /* 0-1 gun, 2-4 missile, 5 and up lofted missile */
+    int f4, f8;
+    int yaw_max;            /* largest bearing to the target */
+    int pitch_min;          /* elevation band of the target */
+    int pitch_max;
+    int range;
+    int burst;              /* gun: frames of each period it fires; else the reload time with no target */
+    int period;             /* gun: period less one; else the reload time after a shot */
+} AiSurfaceSpec;
+
 /* The flight record of a player aircraft (0x34 bytes; plr_ac_specs, by the
    aircraft index in word 2 of the player actor): hit points, the rates and
    limits of the three control axes, the top-speed loss and the

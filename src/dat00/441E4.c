@@ -342,16 +342,16 @@ int mnv_seq_next(int a, int b) { S2D *p = (S2D *)((char *)mnv_nodes + a * 28); i
 int mnv_seq_by_range(char *p) {
     int s = ((Actor *)p)->weapon;
     int k = ((Actor *)p)->plr_dist;
-    unsigned char *e = (unsigned char *)ai_pilot_specs + s * 28;
+    AiPilotSpec *e = ai_pilot_specs + s;
     int i, thr;
     unsigned char *n;
     if (k < 0x1000) k = 0;
     else if (k < 0x3000) k = 1;
     else k = 2;
     switch (k) {
-    case 0: k = e[0xC]; break;
-    case 1: k = e[0xB]; break;
-    default: k = e[0xA]; break;
+    case 0: k = e->seq_near; break;
+    case 1: k = e->seq_mid; break;
+    default: k = e->seq_far; break;
     }
     n = (unsigned char *)mnv_nodes + k * 28;
     if (n[0] != 2) return k;
@@ -366,8 +366,8 @@ int mnv_seq_by_range(char *p) {
    record, resolved through a kind-2 entry. */
 inline int mnv_seq_evade_tail(char *a) {
     int id = ((Actor *)a)->weapon;
-    unsigned char *s = (unsigned char *)ai_pilot_specs + id * 28;
-    int i = s[0xD];
+    AiPilotSpec *s = ai_pilot_specs + id;
+    int i = s->seq_shake;
     unsigned char *e = (unsigned char *)mnv_nodes + i * 28;
     int thr;
     int k;
@@ -387,15 +387,15 @@ inline int mnv_seq_evade_tail(char *a) {
    the player is a's pursuer, else 0xF, resolved through a kind-2 entry. */
 inline int mnv_seq_evade_missile(char *a) {
     TgtRecord *b = tgt_records + ((Actor *)a)->tgt;
-    unsigned char *s = (unsigned char *)ai_pilot_specs + ((Actor *)a)->weapon * 28;
+    AiPilotSpec *s = ai_pilot_specs + ((Actor *)a)->weapon;
     int i;
     unsigned char *e;
     int thr;
     int k;
     if (b->pursuer == 0) {
-        i = s[0xE];
+        i = s->seq_missile_a;
     } else {
-        i = s[0xF];
+        i = s->seq_missile_b;
     }
     e = (unsigned char *)mnv_nodes + i * 28;
     if (e[0] == 2) {
@@ -414,8 +414,8 @@ inline int mnv_seq_evade_missile(char *a) {
    of a's ai_pilot_specs record, resolved through a kind-2 entry. */
 inline int mnv_seq_evade_pursuer(char *a) {
     int id = ((Actor *)a)->weapon;
-    unsigned char *s = (unsigned char *)ai_pilot_specs + id * 28;
-    int i = s[4];
+    AiPilotSpec *s = ai_pilot_specs + id;
+    int i = s->seq4;
     unsigned char *e = (unsigned char *)mnv_nodes + i * 28;
     int thr;
     int k;
@@ -637,7 +637,7 @@ int ai_evade(char *p, int i, int k)
    declared inline above: retail has them expanded here. */
 int ai_attack_maneuvers(char *p, int i, int k)
 {
-    unsigned char *s = (unsigned char *)ai_pilot_specs + ((Actor *)p)->weapon * 28;
+    AiPilotSpec *s = ai_pilot_specs + ((Actor *)p)->weapon;
     int x, s2;
     unsigned short *e;
     AiAcSpec *q;
@@ -647,8 +647,8 @@ int ai_attack_maneuvers(char *p, int i, int k)
     case 0:
         ((Actor *)p)->c8A = 5;
         ((Actor *)p)->speed_scale_fx = 0x1000;
-        ((Actor *)p)->missiles_left = s[0x11];
-        if (rand() / 128 % 255 + 1 > s[0x1A]) {
+        ((Actor *)p)->missiles_left = s->missiles;
+        if (rand() / 128 % 255 + 1 > s->head_on) {
             ai_set_state((Actor *)p, i, 2);
         } else {
             ai_set_state((Actor *)p, i, 1);
@@ -668,7 +668,7 @@ int ai_attack_maneuvers(char *p, int i, int k)
         break;
     case 3:
         ((Actor *)p)->mnv_seq_pos = 0;
-        ((Actor *)p)->mnv_seq = mnv_seq_pick(s[5]);
+        ((Actor *)p)->mnv_seq = mnv_seq_pick(s->seq_break);
         ai_set_state((Actor *)p, i, 4);
         break;
     case 4:

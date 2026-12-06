@@ -496,13 +496,13 @@ int ai_fire_gun(char *p) {
 int ai_fire_missile(Actor *s, int a1)
 {
     TgtRecord *s1;
-    char *q;
+    AiPilotSpec *q;
 
     if (flt_phase != 1)
         return 0;
 
     s1 = tgt_records + s->tgt;
-    q = (char *)(ai_pilot_specs + 28 * s->weapon);
+    q = ai_pilot_specs + s->weapon;
 
     if (s1->target < 0)
         return 0;
@@ -510,13 +510,13 @@ int ai_fire_missile(Actor *s, int a1)
     if (s1->grade >= 2) {
         if (s->missiles_out == 0) {
             if (a1)
-                s->reload = *(unsigned short *)(q + 0x12);
+                s->reload = q->reload_idle;
             else
                 s->reload = 0;
             return 0;
         }
         if (a1)
-            s->reload = *(unsigned short *)(q + 0x14);
+            s->reload = q->reload;
         else
             s->reload = 0x2D;
         return 0;
@@ -531,7 +531,7 @@ int ai_fire_missile(Actor *s, int a1)
     }
 
     if (a1)
-        s->reload = *(unsigned short *)(q + 0x14);
+        s->reload = q->reload;
     else
         s->reload = 0x2D;
 

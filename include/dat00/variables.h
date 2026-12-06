@@ -179,10 +179,10 @@ unsigned short hud_clut;
 int menu_line_count;
 int snd_cd_volume;
 int rec_kind; /* likely: which record the records screens show (rec_open's argument) */
-int ai_pilot_specs; /* likely: 28-byte records by an aircraft's weapon field: attack time and the evasion sequences */
+AiPilotSpec *ai_pilot_specs; /* by an aircraft's weapon field */
 /* 2 intro, 1 flying, 4 accomplished, 8 shot down, 0x10 failed, also 0x40 and 0x100. */
 int flt_phase;
-char *ai_surface_specs; /* likely: 36-byte records by a surface actor's weapon field: firing limits and weapon type */
+AiSurfaceSpec *ai_surface_specs; /* by a surface actor's weapon field */
 int hud_flags;
 int font_kanji_cache;
 int scratch_save_buf;

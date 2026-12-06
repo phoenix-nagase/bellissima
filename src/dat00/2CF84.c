@@ -504,13 +504,13 @@ int flt_link_mission(Reloc *arg)
 
     v = *(int *)p;
     p += 4;
-    ai_pilot_specs = (int)p;
+    ai_pilot_specs = (AiPilotSpec *)p;
     p = t->p[4];
     ai_pilot_spec_count = v;
 
     v = *(int *)p;
     p += 4;
-    ai_surface_specs = p;
+    ai_surface_specs = (AiSurfaceSpec *)p;
     p = t->p[5];
     ai_surface_spec_count = v;
 
@@ -742,12 +742,12 @@ void obj_reset(int *arg0)
    through flt_get_point. */
 void obj_init_aircraft(Actor *p, Placement *q) {
     AiAcSpec *e;
-    char *f;
+    AiPilotSpec *f;
 
     p->weapon = q->weapon;
     p->spec = q->spec;
     e = ai_ac_specs + q->spec;
-    f = (char *)ai_pilot_specs + q->weapon * 0x1C;
+    f = ai_pilot_specs + q->weapon;
     if (e->kind == 2 || e->kind == 4) {
         p->flags |= 0x20;
     }
@@ -789,7 +789,7 @@ void obj_init_aircraft(Actor *p, Placement *q) {
         p->m.speed = e->spd_cruise;
         p->base_speed = e->spd_cruise;
     }
-    p->reload = *(unsigned short *)(f + 0x12);
+    p->reload = f->reload_idle;
     flt_get_point(q->fA, &p->home_pos[0], &p->m.rot.pitch);
 }
 
@@ -806,8 +806,8 @@ void obj_init_surface(Actor *p, Placement *q) {
     b = q->weapon;
     if (b != 0xFF) {
         {
-        S36 *e = (S36 *)ai_surface_specs + b;
-        p->reload = e->f[7];
+        AiSurfaceSpec *e = ai_surface_specs + b;
+        p->reload = e->burst;
     }
     } else {
         p->gun_timer = 0;
