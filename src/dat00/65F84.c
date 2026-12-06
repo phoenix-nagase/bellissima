@@ -17,20 +17,20 @@ extern unsigned char msel_choice_missions_1[];
 /* Fill a 0x4C-byte record from its source entry, then copy it to the
    scratchpad at 0x14. */
 #define FILLREC(r) \
-        r->f1C = ((int *)r->src->d)[6]; \
-        r->f20 = r->src->c; \
-        r->glyph_set = ((int *)r->src->d)[5]; \
-        r->alt_glyph_set = ((int *)r->src->e)[5]; \
-        r->f28 = ((int *)r->src->d)[2]; \
-        r->f3C = ((int *)r->src->e)[2]; \
-        r->f2C = ((int *)r->src->d)[3]; \
-        r->f30 = ((int *)r->src->d)[4]; \
-        r->f34 = r->src->a; \
-        r->f40 = ((int *)r->src->e)[3]; \
-        r->f44 = ((int *)r->src->e)[4]; \
-        r->f48 = r->src->b;
+        r->f1C = r->src->set->clut; \
+        r->f20 = r->src->cell_h; \
+        r->glyph_set = r->src->set->page; \
+        r->alt_glyph_set = r->src->alt_set->page; \
+        r->f28 = r->src->set->row_w; \
+        r->f3C = r->src->alt_set->row_w; \
+        r->f2C = r->src->set->u; \
+        r->f30 = r->src->set->v; \
+        r->f34 = r->src->cell_w; \
+        r->f40 = r->src->alt_set->u; \
+        r->f44 = r->src->alt_set->v; \
+        r->f48 = r->src->wide_w;
 #define TOSCR(r) \
-        *(Ent24 **)0x1F800014 = r->src; \
+        *(FontEntry **)0x1F800014 = r->src; \
         *(int *)0x1F800018 = r->font_no; \
         *(int *)0x1F80001C = r->f1C; \
         *(int *)0x1F800024 = r->glyph_set; \
@@ -202,7 +202,7 @@ void menu_alloc_prims(void)
     p = (char *)sys_draw_ctxs;
     sys_prim_ofs = 0;
     do {
-        *(char **)(p + 0x14) = sys_heap_alloc(0x6000);
+        ((DispBuf *)p)->buf = sys_heap_alloc(0x6000);
         i++;
         p += 0x18;
     } while (i < 2);
@@ -246,7 +246,7 @@ void menu_alloc_prims_min(void) {
     char *p;
     sys_prim_ofs = 0;
     for (i = 0, p = (char *)sys_draw_ctxs; i < 2; i++, p += 0x18) {
-        *(char **)(p + 0x14) = sys_heap_alloc(0x1000);
+        ((DispBuf *)p)->buf = sys_heap_alloc(0x1000);
     }
     for (i = 0; i < 2; i++) {
         prim_gt3_buf[i] = sys_heap_alloc(0x28);
@@ -273,7 +273,7 @@ void menu_init_slots(void)
     Rec4C *r;
     int i;
 
-    s = (Slot6A8 *)disp_slots;
+    s = disp_slots;
     disp_cur_slot = (int)s;
     s->flags = 7;
     s->x = 0;
@@ -283,7 +283,7 @@ void menu_init_slots(void)
     r = s->rec;
     scratch_save_buf = (int)r;
 
-    s = (Slot6A8 *)disp_slots + 1;
+    s = disp_slots + 1;
     disp_cur_slot = (int)s;
     s->flags = 3;
     s->x = 0;
@@ -294,7 +294,7 @@ void menu_init_slots(void)
     scratch_save_buf = (int)r;
     *(int *)0x1F80001C = 0x7A88;
 
-    s = (Slot6A8 *)disp_slots + 3;
+    s = disp_slots + 3;
     disp_cur_slot = (int)s;
     s->flags = 7;
     s->x = 0;
@@ -310,7 +310,7 @@ void menu_init_slots(void)
     *(int *)0x1F800010 = 0;
     *(int *)0x1F80001C = 0x7A88;
 
-    s = (Slot6A8 *)disp_slots + 2;
+    s = disp_slots + 2;
     disp_cur_slot = (int)s;
     s->flags = 7;
     s->x = 0;
@@ -323,7 +323,7 @@ void menu_init_slots(void)
     r->font_no = 3;
     FILLREC(r)
     TOSCR(r)
-    s = (Slot6A8 *)disp_slots + 4;
+    s = disp_slots + 4;
     disp_cur_slot = (int)s;
     *(int *)0x1F80001C = 0x7A88;
     *(int *)0x1F800010 = 1;
@@ -344,7 +344,7 @@ void menu_init_slots(void)
         SetSemiTrans(s->tile[i], 1);
     }
 
-    s = (Slot6A8 *)disp_slots + 5;
+    s = disp_slots + 5;
     disp_cur_slot = (int)s;
     s->flags = 0xC;
     s->x = 0xA0;

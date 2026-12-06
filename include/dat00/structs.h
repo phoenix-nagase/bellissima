@@ -15,8 +15,6 @@
 #include "psyq/libapi.h"
 #include "psyq/libpress.h"
 
-typedef struct { int a, b, c, d, e, f; } Ent24;
-
 typedef struct { int w[4]; } V16;
 
 typedef struct { int w[8]; } Blk32;
@@ -154,14 +152,14 @@ typedef struct { int f[9]; } S36;
 
 /* A map object kind (the table flt_map_obj_kinds, 12 bytes each, indexed by
    MapObjPlace.kind), copied into a map object by flt_init_map_objs and
-   evt_set_map_obj: half-extents across and a height (each plus 0x14 in the
-   object), and two halfwords for the object's h30 and h32. */
+   evt_set_map_obj: the model, the box's extents across and its height (each
+   halved plus 0x14 in the object), and two of the object's angles. */
 typedef struct {
-    unsigned short f0;          /* ? into the object's word 5; 0 stands for 0x100 */
-    unsigned short size_x;      /* ? */
+    unsigned short model;       /* index in map_models; 0 stands for 0x100 and an object not drawn */
+    unsigned short size_x;
     unsigned short height;
-    unsigned short size_z;      /* ? */
-    short h30, h32;
+    unsigned short size_z;
+    short rot_x, rot_y;
 } MapObjKind;
 
 typedef struct { unsigned int tag; unsigned int w; } Ent8;
@@ -273,7 +271,7 @@ typedef struct {
    here, a matrix in PS). */
 typedef struct {
     int flags;
-    int f4;
+    int lod_slot;       /* its entry in obj_model_lods */
     int model;
     int plr_dist;       /* distance to the player */
     int slot;           /* own index in obj_table */
@@ -323,8 +321,8 @@ typedef struct {
     int f120, f124;
     int climbed;
     int spin_rate, f130;
-    int goal_pitch;
-    int goal_yaw, goal_roll, f140, goal_dx;
+    Angles goal;        /* attitude to reach; also a saved attitude and a bearing's angles */
+    int goal_dx;
     int goal_dy;
     int goal_dz;
     char pad150[4];
@@ -392,6 +390,24 @@ typedef struct {
     POLY_F3 exhaust[2][2][4]; /* per frame buffer and engine */
 } PS;
 
+/* The head of the player's aircraft model data (sys_parts[0]), which
+   flt_init_player reads: the engine exhaust, a part's offset, the light, the
+   shadow texture and the offsets of the twelve parts; each part's offset and
+   rotation follow. */
+typedef struct {
+    int f0;
+    int exhaust_rgb[2];         /* the first also holds flags: engines in bits 24-27, 0x10000000 the nozzle shape */
+    unsigned short part0_y, part0_z; /* halved offset of part 0 */
+    unsigned short nozzle_x;    /* half the spacing of the two nozzles */
+    unsigned short nozzle_y;
+    unsigned short nozzle_z;
+    unsigned short nozzle_w, nozzle_h; /* half-size of an exhaust */
+    char light_a[6];            /* flt_init_light's two arguments */
+    char light_b[6];
+    unsigned short shadow_u, shadow_v;
+    unsigned short parts[12];   /* offsets of the parts in this data, 0 for none */
+} PlrModelHead;
+
 /* The flight camera (cam_obj, 0xEC bytes), laid out as the player's record
    PS from 0x24: a motion state and the matrices built from its angles.
    cam_follow, cam_circle and the mission sequences set it; the map and sky
@@ -441,6 +457,28 @@ typedef struct {
     char *pixels;               /* the glyphs, glyph_size bytes each */
     int glyph_size;
 } KanjiCache;
+
+/* A glyph-set record of font_glyph_sets (0x1C bytes): the cell size of a
+   font's glyph sheet, where it lies in its texture page, the page and the
+   CLUT. */
+typedef struct {
+    int cell_w, cell_h;
+    int row_w;                  /* width of a row of glyphs in the sheet */
+    int u, v;                   /* the sheet's origin in the page */
+    int page;                   /* texture page number minus 0x15 */
+    int clut;
+} FontGlyphSet;
+
+/* An entry of font_table (0x18 bytes, four fonts; font_init): the cell
+   size, the glyph sheets and, for a font with kanji, its cache. */
+typedef struct {
+    int cell_w;                 /* width of a one-byte character */
+    int wide_w;                 /* width of a two-byte character */
+    int cell_h;
+    FontGlyphSet *set;
+    FontGlyphSet *alt_set;      /* the kana sheet, 0 for none */
+    KanjiCache *kanji;          /* 0 for none */
+} FontEntry;
 
 typedef struct {
     u32 unk0;       
@@ -546,6 +584,83 @@ typedef struct {
     unsigned int alt_min;
     int missile;            /* index in ai_missile_kind_tbl */
 } AiAcSpec;
+
+/* The pilot record of an AI aircraft (0x1C bytes): ai_pilot_specs holds
+   them, reached by Actor.weapon of an aircraft. The times its state machine
+   runs on, the maneuver sequences it picks and its missile load. */
+typedef struct {
+    unsigned short pursued_max;     /* time with a pursuer before it evades */
+    unsigned short evade_time;
+    unsigned char seq4;             /* ? a maneuver sequence */
+    unsigned char seq_break;        /* sequence flown after an attack's missiles are spent */
+    unsigned short tailed_max;      /* time tailed before it breaks away */
+    unsigned short break_time;
+    unsigned char seq_far;          /* maneuver sequences by the player's distance */
+    unsigned char seq_mid;
+    unsigned char seq_near;
+    unsigned char seq_shake;        /* sequence for shaking off a pursuer */
+    unsigned char seq_missile_a;    /* ? sequences for evading a missile */
+    unsigned char seq_missile_b;    /* ? */
+    unsigned char f10;
+    unsigned char missiles;         /* missiles carried */
+    unsigned short reload_idle;     /* reload time set while it has no target */
+    unsigned short reload;          /* reload time after a missile */
+    unsigned short attack_time;     /* state time as the lead attacker */
+    unsigned short support_time;    /* ? state time in the other attack role */
+    unsigned char head_on;          /* chance in 255 of flying at the target instead of banking to it */
+    unsigned char pad1B;
+} AiPilotSpec;
+
+/* The weapon record of a surface actor (0x24 bytes): ai_surface_specs holds
+   them, reached by Actor.weapon of a surface actor. The weapon type, the
+   limits a target must lie inside and two times. */
+typedef struct {
+    int kind;               /* 0-1 gun, 2-4 missile, 5 and up lofted missile */
+    int f4, f8;
+    int yaw_max;            /* largest bearing to the target */
+    int pitch_min;          /* elevation band of the target */
+    int pitch_max;
+    int range;
+    int burst;              /* gun: frames of each period it fires; else the reload time with no target */
+    int period;             /* gun: period less one; else the reload time after a shot */
+} AiSurfaceSpec;
+
+/* A node of the maneuver table (mnv_nodes, 0x1C bytes), reached by
+   Actor.mnv_seq and Actor.mnv_node: a maneuver (kind 0) that mnv_run_op
+   runs, a sequence of nodes (kind 1) or a pick among nodes by the frame
+   counter's low byte (kind 2). */
+typedef union {
+    struct {
+        unsigned char kind;
+        unsigned char op;           /* which mnv_ step runs it */
+        unsigned short speed_scale; /* into Actor.speed_scale_fx */
+        unsigned short delay;       /* frames, plus a random part up to delay_rand */
+        unsigned short delay_rand;
+        int arg[5];
+    } m;
+    struct {
+        unsigned char kind;
+        unsigned char n;
+        unsigned char child[13];
+        unsigned char thr[13];      /* kind 2: thresholds of the children */
+    } s;
+} MnvNode;
+
+/* An entry of the mission's event table (evt_table, 12 bytes), run by
+   evt_run: an action with up to two arguments, or a group of events. */
+typedef union {
+    struct {
+        unsigned char group;        /* 0 an action */
+        unsigned char kind;
+        short pad2;
+        int a, b;
+    } act;
+    struct {
+        unsigned char group;        /* not 0 */
+        unsigned char n;
+        unsigned char evt[10];
+    } grp;
+} EvtEntry;
 
 /* The flight record of a player aircraft (0x34 bytes; plr_ac_specs, by the
    aircraft index in word 2 of the player actor): hit points, the rates and
@@ -736,9 +851,14 @@ typedef struct { int w0; int x, y, z; short a, b, c, d; } Rec24;
 /* A map object (map_objs, 0x48 bytes each), set up by map_obj_init and
    flt_init_map_objs. */
 typedef struct {
-    int w0, w4, w8, wC, w10, w14, w18, w1C;
-    int w20, w24, w28, w2C;
-    short h30, h32, h34;
+    int flags;                  /* 0x100 in use, 0x400 drawn, low byte the parent actor's slot */
+    int x, y, z;
+    int f10;
+    int model;                  /* index in map_models */
+    int cell_x, cell_z;         /* map cell of the position */
+    int half_x, half_z;         /* half-extents of its box */
+    int y_max, y_min;           /* its box's span in y */
+    short rot_x, rot_y, rot_z;
     short pad36;
     V16 ofs;                    /* offset from the parent actor, when placed on one */
 } MapObj;
@@ -753,7 +873,7 @@ typedef struct { int w[19]; } ScratchSave;
 /* A 0x4C-byte record from font_states, copied to the scratchpad at 0x14. */
 typedef struct {
     int f0, f4, f8, fC, f10;
-    Ent24 *src;
+    FontEntry *src;
     int font_no, f1C, f20, glyph_set, f28, f2C, f30, f34, alt_glyph_set, f3C, f40, f44, f48;
 } Rec4C;
 
@@ -1031,22 +1151,9 @@ typedef struct {
 
 /* Views used by dbg_menu_update: the record scratch_save_buf points to, the table
    entry at its 0x14, and the block at disp_slots. */
-/* A glyph-set record of font_glyph_sets (cell size, texture origin, texture
-   page, CLUT; 0x1C bytes apart), which a font_table entry's fC points at
-   (font_init); dbg_menu_update copies its words 2 to 6. */
-typedef struct { int w[8]; } FontGlyphSet;
-
-typedef struct {
-    int f0, f4;
-    int f8;
-    FontGlyphSet *fC;
-    FontGlyphSet *f10;
-    int f14;
-} Ent66A4;
-
 typedef struct {
     int w[5];
-    Ent66A4 *font_entry;
+    FontEntry *font_entry;
     int font_idx;
     int f1C, f20, f24, f28, f2C, f30, f34, f38, f3C, f40, f44, f48;
 } DbgScratchSave;
@@ -1090,17 +1197,21 @@ typedef struct {
     int pad4C[5];
 } Obj8760;
 
+/* A gun flash of the cockpit view (plr_muzzle_flash holds two, 0xCC bytes
+   each; plr_muzzle_flash_init): an animated screen quad per frame buffer. */
 typedef struct {
-    int flags;
+    int flags;                  /* 0x100 shown */
     int pad04[4];
-    int t;
-    int pad18[5];
-    int n;
+    int t;                      /* animation time, the frame in its high part */
+    int t_end;                  /* 0 for no end */
+    int t_step;
+    int pad20[3];
+    int n;                      /* frames */
     int pad30[2];
-    POLY_FT4 prim[2];
+    FT4W prim[2];               /* per frame buffer */
     int pad88[16];
-    int *uv;
-} Obj7C94;
+    int *uv;                    /* its row of plr_muzzle_flash_tbl: four texture words per frame */
+} MuzzleFlash;
 
 typedef struct {
     int vis[3];
@@ -1184,11 +1295,19 @@ typedef struct {
     u16 padA;
 } Blip;
 
-/* An object's model set (obj_model_lods, indexed by an actor's f4), filled by
-   flt_init_objects: w[1..3] point into the loaded model data; w[0] is 7 and
-   w[4..6] are 20000, 3000 and 1000 squared, probably the distances at which
-   the three models switch. */
-typedef struct { int w[7]; } ModelLods;
+/* An object's model set (obj_model_lods, indexed by an actor's lod_slot),
+   filled by flt_init_objects: three models in the loaded model data and the
+   squared distances inside which the nearer two are drawn (20000, 3000 and
+   1000 squared; the first is not read). */
+typedef struct {
+    int flags;                  /* 7; bit 1 the middle model is used, bit 2 the near one */
+    unsigned char *lod_far;
+    unsigned char *lod_mid;
+    unsigned char *lod_near;    /* drawn shaded (mdl_draw_gt) */
+    int dist2_far;
+    int dist2_mid;
+    int dist2_near;
+} ModelLods;
 
 typedef struct { int f[19]; } Ctx;
 
@@ -1208,6 +1327,23 @@ typedef struct {
 /* The runway's rectangle on the map (land_rect): plr_land copies it from the
    mission's data and tests the touchdown against it. */
 typedef struct { int x0, z0, x1, z1; } LandRect;
+
+/* A point marked on the briefing map (0x40 bytes; the count and the records
+   are in the block brief_data points to): which difficulty levels show it,
+   its side, where its label goes, two texts and its place on the map. */
+typedef struct {
+    unsigned char levels;       /* bit per difficulty level that shows it */
+    char side;                  /* 'T' target, 'E' enemy, 'G' guard, 'H' hold fire, 'F' friend; 0x55 not listed */
+    unsigned char label_pos;    /* which corner of the point its label takes, 0 to 3 */
+    unsigned char f3;
+    char name[0x10];
+    unsigned char f14;          /* ? 0x5A the ace, whose texts are filled in; 0x2D */
+    char pad15[0x17];
+    char value[8];
+    unsigned char rank[4];      /* ? by difficulty level: 1 veteran, 2 ace, 3 top gun */
+    short x, y, z;
+    short pad3E;
+} BriefPoint;
 
 /* The block brief_data points to, as sup_init reads it. */
 typedef struct { char pad[USA_FRG(0xC28, 0x1208)]; int wC28; } Blk7EFC_C28; /* France and Germany: at 0x1208 */

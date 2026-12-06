@@ -504,13 +504,13 @@ int flt_link_mission(Reloc *arg)
 
     v = *(int *)p;
     p += 4;
-    ai_pilot_specs = (int)p;
+    ai_pilot_specs = (AiPilotSpec *)p;
     p = t->p[4];
     ai_pilot_spec_count = v;
 
     v = *(int *)p;
     p += 4;
-    ai_surface_specs = p;
+    ai_surface_specs = (AiSurfaceSpec *)p;
     p = t->p[5];
     ai_surface_spec_count = v;
 
@@ -522,7 +522,7 @@ int flt_link_mission(Reloc *arg)
 
     v = *(int *)p;
     p += 4;
-    mnv_nodes = (int)p;
+    mnv_nodes = (MnvNode *)p;
     p = t->p[7];
     mnv_node_count = v;
 
@@ -535,7 +535,7 @@ int flt_link_mission(Reloc *arg)
     v = *(int *)p;
     p += 4;
     evt_count = v;
-    evt_table = p;
+    evt_table = (EvtEntry *)p;
 
     p = t->p[9];
     flt_mission_info = (unsigned char *)p;
@@ -543,7 +543,7 @@ int flt_link_mission(Reloc *arg)
     p = t->p[10];
     v = *(int *)p;
     p += 4;
-    flt_map_obj_kinds = p;
+    flt_map_obj_kinds = (MapObjKind *)p;
     p = t->p[11];
     flt_map_obj_kind_count = v;
 
@@ -575,17 +575,17 @@ void flt_init_map_objs(void)
     MapObjKind *t;
     Actor *s0;
 
-    out = (MapObj *)map_objs;
+    out = map_objs;
     in = (MapObjPlace *)flt_map_obj_places;
 
     for (i = 0; i < (unsigned int)flt_map_obj_place_count; i++, in++, out++) {
-        t = (MapObjKind *)(flt_map_obj_kinds + in->kind * 12);
+        t = flt_map_obj_kinds + in->kind;
         flags = in->flags;
         ctrl = 0x400;
         if (flags & 1) ctrl = 0x50000400;
         if (flags & 2) ctrl |= 0x30000000;
         if (flags & 4) ctrl |= 0x01000000;
-        t1 = t->f0;
+        t1 = t->model;
         if (t1 == 0) {
             t1 = 0x100;
             ctrl &= ~0x400;
@@ -600,25 +600,25 @@ void flt_init_map_objs(void)
                 in->x, in->z, in->y,
                 t1, t->size_x, t->size_z, t->height);
             {
-                int a = t->h30, b = t->h32;
-                out->h30 = a;
-                out->h32 = b;
+                int a = t->rot_x, b = t->rot_y;
+                out->rot_x = a;
+                out->rot_y = b;
             }
-            out->h34 = 0;
+            out->rot_z = 0;
         } else {
             map_obj_init((char *)out, ctrl | (v & 0xFF),
                 0, 0, 0, 0, 0, t1, t->size_x, t->size_z, t->height);
-            out->h30 = 0;
-            out->h32 = 0;
-            out->h34 = 0;
+            out->rot_x = 0;
+            out->rot_y = 0;
+            out->rot_z = 0;
             s0 = obj_table[in->parent];
             s0->map_obj = i;
             s0->map_obj_kind = in->kind;
             s0->map_ofs_x = in->x << 11;
             s0->map_ofs_y = in->y << 11;
             s0->map_ofs_z = in->z << 11;
-            arg[0] = t->h30;
-            arg[1] = t->h32;
+            arg[0] = t->rot_x;
+            arg[1] = t->rot_y;
             arg[2] = 0;
             obj_place_relative(&s0->m.pos.vx, &s0->map_ofs_x, arg, res);
             out->ofs.w[0] = res[0] - s0->m.pos.vx;
@@ -726,7 +726,7 @@ void obj_reset(int *arg0)
 
     *(V16 *)&p->turned_pitch = a;
     *(V16 *)&p->f124 = a;
-    *(V16 *)&p->goal_pitch = a;
+    *(V16 *)&p->goal.pitch = a;
     *(V16 *)&p->goal_dx = a;
 
     p->set_speed = 0x18000;
@@ -742,12 +742,12 @@ void obj_reset(int *arg0)
    through flt_get_point. */
 void obj_init_aircraft(Actor *p, Placement *q) {
     AiAcSpec *e;
-    char *f;
+    AiPilotSpec *f;
 
     p->weapon = q->weapon;
     p->spec = q->spec;
     e = ai_ac_specs + q->spec;
-    f = (char *)ai_pilot_specs + q->weapon * 0x1C;
+    f = ai_pilot_specs + q->weapon;
     if (e->kind == 2 || e->kind == 4) {
         p->flags |= 0x20;
     }
@@ -789,7 +789,7 @@ void obj_init_aircraft(Actor *p, Placement *q) {
         p->m.speed = e->spd_cruise;
         p->base_speed = e->spd_cruise;
     }
-    p->reload = *(unsigned short *)(f + 0x12);
+    p->reload = f->reload_idle;
     flt_get_point(q->fA, &p->home_pos[0], &p->m.rot.pitch);
 }
 
@@ -806,8 +806,8 @@ void obj_init_surface(Actor *p, Placement *q) {
     b = q->weapon;
     if (b != 0xFF) {
         {
-        S36 *e = (S36 *)ai_surface_specs + b;
-        p->reload = e->f[7];
+        AiSurfaceSpec *e = ai_surface_specs + b;
+        p->reload = e->burst;
     }
     } else {
         p->gun_timer = 0;
@@ -879,9 +879,9 @@ void obj_init_placed(Actor *p, Placement *q, int i)
     }
     p->model = ((Placement *)q)->model;
     if (((Placement *)q)->fB != 0xFF) {
-        p->f4 = ((Placement *)q)->fB;
+        p->lod_slot = ((Placement *)q)->fB;
     } else {
-        p->f4 = 0;
+        p->lod_slot = 0;
         p->flags &= ~0x400;
     }
     {
@@ -1078,7 +1078,7 @@ void flt_init_mission(int arg)
                 int t = obj_wingman_model_lod;
                 ((char *)p)[0x88] = 2;
                 ((Actor *)p)->flags |= 0x300;
-                ((Actor *)p)->f4 = t;
+                ((Actor *)p)->lod_slot = t;
                 q = game_state;
                 if (q->wingman_ac >= 0) {
                     p[2] = q->wingman_ac;

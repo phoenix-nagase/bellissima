@@ -2013,30 +2013,30 @@ void obj_draw_all(void)
     else
         i = 0;
     for (; i < 0x40; i++) {
-        int *o;
-        char *t;
+        Actor *o;
+        ModelLods *t;
         int dx, dz;
         if ((obj_table[i]->flags & 0x500) != 0x500)
             continue;
-        o = (int *)obj_table[i];
-        dx = o[9] - w->top.pos[0];
+        o = obj_table[i];
+        dx = o->m.pos.vx - w->top.pos[0];
         x = dx >> 12;
-        y = (o[10] - w->top.pos[1]) >> 12;
-        dz = o[11] - w->top.pos[2];
+        y = (o->m.pos.vy - w->top.pos[1]) >> 12;
+        dz = o->m.pos.vz - w->top.pos[2];
         z = dz >> 12;
         if (abs(x) + abs(y) + abs(z) > 0xAFFF)
             continue;
         w->dist = x * x + y * y + z * z;
         if (w->dist > 0x120F7800)
             continue;
-        t = obj_model_lods + o[1] * 0x1C;
+        t = obj_model_lods + o->lod_slot;
         gte_SetRotMatrix(w->view.m);
-        if (o[0] & 0x1000000) {
+        if (o->flags & 0x1000000) {
             x -= dx >> 19;
             y += SquareRoot0(w->dist) >> 7;
             z -= dz >> 19;
         }
-        if (w->dist < *(int *)(t + 0x18)) {
+        if (w->dist < t->dist2_near) {
             w->sv[0] = x << 2;
             w->sv[1] = y << 2;
             w->sv[2] = z << 2;
@@ -2049,24 +2049,24 @@ void obj_draw_all(void)
         gte_rtv0();
         gte_stlvnl(&w->view.m[5]);
         gte_SetTransMatrix(w->view.m);
-        w->sv[0] = o[13];
-        w->sv[1] = o[14];
-        w->sv[2] = o[15];
-        RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
+        w->sv[0] = o->m.rot.pitch;
+        w->sv[1] = o->m.rot.yaw;
+        w->sv[2] = o->m.rot.roll;
+        RotMatrixYXZ(w->sv, m);
         SetMulMatrix(w->view.m, m);
-        if (w->dist < *(int *)(t + 0x18) && (*(int *)t & 4))
-            mdl_draw_gt(*(unsigned char **)(t + 0xC), w);
-        else if (w->dist < *(int *)(t + 0x14) && (*(int *)t & 2))
-            mdl_draw_ft(*(unsigned char **)(t + 8), w);
+        if (w->dist < t->dist2_near && (t->flags & 4))
+            mdl_draw_gt(t->lod_near, w);
+        else if (w->dist < t->dist2_mid && (t->flags & 2))
+            mdl_draw_ft(t->lod_mid, w);
         else
-            mdl_draw_ft(*(unsigned char **)(t + 4), w);
+            mdl_draw_ft(t->lod_far, w);
     }
-    if (*plr_muzzle_flash & 0x100) {
-        int f = (((Obj7C94 *)plr_muzzle_flash)->t >> 8) % ((Obj7C94 *)plr_muzzle_flash)->n;
+    if (plr_muzzle_flash->flags & 0x100) {
+        int f = (plr_muzzle_flash->t >> 8) % plr_muzzle_flash->n;
         int *u;
         int *p;
         int o = disp_buf * 0x28 + 0x38;
-        u = ((Obj7C94 *)plr_muzzle_flash)->uv + f * 4;
+        u = plr_muzzle_flash->uv + f * 4;
         p = (int *)((char *)plr_muzzle_flash + o);
         p[3] = u[0];
         p[5] = u[1];
@@ -2074,7 +2074,7 @@ void obj_draw_all(void)
         p[9] = u[3];
         addPrim(w->ot, p);
         if (plr_actor->plr_flags & 0x10) {
-            Obj7C94 *g = (Obj7C94 *)plr_muzzle_flash + 1;
+            MuzzleFlash *g = plr_muzzle_flash + 1;
             u = g->uv + f * 4;
             p = (int *)((char *)g + o);
             p[3] = u[0];
@@ -2491,27 +2491,27 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
     int i;
     int n, s;
     int dx, x, y, z;
-    int *r;
+    MapObj *r;
     MapModel *m;
     unsigned char *v;
     unsigned char *a;
 
     for (i = 0; i < map_obj_count; i++) {
-        r = (int *)(map_objs + i * 0x48);
-        if ((r[0] & 0x500) != 0x500)
+        r = map_objs + i;
+        if ((r->flags & 0x500) != 0x500)
             continue;
-        if ((u32)r[6] < (u32)w->s.map.area.box.x0)
+        if ((u32)r->cell_x < (u32)w->s.map.area.box.x0)
             continue;
-        if ((u32)w->s.map.area.box.x1 < (u32)r[6])
+        if ((u32)w->s.map.area.box.x1 < (u32)r->cell_x)
             continue;
-        if ((u32)r[7] < (u32)w->s.map.area.box.z0)
+        if ((u32)r->cell_z < (u32)w->s.map.area.box.z0)
             continue;
-        if ((u32)w->s.map.area.box.z1 < (u32)r[7])
+        if ((u32)w->s.map.area.box.z1 < (u32)r->cell_z)
             continue;
-        dx = r[1] - pos[0];
+        dx = r->x - pos[0];
         x = dx >> 13;
-        y = (r[2] - pos[1]) >> 13;
-        z = (r[3] - pos[2]) >> 13;
+        y = (r->y - pos[1]) >> 13;
+        z = (r->z - pos[2]) >> 13;
         if (abs(x) + abs(y) + abs(z) > 0xAFFF)
             continue;
         w->dist = x * x + y * y + z * z;
@@ -2519,7 +2519,7 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
             continue;
         w->dist = SquareRoot0(w->dist);
         w->sv[0] = x - (dx >> 20);
-        if (r[0] & 0x1000000)
+        if (r->flags & 0x1000000)
             w->sv[1] = y + (w->dist >> 7);
         else
             w->sv[1] = y;
@@ -2537,15 +2537,15 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
         w->s.map.cell_m[6] = w->view.c.v[1] << 1;
         w->s.map.cell_m[7] = w->view.c.v[2] << 1;
         gte_SetTransMatrix(w->s.map.cell_m);
-        if (r[0] & 0x10000000) {
-            w->sv[0] = *(short *)((char *)r + 0x30);
-            w->sv[1] = *(short *)((char *)r + 0x32);
-            w->sv[2] = *(short *)((char *)r + 0x34);
-            RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)w->s.map.zero_m);
-            MulMatrix0((MATRIX *)w->s.map.cell_m, (MATRIX *)w->s.map.zero_m, (MATRIX *)w->s.map.sub);
-            SetRotMatrix((MATRIX *)w->s.map.sub);
+        if (r->flags & 0x10000000) {
+            w->sv[0] = r->rot_x;
+            w->sv[1] = r->rot_y;
+            w->sv[2] = r->rot_z;
+            RotMatrixYXZ(w->sv, w->s.map.zero_m);
+            MulMatrix0(w->s.map.cell_m, w->s.map.zero_m, w->s.map.sub);
+            SetRotMatrix(w->s.map.sub);
         }
-        m = (MapModel *)map_models[r[5]];
+        m = (MapModel *)map_models[r->model];
         if (m->tag != 0x5907) {
             dbg_error++;
             continue;
@@ -3567,7 +3567,7 @@ int flt_check_end(int a0) {
         plr_stage_time = 0;
         plr_stage = 0;
         flt_phase_time = 0;
-        plr_muzzle_flash[0] = 0;
+        plr_muzzle_flash[0].flags = 0;
         return;
     }
 
@@ -3649,27 +3649,27 @@ void map_obj_init(char *out0, int ctrl, int a2, int a3,
 {
     MapObj *out = (MapObj *)out0;
 
-    out->w18 = a2;
-    out->w0 = ctrl | 0x100;
-    out->w1C = a3;
+    out->cell_x = a2;
+    out->flags = ctrl | 0x100;
+    out->cell_z = a3;
     {
-        int a = (out->w18 - 0x80) * 4096;
+        int a = (out->cell_x - 0x80) * 4096;
         int b = p4 + 0x800;
-        out->w4 = (a + b) << 11;
+        out->x = (a + b) << 11;
     }
-    out->w8 = -p6 << 11;
+    out->y = -p6 << 11;
     {
         int a = (0x80 - a3) * 4096;
         int b = p5 - 0x800;
-        out->wC = (a - b) << 11;
+        out->z = (a - b) << 11;
     }
-    out->w14 = p7;
-    out->w20 = (p8 >> 1) + 0x14;
-    out->w24 = (p9 >> 1) + 0x14;
+    out->model = p7;
+    out->half_x = (p8 >> 1) + 0x14;
+    out->half_z = (p9 >> 1) + 0x14;
     {
-        int t = out->w8;
-        out->w28 = t;
-        out->w2C = t - ((p10 + 0x14) << 11);
+        int t = out->y;
+        out->y_max = t;
+        out->y_min = t - ((p10 + 0x14) << 11);
     }
 }
 
@@ -3857,7 +3857,7 @@ int vec_distance(int *a, int *b)
 int col_test_world(int self, int *pos, int mode) {
     int gx, gz;
     int i;
-    u32 *o;
+    MapObj *o;
     u32 f;
     int dx, dz;
     int hit;
@@ -3885,26 +3885,26 @@ int col_test_world(int self, int *pos, int mode) {
 
     if (map_obj_count != 0) {
         for (i = 0; i < map_obj_count; i++) {
-            o = (u32 *)(i * 0x48 + (int)map_objs);
-            f = o[0];
+            o = (MapObj *)(i * 0x48 + (int)map_objs);
+            f = o->flags;
             if ((f & 0x100100) != 0x100)
                 continue;
-            if (gx != o[6])
+            if (gx != o->cell_x)
                 continue;
-            if (gz != o[7])
+            if (gz != o->cell_z)
                 continue;
-            if (!((u32)pos[1] > o[11]))
+            if (!((u32)pos[1] > (u32)o->y_min))
                 continue;
-            if (!((u32)pos[1] < o[10]))
+            if (!((u32)pos[1] < (u32)o->y_max))
                 continue;
             /* FAKE(block): the wrapper weights these references; without it pos and i
                take each other's registers */
             do {
-            dx = (int)(o[1] - pos[0]) >> 11;
-            dz = (int)(o[3] - pos[2]) >> 11;
+            dx = (o->x - pos[0]) >> 11;
+            dz = (o->z - pos[2]) >> 11;
             } while (0);
             if (f & 0x40000000) {
-                RotMatrixYXZ((SVECTOR *)(o + 12), (MATRIX *)0x1F800098);
+                RotMatrixYXZ(&o->rot_x, (int *)0x1F800098);
                 TransposeMatrix((int *)0x1F800098, (int *)0x1F8000B8);
                 SetRotMatrix((void *)0x1F8000B8);
                 *(int *)0x1F8000D4 = 0;
@@ -3918,7 +3918,7 @@ int col_test_world(int self, int *pos, int mode) {
                 dx = *(int *)0x1F800080;
                 dz = *(int *)0x1F800088;
             }
-            if ((u32)(dx < 0 ? -dx : dx) < o[8] && (u32)(dz < 0 ? -dz : dz) < o[9])
+            if ((u32)(dx < 0 ? -dx : dx) < (u32)o->half_x && (u32)(dz < 0 ? -dz : dz) < (u32)o->half_z)
                 return 3;
         }
     }
@@ -3931,10 +3931,10 @@ int col_test_world(int self, int *pos, int mode) {
     if (flt_mission == 0x21 && (obj_table[2]->flags & 0x100) && gx == 0x74 && (u32)(gz - 0x71) < 8 &&
         (u32)(pos[1] + 0x117FFF) <= 0x117FFE && (u32)(pos[0] + 0x5CBBFFF) <= 0x1827FE &&
         (u32)(pos[2] + 0xFBD637FF) <= 0x39377FE) {
-        int *a = (int *)map_objs;
-        if (!(a[0x48 / 4] & 0x400)) {
-            a[0x48 / 4] |= 0x400;
-            a[0x90 / 4] |= 0x400;
+        MapObj *a = map_objs;
+        if (!(a[1].flags & 0x400)) {
+            a[1].flags |= 0x400;
+            a[2].flags |= 0x400;
         }
         return 0;
     }
@@ -4376,7 +4376,7 @@ void flt_init_gfx(void)
     SetGeomScreen(0x180);
     sys_prim_ofs = 0;
     do {
-        *(char **)(p + 0x14) = sys_heap_alloc(0x2000);
+        ((DispBuf *)p)->buf = sys_heap_alloc(0x2000);
         i++;
         p += 0x18;
     } while (i < 2);
@@ -4475,7 +4475,7 @@ void flt_init_pause(void) {
    slot 1 also gets a black colour and flags 0x483. */
 int flt_init_slots(void)
 {
-    Slot6A8 *s = (Slot6A8 *)disp_slots;
+    Slot6A8 *s = disp_slots;
     Slot6A8 *p;
 
     p = &s[1];
@@ -4591,19 +4591,19 @@ void flt_load_env(void)
 
     SAVE();
     {
-        int *c = *(int **)(disp_slots + 0x6E4);
-        disp_cur_slot = (int)(disp_slots + 0x6A8);
+        int *c = (int *)disp_slots[1].rec;
+        disp_cur_slot = (int)&disp_slots[1];
         scratch_save_buf = (int)c;
         LOAD(c);
     }
-    *(int *)(disp_slots + 0x6C8) = flt_clear_r;
-    *(int *)(disp_slots + 0x6CC) = flt_clear_g;
-    *(int *)(disp_slots + 0x6D0) = flt_clear_b - 8;
+    disp_slots[1].r = flt_clear_r;
+    disp_slots[1].g = flt_clear_g;
+    disp_slots[1].b = flt_clear_b - 8;
     disp_slot_set_envs((void *)disp_cur_slot);
     SAVE();
     {
-        int *c = *(int **)(disp_slots + 0x1ADC);
-        disp_cur_slot = (int)(disp_slots + 0x1AA0);
+        int *c = (int *)disp_slots[4].rec;
+        disp_cur_slot = (int)&disp_slots[4];
         scratch_save_buf = (int)c;
         LOAD(c);
     }
@@ -4611,9 +4611,9 @@ void flt_load_env(void)
     PART(1);
     SAVE();
     {
-        int *c = *(int **)(disp_slots + 0x1ADC);
+        int *c = (int *)disp_slots[4].rec;
         scratch_save_buf = (int)c;
-        disp_cur_slot = (int)(disp_slots + 0x1AA0);
+        disp_cur_slot = (int)&disp_slots[4];
         LOAD(c);
     }
     INIT();
@@ -4717,8 +4717,8 @@ void flt_link_data(void)
     for (; i < n; i++, s += 4)
         ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts[2];
 
-    map_objs = sys_heap_alloc(0x6C0);
-    for (i = 0x17, w = (u32 *)(map_objs + 0x678); i >= 0; i--) {
+    map_objs = (MapObj *)sys_heap_alloc(0x6C0);
+    for (i = 0x17, w = (u32 *)((char *)map_objs + 0x678); i >= 0; i--) {
         *w = 0;
         w -= 0x12;
     }
@@ -4838,26 +4838,26 @@ void flt_init_objects(void)
 
     n = *(int *)sys_parts[3] / 3;
     s = (int *)sys_parts[3] + 1;
-    obj_model_lods = sys_heap_alloc((n + 2) * 0x1C);
+    obj_model_lods = (ModelLods *)sys_heap_alloc((n + 2) * 0x1C);
     for (i = 0; i < n + 2; i++) {
-        ((ModelLods *)obj_model_lods)[i].w[0] = 7;
-        ((ModelLods *)obj_model_lods)[i].w[4] = 0x17D78400;
-        ((ModelLods *)obj_model_lods)[i].w[5] = 0x895440;
-        ((ModelLods *)obj_model_lods)[i].w[6] = 0xF4240;
+        obj_model_lods[i].flags = 7;
+        obj_model_lods[i].dist2_far = 0x17D78400;
+        obj_model_lods[i].dist2_mid = 0x895440;
+        obj_model_lods[i].dist2_near = 0xF4240;
     }
     for (i = 0; i < n; i++, s += 3) {
-        ((ModelLods *)obj_model_lods)[i].w[1] = s[0] + (int)sys_parts[3];
-        ((ModelLods *)obj_model_lods)[i].w[2] = s[1] + (int)sys_parts[3];
-        ((ModelLods *)obj_model_lods)[i].w[3] = s[2] + (int)sys_parts[3];
+        obj_model_lods[i].lod_far = (unsigned char *)(s[0] + (int)sys_parts[3]);
+        obj_model_lods[i].lod_mid = (unsigned char *)(s[1] + (int)sys_parts[3]);
+        obj_model_lods[i].lod_near = (unsigned char *)(s[2] + (int)sys_parts[3]);
     }
     obj_model_lod_count = i;
     obj_wingman_model_lod = i;
-    r2 = (ModelLods *)obj_model_lods + obj_model_lod_count;
+    r2 = obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
     s = (int *)sys_parts[1];
-    r2->w[1] = (int)s + s[2];
-    r2->w[2] = (int)sys_parts[1] + s[3];
-    r2->w[3] = (int)sys_parts[1] + s[4];
+    r2->lod_far = (unsigned char *)((int)s + s[2]);
+    r2->lod_mid = (unsigned char *)((int)sys_parts[1] + s[3]);
+    r2->lod_near = (unsigned char *)((int)sys_parts[1] + s[4]);
 
     plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)
@@ -4895,17 +4895,17 @@ void flt_init_objects(void)
            before m for its register; the original use is not known */
         v[4].vy = v[5].vy = v[6].vy = v[7].vy = d * 4 + ((d << 1) & 1);
         if (flt_mission == 0x19) {
-            map_obj_init(map_objs, 0x3000400, 0x8E, 0x91, 0, -0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
-            map_obj_init(map_objs + 0x48, 0x3000400, 0x8E, 0x8B, 0, 0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
+            map_obj_init((char *)map_objs, 0x3000400, 0x8E, 0x91, 0, -0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
+            map_obj_init((char *)(map_objs + 1), 0x3000400, 0x8E, 0x8B, 0, 0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
         } else {
-            map_obj_init(map_objs, 0x3000400, 0x74, 0x78, 0, 0x20C, 1, 0x100, 0x320, 0x190, 0x254);
-            map_obj_init(map_objs + 0x48, 0x1000000, 0x74, 0x71, -0x24F, 0x400, 0xA55, 0x101, 1, 1, 1);
-            map_obj_init(map_objs + 0x90, 0x1000000, 0x74, 0x71, 0x24F, 0x400, 0xA55, 0x102, 1, 1, 1);
+            map_obj_init((char *)map_objs, 0x3000400, 0x74, 0x78, 0, 0x20C, 1, 0x100, 0x320, 0x190, 0x254);
+            map_obj_init((char *)(map_objs + 1), 0x1000000, 0x74, 0x71, -0x24F, 0x400, 0xA55, 0x101, 1, 1, 1);
+            map_obj_init((char *)(map_objs + 2), 0x1000000, 0x74, 0x71, 0x24F, 0x400, 0xA55, 0x102, 1, 1, 1);
         }
     }
 
 
-    p = map_objs;
+    p = (char *)map_objs;
     map_obj_count = 0;
     for (i = 0; i < 0x18; i++) {
         if (*(int *)p & 0x100)
@@ -4953,7 +4953,7 @@ void flt_init_player(PS *p)
     int f18;
     unsigned int flags;
     int j, k;
-    char *h;
+    PlrModelHead *h;
     int t, n;
     int hh;
     int w;
@@ -5041,25 +5041,25 @@ void flt_init_player(PS *p)
         p->roll_ret[0] = plr_ac_specs[k].roll_ret * 0xB3 / 256;
         break;
     }
-    h = sys_parts[0];
+    h = (PlrModelHead *)sys_parts[0];
     i = 0;
-    o = *(int *)(h + 4);
+    o = h->exhaust_rgb[0];
     p->exhaust_rgb[0] = o;
-    p->exhaust_rgb[1] = *(int *)(h + 8);
+    p->exhaust_rgb[1] = h->exhaust_rgb[1];
     p->part_ofs[0][0] = 0;
-    p->part_ofs[0][1] = *(unsigned short *)(h + 0xC) * 2;
-    p->part_ofs[0][2] = *(unsigned short *)(h + 0xE) * 2;
+    p->part_ofs[0][1] = h->part0_y * 2;
+    p->part_ofs[0][2] = h->part0_z * 2;
     flags = o;
-    hh = *(unsigned short *)(h + 0x10);
-    y = *(unsigned short *)(h + 0x12);
-    f14 = *(unsigned short *)(h + 0x14);
-    w = *(unsigned short *)(h + 0x16);
-    f18 = *(unsigned short *)(h + 0x18);
+    hh = h->nozzle_x;
+    y = h->nozzle_y;
+    f14 = h->nozzle_z;
+    w = h->nozzle_w;
+    f18 = h->nozzle_h;
     c = 0xFF;
-    flt_init_light(h + 0x1A, h + 0x20);
-    p->shadow_u = *(unsigned short *)(h + 0x26);
-    p->shadow_v = *(unsigned short *)(h + 0x28);
-    q = (unsigned short *)(h + 0x2A);
+    flt_init_light(h->light_a, h->light_b);
+    p->shadow_u = h->shadow_u;
+    p->shadow_v = h->shadow_v;
+    q = h->parts;
     for (; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             for (k = 0; k < 4; k++) {
@@ -5140,14 +5140,14 @@ void flt_init_player(PS *p)
     }
     p->lod_slot = obj_model_lod_count;
     {
-        ModelLods *r = (ModelLods *)obj_model_lods + obj_model_lod_count;
-        r->w[1] = (int)(sys_parts[0] + q[0]);
+        ModelLods *r = obj_model_lods + obj_model_lod_count;
+        r->lod_far = (unsigned char *)(sys_parts[0] + q[0]);
         obj_model_lod_count++;
-        r->w[2] = (int)(sys_parts[0] + q[1]);
-        r->w[3] = (int)(sys_parts[0] + q[2]);
+        r->lod_mid = (unsigned char *)(sys_parts[0] + q[1]);
+        r->lod_near = (unsigned char *)(sys_parts[0] + q[2]);
     }
     buf = (int *)sys_heap_alloc(0x198);
-    plr_muzzle_flash = buf;
+    plr_muzzle_flash = (MuzzleFlash *)buf;
     switch (p->ac_flags & 0x30000000) {
     case 0:
         plr_muzzle_flash_init((char *)buf, 0);
@@ -5157,7 +5157,7 @@ void flt_init_player(PS *p)
         break;
     case 0x20000000:
         plr_muzzle_flash_init((char *)buf, 0);
-        plr_muzzle_flash_init((char *)(plr_muzzle_flash + 0x33), 1);
+        plr_muzzle_flash_init((char *)(plr_muzzle_flash + 1), 1);
         break;
     case 0x30000000:
         plr_muzzle_flash_init((char *)buf, 2);
@@ -5218,7 +5218,7 @@ top:
    instead of the one strip each frame. */
 void flt_frame(void)
 {
-    char *w;
+    Slot6A8 *w;
     int i;
     int m;
     int k;
@@ -5356,31 +5356,31 @@ void flt_frame(void)
     ResetGraph(1);
     PutDispEnv((DISPENV *)sys_draw_ctx);
     if (map_high != map_high_prev) {
-        u8 *b = disp_slots;
+        Slot6A8 *b = disp_slots;
         int c;
 
-        w = (char *)b + 0x6A8;
+        w = b + 1;
         if (map_high != 0) {
             c = sky_high_colors[flt_mission_flags & 7][3];
-            *(int *)(b + 0x75C) = c;
+            *(int *)&b[1].env[1].isbg = c;
         } else {
-            c = *(int *)(b + 0x6D4);
-            *(int *)(b + 0x75C) = c;
+            c = b[1].f2C;
+            *(int *)&b[1].env[1].isbg = c;
         }
-        *(int *)(b + 0x700) = c;
-        SetDrawEnv((DR_ENV *)(w + 0xF8), (DRAWENV *)(w + 0x40));
-        SetDrawEnv((DR_ENV *)(w + 0x138), (DRAWENV *)(w + 0x9C));
+        *(int *)&b[1].env[0].isbg = c;
+        SetDrawEnv(w->drenv[0], &w->env[0]);
+        SetDrawEnv(w->drenv[1], &w->env[1]);
     }
-    if (*(int *)(disp_slots + 0x6AC) & 2)
-        disp_slot_draw(disp_slots + 0x6A8);
-    if (*(int *)(disp_slots + 0x13FC) & 2)
-        disp_slot_draw(disp_slots + 0x13F8);
-    if (*(int *)(disp_slots + 0xD54) & 2)
-        disp_slot_draw(disp_slots + 0xD50);
+    if (disp_slots[1].flags & 2)
+        disp_slot_draw(&disp_slots[1]);
+    if (disp_slots[3].flags & 2)
+        disp_slot_draw(&disp_slots[3]);
+    if (disp_slots[2].flags & 2)
+        disp_slot_draw(&disp_slots[2]);
     for (m = dbg_win_count - 1; m >= 0; m--) {
-        u8 *e = (u8 *)dbg_win_list[m];
+        Slot6A8 *e = (Slot6A8 *)dbg_win_list[m];
 
-        if (*(int *)(e + 4) & 2)
+        if (e->flags & 2)
             disp_slot_draw(e);
     }
     {
@@ -5392,47 +5392,48 @@ void flt_frame(void)
         sys_frame_ticks = n;
     }
     for (k = 0; k < 8; k++) {
-        w = (char *)disp_slots + k * 0x6A8;
+        w = disp_slots + k;
 
-        if (*(int *)(w + 4) & 0x102) {
-            ClearOTagR((u_long *)(*(u32 **)(w + 0x178 + disp_buf * 4)), *(int *)(w + 0xC));
-            if (*(int *)(w + 4) & 4) {
+        if (w->flags & 0x102) {
+            ClearOTagR(w->ot[disp_buf], w->depth);
+            if (w->flags & 4) {
                 for (i = 0; i < 1; i++) {
-                    int *rec = (int *)(i * 0x1C + *(int *)(w + 0x180 + disp_buf * 4));
+                    /* FAKE(expr): the index goes first; &w->mode[disp_buf][i] swaps the operands of the add */
+                    Mode1C *rec = (Mode1C *)(i * 0x1C + (int)w->mode[disp_buf]);
 
-                    if (*rec == 1) {
-                        ClearOTagR((u_long *)((char *)rec + 0x10), 2);
-                        *(int *)(i * 0x1C + *(int *)(w + 0x180 + disp_buf * 4)) = 0;
+                    if (rec->flag == 1) {
+                        ClearOTagR(rec->ot, 2);
+                        w->mode[disp_buf][i].flag = 0;
                     }
                 }
             }
-            if (*(int *)(w + 4) & 8)
-                ClearOTagR((u_long *)(w + 0x568 + disp_buf * 4), 1);
+            if (w->flags & 8)
+                ClearOTagR(&w->ot1[disp_buf], 1);
             {
-                int *v = *(int **)(w + 0x3C);
+                Rec4C *v = w->rec;
 
-                v[0] = v[2];
+                v->f0 = v->f8;
             }
             {
-                int *v = *(int **)(w + 0x3C);
+                Rec4C *v = w->rec;
 
-                v[1] = v[3];
+                v->f4 = v->fC;
             }
-            if (*(int *)(w + 4) & 0x100)
-                *(int *)(w + 4) &= ~0x100;
+            if (w->flags & 0x100)
+                w->flags &= ~0x100;
         }
-        if (*(int *)(w + 4) & 0x200) {
+        if (w->flags & 0x200) {
             int n = dbg_win_count;
 
-            *(int *)(w + 4) = (*(int *)(w + 4) & ~0x200) | 3;
+            w->flags = (w->flags & ~0x200) | 3;
             for (; n > 0; n--) {
-                int *q = (int *)dbg_win_list[n - 1];
+                Slot6A8 *q = (Slot6A8 *)dbg_win_list[n - 1];
 
                 dbg_win_list[n] = (u32)q;
-                q[2]++;
+                q->f8++;
             }
             dbg_win_list[0] = (u32)w;
-            ((int *)dbg_win_list[0])[2] = 0;
+            ((Slot6A8 *)dbg_win_list[0])->f8 = 0;
             dbg_win_count++;
         }
     }
@@ -5488,16 +5489,16 @@ void flt_draw(int a)
     }
     SAVE();
     {
-        int *p = *(int **)(disp_slots + 0x6E4);
-        disp_cur_slot = (int)(disp_slots + 0x6A8);
+        int *p = (int *)disp_slots[1].rec;
+        disp_cur_slot = (int)&disp_slots[1];
         scratch_save_buf = (int)p;
         LOAD(p);
     }
     sky_draw();
     SAVE();
     {
-        int *p = *(int **)(disp_slots + 0x1434);
-        disp_cur_slot = (int)(disp_slots + 0x13F8);
+        int *p = (int *)disp_slots[3].rec;
+        disp_cur_slot = (int)&disp_slots[3];
         scratch_save_buf = (int)p;
         LOAD(p);
     }
@@ -5537,8 +5538,8 @@ void flt_draw(int a)
     }
     SAVE();
     {
-        int *p = *(int **)(disp_slots + 0xD8C);
-        disp_cur_slot = (int)(disp_slots + 0xD50);
+        int *p = (int *)disp_slots[2].rec;
+        disp_cur_slot = (int)&disp_slots[2];
         scratch_save_buf = (int)p;
         LOAD(p);
     }

@@ -1503,7 +1503,7 @@ void menu_frame(void) {
     font_kanji_upload((KanjiCache *)font_kanji_cache);
     font_kanji_upload((KanjiCache *)(font_kanji_cache + 0x41C));
 
-    if (*(int *)(disp_slots + 0x1AA4) & 2) {
+    if (disp_slots[4].flags & 2) {
         dbg_info_draw();
     }
 
@@ -1529,14 +1529,14 @@ void menu_frame(void) {
         PutDispEnv((DISPENV *)sys_draw_ctx);
     }
 
-    if (*(int *)(disp_slots + 0x6AC) & 2) {
-        disp_slot_draw(disp_slots + 0x6A8);
+    if (disp_slots[1].flags & 2) {
+        disp_slot_draw(&disp_slots[1]);
     }
-    if (*(int *)(disp_slots + 0x13FC) & 2) {
-        disp_slot_draw(disp_slots + 0x13F8);
+    if (disp_slots[3].flags & 2) {
+        disp_slot_draw(&disp_slots[3]);
     }
-    if (*(int *)(disp_slots + 0xD54) & 2) {
-        disp_slot_draw(disp_slots + 0xD50);
+    if (disp_slots[2].flags & 2) {
+        disp_slot_draw(&disp_slots[2]);
     }
 
     for (s0 = dbg_win_count - 1; s0 >= 0; s0--) {
@@ -1545,7 +1545,7 @@ void menu_frame(void) {
         }
     }
 
-    if (*(int *)(disp_slots + 4) & 2) {
+    if (disp_slots[0].flags & 2) {
         disp_slot_draw(disp_slots);
     }
 
@@ -1557,7 +1557,7 @@ void menu_frame(void) {
     sys_vblank_count = 0;
 
     do {
-        s1 = disp_slots + s3;
+        s1 = (u8 *)disp_slots + s3;
 
         if (*(int *)(s1 + 4) & 0x102) {
             ClearOTagR((void *)*(u32 *)(s1 + disp_buf * 4 + 0x178),
@@ -1675,7 +1675,7 @@ void func_8007D594(void) {
 void menu_update_slots(void) {
     SP_SAVE();
     {
-        int *src = *(int **)(disp_slots + 0x6A8 + 0x3C);
+        int *src = (int *)disp_slots[1].rec;
 
         SPW(0) = src[0];
         SPW(1) = src[1];
@@ -1690,7 +1690,7 @@ void menu_update_slots(void) {
         SPW(10) = src[10];
         SPW(11) = src[11];
         SPW(12) = src[12];
-        disp_cur_slot = (int)(disp_slots + 0x6A8);
+        disp_cur_slot = (int)&disp_slots[1];
         scratch_save_buf = (int)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
@@ -1701,10 +1701,10 @@ void menu_update_slots(void) {
     }
     SP_SAVE();
     {
-        int *src = *(int **)(disp_slots + 0x13F8 + 0x3C);
+        int *src = (int *)disp_slots[3].rec;
 
         SPW(0) = src[0];
-        disp_cur_slot = (int)(disp_slots + 0x13F8);
+        disp_cur_slot = (int)&disp_slots[3];
         scratch_save_buf = (int)src;
         SPW(1) = src[1];
         SPW(2) = src[2];
@@ -1728,7 +1728,7 @@ void menu_update_slots(void) {
     menu_update();
     SP_SAVE();
     {
-        int *src = *(int **)(disp_slots + 0xD50 + 0x3C);
+        int *src = (int *)disp_slots[2].rec;
 
         SPW(0) = src[0];
         SPW(1) = src[1];
@@ -1743,7 +1743,7 @@ void menu_update_slots(void) {
         SPW(10) = src[10];
         SPW(11) = src[11];
         SPW(12) = src[12];
-        disp_cur_slot = (int)(disp_slots + 0xD50);
+        disp_cur_slot = (int)&disp_slots[2];
         scratch_save_buf = (int)src;
         SPW(13) = src[13];
         SPW(14) = src[14];

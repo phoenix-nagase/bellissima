@@ -36,7 +36,7 @@ int opt_screen;
 char *flt_fade_tpages;
 int D_800B7C70;
 int sys_work_vblanks;
-int *plr_muzzle_flash;
+MuzzleFlash *plr_muzzle_flash;
 int map_high;
 char *menu_bonus_ac_names;
 MenuBox *menu_boxes;
@@ -65,7 +65,7 @@ int plr_stage;
 int plr_debug_ground_y;
 int plr_stage_time;
 int msel_state;
-char *map_objs;
+MapObj *map_objs;
 extern POLY_G3 *opt_stick_fan_green[];
 int disp_buf;
 int plr_land_flags;
@@ -78,15 +78,15 @@ char *menu_target_names;
 PlrAcSpec *plr_ac_specs;
 int replay_capacity;
 int disp_ofs_on;
-char *evt_table;
+EvtEntry *evt_table;
 extern char *opt_bg_quads[];
 int flt_phase_before_replay;
 int replay_recording;
-int mnv_nodes;
+MnvNode *mnv_nodes;
 int menu_page_step;
-u8 *disp_slots;
+Slot6A8 *disp_slots;
 u32 *dbg_win_list;
-char *flt_map_obj_kinds;
+MapObjKind *flt_map_obj_kinds;
 int flt_ceiling;
 int acsel_takeoff_tick;
 int map_high_prev;
@@ -136,7 +136,7 @@ int pad_raw_pressed;
 int hud_color;
 int menu_title;
 int tgt_attacker_cap_40000;
-char *obj_model_lods;
+ModelLods *obj_model_lods;
 int tgt_attacker_cap_default;
 unsigned flt_placement_count;
 int cam_target;
@@ -150,7 +150,7 @@ extern POLY_G4 *opt_color_bars[];
 int win_count;
 extern int demo_input_seq;
 char *font_states;
-Ent24 *font_table;
+FontEntry *font_table;
 int map_scroll_x;
 int map_scroll_z;
 int fx_debris_count;
@@ -179,10 +179,10 @@ unsigned short hud_clut;
 int menu_line_count;
 int snd_cd_volume;
 int rec_kind; /* likely: which record the records screens show (rec_open's argument) */
-int ai_pilot_specs; /* likely: 28-byte records by an aircraft's weapon field: attack time and the evasion sequences */
+AiPilotSpec *ai_pilot_specs; /* by an aircraft's weapon field */
 /* 2 intro, 1 flying, 4 accomplished, 8 shot down, 0x10 failed, also 0x40 and 0x100. */
 int flt_phase;
-char *ai_surface_specs; /* likely: 36-byte records by a surface actor's weapon field: firing limits and weapon type */
+AiSurfaceSpec *ai_surface_specs; /* by a surface actor's weapon field */
 int hud_flags;
 int font_kanji_cache;
 int scratch_save_buf;
