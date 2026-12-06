@@ -782,13 +782,15 @@ typedef struct {
     union { u32 w; struct { u8 u, v; u16 c; } b; } uv3;
 } FT4W;
 
-/* A flag, a drawing-mode packet and a two-entry ordering table. */
+/* One text layer of a display slot (DispSlot.mode holds an array per draw
+   buffer, indexed by the font's page): its sprites are chained on ot[0]
+   behind the drawing-mode packet. */
 typedef struct {
-    int flag;
+    int used;       /* set once a sprite is added this frame */
     DR_MODE dm;
     u32 ot[2];
-    int pad;
-} Mode1C;
+    int first;      /* the first sprite added this frame */
+} FontTextList;
 
 /* A display slot (0x6A8 bytes, eight at disp_slots; disp_init_slots): a
    screen area with its own drawing environments, ordering tables and text
@@ -807,7 +809,7 @@ typedef struct {
     DRAWENV env[2];
     u32 drenv[2][16];
     u32 *ot[2];
-    Mode1C *mode[2];
+    FontTextList *mode[2];
     u32 tile[2][4];
     FT4W ft[2];
     FT4W digit[2][11];
@@ -1133,13 +1135,6 @@ typedef struct {
     u32 wh;
 } NumSprt;
 
-typedef struct {
-    int used;
-    int pad[3];
-    int ot;
-    int f14;
-    int first;
-} FontTextList;
 
 typedef struct {
     int page_count;

@@ -5399,11 +5399,11 @@ void flt_frame(void)
             if (w->flags & 4) {
                 for (i = 0; i < 1; i++) {
                     /* FAKE(expr): the index goes first; &w->mode[disp_buf][i] swaps the operands of the add */
-                    Mode1C *rec = (Mode1C *)(i * 0x1C + (int)w->mode[disp_buf]);
+                    FontTextList *rec = (FontTextList *)(i * 0x1C + (int)w->mode[disp_buf]);
 
-                    if (rec->flag == 1) {
+                    if (rec->used == 1) {
                         ClearOTagR((u_long *)rec->ot, 2);
-                        w->mode[disp_buf][i].flag = 0;
+                        w->mode[disp_buf][i].used = 0;
                     }
                 }
             }

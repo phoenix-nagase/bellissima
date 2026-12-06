@@ -122,9 +122,9 @@ int disp_init_slots(int w, int h, int n, int d)
         ClearOTagR((u_long *)SL->ot[0], SL->depth);
         ClearOTagR((u_long *)SL->ot[1], SL->depth);
         for (j = 0; j < 2; j++) {
-            SL->mode[j] = (Mode1C *)sys_heap_alloc(0x1C);
+            SL->mode[j] = (FontTextList *)sys_heap_alloc(0x1C);
             for (k = 0; k < 1; k++) {
-                SL->mode[j][k].flag = 0;
+                SL->mode[j][k].used = 0;
                 ClearOTagR((u_long *)SL->mode[j][k].ot, 2);
                 SetDrawMode(&SL->mode[j][k].dm, 0, 0, k + 0x15, 0);
             }
