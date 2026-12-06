@@ -2031,7 +2031,7 @@ int ClearImage(RECT *r, u_char a1, u_char a2, u_char a3)
    command's top bit set. */
 int ClearImage2(RECT *a0, u_char a1, u_char a2, u_char a3)
 {
-    checkRECT("ClearImage", (RECT *)a0);
+    checkRECT("ClearImage", a0);
     return gpu_driver_ptr->call[1](gpu_driver_ptr->call[2], a0, 8,
         0x80000000 | (a3 << 16) | (a2 << 8) | a1);
 }
