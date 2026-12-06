@@ -433,8 +433,7 @@ void debrief_frame(void)
     }
 
     if (debrief_state == 2) {
-        /* FAKE(expr): volatile access keeps the load out of the preceding delay slot */
-        if (*(volatile int *)&menu_load_done == 1) {
+        if (menu_load_done == 1) {
             debrief_state = 3;
         }
     }

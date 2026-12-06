@@ -764,11 +764,11 @@ void viewer_load(int arg) {
     int i;
 
     cdq_set_load_area((int)viewer_buf, 0, 0x100000, 0);
-    *(volatile int *)&menu_load_done = 0; /* volatile: the callback below sets this flag */
+    menu_load_done = 0;
     viewer_entry = viewer_sel + 0xB3;
     cdq_load_list(&viewer_entry, 1, (int)menu_load_done_cb);
     /* The flag is set by the callback; read it on every pass. */
-    while (*(volatile int *)&menu_load_done == 0) {
+    while (menu_load_done == 0) {
     }
     sys_load_tim((int *)(viewer_buf + ((int *)viewer_buf)[1]));
     p = (int *)viewer_buf;

@@ -331,7 +331,7 @@ int D_800B8624;
 extern POLY_FT4 *D_800B8630[];
 SaveSlot *save_slot_rec;
 extern POLY_FT4 *D_800B8640[];
-int menu_load_done;
+volatile int menu_load_done; /* set by the load callback menu_load_done_cb */
 int D_800B864C;
 int D_800B865C;
 extern int brief_sprite_modes[];
