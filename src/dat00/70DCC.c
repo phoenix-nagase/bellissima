@@ -1454,7 +1454,7 @@ void brief_text_frame(void)
             if ((pad_pressed & 0x4000000) ? brief_page == brief_pages - 1
                                          : (pad_pressed & 0x2000000) != 0) {
 #endif
-                do { /* FAKE(block): kept from the matched draft; purpose unknown */
+                do { /* FAKE(block): doubles the weight of v, which then takes a0 before the earlier brief_text_state load; without it the two swap a0/a1 (5 words) */
                 D_800B8521 = 0;
                 D_800B864C = v;
                 brief_mode++;
@@ -1564,7 +1564,7 @@ void brief_menu_init(void)
    selection on the up/down bits of pad_pressed and acts on a confirm. */
 void brief_menu_frame(void)
 {
-    int i, r;
+    int i;
     int d78;
     unsigned char sel;
 
@@ -1599,13 +1599,12 @@ void brief_menu_frame(void)
         D_800B86D4 = -1;
         if (menu_wipe_step(1, 0x10) == 1) {
             if (*(int *)(brief_data + USA_FRG(0xC28, 0x1208)) == 0 || (save_slot_rec->wingman_down[0] != 0 && save_slot_rec->stage_mission[0] != 0))
-                r = 2;
+                menu_page_step = 2;
             else
-                r = 1;
-            *(volatile int *)&menu_page_step = r; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+                menu_page_step = 1;
             D_800B8620 = 1;
             brief_trail_on = 0;
-            brief_path = *(volatile int *)&brief_data + USA_FRG(0x3900, 0x3B80); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+            brief_path = brief_data + USA_FRG(0x3900, 0x3B80);
         }
     }
 
