@@ -3142,8 +3142,11 @@ int ai_escort(Actor *s0, int s4, int s2)
         TgtRecord *b = tgt_records;
         TgtRecord *e = b + s0->tgt;
         int v = e->pursuer;
-        if (v >= 0 && (e = b + v, e->to_tgt.dist < 0x6D60)) /* FAKE(expr): the comma form keeps the branch layout */
-            s1 = v;
+        if (v >= 0) {
+            e = b + v;
+            if (e->to_tgt.dist < 0x6D60)
+                s1 = v;
+        }
     }
 
     if (s0->a[s4] != 2 && ((D_800B84E0 + s0->tgt) & 0x1F) == 0 &&
