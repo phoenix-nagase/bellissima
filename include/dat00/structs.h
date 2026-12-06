@@ -1302,6 +1302,23 @@ typedef struct {
    mission's data and tests the touchdown against it. */
 typedef struct { int x0, z0, x1, z1; } LandRect;
 
+/* A point marked on the briefing map (0x40 bytes; the count and the records
+   are in the block brief_data points to): which difficulty levels show it,
+   its side, where its label goes, two texts and its place on the map. */
+typedef struct {
+    unsigned char levels;       /* bit per difficulty level that shows it */
+    char side;                  /* 'T' target, 'E' enemy, 'G' guard, 'H' hold fire, 'F' friend; 0x55 not listed */
+    unsigned char label_pos;    /* which corner of the point its label takes, 0 to 3 */
+    unsigned char f3;
+    char name[0x10];
+    unsigned char f14;          /* ? 0x5A the ace, whose texts are filled in; 0x2D */
+    char pad15[0x17];
+    char value[8];
+    unsigned char rank[4];      /* ? by difficulty level: 1 veteran, 2 ace, 3 top gun */
+    short x, y, z;
+    short pad3E;
+} BriefPoint;
+
 /* The block brief_data points to, as sup_init reads it. */
 typedef struct { char pad[USA_FRG(0xC28, 0x1208)]; int wC28; } Blk7EFC_C28; /* France and Germany: at 0x1208 */
 
