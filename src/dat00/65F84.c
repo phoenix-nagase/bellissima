@@ -780,7 +780,7 @@ int save_sys_merge(SaveSys *a)
    word that follows them (the check is save_sys_check_sum). The first value of n
    is never read. */
 void save_sys_set_sum(SaveSys *data) {
-    int n = 0; /* FAKE(dead): the first value of n is never read */
+    int n = 0; /* FAKE(dead): the first value of n is never read; an insn in front of p's copy keeps the parameter in its register and p in the next (any dead initialiser there does it) */
     u8 *p = (u8 *)data;
     int i;
 

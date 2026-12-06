@@ -42,7 +42,7 @@ int ai_update(char *obj)
         rec = tgt_records + idx;
 
         if (time <= 0x8FFFF && (((Actor *)obj)->flags & 0x20000)) {
-            v = *(volatile int *)&D_800B84E0; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+            v = D_800B84E0;
             f = rec->flags;
             flags = f | 4;
             rec->flags = flags;
