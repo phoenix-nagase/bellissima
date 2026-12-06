@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern int menu_title_mode[];
+extern char *menu_title_mode[];
 
 /* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
    one indexes it with lui. */
@@ -457,7 +457,7 @@ void menu_title_init(void) {
     menu_title_slide = 9;
     menu_title_sprt = (SPRT *)sys_heap_alloc(0x28);
     for (i = 0; i < 2; i++) {
-        menu_title_mode[i] = (intptr_t)sys_heap_alloc(0x18);
+        menu_title_mode[i] = (char *)sys_heap_alloc(0x18);
     }
     for (i = 0; i < 2; i++) {
         SetDrawMode((DR_MODE *)menu_title_mode[i], 0, 0, 8, 0);

@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern int menu_text_modes[];
+extern char *menu_text_modes[];
 extern char menu_text_static_modes[];
 extern char menu_text_static_sprts[];
 #ifdef REGION_FRA_GER
@@ -103,7 +103,7 @@ void menu_text_init(void) {
 
     for (i = 0; i < 2; i++) {
         menu_text_sprts[i] = sys_heap_alloc(USA_JPN(0x1900, 0x1400));
-        menu_text_modes[i] = (intptr_t)sys_heap_alloc(0x18);
+        menu_text_modes[i] = (char *)sys_heap_alloc(0x18);
 #ifdef REGION_FRA_GER
         caption_sprts[i] = sys_heap_alloc(0xC80);
         caption_modes[i] = (int)sys_heap_alloc(0x18);
@@ -143,7 +143,7 @@ void menu_text_init_static(void) {
 
     for (i = 0; i < 2; i++) {
         menu_text_sprts[i] = menu_text_static_sprts + i * 0x500;
-        menu_text_modes[i] = (intptr_t)(menu_text_static_modes + i * 0x18);
+        menu_text_modes[i] = (char *)(menu_text_static_modes + i * 0x18);
     }
 
     for (i = 0; i < 2; i++) {
@@ -166,7 +166,7 @@ void menu_text_init_static(void) {
 void menu_text_begin(int type) {
     int idx;
     int i;
-    int *p;
+    char **p;
 
     idx = disp_buf;
 

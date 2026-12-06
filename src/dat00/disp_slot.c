@@ -26,7 +26,7 @@ void disp_slots_setup(void)
         p = (T0 *)((u8 *)disp_slots + i * 0x6A8);
         if (p->flags & 2) {
             n = dbg_win_count;
-            dbg_win_list[n] = (uintptr_t)p;
+            dbg_win_list[n] = (char *)p;
             p->idx = n;
             dbg_win_count = n + 1;
         }

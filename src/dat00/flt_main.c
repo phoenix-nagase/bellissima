@@ -5441,10 +5441,10 @@ void flt_frame(void)
             for (; n > 0; n--) {
                 Slot6A8 *q = (Slot6A8 *)dbg_win_list[n - 1];
 
-                dbg_win_list[n] = (uintptr_t)q;
+                dbg_win_list[n] = (char *)q;
                 q->f8++;
             }
-            dbg_win_list[0] = (uintptr_t)w;
+            dbg_win_list[0] = (char *)w;
             ((Slot6A8 *)dbg_win_list[0])->f8 = 0;
             dbg_win_count++;
         }

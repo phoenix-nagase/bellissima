@@ -28,7 +28,7 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
 
     tpage = GetTPage(0, 0, 0x100, 0x100);
     disp_slots = (Slot6A8 *)sys_heap_alloc(n * 0x6A8);
-    dbg_win_list = (u32 *)sys_heap_alloc(n * 4);
+    dbg_win_list = (char **)sys_heap_alloc(n * 4);
     if (depth == 0) {
         depth = (int *)sys_heap_alloc(n * 4);
         depth[0] = 3;

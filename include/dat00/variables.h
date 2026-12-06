@@ -85,7 +85,7 @@ int replay_recording;
 MnvNode *mnv_nodes;
 int menu_page_step;
 Slot6A8 *disp_slots;
-u32 *dbg_win_list;
+char **dbg_win_list;
 MapObjKind *flt_map_obj_kinds;
 int flt_ceiling;
 int acsel_takeoff_tick;

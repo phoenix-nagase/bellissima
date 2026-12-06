@@ -13,7 +13,7 @@ extern unsigned char *menu_wipe_strips[];
 extern unsigned char *menu_wipe_bars[];
 extern POLY_G3 *menu_arrows[];
 extern POLY_FT4 *msel_marker_quads[];
-extern int brief_sprite_modes[];
+extern char *brief_sprite_modes[];
 extern int acsel_gauge_w[];
 extern int acsel_gauge_w_end[];
 extern short brief_intro_path[];
@@ -7192,7 +7192,7 @@ void brief_sprites_init(void) {
     SPRT *s;
     for (i = 0; i < 2; i++) {
         brief_sprites[i] = (SPRT *)sys_heap_alloc(0x50);
-        brief_sprite_modes[i] = (intptr_t)sys_heap_alloc(0x18);
+        brief_sprite_modes[i] = (char *)sys_heap_alloc(0x18);
         SetDrawMode((DR_MODE *)brief_sprite_modes[i], 0, 1, 0x28, 0);
         SetDrawMode((DR_MODE *)(brief_sprite_modes[i] + 0xC), 0, 1, 8, 0);
         for (j = 0; j < 4; j++) {

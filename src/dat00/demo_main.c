@@ -275,7 +275,7 @@ void demo_frame(void)
                 } while (m > 0);
             }
 
-            dbg_win_list[0] = (uintptr_t)pp;
+            dbg_win_list[0] = (char *)pp;
             head = (int *)dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
             head[2] = 0;

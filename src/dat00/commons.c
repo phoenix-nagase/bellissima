@@ -157,7 +157,7 @@ int menu_page_step SBSS;
 int disp_slots SBSS;
 int sky_flash_g4_fog SBSS;
 int flt_map_obj_places SBSS;
-int dbg_win_list SBSS;
+char **dbg_win_list SBSS;
 int flt_map_obj_kinds SBSS;
 int flt_ceiling SBSS;
 int acsel_takeoff_tick SBSS;

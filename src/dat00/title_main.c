@@ -252,8 +252,8 @@ void title_frame(void) {
                     p--;
                 } while (i > 0);
             }
-            dbg_win_list[0] = (uintptr_t)s0;
-            v1 = dbg_win_list[0];
+            dbg_win_list[0] = (char *)s0;
+            v1 = (intptr_t)dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
             *(int *)(v1 + 8) = 0;
         }
