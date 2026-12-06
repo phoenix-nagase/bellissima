@@ -117,6 +117,7 @@ str_guard = 0x800B9498;
 str_friend = 0x800B94A0;
 str_down = 0x800B94B8;
 str_percent = 0x800B976C;
+plr_m21_cam_height = 0x800B9770;
 hud_msg_timer = 0x800B97A0;
 hud_msg_queued = 0x800B97AC;
 hud_msg_text = 0x800B97C0;

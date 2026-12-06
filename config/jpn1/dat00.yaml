@@ -414,14 +414,27 @@ segments:
       - {start: 0xA13E8, type: .sdata, name: 70DCC, linker_section_order: .data}
       - {start: 0xA16E8, type: .sdata, name: 80B7C, linker_section_order: .data}
       - {start: 0xA16F8, type: .sdata, name: 851C4, linker_section_order: .data}
-      # A zero word that nothing names or reaches, after 851C4's literals.
+      # A zero word that nothing names or reaches, after 851C4's literals:
+      # the cleared data starts on a multiple of 8 (docs/dat00.md, "Cleared
+      # data").
       - [0xA16FC, data]
       # Cleared data, which the image does not hold, laid out as the boot
       # module's (main.yaml): each object's statics in a C file's `.sbss` or
       # `.bss`, the commons as labels in raw splits. Every piece starts at
       # the offset where the initialised data ends and is told apart by its
       # address.
-      - {start: 0xA1700, type: sbss, vram: 0x800B9700, name: sbss_game}
-      - {start: 0xA1700, type: bss, vram: 0x800BA540, name: bss_game}
+      # First the word crt0 saves its return address in (it clears from
+      # there). Each object's .sbss starts on a multiple of 8 (the Makefile's
+      # ldalign.py --section .sbss); a raw piece after a C object's statics
+      # starts where they end, and holds the 4-byte hole before the next
+      # object when there is one.
+      - {start: 0xA1700, type: sbss, vram: 0x800B9700, name: sbss_crt0}
+      - {start: 0xA1700, type: .sbss, vram: 0x800B9708, name: 19078}
+      - {start: 0xA1700, type: .sbss, vram: 0x800B9710, name: hud_msg}
+      - {start: 0xA1700, type: sbss, vram: 0x800B9760, name: sbss_game}
+      # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
+      - {start: 0xA1700, type: .bss, vram: 0x800BA540, name: 19078}
+      - {start: 0xA1700, type: .bss, vram: 0x800BA550, name: hud_msg}
+      - {start: 0xA1700, type: bss, vram: 0x800BAD50, name: bss_game}
 
   - [0xA1800]

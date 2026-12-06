@@ -187,8 +187,14 @@ Blk16 plr_land_runways[4] = {
     { { 0x0F806000, 0x01FFD800, 0x0F9F3800, 0x04FF6000 } },
 };
 
+/* 19078's .sbss, 0x800B7938-0x800B793C. */
+static int plr_m21_cam_height;
+
+/* 19078's .bss, 0x800B8780-0x800B8790: the texture corners of the player's
+   ground shadow (fx_spawn_shadow). */
+static UvQuad D_800B8780[1];
+
 /* 19078's uninitialised data: commons, which the linker places. */
-int plr_m21_cam_height;
 int plr_land_off_runway_frames;
 
 /* Mission 0x21's accomplished sequence (flt_frame runs it while flt_phase

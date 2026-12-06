@@ -321,6 +321,24 @@ Five more SDK functions carry a `jtbl_` label and are not switches:
 `cd_loader.c` already owned its slice; its switch function, `cdld_stream_step`, is
 in C.
 
+## Cleared data
+
+The `.sbss` and `.bss` are placed by the link as in the boot module and
+dat01 (`tools/docs/workflow.md`, "Cleared data"): each unit's statics are
+defined in its C file in address order, the commons stay labels in raw
+`sbss`/`bss` pieces. One difference: here each object's `.sbss` starts on a
+multiple of 8, as its `.bss` does (every unit's run starts on one, and a
+unit whose run ends 4 bytes past one is followed by a 4-byte hole), so the
+Makefile aligns the `.sbss` of each C object of dat00 too (`ldalign.py
+--section .sbss`). A raw piece that follows a C object's statics starts
+where they end and holds the hole.
+
+The image's last word before the cleared data, `0x800B792C`, is zero and
+reached by nothing: the 8-byte alignment of the cleared data's start. The
+second Japanese release, whose `.sdata` ends on a multiple of 8, has none,
+and links crt0 after the game, so its cleared data starts with `19078.c`'s
+static (its crt0 names that static's address as where it clears from).
+
 ## Declarations
 
 The units share three headers: `include/dat00/structs.h` (typedefs; it

@@ -588,14 +588,6 @@ void *hgr_floor_rings[2];
 int D_800B8770;
 int sys_work_rcnt;
 int debrief_log;
-/* ALIAS: The quad record at 0x800B8780. No symbol exists at its start (the code
-   reaches it as D_800B8782 - 2), so it is declared through an asm label on
-   its second byte; a pointer expression instead of a variable changes which
-   of its addresses fx_spawn_shadow keeps in a register. Unsized, because a
-   label with an offset cannot appear in a size directive. With a symbol
-   D_800B8780 from a later split this becomes a plain extern. */
-extern UvQuad D_800B8780[] __asm__("D_800B8781-1");
-extern int D_800B8790[];
 extern char hud_lead_points[];
 extern int D_800B8A90[];
 extern int D_800B8B18[];
@@ -908,7 +900,6 @@ extern char *D_800B15AC[]; /* captions of the wingman orders */
 
 #ifdef REGION_JAPAN
 /* Japan only, under Rev 1's names. */
-extern u8 hud_msg_kanji_pixels[]; /* the glyphs hud_msg_load_kanji draws, 0x80 bytes each */
 extern char *D_800B1A48[]; /* captions of the damage costs screen, one per 64 ticks */
 extern POLY_FT4 *caption_glyph_sprts[]; /* the caption's 80 glyph sprites per display buffer (count D_800B8170) */
 extern int D_800BE668[]; /* the caption glyph cache: the character code in each of 256 VRAM cells */
