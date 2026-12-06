@@ -6,7 +6,7 @@
 # order").
 subsegment dat00 0x5AF00 0x5BE6C
 #
-# The strings after menu_widgets.c's and 70DCC.c's jump tables: this release
+# The strings after menu_widgets.c's and 80B7C.c's jump tables: this release
 # has its own before USA's first, so the mapped start falls among them.
 subsegment dat00 0x22C0 0x2B84
 subsegment dat00 0x3240 0x3DFC
@@ -16,24 +16,15 @@ subsegment dat00 0x11C4 0x11C4
 # The data after sys_load's: this release has caption pointers there (title
 # screens) that USA lacks, so the raw split starts at them, not at title_game_labels.
 subsegment dat00 0x955E0 0x97160
-# title_screens's data is C for USA only (REGION(data)): the story texts,
-# their timings and the captions differ here.
-raw dat00 0x955E0
 # keycfg's data is C for USA only (REGION(data)): its action names and
 # layouts differ here.
 # 616E4's data is C for USA only (REGION(data)): its label pointers do not
 # map to this release's strings.
-# 62720's data is C for USA only (REGION(data)): France, Germany and Japan
-# have save-status captions in it that USA lacks.
-raw dat00 0x9697C
 # menu_select's data starts with three pairs of menu captions that USA lacks,
 # after 6991C's two tab names.
 subsegment dat00 0x96FC4 0x98CD4
 # menu_select's data is C for USA only (REGION(data)): France, Germany and
 # Japan have save-screen captions in it that USA lacks.
-# 70DCC's data is C for USA only (REGION(data)): its string tables point
-# at other strings and Japan has other entries here.
-raw dat00 0x970A8
 #
 # hud_msg.c's .sdata starts with the RECT of hud_msg_load_kanji
 # (D_800B8EAC), which USA lacks, before hud_banner_letters.
