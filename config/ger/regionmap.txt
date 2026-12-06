@@ -5,7 +5,7 @@
 # USA's first ("Best Rank"), reached from .data, not from code.
 subsegment dat00 0x22C0 0x31B8
 #
-# The strings after 70DCC.c's jump tables (translated, so not equal bytes).
+# 851C4.c's strings, after 80B7C.c's jump tables (translated, so not equal bytes).
 subsegment dat00 0x3240 0x48CC
 #
 # The strings after 536B0.c's jump tables: translated ones come first.
@@ -35,9 +35,6 @@ subsegment dat00 0x96FC4 0x9936C
 # menu_select's data is C for USA only (REGION(data)): France, Germany and
 # Japan have save-screen captions in it that USA lacks.
 raw dat00 0x96FC4
-# 70DCC's data is C for USA only (REGION(data)): its string tables point
-# at other strings and Japan has other entries here.
-raw dat00 0x970A8
 #
 # title_screens.c's .sdata starts with a "" its captions here point to
 # (USA has no such captions), after 536B0.c's.

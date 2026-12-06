@@ -68,4 +68,6 @@ str_target = 0x800B9A94;
 str_enemy = 0x800B9A9C;
 str_guard = 0x800B9AA4;
 str_friend = 0x800B9AAC;
+str_down = 0x800B9AC4;
+str_percent = 0x800B9D78;
 func_8025CD40 = 0x8025CD40;

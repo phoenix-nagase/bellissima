@@ -14,7 +14,7 @@ subsegment dat00 0x9E728 0xA0544
 # 5AF00.c starts at disp_clear_frame, as in Rev 1.
 subsegment dat00 0x5AF00 0x5BDB0
 #
-# The strings after menu_widgets.c's and 70DCC.c's jump tables, and after
+# The strings after menu_widgets.c's and 80B7C.c's jump tables, and after
 # 536B0.c's: this release's own come first, as in Rev 1.
 subsegment dat00 0x22C0 0x2B64
 subsegment dat00 0x3240 0x3DDC
@@ -38,9 +38,6 @@ subsegment dat00 0x96FC4 0x98D2C
 # menu_select's data is C for USA only (REGION(data)): France, Germany and
 # Japan have save-screen captions in it that USA lacks.
 raw dat00 0x96FC4
-# 70DCC's data is C for USA only (REGION(data)): its string tables point
-# at other strings and Japan has other entries here.
-raw dat00 0x970A8
 #
 # cdvol_mono is uninitialised here (in .sbss): cd_loader's .sdata piece is
 # empty, at the start of small data ($gp), where cd_queue's begins.

@@ -128,9 +128,14 @@ segments:
       # elements of save_captions and their own strings.
       - [0x2B84, rodata]
       - [0x2E54, .rodata, menu_select]
-      - [0x2EA0, rodata]
-      - [0x3D70, .rodata, 70DCC]
-      - [0x3DFC, rodata]
+      # 70DCC's constants and strings, then 80B7C's strings and jump tables:
+      # in Europe the tables are 8-aligned from 80B7C's first string, not
+      # from 0x8001A4C4. The strings after the tables are 851C4's: a -G8
+      # unit's tables follow all its literals, and "NOW LOADING" and "PRESS
+      # ANY BUTTON" are there a second time.
+      - [0x2EA0, .rodata, 70DCC]
+      - [0x3CC8, .rodata, 80B7C]
+      - [0x3DFC, .rodata, 851C4]
       # The SDK's read-only data, 0x8001B318 to the start of code. The SDK is
       # -G0, so each object's strings and jump tables are in function order,
       # and a table is 8-aligned from the start of its object's slice. Five
@@ -256,6 +261,15 @@ segments:
       # strings), which leaves 0x80088DCC.
       - [0x6C5B0, c, menu_select]
       - [0x71F3C, c, 70DCC]
+      # The debriefing and the rank screen, from debrief_init_prims (or
+      # debrief_init, the first to use its data): menu_init_tables reads
+      # 70DCC's tables up to menu_mission_target_tbl, the debriefing those
+      # from debrief_row_labels on (read-only data above).
+      - [0x82598, c, 80B7C]
+      # The damage costs screen, from dmgcost_init: its strings follow
+      # 80B7C's jump tables (above). The cut could be as early as after
+      # rank_frame, whose literal is the last before the tables.
+      - [0x86C7C, c, 851C4]
       # 0x8009D5DC-0x800AA874: the SDK, -G0. Nothing from here on uses $gp;
       # the function before ends exactly here, where the BIOS call stubs
       # begin (twins of the boot module's 0x801D0E20), and the SDK's .sbss
@@ -338,7 +352,9 @@ segments:
       # So 6991C (#11) is not menu_widgets' object: nothing of it lies
       # before menu_widgets' tables.
       - [0x98CD4, data]
-      - [0x98DFC, data]
+      - [0x98DFC, .data, 70DCC]
+      - [0x99948, .data, 80B7C]
+      - [0x99A58, .data, 851C4]
       - [0x99A7C, .data, libapi]
       - [0x99AA0, .data, libc_printf]
       - [0x99B24, .data, libc_sprintf]
@@ -381,10 +397,9 @@ segments:
       # among them (its .data is C for USA only), and rec_times_mark_x/_y.
       - [0xA1324, data]
       - {start: 0xA13E8, type: .sdata, name: 70DCC, linker_section_order: .data}
-      # From "EDGE": 70DCC's table strings (its .data is C for USA only)
-      # among its variables and later literals; "Power" and "Defense"
-      # (0x800B7688, 0x800B7690) nothing reaches. Then .sbss and .bss, from
-      # 0x800B7930, which stay.
-      - [0xA1434, data]
+      - {start: 0xA16E8, type: .sdata, name: 80B7C, linker_section_order: .data}
+      - {start: 0xA16F8, type: .sdata, name: 851C4, linker_section_order: .data}
+      # .sbss and .bss, from 0x800B7930, which stay.
+      - [0xA16FC, data]
 
   - [0xA1800]

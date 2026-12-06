@@ -138,7 +138,9 @@ limit of one, and may hold several objects.
 | `menu_widgets.c` | `0x80080428`-`0x8008191C` | 15 | `0x8001A288`-`0x8001A2C0` | last place for the boundary above |
 | `6991C.c` | `0x8008191C`-`0x80083530` | 27 | | *between*: the table at `0x8001A2A8` (`win_update`) is followed by strings of `rec_menu_frame` (`0x8001A2CC`), whose unit starts by `msel_frame` |
 | `menu_select.c` | `0x80083530`-`0x80088DCC` | 54 | `0x8001A478`-`0x8001A4C4` | one unit from here to its end: `msel_frame`'s table follows `menu_draw_confirm`'s strings |
-| `70DCC.c` | `0x80088DCC`-`0x8009D5DC` | 170 | `0x8001B1B4`-`0x8001B240` | found: `NONE` in `.sdata` twice, for `save_menu_layout` and `save_write_slot`; `0x80083530` up to here is one unit |
+| `70DCC.c` | `0x80088DCC`-`0x80098B7C` | 122 | `0x8001A4C4`-`0x8001B10C` | found: `NONE` in `.sdata` twice, for `save_menu_layout` and `save_write_slot`; `0x80083530` up to here is one unit. Its read-only data is constants and strings, the last those of the tables `menu_init_tables` reads |
+| `80B7C.c` | `0x80098B7C`-`0x8009D1C4` | 46 | `0x8001B10C`-`0x8001B240` | found: the tables at `0x8001B1B4` are 8-aligned from `0x8001B10C` in every release, from `0x8001A4C4` not in Europe; its data, from `debrief_row_labels`, is read by the debriefing alone. The cut may be one function later, at `debrief_init` |
+| `851C4.c` | `0x8009D1C4`-`0x8009D5DC` | 2 | `0x8001B240`-`0x8001B318` | found: its strings follow `80B7C.c`'s tables, and it has its own `NOW LOADING` and `PRESS ANY BUTTON`. The cut may be earlier, after `rank_frame` |
 | `libapi.c` | `0x8009D5DC`-`0x8009DEC4` | 53 |  | the SDK, `-G0` from here to the end: no `$gp` from here on; the BIOS call stubs start here; its statics follow all the game's |
 | `libc_printf.c` | `0x8009DEC4`-`0x8009E6EC` | 6 | `0x8001B318` | `printf`, the twin of the function that starts the boot module's `libc_printf.c` |
 | `libc_sprintf.c` | `0x8009E6EC`-`0x8009EF48` | 1 | `0x8001B52C` | the second formatter, as the boot module's `libc_sprintf.c`: digit strings twice, table aligned from its own strings |
@@ -157,7 +159,7 @@ The game units are `-G8` and the SDK units, `libapi.c` to the end, `-G0`;
 the Makefile names the `-G0` units of dat00 (`DAT00_G0`) and builds the rest at 8, so a new game unit needs no change
 there.
 
-Seven switch functions are converted, one each in `70DCC.c`, `menu_widgets.c`,
+Seven switch functions are converted, one each in `80B7C.c`, `menu_widgets.c`,
 `keycfg.c`, `demo_main.c`, `2A064.c`, `ai_air.c` and `38640.c`, which shows the
 placement working for a table at the start of a slice, after padding, in the
 middle of a stretch and next to another file's slice. The other fifteen
