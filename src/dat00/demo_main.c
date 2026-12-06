@@ -147,7 +147,7 @@ void demo_frame(void)
         v->vy = 0;
         v->vx = 0;
         v->vz = z << 3;
-        ApplyRotMatrix(v, (int *)0x1F800080);
+        ApplyRotMatrix(v, (VECTOR *)0x1F800080);
 
         map_scroll_x = (map_scroll_x - (*(int *)0x1F800080 >> 3)) % 0x8000;
         map_scroll_z = (map_scroll_z - (*(int *)0x1F800088 >> 3)) % 0x8000;

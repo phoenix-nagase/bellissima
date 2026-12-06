@@ -2092,12 +2092,12 @@ void rank_draw_ac_model(int idx, int x, int y, int d)
     u.roll = 0;
     ((void (*)(S32 *))cam_look_at)((S32 *)&u);
     cam_set_eye((int *)&u, &u.eye.vx);
-    SetTransMatrix(&u);
+    SetTransMatrix((MATRIX *)&u);
     r[1] = mat_sin(0x400 - ((menu_tick << 4) & 0xFFF)) >> 6;
     r[2] = 0;
     r[0] = 0;
-    RotMatrix(r, m);
-    SetRotMatrix(&u);
+    RotMatrix((SVECTOR *)r, (MATRIX *)m);
+    SetRotMatrix((MATRIX *)&u);
     SetMulRotMatrix(m);
     SetGeomOffset(x, y);
     SetGeomScreen(0x180);
@@ -2133,14 +2133,14 @@ void rank_draw_new_ac(void)
 
     ((void (*)(S32 *))cam_look_at)((S32 *)q);
     cam_set_eye(q, p);
-    SetTransMatrix(q);
+    SetTransMatrix((MATRIX *)q);
 
     rot[1] = (menu_tick << 3) & 0xFFF;
     rot[2] = 0;
     rot[0] = 0;
-    RotMatrix(rot, &m);
+    RotMatrix((SVECTOR *)rot, (MATRIX *)&m);
 
-    SetRotMatrix(q);
+    SetRotMatrix((MATRIX *)q);
     SetMulRotMatrix(&m);
 
     SetGeomOffset(0xFA, 0x140);
@@ -2171,12 +2171,12 @@ void rank_draw_badge(int x, int y, int idx, int d)
     u.roll = 0;
     ((void (*)(S32 *))cam_look_at)((S32 *)&u);
     cam_set_eye((int *)&u, &u.eye.vx);
-    SetTransMatrix(&u);
+    SetTransMatrix((MATRIX *)&u);
     r[1] = mat_sin(0x400 - ((frame_counter << 4) & 0xFFF)) >> 5;
     r[2] = 0;
     r[0] = 0;
-    RotMatrix(r, m);
-    SetRotMatrix(&u);
+    RotMatrix((SVECTOR *)r, (MATRIX *)m);
+    SetRotMatrix((MATRIX *)&u);
     SetMulRotMatrix(m);
     SetGeomOffset(x, y);
     SetGeomScreen(0x180);

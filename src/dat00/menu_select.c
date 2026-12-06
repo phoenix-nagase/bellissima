@@ -832,8 +832,8 @@ void shop_draw_aircraft(int id)
     pt[1] = cam_view.eye.vy;
     pt[2] = cam_view.eye.vz;
     cam_set_eye((int *)s, pt);
-    SetTransMatrix(s);
-    SetRotMatrix(&copy);
+    SetTransMatrix((MATRIX *)s);
+    SetRotMatrix((MATRIX *)&copy);
 
     if (menu_ac_loaded != id) {
         hgr_load_aircraft(acsel_types[id], id);
@@ -857,7 +857,7 @@ void shop_draw_aircraft(int id)
         acsel_draw_gauges(acsel_types[id]);
     }
 
-    SetRotMatrix(&cam_view);
+    SetRotMatrix((MATRIX *)&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0x180);
 }

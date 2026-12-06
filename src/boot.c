@@ -59,7 +59,6 @@ extern void SetVideoMode(int arg);
 extern void SpuInit(void);
 extern int CdInit(void);
 extern void PadInit(int arg);
-extern void InitGeom(void);
 extern void disp_clear(void);
 extern void disp_set_640x480i(void);
 extern u8 *lzss_decode(u8 *src, u8 *dst);
@@ -81,7 +80,6 @@ typedef struct {
     DR_TPAGE fmode[6];
 } Title;
 Title boot_prims[2];
-extern void SetGeomOffset(int a, int b);
 /* Has the shape of the library's vertical-blank counter: called with -1, it
    returns the number of frames since startup. */
 extern int VSync(int mode);

@@ -1149,7 +1149,7 @@ void sys_init_timer_light(void)
     gte_light_matrix[6] = 0;
     gte_light_matrix[7] = 0x1000;
     gte_light_matrix[8] = 0;
-    SetLightMatrix(gte_light_matrix);
+    SetLightMatrix((MATRIX *)gte_light_matrix);
 }
 
 /* Called when a game mode starts: clears the kanji caches and the text

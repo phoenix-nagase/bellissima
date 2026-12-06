@@ -3157,7 +3157,7 @@ void keycfg_draw_pad1(void) {
     mmdl_render_gt(((DK2 *)keycfg_pad1_models)->f0);
 
     for (i = 0; i < keycfg_btn_count; i++) {
-        RotTransPers((short *)(keycfg_btn_points + i * 8), (short *)((int *)keycfg_btn_screen + i), &buf[20], &buf[21]);
+        RotTransPers((SVECTOR *)(keycfg_btn_points + i * 8), (int *)((int *)keycfg_btn_screen + i), (long *)&buf[20], (long *)&buf[21]);
     }
 
     SetGeomOffset(0xA0, 0xF0);
@@ -3188,7 +3188,7 @@ void keycfg_draw_pad2(void)
     mmdl_render_gt(keycfg_pad2_models[0]);
     for (i = 0; i < 6; i++) {
         b = keycfg_negcon_btns_a[i];
-        RotTransPers((short *)(keycfg_btn_points + b * 8), (short *)(keycfg_btn_screen + b * 4), &x, &y);
+        RotTransPers((SVECTOR *)(keycfg_btn_points + b * 8), (int *)(keycfg_btn_screen + b * 4), (long *)&x, (long *)&y);
     }
     local[2] = 0;
     local[1] = 0;
@@ -3199,7 +3199,7 @@ void keycfg_draw_pad2(void)
     mmdl_render_gt(keycfg_pad2_models[1]);
     for (i = 0; i < 5; i++) {
         b = keycfg_negcon_btns_b[i];
-        RotTransPers((short *)(keycfg_btn_points + b * 8), (short *)(keycfg_btn_screen + b * 4), &x, &y);
+        RotTransPers((SVECTOR *)(keycfg_btn_points + b * 8), (int *)(keycfg_btn_screen + b * 4), (long *)&x, (long *)&y);
     }
     SetGeomOffset(0xA0, 0xF0);
 }
@@ -3232,9 +3232,9 @@ void keycfg_draw_pad3(void)
     i = 0;
     do {
         unsigned char idx = keycfg_joystick_body_btns[i];
-        RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(keycfg_btn_screen + idx * 4),
-                      &buf[22], &buf[23]);
+        RotTransPers((SVECTOR *)(keycfg_btn_points + idx * 8),
+                      (int *)(keycfg_btn_screen + idx * 4),
+                      (long *)&buf[22], (long *)&buf[23]);
     } while (++i < 10);
 
     s0 = 0;
@@ -3299,9 +3299,9 @@ void keycfg_draw_pad3(void)
     i = 0;
     do {
         unsigned char idx = keycfg_joystick_stick2_btns[i];
-        RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(keycfg_btn_screen + idx * 4),
-                      &buf[22], &buf[23]);
+        RotTransPers((SVECTOR *)(keycfg_btn_points + idx * 8),
+                      (int *)(keycfg_btn_screen + idx * 4),
+                      (long *)&buf[22], (long *)&buf[23]);
     } while (++i < 4);
 
     buf[16] = -0x26D;
@@ -3313,9 +3313,9 @@ void keycfg_draw_pad3(void)
     i = 0;
     do {
         unsigned char idx = keycfg_joystick_stick1_btns[i];
-        RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(keycfg_btn_screen + idx * 4),
-                      &buf[22], &buf[23]);
+        RotTransPers((SVECTOR *)(keycfg_btn_points + idx * 8),
+                      (int *)(keycfg_btn_screen + idx * 4),
+                      (long *)&buf[22], (long *)&buf[23]);
     } while (++i < 8);
 
     SetGeomOffset(0xA0, 0xF0);
@@ -3364,8 +3364,8 @@ void keycfg_draw_pad4(void)
 
     for (i = 0; i < 14; i++) {
         int idx = keycfg_analog_body_btns[i];
-        RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(keycfg_btn_screen + idx * 4), &s.o68, &s.o6c);
+        RotTransPers((SVECTOR *)(keycfg_btn_points + idx * 8),
+                      (int *)(keycfg_btn_screen + idx * 4), (long *)&s.o68, (long *)&s.o6c);
     }
 
     s.v[0] = 0x9F;
@@ -3380,8 +3380,8 @@ void keycfg_draw_pad4(void)
 
     for (i = 0; i < 4; i++) {
         int idx = keycfg_analog_rstick_btns[i];
-        RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(keycfg_btn_screen + idx * 4), &s.o68, &s.o6c);
+        RotTransPers((SVECTOR *)(keycfg_btn_points + idx * 8),
+                      (int *)(keycfg_btn_screen + idx * 4), (long *)&s.o68, (long *)&s.o6c);
     }
 
     s.v[0] = -0x9F;
@@ -3396,8 +3396,8 @@ void keycfg_draw_pad4(void)
 
     for (i = 0; i < 4; i++) {
         int idx = keycfg_analog_lstick_btns[i];
-        RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(keycfg_btn_screen + idx * 4), &s.o68, &s.o6c);
+        RotTransPers((SVECTOR *)(keycfg_btn_points + idx * 8),
+                      (int *)(keycfg_btn_screen + idx * 4), (long *)&s.o68, (long *)&s.o6c);
     }
 }
 

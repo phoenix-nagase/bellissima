@@ -981,8 +981,8 @@ void title_draw_tiles(void)
 
     ((void (*)(int *))cam_look_at)(q - 8);
     cam_set_eye(q - 8, q);
-    SetTransMatrix(q - 8);
-    SetRotMatrix(q - 8);
+    SetTransMatrix((MATRIX *)(q - 8));
+    SetRotMatrix((MATRIX *)(q - 8));
 
     for (i = 0; i < 0x30; i++) {
         p = title_tile_prims[disp_buf] + i;
@@ -1075,7 +1075,7 @@ int title_project_tile(short *s, int x, int y)
     in[3][1] = y + 0xC0;
     in[3][2] = 0;
     for (i = 0; i < 4; i++)
-        RotTransPers(in[i], out[i], &p, &q);
+        RotTransPers((SVECTOR *)in[i], (int *)out[i], (long *)&p, (long *)&q);
     s[4] = out[0][0];
     s[5] = out[0][1];
     s[8] = out[1][0];

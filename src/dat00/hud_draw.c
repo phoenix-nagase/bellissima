@@ -502,7 +502,7 @@ void hud_init_prims(void)
     mat[5] = 0;
     mat[6] = 0;
     mat[7] = 0;
-    SetTransMatrix(mat);
+    SetTransMatrix((MATRIX *)mat);
     for (i = 0; i < 7; i++) {
         int out[4];
         int rot[2];
@@ -510,11 +510,11 @@ void hud_init_prims(void)
 
         rot[0] = 0;
         ((short *)rot)[2] = (i << 8) / 3;
-        RotMatrix(rot, mat);
-        SetRotMatrix(mat);
+        RotMatrix((SVECTOR *)rot, (MATRIX *)mat);
+        SetRotMatrix((MATRIX *)mat);
         rot[0] = -hud_data->circle_r << 16;
         ((short *)rot)[2] = 0;
-        RotTrans((short *)rot, out, &flag);
+        RotTrans((SVECTOR *)rot, (VECTOR *)out, (long *)&flag);
         hud_circle[i].x = out[0];
         hud_circle[i].y = out[1];
     }
@@ -1617,7 +1617,7 @@ int hud_gun_lead(int idx, unsigned short *v)
     hud_lead_pos = t;
 
     gte_matrix_yxz(pos, (Blk32 *)mat);
-    SetRotMatrix(mat);
+    SetRotMatrix((MATRIX *)mat);
     SetTransMatrix(&hud_zero_trans_matrix);
 
     if (idx >= 0) {
@@ -1644,7 +1644,7 @@ int hud_gun_lead(int idx, unsigned short *v)
     pos[0] = (rec[0] - obj->m.pos.vx) >> 11;
     pos[1] = (rec[1] - obj->m.pos.vy) >> 11;
     pos[2] = (rec[2] - obj->m.pos.vz) >> 11;
-    RotTransPers(pos, (short *)v, &out[0], &out[1]);
+    RotTransPers((SVECTOR *)pos, (int *)v, (long *)&out[0], (long *)&out[1]);
 
     rec = (int *)((char *)base + hud_lead_pos * 16);
     o = plr_actor;
@@ -1654,7 +1654,7 @@ int hud_gun_lead(int idx, unsigned short *v)
     rot[0] = 0;
     rot[1] = 0;
     rot[2] = 0x300;
-    RotTrans(rot, rec, &out3);
+    RotTrans((SVECTOR *)rot, (VECTOR *)rec, (long *)&out3);
 
     rec[0] = rec[0] << 16;
     rec[1] = rec[1] << 16;
@@ -1840,7 +1840,7 @@ void hud_init_gunsight(void)
         v[0] = 0;
         v[1] = 0;
         v[2] = 0x300;
-        RotTrans(v, r, &out);
+        RotTrans((SVECTOR *)v, (VECTOR *)r, (long *)&out);
 
         r[0] <<= 16;
         r[1] <<= 16;

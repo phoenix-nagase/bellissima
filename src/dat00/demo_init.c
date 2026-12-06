@@ -777,7 +777,7 @@ void demo_init_light(void) {
     gte_light_matrix[1] = -0x1000;
     gte_light_matrix[2] = 0x1000;
     gte_light_matrix[0] = 0x1000;
-    SetLightMatrix(gte_light_matrix);
+    SetLightMatrix((MATRIX *)gte_light_matrix);
     if (flt_mission_flags & 0x800) {
         gte_color_matrix.m[2][0] = 0xC8;
         gte_color_matrix.m[1][0] = 0xC8;

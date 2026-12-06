@@ -115,9 +115,9 @@ void vec_bearing_noroll(Motion *a, VECTOR *b, Bearing *o)
     rot[2] = 0;
     rot[0] = -a->rot.pitch;
     rot[1] = -a->rot.yaw;
-    RotMatrix(rot, &mat);
-    SetRotMatrix(&mat);
-    SetTransMatrix(&gte_identity);
+    RotMatrix((SVECTOR *)rot, (MATRIX *)&mat);
+    SetRotMatrix((MATRIX *)&mat);
+    SetTransMatrix((MATRIX *)&gte_identity);
 
     dx = (a->pos.vx >> 11) - (b->vx >> 11);
     dy = (a->pos.vy >> 11) - (b->vy >> 11);
@@ -140,7 +140,7 @@ void vec_bearing_noroll(Motion *a, VECTOR *b, Bearing *o)
         rot[2] = dz;
     }
 
-    RotTrans(rot, m, &mag);
+    RotTrans((SVECTOR *)rot, (VECTOR *)m, (long *)&mag);
 
     dx = -m[0];
     dz = m[2];
@@ -177,9 +177,9 @@ void vec_bearing_noroll(Motion *a, VECTOR *b, Bearing *o)
 /* Loads the 32-byte matrix template gte_identity into m, then applies the three rotations in angles (indices 1, 0, 2). */
 inline void gte_matrix_yxz(short *angles, Blk32 *m) {
     *m = gte_identity;
-    RotMatrixY(angles[1], m);
-    RotMatrixX(angles[0], m);
-    RotMatrixZ(angles[2], m);
+    RotMatrixY(angles[1], (MATRIX *)m);
+    RotMatrixX(angles[0], (MATRIX *)m);
+    RotMatrixZ(angles[2], (MATRIX *)m);
 }
 
 /* Camera-style look-at: from the position a (and its three rotation angles) to b, writes elevation, heading,
@@ -202,8 +202,8 @@ void vec_bearing(void *pa, void *pb, void *po)
     rot[0] = -a->rot.pitch;
     rot[1] = -a->rot.yaw;
     gte_matrix_yxz(rot, &mat);
-    SetRotMatrix(&mat);
-    SetTransMatrix(&gte_identity);
+    SetRotMatrix((MATRIX *)&mat);
+    SetTransMatrix((MATRIX *)&gte_identity);
 
     dx = (a->pos.vx >> 11) - (b->vx >> 11);
     dy = (a->pos.vy >> 11) - (b->vy >> 11);
@@ -226,7 +226,7 @@ void vec_bearing(void *pa, void *pb, void *po)
         rot[2] = dz;
     }
 
-    RotTrans(rot, m, &mag);
+    RotTrans((SVECTOR *)rot, (VECTOR *)m, (long *)&mag);
 
     dx = -m[0];
     dz = m[2];
@@ -272,18 +272,18 @@ void obj_place_relative(int *a, int *b, int *c, int *d) {
     sv[0] = a[4];
     sv[1] = a[5];
     sv[2] = a[6];
-    RotMatrixYXZ(sv, mat);
+    RotMatrixYXZ((SVECTOR *)sv, (MATRIX *)mat);
 
-    SetRotMatrix(mat);
+    SetRotMatrix((MATRIX *)mat);
     mat[7] = 0;
     mat[6] = 0;
     mat[5] = 0;
-    SetTransMatrix(mat);
+    SetTransMatrix((MATRIX *)mat);
 
     sv[0] = b[0] >> 11;
     sv[1] = b[1] >> 11;
     sv[2] = b[2] >> 11;
-    RotTrans(sv, v3, out);
+    RotTrans((SVECTOR *)sv, (VECTOR *)v3, (long *)out);
 
     d[0] = a[0] + (v3[0] << 11);
     d[1] = a[1] + (v3[1] << 11);

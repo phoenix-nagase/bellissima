@@ -481,10 +481,10 @@ void mat_to_angles(short *a, int b)
     v2 = ((Mat *)a)->s[2];
     v8 = ((Mat *)a)->s[8];
     v5 = ((Mat *)a)->s[5];
-    RotMatrixY(((int *)b)[1] = ratan2(v2, v8), (Blk32 *)0x1F800098);
-    ApplyMatrixLV((int *)0x1F800098, (int *)&bufHigh, (int *)&bufLow);
+    RotMatrixY(((int *)b)[1] = ratan2(v2, v8), (MATRIX *)0x1F800098);
+    ApplyMatrixLV((MATRIX *)0x1F800098, (VECTOR *)&bufHigh, (VECTOR *)&bufLow);
     TransposeMatrix((int *)a, (int *)0x1F800098);
-    ApplyMatrixLV((int *)0x1F800098, (int *)&bufLow, (int *)&bufHigh);
+    ApplyMatrixLV((MATRIX *)0x1F800098, (VECTOR *)&bufLow, (VECTOR *)&bufHigh);
     ((int *)b)[2] = -ratan2(bufHigh.w[1], bufHigh.w[0]);
     ((int *)b)[0] = -ratan2(v5, SquareRoot0(v8 * v8 + v2 * v2));
 }
@@ -541,11 +541,11 @@ void obj_velocity_from_matrix(int a, int *m, int r) {
     *(int *)0x1F8000B4 = 0;
     *(int *)0x1F8000B0 = 0;
     *(int *)0x1F8000AC = 0;
-    SetTransMatrix((int *)0x1F800098);
+    SetTransMatrix((MATRIX *)0x1F800098);
     *(short *)0x1F800092 = 0;
     *(short *)0x1F800090 = 0;
     *(short *)0x1F800094 = r >> 5;
-    RotTrans((short *)0x1F800090, m, (int *)0x1F8000D8);
+    RotTrans((SVECTOR *)0x1F800090, (VECTOR *)m, (long *)0x1F8000D8);
     m[0] <<= 6;
     m[1] <<= 6;
     m[2] <<= 6;
@@ -608,7 +608,7 @@ void obj_velocity_from_angles(void *va) {
     sv[0] = a[4];
     sv[1] = a[5];
     sv[2] = a[6];
-    RotMatrixYXZ((short *)0x1F800090, (int *)0x1F800098);
+    RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
     SetRotMatrix((void *)0x1F800098);
     *(int *)0x1F8000B4 = 0;
     *(int *)0x1F8000B0 = 0;
@@ -617,7 +617,7 @@ void obj_velocity_from_angles(void *va) {
     sv[1] = 0;
     sv[0] = 0;
     sv[2] = a[12] >> 5;
-    RotTrans((short *)0x1F800090, a + 13, (int *)0x1F8000D8);
+    RotTrans((SVECTOR *)0x1F800090, (VECTOR *)(a + 13), (long *)0x1F8000D8);
     a[13] <<= 6;
     a[14] <<= 6;
     a[15] <<= 6;

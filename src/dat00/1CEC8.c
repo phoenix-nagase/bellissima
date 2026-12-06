@@ -59,7 +59,7 @@ void demo_replay_camera(void)
         D_1F800080[8] = s1->m.rot.pitch;
         D_1F800080[9] = s1->m.rot.yaw;
         D_1F800080[10] = s1->m.rot.roll;
-        RotMatrixYXZ((short *)0x1F800090, (int *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
         SetRotMatrix((void *)0x1F800098);
         *(int *)0x1F8000B4 = 0;
         *(int *)0x1F8000B0 = 0;
@@ -77,7 +77,7 @@ void demo_replay_camera(void)
             D_1F800080[10] = 0xA0;
         }
         D_1F800080[8] = 0x20;
-        RotTrans((short *)0x1F800090, &cam_obj.m.vel.vx, (int *)0x1F8000D8);
+        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)&cam_obj.m.vel.vx, (long *)0x1F8000D8);
         cam_obj.m.pos.vx -= cam_obj.m.vel.vx << 11;
         cam_obj.m.pos.vy -= cam_obj.m.vel.vy << 11;
         cam_obj.m.pos.vz -= cam_obj.m.vel.vz << 11;

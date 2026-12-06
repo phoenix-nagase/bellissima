@@ -798,9 +798,9 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
     ang[0] = -cam_obj.m.rot.pitch;
     ang[1] = -cam_obj.m.rot.yaw;
     gte_matrix_yxz(ang, (Blk32 *)mat);
-    SetRotMatrix(mat);
+    SetRotMatrix((MATRIX *)mat);
     nd = sel + 1;
-    SetTransMatrix(hud_targets_zero_trans_matrix);
+    SetTransMatrix((MATRIX *)hud_targets_zero_trans_matrix);
 
     for (i = 2; i < flt_placement_count + 1; i++) {
         int f;
@@ -850,7 +850,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             sv[1] = y;
             sv[2] = z;
         }
-        if (RotTransPers(sv, sxy, &pf[0], &pf[1]) <= 0)
+        if (RotTransPers((SVECTOR *)sv, (int *)sxy, (long *)&pf[0], (long *)&pf[1]) <= 0)
             continue;
         if (ABS(sxy[0] - 0xA0) >= 0x91)
             continue;

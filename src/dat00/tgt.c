@@ -352,17 +352,17 @@ static inline void RotateOffset(Actor *a, V16 *v, int *out)
     r[0] = a->m.rot.pitch;
     r[1] = a->m.rot.yaw;
     r[2] = a->m.rot.roll;
-    RotMatrixYXZ(r, m);
-    SetRotMatrix(m);
+    RotMatrixYXZ((SVECTOR *)r, (MATRIX *)m);
+    SetRotMatrix((MATRIX *)m);
     m[7] = 0;
     m[6] = 0;
     m[5] = 0;
-    SetTransMatrix(m);
+    SetTransMatrix((MATRIX *)m);
 
     r[0] = v->w[0];
     r[1] = v->w[1];
     r[2] = v->w[2];
-    RotTrans(r, out, &flag);
+    RotTrans((SVECTOR *)r, (VECTOR *)out, (long *)&flag);
 }
 
 /* Spawns the shot from the actor's position offset by v, aimed at target. */

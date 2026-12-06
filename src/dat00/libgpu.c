@@ -3072,7 +3072,7 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", RotMatrixZ); /* HASM: hand-writ
 
 /* libgte ratan2: the angle of (x, y) in 4096ths of a turn, from a table
    of the arctangent over one octant. */
-long ratan2(long y, long x)
+int ratan2(int y, int x)
 {
     long c;
     long v;

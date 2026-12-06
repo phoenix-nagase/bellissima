@@ -895,7 +895,7 @@ void msel_grid_draw(void)
     SetGeomOffset(msel_ofs_x, msel_ofs_y);
     for (j = 0; j < 17; j++)
         for (i = 0; i < 17; i++)
-            z[j][i] = RotTransPers((short *)(msel_grid_rows[j] + i * 8), (short *)&sxy[j][i], &p, &flag);
+            z[j][i] = RotTransPers((SVECTOR *)(msel_grid_rows[j] + i * 8), (int *)&sxy[j][i], (long *)&p, (long *)&flag);
 
     ot = *(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 3;
     for (j = 0; j < 256; j++) {
@@ -982,17 +982,17 @@ Pair2 *msel_project_point(Pair2 *out, int idx, int n)
     vec.vz = cam_view.eye.vz - msel_points[idx].z;
 
     cam_set_eye(t, (int *)&vec);
-    SetTransMatrix(t);
-    SetRotMatrix(t);
+    SetTransMatrix((MATRIX *)t);
+    SetRotMatrix((MATRIX *)t);
 
     if (n >= 0)
         mmdl_render_f(mmdl_models[n + 9]);
 
     cam_set_eye(t, m);
-    SetTransMatrix(t);
-    SetRotMatrix(t);
+    SetTransMatrix((MATRIX *)t);
+    SetRotMatrix((MATRIX *)t);
 
-    RotTransPers((short *)(&sv), proj, &a, &b);
+    RotTransPers((SVECTOR *)(&sv), (int *)proj, (long *)&a, (long *)&b);
 
     *out = *(Pair2 *)proj;
     return out;
@@ -1125,7 +1125,7 @@ void msel_draw_place_names(void)
         local.in1 = 0;
         local.in2 = p[1];
         cam_apply(&cam_view, (int)&cam_view.eye);
-        RotTransPers(&local.in0, &local.outx, &local.r30, &local.r34);
+        RotTransPers((SVECTOR *)&local.in0, (int *)&local.outx, (long *)&local.r30, (long *)&local.r34);
         if ((unsigned)(local.outy - 200) < 201
             && (unsigned)(local.outx - 24) < 137) {
             menu_print(msel_place_names + i * 0x18 + 4,
@@ -1151,7 +1151,7 @@ void msel_lines_init(void)
     SetGeomScreen(0xC0);
 
     for (i = 0, off = 0; i < 0x11; i++, off += 0x24) {
-        RotTransPers((short *)(msel_grid_rows[0] + i * 8), xy, &w, &h);
+        RotTransPers((SVECTOR *)(msel_grid_rows[0] + i * 8), (int *)xy, (long *)&w, (long *)&h);
 
         *(unsigned char *)(off + menu_line_recs + 4) = 0;
         *(unsigned char *)(off + menu_line_recs + 5) = 0;
@@ -1172,7 +1172,7 @@ void msel_lines_init(void)
     }
 
     for (i = 0, off = 0x264; i < 0x11; i++, off += 0x24) {
-        RotTransPers((short *)(msel_grid_rows[i]), xy, &w, &h);
+        RotTransPers((SVECTOR *)(msel_grid_rows[i]), (int *)xy, (long *)&w, (long *)&h);
 
         *(unsigned char *)(off + menu_line_recs + 4) = 0;
         *(unsigned char *)(off + menu_line_recs + 5) = 0;
@@ -2879,7 +2879,7 @@ void sup_draw_aircraft(int entity, int unused)
         mmdl_render_dark(entity, entity, 1);
     }
 
-    SetRotMatrix(&cam_view);
+    SetRotMatrix((MATRIX *)&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0x180);
 }
@@ -2934,7 +2934,7 @@ void sup_draw_wingmen(void)
         mmdl_render_gt(mmdl_models[8]);
     }
 
-    SetRotMatrix(&cam_view);
+    SetRotMatrix((MATRIX *)&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0x180);
 
@@ -3436,8 +3436,8 @@ void acsel_draw(int k, int a1)
     v[1] = cam_view.eye.vy;
     v[2] = cam_view.eye.vz;
     cam_set_eye((int *)&cam_view, v);
-    SetTransMatrix(&cam_view);
-    SetRotMatrix(&m);
+    SetTransMatrix((MATRIX *)&cam_view);
+    SetRotMatrix((MATRIX *)&m);
     if (acsel_load_index == k) {
         hgr_upload_aircraft_tex(acsel_types[k], k);
         acsel_load_index = -1;
@@ -3508,8 +3508,8 @@ void acsel_draw(int k, int a1)
         r[2] = 0;
         r[1] = 0;
         r[0] = 0;
-        RotMatrix(r, &m2);
-        SetRotMatrix(&m);
+        RotMatrix((SVECTOR *)r, (MATRIX *)&m2);
+        SetRotMatrix((MATRIX *)&m);
         SetMulRotMatrix(&m2);
         mmdl_render_aircraft(acsel_types[k] + 0x10, k, 0);
         mmdl_render_aircraft(acsel_types[k] + 0x20, k, 0);
@@ -3545,8 +3545,8 @@ void acsel_draw(int k, int a1)
         v[1] = cam_view.eye.vy;
         v[2] = cam_view.eye.vz;
         cam_set_eye((int *)&cam_view, v);
-        SetTransMatrix(&cam_view);
-        SetRotMatrix(&m);
+        SetTransMatrix((MATRIX *)&cam_view);
+        SetRotMatrix((MATRIX *)&m);
         if (acsel_load_index == k) {
             hgr_upload_aircraft_tex(acsel_types[k], k);
             acsel_load_index = -1;
@@ -3558,7 +3558,7 @@ void acsel_draw(int k, int a1)
         else
             func_8009029C(k, 0x3E8, -0x1B58);
     }
-    SetRotMatrix(&cam_view);
+    SetRotMatrix((MATRIX *)&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0x180);
 }
@@ -3574,8 +3574,8 @@ void func_8009029C(int i, int x, int y) {
     v[1] = cam_view.eye.vy;
     v[2] = cam_view.eye.vz;
     cam_set_eye((int *)&cam_view, v);
-    SetTransMatrix((S32 *)&cam_view);
-    SetRotMatrix((S32 *)&cam_view);
+    SetTransMatrix((MATRIX *)&cam_view);
+    SetRotMatrix((MATRIX *)&cam_view);
     mmdl_render_ft(mmdl_models[4]);
 }
 
@@ -3708,8 +3708,8 @@ void hgr_draw_floor(void)
     i = 0;
     for (; i < 2; i++) {
         for (j = 0; j < 17; j++) {
-            s.out[i][j] = RotTransPers((short *)((u8 *)hgr_floor_rings[i] + j * 8),
-                                        s.uv[i][j], &t0, &t1);
+            s.out[i][j] = RotTransPers((SVECTOR *)((u8 *)hgr_floor_rings[i] + j * 8),
+                                        (int *)s.uv[i][j], (long *)&t0, (long *)&t1);
         }
     }
 
@@ -5550,7 +5550,7 @@ void cam_look_at(CamView *v, int arg1)
     v->m.m[2][1] = 0;
     v->m.m[2][2] = 0x1000;
 
-    RotMatrixZ(-t, (Blk32 *)v);
+    RotMatrixZ(-t, (MATRIX *)v);
 
     L.dx = v->at.vx - v->eye.vx;
     L.dy = v->at.vy - v->eye.vy;
@@ -5573,7 +5573,7 @@ void cam_look_at(CamView *v, int arg1)
     L.m[6] = 0;
     L.m[7] = s0v;
     L.m[8] = c;
-    MulMatrix((S32 *)v, (Blk32 *)L.m);
+    MulMatrix((MATRIX *)v, (MATRIX *)L.m);
 
     if (s3v != 0) {
         a = (L.dz << 12) / s3v;
@@ -5587,7 +5587,7 @@ void cam_look_at(CamView *v, int arg1)
         L.m[6] = b;
         L.m[7] = 0;
         L.m[8] = a;
-        MulMatrix((S32 *)v, (Blk32 *)L.m);
+        MulMatrix((MATRIX *)v, (MATRIX *)L.m);
     }
 
     v->m.m[0][0] = v->m.m[0][0] >> 1;
@@ -5605,7 +5605,7 @@ void cam_set_eye(int *a, int *b) {
     neg[0] = -b[0];
     neg[1] = -b[1];
     neg[2] = -b[2];
-    ApplyMatrixLV(a, neg, out);
+    ApplyMatrixLV((MATRIX *)a, (VECTOR *)neg, (VECTOR *)out);
     a[5] = out[0];
     a[6] = out[1];
     a[7] = out[2];
@@ -5618,8 +5618,8 @@ void cam_apply(CamView *p, int n) {
     cam_look_at(p, n);
     cam_set_eye((int *)p, (int *)n);
     t = *(S32 *)p;
-    SetTransMatrix(p);
-    SetRotMatrix(&t);
+    SetTransMatrix((MATRIX *)p);
+    SetRotMatrix((MATRIX *)&t);
 }
 
 /* Loads the GTE for a model at offset a1 from the eye of view a0, turned by
@@ -5638,9 +5638,9 @@ void cam_model_matrix(CamView *a0, int *a1, void *a2)
     a1[2] = a0->eye.vz + a1[2];
 
     cam_set_eye((int *)&s, a1);
-    SetTransMatrix(&s);
-    RotMatrix(a2, &m);
-    SetRotMatrix(&r);
+    SetTransMatrix((MATRIX *)&s);
+    RotMatrix(a2, (MATRIX *)&m);
+    SetRotMatrix((MATRIX *)&r);
     SetMulRotMatrix(&m);
 }
 
@@ -5660,16 +5660,16 @@ void cam_model_matrix_local(CamView *src, int *dst, void *rot)
     s.m0 = *(Blk32 *)src;
     s.m2 = *src;
 
-    RotMatrix(rot, &s.m1);
-    ApplyMatrixLV((int *)&s.m1, dst, (int *)&s.v);
+    RotMatrix(rot, (MATRIX *)&s.m1);
+    ApplyMatrixLV((MATRIX *)&s.m1, (VECTOR *)dst, (VECTOR *)&s.v);
 
     dst[0] = src->eye.vx + s.v.w[0];
     dst[1] = src->eye.vy + s.v.w[1];
     dst[2] = src->eye.vz + s.v.w[2];
 
     cam_set_eye((int *)&s.m2, dst);
-    SetTransMatrix(&s.m2);
-    SetRotMatrix(&s.m0);
+    SetTransMatrix((MATRIX *)&s.m2);
+    SetRotMatrix((MATRIX *)&s.m0);
     SetMulRotMatrix(&s.m1);
 }
 
@@ -6163,8 +6163,8 @@ int brief_view_frame(void)
     p = &cam_view;
     ((void (*)(void *))cam_look_at)(p);
     cam_set_eye((int *)p, &p->eye.vx);
-    SetTransMatrix(p);
-    SetRotMatrix(p);
+    SetTransMatrix((MATRIX *)p);
+    SetRotMatrix((MATRIX *)p);
     SetGeomOffset(0xB4, 0x104);
     brief_terrain_draw();
     flag = 1;
@@ -6325,7 +6325,7 @@ void brief_trail_draw(void)
             v.vx = brief_trails[i][j].vx - brief_map_ox;
             v.vy = brief_trails[i][j].vy;
             v.vz = brief_map_oz - brief_trails[i][j].vz;
-            sc->z[i][j] = RotTransPers((short *)&v, (short *)&sc->xy[i][j], &p, &f);
+            sc->z[i][j] = RotTransPers((SVECTOR *)&v, (int *)&sc->xy[i][j], (long *)&p, (long *)&f);
         }
     }
     for (i = 0; i < 0x3F; i++) {
@@ -6349,7 +6349,7 @@ void brief_trail_draw(void)
     q[3].vy = h - (brief_path_dir.vy >> 5);
     q[3].vz = cam_view.at.vz - (sn >> 7) - (cs >> 7);
     for (i = 0; i < 4; i++) {
-        sc->z[0][i] = RotTransPers((short *)&q[i], (short *)&sc->xy[0][i], &p, &f);
+        sc->z[0][i] = RotTransPers((SVECTOR *)&q[i], (int *)&sc->xy[0][i], (long *)&p, (long *)&f);
     }
     tr = brief_marker_polys[disp_buf];
     tr->x0 = ((short *)sc)[0];
@@ -6871,7 +6871,7 @@ void brief_terrain_draw(void)
                 v[0] = (k - 8) << 7;
                 v[2] = (t - i) << 7;
                 v[1] = -(*(u8 *)(brief_terrain_cells + s + k) & 0xF) << 6;
-                SC->z[i][k] = RotTransPers(v, (short *)(brief_map_scratch + i * 0x44 + k * 4), &p, &flag);
+                SC->z[i][k] = RotTransPers((SVECTOR *)v, (int *)(brief_map_scratch + i * 0x44 + k * 4), (long *)&p, (long *)&flag);
             }
         }
 
@@ -7042,7 +7042,7 @@ void brief_draw_models(void)
         w.rot[2] = 0;
         w.rot[0] = 0;
         w.rot[1] = p->d;
-        RotMatrix(w.rot, w.m);
+        RotMatrix((SVECTOR *)w.rot, (MATRIX *)w.m);
 
         SetRotMatrix((void *)(cam_view_eye - 8));
         SetMulRotMatrix(w.m);
@@ -7087,8 +7087,8 @@ void brief_draw_labels(void)
         dz = (*(short *)(r + 0x3C) >> 7) - brief_map_cz;
         cam_look_at(&cam_view, (int)&cam_view.eye);
         cam_set_eye((int *)&cam_view, &cam_view.eye.vx);
-        SetTransMatrix(&cam_view);
-        SetRotMatrix(&cam_view);
+        SetTransMatrix((MATRIX *)&cam_view);
+        SetRotMatrix((MATRIX *)&cam_view);
         if ((unsigned)dx >= 0x10)
             continue;
         if ((unsigned)dz >= 0x10)
@@ -7096,7 +7096,7 @@ void brief_draw_labels(void)
         v[0] = *(short *)(r + 0x38) - brief_map_ox;
         v[1] = *(short *)(r + 0x3A);
         v[2] = brief_map_oz - *(short *)(r + 0x3C);
-        RotTransPers(v, (short *)sxy, &p, &flag);
+        RotTransPers((SVECTOR *)v, (int *)sxy, (long *)&p, (long *)&flag);
         if ((unsigned)(sxy[0] - 0x78) >= 0x8D)
             continue;
         if ((unsigned)(sxy[1] - 0x8C) >= 0xF1)
@@ -7264,15 +7264,15 @@ void brief_draw_sprites(void)
         work = (S32 *)&cam_view;
         cam_look_at((CamView *)work, (int)(work + 1));
         cam_set_eye((int *)work, (int *)(work + 1));
-        SetTransMatrix(work);
-        SetRotMatrix(work);
+        SetTransMatrix((MATRIX *)work);
+        SetRotMatrix((MATRIX *)work);
 
         L.a[0] = e->x - brief_map_ox;
         L.a[1] = e->y;
         t2 = brief_map_oz;
         t2 -= e->z;
         L.a[2] = t2;
-        RotTransPers(L.a, (short *)L.b, &L.c, &L.d);
+        RotTransPers((SVECTOR *)L.a, (int *)L.b, (long *)&L.c, (long *)&L.d);
 
         if ((unsigned)(L.b[0] - 0x78) >= 0x8D)
             continue;
