@@ -12,6 +12,7 @@ extern int menu_title_mode[];
 /* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
    one indexes it with lui. */
 extern unsigned char msel_choice_missions[];
+/* FAKE(expr): the current slot's ordering table (Slot6A8.ot[disp_buf]) by raw offset; the field form allocates win_draw_solid's registers differently */
 #define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
 
 /* 6991C's .data, 0x800AEECC-0x800AEFC4 in USA. */
@@ -439,10 +440,10 @@ void menu_line_update(int arg)
     prim->tag.b0 = p->b << 4;
 
     if (p->layer == 0) {
-        addPrim((u32 *)(*(int *)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 0x1FFC), (u32 *)prim);
+        addPrim((u32 *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (u32 *)prim);
     }
     if (p->layer == 1) {
-        addPrim((u32 *)(*(int *)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 0x8), (u32 *)prim);
+        addPrim((u32 *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 0x8), (u32 *)prim);
     }
 
     menu_line_count = menu_line_count + 1;
@@ -532,8 +533,8 @@ void menu_title_draw(int idx)
     setaddr(menu_title_mode[disp_buf] + 0xC, spr);
     setaddr(spr, menu_title_mode[disp_buf]);
     setaddr(menu_title_mode[disp_buf],
-            getaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178)));
-    setaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178),
+            getaddr(((Slot6A8 *)disp_cur_slot)->ot[disp_buf]));
+    setaddr(((Slot6A8 *)disp_cur_slot)->ot[disp_buf],
             menu_title_mode[disp_buf] + 0xC);
 }
 
@@ -854,5 +855,5 @@ void msel_choice_pic_draw(void)
     p->y2 = 0x148;
     p->x3 = 0x124;
     p->y3 = 0x148;
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), p);
+    addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf], p);
 }

@@ -78,7 +78,7 @@ void title_frame(void) {
     int *save;
     int *src;
     int v7;
-    u8 *base;
+    Slot6A8 *base;
     u8 *s0;
     u8 *r;
     int d;
@@ -119,8 +119,8 @@ void title_frame(void) {
     save[16] = *(int *)0x1F800040;
     save[17] = *(int *)0x1F800044;
     save[18] = *(int *)0x1F800048;
-    base = (u8 *)disp_slots;
-    src = *(int **)(base + 0x1434);
+    base = disp_slots;
+    src = (int *)base[3].rec;
     *(int *)0x1F800000 = src[0];
     *(int *)0x1F800004 = src[1];
     *(int *)0x1F800008 = src[2];
@@ -133,7 +133,7 @@ void title_frame(void) {
     *(int *)0x1F800024 = src[9];
     *(int *)0x1F800028 = src[10];
     *(int *)0x1F80002C = src[11];
-    disp_cur_slot = (int)(base + 0x13F8);
+    disp_cur_slot = (int)&base[3];
     scratch_save_buf = (int)src;
     *(int *)0x1F80001C = v7;
     *(int *)0x1F800030 = src[12];
@@ -183,7 +183,7 @@ void title_frame(void) {
     }
 
     for (n = dbg_win_count - 1; n >= 0; n--) {
-        if (*(int *)((u8 *)dbg_win_list[n] + 4) & 2) {
+        if (((Slot6A8 *)dbg_win_list[n])->flags & 2) {
             disp_slot_draw((void *)dbg_win_list[n]);
         }
     }
@@ -205,57 +205,57 @@ void title_frame(void) {
     do {
         s0 = (u8 *)disp_slots + s3;
 
-        if (*(int *)(s0 + 4) & 0x102) {
-            ClearOTagR((void *)*(u32 *)(s0 + disp_buf * 4 + 0x178),
-                          *(int *)(s0 + 0xC));
+        if (((Slot6A8 *)s0)->flags & 0x102) {
+            ClearOTagR((void *)((Slot6A8 *)s0)->ot[disp_buf],
+                          ((Slot6A8 *)s0)->depth);
 
-            if (*(int *)(s0 + 4) & 4) {
+            if (((Slot6A8 *)s0)->flags & 4) {
                 s2 = 0;
                 off = 0;
                 do {
-                    p = (u32 *)(off + *(int *)(s0 + disp_buf * 4 + 0x180));
+                    p = (u32 *)(off + (int)((Slot6A8 *)s0)->mode[disp_buf]);
                     if (*p == s5) {
                         ClearOTagR((void *)(p + 4), 2);
-                        *(int *)(off + *(int *)(s0 + disp_buf * 4 + 0x180)) = 0;
+                        *(int *)(off + (int)((Slot6A8 *)s0)->mode[disp_buf]) = 0;
                     }
                     s2++;
                     off += 0x1C;
                 } while (s2 <= 0);
             }
 
-            if (*(int *)(s0 + 4) & 8) {
-                ClearOTagR((void *)(s0 + (disp_buf * 4 + 0x568)), 1);
+            if (((Slot6A8 *)s0)->flags & 8) {
+                ClearOTagR(&((Slot6A8 *)s0)->ot1[disp_buf], 1);
             }
 
-            v1 = *(int *)(s0 + 0x3C);
-            *(int *)v1 = *(int *)(v1 + 8);
-            v1 = *(int *)(s0 + 0x3C);
-            *(int *)(v1 + 4) = *(int *)(v1 + 0xC);
+            v1 = (int)((Slot6A8 *)s0)->rec;
+            ((Rec4C *)v1)->f0 = ((Rec4C *)v1)->f8;
+            v1 = (int)((Slot6A8 *)s0)->rec;
+            ((Rec4C *)v1)->f4 = ((Rec4C *)v1)->fC;
 
-            v1 = *(int *)(s0 + 4);
+            v1 = ((Slot6A8 *)s0)->flags;
             if (v1 & 0x100) {
-                *(int *)(s0 + 4) = v1 & ~0x100;
+                ((Slot6A8 *)s0)->flags = v1 & ~0x100;
             }
         }
 
-        v1 = *(int *)(s0 + 4);
+        v1 = ((Slot6A8 *)s0)->flags;
         if (v1 & 0x200) {
             i = dbg_win_count;
-            *(int *)(s0 + 4) = (v1 & ~0x200) | 3;
+            ((Slot6A8 *)s0)->flags = (v1 & ~0x200) | 3;
             if (i > 0) {
                 p = (u32 *)((i << 2) + (int)dbg_win_list);
                 do {
                     t = p[-1];
                     i--;
                     *p = t;
-                    *(int *)(t + 8) += 1;
+                    ((Slot6A8 *)t)->order += 1;
                     p--;
                 } while (i > 0);
             }
             dbg_win_list[0] = (u32)s0;
             v1 = dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
-            *(int *)(v1 + 8) = 0;
+            ((Slot6A8 *)v1)->order = 0;
         }
 
         s4++;
@@ -903,7 +903,7 @@ int title_draw(void)
     int c;
     int off;
 
-    ot = (u32 *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8);
+    ot = (u32 *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 8);
 
     if (title_phase == 0) {
         title_phase = title_intro_step();
@@ -991,7 +991,7 @@ void title_draw_tiles(void)
             p->tag.r0 = mode;
  p->tag.g0 = mode;
  p->tag.b0 = mode;
-            addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 3, p);
+            addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 3, p);
         }
     }
 
@@ -999,7 +999,7 @@ void title_draw_tiles(void)
     p->tag.r0 = mode;
  p->tag.g0 = mode;
  p->tag.b0 = mode;
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 4, p);
+    addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 4, p);
 
     mode = mode >> 2;
 
@@ -1032,7 +1032,7 @@ v = title_strip_scroll; if (v < 0xFF) x = v; else x = v - 0xFF;
         if (x > 0) {
             p->x0 = y; p->y0 = 0; p->x1 = y + x; p->y1 = 0; p->x2 = y; p->y2 = 0x80; p->x3 = y + x; p->y3 = 0x80;
             p->u0 = z; p->v0 = 0xC0; p->u1 = z + x; p->v1 = 0xC0; p->u2 = z; p->v2 = 0xFF; p->u3 = z + x; p->v3 = 0xFF;
-            addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, p);
+            addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 2, p);
         }
     }
 
@@ -1232,8 +1232,8 @@ int title_draw_shape(int idx, int mode, int scale)
                 ((short *)prim)[6] = x2;
                 ((short *)prim)[7] = y2;
 
-                setaddr(prim, getaddr(*(u32 **)((u8 *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 1));
-                setaddr(*(u32 **)((u8 *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 1, prim);
+                setaddr(prim, getaddr(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 1));
+                setaddr(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 1, prim);
                 title_line_count = title_line_count + 1;
             }
         }

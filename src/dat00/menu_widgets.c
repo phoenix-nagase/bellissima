@@ -399,7 +399,7 @@ void menu_draw_button(int idx, int bright, short x, short y) {
     p->x2 = x;
     p->y0 = y;
     p->y1 = y;
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), p);
+    addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf], p);
 }
 
 /* Allocates the window records win_recs, the menu line records and the
@@ -614,10 +614,10 @@ void menu_box_draw_crosshair(MenuBox *src)
     menu_tile_count++;
 
     if (src->flags & 1) {
-        AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
+        AddPrims((P_TAG *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 0x1FFC),
                       (P_TAG *)(p - 5), (P_TAG *)p);
     } else {
-        AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8),
+        AddPrims((P_TAG *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 8),
                       (P_TAG *)(p - 5), (P_TAG *)p);
     }
 }
@@ -727,11 +727,11 @@ void menu_box_draw_frame(MenuBox *s)
         b = p - 2;
         CatPrim((int *)a, (int)b);
         if (s->flags & 1) {
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FF8), (P_TAG *)a, (P_TAG *)b);
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)d, (P_TAG *)p);
+            AddPrims((P_TAG *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 0x1FF8), (P_TAG *)a, (P_TAG *)b);
+            AddPrims((P_TAG *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (P_TAG *)d, (P_TAG *)p);
         } else {
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)a, (P_TAG *)b);
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)d, (P_TAG *)p);
+            AddPrims((P_TAG *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)a, (P_TAG *)b);
+            AddPrims((P_TAG *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)d, (P_TAG *)p);
         }
     } else {
         TILE *a, *b, *c;
@@ -742,9 +742,9 @@ void menu_box_draw_frame(MenuBox *s)
         CatPrim((int *)b, (int)c);
         CatPrim((int *)c, (int)p);
         if (s->flags & 1) {
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)a, (P_TAG *)p);
+            AddPrims((P_TAG *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (P_TAG *)a, (P_TAG *)p);
         } else {
-            AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 8), (P_TAG *)a, (P_TAG *)p);
+            AddPrims((P_TAG *)((int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 8), (P_TAG *)a, (P_TAG *)p);
         }
     }
 }
@@ -826,7 +826,7 @@ void menu_box_band(MenuBox *src, int a1, int a2)
         dst->tag.b0 = 0xEF;
     }
 
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, dst);
+    addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 1, dst);
     menu_tile_count = menu_tile_count + 1;
 }
 

@@ -1774,7 +1774,7 @@ void obj_draw_all(void)
     PS *ob;
 
     w = (Scratch3F24 *)0x1F800000;
-    w->ot = *(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178);
+    w->ot = ((Slot6A8 *)disp_cur_slot)->ot[disp_buf];
     w->top.pos = &cam_obj.m.pos.vx;
     w->sv[1] = 0;
     w->sv[0] = 0;
@@ -3188,7 +3188,7 @@ void sky_init(void)
     }
 }
 
-#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
+#define OT (((Slot6A8 *)disp_cur_slot)->ot[disp_buf])
 
 /* Draws the sky gradient behind the scene.
    Unless cam_obj.m.pos.vy is -0x3A98000 or &cam_obj.m.rot.pitch is between -0x4BF and
@@ -5364,7 +5364,7 @@ void flt_frame(void)
             c = sky_high_colors[flt_mission_flags & 7][3];
             *(int *)&b[1].env[1].isbg = c;
         } else {
-            c = b[1].f2C;
+            c = b[1].bg;
             *(int *)&b[1].env[1].isbg = c;
         }
         *(int *)&b[1].env[0].isbg = c;
@@ -5430,10 +5430,10 @@ void flt_frame(void)
                 Slot6A8 *q = (Slot6A8 *)dbg_win_list[n - 1];
 
                 dbg_win_list[n] = (u32)q;
-                q->f8++;
+                q->order++;
             }
             dbg_win_list[0] = (u32)w;
-            ((Slot6A8 *)dbg_win_list[0])->f8 = 0;
+            ((Slot6A8 *)dbg_win_list[0])->order = 0;
             dbg_win_count++;
         }
     }
@@ -5453,7 +5453,7 @@ void flt_frame(void)
     DrawSyncCallback((int)sys_drawsync_cb);
 }
 
-#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
+#define OT (((Slot6A8 *)disp_cur_slot)->ot[disp_buf])
 
 #define DRAW(c) \
     if ((c) > 0) { \

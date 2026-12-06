@@ -1218,7 +1218,7 @@ int title_story_text_draw(int a0, int a1)
     else
         s1 = 1000 / title_story_len;
 
-    addr = *(int *)(disp_buf * 4 + disp_cur_slot + 0x178);
+    addr = (int)((Slot6A8 *)disp_cur_slot)->ot[disp_buf];
     tp = (u32 *)(addr + 0xC);
 
     if (a0 == 1 || t1 >= 4) {
@@ -1439,7 +1439,7 @@ int title_top_update(void)
                 p[5] = 0x40;
                 p[6] = 0x40;
             }
-            addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
+            addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 1, p);
         }
         p = (unsigned char *)title_label_prims[disp_buf] + 0x78;
         {
@@ -1534,7 +1534,7 @@ int title_top_update(void)
         do { /* FAKE(block): purpose unknown; without it the link mask constants rise above the last vertex stores and x0 moves to another register */
         } while (0);
         *(short *)(p + 0x22) = y1;
-        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
+        addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 1, p);
     }
     menu_font = 1;
     menu_font_clut = 6;
@@ -1580,7 +1580,7 @@ int title_wipe_close(void)
     ot = (u32 *)title_wipe_area;
     SetDrawArea((DR_AREA *)ot, &title_wipe_rect);
 
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, (DR_AREA *)ot);
+    addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 2, (DR_AREA *)ot);
 
     c = *(u8 *)&title_wipe_count - 1;
     *(u8 *)&title_wipe_count = c;
@@ -1611,7 +1611,7 @@ int title_wipe_open(void)
     p = (u32 *)title_wipe_area;
     SetDrawArea((DR_AREA *)p, &title_wipe_rect);
 
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, (DR_AREA *)p);
+    addPrim(((Slot6A8 *)disp_cur_slot)->ot[disp_buf] + 2, (DR_AREA *)p);
 
     c = title_wipe_count - 1;
     title_wipe_count = c;

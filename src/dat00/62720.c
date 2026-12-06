@@ -1603,14 +1603,14 @@ void menu_frame(void) {
                     t = p[-1];
                     i--;
                     *p = t;
-                    ((Slot6A8 *)t)->f8 += 1;
+                    ((Slot6A8 *)t)->order += 1;
                     p--;
                 } while (i > 0);
             }
             dbg_win_list[0] = (u32)s1;
             v1 = dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
-            ((Slot6A8 *)v1)->f8 = 0;
+            ((Slot6A8 *)v1)->order = 0;
         }
 
         s4++;

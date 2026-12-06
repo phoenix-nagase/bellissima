@@ -798,9 +798,12 @@ typedef struct {
 
 /* One of the 0x6A8-byte slots at disp_slots (disp_init_slots). */
 typedef struct {
-    int id, flags, f8, depth;
+    int id, flags;
+    int order;          /* its index in dbg_win_list, -1 when not listed */
+    int depth;          /* length of its ordering tables */
     int x, y, w, h;
-    int r, g, b, f2C;
+    int r, g, b;
+    int bg;             /* the drawing environments' isbg, r0, g0, b0 word */
     void (*fn)();
     int draw_fn, f38;
     Rec4C *rec;

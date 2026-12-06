@@ -46,7 +46,7 @@ int disp_init_slots(int w, int h, int n, int d)
     font_state_count = 0;
     for (i = 0; i < 8; i++) {
         s = disp_slots + i;
-        s->f8 = -1;
+        s->order = -1;
         s->w = 0xA0;
         s->h = 0x78;
         s->fn = disp_slot_close;

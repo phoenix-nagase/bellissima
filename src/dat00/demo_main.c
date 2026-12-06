@@ -18,7 +18,7 @@
     SP(0x14) = q->f[5]; SP(0x18) = q->f[6]; SP(0x1C) = q->f[7]; SP(0x24) = q->f[9]; SP(0x28) = q->f[10]; \
     SP(0x20) = q->f[8]; SP(0x2C) = q->f[11]; SP(0x30) = q->f[12]; SP(0x34) = q->f[13]; SP(0x38) = q->f[14]; \
     SP(0x3C) = q->f[15]; SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
-#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
+#define OT (((Slot6A8 *)disp_cur_slot)->ot[disp_buf])
 #define DRAW(c) \
     if ((c) > 0) { \
         POLY_F4 *q = &flt_fade_quads[disp_buf]; \
@@ -111,7 +111,7 @@ int demo_run(void) {
 void demo_frame(void)
 {
     u8 *pp;
-    u8 *q;
+    Slot6A8 *q;
     SVECTOR *v;
     int t;
     int z;
@@ -183,17 +183,17 @@ void demo_frame(void)
     PutDispEnv((DISPENV *)sys_draw_ctx);
 
     if (map_high != map_high_prev) {
-        q = (u8 *)disp_slots;
-        pp = q + 0x6A8;
+        q = disp_slots;
+        pp = (u8 *)&q[1];
 
         if (map_high) {
             t = sky_high_colors[flt_mission_flags & 7][3];
-            *(int *)&((Slot6A8 *)q)[1].env[1].isbg = t;
+            *(int *)&q[1].env[1].isbg = t;
         } else {
-            t = ((Slot6A8 *)q)[1].f2C;
-            *(int *)&((Slot6A8 *)q)[1].env[1].isbg = t;
+            t = q[1].bg;
+            *(int *)&q[1].env[1].isbg = t;
         }
-        *(int *)&((Slot6A8 *)q)[1].env[0].isbg = t;
+        *(int *)&q[1].env[0].isbg = t;
 
         SetDrawEnv(((Slot6A8 *)pp)->drenv[0], &((Slot6A8 *)pp)->env[0]);
         SetDrawEnv(((Slot6A8 *)pp)->drenv[1], &((Slot6A8 *)pp)->env[1]);
@@ -269,7 +269,7 @@ void demo_frame(void)
                 do {
                     elem = (Slot6A8 *)p[-1];
                     *p = (u32)elem;
-                    elem->f8 = elem->f8 + 1;
+                    elem->order = elem->order + 1;
                     p--;
                     m--;
                 } while (m > 0);
@@ -278,7 +278,7 @@ void demo_frame(void)
             dbg_win_list[0] = (u32)pp;
             head = (Slot6A8 *)dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
-            head->f8 = 0;
+            head->order = 0;
         }
     }
 
