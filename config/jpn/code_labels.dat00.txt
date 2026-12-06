@@ -33,6 +33,7 @@ title_str_game = 0x800B9070;
 title_str_save = 0x800B9078;
 title_str_rank = 0x800B9080;
 D_800B73F8 = 0x800B9244;
+viewer_str_slash = 0x800B931C;
 sndtest_str_stop = 0x800B9340;
 sndtest_str_play = 0x800B9348;
 sndtest_str_prev = 0x800B9350;

@@ -107,8 +107,8 @@ segments:
       - [0x22BC, .rodata, title_screens]
       - [0x22F4, rodata]
       - [0x2C3C, .rodata, keycfg]
-      - [0x2CDC, rodata]
-      - [0x30E0, .rodata, 62720]
+      - [0x2CDC, .rodata, 62720]
+      - [0x30E0, .rodata, 67AC4]
       - [0x30FC, .rodata, menu_widgets]
       # menu_select.c's literals and two constant tables, before its jump
       # tables. They build as C for USA with "Best Rank" (read only by its
@@ -239,6 +239,14 @@ segments:
       - [0x5D68C, c, keycfg]
       - [0x63238, c, 616E4]   # between
       - [0x64274, c, 62720]
+      # 62720.c's strings and constants (0x80019F14-0x8001A26C) and
+      # menu_update's jump table (0x8001A26C) are two objects: France's and
+      # Japan's save status captions put 4 bytes more before the table, which
+      # then follows unpadded, so its object starts at the table. The
+      # strings end with menu_init_music's constant; nothing from
+      # menu_init_sync to menu_update reaches read-only data.
+      - [0x67AF4, c, 65F84]   # between
+      - [0x69638, c, 67AC4]
       - [0x69864, c, menu_text]   # between
       - [0x6A0F0, c, menu_widgets]
       - [0x6B8BC, c, 6991C]   # between
@@ -320,7 +328,7 @@ segments:
       # keycfg.c's functions. So gamecfg_draw_choice's file starts no later
       # than keycfg.c; the two units' data must become C together.
       - [0x98C6C, data]
-      - [0x98CB4, data]
+      - [0x98CB4, .data, 62720]
       - [0x98FDC, .data, menu_text]
       - [0x9900C, .data, menu_widgets]
       - [0x992B4, .data, 6991C]
@@ -363,13 +371,14 @@ segments:
       # only (REGION(data)), so they stay raw while that does.
       - [0xA16B0, data]
       - {start: 0xA16D4, type: .sdata, name: title_screens, linker_section_order: .data}
-      # keycfg's, 616E4's and 62720's table strings and variables, among
+      # keycfg's and 616E4's table strings and variables, among
       # their functions' literals: the tables are C for USA only
       # (REGION(data)), so the literals they hold stay raw with them.
       - [0xA16FC, data]
-      - {start: 0xA198C, type: .sdata, name: 62720, linker_section_order: .data}
+      - {start: 0xA195C, type: .sdata, name: 62720, linker_section_order: .data}
       # A zero word that nothing names or reaches, after 62720's "ON" and
-      # before 6991C's "Data": 62720's or 6991C's, unknown which.
+      # before 6991C's "Data": 62720's, 6991C's or a unit's between them,
+      # unknown which.
       - [0xA19B0, data]
       - {start: 0xA19B4, type: .sdata, name: 6991C, linker_section_order: .data}
       - {start: 0xA19C4, type: .sdata, name: menu_select, linker_section_order: .data}

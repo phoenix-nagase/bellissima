@@ -32,6 +32,7 @@ fmt_dbg_axis_yaw = 0x800B9644;
 title_str_game = 0x800B96D4;
 title_str_save = 0x800B96DC;
 title_str_rank = 0x800B96E4;
+viewer_str_slash = 0x800B9968;
 sndtest_str_stop = 0x800B998C;
 sndtest_str_play = 0x800B9994;
 sndtest_str_prev = 0x800B999C;
