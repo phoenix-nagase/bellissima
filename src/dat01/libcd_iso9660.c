@@ -188,6 +188,7 @@ int CD_newmedia(void)
             i++;
             if (i >= 0x80)
                 break;
+            /* st_back_loc is the common that follows cd_iso_load_buf: its end */
             if (p >= (unsigned char *)&st_back_loc)
                 break;
         }

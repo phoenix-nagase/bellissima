@@ -125,7 +125,7 @@ int sup_with;
 SVECTOR *brief_trails[2];
 int acsel_saved_proj_from;
 int acsel_saved_proj_to;
-// name?: sup_marker_quads (three POLY_FT4 per buffer that sup_choice_frame animates over the wingman icons)
+/* Three POLY_FT4 per buffer that sup_choice_frame animates over the wingman icons. */
 POLY_FT4 *sup_marker_quads[2];
 int sup_anim;
 Vec2s *msel_points;
@@ -187,6 +187,7 @@ int sup_order_count;
 int brief_point_index;
 int brief_heading;
 int sup_wingman;
+// name?: sup_label_quads (two POLY_FT4 per buffer of the wingman screen, the second a 20x8 quad placed by sup_wingman; what they show is not pinned)
 POLY_FT4 *D_800B83F8[2];
 int acsel_path_index;
 unsigned char brief_menu_count;

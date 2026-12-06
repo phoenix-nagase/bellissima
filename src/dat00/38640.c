@@ -3402,7 +3402,7 @@ int ai_head_to(Actor *p, int *q, int arg2, int arg3) {
     return ai_head_to_step(p, q, arg2, arg3);
 }
 
-// name?: ai_sink_step (descends while turning, noses up near the ground and drops out of the object table; what it shows is unclear)
+/* Named for the motion: descends while turning, noses up near the ground and drops out of the object table; what it shows on screen is not pinned. */
 /* Steps the three-state machine kept in the shorts at 0xE4: state 0 clears the other three and enters 1; state 1 advances and wraps the angle at 0x38, then either raises the height at 0x28 or counts up to enter 2; state 2 resets and clears flag 0x100 (returns 1). */
 int ai_sink_step(int pad) {
     Actor *p = (Actor *)pad;
@@ -3439,7 +3439,7 @@ int ai_sink_step(int pad) {
     return 0;
 }
 
-// name?: ai_sink (behaviour op 14 of ai_run_op; see ai_sink_step)
+/* Behaviour op 14 of ai_run_op. */
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
    turn the tail call into a jump, so it saves $ra, calls, and restores. Its
    argument reaches ai_sink_step untouched, in the same register. */

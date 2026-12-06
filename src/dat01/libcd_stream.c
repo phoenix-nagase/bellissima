@@ -12,6 +12,7 @@ extern volatile unsigned short *st_sector_hdr;
 extern int st_frame_no;
 extern short st_sector_no;
 extern int st_mode;
+// name?: st_no_loc (CdRead2 clears it with mode bit 0x20; StCdInterrupt reads the sector position only when it is 0)
 extern int D_801EB660;
 extern int st_func1;
 extern int st_func2;

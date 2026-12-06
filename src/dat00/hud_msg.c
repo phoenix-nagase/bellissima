@@ -7,6 +7,7 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
+// name?: hud_alert2_frames, hud_headon_frames, hud_alert_msg_target (frame counts and a last target that time radio messages 4, 3 and 1 in hud_update_alerts; what alert level 2 is, is not pinned)
 extern int D_800BC890[];
 extern int D_800BC894[];
 extern int D_800BC898[];

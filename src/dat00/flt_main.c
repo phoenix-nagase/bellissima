@@ -10,6 +10,7 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern unsigned char map_high_cells[];
 extern POLY_FT4 *sky_body_quads[];
+// name?: sky_tpages (two DR_TPAGE set up in sky_init beside the fade and exhaust ones; no reader found)
 extern char *D_800B7F14;
 extern POLY_FT4 *sky_horizon_quads[];
 
@@ -64,7 +65,7 @@ char D_800AAA44[12] = {
 };
 
 /* flt_main's uninitialised data: commons, which the linker places. */
-// name?: sky_disc_quads (a 64x64 textured quad per buffer that sky_draw centres in high-altitude mode; what it shows is not pinned)
+/* a 64x64 textured quad per buffer that sky_draw centres in high-altitude mode; what it shows is not pinned */
 POLY_FT4 *sky_high_quad;
 POLY_F4 *sky_flash_f4;
 POLY_G4 *sky_flash_g4;

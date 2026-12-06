@@ -383,7 +383,7 @@ void menu_entry_ids(int *o1, int *o2, int n, int unused) {
 void func_8007EE0C(void) {
 }
 
-// name?: menu_set_continue (sets msel_state to 1 and the state's +0x5C, with which menu_init_async asks for the next mission; called before state 3 is entered from the title menus; what +0x5C stands for is not pinned)
+/* Named for its one caller, the title game menu on leaving for the menus (sets msel_state to 1 and the state's +0x5C, with which menu_init_async asks for the next mission; called before state 3 is entered from the title menus; what +0x5C stands for is not pinned) */
 void menu_enter_from_title(void) { GameState *p = game_state; msel_state = 1; p->ok = 1; }
 
 #ifdef REGION_JAPAN

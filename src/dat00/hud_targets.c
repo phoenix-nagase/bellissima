@@ -15,6 +15,7 @@ extern int hud_seek_frames[];
 extern int hud_seek_msg_target[];
 extern int hud_call_bits[];
 extern int hud_call_timer[];
+// name?: three frame counts that time radio messages 7 to 10 in hud_update_targets (the conditions they count are local tallies not yet understood)
 extern int D_800BC8AC[];
 extern int D_800BC8B0[];
 extern int D_800BC8B4[];

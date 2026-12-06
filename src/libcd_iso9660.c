@@ -41,7 +41,8 @@ extern int D_801E1B14[] __asm__("cd_iso_dirs-36");
 /* ALIAS: the sector buffer at 0x8C, where a primary volume descriptor has
    its path table's sector, and the buffer's end */
 extern unsigned char D_801E31C4[] __asm__("cd_iso_load_buf+140");
-extern int pad_buf __asm__("cd_iso_load_buf+2048");
+/* ALIAS: the end of cd_iso_load_buf (where libetc's pad_buf follows it) */
+extern int cd_iso_load_buf_end __asm__("cd_iso_load_buf+2048");
 
 /* libcd_iso9660's .data, 0x801DD2CC-0x801DD2D4. */
 int cd_cached_dir = 0;
@@ -207,7 +208,7 @@ int CD_newmedia(void)
             i++;
             if (i >= 0x80)
                 break;
-            if (p >= (unsigned char *)&pad_buf)
+            if (p >= (unsigned char *)&cd_iso_load_buf_end)
                 break;
         }
     }

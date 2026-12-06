@@ -203,6 +203,7 @@ static UvQuad fx_shadow_quad[1];
 /* 19078's uninitialised data: commons, which the linker places. */
 int plr_land_off_runway_frames;
 int plr_land_speed;
+// name?: plr_land_roll_frames (plr_land counts it up while the roll-out slows; nothing reads it)
 int D_800B84F8;
 int plr_land_ground_y;
 
