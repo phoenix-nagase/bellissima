@@ -234,24 +234,24 @@ void win_draw_outlined(void *p)
 void win_draw_solid(void *arg)
 {
     TILE *prim;
-    u8 *tp;
+    Win *tp;
 
     prim = menu_tile_prims[disp_buf] + menu_tile_count;
     prim->code &= 0xFD;
     tp = arg;
-    if (tp[1] == 0) {
+    if ((u8)tp->mode == 0) {
         prim->r0 = 0;
         prim->g0 = 0;
         prim->b0 = 0;
     } else {
         prim->r0 = 0;
-        prim->g0 = (0xF - (tp[3] >> 2)) << 4;
+        prim->g0 = (0xF - ((u8)tp->bright >> 2)) << 4;
         prim->b0 = 0;
     }
-    prim->x0 = *(u16 *)(tp + 4) + 1;
-    prim->y0 = *(u16 *)(tp + 6) + 2;
-    prim->w = *(u16 *)(tp + 8) - 2;
-    prim->h = *(u16 *)(tp + 10) - 4;
+    prim->x0 = (u16)tp->x + 1;
+    prim->y0 = (u16)tp->y + 2;
+    prim->w = (u16)tp->w - 2;
+    prim->h = (u16)tp->h - 4;
     setaddr(prim, getaddr(OT + 1));
     {
         u32 *ot = OT;
@@ -262,12 +262,12 @@ void win_draw_solid(void *arg)
     prim++;
     prim->code &= 0xFD;
     prim->r0 = 0;
-    prim->g0 = tp[3] << 4;
+    prim->g0 = (u8)tp->bright << 4;
     prim->b0 = 0;
-    prim->x0 = *(u16 *)(tp + 4);
-    prim->y0 = *(u16 *)(tp + 6);
-    prim->w = *(u16 *)(tp + 8);
-    prim->h = *(u16 *)(tp + 10);
+    prim->x0 = (u16)tp->x;
+    prim->y0 = (u16)tp->y;
+    prim->w = (u16)tp->w;
+    prim->h = (u16)tp->h;
     setaddr(prim, getaddr(OT + 1));
     {
         u32 *ot = OT;
@@ -814,8 +814,8 @@ void msel_choice_pic_init(void) {
     msel_choice_pics = b;
     for (i = 0; i < 2; i++) {
         POLY_FT4 *p = b + i;
-        ((int *)p)[0] = 0x09000000;
-        ((int *)p)[1] = 0x2C808080;
+        p->tag = 0x09000000;
+        *(u_long *)&p->r0 = 0x2C808080;
         p->tpage = 0x8B;
     }
 }

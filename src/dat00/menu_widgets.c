@@ -364,8 +364,8 @@ void menu_buttons_init(void) {
         menu_button_quads[i] = (POLY_FT4 *)sys_heap_alloc(0x190);
         for (j = 0; j < 10; j++) {
             POLY_FT4 *p = menu_button_quads[i] + j;
-            *(unsigned *)p = 0x9000000;
-            ((unsigned *)p)[1] = 0x2C808080;
+            p->tag = 0x9000000;
+            *(u_long *)&p->r0 = 0x2C808080;
             p->tpage = 7;
             p->u0 = j * 14;
             p->v0 = 0xAA;
@@ -425,8 +425,8 @@ void menu_line_prims_init(void) {
         menu_line_prims[i] = (LINE_F2 *)sys_heap_alloc(0x800);
         for (j = 0; j < 0x80; j++) {
             LINE_F2 *p = menu_line_prims[i] + j;
-            *(unsigned *)p = 0x3000000;
-            ((unsigned *)p)[1] = 0x40000000;
+            p->tag = 0x3000000;
+            *(u_long *)&p->r0 = 0x40000000;
             SetSemiTrans(p, 0);
             p->g0 = 0xFF;
             p->r0 = 0;
