@@ -221,7 +221,7 @@ void debrief_init(void)
     rank_gauge_value = p863->points;
     p = (u32 *)debrief_log;
 
-    do { /* FAKE(block): holds the scan body; the goto below re-enters it, so its references weigh as in a loop */
+    do { /* FAKE(block): holds the scan body; the goto below re-enters it, so its references weigh as in a loop (without it w and p swap a1/a2) */
     top:
         w = *p;
         b0 = *(u8 *)p;
@@ -242,7 +242,7 @@ void debrief_init(void)
         }
         p++;
     } while (0);
-    if (k == 0) goto top; /* FAKE(goto): jumps into the do-while (0) body above, which closes the scan (pass 2: kept; documented phony-loop wrapper (loop.md goto-loop), not tried) */
+    if (k == 0) goto top; /* FAKE(goto): jumps into the do-while (0) body above, which closes the scan (a real do-while hoists the 95, 91 and 1 compare constants, which retail loads in the body) */
 
     if (v1max - v1min < 0x20 && a0max - a0min < 0x20) {
         debrief_zoom = 2;
