@@ -1235,24 +1235,6 @@ typedef struct {
 
 typedef struct { int p[4]; } PosCopy4;
 
-/* POLY_FT4 with its tag and colour/code words whole. */
-typedef struct {
-    u32 tag;
-    u32 code;
-    short x0, y0;
-    u8 u0, v0;
-    u16 clut;
-    short x1, y1;
-    u8 u1, v1;
-    u16 tpage;
-    short x2, y2;
-    u8 u2, v2;
-    u16 pad0;
-    short x3, y3;
-    u8 u3, v3;
-    u16 pad1;
-} PolyFT4W;
-
 /* A record of hud_banner_letters (hud_banner_draw): flags 0x10 = active, low nibble = kind
    of animation; `kind` indexes the BannerGlyph table hud_banner_glyphs. */
 typedef struct { unsigned char flags, kind; short delay, life, age; unsigned short x, y; } BannerLetter;

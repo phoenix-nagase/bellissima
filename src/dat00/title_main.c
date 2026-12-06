@@ -8,7 +8,7 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern POLY_FT4 *title_tile_prims[];
-extern u8 *title_pic_prims[];
+extern POLY_FT4 *title_pic_prims[];
 extern POLY_FT4 *title_strip_prims[];
 extern int title_line_prims[];
 
@@ -21,11 +21,11 @@ int pad_repeat_count;
 int title_phase;
 int title_tile_scroll;
 int title_intro_hold;
-u8 *title_upper_quad; /* ? */ /* one POLY_FT4 per buffer, 80x20 at y 0x198 of the title screen; what it shows is not pinned */
+POLY_FT4 *title_upper_quad; /* ? */ /* one POLY_FT4 per buffer, 80x20 at y 0x198 of the title screen; what it shows is not pinned */
 int title_intro_timer;
 int D_800B8558;
 int title_fade;
-u8 *title_lower_quad; /* ? */ /* one POLY_FT4 per buffer, 16 high at y 0x1B8 of the title screen; what it shows is not pinned */
+POLY_FT4 *title_lower_quad; /* ? */ /* one POLY_FT4 per buffer, 16 high at y 0x1B8 of the title screen; what it shows is not pinned */
 
 /* Clears the disp_w x 480 frame buffer area, waiting a frame after each of
    two passes. */
@@ -792,23 +792,23 @@ void title_init_bg_prims(void)
 {
     int i, j;
     int u, v;
-    PolyFT4W *p;
+    POLY_FT4 *p;
     LINE_F2 *l;
 
     for (i = 0; i < 2; i++)
-        title_pic_prims[i] = sys_heap_alloc(0x78);
+        title_pic_prims[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
     for (i = 0; i < 2; i++)
         title_tile_prims[i] = (POLY_FT4 *)sys_heap_alloc(0x780);
     for (i = 0; i < 2; i++)
         title_strip_prims[i] = (POLY_FT4 *)sys_heap_alloc(0xA0);
-    title_lower_quad = sys_heap_alloc(0x50);
-    title_upper_quad = sys_heap_alloc(0x50);
+    title_lower_quad = (POLY_FT4 *)sys_heap_alloc(0x50);
+    title_upper_quad = (POLY_FT4 *)sys_heap_alloc(0x50);
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 3; j++) {
-            p = (PolyFT4W *)(title_pic_prims[i] + j * 0x28);
+            p = &title_pic_prims[i][j];
             p->tag = 0x09000000;
-            p->code = 0x2C808080;
+            *(u_long *)&p->r0 = 0x2C808080;
             p->clut = 0x7850;
             p->tpage = 0x8E;
             if (j == 0) {
@@ -824,9 +824,9 @@ void title_init_bg_prims(void)
         }
 
         for (j = 0; j < 0x30; j++) {
-            p = (PolyFT4W *)&title_tile_prims[i][j];
+            p = &title_tile_prims[i][j];
             p->tag = 0x09000000;
-            p->code = 0x2C808080;
+            *(u_long *)&p->r0 = 0x2C808080;
             if ((j & 0xF) >= 8) {
                 p->tpage = 0x8A;
                 p->clut = 0x7890;
@@ -844,9 +844,9 @@ void title_init_bg_prims(void)
         }
 
         for (j = 0; j < 4; j++) {
-            p = (PolyFT4W *)&title_strip_prims[i][j];
+            p = &title_strip_prims[i][j];
             p->tag = 0x09000000;
-            p->code = 0x2C808080;
+            *(u_long *)&p->r0 = 0x2C808080;
             if (j < 3) {
                 SetSemiTrans(p, 1);
                 p->tpage = 0x28;
@@ -860,17 +860,17 @@ void title_init_bg_prims(void)
             }
         }
 
-        p = (PolyFT4W *)(title_upper_quad + i * 0x28);
+        p = &title_upper_quad[i];
         p->tag = 0x09000000;
-        p->code = 0x2C808080;
+        *(u_long *)&p->r0 = 0x2C808080;
         p->tpage = 0x18;
         p->clut = 0x7915;
         setUVWH(p, 0, 0, 0x50, 0x14);
         setXYWH(p, USA_JPN_JPN1(0x7A, 0x7A, 0x7C), 0x198, 0x50, 0x14);
 
-        p = (PolyFT4W *)(title_lower_quad + i * 0x28);
+        p = &title_lower_quad[i];
         p->tag = 0x09000000;
-        p->code = 0x2C606060;
+        *(u_long *)&p->r0 = 0x2C606060;
         p->tpage = 0x18;
         p->clut = 0x7A8E;
         setUVWH(p, 0, 0x40, USA_JPN(0xE4, 0xD0), 0x10);
@@ -918,7 +918,7 @@ int title_draw(void)
             color = 0x80;
 
         for (i = 0; i < 3; i++) {
-            p = (POLY_FT4 *)(title_pic_prims[disp_buf] + i * 0x28);
+            p = &title_pic_prims[disp_buf][i];
             p->r0 = color;
             p->g0 = color;
             p->b0 = color;
@@ -931,10 +931,10 @@ int title_draw(void)
             title_fade = c + 8;
 
         off = disp_buf * 0x28;
-        p = (POLY_FT4 *)(title_lower_quad + off);
+        p = (POLY_FT4 *)((u8 *)title_lower_quad + off);
         addPrim(ot, p);
 
-        p = (POLY_FT4 *)(title_upper_quad + off);
+        p = (POLY_FT4 *)((u8 *)title_upper_quad + off);
         addPrim(ot, p);
 
         if (title_phase == 1)
