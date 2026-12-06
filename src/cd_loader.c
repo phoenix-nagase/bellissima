@@ -676,12 +676,12 @@ int cdld_start(CdldRequest *q) {
 /* The count cdld_start sets for request r, including its 50/60 scaling. */
 int cdld_request_count(CdldRequest *r) {
     int v = -1;
-    switch (r->mode) { /* FAKE(expr): the entry word is read as int here (signed divide), unlike cdld_start */
+    switch (r->mode) {
     case 0:
-        v = ((unsigned)((*(int *)r->entry & 0xFFFFFFF) << 2) - 1 >> 11) + 1;
+        v = ((((unsigned int)((FileEnt *)r->entry)->len << 2) - 1) >> 11) + 1;
         break;
     case 1:
-        v = (*(int *)r->entry & 0xFFFFFFF) * 48 / 15;
+        v = ((FileEnt *)r->entry)->len * 48 / 15;
 #ifndef REGION_JAPAN
         v = v * 50 / 60;
 #endif
