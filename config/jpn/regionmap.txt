@@ -31,10 +31,8 @@ subsegment dat00 0x955E0 0x971BC
 raw dat00 0x955E0
 # keycfg's data is C for USA only (REGION(data)): its action names and
 # layouts differ here.
-raw dat00 0x959E8
 # 616E4's data is C for USA only (REGION(data)): its label pointers do not
 # map to this release's strings.
-raw dat00 0x96958
 # 62720's data is C for USA only (REGION(data)): France, Germany and Japan
 # have save-status captions in it that USA lacks.
 raw dat00 0x9697C
@@ -63,3 +61,4 @@ subsegment dat00 0x9F204 0xA104C
 # which no C function emits: they stay a raw split after the unit's
 # literals.
 subsegment dat00 0x9F24C 0xA1088
+subsegment dat00 0x9F24C 0xA1098 keycfg

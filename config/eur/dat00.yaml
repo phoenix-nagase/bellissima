@@ -105,8 +105,11 @@ segments:
       - [0x10C0, .rodata, 536B0]
       - [0x11C4, rodata]
       - [0x1A3C, .rodata, title_screens]
-      - [0x1A74, rodata]
-      - [0x1E54, .rodata, keycfg]
+      # keycfg.c's table strings and literals, then its jump tables. The
+      # GAME CONFIG labels' strings and "PER MISSION" are among them, before
+      # the tables, so the GAME CONFIG functions up to gamecfg_draw are this
+      # object's.
+      - [0x1A74, .rodata, keycfg]
       - [0x1EF4, rodata]
       - [0x224C, .rodata, 62720]
       - [0x2268, .rodata, menu_widgets]
@@ -309,17 +312,14 @@ segments:
       - [0x95370, .data, 536B0]
       - [0x959F0, data]
       - [0x95D4C, .data, 5AF00]
-      - [0x95DF8, data]
-      # 616E4's one object, gamecfg_labels, belongs to keycfg.c's object (#11):
-      # its strings ("MUSIC LEVEL" ... "HUD_UNIT", 0x80019E2C-0x80019E68) lie
-      # before keycfg's jump tables, in reverse as an initialiser's literals
-      # do, its first element is the "" at 0x800B72CC, 0x1AC before its
-      # other short strings and among those of keycfg's tables (cc1 shares
-      # equal literals within one file), and the caption
-      # table France, Germany and Japan have right after it is read only by
-      # keycfg.c's functions. So gamecfg_draw_choice's file starts no later
-      # than keycfg.c; the two units' data must become C together.
-      - [0x96D68, data]
+      - [0x95DF8, .data, keycfg]
+      # gamecfg_labels (0x96958, read only by 616E4.c's gamecfg_draw_choice
+      # and gamecfg_draw_volume) is defined in keycfg.c: its strings lie
+      # before keycfg's jump tables, its "" is the one keycfg's caption
+      # table emits, and the caption table France, Germany and Japan have
+      # after it shares its first string with keycfg's. So keycfg.c's object
+      # reaches at least to gamecfg_draw_volume, and 616E4.c (#11) is cut too
+      # early: its boundary lies between gamecfg_draw_volume and card_init.
       - [0x96D8C, data]
       - [0x97084, .data, menu_text]
       - [0x970B4, .data, menu_widgets]
@@ -363,10 +363,15 @@ segments:
       # only (REGION(data)), so they stay raw while that does.
       - [0x9F674, data]
       - {start: 0x9F694, type: .sdata, name: title_screens, linker_section_order: .data}
-      # keycfg's, 616E4's and 62720's table strings and variables, among
-      # their functions' literals: the tables are C for USA only
-      # (REGION(data)), so the literals they hold stay raw with them.
+      # Empty in USA: in Japan the two strings only the assembly of
+      # title_save_prompt names ("NO@@:", "Button") lie here, after
+      # title_screens' literals and before keycfg's.
       - [0x9F6BC, data]
+      - {start: 0x9F6BC, type: .sdata, name: keycfg, linker_section_order: .data}
+      # 62720's table strings and variables, among its functions' literals:
+      # the tables are C for USA only (REGION(data)), so the literals they
+      # hold stay raw with them.
+      - [0x9F934, data]
       - {start: 0x9F964, type: .sdata, name: 62720, linker_section_order: .data}
       # A zero word that nothing names or reaches, after 62720's "ON" and
       # before 6991C's "Data": 62720's or 6991C's, unknown which.

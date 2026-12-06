@@ -34,34 +34,6 @@ extern char title_str_format_card[];
 extern char D_80019350[];
 extern char title_str_save_ok[];
 extern char title_str_no_card[];
-extern char str_key_config[];
-extern char str_game_config[];
-extern char str_adjust_screen[];
-extern char str_model_display[];
-extern char str_music_player[];
-extern char str_no_pad[];
-extern char D_80019C20[];
-extern char D_80019C2C[];
-extern char D_80019C38[];
-extern char str_response[];
-extern char str_vibration[];
-extern char str_yaw_type[];
-extern char keycfg_custom_str_prompt[];
-extern char keycfg_custom_str_editing[];
-extern char keycfg_custom_str_help_negcon[];
-extern char keycfg_custom_str_help[];
-extern char str_custom_button[];
-extern char D_80019CF4[];
-extern char D_80019D00[];
-extern char D_80019D24[];
-extern char D_80019D3C[];
-extern char D_80019D60[];
-extern char D_80019D78[];
-extern char D_80019D98[];
-extern char D_80019DBC[];
-extern char D_80019DDC[];
-extern char keycfg_calib_str_sticks_done[];
-extern char D_80019E68[];
 extern char card_dir_fmt[];
 extern char card_file_fmt[];
 extern char card_dev_fmt[];
@@ -126,29 +98,70 @@ extern unsigned short _spu_voice_centerNote[];
 extern unsigned short D_800B679A[];
 extern volatile unsigned short *_spu_RXX;
 extern GameState *game_state;
-extern char D_800B724C[];
+extern int keycfg_action_names[26]; /* the button actions' names; 24 and 25 replace ROLL_L and ROLL_R where yaw is on the roll axis */
+extern int keycfg_btn_names[33];
+extern u32 keycfg_btn_masks[];
+extern u16 keycfg_presets_digital[];
+extern u16 keycfg_presets_digital_m1[];
+extern u16 keycfg_presets_negcon[];
+extern u16 keycfg_presets_negcon_m1[];
+extern u8 keycfg_axis_presets_negcon[];
+extern u16 keycfg_presets_joystick[];
+extern unsigned char keycfg_presets_joystick_e[];
+extern u8 keycfg_axis_presets_joystick[];
+extern unsigned char keycfg_axis_preset_joystick_e[];
+extern unsigned char keycfg_axis_presets_joystick_m1[];
+extern unsigned char keycfg_axis_preset_joystick_e_m1[];
+extern u16 keycfg_presets_analog[];
+extern u16 keycfg_presets_analog_m1[];
+extern char keycfg_btn_bits_digital[];
+extern char keycfg_label_pos_digital[];
+extern char keycfg_btn_points_digital[];
+extern char keycfg_custom_tbl_digital[];
+extern char keycfg_btn_bits_negcon[];
+extern char keycfg_label_pos_negcon[];
+extern char keycfg_btn_points_negcon[];
+extern char keycfg_custom_tbl_negcon[];
+extern char keycfg_btn_bits_joystick[];
+extern char keycfg_label_pos_joystick[];
+extern char keycfg_label_pos_edit_joystick[];
+extern char keycfg_btn_points_joystick[];
+extern short keycfg_e_list_pos[];
+extern char keycfg_custom_tbl_joystick[];
+extern char keycfg_btn_bits_analog[];
+extern char keycfg_label_pos_analog[];
+extern char keycfg_btn_points_analog[];
+extern char keycfg_custom_tbl_analog[352];
+extern char keycfg_rows_digital[];
+extern char keycfg_rows_negcon[];
+extern unsigned char keycfg_rows_joystick[];
+extern unsigned char keycfg_rows_joystick_m1[];
+extern unsigned char keycfg_rows_joystick_e[];
+extern char keycfg_rows_analog[];
+extern int keycfg_mode_names[2];
+extern int keycfg_type_names[];
+extern int keycfg_response_names[];
+extern int keycfg_vibration_names[];
+extern int keycfg_yaw_names[];
+extern int keycfg_custom_btns_digital[];
+extern int keycfg_custom_btns_negcon[];
+extern int keycfg_custom_btns_joystick[];
+extern int keycfg_custom_btns_joystick2[];
+extern int keycfg_custom_btns_analog[];
+extern u8 keycfg_calib_defaults_negcon[];
+extern u8 keycfg_calib_defaults_joystick[];
+extern u8 keycfg_calib_defaults_analog[];
+extern unsigned char keycfg_negcon_btns_a[8];
+extern unsigned char keycfg_negcon_btns_b[8];
+extern unsigned char keycfg_joystick_body_btns[];
+extern unsigned char keycfg_joystick_stick2_btns[];
+extern unsigned char keycfg_joystick_stick1_btns[];
+extern unsigned char keycfg_analog_body_btns[];
+extern unsigned char keycfg_analog_rstick_btns[];
+extern unsigned char keycfg_analog_lstick_btns[];
+extern int gamecfg_labels[9];
+extern char *keycfg_action_captions[24]; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */
 extern u8 keycfg_axis_presets_analog[];
-extern char opt_str_exit[];
-extern char D_800B73E8[];
-extern char D_800B73F0[];
-extern char D_800B73F8[];
-extern char D_800B7400[];
-extern char D_800B7404[];
-extern char D_800B7408[];
-extern char D_800B740C[];
-extern char D_800B7410[];
-extern char str_mode[];
-extern char str_type[];
-extern char D_800B7460[];
-extern char D_800B7464[];
-extern char D_800B7470[];
-extern char D_800B7490[];
-extern char D_800B7498[];
-extern char D_800B74A0[];
-extern char D_800B74A8[];
-extern char D_800B74B0[];
-extern char gamecfg_str_stereo[];
-extern char gamecfg_str_mono[];
 extern int viewer_str_slash[];
 extern char D_800B7554[];
 extern char D_800B755C[];
@@ -1032,36 +1045,22 @@ extern char *D_800AF830;
 extern char *D_800AF834; /* caption of the free mission choice */
 extern char *D_800AF8B0[]; /* captions of the prologue */
 extern char *D_800AF8F0[]; /* and of the ending */
-extern char *D_800AFCF8[]; /* captions of the button actions */
-extern char *D_800B0A98; /* caption of the key configuration's EXIT row */
+#ifdef REGION_JAPAN
+extern char *keycfg_captions[17]; /* captions of the key configuration: the EXIT row, 2 MODE values, 2 TYPE values, 4 for pad type 3, 1 for pad type 5, the yaw value, 3 RESPONSE and 2 VIBRATION values, the custom key list outside editing */
+#else
+extern char *keycfg_captions[18]; /* captions of the key configuration: the EXIT row, 2 MODE values, 2 TYPE values, 4 for pad type 3, 1 for pad type 5, the yaw value, 3 RESPONSE and 2 VIBRATION values, the custom key list outside editing, the default yaw */
+#endif
+extern char *keycfg_calib_captions[9]; /* captions of the stick calibration: 2 by mode, 4 stick directions, 3 for the neGcon twist */
 extern char *D_800B0E54[]; /* captions of the save statuses (save_status_msgs) */
-extern char *D_800B0A9C; /* captions of the key configuration's MODE values */
-extern char *D_800B0AA0;
-extern char *D_800B0AC0; /* captions of its yaw values */
-extern char *D_800B0AD8; /* caption of the custom key list outside editing */
-extern char *D_800B0ADC;
-extern char *D_800B0AE0[]; /* captions of the stick calibration */
-extern char *D_800B0AE8;
-extern char *D_800B0AEC;
-extern char *D_800B0AF0;
-extern char *D_800B0AF4;
 extern char *D_800B13AC[6];
-extern char *D_800B0AD0[];
-extern char *D_800B0AF8;
-extern char *D_800B0AFC;
-extern char *D_800B0B00;
 #ifdef REGION_FRA_GER
 extern int caption_modes[]; /* the caption printer's (func_800825B0) draw-mode packets, */
 extern char *caption_sprts[]; /* sprites (per display buffer) */
 int caption_count; /* and count of sprites queued */
 #endif
-extern char *D_800B0AC4[];
 extern char *D_800B16D4[]; /* the caption per aircraft type (Europe: D_800AF698) */
-extern char *D_800B0C90[]; /* captions of the GAME CONFIG rows */
+extern char *gamecfg_captions[]; /* captions of the GAME CONFIG rows */
 extern char *title_story_captions[];
-extern char *D_800B0AA4[]; /* captions of the key configuration's TYPE values, */
-extern char *D_800B0AAC[]; /* for pad type 3, */
-extern char *D_800B0ABC; /* for pad type 5 */
 extern unsigned char D_800B1234[]; /* glyph widths of the caption font */
 extern char *save_captions[11]; /* captions of the save screen (France, Germany, Japan): 0 for a record with no play time, 1-5 its states, 8-10 overwrite and format */
 extern char D_8001B59C[];
@@ -1070,7 +1069,6 @@ extern char *D_800B15AC[]; /* captions of the wingman orders */
 
 #ifdef REGION_JAPAN
 /* Japan only, under Rev 1's names. */
-extern char *D_800B0488[]; /* captions of key configuration values after D_800B0A98's 17 */
 extern char D_8001ADDC[];
 extern u8 hud_msg_kanji_pixels[]; /* the glyphs hud_msg_load_kanji draws, 0x80 bytes each */
 extern char *D_800B1A48[]; /* captions of the damage costs screen, one per 64 ticks */
