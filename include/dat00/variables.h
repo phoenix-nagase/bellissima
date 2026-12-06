@@ -41,27 +41,19 @@ extern char save_title[];
 extern char save_file_name[];
 extern char sndtest_streams[];
 extern char menu_mission_tracks[];
-extern char D_8001A2CC[];
-extern char D_8001A2D8[];
-extern char D_8001A2E8[];
-extern char str_rec_log_best_time[];
-extern Order30 rec_times_order;
-extern char D_8001A324[];
-extern char D_8001A330[];
-extern char D_8001A344[];
-extern char str_save_overwrite[];
-extern char D_8001A370[];
-extern char D_8001A38C[];
-extern char D_8001A3BC[];
-extern char str_formatting[];
-extern char D_8001A3E0[];
-extern char save_menu_col_x[];
-extern char D_8001A420[];
-extern char D_8001A42C[];
-extern char D_8001A438[];
-extern char str_confirm_format[];
-extern char str_confirm_save[];
-extern char str_confirm_load[];
+extern char str_campaign_data[];
+extern char str_personal_data[];
+extern char str_rec_decoration[];
+extern char str_rec_aircraft[];
+extern char str_rec_mission_log[];
+extern char str_rec_best_time[];
+extern int rec_rank_labels[];
+extern char D_800AF01C[];
+extern char D_800AF028[];
+extern char D_800AF038[];
+extern char str_title_screen[];
+extern char str_card_checking[];
+extern int save_menu_levels[];
 extern char msel_gauge_levels[];
 extern char str_hold_fire[];
 extern S96 acsel_takeoff_pitch;
@@ -163,25 +155,6 @@ extern int gamecfg_labels[9];
 extern char *keycfg_action_captions[24]; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */
 extern u8 keycfg_axis_presets_analog[];
 extern int viewer_str_slash[];
-extern char D_800B7554[];
-extern char D_800B755C[];
-extern char str_level_easy[];
-extern char str_level_normal[];
-extern char str_level_hard[];
-extern char D_800B757C[];
-extern char D_800B7580[];
-extern short rec_times_mark_x[];
-extern short rec_times_mark_y[];
-extern char str_save[];
-extern char str_none[];
-extern char D_800B75A8[];
-extern char D_800B75B0[];
-extern char D_800B75B8[];
-extern char D_800B75C0[];
-extern char D_800B75C8[];
-extern char D_800B75D0[];
-extern char D_800B75D8[];
-extern char D_800B75E0[];
 extern char str_down[];
 extern char str_percent[];
 /* ALIAS: hud_radar_prims[1] under its own name: written as hud_radar_prims[1] the store is
@@ -1052,7 +1025,7 @@ extern char *keycfg_captions[18]; /* captions of the key configuration: the EXIT
 #endif
 extern char *keycfg_calib_captions[9]; /* captions of the stick calibration: 2 by mode, 4 stick directions, 3 for the neGcon twist */
 extern char *D_800B0E54[]; /* captions of the save statuses (save_status_msgs) */
-extern char *D_800B13AC[6];
+extern char *msel_captions[6];
 #ifdef REGION_FRA_GER
 extern int caption_modes[]; /* the caption printer's (func_800825B0) draw-mode packets, */
 extern char *caption_sprts[]; /* sprites (per display buffer) */
@@ -1063,13 +1036,11 @@ extern char *gamecfg_captions[]; /* captions of the GAME CONFIG rows */
 extern char *title_story_captions[];
 extern unsigned char D_800B1234[]; /* glyph widths of the caption font */
 extern char *save_captions[11]; /* captions of the save screen (France, Germany, Japan): 0 for a record with no play time, 1-5 its states, 8-10 overwrite and format */
-extern char D_8001B59C[];
 extern char *D_800B15AC[]; /* captions of the wingman orders */
 #endif
 
 #ifdef REGION_JAPAN
 /* Japan only, under Rev 1's names. */
-extern char D_8001ADDC[];
 extern u8 hud_msg_kanji_pixels[]; /* the glyphs hud_msg_load_kanji draws, 0x80 bytes each */
 extern char *D_800B1A48[]; /* captions of the damage costs screen, one per 64 ticks */
 extern POLY_FT4 *caption_glyph_sprts[]; /* the caption's 80 glyph sprites per display buffer (count D_800B8170) */

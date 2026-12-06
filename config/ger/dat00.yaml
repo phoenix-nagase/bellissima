@@ -113,25 +113,11 @@ segments:
       - [0x2C94, rodata]
       - [0x307C, .rodata, 62720]
       - [0x3098, .rodata, menu_widgets]
-      # menu_select.c's literals and two constant tables, before its jump
-      # tables. They build as C for USA with "Best Rank" (read only by its
-      # USA-only .data, rec_rank_labels) written as a literal: the tables
-      # sit 8-aligned from 0x8001A2C0, so the object starts there, with that
-      # string. The other releases' piece starts with their own table
-      # strings (France: "Retour au menu" ...), which their C names, so
-      # this stays raw until those have a form per release. The form is
-      # known (tools/datac.py --releases; docs/workflow.md, "One source for
-      # data the releases do not share"): the six captions are one table at
-      # the top of the file, and save_captions (eleven pointers, France,
-      # Germany, Japan) with str_card_checking and save_menu_levels is
-      # defined before save_menu_load, since its strings lie between
-      # "CODENAME" and "PRESS ANY BUTTON" there. Left to do: the function
-      # literals of 0x8001A2CC-0x8001A474 and of .sdata 0x9F54C, the two
-      # copied constants (rec_times_order, 30 bytes from 0x8001A304;
-      # save_menu_col_x), and Japan's three assembly functions, which name
-      # elements of save_captions and their own strings.
-      - [0x31B8, rodata]
-      - [0x3500, .rodata, menu_select]
+      # menu_select.c's table strings, literals and copied constants, then
+      # its jump tables. The object starts here: its tables sit 8-aligned
+      # from 0x8001A2C0. In France, Germany and Japan the piece starts with
+      # the strings of the six menu captions (msel_captions).
+      - [0x31B8, .rodata, menu_select]
       - [0x354C, rodata]
       - [0x4840, .rodata, 70DCC]
       - [0x48CC, rodata]
@@ -330,7 +316,7 @@ segments:
       # strings open menu_select's read-only data there, before "Best Rank".
       # So 6991C (#11) is not menu_widgets' object: nothing of it lies
       # before menu_widgets' tables.
-      - [0x9936C, data]
+      - [0x9936C, .data, menu_select]
       - [0x99494, data]
       - [0x9A124, .data, libapi]
       - [0x9A148, .data, libc_printf]
@@ -378,9 +364,6 @@ segments:
       - [0xA1968, data]
       - {start: 0xA196C, type: .sdata, name: 6991C, linker_section_order: .data}
       - {start: 0xA197C, type: .sdata, name: menu_select, linker_section_order: .data}
-      # From "Rank": menu_select's further short literals, its table strings
-      # among them (its .data is C for USA only), and rec_times_mark_x/_y.
-      - [0xA19A4, data]
       - {start: 0xA1A68, type: .sdata, name: 70DCC, linker_section_order: .data}
       # From "EDGE": 70DCC's table strings (its .data is C for USA only)
       # among its variables and later literals; "Power" and "Defense"

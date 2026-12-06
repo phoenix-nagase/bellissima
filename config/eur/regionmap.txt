@@ -18,7 +18,6 @@ raw dat00 0x955E0
 raw dat00 0x9697C
 # menu_select's data is C for USA only (REGION(data)): France, Germany and
 # Japan have save-screen captions in it that USA lacks.
-raw dat00 0x96FC4
 # 70DCC's data is C for USA only (REGION(data)): its string tables point
 # at other strings and Japan has other entries here.
 raw dat00 0x970A8
