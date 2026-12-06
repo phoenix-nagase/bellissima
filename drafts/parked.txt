@@ -193,8 +193,5 @@ dat00 libetc  setjmp  setjmp: stores ra,gp,sp,fp,s0-s7 to a0[]; not expressible 
 dat00 libetc  longjmp  longjmp: reloads ra,gp,sp,fp,s0-s7 from a0[] and returns a1; not expressible in C without inline asm [asm:handwritten]
 dat00 libspu  DisableEvent  BIOS call stub (B0:0xD) [asm:handwritten]
 main  boot  boot_init_prims  eur, fra, ger, jpn, jpn1: 2 words, two instructions before the first loop in the other order (the pointer copy before the texture-page address); see the draft's header [pass:opus-dumps]
-main  libc_printf  write  eur, fra, ger: BIOS call stub (B0:0x35) [asm:handwritten]
-dat00  libetc  _start  jpn: crt0, linked here in the first Japanese release [asm:handwritten]
 dat00  libetc  __main  jpn: crt0's table runner, register use no compiler output has [asm:handwritten]
 dat00  libetc  func_800AA418  jpn: crt0's second table runner, as __main [asm:handwritten]
-dat00  libetc  InitHeap  jpn: BIOS call stub (A0:0x39) [asm:handwritten]
