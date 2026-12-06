@@ -106,7 +106,7 @@ void demo_replay_clear(void)
 
     p = fx_sprites;
     demo_loops = demo_loops + 1;
-    *plr_muzzle_flash = 0;
+    plr_muzzle_flash->flags = 0;
     for (i = 0; i < 0x20; i++) {
         if ((*(int *)p & 0xF) != 3)
             *(int *)p = 0;

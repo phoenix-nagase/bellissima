@@ -110,11 +110,11 @@ int flt_update(void)
 
     sky_rain_update();
     {
-        int *c = plr_muzzle_flash;
-        if (c[0] & 0x100) {
-            c[5] += c[7];
-            if (c[6] != 0 && c[5] >= c[6])
-                c[0] = 0;
+        MuzzleFlash *c = plr_muzzle_flash;
+        if (c->flags & 0x100) {
+            c->t += c->t_step;
+            if (c->t_end != 0 && c->t >= c->t_end)
+                c->flags = 0;
         }
     }
     fx_sprite_update();
@@ -318,10 +318,10 @@ int flt_update(void)
                 p->gun_accum = 0;
             }
             if (cam_mode == 1) {
-                int *c = plr_muzzle_flash;
-                if (!(c[0] & 0x100)) {
-                    c[0] = 0x100;
-                    c[5] = 0;
+                MuzzleFlash *c = plr_muzzle_flash;
+                if (!(c->flags & 0x100)) {
+                    c->flags = 0x100;
+                    c->t = 0;
                 }
             }
         } else {

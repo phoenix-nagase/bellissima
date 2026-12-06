@@ -695,32 +695,33 @@ void plr_muzzle_flash_init(char *p, int n)
 {
     int i;
 
-    *(int *)(p + 0x2C) = 2;
-    *(int *)(p + 0x18) = 0x200;
-    *(int *)(p + 0x1C) = 0x100;
-    *(int *)(p + 0x0) = 0;
-    *(int *)(p + 0x14) = 0;
-    *(char **)(p + 0xC8) = plr_muzzle_flash_tbl + n * 48;
+    ((MuzzleFlash *)p)->n = 2;
+    ((MuzzleFlash *)p)->t_end = 0x200;
+    ((MuzzleFlash *)p)->t_step = 0x100;
+    ((MuzzleFlash *)p)->flags = 0;
+    ((MuzzleFlash *)p)->t = 0;
+    ((MuzzleFlash *)p)->uv = (int *)(plr_muzzle_flash_tbl + n * 48);
     for (i = 0; i < 2; i++) {
-        char *q = p + i * 0x28;
+        /* FAKE(expr): the record stepped by a packet's size, so prim[0] is packet i; a pointer to the packet costs an add */
+        MuzzleFlash *q = (MuzzleFlash *)(p + i * 0x28);
 
-        *(int *)(q + 0x38) = 0x9000000;
-        *(int *)(q + 0x3C) = 0x2E808080;
+        q->prim[0].tag = 0x9000000;
+        q->prim[0].code = 0x2E808080;
         if (n >= 2) {
-            *(int *)(q + 0x40) = 0xB20088;
-            *(int *)(q + 0x48) = 0xB200B7;
-            *(int *)(q + 0x50) = 0xF10088;
-            *(int *)(q + 0x58) = 0xF100B7;
+            q->prim[0].xy0 = 0xB20088;
+            q->prim[0].xy1 = 0xB200B7;
+            q->prim[0].xy2 = 0xF10088;
+            q->prim[0].xy3 = 0xF100B7;
         } else if (n != 0) {
-            *(int *)(q + 0x40) = 0xB200E1;
-            *(int *)(q + 0x48) = 0xB20130;
-            *(int *)(q + 0x50) = 0xF100E1;
-            *(int *)(q + 0x58) = 0xF10130;
+            q->prim[0].xy0 = 0xB200E1;
+            q->prim[0].xy1 = 0xB20130;
+            q->prim[0].xy2 = 0xF100E1;
+            q->prim[0].xy3 = 0xF10130;
         } else {
-            *(int *)(q + 0x40) = 0xB2000F;
-            *(int *)(q + 0x48) = 0xB2005E;
-            *(int *)(q + 0x50) = 0xF1000F;
-            *(int *)(q + 0x58) = 0xF1005E;
+            q->prim[0].xy0 = 0xB2000F;
+            q->prim[0].xy1 = 0xB2005E;
+            q->prim[0].xy2 = 0xF1000F;
+            q->prim[0].xy3 = 0xF1005E;
         }
     }
 }
@@ -1267,8 +1268,8 @@ void cam_follow(void)
     int *pp;
 
     {
-        int *q = (int *)obj_table[cam_target];
-        cam_obj.m = *(Motion *)(q + 9);
+        Actor *q = obj_table[cam_target];
+        cam_obj.m = q->m;
     }
 
     p = &cam_obj.m.speed;

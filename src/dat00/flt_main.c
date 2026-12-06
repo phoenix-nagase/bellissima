@@ -2061,12 +2061,12 @@ void obj_draw_all(void)
         else
             mdl_draw_ft(t->lod_far, w);
     }
-    if (*plr_muzzle_flash & 0x100) {
-        int f = (((Obj7C94 *)plr_muzzle_flash)->t >> 8) % ((Obj7C94 *)plr_muzzle_flash)->n;
+    if (plr_muzzle_flash->flags & 0x100) {
+        int f = (plr_muzzle_flash->t >> 8) % plr_muzzle_flash->n;
         int *u;
         int *p;
         int o = disp_buf * 0x28 + 0x38;
-        u = ((Obj7C94 *)plr_muzzle_flash)->uv + f * 4;
+        u = plr_muzzle_flash->uv + f * 4;
         p = (int *)((char *)plr_muzzle_flash + o);
         p[3] = u[0];
         p[5] = u[1];
@@ -2074,7 +2074,7 @@ void obj_draw_all(void)
         p[9] = u[3];
         addPrim(w->ot, p);
         if (plr_actor->plr_flags & 0x10) {
-            Obj7C94 *g = (Obj7C94 *)plr_muzzle_flash + 1;
+            MuzzleFlash *g = plr_muzzle_flash + 1;
             u = g->uv + f * 4;
             p = (int *)((char *)g + o);
             p[3] = u[0];
@@ -3567,7 +3567,7 @@ int flt_check_end(int a0) {
         plr_stage_time = 0;
         plr_stage = 0;
         flt_phase_time = 0;
-        plr_muzzle_flash[0] = 0;
+        plr_muzzle_flash[0].flags = 0;
         return;
     }
 
@@ -5147,7 +5147,7 @@ void flt_init_player(PS *p)
         r->lod_near = (unsigned char *)(sys_parts[0] + q[2]);
     }
     buf = (int *)sys_heap_alloc(0x198);
-    plr_muzzle_flash = buf;
+    plr_muzzle_flash = (MuzzleFlash *)buf;
     switch (p->ac_flags & 0x30000000) {
     case 0:
         plr_muzzle_flash_init((char *)buf, 0);
@@ -5157,7 +5157,7 @@ void flt_init_player(PS *p)
         break;
     case 0x20000000:
         plr_muzzle_flash_init((char *)buf, 0);
-        plr_muzzle_flash_init((char *)(plr_muzzle_flash + 0x33), 1);
+        plr_muzzle_flash_init((char *)(plr_muzzle_flash + 1), 1);
         break;
     case 0x30000000:
         plr_muzzle_flash_init((char *)buf, 2);

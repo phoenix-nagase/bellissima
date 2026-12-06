@@ -1219,17 +1219,21 @@ typedef struct {
     int pad4C[5];
 } Obj8760;
 
+/* A gun flash of the cockpit view (plr_muzzle_flash holds two, 0xCC bytes
+   each; plr_muzzle_flash_init): an animated screen quad per frame buffer. */
 typedef struct {
-    int flags;
+    int flags;                  /* 0x100 shown */
     int pad04[4];
-    int t;
-    int pad18[5];
-    int n;
+    int t;                      /* animation time, the frame in its high part */
+    int t_end;                  /* 0 for no end */
+    int t_step;
+    int pad20[3];
+    int n;                      /* frames */
     int pad30[2];
-    POLY_FT4 prim[2];
+    FT4W prim[2];               /* per frame buffer */
     int pad88[16];
-    int *uv;
-} Obj7C94;
+    int *uv;                    /* its row of plr_muzzle_flash_tbl: four texture words per frame */
+} MuzzleFlash;
 
 typedef struct {
     int vis[3];

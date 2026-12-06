@@ -36,7 +36,7 @@ int opt_screen;
 char *flt_fade_tpages;
 int D_800B7C70;
 int sys_work_vblanks;
-int *plr_muzzle_flash;
+MuzzleFlash *plr_muzzle_flash;
 int map_high;
 char *menu_bonus_ac_names;
 MenuBox *menu_boxes;
