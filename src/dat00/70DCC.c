@@ -3492,7 +3492,7 @@ void acsel_draw(int k, int a1)
     }
 
     if (acsel_takeoff_tick == 0 && menu_page_step == 0
-        && win_recs->y == ((short *)win_recs)[0xD]) { /* FAKE(expr): to_y read signed; the field is unsigned for its other users */
+        && win_recs->y == win_recs->to_y) {
         acsel_draw_gauges(D_800BC780[k++]);
     } else {
         if (acsel_takeoff_tick == 1) {
@@ -3501,7 +3501,7 @@ void acsel_draw(int k, int a1)
                 win_active = -1;
                 if (j != k) {
                     Win *e = EN(j);
-                    *(short *)&e->to_y = -0x40;
+                    e->to_y = -0x40;
                     e->state = 3;
                     e->from_x = e->x;
                     e->from_y = e->y;

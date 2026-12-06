@@ -1878,9 +1878,7 @@ void rec_log_frame(void)
             if (win_recs[i + 2].state == 1) {
                 fmt_int_right(D_800BF618[i], buf, 4);
                 buf[0] = 0x78;
-                menu_print((int)buf, 0x10C,
-                    /* FAKE(expr): win_recs[i + 2].to_y read signed; the field is unsigned for its other users */
-                    *(short *)(i * 0x2C + (char *)win_recs + 0x72) + 8);
+                menu_print((int)buf, 0x10C, win_recs[i + 2].to_y + 8);
             }
         }
     }
