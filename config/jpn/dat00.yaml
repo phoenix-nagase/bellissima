@@ -103,8 +103,7 @@ segments:
       # before demo_init ($gp evidence, docs/dat00.md).
       - [0xF1C, rodata]
       - [0x10C0, .rodata, 536B0]
-      - [0x11C4, rodata]
-      - [0x1F94, .rodata, title_screens]
+      - [0x11C4, .rodata, title_screens]
       - [0x1FCC, rodata]
       - [0x265C, .rodata, keycfg]
       - [0x26FC, .rodata, 62720]
@@ -315,7 +314,7 @@ segments:
       - [0x96AB4, .data, debug_menu]
       - [0x96B24, .data, demo_main]
       - [0x96B3C, .data, 536B0]
-      - [0x971BC, data]
+      - [0x971BC, .data, title_screens]
       - [0x975E8, .data, 5AF00]
       - [0x97694, data]
       # 616E4's one object, gamecfg_labels, belongs to keycfg.c's object (#11):
@@ -366,11 +365,7 @@ segments:
       - {start: 0xA0FF8, type: .sdata, name: cd_queue, linker_section_order: .data}
       - {start: 0xA1014, type: .sdata, name: demo_main, linker_section_order: .data}
       - {start: 0xA101C, type: .sdata, name: 536B0, linker_section_order: .data}
-      # title_level_labels' and title_aircraft_labels' strings ("HARD" to
-      # "EXTRA"): literals of title_screens.c's .data, which is C for USA
-      # only (REGION(data)), so they stay raw while that does.
-      - [0xA104C, data]
-      - {start: 0xA1070, type: .sdata, name: title_screens, linker_section_order: .data}
+      - {start: 0xA104C, type: .sdata, name: title_screens, linker_section_order: .data}
       # keycfg's and 616E4's table strings and variables, among
       # their functions' literals: the tables are C for USA only
       # (REGION(data)), so the literals they hold stay raw with them.

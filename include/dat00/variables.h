@@ -26,14 +26,6 @@ extern char D_80018E08[];
 extern char D_80018E1C[];
 extern char D_80018E28[];
 extern char fmt_dbg_timers[];
-extern char title_str_free_mission[];
-extern char title_str_play_level[];
-extern char title_str_aircrafts[];
-extern char title_str_press_any_button[];
-extern char title_str_format_card[];
-extern char D_80019350[];
-extern char title_str_save_ok[];
-extern char title_str_no_card[];
 extern char str_key_config[];
 extern char str_game_config[];
 extern char str_adjust_screen[];
@@ -1014,14 +1006,8 @@ extern struct S4 { char b[4]; };
 /* France, Germany and Japan only, named after their addresses in the French
    release (config/ger/regionmap.txt; Japan's own-symbols sections give the
    ones its C uses). */
-extern char *D_800AF7FC[]; /* captions of the new-game choices, */
-extern char *D_800AF808[]; /* of the levels, */
-extern char *D_800AF814[]; /* and of the aircraft sets (title_game_update) */
-extern char *D_800AF81C[]; /* captions of the save prompt (title_save_prompt) */
-extern char *D_800AF824;
-extern char *D_800AF828;
-extern char *D_800AF830;
-extern char *D_800AF834; /* caption of the free mission choice */
+extern char *D_800AF7FC[8]; /* captions of the new-game choices, the levels and the aircraft sets (title_game_update) */
+extern char *D_800AF81C[7]; /* captions of the save prompt (title_save_prompt) and of the free mission choice */
 extern char *D_800AF8B0[]; /* captions of the prologue */
 extern char *D_800AF8F0[]; /* and of the ending */
 extern char *D_800AFCF8[]; /* captions of the button actions */

@@ -127,7 +127,7 @@ limit of one, and may hold several objects.
 | `demo_main.c` | `0x80069B54`-`0x8006B6B0` | 6 | | the loader's last table is followed by later data. Ends before `demo_init` (`$gp` for `D_800B8104`/`D_800B8580`, which `demo_draw` reaches with `lui`; `docs/toolchain.md`); the boundary could as well be `0x8006B3CC` or `0x8006B5FC` |
 | `536B0.c` | `0x8006B6B0`-`0x8006DB4C` | 19 | `0x800190D0`-`0x800191C4` | the boot module's next unit (`save_card.c`) starts on the twin of a function of the original `demo_main` unit, before it was split. The unit runs to `loadscr_load`, whose string (`0x800190C0`) precedes its tables |
 | `title_main.c` | `0x8006DB4C`-`0x800708E8` | 25 | | *between*: the table at `0x800191B0` (`sys_load_demo`) is followed by strings of `title_game_update` (`0x800191EC`), whose unit's tables start with `title_screen_update`'s |
-| `title_screens.c` | `0x800708E8`-`0x80072F00` | 22 | `0x80019A5C`-`0x80019A94` | last place for the boundary above |
+| `title_screens.c` | `0x800708E8`-`0x80072F00` | 22 | `0x80019A5C`-`0x80019A94` | last place for the boundary above; its read-only data starts at `0x800191C4` with its tables' strings, the tables 8-aligned from there in every release |
 | `5AF00.c` | `0x80072F00`-`0x80073D60` | 12 | | *between*: the table at `0x80019A7C` (`title_game_update`) is followed by strings of `opt_menu_update` (`0x80019BC8`), whose unit's tables start with `opt_update`'s |
 | `keycfg.c` | `0x80073D60`-`0x800796E4` | 57 | `0x80019E74`-`0x80019F14` | last place for the boundary above |
 | `616E4.c` | `0x800796E4`-`0x8007A720` | 13 | | *between*: the table at `0x80019EFC` (`gamecfg_update`) is followed by strings of `card_dir_count` (`0x80019F14`) |

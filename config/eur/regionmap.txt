@@ -6,9 +6,6 @@
 # ends at 0x80182B1C and four bytes of padding come before the cleared data.
 # The raw split after the C units' .sdata starts with that padding.
 subsegment dat01 0x22A60 0x22B1C
-# title_screens's data is C for USA only (REGION(data)): the story texts,
-# their timings and the captions differ here.
-raw dat00 0x955E0
 # keycfg's data is C for USA only (REGION(data)): its action names and
 # layouts differ here.
 raw dat00 0x959E8

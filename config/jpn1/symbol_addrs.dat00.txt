@@ -130,7 +130,7 @@ title_str_save_clear_data = 0x80019410; // type:asciz
 title_str_save_best_time = 0x80019424; // type:asciz
 title_str_accessing_card = 0x80019444; // type:asciz
 title_str_format_card = 0x80019460;
-D_80019350 = 0x80019478;
+title_str_yes_start = 0x80019478;
 title_str_save_ok = 0x8001948C;
 title_str_no_card = 0x80019498;
 title_str_prologue_4 = 0x800194A8; // type:asciz
@@ -1877,7 +1877,7 @@ title_game_labels = 0x800AF19C;
 title_level_labels = 0x800AF1A8;
 title_aircraft_labels = 0x800AF1B4;
 title_free_desc_x = 0x800AF1BC;
-title_save_msg_busy = 0x800AF1E0;
+title_save_msgs = 0x800AF1E0;
 title_save_msg_ask_free = 0x800AF1E4;
 title_save_msg_ask_rank = 0x800AF1E8;
 title_save_msg_no_card = 0x800AF1EC;
@@ -2251,10 +2251,6 @@ cdq_fade_step = 0x800B8F8C;
 cdq_exec_stage = 0x800B8F90;
 cdq_sector_buf = 0x800B8F94;
 D_800B7200 = 0x800B8FCC;
-D_800B7204 = 0x800B8FD4;
-D_800B720C = 0x800B8FDC;
-D_800B7214 = 0x800B8FE4;
-D_800B721C = 0x800B8FEC;
 title_str_game = 0x800B8FF4;
 title_str_save = 0x800B8FFC;
 title_str_rank = 0x800B9004;
@@ -3651,6 +3647,10 @@ rec_times_init = 0x800881B8; // type:func
 // Data at an address whose USA name is another variable's: a name of its
 // own, since splat would name it after its address.
 D_800AF194_jpn1 = 0x800AF194;
+// Elements of the save prompt's captions (D_800AF81C), which
+// title_save_prompt, assembly here, reaches by these names.
+D_800AF188 = 0x800AF188;
+D_800AF18C = 0x800AF18C;
 // This release's own strings after 536B0.c's jump tables: a name of their
 // own, since splat would name them D_800191C4, the USA name of other data.
 D_800191C4_jpn1 = 0x800191C4;

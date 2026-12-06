@@ -26,9 +26,6 @@ names-from jpn1
 # The data after 536B0's: this release has caption pointers there (title
 # screens) that USA lacks, so the raw split starts at them, not at title_game_labels.
 subsegment dat00 0x955E0 0x971BC
-# title_screens's data is C for USA only (REGION(data)): the story texts,
-# their timings and the captions differ here.
-raw dat00 0x955E0
 # keycfg's data is C for USA only (REGION(data)): its action names and
 # layouts differ here.
 raw dat00 0x959E8
