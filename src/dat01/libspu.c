@@ -11,7 +11,7 @@
 
 /* libspu's .data, 0x8018226C-0x80182A40. */
 /* The library's "Ps" stamp: the first bytes of this object's data. */
-unsigned int D_8018226C[2] = { 0x0C117350, 0x0037C5DA };
+unsigned int spu_ps_stamp[2] = { 0x0C117350, 0x0037C5DA };
 int _spu_EVdma = 0;
 int _spu_keystat = 0;
 int _spu_trans_mode = 0;

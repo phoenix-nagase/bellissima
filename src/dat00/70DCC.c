@@ -52,7 +52,7 @@ extern const char msel_gauge_levels[];
 extern int brief_text_durations[];
 extern char str_take_off[];
 extern char str_information[];
-extern char D_800AF144[];
+extern char str_information_title[];
 extern int sup_choice_labels[];
 extern int sup_wingman_names[];
 extern int sup_order_texts[];
@@ -62,8 +62,8 @@ extern V16 acsel_path_eye[];
 extern int acsel_path_proj[];
 extern V16 acsel_path_target[];
 extern Rgb3 acsel_gauge_colors[];
-extern char *D_800AF2A0[];
-extern char *D_800AF2B4[];
+extern char *brief_ace_ac_names[];
+extern char *brief_ace_values[];
 extern char menu_ac_order_0[];
 extern char menu_ac_order_1[];
 extern char *menu_obj_name_tbl[];
@@ -109,7 +109,7 @@ int brief_path;
 LINE_F4 *brief_terrain_lines[2];
 int brief_page_timer;
 int brief_pages;
-POLY_FT4 *D_800B7FD4;
+POLY_FT4 *sup_flicker_quads;
 int brief_caption_timer;
 int brief_view_setup;
 int brief_caption_count;
@@ -1648,7 +1648,7 @@ void brief_info_init(void)
 
     q = win_recs;
     q->text_pos = 0;
-    q->text = (int)D_800AF144;
+    q->text = (int)str_information_title;
     q->text_mode = 0;
     q->bright = 0xA;
 
@@ -1917,7 +1917,7 @@ int brief_text_durations[33] = {
 #endif
 char str_take_off[12] = "Take Off";
 char str_information[12] = "Information";
-char D_800AF144[12] = "Information";
+char str_information_title[12] = "Information";
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
 int sup_choice_labels[2] __attribute__((section(".data"))) = {
     (int)"No Support",
@@ -1984,14 +1984,14 @@ void sup_init_prims(void)
     int i;
     int j;
 
-    D_800B7FD4 = (POLY_FT4 *)sys_heap_alloc(0x50);
+    sup_flicker_quads = (POLY_FT4 *)sys_heap_alloc(0x50);
 
     for (i = 0; i < 2; i++) {
         D_800B7D08[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
         D_800B8118[i] = (POLY_FT4 *)sys_heap_alloc(0x78);
         D_800B83F8[i] = (POLY_FT4 *)sys_heap_alloc(0x50);
 
-        p = D_800B7FD4 + i;
+        p = sup_flicker_quads + i;
         *(u32 *)p = 0x09000000;
         *(u32 *)((u8 *)p + 4) = 0x2C808080;
         p->tpage = 0x3C;
@@ -2600,7 +2600,7 @@ int sup_choice_frame(void)
 
 /* In the small data after sup_choice_frame's "DOWN". */
 int sup_orbit_step = 4;
-int D_800B7680 = 0x100;
+int sup_proj_dist = 0x100;
 int acsel_takeoff = 0;
 
 /* Wingman order list setup: lays out the list, copies two vector blocks
@@ -2791,7 +2791,7 @@ void sup_draw_aircraft(int entity, int unused)
     }
 
     D_800B82A0++;
-    SetGeomScreen(D_800B7680 + 0x80);
+    SetGeomScreen(sup_proj_dist + 0x80);
     SetGeomOffset(0xA0, 0x140);
     cam_apply(&cam_view, (int)&cam_view.eye);
 
@@ -2850,7 +2850,7 @@ void sup_draw_wingmen(void)
     cam_view_eye_z[0] = -0x690;
 
     SetGeomOffset(sup_wingman == 0 ? 0x46 : 0xFA, 0x1B8);
-    SetGeomScreen(D_800B7680 + 0x80);
+    SetGeomScreen(sup_proj_dist + 0x80);
 
     m = (int *)&cam_view;
     cam_apply((CamView *)m, (int)(m + 8));
@@ -2893,7 +2893,7 @@ void sup_draw_wingmen(void)
         w = frame_counter % 60 + (frame_counter & 0xF);
 
         if (frame_counter % 3 == 0) {
-            p = D_800B7FD4 + disp_buf;
+            p = sup_flicker_quads + disp_buf;
             p->x0 = x + w - 4;
             p->y0 = y - 8;
             p->x1 = x + w + 4;
@@ -4075,13 +4075,13 @@ Rgb3 acsel_gauge_colors[8] = {
 };
 /* Five aircraft names, as arrays: the names table further down has the same
    texts as literals of its own. */
-char D_800B7698[8] = "ADF-01";
-char D_800B76A0[8] = "F-15S";
-char D_800B76A8[8] = "F-22";
-char D_800B76B0[8] = "F/A-18E";
-char D_800B76B8[8] = "F-14";
-char *D_800AF2A0[5] = { D_800B76B8, D_800B76B0, D_800B76A8, D_800B76A0, D_800B7698 };
-char *D_800AF2B4[5] = { "31000", "32500", "36000", "37500", "45000" };
+char str_ac_adf01[8] = "ADF-01";
+char str_ac_f15s[8] = "F-15S";
+char str_ac_f22[8] = "F-22";
+char str_ac_fa18e[8] = "F/A-18E";
+char str_ac_f14[8] = "F-14";
+char *brief_ace_ac_names[5] = { str_ac_f14, str_ac_fa18e, str_ac_f22, str_ac_f15s, str_ac_adf01 };
+char *brief_ace_values[5] = { "31000", "32500", "36000", "37500", "45000" };
 char menu_ac_order_0[16] = {
     0, 1, 2, 3, 4, 5, 6, 7,
     8, 9, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
@@ -7125,8 +7125,8 @@ void brief_draw_labels(void)
         }
         if (r[0x14] == 0x5A) {
             for (j = 0; j < 8; j++) {
-                (r + j)[4] = D_800AF2A0[save_slot_rec->aces_down][j];
-                (r + j)[0x2C] = D_800AF2B4[save_slot_rec->aces_down][j];
+                (r + j)[4] = brief_ace_ac_names[save_slot_rec->aces_down][j];
+                (r + j)[0x2C] = brief_ace_values[save_slot_rec->aces_down][j];
             }
         }
         if (r[2] < 2) {

@@ -34,7 +34,7 @@ extern void printf(char *fmt, ...);
 
 /* libspu's .data, 0x801DE420-0x801DEBF4. */
 /* The library's "Ps" stamp: the first bytes of this object's data. */
-unsigned int D_801DE420[2] = { 0x0C117350, 0x0037C5DA };
+unsigned int spu_ps_stamp[2] = { 0x0C117350, 0x0037C5DA };
 int _spu_EVdma = 0;
 int _spu_keystat = 0;
 int _spu_trans_mode = 0;

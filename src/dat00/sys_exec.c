@@ -15,7 +15,8 @@ RECT sys_exec_clear_rect[1] = {
     { 0, 0, 0x0140, 0x01E0 },
 };
 
-void func_80063A60(void) { sys_exec_load_done = 1; }
+/* Completion callback sys_exec_load_and_run passes to cdq_load_entry. */
+void sys_exec_load_done_cb(void) { sys_exec_load_done = 1; }
 
 void sys_exec_load_and_run(void)
 {
@@ -55,7 +56,7 @@ void sys_exec_load_and_run(void)
             /* FAKE(expr): sys_exec_load_done is touched asynchronously; the volatile access
                keeps this store from being scheduled past the argument setup. */
             *(volatile int *)&sys_exec_load_done = 0;
-            if (cdq_load_entry(1, s0, (int)func_80063A60) == 0) {
+            if (cdq_load_entry(1, s0, (int)sys_exec_load_done_cb) == 0) {
                 printf("FAIL REQCOMP\n");
                 sys_exec_state = retry;
             } else {

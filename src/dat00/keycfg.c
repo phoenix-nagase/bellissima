@@ -645,7 +645,7 @@ int keycfg_custom_nsel;
 char *keycfg_custom_table;
 unsigned short *keycfg_binds;
 unsigned char *keycfg_axes;
-unsigned char *D_800B7B54;
+unsigned char *keycfg_calib_tbl;
 unsigned char *keycfg_btn_bit;
 unsigned char keycfg_btn_count;
 int keycfg_line_y;
@@ -941,7 +941,7 @@ void keycfg_select_pad(void)
         keycfg_axes = b40;
         t = keycfg_mode;
         keycfg_binds = (unsigned short *)base;
-        D_800B7B54 = (unsigned char *)(base + 0x44);
+        keycfg_calib_tbl = (unsigned char *)(base + 0x44);
         keycfg_btn_bit = (unsigned char *)keycfg_btn_bits_negcon;
         keycfg_btn_count = 0xC;
         keycfg_calib_needed = 1;
@@ -961,7 +961,7 @@ void keycfg_select_pad(void)
         base = (char *)pad_cfg_joystick;
         b40 = (unsigned char *)(base + 0x40);
         keycfg_binds = (unsigned short *)base;
-        D_800B7B54 = (unsigned char *)(base + 0x44);
+        keycfg_calib_tbl = (unsigned char *)(base + 0x44);
         keycfg_btn_bit = (unsigned char *)keycfg_btn_bits_joystick;
         keycfg_btn_count = 0x16;
         keycfg_calib_needed = 1;
@@ -988,7 +988,7 @@ void keycfg_select_pad(void)
         base = (char *)pad_cfg_analog;
         b40 = (unsigned char *)(base + 0x40);
         keycfg_binds = (unsigned short *)base;
-        D_800B7B54 = (unsigned char *)(base + 0x44);
+        keycfg_calib_tbl = (unsigned char *)(base + 0x44);
         keycfg_btn_bit = (unsigned char *)keycfg_btn_bits_analog;
         keycfg_btn_count = 0x16;
         keycfg_calib_needed = 1;

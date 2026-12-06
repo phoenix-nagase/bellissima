@@ -40,15 +40,15 @@ extern POLY_FT4 *rank_grid_quads[];
 char debrief_count_buf;
 char debrief_count_buf_term;
 POLY_FT4 *debrief_map_quads;
-int *D_800B7D7C;
-int *D_800B7D80;
+int *debrief_launcher_credit;
+int *debrief_gun_credit;
 int rank_state;
-int *D_800B7D9C;
+int *debrief_ground_credit;
 int debrief_wingman_down;
 unsigned char *debrief_killers;
 unsigned char *rank_owned;
 int debrief_state;
-int *D_800B7E0C;
+int *debrief_nontgt_credit;
 int debrief_points;
 int D_800B7EB0;
 int D_800B7EB4;
@@ -180,10 +180,10 @@ void debrief_init(void)
     limit = 0x60;
 
     base = (int)debrief_terms;
-    D_800B7D9C = (int *)(base + 4);
-    D_800B7D80 = (int *)(base + 8);
-    D_800B7D7C = (int *)(base + 0xC);
-    D_800B7E0C = (int *)(base + 0x10);
+    debrief_ground_credit = (int *)(base + 4);
+    debrief_gun_credit = (int *)(base + 8);
+    debrief_launcher_credit = (int *)(base + 0xC);
+    debrief_nontgt_credit = (int *)(base + 0x10);
     debrief_wingman_pay = (int *)(base + 0x14);
     debrief_damage_cost = (int *)(base + 0x18);
 
@@ -609,10 +609,10 @@ void debrief_tally_log(void)
     i = 0;
     j = 15;
     debrief_reward = &debrief_terms[0];
-    D_800B7D9C = &debrief_terms[1];
-    D_800B7D80 = &debrief_terms[2];
-    D_800B7D7C = &debrief_terms[3];
-    D_800B7E0C = &debrief_terms[4];
+    debrief_ground_credit = &debrief_terms[1];
+    debrief_gun_credit = &debrief_terms[2];
+    debrief_launcher_credit = &debrief_terms[3];
+    debrief_nontgt_credit = &debrief_terms[4];
     debrief_wingman_pay = &debrief_terms[5];
     debrief_damage_cost = &debrief_terms[6];
     debrief_total = &debrief_terms[7];
@@ -711,16 +711,16 @@ void debrief_add_kill(int a0, int a1, int a2)
         c = a1;
         if (c < 0x3C) {
             D_800BC0E4[0]++;
-            *D_800B7D80 += a0;
+            *debrief_gun_credit += a0;
         } else if (c < 0x41) {
             D_800BC0E8[0]++;
-            *D_800B7D7C += a0;
+            *debrief_launcher_credit += a0;
         } else if (c < 0x47) {
             D_800BC0E0[0]++;
-            *D_800B7D9C += a0;
+            *debrief_ground_credit += a0;
         } else if (c == 0x47) {
             D_800BC0EC[0]++;
-            *D_800B7E0C += a0;
+            *debrief_nontgt_credit += a0;
         } else {
             return;
         }

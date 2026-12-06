@@ -97,7 +97,7 @@ dat01  0x80160000 rodata   0x80160CBC code  0x8016F938 data  0x80182A60 zeros
    (movie decoding) library, which the other two do not.
 5. Entry 0 holds a way back: `sys_exec_load_and_run` copies `EXEC[1]` to `EXEC[2]`,
    stops the loader, reads entry 1 again to the record's `t_addr`,
-   `0x80160000` (`cdq_load_entry(1, EXEC[2], func_80063A60)` at `0x80063BF4`,
+   `0x80160000` (`cdq_load_entry(1, EXEC[2], sys_exec_load_done_cb)` at `0x80063BF4`,
    the twin of the boot module's `cdq_load_entry`; `FAIL REQCOMP` is what it
    prints when that request is refused), sets the stack and calls `Exec`.
    The re-read is needed because the game's heap covers entry 1's range (see

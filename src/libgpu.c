@@ -577,7 +577,7 @@ int gpu_alarm_vsync = 0;
 int gpu_alarm_count = 0;
 
 /* libgte's: InitGeom keeps its return address in the first word. */
-unsigned int D_801DCF28[4] = { 0 };
+unsigned int gte_init_saved_ra[4] = { 0 };
 
 /* Resets the drawing system. Modes 0, 3 and 5 reinitialise the GPU and the
    library's state (0 and 3 print the library's banner first); any other mode

@@ -43,7 +43,7 @@
 /* demo_main's .data, 0x800ACF48-0x800ACF60. */
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
 char D_800ACF48[4] __attribute__((section(".data"))) = { 0x9C, 0x9D, 0x9E, 0x9F };
-char D_800ACF4C[20] = {
+char demo_flight_initials[20] = {
     0xA0, 0, 0, 0, 0x4E, 0x2E, 0x59, 0,
     0x54, 0x2E, 0x54, 0, 0x4D, 0x2E, 0x4B, 0,
     0x4E, 0x2E, 0x53,
@@ -408,7 +408,7 @@ void demo_draw(void) {
                 SET(font_table, 0);
             }
             font_print_ascii("FLIGHT ", 0x108, 0xD8);
-            font_print_ascii(D_800ACF4C + D_800B8580 * 4, SP(0), 0xD8);
+            font_print_ascii(demo_flight_initials + D_800B8580 * 4, SP(0), 0xD8);
             {
                 Ctx *q = CUR;
                 SET(font_table + 2, 2);

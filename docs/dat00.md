@@ -118,7 +118,7 @@ limit of one, and may hold several objects.
 | `46A68.c` | `0x8005EA68`-`0x8005F220` | 9 | | *between*: the table at `0x80018AF4` (`ai_run_op`) is followed by constants of `pad_read` (`0x80018B40`). `pad_init` to `pad_set_act` share `.bss` statics, so are in one object |
 | `47220.c` | `0x8005F220`-`0x800617F0` | 28 | `0x80018B68` | `pad_vib_start` and `pad_read` share `.sbss` statics (`0x800B7A1C`) |
 | `497F0.c` | `0x800617F0`-`0x80063A60` | 39 | | *between*: the table at `0x80018B68` (`font_printf`) is followed by a string of `sys_exec_load_and_run` (`0x80018C40`) |
-| `sys_exec.c` | `0x80063A60`-`0x80063CA0` | 2 | `0x80018C50` | `func_80063A60` and `sys_exec_load_and_run` share a `.sbss` static (`0x800B7A28`) |
+| `sys_exec.c` | `0x80063A60`-`0x80063CA0` | 2 | `0x80018C50` | `sys_exec_load_done_cb` and `sys_exec_load_and_run` share a `.sbss` static (`0x800B7A28`) |
 | `4BCA0.c` | `0x80063CA0`-`0x80065034` | 12 | | *between*: the tables at `0x80018C50` (`sys_exec_load_and_run`) and `0x80018C64` (`disp_init_slots`) differ mod 8 |
 | `disp_slots_init.c` | `0x80065034`-`0x80065834` | 1 | `0x80018C64` | last place for the boundary above |
 | `disp_slot.c` | `0x80065834`-`0x800665E0` | 4 | | *between*: the table at `0x80018C64` is followed by strings (`0x80018C8C`) that only the pointer array `dbg_menu_labels` reaches, and `dbg_menu_update`'s table follows those |

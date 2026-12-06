@@ -22,7 +22,7 @@
 
 /* libcd_bios's .data, 0x80180D40-0x80181054. */
 /* The library's "Ps" stamp: the first bytes of this object's data. */
-unsigned int D_80180D40[2] = { 0x0C047350, 0x003799DA };
+unsigned int cd_bios_ps_stamp[2] = { 0x0C047350, 0x003799DA };
 int CD_cbsync = 0;
 int CD_cbready = 0;
 unsigned int D_80180D50 = 0; /* no symbol: nothing refers to these bytes */

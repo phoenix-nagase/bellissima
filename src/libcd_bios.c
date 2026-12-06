@@ -36,7 +36,7 @@ extern char D_801E1520[];
 
 /* libcd_bios's .data, 0x801DCFB8-0x801DD2CC. */
 /* The library's "Ps" stamp: the first bytes of this object's data. */
-unsigned int D_801DCFB8[2] = { 0x0C047350, 0x003799DA };
+unsigned int cd_bios_ps_stamp[2] = { 0x0C047350, 0x003799DA };
 int CD_cbsync = 0;
 int CD_cbready = 0;
 unsigned int D_801DCFC8 = 0; /* no symbol: nothing refers to these bytes */
@@ -45,9 +45,9 @@ WordByte CD_status = { 0 };
 int CD_status1 = 0;
 int CD_nopen = 0;
 unsigned char CD_pos = 2;
-unsigned char D_801DCFDD = 0; /* no symbol: nothing refers to these bytes */
-unsigned char D_801DCFDE = 0; /* no symbol: nothing refers to these bytes */
-unsigned char D_801DCFDF = 0; /* no symbol: nothing refers to these bytes */
+unsigned char cd_pos_second = 0; /* no symbol: nothing refers to these bytes */
+unsigned char cd_pos_sector = 0; /* no symbol: nothing refers to these bytes */
+unsigned char cd_pos_track = 0; /* no symbol: nothing refers to these bytes */
 unsigned char CD_mode = 0;
 unsigned char CD_com = 0;
 char *CD_comstr[32] = {
