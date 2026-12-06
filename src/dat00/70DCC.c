@@ -5423,7 +5423,7 @@ unsigned char *mmdl_draw_gt3(MdlFaceGT3 *rec, int count, int arg2, int arg3)
 
         prim = (POLY_GT3 *)GetPrim(0x28);
 
-        *(u32 *)&prim->tag.r0 = rec->col[0]; do {} while (0); /* FAKE(block): kept from the matched draft; purpose unknown */
+        *(u32 *)&prim->tag.r0 = rec->col[0];
         *(u32 *)&prim->r1 = rec->col[1];
         *(u32 *)&prim->r2 = rec->col[2];
         *(u32 *)&prim->u0 = rec->uv[0];
@@ -5482,7 +5482,7 @@ unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3)
 
         prim = (POLY_GT4 *)GetPrim34();
 
-        *(u32 *)&prim->tag.r0 = rec->col[0]; do {} while (0); /* FAKE(block): keeps the buffer-pointer store ahead of the copies, as in mmdl_draw_gt3 */
+        *(u32 *)&prim->tag.r0 = rec->col[0];
         *(u32 *)&prim->r1 = rec->col[1];
         *(u32 *)&prim->r2 = rec->col[2];
         *(u32 *)&prim->r3 = rec->col[3];
