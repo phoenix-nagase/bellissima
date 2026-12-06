@@ -3368,4 +3368,4 @@ demo_texts = 0x801F8310; // segment:dat00
 tgt_player_attackers = 0x801F8418; // segment:dat00
 
 // --- own symbols of this release ---
-func_8008A1C4 = 0x8008A1C4; // type:func
+caption_print_font1 = 0x8008A1C4; // type:func

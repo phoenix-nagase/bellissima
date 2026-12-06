@@ -244,7 +244,7 @@ int menu_print(int a0, int x, int y)
 #ifdef REGION_FRA_GER
 /* Glyph number for an accented Latin-1 character (French or German
    letters, each release its own), -1 for any other code. */
-int func_80082514(int c)
+int caption_accent_glyph(int c)
 {
     switch (c) {
 #ifdef REGION_FRA
@@ -275,9 +275,9 @@ int func_80082514(int c)
 }
 
 /* Queues string a0 at (x, y) as caption sprites in the caption font,
-   accented letters through func_80082514; returns the widest line's
+   accented letters through caption_accent_glyph; returns the widest line's
    width. */
-int func_800825B0(int a0, int x, int y)
+int caption_queue_text(int a0, int x, int y)
 {
     unsigned char *font;
     unsigned char *str = (unsigned char *)a0;
@@ -298,7 +298,7 @@ int func_800825B0(int a0, int x, int y)
             x = (x / 8 + 1) * 8;
             continue;
         }
-        g = func_80082514(c);
+        g = caption_accent_glyph(c);
         if ((unsigned)(c - 0x21) < 0x5E || g > 0) {
             if (g > 0)
                 c = g + 0x21;

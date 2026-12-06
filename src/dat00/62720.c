@@ -670,7 +670,7 @@ void save_load_status_captions(void)
 #endif
 
 /* Prints the message for save status i (save_status_msgs) at 60, 180;
-   France and Germany first show its caption (func_8008BFE8). */
+   France and Germany first show its caption (caption_print_boxed). */
 void save_draw_status(int i) {
     MENU_CAPTION(D_800B0E54[i]);
     menu_print(save_status_msgs[i], 0x3C, 0xB4);

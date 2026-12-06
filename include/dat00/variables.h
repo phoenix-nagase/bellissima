@@ -626,7 +626,7 @@ extern char *keycfg_calib_captions[9]; /* captions of the stick calibration: 2 b
 extern char *D_800B0E54[]; /* captions of the save statuses (save_status_msgs) */
 extern char *msel_captions[6];
 #ifdef REGION_FRA_GER
-extern int caption_modes[]; /* the caption printer's (func_800825B0) draw-mode packets, */
+extern int caption_modes[]; /* the caption printer's (caption_queue_text) draw-mode packets, */
 extern char *caption_sprts[]; /* sprites (per display buffer) */
 int caption_count; /* and count of sprites queued */
 #endif

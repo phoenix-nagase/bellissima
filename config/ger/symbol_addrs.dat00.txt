@@ -3759,9 +3759,9 @@ menu_text_init = 0x80081A40; // type:func
 // library's strcpy. The three func_ ones are named after their addresses in
 // the French release, as the C is shared; Germany's are at other addresses
 // and its first two differ from France's.
-func_80082514 = 0x800824FC; // type:func
-func_800825B0 = 0x80082568; // type:func
-func_8008BFE8 = 0x8008BFA0; // type:func
+caption_accent_glyph = 0x800824FC; // type:func
+caption_queue_text = 0x80082568; // type:func
+caption_print_boxed = 0x8008BFA0; // type:func
 strcpy = 0x800A0024; // type:func
 // This release's own strings after demo_init.c's jump tables: a name of their
 // own, since splat would name them D_800191C4, the USA name of other data.

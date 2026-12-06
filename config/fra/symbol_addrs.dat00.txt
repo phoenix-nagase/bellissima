@@ -3332,9 +3332,9 @@ menu_text_init = 0x80081A58; // type:func
 // France and Germany only: two after menu_print, one after
 // msel_cam_to_point (called wherever a menu prints text), and the C
 // library's strcpy.
-func_80082514 = 0x80082514; // type:func
-func_800825B0 = 0x800825B0; // type:func
-func_8008BFE8 = 0x8008BFE8; // type:func
+caption_accent_glyph = 0x80082514; // type:func
+caption_queue_text = 0x800825B0; // type:func
+caption_print_boxed = 0x8008BFE8; // type:func
 strcpy = 0x800A006C; // type:func
 // This release's own strings after demo_init.c's jump tables: a name of their
 // own, since splat would name them D_800191C4, the USA name of other data.
