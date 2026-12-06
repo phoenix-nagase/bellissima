@@ -455,8 +455,7 @@ void cdld_vsync(void) {
     s[0] = 0;
     s[1] = 0;
     if (cdld_error & 1) {
-        cdld_frames = cdld_frames + 1;
-        *(volatile int *)&cdld_frames; /* FAKE(expr): volatile cast; as in dat00's cdld_vsync; purpose unknown */
+        cdld_frames++;
         if ((cdld_frames & 7) == 0) {
             if (func_801CF57C(CdSync(1, (int)s), (unsigned char *)s)) {
                 cdld_read_state = 0;
@@ -487,8 +486,7 @@ void cdld_vsync(void) {
         if (cdld_stage == 5) {
             if (cdld_read_state > 0) {
                 if (cdld_remaining > 0) {
-                    cdld_remaining = cdld_remaining - 1;
-                    *(volatile int *)&cdld_remaining; /* FAKE(expr): volatile cast; as in dat00's cdld_vsync; purpose unknown */
+                    cdld_remaining--;
                 } else {
                     cdvol_mute(1);
                     CdControlF(9, 0);
