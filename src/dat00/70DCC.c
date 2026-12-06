@@ -589,7 +589,7 @@ void caption_print(char *s)
 #ifdef REGION_EUR
 /* Europe: prints a string in font 1 at (0x10, 0x1B8) and draws two black
    tiles behind it, an inner 0x12E x 0x2C and an outer 0x130 x 0x30. */
-void func_8008A1C4(int s)
+void caption_print_font1(int s)
 {
     int font = menu_font;
     int clut = menu_font_clut;
@@ -625,12 +625,12 @@ void func_8008A1C4(int s)
 #endif
 #ifdef REGION_FRA_GER
 /* France and Germany: prints caption s at the foot of the screen
-   (func_800825B0) over a black box on a slightly larger light-green one. */
-void func_8008BFE8(char *s)
+   (caption_queue_text) over a black box on a slightly larger light-green one. */
+void caption_print_boxed(char *s)
 {
     TILE *t;
 
-    func_800825B0((int)s, 0x28, 0x1A0);
+    caption_queue_text((int)s, 0x28, 0x1A0);
     t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 0x21;
     t->y0 = 0x19A;
@@ -2735,7 +2735,7 @@ void sup_order_frame(void)
     {
         char *c = D_800B15AC[*(short *)(p + sup_order_cursor * 8 + 2)];
         win_count = sup_order_count + 2;
-        func_8008BFE8(c);
+        caption_print_boxed(c);
     }
 #elif defined(REGION_JAPAN)
     {
@@ -3991,7 +3991,7 @@ void acsel_load_captions(void)
    drawn as two flat quads in the colour acsel_gauge_colors[i] and a darker shade.
    Rows 9, 14, 15 and 23 get the extra label str_stealth_fighter. In Europe, at
    difficulty 0 the panel moves up 0x1C and a caption from D_800AF698 is
-   drawn below it (func_8008A1C4); in France, Germany and Japan it moves up
+   drawn below it (caption_print_font1); in France, Germany and Japan it moves up
    0x2C and the caption is D_800B16D4's (MENU_CAPTION). */
 void acsel_draw_gauges(int arg0)
 {
@@ -4017,7 +4017,7 @@ void acsel_draw_gauges(int arg0)
         MENU_CAPTION(D_800B16D4[id]);
 #else
         top = 0xFC;
-        func_8008A1C4(D_800AF698[id]);
+        caption_print_font1(D_800AF698[id]);
 #endif
     } else {
         top = 0x118;
