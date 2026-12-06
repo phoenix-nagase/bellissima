@@ -532,7 +532,7 @@ void MDEC_reset(int option)
         *mdec_ctrl_reg = 0x80000000;
         *mdec_dma0_chcr_reg = 0;
         *mdec_dma1_chcr_reg = 0;
-        (void)*mdec_dma1_chcr_reg;   /* FAKE(expr): discarded volatile read kept by the compiler */
+        *mdec_dma1_chcr_reg; /* the register is read back and the value dropped */
         *mdec_ctrl_reg = 0x60000000;
         break;
     default:
@@ -627,7 +627,7 @@ int timeout(char *name)
     *mdec_ctrl_reg = 0x80000000;
     *mdec_dma0_chcr_reg = 0;
     *mdec_dma1_chcr_reg = 0;
-    (void)*mdec_dma1_chcr_reg; /* FAKE(expr): discarded volatile read, as above */
+    *mdec_dma1_chcr_reg; /* read back, as in MDEC_reset */
     *mdec_ctrl_reg = 0x60000000;
 
     return 0;
