@@ -84,7 +84,7 @@ top1:
     switch (ret) {
     case -1:
         puts("SearchFalut");
-        goto cont1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto-closed loop around a switch on a call (frontend.md switch-on-call), not tried) */
+        goto cont1; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (a do-while with continue for the retry has the -1 hoisted into a saved register and no copy of the result) */
     case 0:
         printf("File not found %s\n", *p);
         SystemError(0x43, 2);

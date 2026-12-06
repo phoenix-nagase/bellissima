@@ -418,8 +418,6 @@ int menu_init_data(void) {
    the shared graphics and tables, notes the heap in D_800B84CC and clamps a
    mission number above 0x14 to 0. */
 void menu_init_state(void) {
-    char *p;
-    int v;
     menu_page = 3;
     D_800B8620 = 1;
     menu_tick = 0;
@@ -431,11 +429,9 @@ void menu_init_state(void) {
     menu_init_common();
     menu_init_data();
     menu_snd_reset();
-    p = (char *)game_state;
-    v = *(int *)(p + 0x28); /* FAKE(expr): GameState.stage, raw: the field form changes the assembly */
     D_800B84CC = sys_heap_used;
-    if (v > 0x14) {
-        *(int *)(p + 0x28) = 0; /* FAKE(expr): GameState.stage, as above */
+    if (game_state->stage > 0x14) {
+        game_state->stage = 0;
     }
 }
 
