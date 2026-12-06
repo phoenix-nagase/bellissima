@@ -15,13 +15,8 @@
 /* Destruction sequence of an actor in mode 1 (the short at 0xA8): state 0
    does the one-time setup, then each of states 1 to 3 runs the death_ step
    (blast, fall, burn) its 8-byte entry in D_800B817C names and moves on once
-   that step reports done. Returns 1 when all are done, 0 while waiting. */
-#ifdef REGION_JAPAN
-/* The two tables the C below writes as initialised locals. */
-INCLUDE_RODATA("asm/jpn1/dat00/nonmatchings/ai_air", death_kill_msg_ids);
-INCLUDE_RODATA("asm/jpn1/dat00/nonmatchings/ai_air", death_kill_banner_ids);
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/ai_air", death_update);
-#else
+   that step reports done. Returns 1 when all are done, 0 while waiting.
+   Japan also holds the actor for 45 frames at the setup. */
 int death_update(Actor *self)
 {
     int r = 1;
@@ -70,6 +65,9 @@ int death_update(Actor *self)
             if (D_800B8690 == 0x1F)
                 D_800BC8BC[0] = 0;
         }
+#ifdef REGION_JAPAN
+        self->hold_count = 45;
+#endif
         if (self->evt >= 0)
             evt_run(self->evt);
         { int s = 1;
@@ -158,7 +156,6 @@ int death_update(Actor *self)
     }
     return 0;
 }
-#endif
 
 /* Inserts the actor into the sorted tables tgt_tail_cands and tgt_near_cands, keyed
    by its to_plr.dist in its tgt_records record, when it is within range. */
