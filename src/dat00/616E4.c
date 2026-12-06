@@ -6,6 +6,14 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int gamecfg_labels[9];
+extern POLY_F4 *gamecfg_bar_quads[];
+extern unsigned short D_800BC258[];
+extern unsigned short D_800BC25A[];
+extern unsigned short D_800BC270[];
+extern unsigned short D_800BC272[];
+
 /* 616E4's uninitialised data: commons, which the linker places. */
 int card_ev_sw_ioe;
 int card_ev_sw_error;

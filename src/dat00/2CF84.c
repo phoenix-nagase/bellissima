@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern Reloc *D_800BC100[];
+
 #define IN_RANGE(x, lo, hi) ((x) >= (lo) && (x) <= (hi))
 #define LINK2(first, last) setaddr(last, getaddr(hud_ot)), setaddr(hud_ot, first)
 

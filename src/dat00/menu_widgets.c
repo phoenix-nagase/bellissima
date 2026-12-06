@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern POLY_FT4 *menu_button_quads[];
+
 /* menu_widgets's .data, 0x800AECA4-0x800AEECC. */
 unsigned char menu_font0_widths[92] = {
     3, 4, 7, 6, 7, 7, 3, 4,

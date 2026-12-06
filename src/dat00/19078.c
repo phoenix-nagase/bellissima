@@ -6,6 +6,12 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int D_800BC0D0[];
+extern int D_800BC0D4[];
+extern int D_800BC0D8[];
+extern int D_800BC0DC[];
+
 /* 19078's .data, 0x800AAA50-0x800AAFB4. */
 char plr_muzzle_flash_tbl[144] = {
     0, 0x40, 0x84, 0x79, 0x4F, 0x40, 0x37, 0,

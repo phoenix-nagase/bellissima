@@ -6,6 +6,10 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int *viewer_models[];
+extern DIRENTRY card_dir[];
+
 /* Declared per unit: other units index D_800B83E8 with lui; menu_init_music
    reaches it as a scalar with $gp and its second byte with lui. */
 unsigned char D_800B83E8;

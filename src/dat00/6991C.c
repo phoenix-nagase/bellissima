@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int menu_title_mode[];
+
 /* Declared per unit: other units reach D_800B83E8 as a scalar with $gp; this
    one indexes it with lui. */
 extern unsigned char D_800B83E8[];

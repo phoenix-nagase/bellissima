@@ -6,6 +6,24 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern u16 D_800BC52C[];
+extern unsigned char D_800BC560[];
+extern u8 D_800BC564[];
+extern u16 D_800BC714[];
+extern u16 D_800BC730[];
+extern unsigned char D_800BC748[];
+extern u8 D_800BC74A[];
+extern u8 D_800BC74C[];
+extern unsigned short D_800BCE2A[];
+extern unsigned short D_800BCE2C[];
+extern unsigned short D_800BCE2E[];
+extern u16 D_800BD23C[];
+extern u16 D_800BD244[];
+extern unsigned char D_800BD278[];
+extern u8 D_800BD27C[];
+extern u16 D_800BD2DC[];
+
 /* keycfg's .data, 0x800AD9E8-0x800AE958 in USA. */
 int keycfg_action_names[26] = {
     (int)"PITCH_UP",

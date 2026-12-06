@@ -6,6 +6,14 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int menu_text_modes[];
+extern char D_800BEB80[];
+extern char D_800BEBC8[];
+#ifdef REGION_FRA_GER
+extern int caption_modes[]; /* the caption printer's (func_800825B0) draw-mode packets */
+#endif
+
 /* menu_text's .data, 0x800AEC74-0x800AECA4. */
 unsigned char menu_snd_echo_delay[48] = {
     0, 0, 0, 0, 0, 0, 0, 0,

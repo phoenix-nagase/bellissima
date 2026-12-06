@@ -6,6 +6,17 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern POLY_FT4 *rec_sorties_icons[];
+extern POLY_F4 *rec_sorties_bars[];
+extern RecSortie rec_sorties_list[];
+extern int D_800BF610[12];
+extern int D_800BF618[];
+extern int D_800BF634[];
+extern int D_800BF638[];
+extern int D_800BF63C[];
+extern int D_800BF644[];
+
 /* Declared per unit: other units reach D_800B83E8 as a scalar with $gp; this
    one indexes it with lui and reads element 0 with $gp. */
 /* ALIAS: the common D_800B83E8, read through $gp as a scalar */

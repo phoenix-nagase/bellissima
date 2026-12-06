@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern volatile GpuQueue D_800BD380[];
+
 /* libgpu's .bss, 0x800B9950-0x800B9A94: sys.c's packet for _clr and its
    drawing-area tail, and the 256-byte table at 0x800B9994. */
 static unsigned long D_800B9950[9];

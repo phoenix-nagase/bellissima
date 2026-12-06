@@ -6,6 +6,28 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern int D_801EB634;
+extern volatile unsigned short *D_801EB638;
+extern int D_801EB640;
+extern short D_801EB644;
+extern int D_801EB648;
+extern int D_801EB660;
+extern int D_801EB664;
+extern int D_801EB668;
+extern int D_801EB69C;
+extern int D_801EB6A0;
+extern int D_801EB6E8;
+extern int D_801EB6F0;
+extern int D_801EB6F8;
+extern volatile int D_801ECF10;
+extern int D_801ECF14;
+extern int D_801ECF1C;
+extern int D_801ECF20;
+extern int D_801ECF24;
+extern int D_801ECF28;
+extern int D_801ECF2C;
+
 /* libcd_stream's .data, 0x8018108C-0x8018115C. */
 unsigned int st_cd_reg_tbl[4] = { 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803 }; /* no symbol: nothing refers to these bytes */
 volatile unsigned char *st_ring_cd_reg0 = (unsigned char *)0x1F801800;

@@ -6,6 +6,9 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern volatile unsigned short D_800BC8D8[];
+
 /* As in src/libspu.c. */
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
 

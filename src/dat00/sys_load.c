@@ -6,6 +6,17 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern u32 *D_800BC118[];
+extern u32 *D_800BC11C[];
+extern int D_800BC120[];
+extern unsigned char loadscr_bufs[];
+extern unsigned short D_800BC964[];
+extern unsigned short D_800BC966[];
+extern unsigned short D_800BCB8C[];
+extern unsigned short D_800BCB8E[];
+extern unsigned char loadscr_pos[];
+
 /* sys_load's .data, 0x800AD53C-0x800AD5E0. */
 char loadscr_str_title[28] = "ACECOMBAT2\n\n  STFS:SCARFACE";
 char loadscr_str_demo[16] = "DEMONSTRATION";

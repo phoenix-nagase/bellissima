@@ -6,6 +6,16 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern Dev2A0 snd_common_attr;
+extern short snd_common_mvol[];
+extern char D_800BC578[];
+extern unsigned char snd_voice_of[];
+extern unsigned char snd_voice_of_last[];
+extern S4 snd_voices[];
+extern unsigned char snd_voices_timer[];
+extern unsigned char snd_voices_busy[];
+
 /* 497F0's .data, 0x800AC528-0x800ACED8. */
 /* Two rising 128-byte curves; nothing names them. */
 // name?: curve_exp_log_tbl (two 128-byte 0..255 curves, one exponential, one logarithmic; no reader found)
