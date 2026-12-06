@@ -46,7 +46,7 @@ void snd_cd_setup(int a0, int a1)
     SpuCommonAttr s;
     CdlATV atv[2] = { { 0x7F, 0, 0x7F, 0 }, { 0x44, 0x44, 0x44, 0x44 } };
 
-    CdMix((CdlATV *)(a0 == 0 ? (int)&atv[0] : (int)&atv[1]));
+    CdMix((CdlATV *)(a0 == 0 ? (intptr_t)&atv[0] : (intptr_t)&atv[1]));
 
     s.mask = 0x2C3;
     s.mvol.left = 0x3FFF;
@@ -111,7 +111,7 @@ void sys_init_files(void)
 {
     struct EXEC *p;
 
-    filetab_set((void *)0x80016804);
+    filetab_set((void *)FIXED_RAM(0x80016804));
     cdld_init();
 
     p = (struct EXEC *)D_80016800;
@@ -244,7 +244,7 @@ void main(void) {
     }
     mov_vblank_limit = mov_vblank_limit - NTSC_PAL(6, 5);
     VSyncCallback((void (*)(void))mov_watchdog_cb);
-    mov_play((int)q, n, mask);
+    mov_play((intptr_t)q, n, mask);
     snd_mute();
     SetDefDispEnv((DISPENV *)&env, 0, 0, 0x140, 0x1E0);
     env.screen.w = 0x100;
@@ -274,14 +274,14 @@ void snd_cd_enable(int a) {
    flipping between the two display halves, until the stream reports its
    frame number end or all of mask is set in pad_buttons with some of it in
    pad_buttons_new; then stops the decoder, the ring buffer and the drive. */
-void mov_play(int a, unsigned int end, short mask) {
+void mov_play(intptr_t a, unsigned int end, short mask) {
     DISPENV env;
     char pad[0x5C]; /* FAKE(pad): frame size */
     int id;
 
     mov_end_frame = end;
     mov_set_dec_env(&mov_dec, 0x200, 0, 0x200, 0xF0);
-    mov_init(a, (int)mov_out_cb);
+    mov_init(a, (intptr_t)mov_out_cb);
     mov_next_vlc(&mov_dec);
     mov_end = 0;
     for (;;) {
@@ -318,11 +318,11 @@ void mov_play(int a, unsigned int end, short mask) {
    slices starting at the first. The shape of the library sample's
    strSetDefDecEnv. */
 void mov_set_dec_env(DecEnv *p, int a1, int a2, int a3, int a4) {
-    p->vlcbuf[0] = (int)mov_vlcbuf0;
-    p->vlcbuf[1] = (int)mov_vlcbuf1;
-    p->imgbuf[0] = (int)mov_imgbuf0;
+    p->vlcbuf[0] = (intptr_t)mov_vlcbuf0;
+    p->vlcbuf[1] = (intptr_t)mov_vlcbuf1;
+    p->imgbuf[0] = (intptr_t)mov_imgbuf0;
     p->vlcid = 0;
-    p->imgbuf[1] = (int)mov_imgbuf1;
+    p->imgbuf[1] = (intptr_t)mov_imgbuf1;
     p->imgid = 0;
     p->rect[0].x = a1;
     p->rect[0].y = a2;
@@ -338,7 +338,7 @@ void mov_set_dec_env(DecEnv *p, int a1, int a2, int a3, int a4) {
 /* Resets the MDEC, installs b as its output callback, sets the stream ring
    buffer (mov_ring) and starts reading at CD position a. The shape of the
    library sample's strInit. */
-void mov_init(int a, int b)
+void mov_init(intptr_t a, intptr_t b)
 {
     DecDCTReset(0);
     DecDCToutCallback((void (*)())b);
@@ -378,7 +378,7 @@ void mov_out_cb(void) {
    VLC data into the other VLC buffer and frees the ring sector. Returns 0 on
    timeout or mov_end. The shape of the library sample's strNextVlc. */
 int mov_next_vlc(DecEnv *a0) {
-    int s1;
+    intptr_t s1;
     int s0;
     int t;
 
@@ -495,7 +495,7 @@ void mov_sync(DecEnv *self)
 
 /* Seeks to CD position a0 and starts the stream read, retrying until both
    are accepted. The shape of the library sample's strKickCD. */
-void mov_kick_cd(int a0) {
+void mov_kick_cd(intptr_t a0) {
     while (1) {
         if (CdControl(2, (unsigned char *)a0, 0) && CdRead2(0x1C0))
             break;

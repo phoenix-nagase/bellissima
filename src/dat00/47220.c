@@ -20,20 +20,20 @@
         r->alt_v = r->src->alt_set->v; \
         r->wide_w = r->src->wide_w;
 #define TOSCR(r) \
-        *(FontEntry **)0x1F800014 = r->src; \
-        *(int *)0x1F800018 = r->font_no; \
-        *(int *)0x1F80001C = r->clut; \
-        *(int *)0x1F800024 = r->glyph_set; \
-        *(int *)0x1F800028 = r->row_w; \
-        *(int *)0x1F800020 = r->cell_h; \
-        *(int *)0x1F80002C = r->u; \
-        *(int *)0x1F800030 = r->v; \
-        *(int *)0x1F800034 = r->cell_w; \
-        *(int *)0x1F800038 = r->alt_glyph_set; \
-        *(int *)0x1F80003C = r->alt_row_w; \
-        *(int *)0x1F800040 = r->alt_u; \
-        *(int *)0x1F800044 = r->alt_v; \
-        *(int *)0x1F800048 = r->wide_w;
+        *(FontEntry **)SCRATCHPAD(0x14) = r->src; \
+        *(int *)SCRATCHPAD(0x18) = r->font_no; \
+        *(int *)SCRATCHPAD(0x1C) = r->clut; \
+        *(int *)SCRATCHPAD(0x24) = r->glyph_set; \
+        *(int *)SCRATCHPAD(0x28) = r->row_w; \
+        *(int *)SCRATCHPAD(0x20) = r->cell_h; \
+        *(int *)SCRATCHPAD(0x2C) = r->u; \
+        *(int *)SCRATCHPAD(0x30) = r->v; \
+        *(int *)SCRATCHPAD(0x34) = r->cell_w; \
+        *(int *)SCRATCHPAD(0x38) = r->alt_glyph_set; \
+        *(int *)SCRATCHPAD(0x3C) = r->alt_row_w; \
+        *(int *)SCRATCHPAD(0x40) = r->alt_u; \
+        *(int *)SCRATCHPAD(0x44) = r->alt_v; \
+        *(int *)SCRATCHPAD(0x48) = r->wide_w;
 #define ISDIGIT(x) ((x) >= '0' && (x) <= '9')
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
 #define FONTS ((char *)((DispSlot *)disp_cur_slot)->mode[disp_buf])
@@ -461,7 +461,7 @@ void pad_read(void)
 }
 
 /* Extracts three angles from the short rotation matrix a into the int triple at b. */
-void mat_to_angles(short *a, int b)
+void mat_to_angles(short *a, int *b)
 {
     LBlk16 bufLow;
     LBlk16 bufHigh = { 0x1000, 0, 0, 0 };
@@ -469,24 +469,24 @@ void mat_to_angles(short *a, int b)
     int v8;
     int v5;
 
-    ((Mat *)0x1F800098)->s[0] = 0x1000;
-    ((Mat *)0x1F800098)->s[1] = 0;
-    ((Mat *)0x1F800098)->s[2] = 0;
-    ((Mat *)0x1F800098)->s[3] = 0;
-    ((Mat *)0x1F800098)->s[4] = 0x1000;
-    ((Mat *)0x1F800098)->s[5] = 0;
-    ((Mat *)0x1F800098)->s[6] = 0;
-    ((Mat *)0x1F800098)->s[7] = 0;
-    ((Mat *)0x1F800098)->s[8] = 0x1000;
+    ((Mat *)SCRATCHPAD(0x98))->s[0] = 0x1000;
+    ((Mat *)SCRATCHPAD(0x98))->s[1] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[2] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[3] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[4] = 0x1000;
+    ((Mat *)SCRATCHPAD(0x98))->s[5] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[6] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[7] = 0;
+    ((Mat *)SCRATCHPAD(0x98))->s[8] = 0x1000;
     v2 = ((Mat *)a)->s[2];
     v8 = ((Mat *)a)->s[8];
     v5 = ((Mat *)a)->s[5];
-    RotMatrixY(((int *)b)[1] = ratan2(v2, v8), (MATRIX *)0x1F800098);
-    ApplyMatrixLV((MATRIX *)0x1F800098, (VECTOR *)&bufHigh, (VECTOR *)&bufLow);
-    TransposeMatrix((int *)a, (int *)0x1F800098);
-    ApplyMatrixLV((MATRIX *)0x1F800098, (VECTOR *)&bufLow, (VECTOR *)&bufHigh);
-    ((int *)b)[2] = -ratan2(bufHigh.w[1], bufHigh.w[0]);
-    ((int *)b)[0] = -ratan2(v5, SquareRoot0(v8 * v8 + v2 * v2));
+    RotMatrixY(b[1] = ratan2(v2, v8), (MATRIX *)SCRATCHPAD(0x98));
+    ApplyMatrixLV((MATRIX *)SCRATCHPAD(0x98), (VECTOR *)&bufHigh, (VECTOR *)&bufLow);
+    TransposeMatrix((MATRIX *)a, (MATRIX *)SCRATCHPAD(0x98));
+    ApplyMatrixLV((MATRIX *)SCRATCHPAD(0x98), (VECTOR *)&bufLow, (VECTOR *)&bufHigh);
+    b[2] = -ratan2(bufHigh.w[1], bufHigh.w[0]);
+    b[0] = -ratan2(v5, SquareRoot0(v8 * v8 + v2 * v2));
 }
 
 /* Builds the rotation matrix for the angles a (Z, then X, then Y) in m
@@ -501,9 +501,9 @@ void mat_from_angles(int *a, int *m, short *o) {
     m[6] = 0;
     m[7] = 0;
     m[8] = 0x4000;
-    mat_rot_z(a[2], (int)m);
-    mat_rot_x(a[0], (int)m);
-    mat_rot_y(a[1], (int)m);
+    mat_rot_z(a[2], (intptr_t)m);
+    mat_rot_x(a[0], (intptr_t)m);
+    mat_rot_y(a[1], (intptr_t)m);
     mat_to_short(m, o);
 }
 
@@ -513,7 +513,7 @@ void mat_identity(int *a, short *b) { a[0] = 0x4000; a[4] = 0x4000; a[8] = 0x400
 /* Turns the matrix out by the rotation for the three angles in a
    (out = out * R(a), rebuilt by mat_orthonormalize), then stores its short
    form in o and its angles in c. */
-void mat_rotate_local(int *a, int *out, short *o, int c) {
+void mat_rotate_local(int *a, int *out, short *o, intptr_t c) {
     int m[9];
     m[0] = 0x4000;
     m[1] = 0;
@@ -524,28 +524,28 @@ void mat_rotate_local(int *a, int *out, short *o, int c) {
     m[6] = 0;
     m[7] = 0;
     m[8] = 0x4000;
-    mat_rot_z(a[2], (int)m);
-    mat_rot_x(a[0], (int)m);
-    mat_rot_y(a[1], (int)m);
-    mat_mul(out, (int)m);
+    mat_rot_z(a[2], (intptr_t)m);
+    mat_rot_x(a[0], (intptr_t)m);
+    mat_rot_y(a[1], (intptr_t)m);
+    mat_mul(out, (intptr_t)m);
     mat_orthonormalize(a, m, out);
     mat_to_short(out, o);
-    mat_to_angles(o, c);
+    mat_to_angles(o, (int *)c);
 }
 
 /* Loads the rotation matrix a into the GTE with no translation, rotates
    (0, 0, r >> 5) into m and scales it by 64: the velocity for speed r along
    the matrix's Z axis (as obj_velocity_from_angles). */
-void obj_velocity_from_matrix(int a, int *m, int r) {
-    SetRotMatrix((void *)a);
-    *(int *)0x1F8000B4 = 0;
-    *(int *)0x1F8000B0 = 0;
-    *(int *)0x1F8000AC = 0;
-    SetTransMatrix((MATRIX *)0x1F800098);
-    *(short *)0x1F800092 = 0;
-    *(short *)0x1F800090 = 0;
-    *(short *)0x1F800094 = r >> 5;
-    RotTrans((SVECTOR *)0x1F800090, (VECTOR *)m, (long *)0x1F8000D8);
+void obj_velocity_from_matrix(void *a, int *m, int r) {
+    SetRotMatrix(a);
+    *(int *)SCRATCHPAD(0xB4) = 0;
+    *(int *)SCRATCHPAD(0xB0) = 0;
+    *(int *)SCRATCHPAD(0xAC) = 0;
+    SetTransMatrix((MATRIX *)SCRATCHPAD(0x98));
+    *(short *)SCRATCHPAD(0x92) = 0;
+    *(short *)SCRATCHPAD(0x90) = 0;
+    *(short *)SCRATCHPAD(0x94) = r >> 5;
+    RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)m, (long *)SCRATCHPAD(0xD8));
     m[0] <<= 6;
     m[1] <<= 6;
     m[2] <<= 6;
@@ -604,20 +604,20 @@ int obj_turn(int *p, int *q)
    object's velocity from its angles and speed (obj_move adds it). */
 void obj_velocity_from_angles(void *va) {
     int *a = va;
-    short *sv = (short *)0x1F800090;
+    short *sv = (short *)SCRATCHPAD(0x90);
     sv[0] = a[4];
     sv[1] = a[5];
     sv[2] = a[6];
-    RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
-    SetRotMatrix((void *)0x1F800098);
-    *(int *)0x1F8000B4 = 0;
-    *(int *)0x1F8000B0 = 0;
-    *(int *)0x1F8000AC = 0;
-    SetTransMatrix((void *)0x1F800098);
+    RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
+    SetRotMatrix((void *)SCRATCHPAD(0x98));
+    *(int *)SCRATCHPAD(0xB4) = 0;
+    *(int *)SCRATCHPAD(0xB0) = 0;
+    *(int *)SCRATCHPAD(0xAC) = 0;
+    SetTransMatrix((void *)SCRATCHPAD(0x98));
     sv[1] = 0;
     sv[0] = 0;
     sv[2] = a[12] >> 5;
-    RotTrans((SVECTOR *)0x1F800090, (VECTOR *)(a + 13), (long *)0x1F8000D8);
+    RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)(a + 13), (long *)SCRATCHPAD(0xD8));
     a[13] <<= 6;
     a[14] <<= 6;
     a[15] <<= 6;
@@ -677,7 +677,8 @@ void vec_cross(int *a, int *b, int *out) {
 void mat_orthonormalize(int *a, int *m, int *out)
 {
     int v0[4], v1[4], v2[4], v3[4];
-    int off, i;
+    int i;
+    intptr_t off;
 
     if (a[0] == 0 && a[1] == 0 && a[2] == 0)
         return;
@@ -691,14 +692,14 @@ void mat_orthonormalize(int *a, int *m, int *out)
         i = 2;
     off = i << 2;
 
-    v0[0] = *(int *)(off + (int)m);
-    v0[1] = *(int *)(off + (int)m + 0xC);
-    v0[2] = *(int *)(off + (int)m + 0x18);
+    v0[0] = *(int *)(off + (intptr_t)m);
+    v0[1] = *(int *)(off + (intptr_t)m + 0xC);
+    v0[2] = *(int *)(off + (intptr_t)m + 0x18);
     vec_normalize(v0, v1);
 
-    *(int *)(off + (int)out) = v1[0];
-    *(int *)(off + (int)out + 0xC) = v1[1];
-    *(int *)(off + (int)out + 0x18) = v1[2];
+    *(int *)(off + (intptr_t)out) = v1[0];
+    *(int *)(off + (intptr_t)out + 0xC) = v1[1];
+    *(int *)(off + (intptr_t)out + 0x18) = v1[2];
 
     i = i - 1;
     if (i < 0)
@@ -742,7 +743,7 @@ int mat_sin(int a) {
 }
 
 /* Multiplies the matrix at b by a rotation of a about X, on the left. */
-void mat_rot_x(int a, int b) {
+void mat_rot_x(int a, intptr_t b) {
     int m[9];
     int x;
     int y;
@@ -761,7 +762,7 @@ void mat_rot_x(int a, int b) {
 }
 
 /* Multiplies the matrix at b by a rotation of a about Y, on the left. */
-void mat_rot_y(int a, int b) {
+void mat_rot_y(int a, intptr_t b) {
     int m[9];
     int x;
     int y;
@@ -780,7 +781,7 @@ void mat_rot_y(int a, int b) {
 }
 
 /* Multiplies the matrix at b by a rotation of a about Z, on the left. */
-void mat_rot_z(int a, int b) {
+void mat_rot_z(int a, intptr_t b) {
     int m[9];
     int x;
     int y;
@@ -799,10 +800,10 @@ void mat_rot_z(int a, int b) {
 }
 
 /* Multiplies the 3x3 matrices a and b into the scratchpad at 0x1F8000E0 and stores the result, shifted down by 14, into b. */
-void mat_mul(int *m, int bb) {
+void mat_mul(int *m, intptr_t bb) {
     int (*a)[3] = (int (*)[3])m;
     int (*b)[3] = (int (*)[3])bb;
-    int (*t)[3] = (int (*)[3])0x1F8000E0;
+    int (*t)[3] = (int (*)[3])SCRATCHPAD(0xE0);
     int i, j, k;
     for (i = 0; i < 3; i++) {
         for (j = 2; j >= 0; j--) {
@@ -840,7 +841,7 @@ int main(void)
         sys_prev_mode = sys_mode;
         sys_mode = state;
         if (state == 0)
-            return;
+            RETURN_UNSET;
         switch (state) {
         case 2:
             state = title_run();
@@ -878,7 +879,7 @@ void font_printf(char *fmt, ...)
     s7 = 0;
     s6 = 0;
     zero = 0;
-    buf = (char *)0x1F800180;
+    buf = (char *)SCRATCHPAD(0x180);
     {
         FontEntry *src = ((FontState *)scratch_save_buf)->src;
         char *base = FONTS;

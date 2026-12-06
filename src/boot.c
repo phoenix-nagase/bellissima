@@ -711,15 +711,15 @@ extern void cdld_init(void);
    point sys_exec at the record and set up the title packets. */
 void sys_init_files(void) {
     unsigned int i;
-    int *p = (int *)0x80010000;
+    int *p = (int *)FIXED_RAM(0x80010000);
 
     for (i = 0; i < 0x2000; i++) {
         *p++ = 0;
     }
     save_init(1);
-    *(int *)0x80016800 = filetab_read((void *)0x80016804, "\\ACE2.DAT;1", "\\ACE2.STH;1", "\\ACE2.STP;1");
+    *(int *)FIXED_RAM(0x80016800) = filetab_read((void *)FIXED_RAM(0x80016804), "\\ACE2.DAT;1", "\\ACE2.STH;1", "\\ACE2.STP;1");
     cdld_init();
-    sys_exec = *(struct EXEC **)0x80016800;
+    sys_exec = *(struct EXEC **)FIXED_RAM(0x80016800);
     boot_init_prims();
 }
 
@@ -769,7 +769,7 @@ void sys_load_done_cb(void) {
 }
 
 extern int cdq_read_exec_header(int idx, struct EXEC *dest);
-extern void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h);
+extern void cdq_set_load_area(intptr_t x, int y, unsigned int w, unsigned int h);
 extern int cdq_load_list(u32 **ids, unsigned int n, void (*cb)(void));
 extern int cdq_load_entry(int idx, struct EXEC *src, void (*cb)(void));
 
@@ -796,7 +796,7 @@ int boot_load_step(void) {
         }
         break;
     case 2:
-        cdq_set_load_area(0x800C0000, 0, 0x100000, 0);
+        cdq_set_load_area((intptr_t)FIXED_RAM(0x800C0000), 0, 0x100000, 0);
         sys_load_done = 0;
         if (!cdq_load_list(&boot_data_file, 1, sys_load_done_cb)) {
             printf("FAIL VAB READREQ\n");

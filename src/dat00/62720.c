@@ -124,7 +124,7 @@ static int sndtest_track;
 static int sndtest_cursor;
 static int sndtest_playing;
 static int sndtest_heap_save;
-static int sndtest_wave_buf;
+static char *sndtest_wave_buf;
 static int sndtest_wave_half;
 static int *sndtest_peak_l[2]; /* left and right */
 static char *sndtest_lines[2]; /* one per display buffer */
@@ -133,8 +133,8 @@ static int sndtest_view;
 
 /* 62720's uninitialised data: commons, which the linker places. */
 int viewer_entry;
-int viewer_text;
-int viewer_mdl;
+char *viewer_text;
+char *viewer_mdl;
 POLY_FT4 *viewer_bg;
 char *viewer_buf;
 int viewer_model_count;
@@ -408,7 +408,7 @@ int save_read_card(void)
     p = (SaveFile *)sys_heap_alloc(0);
     save_status = save_read_file((char *)p);
     if (save_status == 0) {
-        memcpy((char *)((int)game_state + 0xE30), p, 0x200); /* FAKE(expr): file.head through an int, so the inline copy does not assume it aligned */
+        memcpy((char *)((intptr_t)game_state + 0xE30), p, 0x200); /* FAKE(expr): file.head through an int, so the inline copy does not assume it aligned */
         game_state->file.sys = p->sys;
 
         for (i = 0; i < 8; i++)
@@ -639,18 +639,18 @@ char *D_800B0E54[12] = {
     "\203f\201[\203^\202\252\211\363\202\352\202\304\202\242\202\334\202\267\201B",
 }; /* captions of the save statuses (save_status_msgs) */
 #endif
-int save_status_msgs[11] = {
-    (int)"NO ERROR",
-    USA_JPN((int)"No Memory card.\nPlease insert a Memory card into slot 1.", (int)"No Memory card.\nPlease insert a Memory card slot 1."),
-    (int)"Unformatted Memory card.",
-    (int)"Memory card error.",
-    (int)"Insufficient space in Memory card.",
-    (int)"",
-    (int)"Memory card error.",
-    (int)"No file on this Memory card.",
-    (int)"Memory card error.",
-    (int)"Memory card error.",
-    (int)"Data error.",
+char *save_status_msgs[11] = {
+    "NO ERROR",
+    USA_JPN("No Memory card.\nPlease insert a Memory card into slot 1.", "No Memory card.\nPlease insert a Memory card slot 1."),
+    "Unformatted Memory card.",
+    "Memory card error.",
+    "Insufficient space in Memory card.",
+    "",
+    "Memory card error.",
+    "No file on this Memory card.",
+    "Memory card error.",
+    "Memory card error.",
+    "Data error.",
 };
 int viewer_obj_ids[47] = {
     0, 3, 0x19, 0x21, 6, 1, 8, 0x1D,
@@ -768,10 +768,10 @@ void viewer_load(int arg) {
     int *p;
     int i;
 
-    cdq_set_load_area((int)viewer_buf, 0, 0x100000, 0);
+    cdq_set_load_area((intptr_t)viewer_buf, 0, 0x100000, 0);
     menu_load_done = 0;
     viewer_entry = viewer_sel + 0xB3;
-    cdq_load_list(&viewer_entry, 1, (int)menu_load_done_cb);
+    cdq_load_list(&viewer_entry, 1, (intptr_t)menu_load_done_cb);
     /* The flag is set by the callback; read it on every pass. */
     while (menu_load_done == 0) {
     }
@@ -804,12 +804,12 @@ void viewer_show_model(int idx) {
     viewer_rot[1] = 0x600;
     viewer_rot[2] = 0;
 
-    viewer_text = (int)viewer_models[idx] + viewer_models[idx][1];
+    viewer_text = (char *)viewer_models[idx] + viewer_models[idx][1];
     viewer_rot_x = h;
-    viewer_mdl = (int)viewer_models[idx] + viewer_models[idx][2];
+    viewer_mdl = (char *)viewer_models[idx] + viewer_models[idx][2];
 
     for (i = 2, q = viewer_models[idx] + 3; i < viewer_models[idx][0]; i++, q++)
-        sys_load_tim((int *)(*q + (int)viewer_models[idx]));
+        sys_load_tim((int *)(*q + (intptr_t)viewer_models[idx]));
 }
 
 /* Title-menu state 4, the model viewer: allocates on the first frame, then
@@ -899,7 +899,7 @@ void viewer_list_update(void)
                 menu_font_clut = 0;
             else
                 menu_font_clut = 7;
-            menu_print(((int *)menu_obj_names)[viewer_obj_ids[i]],
+            menu_print(((char **)menu_obj_names)[viewer_obj_ids[i]],
                           (i / 12) * 0x42 + 0x20,
                           (i % 12) * 0x20 + 0x30);
         }
@@ -962,10 +962,10 @@ void viewer_view_update(void) {
     menu_print(viewer_text + 0x18, 0x20, 0x90);
 
     fmt_int_right(viewer_model + 1, buf, 3);
-    menu_print((int)buf, 0x108, 0x1A0);
-    menu_print((int)"/", 0x118, 0x1A0);
+    menu_print((char *)buf, 0x108, 0x1A0);
+    menu_print("/", 0x118, 0x1A0);
     fmt_int_right(viewer_model_count, buf, 3);
-    menu_print((int)buf, 0x120, 0x1A0);
+    menu_print((char *)buf, 0x120, 0x1A0);
 
     viewer_draw_model();
 }
@@ -979,21 +979,21 @@ void viewer_draw_model(void) {
     POLY_FT4 *p;
     char *ot;
     u32 a;
-    int t;
+    intptr_t t;
 
     /* FAKE(var): one variable holds the frame index * 4, then the ordering
        table slot's base, then the table pointer; all three share a register */
     ot = (char *)(disp_buf << 2);
     /* FAKE(var): t holds the quad's byte offset and then disp_cur_slot, which
        keeps that load below the quad's address */
-    t = (int)ot + disp_buf;
+    t = (intptr_t)ot + disp_buf;
     t <<= 3;
     p = (POLY_FT4 *)((char *)viewer_bg + t);
-    t = disp_cur_slot;
+    t = (intptr_t)disp_cur_slot;
     ot += t;
     setaddr(p, getaddr(*(u32 **)(ot + 0x178) + 0x7FF));
     ot = *(char **)(ot + 0x178);
-    a = (u32)p & 0xFFFFFF;
+    a = (uintptr_t)p & 0xFFFFFF;
     do { } while (0); /* FAKE(block): the tag word is read after the pointer and the masked address; purpose unknown */
     *(u32 *)(ot + 0x1FFC) = (*(u32 *)(ot + 0x1FFC) & 0xFF000000) | a;
     do { /* FAKE(block): keeps the store and the call's argument below the link; purpose unknown */
@@ -1001,7 +1001,7 @@ void viewer_draw_model(void) {
     } while (0);
     SetGeomScreen(0x180);
     SetGeomOffset(0xA0, 0xF0);
-    cam_apply(&cam_view, (int)&cam_view.eye);
+    cam_apply(&cam_view, (intptr_t)&cam_view.eye);
     v[2] = 0;
     v[0] = 0;
     cam_model_matrix_local(&cam_view, v, viewer_rot);
@@ -1118,7 +1118,7 @@ void sndtest_init(void)
     cdq_set_stream_list(buf, 0x1C);
     cdq_stream_ctl(0, 0xB40, 0x100);
 
-    sndtest_wave_buf = (int)sys_heap_alloc(0);
+    sndtest_wave_buf = (char *)sys_heap_alloc(0);
     m = 0;
     p = (short *)sndtest_wave_buf;
     for (; m < 0x200; m++) {
@@ -1273,7 +1273,7 @@ int sndtest_draw(void)
     int v;
     TILE *t;
     LINE_F2 *l;
-    int off;
+    intptr_t off;
 
     menu_font_clut = 0;
     menu_font = 0;
@@ -1286,23 +1286,23 @@ int sndtest_draw(void)
         s6 = s5;
     if (sndtest_view < 2) menu_title = 0x13; else menu_title = -1;
     if (sndtest_view < 2 || sndtest_playing == 0) {
-        menu_print((int)sndtest_track_names[sndtest_track], 0x1F, 0x3C);
+        menu_print((char *)sndtest_track_names[sndtest_track], 0x1F, 0x3C);
         if (sndtest_cursor == 1) menu_font_clut = 0; else menu_font_clut = 7;
         if (sndtest_playing == 1)
-            menu_print((int)"STOP", 0x21, 0x1A4);
+            menu_print("STOP", 0x21, 0x1A4);
         else
-            menu_print((int)"PLAY", 0x22, 0x1A4);
+            menu_print("PLAY", 0x22, 0x1A4);
         if (sndtest_cursor == 3) menu_font_clut = 0; else menu_font_clut = 7;
-        menu_print((int)"<<", 0x10, 0x1A4);
+        menu_print("<<", 0x10, 0x1A4);
         if (sndtest_cursor == 2) menu_font_clut = 0; else menu_font_clut = 7;
-        menu_print((int)">>", 0x40, 0x1A4);
+        menu_print(">>", 0x40, 0x1A4);
         if (sndtest_cursor == 4) menu_font_clut = 0; else menu_font_clut = 7;
-        menu_print((int)"EXIT", 0x23, 0x1B8);
+        menu_print("EXIT", 0x23, 0x1B8);
         menu_font_clut = 0;
         fmt_int_right(sndtest_track + 1, buf, 4);
-        menu_print((int)buf, 0x24, 0x190);
+        menu_print((char *)buf, 0x24, 0x190);
         if (sndtest_playing == 1)
-            menu_print((int)"ON", 0x98, 0x50);
+            menu_print("ON", 0x98, 0x50);
 
         mxb = -0x8000;
         mxa = -0x8000;
@@ -1482,16 +1482,16 @@ top:
 /* End of frame: flips the buffer index disp_buf, submits the primitive lists of the eight 0x6A8-byte slots, clears the per-frame counters and selects the next buffer's tables. */
 void menu_frame(void) {
     u8 *s1;
-    int s0;
+    intptr_t s0;
     int s2;
     int s3;
     int s4;
     int s5;
-    int v1;
+    intptr_t v1;
     int i;
     int j;
     u32 *p;
-    u32 t;
+    intptr_t t;
 
     dbg_win_pick();
     func_80064008();
@@ -1523,7 +1523,7 @@ void menu_frame(void) {
     ResetGraph(1);
 
     if (disp_ofs_on == 1) {
-        s0 = (int)disp_ofs_env;
+        s0 = (intptr_t)disp_ofs_env;
         SetDefDispEnv((DISPENV *)s0, disp_ofs_x >> 8, disp_ofs_y >> 8, 0x140, 0xF0);
         PutDispEnv((DISPENV *)s0);
     } else {
@@ -1568,10 +1568,10 @@ void menu_frame(void) {
                 s2 = 0;
                 s0 = 0;
                 do {
-                    p = (u32 *)(s0 + (int)((DispSlot *)s1)->mode[disp_buf]);
+                    p = (u32 *)(s0 + (intptr_t)((DispSlot *)s1)->mode[disp_buf]);
                     if (*p == s5) {
                         ClearOTagR((void *)(p + 4), 2);
-                        *(int *)(s0 + (int)((DispSlot *)s1)->mode[disp_buf]) = 0;
+                        *(int *)(s0 + (intptr_t)((DispSlot *)s1)->mode[disp_buf]) = 0;
                     }
                     s2++;
                     s0 += 0x1C;
@@ -1582,9 +1582,9 @@ void menu_frame(void) {
                 ClearOTagR((u_long *)&((DispSlot *)s1)->ot1[disp_buf], 1);
             }
 
-            v1 = (int)((DispSlot *)s1)->rec;
+            v1 = (intptr_t)((DispSlot *)s1)->rec;
             ((FontState *)v1)->x = ((FontState *)v1)->home_x;
-            v1 = (int)((DispSlot *)s1)->rec;
+            v1 = (intptr_t)((DispSlot *)s1)->rec;
             ((FontState *)v1)->y = ((FontState *)v1)->home_y;
 
             v1 = ((DispSlot *)s1)->flags;
@@ -1598,7 +1598,7 @@ void menu_frame(void) {
             i = dbg_win_count;
             ((DispSlot *)s1)->flags = (v1 & ~0x200) | 3;
             if (i > 0) {
-                p = (u32 *)((i << 2) + (int)dbg_win_list);
+                p = (u32 *)((i << 2) + (intptr_t)dbg_win_list);
                 do {
                     t = p[-1];
                     i--;
@@ -1607,8 +1607,8 @@ void menu_frame(void) {
                     p--;
                 } while (i > 0);
             }
-            dbg_win_list[0] = (u32)s1;
-            v1 = dbg_win_list[0];
+            dbg_win_list[0] = (char *)s1;
+            v1 = (intptr_t)dbg_win_list[0];
             dbg_win_count = dbg_win_count + 1;
             ((DispSlot *)v1)->order = 0;
         }
@@ -1628,7 +1628,7 @@ void menu_frame(void) {
 
     j = disp_buf;
 
-    sys_draw_ctx = (int)&sys_draw_ctxs[j];
+    sys_draw_ctx = (char *)&sys_draw_ctxs[j];
     *(char **)prim_ft3_next = prim_ft3_buf[j];
     prim_ft4_next = prim_ft4_buf[j];
     prim_gt3_next = prim_gt3_buf[j];
@@ -1643,7 +1643,7 @@ void func_8007D594(void) {
 }
 
 /* Scratchpad word i (0x1F800000 + i * 4). */
-#define SPW(i) (*(int *)(0x1F800000 + (i) * 4))
+#define SPW(i) (*(int *)(SCRATCHPAD(0) + (i) * 4))
 
 /* Copies scratchpad words 0-6 and 8-18 to the buffer scratch_save_buf points to. */
 #define SP_SAVE() \
@@ -1691,8 +1691,8 @@ void menu_update_slots(void) {
         SPW(10) = src[10];
         SPW(11) = src[11];
         SPW(12) = src[12];
-        disp_cur_slot = (int)&disp_slots[1];
-        scratch_save_buf = (int)src;
+        disp_cur_slot = (char *)&disp_slots[1];
+        scratch_save_buf = (char *)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
         SPW(15) = src[15];
@@ -1705,8 +1705,8 @@ void menu_update_slots(void) {
         int *src = (int *)disp_slots[3].rec;
 
         SPW(0) = src[0];
-        disp_cur_slot = (int)&disp_slots[3];
-        scratch_save_buf = (int)src;
+        disp_cur_slot = (char *)&disp_slots[3];
+        scratch_save_buf = (char *)src;
         SPW(1) = src[1];
         SPW(2) = src[2];
         SPW(3) = src[3];
@@ -1744,8 +1744,8 @@ void menu_update_slots(void) {
         SPW(10) = src[10];
         SPW(11) = src[11];
         SPW(12) = src[12];
-        disp_cur_slot = (int)&disp_slots[2];
-        scratch_save_buf = (int)src;
+        disp_cur_slot = (char *)&disp_slots[2];
+        scratch_save_buf = (char *)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
         SPW(15) = src[15];

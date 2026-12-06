@@ -255,10 +255,10 @@ void plr_m21_accomplished(PS *s2)
         demo_replay_load_frame();
         demo_replay_frame++;
         if (plr_stage_time < 0x78) {
-            *(int *)0x1F800088 = 0;
-            *(int *)0x1F800084 = 0;
-            *(int *)0x1F800080 = 0;
-            vec_local_angles((int *)0x1F800080, &cam_obj.m.pos.vx, &s2->m.pos.vx, h);
+            *(int *)SCRATCHPAD(0x88) = 0;
+            *(int *)SCRATCHPAD(0x84) = 0;
+            *(int *)SCRATCHPAD(0x80) = 0;
+            vec_local_angles((int *)SCRATCHPAD(0x80), &cam_obj.m.pos.vx, &s2->m.pos.vx, h);
             cam_obj.m.rot.roll = 0;
             cam_obj.m.rot.pitch = h[0];
             cam_obj.m.rot.yaw = h[1];
@@ -283,7 +283,7 @@ void plr_m21_accomplished(PS *s2)
         plr_actor->path_mat = plr_actor->mat;
         plr_actor->m.path = plr_actor->m.rot;
         plr_actor->m.speed = 0x3C000;
-        obj_velocity_from_matrix((int)&plr_actor->path_mat, &plr_actor->m.vel.vx, plr_actor->m.speed);
+        obj_velocity_from_matrix((void *)&plr_actor->path_mat, &plr_actor->m.vel.vx, plr_actor->m.speed);
         cam_obj.m.pos.vx = 0xFA444000;
         cam_obj.m.pos.vy = 0xFEC78000;
         cam_obj.m.pos.vz = 0x7524000;
@@ -294,7 +294,7 @@ void plr_m21_accomplished(PS *s2)
         cam_obj.path_imat = cam_obj.imat;
         cam_obj.path_mat = cam_obj.mat;
         cam_obj.m.speed = 0x25800;
-        obj_velocity_from_matrix((int)&cam_obj.path_mat, &cam_obj.m.vel.vx, 0x25800);
+        obj_velocity_from_matrix((void *)&cam_obj.path_mat, &cam_obj.m.vel.vx, 0x25800);
         plr_stage_time = 0;
         plr_stage++;
     case 4:
@@ -305,13 +305,13 @@ void plr_m21_accomplished(PS *s2)
         if (flt_phase_time % 3 == 0) {
             {
                 int t, u;
-                *(int *)0x1F800080 = -(((rand() / 16) % 2048 + 0xB3FC) << 11);
+                *(int *)SCRATCHPAD(0x80) = -(((rand() / 16) % 2048 + 0xB3FC) << 11);
                 t = -(((rand() / 64) % 512 + 0x3E8) << 11);
-                *(int *)0x1F800084 = t;
+                *(int *)SCRATCHPAD(0x84) = t;
                 u = ((rand() / 16) % 2048 + 0xF0D8) << 11;
-                *(int *)0x1F800088 = u;
+                *(int *)SCRATCHPAD(0x88) = u;
             }
-            fx_spawn_explosion((int *)0x1F800080, 0x12C, 0x80, 0x20);
+            fx_spawn_explosion((int *)SCRATCHPAD(0x80), 0x12C, 0x80, 0x20);
         }
         if (plr_stage_time == 0x78) {
             snd_play(0x25, 0x40, 0x40);
@@ -319,13 +319,13 @@ void plr_m21_accomplished(PS *s2)
         if (flt_phase_time % 9 == 0) {
             {
                 int t, u;
-                *(int *)0x1F800080 = -(((rand() / 16) % 2048 + 0xB3FC) << 11);
+                *(int *)SCRATCHPAD(0x80) = -(((rand() / 16) % 2048 + 0xB3FC) << 11);
                 t = -(((rand() / 64) % 512 + 0x3E8) << 11);
-                *(int *)0x1F800084 = t;
+                *(int *)SCRATCHPAD(0x84) = t;
                 u = ((rand() / 16) % 2048 + 0xF0D8) << 11;
-                *(int *)0x1F800088 = u;
+                *(int *)SCRATCHPAD(0x88) = u;
             }
-            fx_spawn_explosion((int *)0x1F800080, 0x190, 0x60, 2);
+            fx_spawn_explosion((int *)SCRATCHPAD(0x80), 0x190, 0x60, 2);
             if (flt_phase_time % 27 == 0) {
                 snd_play(0x26, 0x40, 0x40);
             } else if ((flt_phase_time + 9) % 27 == 0) {
@@ -353,7 +353,7 @@ void plr_m21_accomplished(PS *s2)
         plr_actor->path_mat = plr_actor->mat;
         plr_actor->m.path = plr_actor->m.rot;
         plr_actor->m.speed = 0x18000;
-        obj_velocity_from_matrix((int)&plr_actor->path_mat, &plr_actor->m.vel.vx, plr_actor->m.speed);
+        obj_velocity_from_matrix((void *)&plr_actor->path_mat, &plr_actor->m.vel.vx, plr_actor->m.speed);
         p = &cam_obj.m.vel.vx;
         q = p - 9;
         p[0] = s2->m.pos.vx;
@@ -379,7 +379,7 @@ void plr_m21_accomplished(PS *s2)
             cam_circle_radius -= 0x40;
             plr_m21_cam_height -= 0x10;
             cam_circle_height = plr_m21_cam_height - (s2->m.pos.vy >> 11);
-            cam_circle((int)&cam_obj, (int)(&s2->m.pos.vx));
+            cam_circle((intptr_t)&cam_obj, (intptr_t)(&s2->m.pos.vx));
             return;
         }
         if (plr_m21_cam_height >= 0xC8) {
@@ -393,15 +393,15 @@ void plr_m21_accomplished(PS *s2)
         if (cam_circle_radius < 0x400) {
             cam_circle_radius += 0x20;
         }
-        cam_circle((int)&cam_obj, (int)(&s2->m.pos.vx));
+        cam_circle((intptr_t)&cam_obj, (intptr_t)(&s2->m.pos.vx));
         return;
     stop:
-        cam_circle((int)&cam_obj, 0);
+        cam_circle((intptr_t)&cam_obj, 0);
         plr_stage_time = 0;
         plr_stage++;
         return;
     case 7:
-        cam_circle((int)&cam_obj, 0);
+        cam_circle((intptr_t)&cam_obj, 0);
         if (plr_stage_time >= NTSC_PAL(0x3A3, 0x308) || pad_raw == 0x802F) {
             sys_mode_done = 1;
             sys_next_mode = 3;
@@ -422,7 +422,7 @@ void fx_debris_update(void) {
     FxDebris *node;
 
     for (i = 0, off = 0; i < 0x40; i++, off += 0xA8) {
-        p = (int *)(off + fx_debris);
+        p = (int *)(off + (intptr_t)fx_debris);
         flags = *p;
         if (flags & 0x100) {
             node = (FxDebris *)p;
@@ -520,26 +520,26 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
     }
 
     if (!(p->flags & 0x40000000)) {
-        g = (SVECTOR *)0x1F800090;
+        g = (SVECTOR *)SCRATCHPAD(0x90);
         g->vx = a1;
         g->vy = p->angle2;
         g->vz = 0;
 
-        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
-        SetRotMatrix((void *)0x1F800098);
-        *(int *)0x1F8000B4 = 0;
-        *(int *)0x1F8000B0 = 0;
-        *(int *)0x1F8000AC = 0;
-        SetTransMatrix((void *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
+        SetRotMatrix((void *)SCRATCHPAD(0x98));
+        *(int *)SCRATCHPAD(0xB4) = 0;
+        *(int *)SCRATCHPAD(0xB0) = 0;
+        *(int *)SCRATCHPAD(0xAC) = 0;
+        SetTransMatrix((void *)SCRATCHPAD(0x98));
 
         g->vy = 0;
         g->vx = 0;
         g->vz = a2;
-        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080, (long *)0x1F8000D8);
+        RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80), (long *)SCRATCHPAD(0xD8));
 
-        *(int *)((char *)p + 0x20) = *(int *)0x1F800080 << 11;
-        *(int *)((char *)p + 0x24) = *(int *)0x1F800084 << 11;
-        *(int *)((char *)p + 0x28) = *(int *)0x1F800088 << 11;
+        *(int *)((char *)p + 0x20) = *(int *)SCRATCHPAD(0x80) << 11;
+        *(int *)((char *)p + 0x24) = *(int *)SCRATCHPAD(0x84) << 11;
+        *(int *)((char *)p + 0x28) = *(int *)SCRATCHPAD(0x88) << 11;
     } else {
         p->vz = 0;
         p->vy = 0;
@@ -578,7 +578,7 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
     q->big_v1_x = q->v1_x * 4;
     q->big_v2_x = q->v2_x * 4;
     q->big_v1_z = q->big_v2_z = q->v1_z * 4;
-    return (int)p;
+    return (intptr_t)p;
 }
 
 /* Steps the 32 0xCC-byte sprite effects at fx_sprites (smoke, explosions,
@@ -588,13 +588,13 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
 void fx_sprite_update(void)
 {
     int i;
-    int off;
+    intptr_t off;
     int neg;
     FxSprite *q;
     FxSprite *p;
 
     for (i = 0, off = 0; i < 0x20; i++, off += 0xCC) {
-        q = (FxSprite *)(off + (u32)fx_sprites);
+        q = (FxSprite *)(off + (uintptr_t)fx_sprites);
         if ((q->flags & 0x100) == 0)
             continue;
         p = q;
@@ -877,7 +877,7 @@ int fx_spawn_shadow(int *v, int a, int b)
 
     t0->code_rgb = 0x2E808080;
     t0->fade_step = 0;
-    return (int)t0;
+    return (intptr_t)t0;
 }
 
 /* Starts an animated explosion sprite (callers pair it with the blast
@@ -1189,7 +1189,7 @@ void cam_start_kill_view(int n) {
 /* Circles the camera block cam_obj around the point cam_obj.m.vel at
    cam_circle_radius and height cam_circle_height, stepping cam_circle_angle;
    when a1 is set it turns the camera towards that position. */
-void cam_circle(int a0, int a1)
+void cam_circle(intptr_t a0, intptr_t a1)
 {
     int a;
     int b;
@@ -1285,35 +1285,35 @@ void cam_follow(void)
 
     if (cam_mode == 2) {
         {
-            short *s = (short *)0x1F800000;
+            short *s = (short *)SCRATCHPAD(0);
             int *q = (int *)obj_table[cam_target];
             s[0x48] = q[13];
             s[0x49] = q[14];
             s[0x4A] = q[15];
         }
-        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
-        SetRotMatrix((void *)0x1F800098);
-        *(int *)0x1F8000B4 = 0;
-        *(int *)0x1F8000B0 = 0;
-        *(int *)0x1F8000AC = 0;
-        SetTransMatrix((void *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
+        SetRotMatrix((void *)SCRATCHPAD(0x98));
+        *(int *)SCRATCHPAD(0xB4) = 0;
+        *(int *)SCRATCHPAD(0xB0) = 0;
+        *(int *)SCRATCHPAD(0xAC) = 0;
+        SetTransMatrix((void *)SCRATCHPAD(0x98));
 
         sp2 = base - 51;
         if (cam_target == 0) {
-            short *sv = (short *)0x1F800090;
+            short *sv = (short *)SCRATCHPAD(0x90);
             PS *m = plr_actor;
             sv[1] = m->part_ofs[0][1] >> 1;
             sv[2] = m->part_ofs[0][2] >> 1;
         } else {
-            short *sv = (short *)0x1F800090;
+            short *sv = (short *)SCRATCHPAD(0x90);
             sv[1] = 0x20;
             sv[2] = 0x12C;
         }
         {
-            short *s = (short *)0x1F800000;
+            short *s = (short *)SCRATCHPAD(0);
             s[0x48] = 0;
         }
-        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)(sp2 + 13), (long *)0x1F8000D8);
+        RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)(sp2 + 13), (long *)SCRATCHPAD(0xD8));
 
         sp2[0] -= sp2[13] << 11;
         sp2[1] -= sp2[14] << 11;
@@ -1328,31 +1328,31 @@ void cam_follow(void)
         vec_local_angles(sp2, &m->m.pos.vx, &obj_table[cam_target]->m.pos.vx, v);
 
         {
-            short *sv = (short *)0x1F800090;
+            short *sv = (short *)SCRATCHPAD(0x90);
             sv[2] = 0;
             sv[0] = v[0];
             sv[1] = v[1];
         }
 
-        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
-        SetRotMatrix((void *)0x1F800098);
-        *(int *)0x1F8000B4 = 0;
-        *(int *)0x1F8000B0 = 0;
-        *(int *)0x1F8000AC = 0;
-        SetTransMatrix((void *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
+        SetRotMatrix((void *)SCRATCHPAD(0x98));
+        *(int *)SCRATCHPAD(0xB4) = 0;
+        *(int *)SCRATCHPAD(0xB0) = 0;
+        *(int *)SCRATCHPAD(0xAC) = 0;
+        SetTransMatrix((void *)SCRATCHPAD(0x98));
 
         {
-            short *sv = (short *)0x1F800090;
+            short *sv = (short *)SCRATCHPAD(0x90);
             sv[1] = 0;
             sv[0] = 0;
             sv[2] = 0x180;
         }
-        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)0x1F800080, (long *)0x1F8000D8);
+        RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80), (long *)SCRATCHPAD(0xD8));
 
         pp = base - 51;
-        pp[0] = m->m.pos.vx - (*(int *)0x1F800080 << 11);
-        cam_obj.m.pos.vy = m->m.pos.vy - ((*(int *)0x1F800084 + 0x32) << 11);
-        cam_obj.m.pos.vz = m->m.pos.vz - (*(int *)0x1F800088 << 11);
+        pp[0] = m->m.pos.vx - (*(int *)SCRATCHPAD(0x80) << 11);
+        cam_obj.m.pos.vy = m->m.pos.vy - ((*(int *)SCRATCHPAD(0x84) + 0x32) << 11);
+        cam_obj.m.pos.vz = m->m.pos.vz - (*(int *)SCRATCHPAD(0x88) << 11);
 
         vec_local_angles(sp2, base - 51, &obj_table[cam_target]->m.pos.vx, v);
 
@@ -1647,9 +1647,9 @@ int plr_land(PS *s2)
             cam_obj.m.vel.vz = s2->m.pos.vz;
             q = cam_obj_w;
             if (plr_stage_time == 0) {
-                cam_circle((int)q, (int)(&obj_table[0]->m.pos.vx));
+                cam_circle((intptr_t)q, (intptr_t)(&obj_table[0]->m.pos.vx));
             } else {
-                cam_circle((int)q, 0);
+                cam_circle((intptr_t)q, 0);
             }
             r = map_ground_height(&s2->m.pos.vx);
             if (flt_mission_flags & 0x200) {
@@ -1658,7 +1658,7 @@ int plr_land(PS *s2)
                     plr_stage_time = 0;
                     plr_stage = 0;
                     flt_phase_time = 0;
-                    return;
+                    RETURN_UNSET;
                 }
             } else {
                 sp[0] = s2->m.pos.vx;
@@ -1670,7 +1670,7 @@ int plr_land(PS *s2)
                     plr_stage_time = 0;
                     plr_stage = 0;
                     flt_phase_time = 0;
-                    return;
+                    RETURN_UNSET;
                 }
             }
             if (r < plr_land_ground_y || col_test_world(0, &s2->m.pos.vx, 1) != 0) {
@@ -1683,7 +1683,7 @@ int plr_land(PS *s2)
                     flt_phase_time = 0;
                 }
             } else if (plr_land_ground_y < r) {
-                cam_circle((int)&cam_obj, (int)(&obj_table[0]->m.pos.vx));
+                cam_circle((intptr_t)&cam_obj, (intptr_t)(&obj_table[0]->m.pos.vx));
                 plr_stage = 8;
                 plr_stage_time = 0;
             }
@@ -1697,7 +1697,7 @@ int plr_land(PS *s2)
             break;
         }
     case 7:
-        cam_circle((int)&cam_obj, 0);
+        cam_circle((intptr_t)&cam_obj, 0);
         if ((pad_pressed & 0x2000000) || plr_stage_time >= NTSC_PAL(0x1C3, 0x178)) {
             sys_mode_done = 1;
             sys_next_mode = 3;
@@ -1716,7 +1716,7 @@ int plr_land(PS *s2)
         cam_mode = 0;
         cam_target = 0;
         cam_obj.m.vel.vz = s2->m.pos.vz;
-        cam_circle((int)cam_obj_w, 0);
+        cam_circle((intptr_t)cam_obj_w, 0);
         s2->m.pos.vy += abs(cam_obj.m.rot.pitch);
         if (s2->m.pos.vy > (int)0xFFFE0000) {
             flt_phase = 8;
@@ -1736,10 +1736,10 @@ int plr_land(PS *s2)
 
         plr_update_ground((Actor *)s2, &s2->m);
         if (plr_stage >= 5) {
-            return;
+            RETURN_UNSET;
         }
         if (!(s2->plr_flags & 4)) {
-            return;
+            RETURN_UNSET;
         }
         n = 0;
         p = &s2->m.pos.vx;
@@ -1762,7 +1762,7 @@ int plr_land(PS *s2)
             if ((plr_land_flags & 0x10000000) && abs(s2->m.rot.yaw) > 0x700 && abs(p[2] - land_rect.z1) < 0x1F4000) {
                 plr_land_flags |= 0x20000000;
             }
-            return;
+            RETURN_UNSET;
         }
     }
     flt_phase = 8;

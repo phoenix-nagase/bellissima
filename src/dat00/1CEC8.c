@@ -36,19 +36,19 @@ void demo_replay_camera(void)
         cam_circle_height = 0xC8 - (s1->m.pos.vy >> 11);
         if (demo_replay_frame == replay_start || demo_replay_view_prev != demo_replay_view ||
             (pad_pressed & 0xC00))
-            cam_circle((int)&cam_obj, (int)(&obj_table[0]->m.pos.vx));
+            cam_circle((intptr_t)&cam_obj, (intptr_t)(&obj_table[0]->m.pos.vx));
         else
-            cam_circle((int)&cam_obj, 0);
+            cam_circle((intptr_t)&cam_obj, 0);
     } else if (a1 == 1 || (a1 >= 2 && !(obj_table[0]->flags & 0x400))) {
         cam_obj.m.pos.vx = s1->m.pos.vx + 0x2EE000;
         cam_obj.m.pos.vy = s1->m.pos.vy - 0x2EE000;
         cam_obj.m.pos.vz = s1->m.pos.vz;
         if (demo_replay_frame == replay_start || (pad_pressed & 0xC00) ||
             demo_replay_view_prev != a1 || demo_replay_view_prev >= 2) {
-            *(int *)0x1F800088 = 0;
-            *(int *)0x1F800084 = 0;
-            *(int *)0x1F800080 = 0;
-            vec_local_angles((int *)0x1F800080, &cam_obj.m.pos.vx, &s1->m.pos.vx, loc);
+            *(int *)SCRATCHPAD(0x88) = 0;
+            *(int *)SCRATCHPAD(0x84) = 0;
+            *(int *)SCRATCHPAD(0x80) = 0;
+            vec_local_angles((int *)SCRATCHPAD(0x80), &cam_obj.m.pos.vx, &s1->m.pos.vx, loc);
             cam_obj.m.rot.roll = 0;
             cam_obj.m.rot.pitch = loc[0];
             cam_obj.m.rot.yaw = loc[1];
@@ -59,12 +59,12 @@ void demo_replay_camera(void)
         D_1F800080[8] = s1->m.rot.pitch;
         D_1F800080[9] = s1->m.rot.yaw;
         D_1F800080[10] = s1->m.rot.roll;
-        RotMatrixYXZ((SVECTOR *)0x1F800090, (MATRIX *)0x1F800098);
-        SetRotMatrix((void *)0x1F800098);
-        *(int *)0x1F8000B4 = 0;
-        *(int *)0x1F8000B0 = 0;
-        *(int *)0x1F8000AC = 0;
-        SetTransMatrix((void *)0x1F800098);
+        RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
+        SetRotMatrix((void *)SCRATCHPAD(0x98));
+        *(int *)SCRATCHPAD(0xB4) = 0;
+        *(int *)SCRATCHPAD(0xB0) = 0;
+        *(int *)SCRATCHPAD(0xAC) = 0;
+        SetTransMatrix((void *)SCRATCHPAD(0x98));
         if (demo_replay_view & 1) {
             cam_obj.m.rot.pitch = -s1->m.rot.pitch;
             cam_obj.m.rot.yaw = s1->m.rot.yaw + 0x800;
@@ -77,7 +77,7 @@ void demo_replay_camera(void)
             D_1F800080[10] = 0xA0;
         }
         D_1F800080[8] = 0x20;
-        RotTrans((SVECTOR *)0x1F800090, (VECTOR *)&cam_obj.m.vel.vx, (long *)0x1F8000D8);
+        RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)&cam_obj.m.vel.vx, (long *)SCRATCHPAD(0xD8));
         cam_obj.m.pos.vx -= cam_obj.m.vel.vx << 11;
         cam_obj.m.pos.vy -= cam_obj.m.vel.vy << 11;
         cam_obj.m.pos.vz -= cam_obj.m.vel.vz << 11;
@@ -216,7 +216,10 @@ void hud_init(int arg0)
     HudBlock *p;
     HudBlock *rec;
     HudInitArgs args;
-    int base, g4, g8, gC, g14, idx;
+    int g8, gC, idx;
+    intptr_t g4;
+    intptr_t g14;
+    intptr_t base;
     int r0, r4, r8, rC;
     int x, t, y;
 
@@ -227,11 +230,11 @@ void hud_init(int arg0)
 
     if (p->relocated == 0) {
         p->relocated = 1;
-        p->banner_strings = (int)p + p->banner_strings;
-        p->msg_strings = (int)p + p->msg_strings;
-        p->msg_table = (int)p + p->msg_table;
-        p->unk10 = (int)p + p->unk10;
-        p->glyphs = (int)p + p->glyphs;
+        p->banner_strings = (intptr_t)p + p->banner_strings;
+        p->msg_strings = (intptr_t)p + p->msg_strings;
+        p->msg_table = (intptr_t)p + p->msg_table;
+        p->unk10 = (intptr_t)p + p->unk10;
+        p->glyphs = (intptr_t)p + p->glyphs;
     }
 
     base = p->unk10;
@@ -450,9 +453,9 @@ void hud_init_state(HudInitArgs *a, int b)
     hud_flags = vv;
     for (i = 0x13; i >= 0; i--)
         hud_alert_counts[i] = 0;
-    t = (int)sys_heap_alloc(0xFA0);
+    t = (intptr_t)sys_heap_alloc(0xFA0);
     *(int *)&hud_data->text[0] = t;
-    *(int *)&hud_data->banner[0] = (int)sys_heap_alloc(0x1860);
+    *(int *)&hud_data->banner[0] = (intptr_t)sys_heap_alloc(0x1860);
     *(int *)&hud_data->text[1] = *(int *)&hud_data->text[0] + 0x7D0;
     *(int *)&hud_data->banner[1] = *(int *)&hud_data->banner[0] + 0xC30;
 }

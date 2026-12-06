@@ -89,12 +89,12 @@ void sys_load_flight(void) {
     v[0] = game_state->aircraft + 0x1E;
     sys_load_pack(v, 1, -1, 0);
     p = (int *)sys_parts[0];
-    sys_load_tim((int *)(p[0] + (int)p));
+    sys_load_tim((int *)(p[0] + (intptr_t)p));
     sys_heap_alloc(0x10000);
     {
         int t = p[0];
         p = (int *)0x10000;
-        sys_heap_used -= (int)p - t;
+        sys_heap_used -= (intptr_t)p - t;
     }
     x = game_state->wingman_ac;
     if (x < 0)
@@ -103,12 +103,12 @@ void sys_load_flight(void) {
         v[0] = x + 0x36;
     sys_load_pack(v, 1, -1, 1);
     p = (int *)sys_parts[1];
-    sys_load_tim((int *)(p[5] + (int)p));
+    sys_load_tim((int *)(p[5] + (intptr_t)p));
     sys_heap_alloc(0x8000);
     {
         int t = p[5];
         p = (int *)0x8000;
-        sys_heap_used -= (int)p - t;
+        sys_heap_used -= (intptr_t)p - t;
     }
     switch (game_state->mission) {
     case 1:
@@ -206,7 +206,7 @@ void sys_load_flight(void) {
     sys_load_pack(v, 1, 3, 2);
     sys_load_tim_pack((u32 *)sys_parts[10]);
     sys_load_tim_pack((u32 *)sys_parts[11]);
-    snd_upload_extra((int)sys_parts[12], 0x128E0);
+    snd_upload_extra((intptr_t)sys_parts[12], 0x128E0);
 }
 
 /* Files for the replay (state 5): one picked by the bonus flag 0x1000 or the
@@ -300,7 +300,7 @@ void sys_load_demo(void)
 
     ptr = sys_parts[0];
     size = 0x10000;
-    sys_load_tim((int *)(*(int *)ptr + (int)ptr));
+    sys_load_tim((int *)(*(int *)ptr + (intptr_t)ptr));
     sys_heap_alloc(0x10000);
     off = *(int *)ptr;
     code = 0x43;
@@ -309,7 +309,7 @@ void sys_load_demo(void)
 
     ptr = (char *)sys_parts[1];
     size = 0x8000;
-    sys_load_tim((int *)(*(int *)(ptr + 0x14) + (int)ptr));
+    sys_load_tim((int *)(*(int *)(ptr + 0x14) + (intptr_t)ptr));
     sys_heap_alloc(0x8000);
     sys_heap_used = sys_heap_used - (size - *(int *)(ptr + 0x14));
 }
@@ -333,7 +333,7 @@ int sys_load_pack(void *a, int b, int c, int d)
 
     if (c < 0) {
         sys_parts[d] = s1;
-        return;
+        RETURN_UNSET;
     }
 
     for (i = 0; i < b; i++) {
@@ -341,11 +341,11 @@ int sys_load_pack(void *a, int b, int c, int d)
         count = *(int *)(elem + 4);
         offsets = (int *)(elem + 8);
         for (j = 0; j < count; j++)
-            sys_parts[d++] = (char *)(*offsets++ + (int)elem);
+            sys_parts[d++] = (char *)(*offsets++ + (intptr_t)elem);
     }
 
     if (c != 0) {
-        sys_heap_used = sys_heap_used + ((int)sys_parts[d - c] - (int)((char **)a)[0]);
+        sys_heap_used = sys_heap_used + ((intptr_t)sys_parts[d - c] - (intptr_t)((char **)a)[0]);
     }
 }
 
@@ -359,7 +359,7 @@ void sys_load_tim_pack(u32 *pack) {
     offset = pack + 1;
     count = *pack;
     for (i = 0; i < count; i++, offset++) {
-        sys_load_tim((int *)(*offset + (u32)pack));
+        sys_load_tim((int *)(*offset + (uintptr_t)pack));
     }
 }
 
@@ -531,10 +531,10 @@ void loadscr_load(void *a0, int a1, char *a2)
     n = 16;
     sys_load_done = 0;
     if (sys_mode == 5)
-        cdq_set_load_area((int)a2, 0, 0x120000, 0);
+        cdq_set_load_area((intptr_t)a2, 0, 0x120000, 0);
     else
-        cdq_set_load_area((int)a2, 0, 0x100000, 0);
-    cdq_load_list((int *)a0, a1, (int)sys_load_done_cb);
+        cdq_set_load_area((intptr_t)a2, 0, 0x100000, 0);
+    cdq_load_list((int *)a0, a1, (intptr_t)sys_load_done_cb);
 
     while (sys_load_done == 0) {
         mode = sys_mode;
@@ -600,10 +600,10 @@ void loadscr_load(void *a0, int a1, char *a2)
         if (mode == 2 || mode == 3) {
             menu_font_prop = 0;
             if (loadscr_tick == 2) {
-                menu_print((int)str, px, py);
+                menu_print((char *)str, px, py);
                 loadscr_tick = 1;
             } else {
-                loadscr_tick = menu_print_typed((int)str, px, py, count / 2);
+                loadscr_tick = menu_print_typed((char *)str, px, py, count / 2);
             }
         } else if (mode == 4 || mode == 5) {
             for (i = 0, p = (unsigned char *)str; i < 0x40; i++, p++) {
@@ -630,10 +630,10 @@ void loadscr_load(void *a0, int a1, char *a2)
                     text[0] = 0;
                     px -= 8;
                 }
-                px += menu_print((int)text, cx, cy);
+                px += menu_print((char *)text, cx, cy);
             }
         }
-        menu_text_flush_ot((int)ot);
+        menu_text_flush_ot((intptr_t)ot);
         if (loadscr_tick < 0xBA)
             loadscr_tick++;
         DrawSync(0);

@@ -66,7 +66,7 @@ void hud_init_prims(void)
     POLY_F3 *g3;
     int i;
     int j;
-    int k;
+    intptr_t k;
 
     base = sys_heap_alloc(0x2074);
     __asm__(""); /* FAKE(asm): emits nothing; keeps the stores below the constants that follow the call */
@@ -277,7 +277,7 @@ void hud_init_prims(void)
         }
         {
         char *a = (char *)&p->f7AC[0];
-        k = (int)&p->f7AC[1];
+        k = (intptr_t)&p->f7AC[1];
         SetLineF2((LINE_F2 *)a);
         SetLineF2((void *)k);
         CatPrim((int *)a, (void *)k);
@@ -296,7 +296,7 @@ void hud_init_prims(void)
         p->area.code[0] = 0xE3000000 | (y << 10);
         p->area.code[1] = 0xE4000000 | ((y + 0xEF) << 10) | 0x13F;
         }
-        k = (int)p->fA84;
+        k = (intptr_t)p->fA84;
         for (j = 0; j < 2; j++) {
             SetLineF2((void *)k);
             if (j != 0) {
@@ -579,7 +579,7 @@ void hud_draw_main(void)
     int col;
     int dx, dy;
 
-    sc = (int *)0x1F800200;
+    sc = (int *)SCRATCHPAD(0x200);
     t8 = hud_data->alt_readout / 1000;
     b = (char *)hud_prims[disp_buf];
     if (hud_flags < 0) {
@@ -2228,7 +2228,7 @@ void hud_draw_map(void)
     XY16 *w;
     DR_TPAGE *m;
 
-    s = (HudMapScr *)0x1F800200;
+    s = (HudMapScr *)SCRATCHPAD(0x200);
     pxy = xy;
     hud_map_blip_count = 0;
     p = hud_map_prims[disp_buf];
@@ -2765,7 +2765,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     int X, Y;
 
     n = 0;
-    b = (RadarBlip *)0x1F800200;
+    b = (RadarBlip *)SCRATCHPAD(0x200);
     p = hud_radar_prims[disp_buf];
     T = &p->tpage[0];
     setlen(T, 1);
@@ -2961,7 +2961,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
         LINE_F4 *r = p->arc[mode];
         setaddr(r + 1, getaddr(hud_ot)), setaddr(hud_ot, r);
     }
-    b = (RadarBlip *)0x1F800200;
+    b = (RadarBlip *)SCRATCHPAD(0x200);
     spr = p->blip;
     s16 = p->mark;
     tile = p->dot;

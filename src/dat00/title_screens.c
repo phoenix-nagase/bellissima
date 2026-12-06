@@ -120,10 +120,10 @@ static int title_cam_roll1;
    pointers, then its captions, one per tick (no function of the USA and
    European releases reads those). */
 #if defined(REGION_JPN1)
-static int title_story_msgs[6];
+static char *title_story_msgs[6];
 static char *title_story_captions[28];
 #else
-static int title_story_msgs[5];
+static char *title_story_msgs[5];
 static char *title_story_captions[USA_FRA_GER(27, 15, 15)];
 #endif
 
@@ -323,7 +323,7 @@ int title_game_update(void)
         menu_font_clut = 0;
         W->flags &= ~0x400;
         SYS->flags &= ~0x400;
-        menu_print((int)"Game", 0x20, 0x20);
+        menu_print("Game", 0x20, 0x20);
         for (i = 0, j = 0; i < 3; i++, j++) {
             if (title_game_avail[i] == 0) {
                 j--;
@@ -332,7 +332,7 @@ int title_game_update(void)
                     menu_font_clut = 0;
                 else
                     menu_font_clut = 7;
-                menu_print((int)title_game_labels[i], 0x30, j * 32 + 0x40);
+                menu_print((char *)title_game_labels[i], 0x30, j * 32 + 0x40);
             }
         }
         if (pad_pressed & 0x400000) {
@@ -371,13 +371,13 @@ int title_game_update(void)
         menu_title = 0x19;
         menu_font_clut = 0;
         menu_font = 1;
-        menu_print((int)"Free Mission", 0x20, 0x20);
+        menu_print("Free Mission", 0x20, 0x20);
         menu_font_prop = 1;
         if (title_free_choice == 0)
             menu_font_clut = 7;
         else
             menu_font_clut = 0;
-        menu_print((int)"Save", 0x20, 0x168);
+        menu_print("Save", 0x20, 0x168);
         if (title_free_choice == 0) {
             title_free_mission_step();
             MENU_CAPTION(((char **)msel_mission_captions)[W->mission]);
@@ -387,7 +387,7 @@ int title_game_update(void)
             menu_font_clut = 7;
         }
         title_draw_mission_pic(W->mission);
-        menu_print(((int *)msel_choice_names)[W->mission], 0x20, 0x60);
+        menu_print(((char **)msel_choice_names)[W->mission], 0x20, 0x60);
         menu_font = 1;
         k = 0;
         n = 0;
@@ -401,16 +401,16 @@ int title_game_update(void)
                 break;
             k++;
         } while (n < 0x40);
-        menu_print((int)buf, title_free_desc_x[W->mission], 0x94);
+        menu_print((char *)buf, title_free_desc_x[W->mission], 0x94);
         menu_font = 1;
         for (i = 0; i < 3; i++) {
             fmt_mission_time(SYS->best_time[i][W->mission], num);
             menu_font_prop = 1;
             menu_font = 0;
-            menu_print((int)title_level_labels[i], 0xA8, i * 32 + 0xDB);
+            menu_print((char *)title_level_labels[i], 0xA8, i * 32 + 0xDB);
             menu_font_prop = 0;
             menu_font = 1;
-            menu_print((int)num, 0xE0, i * 32 + 0xD7);
+            menu_print((char *)num, 0xE0, i * 32 + 0xD7);
         }
         menu_font_prop = 1;
         if (pad_pressed & 0x400000) {
@@ -447,7 +447,7 @@ int title_game_update(void)
         menu_title = 0x19;
         menu_font_clut = 0;
         menu_font = 1;
-        menu_print((int)"Free Mission", 0x20, 0x20);
+        menu_print("Free Mission", 0x20, 0x20);
         title_save_prompt(1);
         if (pad_pressed & 0x8000000) {
             title_game_state = 1;
@@ -461,13 +461,13 @@ int title_game_update(void)
         menu_title = 0x16;
         menu_font = 1;
         menu_font_clut = 0;
-        menu_print((int)"Play Level", 0x20, 0x20);
+        menu_print("Play Level", 0x20, 0x20);
         for (i = 0, j = 0; i < 3; i++, j++) {
             if (i == title_level_sel)
                 menu_font_clut = 0;
             else
                 menu_font_clut = 7;
-            menu_print((int)title_level_labels[i], 0x30, j * 32 + 0x40);
+            menu_print((char *)title_level_labels[i], 0x30, j * 32 + 0x40);
         }
         if ((pad_pressed & 0x400000) && title_level_sel < 2) {
             title_level_sel = title_level_sel + 1;
@@ -513,13 +513,13 @@ int title_game_update(void)
         menu_title = 0x1A;
         menu_font = 1;
         menu_font_clut = 0;
-        menu_print((int)"Aircrafts", 0x20, 0x20);
+        menu_print("Aircrafts", 0x20, 0x20);
         for (i = 0; i < 2; i++) {
             if (i == title_aircraft_sel)
                 menu_font_clut = 0;
             else
                 menu_font_clut = 7;
-            menu_print((int)title_aircraft_labels[i], 0x30, i * 32 + 0x40);
+            menu_print((char *)title_aircraft_labels[i], 0x30, i * 32 + 0x40);
         }
         if (pad_pressed & 0x400000) {
             if (title_aircraft_sel != 1) {
@@ -620,7 +620,7 @@ void title_rank_update(void)
         menu_font_clut = 0;
         menu_font = 1;
         menu_font_prop = 1;
-        menu_print((int)"Rank", 0x20, 0x20);
+        menu_print("Rank", 0x20, 0x20);
 
         if ((frame_counter & 7) == 0) {
             if (title_rank_shown < game_state->rank) {
@@ -631,11 +631,11 @@ void title_rank_update(void)
 
         rank_draw_badge(0xA0, 0xF0, title_rank_shown, 0x3E8);
 
-        menu_print(((int *)rank_names)[title_rank_shown], 0x40, 0x40);
+        menu_print(((char **)rank_names)[title_rank_shown], 0x40, 0x40);
         menu_font = 2;
 
         if (frame_counter & 0x20)
-            menu_print((int)"PRESS ANY BUTTON", 0xC8, 0x1A4);
+            menu_print("PRESS ANY BUTTON", 0xC8, 0x1A4);
 
 #if defined(REGION_EUROPE) || defined(REGION_JAPAN)
         if (pad_pressed & 0x0E000000) {
@@ -699,25 +699,25 @@ void title_rank_update(void)
    four lines shown when no card or no save is found, and (not Japan) the warning
    not to switch off. */
 #if defined(REGION_JAPAN)
-int title_save_msgs[7] = {
-    (int)"Now accessing Memory card.",
-    (int)"Save best mission clear time ?",
-    (int)"Save Clear Data ?",
-    (int)"Please insert a Memory card slot 1.",
-    (int)"No file on this Memory card.",
-    (int)"Please insert a Memory card",
-    (int)"       with ACECOMBAT2 game data.",
+char *title_save_msgs[7] = {
+    "Now accessing Memory card.",
+    "Save best mission clear time ?",
+    "Save Clear Data ?",
+    "Please insert a Memory card slot 1.",
+    "No file on this Memory card.",
+    "Please insert a Memory card",
+    "       with ACECOMBAT2 game data.",
 };
 #else
-int title_save_msgs[8] = {
-    (int)"Now accessing Memory card.",
-    (int)"Save best mission clear time ?",
-    (int)"Save Clear Data ?",
-    (int)"Please insert a Memory card into slot 1.",
-    (int)"No file on this Memory card.",
-    (int)"Please insert a Memory card",
-    (int)"       with ACECOMBAT2 game data.",
-    (int)"Do not turn power off,\n    or remove Memory card !",
+char *title_save_msgs[8] = {
+    "Now accessing Memory card.",
+    "Save best mission clear time ?",
+    "Save Clear Data ?",
+    "Please insert a Memory card into slot 1.",
+    "No file on this Memory card.",
+    "Please insert a Memory card",
+    "       with ACECOMBAT2 game data.",
+    "Do not turn power off,\n    or remove Memory card !",
 };
 #endif
 
@@ -731,7 +731,7 @@ void title_save_prompt(int a0)
     int state;
 
     old = title_save_state;
-    menu_print((int)"Save", 0x20, 0x168);
+    menu_print("Save", 0x20, 0x168);
     state = title_save_state;
 
     switch (state) {
@@ -739,18 +739,18 @@ void title_save_prompt(int a0)
         title_save_poll_card();
         save_draw_status(2);
         menu_font = 0;
-        menu_print((int)"PRESS ANY BUTTON", 0x60, 0x110);
+        menu_print("PRESS ANY BUTTON", 0x60, 0x110);
         break;
 
     case -4:
         title_save_poll_card();
         menu_font = 1;
-        menu_print((int)"Format Memory card ?", 0x40, 0xA0);
+        menu_print("Format Memory card ?", 0x40, 0xA0);
         menu_font = 0;
-        menu_print((int)USA_FRA_GER("YES@: START@Button", "OUI@: START@Button", "JA@@: START@Button"), 0x60, 0xE0);
-        menu_print((int)USA_FRA_GER("NO@@:", "NON@:", "NEIN@:"), 0x60, 0x100);
+        menu_print((char *)USA_FRA_GER("YES@: START@Button", "OUI@: START@Button", "JA@@: START@Button"), 0x60, 0xE0);
+        menu_print((char *)USA_FRA_GER("NO@@:", "NON@:", "NEIN@:"), 0x60, 0x100);
         menu_draw_button(pad_type == 2 ? 9 : USA_EUR_JPN(5, 4), 1, 0x88, 0xFC);
-        menu_print((int)"Button", 0xA8, 0x100);
+        menu_print("Button", 0xA8, 0x100);
         MENU_CAPTION(D_800AF81C[3]);
         break;
 
@@ -790,15 +790,15 @@ void title_save_prompt(int a0)
         else
             menu_print(title_save_msgs[2], 0x40, 0xA0);
         menu_font = 0;
-        menu_print((int)USA_FRA_GER("YES@: START@Button", "OUI@: START@Button", "JA@@: START@Button"), 0x60, 0xE0);
-        menu_print((int)USA_FRA_GER("NO@@:", "NON@:", "NEIN@:"), 0x60, 0x100);
+        menu_print((char *)USA_FRA_GER("YES@: START@Button", "OUI@: START@Button", "JA@@: START@Button"), 0x60, 0xE0);
+        menu_print((char *)USA_FRA_GER("NO@@:", "NON@:", "NEIN@:"), 0x60, 0x100);
         menu_draw_button(pad_type == 2 ? 9 : USA_EUR_JPN(5, 4), 1, 0x88, 0xFC);
-        menu_print((int)"Button", 0xA8, 0x100);
+        menu_print("Button", 0xA8, 0x100);
         MENU_CAPTION(D_800AF81C[a0]);
         break;
 
     case 0:
-        menu_print((int)"Save OK !", 0x40, 0xA0);
+        menu_print("Save OK !", 0x40, 0xA0);
         break;
 
     case 1:
@@ -806,7 +806,7 @@ void title_save_prompt(int a0)
             if (save_check_card() != state)
                 title_save_state = -1;
         }
-        menu_print((int)"No Memory card.", 0x40, 0xA0);
+        menu_print("No Memory card.", 0x40, 0xA0);
         menu_print(title_save_msgs[3], 0x40, 0xC0);
         MENU_CAPTION(D_800AF81C[2]);
         break;
@@ -828,7 +828,7 @@ void title_save_prompt(int a0)
 #endif
             pad_pressed |= 0x8000000;
         menu_font = 0;
-        menu_print((int)"PRESS ANY BUTTON", 0x60, 0x110);
+        menu_print("PRESS ANY BUTTON", 0x60, 0x110);
     }
 
     if (title_save_state == -1) {
@@ -865,37 +865,37 @@ void title_save_prompt(int a0)
 
 /* The story screens' texts, their sections and the camera paths. */
 #if defined(REGION_EUROPE)
-int title_story_msgs_prologue[5] = {
-    (int)"Communication mode : Level S\nOperation code : TC2012\nCommunication description :\n\n    A coup d'etat broke out in the military\n    corps' general area code NA-P2700'.\n",
-    (int)"\n    They saw an opportunity during a time when\n    their leaders were away from the country\n    on a diplomatic mission.\n\n    After the forces occupied the center of\n    administration, they seized control of\n    important facilities in each district.\n\n    They are expanding their influence while\n    strengthening their fighting power.\n",
-    (int)"\n    Their military capabilities include air and\n    sea forces. It has also been confirmed that\n    they are in possession of extra powerful\n    cruise missiles.\n\n    To respond to the rebel's forces, the military\n    corps' headquarters made a decision to use\n    the Special Tactical Fighter Squadron, \n    \"Scarface\" which consists of you,\n    my fellow pilots.\n",
-    (int)"\n    We want you to go on this mission and\n    suppress the coup d'etat immediately.\n\n    You will receive all-out support from our\n    military corps, full information regarding\n    the rebels, full cooperation through our\n    intelligence division, and military supplies.\n",
-    (int)"\n    The situation is tense,\n    and there is no time to waste.\n    Take on this mission immediately.\n    That is all.\n",
+char *title_story_msgs_prologue[5] = {
+    "Communication mode : Level S\nOperation code : TC2012\nCommunication description :\n\n    A coup d'etat broke out in the military\n    corps' general area code NA-P2700'.\n",
+    "\n    They saw an opportunity during a time when\n    their leaders were away from the country\n    on a diplomatic mission.\n\n    After the forces occupied the center of\n    administration, they seized control of\n    important facilities in each district.\n\n    They are expanding their influence while\n    strengthening their fighting power.\n",
+    "\n    Their military capabilities include air and\n    sea forces. It has also been confirmed that\n    they are in possession of extra powerful\n    cruise missiles.\n\n    To respond to the rebel's forces, the military\n    corps' headquarters made a decision to use\n    the Special Tactical Fighter Squadron, \n    \"Scarface\" which consists of you,\n    my fellow pilots.\n",
+    "\n    We want you to go on this mission and\n    suppress the coup d'etat immediately.\n\n    You will receive all-out support from our\n    military corps, full information regarding\n    the rebels, full cooperation through our\n    intelligence division, and military supplies.\n",
+    "\n    The situation is tense,\n    and there is no time to waste.\n    Take on this mission immediately.\n    That is all.\n",
 };
 #elif defined(REGION_JPN1)
-int title_story_msgs_prologue[6] = {
-    (int)"Communication mode : Level S\nOperation code      : TC2012\nCommunication description   :\n\n    A coup d'etat broke out in the military\n    corps' general area code NA-P2700'.\n",
-    (int)"\n    They saw an opportunity during a time when\n    their leaders were away from the country\n    on a diplomatic mission.\n\n    After the forces occupied the center of\n    administration, they seized control of\n    important facilities in each district.\n",
-    (int)"\n    They are expanding their influence while\n    strengthening their fighting power.\n\n    Their military capabilities include air and\n    sea forces. It has also been confirmed that\n    they are in possession of extra powerful\n    cruise missiles.\n",
-    (int)"\n    To respond to the rebel's forces, the military\n    corps' headquarters made a decision to use\n    the Special Tactical Fighter Squadron,\n    \"Scarface\" which consists of you,\n    my fellow pilots.\n",
-    (int)"\n    We want you to go on this mission and\n    suppress the coup d'etat immediately.\n\n    You will receive all-out support from our\n    military corps, full information regarding\n    the rebels, full cooperation through our\n    intelligence division, and military supplies.\n",
-    (int)"\n    The situation is tense,\n    and there is no time to waste.\n    Take on this mission immediately.\n    That is all.\n",
+char *title_story_msgs_prologue[6] = {
+    "Communication mode : Level S\nOperation code      : TC2012\nCommunication description   :\n\n    A coup d'etat broke out in the military\n    corps' general area code NA-P2700'.\n",
+    "\n    They saw an opportunity during a time when\n    their leaders were away from the country\n    on a diplomatic mission.\n\n    After the forces occupied the center of\n    administration, they seized control of\n    important facilities in each district.\n",
+    "\n    They are expanding their influence while\n    strengthening their fighting power.\n\n    Their military capabilities include air and\n    sea forces. It has also been confirmed that\n    they are in possession of extra powerful\n    cruise missiles.\n",
+    "\n    To respond to the rebel's forces, the military\n    corps' headquarters made a decision to use\n    the Special Tactical Fighter Squadron,\n    \"Scarface\" which consists of you,\n    my fellow pilots.\n",
+    "\n    We want you to go on this mission and\n    suppress the coup d'etat immediately.\n\n    You will receive all-out support from our\n    military corps, full information regarding\n    the rebels, full cooperation through our\n    intelligence division, and military supplies.\n",
+    "\n    The situation is tense,\n    and there is no time to waste.\n    Take on this mission immediately.\n    That is all.\n",
 };
 #elif defined(REGION_JPN)
-int title_story_msgs_prologue[5] = {
-    (int)"Communication mode : Level S\nOperation code      : TC2012\nCommunication description   :\n\n    A coup d'etat broke out in the military\n    corps' general area code NA-P2700.\n",
-    (int)"\n    They saw an opportunity during a time when\n    leaders were away from the country\n    on a diplomatic mission.\n    \n    After the forces occupied the center of\n    administration, they seized control of\n    important facilities in each district.\n    \n    They are expanding their influence while\n    strengthening their fighting power.\n",
-    (int)"\n    Their broad war powers include air and\n    sea forces. It is confirmed they possess\n    extra powerful cruise missiles.\n\n    To respond to the coup's forces, the military\n    corps' headquarters made a decision to use\n    the SpecialTactical Fighter Squadron, \n    \"Scarface\" which is formed of you,\n    my fellow pilots.\n",
-    (int)"\n    We want you to go on this mission to\n    suppress this coup immediately.\n\n    You will receive all-out support from our\n    military corps, full information regarding\n    the military coup group, full cooperation\n    through our intelligence division,\n    and military supplies.\n",
-    (int)"\n    The situation is tense,\n    and there is no time to waste. \n    Take on this mission immediately.\n    That is all.\n",
+char *title_story_msgs_prologue[5] = {
+    "Communication mode : Level S\nOperation code      : TC2012\nCommunication description   :\n\n    A coup d'etat broke out in the military\n    corps' general area code NA-P2700.\n",
+    "\n    They saw an opportunity during a time when\n    leaders were away from the country\n    on a diplomatic mission.\n    \n    After the forces occupied the center of\n    administration, they seized control of\n    important facilities in each district.\n    \n    They are expanding their influence while\n    strengthening their fighting power.\n",
+    "\n    Their broad war powers include air and\n    sea forces. It is confirmed they possess\n    extra powerful cruise missiles.\n\n    To respond to the coup's forces, the military\n    corps' headquarters made a decision to use\n    the SpecialTactical Fighter Squadron, \n    \"Scarface\" which is formed of you,\n    my fellow pilots.\n",
+    "\n    We want you to go on this mission to\n    suppress this coup immediately.\n\n    You will receive all-out support from our\n    military corps, full information regarding\n    the military coup group, full cooperation\n    through our intelligence division,\n    and military supplies.\n",
+    "\n    The situation is tense,\n    and there is no time to waste. \n    Take on this mission immediately.\n    That is all.\n",
 };
 #else
-int title_story_msgs_prologue[5] = {
-    (int)"Communication mode : Level S\nOperation code      : TC2012\nCommunication description   :\n\n    A coup d'etat broke out in the military\n    corps' general area code NA-P2700'.\n",
-    (int)"\n    They saw an opportunity during a time when\n    their leaders were away from the country\n    on a diplomatic mission.\n\n    After the forces occupied the center of\n    administration, they seized control of\n    important facilities in each district.\n\n    They are expanding their influence while\n    strengthening their fighting power.\n",
-    (int)"\n    Their military capabilities include air and\n    sea forces. It has also been confirmed that\n    they are in possession of extra powerful\n    cruise missiles.\n\n    To respond to the rebel's forces, the military\n    corps' headquarters made a decision to use\n    the Special Tactical Fighter Squadron,\n    \"Scarface\" which consists of you,\n    my fellow pilots.\n",
-    (int)"\n    We want you to go on this mission and\n    suppress the coup d'etat immediately.\n\n    You will receive all-out support from our\n    military corps, full information regarding\n    the rebels, full cooperation through our\n    intelligence division, and military supplies.\n",
-    (int)"\n    The situation is tense,\n    and there is no time to waste.\n    Take on this mission immediately.\n    That is all.\n",
+char *title_story_msgs_prologue[5] = {
+    "Communication mode : Level S\nOperation code      : TC2012\nCommunication description   :\n\n    A coup d'etat broke out in the military\n    corps' general area code NA-P2700'.\n",
+    "\n    They saw an opportunity during a time when\n    their leaders were away from the country\n    on a diplomatic mission.\n\n    After the forces occupied the center of\n    administration, they seized control of\n    important facilities in each district.\n\n    They are expanding their influence while\n    strengthening their fighting power.\n",
+    "\n    Their military capabilities include air and\n    sea forces. It has also been confirmed that\n    they are in possession of extra powerful\n    cruise missiles.\n\n    To respond to the rebel's forces, the military\n    corps' headquarters made a decision to use\n    the Special Tactical Fighter Squadron,\n    \"Scarface\" which consists of you,\n    my fellow pilots.\n",
+    "\n    We want you to go on this mission and\n    suppress the coup d'etat immediately.\n\n    You will receive all-out support from our\n    military corps, full information regarding\n    the rebels, full cooperation through our\n    intelligence division, and military supplies.\n",
+    "\n    The situation is tense,\n    and there is no time to waste.\n    Take on this mission immediately.\n    That is all.\n",
 };
 #endif
 #if defined(REGION_JAPAN)
@@ -966,19 +966,19 @@ char *D_800AF8B0[15] = {
 }; /* captions of the prologue */
 #endif
 #if defined(REGION_EUROPE)
-int title_story_msgs_ending[] = {
-    (int)"Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
-    (int)"\n    However, the city suffered great damage\n    from the enemy's heavy missile attack,\n    and we incurred many losses, losing half\n    of our invading forces.\n\n    Record  : The military corps'\n@@@@@@@@@@@@@@@@@@@intelligence division.\n",
+char *title_story_msgs_ending[] = {
+    "Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
+    "\n    However, the city suffered great damage\n    from the enemy's heavy missile attack,\n    and we incurred many losses, losing half\n    of our invading forces.\n\n    Record  : The military corps'\n@@@@@@@@@@@@@@@@@@@intelligence division.\n",
 };
 #elif defined(REGION_JPN)
-int title_story_msgs_ending[] = {
-    (int)"Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
-    (int)"\n    However, the city suffered great damage\n    by the enemy's heavy missile attack,\n    and we lost half of our forces who had\n    invaded the city.\n\n    Record  : The military corps'\n                                       intelligence division.\n",
+char *title_story_msgs_ending[] = {
+    "Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
+    "\n    However, the city suffered great damage\n    by the enemy's heavy missile attack,\n    and we lost half of our forces who had\n    invaded the city.\n\n    Record  : The military corps'\n                                       intelligence division.\n",
 };
 #else
-int title_story_msgs_ending[] = {
-    (int)"Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
-    (int)"\n    However, the city suffered great damage\n    from the enemy's heavy missile attack,\n    and we incurred many losses, losing half\n    of our invading forces.\n\n    Record  : The military corps'\n                                       intelligence division.\n",
+char *title_story_msgs_ending[] = {
+    "Communication mode : Level S\nOperation code      : TC2012F\nCommunication description    :\n\n    The operation to suppress the military coup\n    was successful due to the attack\n    on the enemy's headquarters'.\n",
+    "\n    However, the city suffered great damage\n    from the enemy's heavy missile attack,\n    and we incurred many losses, losing half\n    of our invading forces.\n\n    Record  : The military corps'\n                                       intelligence division.\n",
 };
 #endif
 #if defined(REGION_JAPAN)
@@ -1187,8 +1187,8 @@ void title_story_text_init(int a) {
         } while (i < 0xB);
 #endif
     }
-    SetDrawMode((DR_MODE *)((int)title_story_text_modes), 0, 1, 0x40, 0);
-    SetDrawMode((DR_MODE *)((int)(title_story_text_modes + 0xC)), 0, 1, 0x40, 0);
+    SetDrawMode((DR_MODE *)((intptr_t)title_story_text_modes), 0, 1, 0x40, 0);
+    SetDrawMode((DR_MODE *)((intptr_t)(title_story_text_modes + 0xC)), 0, 1, 0x40, 0);
 #ifdef REGION_JAPAN
     caption_glyphs_clear();
     title_story_load_captions(a);
@@ -1202,11 +1202,11 @@ int title_story_text_draw(int a0, int a1)
 {
     int t1;
     int s1;
-    int addr;
+    intptr_t addr;
     TILE *t;
     u32 *tp;
     u32 *ot2;
-    int v;
+    intptr_t v;
     int c;
 
     t1 = a1;
@@ -1216,7 +1216,7 @@ int title_story_text_draw(int a0, int a1)
     else
         s1 = 1000 / title_story_len;
 
-    addr = (int)((DispSlot *)disp_cur_slot)->ot[disp_buf];
+    addr = (intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf];
     tp = (u32 *)(addr + 0xC);
 
     if (a0 == 1 || t1 >= 4) {
@@ -1248,9 +1248,9 @@ int title_story_text_draw(int a0, int a1)
 
         setaddr(t, getaddr(tp));
         /* FAKE(expr): the second half of addPrim through a plain word, not P_TAG */
-        *tp = (*tp & 0xFF000000) | ((u32)t & 0xFFFFFF);
+        *tp = (*tp & 0xFF000000) | ((uintptr_t)t & 0xFFFFFF);
         menu_tile_count = menu_tile_count + 1;
-        v = (int)title_story_text_modes;
+        v = (intptr_t)title_story_text_modes;
         ot2 = (u32 *)(disp_buf * 12 + v);
         addPrim(tp, ot2);
 
@@ -1370,9 +1370,9 @@ int title_story_cam_step(int unused)
 
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0xA0);
-    cam_apply(&cam_view, (int)&cam_view.eye);
+    cam_apply(&cam_view, (intptr_t)&cam_view.eye);
     for (i = 0; i < 11; i++)
-        mmdl_render_ft(title_story_models[i]);
+        mmdl_render_ft((unsigned char *)title_story_models[i]);
     SetGeomScreen(0x180);
     return title_cam_seg;
 }
@@ -1402,7 +1402,7 @@ int title_top_update(void)
     if (title_screen_new == 1) {
         title_top_init();
         title_screen_new = 0;
-        return;
+        RETURN_UNSET;
     }
     if (pad_pressed != 0)
         title_idle_timer = 0;
@@ -1653,7 +1653,7 @@ void title_screen5_update(void)
     if (title_wipe == 3) {
         title_goto_top();
     } else {
-        menu_print((int)"PRESS ANY BUTTON", 0xB4, 0x140);
+        menu_print("PRESS ANY BUTTON", 0xB4, 0x140);
         sys_mode_done = 1;
         sys_next_mode = 5;
     }

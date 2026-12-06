@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern int menu_title_mode[];
+extern char *menu_title_mode[];
 
 /* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
    one indexes it with lui. */
@@ -256,7 +256,7 @@ void win_draw_solid(void *arg)
     {
         u32 *ot = OT;
         menu_tile_count++;
-        *(u32 *)((char *)ot + 4) = (*(u32 *)((char *)ot + 4) & 0xFF000000) | ((u32)prim & 0xFFFFFF);
+        *(u32 *)((char *)ot + 4) = (*(u32 *)((char *)ot + 4) & 0xFF000000) | ((uintptr_t)prim & 0xFFFFFF);
     }
 
     prim++;
@@ -285,10 +285,10 @@ int win_draw(char *p)
     Win *s = (Win *)p;
     int old;
 
-    if (s->x >= 0x141) return;
-    if (s->x + s->w < 0) return;
-    if (s->y >= 0x1E1) return;
-    if (s->y + s->h < 0) return;
+    if (s->x >= 0x141) RETURN_UNSET;
+    if (s->x + s->w < 0) RETURN_UNSET;
+    if (s->y >= 0x1E1) RETURN_UNSET;
+    if (s->y + s->h < 0) RETURN_UNSET;
 
     if (s->text_mode >= 0) {
         if (s->font_on == 1) {
@@ -331,7 +331,7 @@ int win_draw(char *p)
             menu_font = old;
     }
 
-    if (s->mode >= 3) return;
+    if (s->mode >= 3) RETURN_UNSET;
 
     if (s->mode == 0) {
         if (s->bright < 8)
@@ -403,7 +403,7 @@ int win_step_y(char *p) {
 /* Steps a menu line's slide (16 frames from its start to its end points,
    eased) and, unless it is off screen, adds it to ordering-table entry
    0x7FF (field 4 = 0) or entry 2 (field 4 = 1). */
-void menu_line_update(int arg)
+void menu_line_update(char *arg)
 {
     MenuLine *p = (MenuLine *)arg;
     LINE_F2 *prim;
@@ -440,10 +440,10 @@ void menu_line_update(int arg)
     prim->b0 = p->b << 4;
 
     if (p->layer == 0) {
-        addPrim((u32 *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (u32 *)prim);
+        addPrim((u32 *)((intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x1FFC), (u32 *)prim);
     }
     if (p->layer == 1) {
-        addPrim((u32 *)((int)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x8), (u32 *)prim);
+        addPrim((u32 *)((intptr_t)((DispSlot *)disp_cur_slot)->ot[disp_buf] + 0x8), (u32 *)prim);
     }
 
     menu_line_count = menu_line_count + 1;
@@ -458,7 +458,7 @@ void menu_title_init(void) {
     menu_title_slide = 9;
     menu_title_sprt = (SPRT *)sys_heap_alloc(0x28);
     for (i = 0; i < 2; i++) {
-        menu_title_mode[i] = (int)sys_heap_alloc(0x18);
+        menu_title_mode[i] = (char *)sys_heap_alloc(0x18);
     }
     for (i = 0; i < 2; i++) {
         SetDrawMode((DR_MODE *)menu_title_mode[i], 0, 0, 8, 0);
@@ -749,12 +749,12 @@ void msel_tabs_init(void)
     e = &win_recs[0];
     e->text_dx = 8;
     e->y = e->from_y = -0x29;
-    e->text = (int)msel_str_mission;
-    win_recs[1].text = (int)msel_str_arsenal;
+    e->text = (char *)msel_str_mission;
+    win_recs[1].text = (char *)msel_str_arsenal;
     win_recs[1].text_dx = 8;
-    win_recs[2].text = (int)"Data";
+    win_recs[2].text = (char *)"Data";
     win_recs[2].text_dx = 0xC;
-    win_recs[3].text = (int)"System";
+    win_recs[3].text = (char *)"System";
     win_recs[3].text_dx = 8;
 }
 

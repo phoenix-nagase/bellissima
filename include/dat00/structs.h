@@ -111,7 +111,7 @@ typedef struct {
     short to_w, to_h;
     short from_x;       /* animation start */
     short from_y, from_w, from_h;
-    int text;           /* the text's address */
+    char *text;          /* the text's address */
 } Win;
 
 /* Three angles of an actor (pitch, yaw, roll) and a fourth word. */
@@ -768,7 +768,7 @@ typedef struct {
 } FontState;
 
 /* The text state in use, at the start of the scratchpad. */
-#define FONT_CUR ((FontState *)0x1F800000)
+#define FONT_CUR ((FontState *)SCRATCHPAD(0))
 
 /* A textured quadrilateral packet written as words. */
 typedef struct {
@@ -828,7 +828,7 @@ typedef struct {
     short leave_time;
 } DemoText;
 
-typedef struct { int f0; int f4; } DK2;
+typedef struct { char *f0; char *f4; } DK2;
 
 
 typedef struct {

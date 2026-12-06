@@ -291,7 +291,7 @@ void title_draw_mission_pic(int a1)
         i++;
 
         {
-            int *b = (int *)(disp_buf * 4 + disp_cur_slot);
+            int *b = (int *)(disp_buf * 4 + (intptr_t)disp_cur_slot);
             setaddr(tp, getaddr((u32 *)(b[94] + 8)));
             menu_tile_count = menu_tile_count + 1;
             setaddr((u32 *)(b[94] + 8), tp);
@@ -327,36 +327,36 @@ void title_link_data(void)
     int *src;
     int *s0;
 
-    keycfg_pad1_models = (int *)sys_heap_alloc(8);
-    keycfg_pad2_models = (int *)sys_heap_alloc(0x10);
-    keycfg_pad3_models = (int *)sys_heap_alloc(0x10);
-    keycfg_pad4_models = (int *)sys_heap_alloc(0x14);
+    keycfg_pad1_models = (char **)sys_heap_alloc(8);
+    keycfg_pad2_models = (char **)sys_heap_alloc(0x10);
+    keycfg_pad3_models = (char **)sys_heap_alloc(0x10);
+    keycfg_pad4_models = (char **)sys_heap_alloc(0x14);
     title_story_models = (int *)sys_heap_alloc(0x2c);
     *(int **)&title_shapes = (int *)sys_heap_alloc(8);
-    mmdl_badge_models = (int *)sys_heap_alloc(0x58);
+    mmdl_badge_models = (char **)sys_heap_alloc(0x58);
 
     src = (int *)sys_parts[0];
     n = src[0];
     for (i = 0; i < n; i++) {
         if (i < 2)
-            keycfg_pad1_models[i] = (int)sys_parts[0] + src[i + 1];
+            keycfg_pad1_models[i] = (char *)sys_parts[0] + src[i + 1];
         else if (i < 6)
-            keycfg_pad2_models[i - 2] = (int)sys_parts[0] + src[i + 1];
+            keycfg_pad2_models[i - 2] = (char *)sys_parts[0] + src[i + 1];
         else if (i < 10)
-            keycfg_pad3_models[i - 6] = (int)sys_parts[0] + src[i + 1];
+            keycfg_pad3_models[i - 6] = (char *)sys_parts[0] + src[i + 1];
         else if (i < 15)
-            keycfg_pad4_models[i - 10] = (int)sys_parts[0] + src[i + 1];
+            keycfg_pad4_models[i - 10] = (char *)sys_parts[0] + src[i + 1];
         else if (i < 26)
-            title_story_models[i - 15] = (int)sys_parts[0] + src[i + 1];
+            title_story_models[i - 15] = (intptr_t)sys_parts[0] + src[i + 1];
         else if (i < 28)
-            title_shapes[i - 26] = (int)sys_parts[0] + src[i + 1];
+            title_shapes[i - 26] = (intptr_t)sys_parts[0] + src[i + 1];
         else
-            s0 = (int *)((int)sys_parts[0] + src[i + 1]);
+            s0 = (int *)((intptr_t)sys_parts[0] + src[i + 1]);
     }
 
     n = s0[0];
     for (i = 0; i < n; i++)
-        mmdl_badge_models[i] = (int)s0 + s0[i + 1];
+        mmdl_badge_models[i] = (char *)s0 + s0[i + 1];
 }
 
 /* Writes a primitive's first two words whole: length with a null link, then

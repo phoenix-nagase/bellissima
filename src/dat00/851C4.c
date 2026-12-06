@@ -135,35 +135,35 @@ void dmgcost_frame(void)
     menu_font_prop = 1;
     if (dmgcost_tick < 0x100) {
         if (dmgcost_text_done == 0) {
-            dmgcost_text_done = menu_print_typed((int)dmgcost_texts[0], USA_FRG(0x20, 0x28), 0x50, dmgcost_text_len);
+            dmgcost_text_done = menu_print_typed((char *)dmgcost_texts[0], USA_FRG(0x20, 0x28), 0x50, dmgcost_text_len);
             if (frame_counter & 1)
                 dmgcost_text_len++;
         } else {
-            menu_print((int)dmgcost_texts[0], USA_FRG(0x20, 0x28), 0x50);
+            menu_print((char *)dmgcost_texts[0], USA_FRG(0x20, 0x28), 0x50);
         }
 #ifdef REGION_JAPAN
         MENU_CAPTION(D_800B1A48[dmgcost_tick >> 6]);
 #endif
-        menu_print(((int *)menu_obj_names)[game_state->aircraft], 0x78, 0x120);
+        menu_print(((char **)menu_obj_names)[game_state->aircraft], 0x78, 0x120);
         menu_font_clut = 5;
-        menu_print((int)USA_FRA_GER("DAMAGE COSTS:", "Ampleur des dommages :", "Schadenskosten:"), USA_FRA_GER(0x78, 0x58, 0x78), 0x140);
+        menu_print((char *)USA_FRA_GER("DAMAGE COSTS:", "Ampleur des dommages :", "Schadenskosten:"), USA_FRA_GER(0x78, 0x58, 0x78), 0x140);
         menu_font_prop = 0;
         fmt_int_right(dmgcost_amount, buf, 7);
-        menu_print((int)buf, 0xDC, 0x140);
+        menu_print((char *)buf, 0xDC, 0x140);
         menu_font_clut = 0;
         if (game_state->end_hp >= 0) {
             fmt_int_right(dmgcost_percent, buf, 7);
-            menu_print((int)buf, 0xDC, 0x160);
-            menu_print((int)"%", 0x114, 0x160);
+            menu_print((char *)buf, 0xDC, 0x160);
+            menu_print("%", 0x114, 0x160);
         }
         {
         int k = dmgcost_tick;
         menu_font_prop = 1;
         if (k == 0xFF) {
             if (menu_load_done == 0)
-                menu_print((int)"NOW LOADING", 0xC8, 0x180);
+                menu_print("NOW LOADING", 0xC8, 0x180);
             else if (frame_counter & 0x10)
-                menu_print((int)"PRESS ANY BUTTON", 0xC8, 0x180);
+                menu_print("PRESS ANY BUTTON", 0xC8, 0x180);
         }
         }
 #if defined(REGION_EUROPE) || defined(REGION_JAPAN)

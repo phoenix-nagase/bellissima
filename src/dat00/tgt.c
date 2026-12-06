@@ -197,7 +197,7 @@ inline int tgt_attacker_rank(char *a) {
    the limit chosen by the flags of obj_table[a1]. Negative a1 gives 2. */
 int tgt_attack_role(void *a0v, int a1)
 {
-    int a0 = (int)a0v;
+    intptr_t a0 = (intptr_t)a0v;
     short f;
     int *q;
     TgtRecord *pt;

@@ -23,13 +23,6 @@ typedef struct {
 /* A polyline is terminated by this word rather than by its length alone. */
 #define GPU_POLYLINE_END 0x55555555
 
-/* A drawing-priority packet: the mask-bit (0xE6) command word and a word
-   of zero. */
-typedef struct {
-    u_long tag;
-    u_long code[2];
-} DR_PRIO;
-
 /* libgpu draw queue entry: the function, its parameter, the callback data
    and a copy of the packet (64 entries in each program). */
 typedef struct GpuQueue {

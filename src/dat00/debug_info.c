@@ -22,57 +22,57 @@ void dbg_info_draw(void)
 
     save = (int *)scratch_save_buf;
 
-    save[0] = *(int *)0x1F800000;
-    save[1] = *(int *)0x1F800004;
-    save[2] = *(int *)0x1F800008;
-    save[3] = *(int *)0x1F80000C;
-    save[4] = *(int *)0x1F800010;
-    save[5] = *(int *)0x1F800014;
-    save[6] = *(int *)0x1F800018;
-    save[8] = *(int *)0x1F800020;
-    save[9] = *(int *)0x1F800024;
-    save[10] = *(int *)0x1F800028;
-    save[11] = *(int *)0x1F80002C;
-    save[12] = *(int *)0x1F800030;
-    save[13] = *(int *)0x1F800034;
-    save[14] = *(int *)0x1F800038;
-    save[15] = *(int *)0x1F80003C;
-    save[16] = *(int *)0x1F800040;
-    save[17] = *(int *)0x1F800044;
-    save[18] = *(int *)0x1F800048;
+    save[0] = *(int *)SCRATCHPAD(0);
+    save[1] = *(int *)SCRATCHPAD(0x4);
+    save[2] = *(int *)SCRATCHPAD(0x8);
+    save[3] = *(int *)SCRATCHPAD(0xC);
+    save[4] = *(int *)SCRATCHPAD(0x10);
+    save[5] = *(int *)SCRATCHPAD(0x14);
+    save[6] = *(int *)SCRATCHPAD(0x18);
+    save[8] = *(int *)SCRATCHPAD(0x20);
+    save[9] = *(int *)SCRATCHPAD(0x24);
+    save[10] = *(int *)SCRATCHPAD(0x28);
+    save[11] = *(int *)SCRATCHPAD(0x2C);
+    save[12] = *(int *)SCRATCHPAD(0x30);
+    save[13] = *(int *)SCRATCHPAD(0x34);
+    save[14] = *(int *)SCRATCHPAD(0x38);
+    save[15] = *(int *)SCRATCHPAD(0x3C);
+    save[16] = *(int *)SCRATCHPAD(0x40);
+    save[17] = *(int *)SCRATCHPAD(0x44);
+    save[18] = *(int *)SCRATCHPAD(0x48);
 
     base = disp_slots;
     src = (int *)base[4].rec;
 
-    *(int *)0x1F800000 = src[0];
-    *(int *)0x1F800004 = src[1];
+    *(int *)SCRATCHPAD(0) = src[0];
+    *(int *)SCRATCHPAD(0x4) = src[1];
     v2 = src[2];
-    *(int *)0x1F800008 = v2;
+    *(int *)SCRATCHPAD(0x8) = v2;
     v3 = src[3];
-    *(int *)0x1F80000C = v3;
-    *(int *)0x1F800010 = src[4];
-    *(int *)0x1F800014 = src[5];
-    *(int *)0x1F800018 = src[6];
+    *(int *)SCRATCHPAD(0xC) = v3;
+    *(int *)SCRATCHPAD(0x10) = src[4];
+    *(int *)SCRATCHPAD(0x14) = src[5];
+    *(int *)SCRATCHPAD(0x18) = src[6];
     v8 = src[8];
     v7 = src[7];
-    *(int *)0x1F800020 = v8;
-    *(int *)0x1F800024 = src[9];
-    *(int *)0x1F800028 = src[10];
-    *(int *)0x1F80002C = src[11];
-    *(int *)0x1F800030 = src[12];
+    *(int *)SCRATCHPAD(0x20) = v8;
+    *(int *)SCRATCHPAD(0x24) = src[9];
+    *(int *)SCRATCHPAD(0x28) = src[10];
+    *(int *)SCRATCHPAD(0x2C) = src[11];
+    *(int *)SCRATCHPAD(0x30) = src[12];
     v13 = src[13];
-    disp_cur_slot = (int)&base[4];
-    scratch_save_buf = (int)src;
-    *(int *)0x1F80001C = v7;
-    *(int *)0x1F800034 = v13;
-    *(int *)0x1F800038 = src[14];
-    *(int *)0x1F80003C = src[15];
-    *(int *)0x1F800040 = src[16];
-    *(int *)0x1F800044 = src[17];
+    disp_cur_slot = (char *)&base[4];
+    scratch_save_buf = (char *)src;
+    *(int *)SCRATCHPAD(0x1C) = v7;
+    *(int *)SCRATCHPAD(0x34) = v13;
+    *(int *)SCRATCHPAD(0x38) = src[14];
+    *(int *)SCRATCHPAD(0x3C) = src[15];
+    *(int *)SCRATCHPAD(0x40) = src[16];
+    *(int *)SCRATCHPAD(0x44) = src[17];
     v18 = src[18];
-    *(int *)0x1F800000 = v2;
-    *(int *)0x1F800004 = v3;
-    *(int *)0x1F800048 = v18;
+    *(int *)SCRATCHPAD(0) = v2;
+    *(int *)SCRATCHPAD(0x4) = v3;
+    *(int *)SCRATCHPAD(0x48) = v18;
 
     if (dbg_win_hover == base[4].id) {
         if (dbg_win_hit_part == 0) {
@@ -149,12 +149,12 @@ void dbg_info_stats(void)
     font_printf("%2d.%d Frame/sec\n", sum / 10, sum % 10);
     if (FONT_CUR->y >= limit)
         return;
-    font_printf("FT3%5d\n", ((u32)prim_ft3_next[0] - (u32)prim_ft3_buf[disp_buf]) >> 5);
-    font_printf("FT4%5d\n", ((u32)prim_ft4_next - (u32)prim_ft4_buf[disp_buf]) / 40);
-    font_printf("GT3%5d\n", ((u32)prim_gt3_next - (u32)prim_gt3_buf[disp_buf]) / 40);
-    font_printf("GT4%5d\n", ((u32)prim_gt4_next - (u32)prim_gt4_buf[disp_buf]) / 52);
-    font_printf("F3%5d\n", ((u32)prim_f3_next - (u32)prim_f3_buf[disp_buf]) / 20);
-    font_printf("F4%5d\n", ((u32)prim_f4_next - (u32)prim_f4_buf[disp_buf]) / 24);
+    font_printf("FT3%5d\n", ((uintptr_t)prim_ft3_next[0] - (uintptr_t)prim_ft3_buf[disp_buf]) >> 5);
+    font_printf("FT4%5d\n", ((uintptr_t)prim_ft4_next - (uintptr_t)prim_ft4_buf[disp_buf]) / 40);
+    font_printf("GT3%5d\n", ((uintptr_t)prim_gt3_next - (uintptr_t)prim_gt3_buf[disp_buf]) / 40);
+    font_printf("GT4%5d\n", ((uintptr_t)prim_gt4_next - (uintptr_t)prim_gt4_buf[disp_buf]) / 52);
+    font_printf("F3%5d\n", ((uintptr_t)prim_f3_next - (uintptr_t)prim_f3_buf[disp_buf]) / 20);
+    font_printf("F4%5d\n", ((uintptr_t)prim_f4_next - (uintptr_t)prim_f4_buf[disp_buf]) / 24);
     font_printf("SP%5d\n", dbg_sp_count);
 }
 
@@ -233,4 +233,4 @@ void func_80067DA0(void) {
 /* The game state record. Its word follows this unit's literals in .sdata,
    before cd_loader's; no unit reaches it through $gp, so where it was
    defined is known only from that position. */
-GameState *game_state = (GameState *)0x80010000;
+GameState *game_state = (GameState *)FIXED_RAM(0x80010000);

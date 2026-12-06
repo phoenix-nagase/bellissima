@@ -16,7 +16,7 @@
    up each slot's record, draw environments, ordering tables and packets.
    Declared int: the exit keeps v0 live, though nothing is returned. */
 /* PROTO: declared int although it returns no value; the exit keeps v0 live */
-int disp_init_slots(int w, int h, int n, int d)
+int disp_init_slots(int w, int h, int n, intptr_t d)
 {
     int tpage;
     int i, j, k;
@@ -28,7 +28,7 @@ int disp_init_slots(int w, int h, int n, int d)
 
     tpage = GetTPage(0, 0, 0x100, 0x100);
     disp_slots = (DispSlot *)sys_heap_alloc(n * 0x6A8);
-    dbg_win_list = (u32 *)sys_heap_alloc(n * 4);
+    dbg_win_list = (char **)sys_heap_alloc(n * 4);
     if (depth == 0) {
         depth = (int *)sys_heap_alloc(n * 4);
         depth[0] = 3;
@@ -69,9 +69,9 @@ int disp_init_slots(int w, int h, int n, int d)
         r->home_x = 0;
         r->font_no = 2;
         r->clut = r->src->set->clut;
-        disp_cur_slot = (int)s;
+        disp_cur_slot = (char *)s;
         font_state_count++;
-        scratch_save_buf = (int)r;
+        scratch_save_buf = (char *)r;
         r->cell_h = r->src->cell_h;
         r->glyph_set = r->src->set->page;
         r->alt_glyph_set = r->src->alt_set->page;
@@ -83,20 +83,20 @@ int disp_init_slots(int w, int h, int n, int d)
         r->alt_u = r->src->alt_set->u;
         r->alt_v = r->src->alt_set->v;
         r->wide_w = r->src->wide_w;
-        *(FontEntry **)0x1F800014 = r->src;
-        *(int *)0x1F800018 = r->font_no;
-        *(int *)0x1F80001C = r->clut;
-        *(int *)0x1F800024 = r->glyph_set;
-        *(int *)0x1F800028 = r->row_w;
-        *(int *)0x1F800020 = r->cell_h;
-        *(int *)0x1F80002C = r->u;
-        *(int *)0x1F800030 = r->v;
-        *(int *)0x1F800034 = r->cell_w;
-        *(int *)0x1F800038 = r->alt_glyph_set;
-        *(int *)0x1F80003C = r->alt_row_w;
-        *(int *)0x1F800040 = r->alt_u;
-        *(int *)0x1F800044 = r->alt_v;
-        *(int *)0x1F800048 = r->wide_w;
+        *(FontEntry **)SCRATCHPAD(0x14) = r->src;
+        *(int *)SCRATCHPAD(0x18) = r->font_no;
+        *(int *)SCRATCHPAD(0x1C) = r->clut;
+        *(int *)SCRATCHPAD(0x24) = r->glyph_set;
+        *(int *)SCRATCHPAD(0x28) = r->row_w;
+        *(int *)SCRATCHPAD(0x20) = r->cell_h;
+        *(int *)SCRATCHPAD(0x2C) = r->u;
+        *(int *)SCRATCHPAD(0x30) = r->v;
+        *(int *)SCRATCHPAD(0x34) = r->cell_w;
+        *(int *)SCRATCHPAD(0x38) = r->alt_glyph_set;
+        *(int *)SCRATCHPAD(0x3C) = r->alt_row_w;
+        *(int *)SCRATCHPAD(0x40) = r->alt_u;
+        *(int *)SCRATCHPAD(0x44) = r->alt_v;
+        *(int *)SCRATCHPAD(0x48) = r->wide_w;
         SetDefDrawEnv(&s->env[0], 0, 0, w, h);
         if (disp_interlace == 0) {
             SetDefDrawEnv(&SL->env[1], 0, h, w, h);

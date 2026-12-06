@@ -18,7 +18,7 @@ int cdq_start_level = 0x1000;
 int cdq_end_action = 0;
 int cdq_fade_step = 0x40;
 unsigned int cdq_exec_stage = 0;
-int cdq_sector_buf = (int)cdq_sector;
+char *cdq_sector_buf = (char *)cdq_sector;
 
 /* cd_queue's .sbss, 0x800B7A70-0x800B7AA0: its statics, in this order. The
    volatile ones are updated by the CD callbacks, as in cd_loader. */
@@ -28,11 +28,11 @@ static int cdq_fade_target;
 static int cdq_next_end_action;
 static int cdq_unused1; /* FAKE(pad): four cleared bytes no code reaches; purpose unknown */
 static volatile int cdq_stream_index;
-static int cdq_area_base;
+static intptr_t cdq_area_base;
 static int cdq_area_top;
-static int cdq_area_limit;
+static intptr_t cdq_area_limit;
 static int cdq_area_bottom;
-static int cdq_load_callback;
+static intptr_t cdq_load_callback;
 static volatile int cdq_load_index;
 
 int cdq_get_state(void) {
@@ -135,7 +135,7 @@ int cdq_get_stream_index(void)
     return -1;
 }
 
-void cdq_set_load_area(int x, int y, unsigned int w, unsigned int h) {
+void cdq_set_load_area(intptr_t x, int y, unsigned int w, unsigned int h) {
     cdq_area_base = x;
     cdq_area_top = y;
     cdq_area_limit = x + (w >> 2) * 4;
@@ -172,7 +172,7 @@ void cdq_sort(CdldRequest **v, int lo, int hi) {
    replaced by its position. The record pointers go to cdq_sort with
    the range 0 to count - 1, and the records are then copied through them to
    cdq_list. Returns 0 if busy or given more than 60 ids, else 1. */
-int cdq_load_list(int *ids, unsigned int n, int arg) {
+int cdq_load_list(int *ids, unsigned int n, intptr_t arg) {
     int *p;
     CdldRequest rec[60];
     CdldRequest *ptrs[60];
@@ -249,7 +249,7 @@ void cdq_stop(void) {
 /* Starts a request when the loader is free: records a three-word descriptor
    (the entry from filetab_entry, zero, and the third word of the second
    argument) and flags the loader busy. Returns 1 if started, 0 if not. */
-int cdq_load_entry(int idx, int *src, int arg) {
+int cdq_load_entry(int idx, int *src, intptr_t arg) {
     CdldRequest t;
     if (cdq_state != 0) {
         return 0;
@@ -308,7 +308,7 @@ int cdq_read_exec_header(int idx, Blob *dest) {
         *dest = *(Blob *)(cdq_sector_buf + 0x10);
         p = filetab_entry(0, idx);
         p[0] = (p[0] & 0xF0000000) | ((p[0] & 0xFFFFFFF) - 0x200 & 0xFFFFFFF);
-        CdIntToPos(CdPosToInt((CdlLOC *)((int) (p + 1))) + 1, (CdlLOC *)(p + 1));
+        CdIntToPos(CdPosToInt((CdlLOC *)((intptr_t) (p + 1))) + 1, (CdlLOC *)(p + 1));
         cdq_exec_stage = 0;
         return 1;
     }

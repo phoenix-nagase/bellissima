@@ -1270,7 +1270,7 @@ int mnv_level_out(Actor *p) {
         p->st[j] = 1;
         break;
     case 1:
-        if (mnv_level_attitude((int)p, e->pitch_rate, 3)) p->st[0] = 2;
+        if (mnv_level_attitude((intptr_t)p, e->pitch_rate, 3)) p->st[0] = 2;
         break;
     case 2:
         p->st[0] = 0;
@@ -1285,7 +1285,7 @@ int mnv_level_out(Actor *p) {
    3); when there, it levels and flies on for 120 frames (4 and 5) and sets
    bit 2 of fF0, returning 1 from then on. Also the idle step of ai_air.c,
    toward the point at +0xF8. */
-int ai_loiter_at(char *p, int v)
+int ai_loiter_at(char *p, intptr_t v)
 {
     AiAcSpec *rec;
     unsigned int t0;
@@ -1357,7 +1357,7 @@ int ai_loiter_at(char *p, int v)
         }
         break;
     case 4:
-        if (mnv_level_attitude((int)p, rec->pitch_rate, 8))
+        if (mnv_level_attitude((intptr_t)p, rec->pitch_rate, 8))
             ((Actor *)p)->st[i] = 5;
         break;
     case 5:
@@ -1377,7 +1377,7 @@ int ai_loiter_at(char *p, int v)
    object named in its tgt_records record and moves to that object's height
    (no lower than the ground, inside the height band) with mnv_rise_turn,
    then waits 120 frames and returns 1. */
-int ai_face_target(int pad)
+int ai_face_target(intptr_t pad)
 {
     Actor *p = (Actor *)pad;
     AiAcSpec *s3;
@@ -1424,7 +1424,7 @@ int ai_face_target(int pad)
         p->st[s4] = 1;
         break;
     case 1:
-        if (mnv_rise_turn((int)p, 1, 0xE, 0x4000))
+        if (mnv_rise_turn((Actor *)p, 1, 0xE, 0x4000))
             p->st[0] = 2;
         break;
     case 2:
@@ -1493,7 +1493,7 @@ short ai_fly_to_obj(char *p, int k)
         if (mnv_climb_by((Actor *)p, 1, s1->climb_max, s1->pitch_rate))
             A->st[i] = 3;
 
-        mnv_level_roll((int)p, s1->roll_rate);
+        mnv_level_roll((Actor *)p, s1->roll_rate);
         break;
 
     case 3:
@@ -1595,11 +1595,11 @@ int mnv_keep_alt_band(char *p) {
         if (a1 == 0) {
             a1 = 1;
         }
-        if (mnv_level_roll((int)self, a1) != 0) {
+        if (mnv_level_roll((Actor *)self, a1) != 0) {
             self->m.rot_rate.roll = 0;
             self->st[0] = 2;
         }
-        mnv_level_pitch((int)self, s2);
+        mnv_level_pitch((Actor *)self, s2);
         break;
     }
     case 2:
@@ -1607,7 +1607,7 @@ int mnv_keep_alt_band(char *p) {
             self->st[0] = 0;
         }
         a1 = s1->roll_rate;
-        mnv_level_roll((int)self, a1);
+        mnv_level_roll((Actor *)self, a1);
         break;
     }
     return 0;
@@ -1638,11 +1638,11 @@ int mnv_level(Actor *p, int v)
         p->st[idx] = 1;
         break;
     case 1:
-        if (mnv_level_roll((int)p, r->roll_rate) != 0)
+        if (mnv_level_roll((Actor *)p, r->roll_rate) != 0)
             p->st[0] = 2;
         if (p->m.pos.vy > r->alt_max
             || p->m.pos.vy < r->alt_min)
-            mnv_level_pitch((int)p, r->pitch_rate);
+            mnv_level_pitch((Actor *)p, r->pitch_rate);
         break;
     case 2:
         if (p->step_timer <= 0) {
@@ -1731,7 +1731,7 @@ int mnv_bank_turn(Actor *p, int a, int b, int c, int d, int e)
         a3 = (unsigned int)(entry->roll_rate * c) >> 12;
         if (a3 == 0)
             a3 = 1;
-        mnv_level_roll((int)p, a3);
+        mnv_level_roll((Actor *)p, a3);
         break;
     case 4:
         SETST(0);
@@ -1767,11 +1767,11 @@ int mnv_roll(u8 *s0, int a1, int a2)
         ((Actor *)s0)->st[z] = 1;
         break;
     case 1:
-        mnv_level_pitch((int)s0, s1->pitch_rate);
+        mnv_level_pitch((Actor *)s0, s1->pitch_rate);
         i = (int)(((u32)(s1->roll_rate * a2)) >> 12);
         if (i == 0)
             i = 1;
-        if (mnv_roll_step((int)s0, 1, i, a1)) {
+        if (mnv_roll_step((Actor *)s0, 1, i, a1)) {
             ((Actor *)s0)->m.rot_rate.roll = 0;
             ((Actor *)s0)->st[0] = 2;
         }
@@ -1780,7 +1780,7 @@ int mnv_roll(u8 *s0, int a1, int a2)
         t = ((Actor *)s0)->step_timer;
         if (t != 0)
             ((Actor *)s0)->step_timer = t - 1;
-        mnv_level_roll((int)s0, s1->roll_rate);
+        mnv_level_roll((Actor *)s0, s1->roll_rate);
         if (((Actor *)s0)->step_timer == 0) {
             ((Actor *)s0)->st[0] = 0;
             flag = 1;
@@ -1818,7 +1818,7 @@ int mnv_match_player_alt(Actor *p, int a1)
         p->st[idx] = 1;
         break;
     case 1:
-        if (mnv_level_roll((int)p, rec->roll_rate) != 0) {
+        if (mnv_level_roll((Actor *)p, rec->roll_rate) != 0) {
             unsigned a, b;
             int x, ns;
             a = rec->alt_max;
@@ -1843,7 +1843,7 @@ int mnv_match_player_alt(Actor *p, int a1)
         }
         t = p->m.pos.vy;
         if (rec->alt_max < (unsigned)t || (unsigned)t < rec->alt_min)
-            mnv_level_pitch((int)p, rec->pitch_rate);
+            mnv_level_pitch((Actor *)p, rec->pitch_rate);
         break;
     case 2: {
         unsigned n;
@@ -1892,7 +1892,7 @@ int mnv_loop(Actor *p, int flag, int timer)
         p->st[i] = 1;
         break;
     case 1:
-        if (mnv_level_attitude((int)p, s2->pitch_rate, s2->roll_rate)) {
+        if (mnv_level_attitude((intptr_t)p, s2->pitch_rate, s2->roll_rate)) {
             if (timer == 0)
                 timer = 0xF;
             p->goal.roll = 0;
@@ -1936,7 +1936,7 @@ int mnv_loop(Actor *p, int flag, int timer)
         p->st[i] = 0;
         break;
     case 4:
-        if (mnv_level_attitude((int)p, 0xE, 0x18)) {
+        if (mnv_level_attitude((intptr_t)p, 0xE, 0x18)) {
             p->st[i] = 3;
         }
         break;
@@ -1979,8 +1979,8 @@ int mnv_op6(Actor *p, int a1)
         p->st[i] = 1;
         break;
     case 1:
-        mnv_level_roll((int)p, s1->roll_rate);
-        if (mnv_level_pitch((int)p, s1->pitch_rate) != 0) {
+        mnv_level_roll((Actor *)p, s1->roll_rate);
+        if (mnv_level_pitch((Actor *)p, s1->pitch_rate) != 0) {
             switch (a1) {
             case 0:
                 p->goal.pitch = 0x4E3;
@@ -2036,7 +2036,7 @@ int mnv_op6(Actor *p, int a1)
         p->st[i] = 0;
         break;
     case 4:
-        if (mnv_level_attitude((int)p, 0xE, 0x18) != 0)
+        if (mnv_level_attitude((intptr_t)p, 0xE, 0x18) != 0)
             p->st[i] = 3;
         break;
     }
@@ -2070,7 +2070,7 @@ int mnv_op11(Actor *e) {
         e->st[i] = 1;
         break;
     case 1:
-        if (mnv_level_attitude((int)e, rec->pitch_rate, rec->roll_rate))
+        if (mnv_level_attitude((intptr_t)e, rec->pitch_rate, rec->roll_rate))
             e->st[i] = 2;
         break;
     case 2:
@@ -2088,7 +2088,7 @@ int mnv_op11(Actor *e) {
         e->st[i] = 0;
         break;
     case 4:
-        if (mnv_level_attitude((int)e, 0xE, 0x18))
+        if (mnv_level_attitude((intptr_t)e, 0xE, 0x18))
             e->st[i] = 3;
         break;
     }
@@ -2130,7 +2130,7 @@ int mnv_op7(Actor *p, int a, int b)
         p->m.rot_rate.roll = 0;
         p->st[i] = 1;
     case 1:
-        if (mnv_level_attitude((int)p, s1->pitch_rate, s1->roll_rate) == 0)
+        if (mnv_level_attitude((intptr_t)p, s1->pitch_rate, s1->roll_rate) == 0)
             break;
         y = p->m.pos.vy;
         t = map_ground_height(&p->m.pos.vx);
@@ -2228,7 +2228,7 @@ int mnv_op8(char *p, int a1, int a2)
         break;
 
     case 1:
-        mnv_level_roll((int)p, s1->roll_rate);
+        mnv_level_roll((Actor *)p, s1->roll_rate);
         if (mnv_climb_by((Actor *)p, 1, s1->climb_max, s1->pitch_rate))
             ((Actor *)p)->st[0] = 2;
         break;
@@ -2251,7 +2251,7 @@ int mnv_op8(char *p, int a1, int a2)
    Five-state actor step (st[0]): reset, wait for mnv_level_attitude and set the
    f148 offset from the record limits, wait for mnv_climb_by, wait for
    mnv_op9_step, then report 1 and reset. */
-int mnv_op9(Actor *p, int arg1, int arg2)
+int mnv_op9(Actor *p, intptr_t arg1, int arg2)
 {
     AiAcSpec *s2;
     int ret = 0;
@@ -2277,7 +2277,7 @@ int mnv_op9(Actor *p, int arg1, int arg2)
         p->st[idx] = 1;
         break;
     case 1:
-        if (mnv_level_attitude((int)p, s2->pitch_rate, s2->roll_rate) == 0)
+        if (mnv_level_attitude((intptr_t)p, s2->pitch_rate, s2->roll_rate) == 0)
             break;
         s3v = p->m.pos.vy;
         p->goal.roll = arg1;
@@ -2296,7 +2296,7 @@ int mnv_op9(Actor *p, int arg1, int arg2)
             else
                 res = -w;
         } else {
-            arg1 = (int)&p->m.pos.vx;
+            arg1 = (intptr_t)&p->m.pos.vx;
             map_ground_height((int *)arg1);
             if ((unsigned)map_ground_height((int *)arg1) < (unsigned)s2->alt_max)
                 t = map_ground_height((int *)arg1);
@@ -2370,12 +2370,12 @@ int mnv_op10(Actor *p, int a1, int a2)
         }
         break;
     case 1:
-        mnv_level_roll((int)p, s1->roll_rate);
+        mnv_level_roll((Actor *)p, s1->roll_rate);
         if (mnv_climb_by((Actor *)p, 1, s1->climb_max, s1->pitch_rate))
             p->st[0] = 2;
         break;
     case 2:
-        if (mnv_op10_step((int)p, 1, s1->pitch_rate, tab.v[a2], s1->roll_rate))
+        if (mnv_op10_step((intptr_t)p, 1, s1->pitch_rate, tab.v[a2], s1->roll_rate))
             p->st[0] = 3;
         break;
     case 3:
@@ -2429,7 +2429,7 @@ int ai_pick_target_near(InStruct *arg0, Tail *arg1, int arg2, int arg3) {
    banked turn mnv_bank_steer until within 0x1770, levels and returns 1. The
    angles and distance to the point are refreshed every 16 frames in the
    actor's tgt_records record. */
-int ai_track_point(char *p, int v)
+int ai_track_point(char *p, intptr_t v)
 {
     AiAcSpec *s1;
     TgtRecord *s2;
@@ -2470,7 +2470,7 @@ int ai_track_point(char *p, int v)
         A->st[idx] = 1;
         break;
     case 1:
-        if (mnv_level_attitude((int)p, s1->pitch_rate, s1->roll_rate) == 0)
+        if (mnv_level_attitude((intptr_t)p, s1->pitch_rate, s1->roll_rate) == 0)
             return 0;
         if (s2->to_tgt.dist < 0x1770 || abs(s2->to_tgt.yaw) >= 0x239)
             SETST564(2);
@@ -2506,7 +2506,7 @@ int ai_track_point(char *p, int v)
         }
         break;
     case 4:
-        if (mnv_level_attitude((int)p, s1->pitch_rate, s1->roll_rate) != 0) {
+        if (mnv_level_attitude((intptr_t)p, s1->pitch_rate, s1->roll_rate) != 0) {
             SETST564(0);
             return 1;
         }
@@ -2522,7 +2522,7 @@ int ai_track_point(char *p, int v)
    8 and 0x200 come from the actor's ai_ac_specs record. The state stores
    written through SETSTI weigh the state index as retail's register order
    needs. */
-int ai_approach_point(char *p, int v)
+int ai_approach_point(char *p, intptr_t v)
 {
     int pad[6]; /* FAKE(pad): frame size */
     int a[4];
@@ -2578,7 +2578,7 @@ int ai_approach_point(char *p, int v)
         ST(i) = 1;
         break;
     case 1:
-        if (mnv_level_attitude((int)p, s->pitch_rate, s->roll_rate))
+        if (mnv_level_attitude((intptr_t)p, s->pitch_rate, s->roll_rate))
             SETSTI(2);
         break;
     case 2:
@@ -2631,7 +2631,7 @@ int ai_approach_point(char *p, int v)
         }
         break;
     case 5:
-        if (mnv_level_attitude((int)p, s->pitch_rate, s->roll_rate)) {
+        if (mnv_level_attitude((intptr_t)p, s->pitch_rate, s->roll_rate)) {
             SETSTI(0);
             return 1;
         }
@@ -2803,7 +2803,7 @@ int ai_approach_obj(Actor *p, int n, int j, int flag)
             }
         }
         v.vy += d;
-        if (ai_approach_point((char *)p, (int)&v)) {
+        if (ai_approach_point((char *)p, (intptr_t)&v)) {
             ai_set_state((Actor *)p, n, 1);
             return 0;
         }
@@ -2857,7 +2857,7 @@ int ai_attack_pass(Actor *p, int a1, int a2)
                 a2v -= 3000;
             }
             tmp[1] += a2v;
-            if (ai_approach_point((char *)p, (int)tmp) != 0) {
+            if (ai_approach_point((char *)p, (intptr_t)tmp) != 0) {
                 ai_set_state(p, next, 1);
             }
             flag = 0;
@@ -3217,7 +3217,7 @@ int ai_guard_point(Actor *p, int i, int *src)
         break;
 
     case 1:
-        ai_loiter_at((char *)p, (int)src);
+        ai_loiter_at((char *)p, (intptr_t)src);
 
         if (((Actor *)p)->state_timer != 0)
             return 0;
@@ -3404,7 +3404,7 @@ int ai_head_to(Actor *p, int *q, int arg2, int arg3) {
 
 /* Named for the motion: descends while turning, noses up near the ground and drops out of the object table; what it shows on screen is not pinned. */
 /* Steps the three-state machine kept in the shorts at 0xE4: state 0 clears the other three and enters 1; state 1 advances and wraps the angle at 0x38, then either raises the height at 0x28 or counts up to enter 2; state 2 resets and clears flag 0x100 (returns 1). */
-int ai_sink_step(int pad) {
+int ai_sink_step(intptr_t pad) {
     Actor *p = (Actor *)pad;
     int i = 0;
     int k, x, y;
@@ -3501,7 +3501,7 @@ int ai_takeoff(void *arg0, int arg1)
    tgt_find_nearest (or the player) and raises it by 0x5DC000 with
    mnv_rise_turn, keeping bit 0 of +0xA0 set while it runs; returns 1 when
    done. */
-int ai_lift_off_step(int pad)
+int ai_lift_off_step(intptr_t pad)
 {
     char *s = (char *)pad;
     int j = 0;
@@ -3538,7 +3538,7 @@ int ai_lift_off_step(int pad)
         ((Actor *)s)->st[j] = 1;
         break;
     case 1:
-        if (mnv_rise_turn(pad, 1, 0xE, 0x2000) == 0)
+        if (mnv_rise_turn((Actor *)pad, 1, 0xE, 0x2000) == 0)
             break;
         ((Actor *)s)->st[0] = 2;
         break;
@@ -3562,7 +3562,7 @@ void ai_lift_off(int pad) {
    points every other frame, turns toward the target found by tgt_find_nearest
    (or the player), then accelerates and once the speed at +0x54 passes
    0xEFFF becomes a class 1 actor (c8B = 1); returns 1 then. */
-int ai_vtol_takeoff_step(int arg)
+int ai_vtol_takeoff_step(intptr_t arg)
 {
     int i = 0;
     int r;
@@ -3599,7 +3599,7 @@ int ai_vtol_takeoff_step(int arg)
             obj_place_relative(pv, m1.w, m2.w, d);
             fx_spawn_smoke(d, 0x10, 0x30, 1);
         }
-        if (mnv_rise_turn(arg, 1, 0xE, 0x4000) == 0)
+        if (mnv_rise_turn((Actor *)arg, 1, 0xE, 0x4000) == 0)
             return 0;
         if (AP->flags & 0x10000)
             r = tgt_find_nearest((void *)arg, 0x8000, 1, 0x40000);
@@ -3716,7 +3716,7 @@ int ai_vertical_launch_step(int *p)
             obj_place_relative(&a->m.pos.vx, (int *)&va, (int *)&vb, b);
             fx_spawn_smoke(b, 0x40, 0x18, 0x201);
         }
-        if (mnv_level_pitch((int)a, 0xC) != 0)
+        if (mnv_level_pitch((Actor *)a, 0xC) != 0)
             a->st[0] = 2;
         break;
     case 2:
@@ -3773,18 +3773,18 @@ int mnv_fire_missile(Actor *act, int arg1)
         break;
     }
     case 1:
-        if (mnv_level_roll((int)s0, q->roll_rate)) {
+        if (mnv_level_roll((Actor *)s0, q->roll_rate)) {
             ((Actor *)s0)->m.rot_rate.pitch = 0;
             ((Actor *)s0)->st[0] = 2;
         }
         if ((unsigned int)((Actor *)s0)->m.pos.vy > q->alt_max ||
             (unsigned int)((Actor *)s0)->m.pos.vy < q->alt_min)
-            mnv_level_pitch((int)s0, q->pitch_rate);
+            mnv_level_pitch((Actor *)s0, q->pitch_rate);
         break;
     case 2:
         if ((unsigned int)((Actor *)s0)->m.pos.vy > q->alt_max ||
             (unsigned int)((Actor *)s0)->m.pos.vy < q->alt_min)
-            mnv_level_pitch((int)s0, q->pitch_rate);
+            mnv_level_pitch((Actor *)s0, q->pitch_rate);
         c = ((Actor *)s0)->step_timer;
         if (c <= 0) {
             ang = ((Actor *)s0)->m.rot.yaw;
@@ -3837,7 +3837,7 @@ int mnv_level_fire(Actor *obj, int arg1)
         obj->st[idx] = 1;
         break;
     case 1:
-        if (mnv_level_attitude((int)obj, rec->pitch_rate, rec->roll_rate)) {
+        if (mnv_level_attitude((intptr_t)obj, rec->pitch_rate, rec->roll_rate)) {
             obj->step_timer = arg1;
             obj->st[0] = 2;
         }
