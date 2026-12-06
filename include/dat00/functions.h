@@ -149,7 +149,7 @@ extern void tgt_clear_record(int i);
 extern void obj_init_placed(Actor *p, Placement *q, int i);
 extern void obj_reset(int *arg0);
 extern void obj_respawn(Actor *p, char *src, int arg);
-extern void flt_init_mission(void);
+extern void flt_init_mission(int arg);
 extern void ai_set_state(Actor *p, int i, int v);
 extern int death_pick_fall(Actor *p, int a);
 extern int death_pick_blast(Actor *p, int a);

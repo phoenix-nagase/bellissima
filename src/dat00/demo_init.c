@@ -902,8 +902,7 @@ void demo_init_objects(void)
         ((Actor *)D_800B82D8)[j].slot = i;
         i++;
     }
-    /* PROTO: called with an argument it does not take */
-    ((void (*)(int))flt_init_mission)(0);
+    flt_init_mission(0);
 
     p = map_objs;
     map_obj_count = 0;

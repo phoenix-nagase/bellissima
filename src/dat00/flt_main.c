@@ -4865,8 +4865,7 @@ void flt_init_objects(void)
         ((Actor *)D_800B82D8)[j].slot = i;
         i++;
     }
-    /* PROTO: called with an argument it does not take */
-    ((void (*)(int))flt_init_mission)(0);
+    flt_init_mission(0);
 
     if (D_800B8690 == 0x19 || D_800B8690 == 0x21) {
         unsigned char *m = (unsigned char *)map_models[0x100];
