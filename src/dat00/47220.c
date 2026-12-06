@@ -36,7 +36,7 @@
         *(int *)0x1F800048 = r->f48;
 #define ISDIGIT(x) ((x) >= '0' && (x) <= '9')
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
-#define FONTS (*(char **)(disp_buf * 4 + D_800B8008 + 0x180))
+#define FONTS (*(char **)(disp_buf * 4 + disp_cur_slot + 0x180))
 
 #define READ_AXES(tbl) \
     pad_scale_axes(buf, (tbl) + 0x22); \
@@ -390,7 +390,7 @@ void pad_read(void)
         if (pad_opt_flags & 8) {
             pad_vib_on = 0;
             pad_vib_pattern = 0;
-        } else if (pad_vib_pattern != 0 && D_800B84D4 == 0) {
+        } else if (pad_vib_pattern != 0 && sys_paused == 0) {
             pad_vib_on = (pad_vib_patterns[pad_vib_pattern] & (1 << (pad_vib_tick & 0x1F))) != 0;
             pad_vib_tick++;
             if (pad_vib_len < pad_vib_tick) {

@@ -68,7 +68,6 @@ int cdq_get_state(void) {
    mode 3 records the entry filetab_entry returns in cdq_list. Returns 1 if
    the request was taken, 0 otherwise. */
 int cdq_stream_ctl(int mode, int a, int b) {
-    int *r;
     if (cdq_flags >= 0) {
         return 0;
     }
@@ -106,9 +105,7 @@ int cdq_stream_ctl(int mode, int a, int b) {
         if (cdq_state != 1) {
             return 0;
         }
-        r = filetab_entry(1, a);
-        ((int *)cdq_list)[cdq_stream_index * 3] = (int) r; /* FAKE(expr): word-indexed; LIST[i].entry = r is three instructions longer */
-        if (r == 0) {
+        if ((cdq_list[cdq_stream_index].entry = filetab_entry(1, a)) == 0) {
             return 0;
         }
         cdq_flags |= 8;
@@ -132,15 +129,12 @@ int cdq_stream_ctl(int mode, int a, int b) {
    top bits of cdq_flags set to 8. */
 int cdq_set_stream_list(int *ids, unsigned int n) {
     unsigned int i;
-    int *r;
 
     if (cdq_state != 0 || n > 60) {
         return 0;
     }
     for (i = 0; i < n; i++) {
-        r = filetab_entry(1, *ids++);
-        ((int *)cdq_list)[i * 3] = (int) r; /* FAKE(expr): word-indexed; LIST[i].entry = r is three instructions longer */
-        if (r == 0) {
+        if ((cdq_list[i].entry = filetab_entry(1, *ids++)) == 0) {
             return 0;
         }
         cdq_list[i].mode = 1;

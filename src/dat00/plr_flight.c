@@ -8,7 +8,7 @@
 
 /* Moves the sky_rain_count rain records (three streaks each, set up when
    the stage has thunder) with the view: each point is kept in a 0x4000 cube
-   around the word at 0x58 of actor D_800BC790[cam_target] (view modes 1
+   around the word at 0x58 of actor obj_table[cam_target] (view modes 1
    and 2 in flight phases 1-3) or a fixed point, and a streak whose point
    jumped across the cube is flagged not to be drawn. */
 void sky_rain_update(void)
@@ -33,7 +33,7 @@ void sky_rain_update(void)
         pos[0] = 0;
         pos[1] = 0xFFFE0000;
     } else if (cam_mode == 1 || cam_mode == 2) {
-        pp = (int *)((u8 *)D_800BC790[cam_target] + 0x58);
+        pp = (int *)((u8 *)obj_table[cam_target] + 0x58);
     } else {
         pos[2] = 0;
         pos[0] = 0;
@@ -88,10 +88,10 @@ int flt_update(void)
 
     cnt = 0;
     for (i = 0; i < 0x40; i++) {
-        o = D_800BC790[i];
+        o = obj_table[i];
         if (o[0] & 0x3000)
             o[0] &= ~0x3000;
-        if (flt_phase == 1 && (o[0] & 0x200100) == 0x200000 && D_800B84E0 - o[0xB4 / 4] > 0x64) {
+        if (flt_phase == 1 && (o[0] & 0x200100) == 0x200000 && sys_frame_count - o[0xB4 / 4] > 0x64) {
             if ((rand() / 0x4000) & 1)
                 *(int *)0x1F800080 = 0xF9A01000;
             else
@@ -119,7 +119,7 @@ int flt_update(void)
             continue;
         m = (int *)(wpn_bullets + i * 0x60);
         if (replay_recording != 0) {
-            int n = D_800B85AC;
+            int n = replay_fx_count;
             if (n < 0x30) {
                 Rec24 *q = replay_fx_events + n;
                 q->w0 = 0x504;
@@ -129,7 +129,7 @@ int flt_update(void)
                 q->a = m[9];
                 q->b = m[10];
                 q->c = m[11];
-                D_800B85AC = n + 1;
+                replay_fx_count = n + 1;
             }
         }
         if (m[0xD] < m[0xE]) {
@@ -139,16 +139,16 @@ int flt_update(void)
             m[0xD]++;
             if (m[0xD] < m[0xF] && (k = col_find_obj_swept(m, (int *)0x1F800080)) >= 0) {
                 int dead;
-                int *t = D_800BC790[k];
+                int *t = obj_table[k];
                 t[0] |= 0x2000;
                 dead = t[6] < 1;
                 if (m[0] & 0x40)
-                    ((Actor *)(D_800BC790[k]))->hp -= 10;
+                    ((Actor *)(obj_table[k]))->hp -= 10;
                 else
-                    ((Actor *)(D_800BC790[k]))->hp -= 7;
+                    ((Actor *)(obj_table[k]))->hp -= 7;
                 if (!dead && !(m[0] & 0x3F)) {
                     cam_start_kill_view(k);
-                    if (((Actor *)(D_800BC790[k]))->flags & 0x800)
+                    if (((Actor *)(obj_table[k]))->flags & 0x800)
                         D_800B8688 = k;
                 }
                 if ((flt_options & 8) && k == 0)
@@ -156,10 +156,10 @@ int flt_update(void)
                 snd_play_at(0x21, 0x40, m + 1);
                 if (k == 0) {
                     int t;
-                    *(int *)0x1F800080 = ((Actor *)(D_800BC790[k]))->m.pos.vx + ((rand() / 512 % 64 - 0x20) << 11);
-                    t = ((Actor *)(D_800BC790[k]))->m.pos.vy + ((rand() / 512 % 64 - 0x20) << 11);
+                    *(int *)0x1F800080 = ((Actor *)(obj_table[k]))->m.pos.vx + ((rand() / 512 % 64 - 0x20) << 11);
+                    t = ((Actor *)(obj_table[k]))->m.pos.vy + ((rand() / 512 % 64 - 0x20) << 11);
                     *(int *)0x1F800084 = t;
-                    t = ((Actor *)(D_800BC790[k]))->m.pos.vz + ((rand() / 512 % 64 - 0x20) << 11);
+                    t = ((Actor *)(obj_table[k]))->m.pos.vz + ((rand() / 512 % 64 - 0x20) << 11);
                     *(int *)0x1F800088 = t;
                     fx_spawn_debris((int *)0x1F800080, 0, 0, 0x10000118);
                 }
@@ -190,7 +190,7 @@ int flt_update(void)
         if (S16(b + 0x50) < S16(b + 0x52)) {
             s = -1;
             if (replay_recording != 0) {
-                int n = D_800B85AC;
+                int n = replay_fx_count;
                 if (n < 0x30) {
                     Rec24 *rec = replay_fx_events + n;
                     rec->w0 = 0x503;
@@ -200,14 +200,14 @@ int flt_update(void)
                     rec->a = S32(b + 0x10);
                     rec->b = S32(b + 0x14);
                     rec->c = S32(b + 0x18);
-                    D_800B85AC = n + 1;
+                    replay_fx_count = n + 1;
                 }
             }
             fx_spawn_smoke((int *)b, 0x1E, 0x2B, 1);
             kk = S32(b + 0x54);
-            if (kk >= 0 && ((Actor *)(D_800BC790[kk]))->hp > 0 && S16(b + 0x50) >= S16(b + 0x5C) && S16(b + 0x50) < S16(b + 0x5E)) {
+            if (kk >= 0 && ((Actor *)(obj_table[kk]))->hp > 0 && S16(b + 0x50) >= S16(b + 0x5C) && S16(b + 0x50) < S16(b + 0x5E)) {
                 int v;
-                r = vec_local_angles((int *)(b + 0x10), (int *)b, D_800BC790[kk] + 9, sp);
+                r = vec_local_angles((int *)(b + 0x10), (int *)b, obj_table[kk] + 9, sp);
                 v = sp[0];
                 S32(b + 0x20) = v;
                 if (v > 7)
@@ -240,7 +240,7 @@ int flt_update(void)
                 s = col_find_obj((int *)b);
             if (s >= 0) {
                 if (flt_phase & 1) {
-                    int **e = &D_800BC790[s];
+                    int **e = &obj_table[s];
                     int hp;
                     int *t = *e;
                     t[0] |= 0x1000;
@@ -255,7 +255,7 @@ int flt_update(void)
                 if ((flt_options & 8) && s == 0)
                     pad_vib_start(1, 4);
                 snd_play_at(0x26, 0x40, b);
-                fx_spawn_explosion(D_800BC790[s] + 9, 0x32, 0x80, 0x10);
+                fx_spawn_explosion(obj_table[s] + 9, 0x32, 0x80, 0x10);
             } else {
                 s = col_test_world(S32(b + 0x48), (int *)b, 1);
                 if (s == 0)
@@ -277,11 +277,11 @@ int flt_update(void)
         plr_land(plr_actor);
         return;
     } else if (flt_phase & 0x14) {
-        if (D_800B8690 == 0x1F && flt_phase == 4 && !(game_state->events & 1)) {
-            D_800B839C = 1;
+        if (flt_mission == 0x1F && flt_phase == 4 && !(game_state->events & 1)) {
+            flt_ending = 1;
             D_800B8174 = 1;
         }
-        if ((flt_phase & 4) && !(D_800B83B4 & 0x400) && flt_phase_time < 0x3C) {
+        if ((flt_phase & 4) && !(flt_mission_flags & 0x400) && flt_phase_time < 0x3C) {
             plr_update_attitude(plr_actor);
             plr_update_matrices(plr_actor);
             plr_update_ground((Actor *)plr_actor, &plr_actor->m);
@@ -290,7 +290,7 @@ int flt_update(void)
     } else if (!(flt_phase & 8)) {
         PS *p = plr_actor;
         q = &p->m.pos.vx;
-        if (D_800B84D4 == 0 && (pad_pressed & 0x20000)) {
+        if (sys_paused == 0 && (pad_pressed & 0x20000)) {
             if (cam_mode == 1)
                 cam_mode = 2;
             else
@@ -401,7 +401,7 @@ int flt_update(void)
     }
 
     if (cam_mode == 3) {
-        if ((((Actor *)(D_800BC790[cam_target]))->flags & 0x4000100) != 0x100)
+        if ((((Actor *)(obj_table[cam_target]))->flags & 0x4000100) != 0x100)
             cam_kill_time++;
         if ((pad_pressed & 0x1F00) || cam_kill_time > 0x5A) {
             cam_target = 0;
@@ -415,27 +415,27 @@ int flt_update(void)
         flt_phase_time = 0;
     }
     if (flt_phase & 8) {
-        if (D_800B8690 == 0x20 && (game_state->events & 2)) {
-            D_800B839C = 1;
+        if (flt_mission == 0x20 && (game_state->events & 2)) {
+            flt_ending = 1;
             D_800B8174 = 1;
         }
         plr_crash(plr_actor);
     }
-    if (D_800B8690 == 0x21) {
+    if (flt_mission == 0x21) {
         int *t = (int *)map_models;
-        if (t[0x374 / 4] != t[0x414 / 4] && (((Actor *)(D_800BC798[0]))->flags & 0x100) && (S32(map_objs + 0x48) & 0x400))
+        if (t[0x374 / 4] != t[0x414 / 4] && (((Actor *)(obj_table_2[0]))->flags & 0x100) && (S32(map_objs + 0x48) & 0x400))
             t[0x374 / 4] = t[0x414 / 4];
-        if (D_800B8690 == 0x21 && (((Actor *)(D_800BC798[0]))->flags & 0x100)) {
+        if (flt_mission == 0x21 && (((Actor *)(obj_table_2[0]))->flags & 0x100)) {
             short *a = map_models[S32(map_objs + 0x14)];
             short *c;
-            /* FAKE(asm): a hard-register v keeps its load below the count shift; as a pseudo the load is scheduled first and the D_800B839C constant lands above c */
+            /* FAKE(asm): a hard-register v keeps its load below the count shift; as a pseudo the load is scheduled first and the flt_ending constant lands above c */
             register int v __asm__("$2");
             if (flt_stage_model_y_ofs < -0x40)
                 flt_stage_model_y_ofs++;
             else
                 flt_stage_model_y_ofs = -0x40;
             c = a + 8;
-            D_800B839C = 1;
+            flt_ending = 1;
             c += *(u8 *)(a + 4) * 4;
             v = flt_stage_model_y_ofs;
             a[0x19] = a[0x1D] = a[0x21] = a[0x25] = v;
@@ -444,21 +444,21 @@ int flt_update(void)
             S32(map_objs + 0x2C) = S32(map_objs + 0x28) + (*(volatile int *)&flt_stage_model_y_ofs << 12);
         }
     }
-    if (D_800B8690 == 0x19) {
+    if (flt_mission == 0x19) {
         if (flt_phase & 4) {
             int *d = (int *)map_objs;
             d[0] &= ~0x100;
             d[0x12] &= ~0x100;
-        } else if ((u32)(D_800B84E0 - NTSC_PAL(0x1518, 0x1194)) < NTSC_PAL(0xA8D, 0x8CB)) {
+        } else if ((u32)(sys_frame_count - NTSC_PAL(0x1518, 0x1194)) < NTSC_PAL(0xA8D, 0x8CB)) {
             short *a;
             SVECTOR *c;
             int v;
-            D_800B839C = 1;
+            flt_ending = 1;
             a = map_models[S32(map_objs + 0x14)];
-            if (D_800B84E0 < NTSC_PAL(0x1549, 0x11C5))
-                flt_stage_model_y_ofs = (NTSC_PAL(0x1548, 0x11C4) - D_800B84E0) * 16 + 0x80;
-            else if (D_800B84E0 >= NTSC_PAL(0x1F74, 0x1A2E))
-                flt_stage_model_y_ofs = (D_800B84E0 - NTSC_PAL(0x1F74, 0x1A2E)) * 16 + 0x80;
+            if (sys_frame_count < NTSC_PAL(0x1549, 0x11C5))
+                flt_stage_model_y_ofs = (NTSC_PAL(0x1548, 0x11C4) - sys_frame_count) * 16 + 0x80;
+            else if (sys_frame_count >= NTSC_PAL(0x1F74, 0x1A2E))
+                flt_stage_model_y_ofs = (sys_frame_count - NTSC_PAL(0x1F74, 0x1A2E)) * 16 + 0x80;
             else
                 flt_stage_model_y_ofs = 0x80;
             c = (SVECTOR *)(a + 8);
@@ -481,7 +481,7 @@ int flt_update(void)
     tgt_frame();
     for (i = 1; i < 0x40; i++) {
         int f;
-        o = D_800BC790[i];
+        o = obj_table[i];
         f = o[0];
         if (f & 0x100) {
             q = o + 9;
@@ -491,7 +491,7 @@ int flt_update(void)
                 ai_update((char *)o);
             }
             if (replay_recording != 0) {
-                int n = D_800B85AC;
+                int n = replay_fx_count;
                 if (n < 0x30 && (f & 0x400) && o[3] <= 0x8000) {
                     Rec24 *rec = replay_fx_events + n;
                     rec->w0 = o[0] & ~0xF;
@@ -502,7 +502,7 @@ int flt_update(void)
                     rec->b = o[14];
                     rec->c = o[15];
                     rec->d = o[1];
-                    D_800B85AC = n + 1;
+                    replay_fx_count = n + 1;
                 }
             }
             if (f & 0x800)
@@ -510,7 +510,7 @@ int flt_update(void)
         }
     }
     if (tgt_flyby_obj != 0)
-        snd_pan_1c_at(0x60, D_800BC790[tgt_flyby_obj] + 9);
+        snd_pan_1c_at(0x60, obj_table[tgt_flyby_obj] + 9);
     else
         snd_set_volume(0x1C, 1, 1);
 
@@ -522,7 +522,7 @@ int flt_update(void)
                 int *a;
                 int d;
                 int k = f & 0x3F;
-                a = D_800BC790[k];
+                a = obj_table[k];
                 t[1] = a[9] + t[0xE];
                 t[2] = a[10] + t[0xF];
                 t[0x3] = a[11] + t[0x10];
@@ -531,11 +531,11 @@ int flt_update(void)
                 t[0xA] = t[2];
                 t[0xB] = t[2] + d;
                 t[0x7] = (0x81000 - (t[0x3] >> 11)) >> 12;
-                ((short *)t)[0x19] = ((Actor *)(D_800BC790[k]))->m.rot.yaw;
+                ((short *)t)[0x19] = ((Actor *)(obj_table[k]))->m.rot.yaw;
             }
             if (replay_recording != 0) {
                 if (!(t[0] & 0x4000000)) {
-                    int n = D_800B85AC;
+                    int n = replay_fx_count;
                     if (n < 0x30 && abs(t[1] - plr_actor->m.pos.vx) <= 0x7FFFFFF && abs(t[0x3] - plr_actor->m.pos.vz) <= 0x7FFFFFF) {
                         Rec24 *rec = replay_fx_events + n;
                         rec->w0 = (t[0] & ~0xF) | 8;
@@ -546,13 +546,13 @@ int flt_update(void)
                         rec->b = ((short *)t)[0x19];
                         rec->c = ((short *)t)[0x1A];
                         rec->d = t[0x5];
-                        D_800B85AC = n + 1;
+                        replay_fx_count = n + 1;
                     }
                 }
             }
         }
     }
-    if (D_800B8690 == 0x21 && flt_phase == 1 && ((Actor *)(D_800BC798[0]))->hp <= 0) {
+    if (flt_mission == 0x21 && flt_phase == 1 && ((Actor *)(obj_table_2[0]))->hp <= 0) {
         flt_phase = 4;
         plr_stage_time = 0;
         plr_stage = 0;
@@ -817,7 +817,7 @@ void plr_update_attitude(PS *p)
             if (p->plr_flags & 1)
                 lim += 0x9600;
         }
-        if ((D_800B83B4 & 0x400) && q->speed < 0x18000) {
+        if ((flt_mission_flags & 0x400) && q->speed < 0x18000) {
             q->speed = 0x18000;
             p->throttle = 0x03000000;
         }
@@ -1390,14 +1390,14 @@ void plr_update_ground(Actor *arg0, Motion *arg1)
 
     st = flt_phase;
     if ((st & 0x14) == 0) {
-        if (D_800B83B4 & 0x400) {
+        if (flt_mission_flags & 0x400) {
             if (arg1->pos.vy < (D_800B7ED4 << 11)) {
                 arg0->hp = -1;
                 snd_play(0x24, 0x60, 0x60);
                 pad_vib_start(1, 4);
-            } else if (D_800B8690 == 0x10 && st == 1 &&
+            } else if (flt_mission == 0x10 && st == 1 &&
                        arg1->pos.vz < (int)0xE0430000) {
-                flt_phase = D_800B8690;
+                flt_phase = flt_mission;
                 plr_stage_time = 0;
                 plr_stage = 0;
                 flt_phase_time = 0;
@@ -1418,7 +1418,7 @@ void plr_update_ground(Actor *arg0, Motion *arg1)
         }
     }
 
-    if (D_800B8690 == 0x19) {
+    if (flt_mission == 0x19) {
         k = 0xD7D4;
         t = (arg0->m.pos.vz >> 11) + k;
         if (t < 0)
@@ -1428,9 +1428,9 @@ void plr_update_ground(Actor *arg0, Motion *arg1)
         d2 = k - t;
 
         if (d2 > 0 && arg0->m.pos.vy > (int)0xFFDDA000) {
-            D_800BCEB0[0] = D_800BCEB2[0] = D_800BCEAA[0] = D_800BCEAC[0] = d2;
+            gte_color_matrix_4[0] = gte_color_matrix_5[0] = gte_color_matrix_1[0] = gte_color_matrix_2[0] = d2;
         } else {
-            D_800BCEB0[0] = D_800BCEB2[0] = D_800BCEAA[0] = D_800BCEAC[0] = 0;
+            gte_color_matrix_4[0] = gte_color_matrix_5[0] = gte_color_matrix_1[0] = gte_color_matrix_2[0] = 0;
         }
 
         SetColorMatrix((short *)&gte_color_matrix);
@@ -1451,19 +1451,19 @@ void plr_debug_fly(Motion *s, int *m, short *o)
 
     if (pad_raw & 0x80) {
         if (pad_raw & 0x1000) {
-            temp = s->speed * D_800B8360;
+            temp = s->speed * sys_frame_ticks;
             s->pos.vz += temp;
         }
         if (pad_raw & 0x4000) {
-            temp = s->speed * D_800B8360;
+            temp = s->speed * sys_frame_ticks;
             s->pos.vz -= temp;
         }
         if (pad_raw & 0x8000) {
-            temp = s->speed * D_800B8360;
+            temp = s->speed * sys_frame_ticks;
             s->pos.vx -= temp;
         }
         if (pad_raw & 0x2000) {
-            temp = s->speed * D_800B8360;
+            temp = s->speed * sys_frame_ticks;
             s->pos.vx += temp;
         }
 
@@ -1485,13 +1485,13 @@ void plr_debug_fly(Motion *s, int *m, short *o)
         }
     } else {
         if (pad_raw & 0x1000)
-            s->path_rate.pitch = -(D_800B8360 * 6);
+            s->path_rate.pitch = -(sys_frame_ticks * 6);
         if (pad_raw & 0x4000)
-            s->path_rate.pitch = D_800B8360 * 6;
+            s->path_rate.pitch = sys_frame_ticks * 6;
         if (pad_raw & 0x8000)
-            s->path_rate.roll = -(D_800B8360 * 6);
+            s->path_rate.roll = -(sys_frame_ticks * 6);
         if (pad_raw & 0x2000)
-            s->path_rate.roll = D_800B8360 * 6;
+            s->path_rate.roll = sys_frame_ticks * 6;
 
         if (pad_raw & 0x8) {
             s->speed += 0x800;
@@ -1504,9 +1504,9 @@ void plr_debug_fly(Motion *s, int *m, short *o)
         }
 
         if (pad_raw & 0x1)
-            s->path_rate.yaw = -(D_800B8360 * 6);
+            s->path_rate.yaw = -(sys_frame_ticks * 6);
         else if (pad_raw & 0x2)
-            s->path_rate.yaw = D_800B8360 * 6;
+            s->path_rate.yaw = sys_frame_ticks * 6;
     }
 
     if (cam_mode)
@@ -1606,7 +1606,7 @@ int plr_crash(PS *p)
                 p->plr_flags |= 0x1000000;
                 fx_spawn_smoke(&plr_actor->m.pos.vx, 0xC8, 3, 0x700);
             }
-            if (D_800B83B4 & 0x400) {
+            if (flt_mission_flags & 0x400) {
                 n = 0x40 - (p->m.speed >> 12);
                 if (n <= 0)
                     n = 1;
@@ -1614,8 +1614,8 @@ int plr_crash(PS *p)
                     n = 0x3C;
                 n = demo_replay_frame - n;
                 if (n < 0)
-                    n += D_800B835C;
-                e = (int *)(D_800B8540 + n * 0x480);
+                    n += replay_frames;
+                e = (int *)(replay_fx_buf + n * 0x480);
                 q[0] = e[1];
                 q[1] = e[2];
                 q[2] = e[3];
@@ -1629,21 +1629,21 @@ int plr_crash(PS *p)
             q[6] = 0;
             q[5] = 0;
             q[4] = 0;
-            vec_local_angles(q + 4, q, D_800BC790[0] + 9, ang);
+            vec_local_angles(q + 4, q, obj_table[0] + 9, ang);
             q[4] = ang[0];
             q[5] = ang[1];
             q[6] = 0;
             mat_from_angles(q + 4, cam_obj.imat.f, (short *)&cam_obj.mat);
-            if (D_800B83B4 & 0x400) {
+            if (flt_mission_flags & 0x400) {
                 q[0xC] = 0x1800;
                 obj_velocity_from_matrix((int)&cam_obj.mat, q + 0xD, q[0xC]);
             } else
-                cam_circle((int)&cam_obj, (int)(D_800BC790[0] + 9));
+                cam_circle((int)&cam_obj, (int)(obj_table[0] + 9));
         } else {
             q = &p->m.pos.vx;
             plr_stage = 1;
             p->plr_flags |= 0x8000000;
-            if (D_800B83B4 & 0x400) {
+            if (flt_mission_flags & 0x400) {
                 p->m.rot.pitch = -0x400;
                 p->m.rot.yaw = 0;
                 p->m.rot.roll = 0;
@@ -1659,7 +1659,7 @@ int plr_crash(PS *p)
                 cam_obj.m.pos.vz = p->m.pos.vz + 0x1F4000;
                 cam_obj.m.rot.roll = 0;
                 cam_obj.m.rot.yaw = 0;
-                D_800BC140[0] = 0;
+                cam_obj_rot[0] = 0;
                 vec_local_angles(q + 4, q, &p->m.pos.vx, ang);
                 q[4] = ang[0];
                 cam_obj.m.rot.roll = 0;
@@ -1696,9 +1696,9 @@ int plr_crash(PS *p)
             return;
         }
         obj_move(&p->m.pos.vx);
-        if (D_800B84E0 & 1)
+        if (sys_frame_count & 1)
             fx_spawn_smoke(&plr_actor->m.pos.vx, 0x50, 0x20, 0x200);
-        if (D_800B83B4 & 0x400) {
+        if (flt_mission_flags & 0x400) {
             p->m.rot.roll += 0x10;
             mat_from_angles(&p->m.rot.pitch, p->imat.f, (short *)&p->mat);
             cam_obj.m.pos.vx = p->m.pos.vx + 0x1F4000;
@@ -1710,8 +1710,8 @@ int plr_crash(PS *p)
         p->m.vel.vy += 0xD11;
         cam_obj.m.rot.roll = 0;
         cam_obj.m.rot.yaw = 0;
-        D_800BC140[0] = 0;
-        vec_local_angles(q + 4, q, D_800BC790[0] + 9, ang);
+        cam_obj_rot[0] = 0;
+        vec_local_angles(q + 4, q, obj_table[0] + 9, ang);
         {
             int a = ang[0];
             int b = ang[1];
@@ -1727,15 +1727,15 @@ int plr_crash(PS *p)
             fx_spawn_explosion(&plr_actor->m.pos.vx, 0x64, 0x80, 1);
         if (!(flt_phase_time & 7))
             fx_spawn_smoke(&plr_actor->m.pos.vx, 0xC8, 3, 0x700);
-        if (D_800B83B4 & 0x400) {
-            mat_from_angles(D_800BC140, D_800BC140 + 0x15, (short *)(D_800BC140 + 0x27));
-            obj_move_back(D_800BC140 - 4);
+        if (flt_mission_flags & 0x400) {
+            mat_from_angles(cam_obj_rot, cam_obj_rot + 0x15, (short *)(cam_obj_rot + 0x27));
+            obj_move_back(cam_obj_rot - 4);
         } else
             cam_circle((int)&cam_obj, 0);
         break;
     case 5:
         flt_check_end(1);
-        if (D_800B83B4 & 0x400)
+        if (flt_mission_flags & 0x400)
             obj_move_back(&cam_obj.m.pos.vx);
         else
             cam_circle((int)&cam_obj, 0);
@@ -1768,7 +1768,7 @@ int plr_crash(PS *p)
 
 /* Per-frame update of an object with an orbiting view: eases f54 towards
    0x18000 and the values at 0x34 and 0x68 towards rest, then, unless a target
-   view is set up from D_800BC790[D_800B8688], places the camera words at
+   view is set up from obj_table[D_800B8688], places the camera words at
    cam_obj on a circle around the object driven by flt_phase_time. */
 void plr_orbit_view(PS *p)
 {
@@ -1794,7 +1794,7 @@ void plr_orbit_view(PS *p)
         else
             p->m.speed = a - 0x800;
     }
-    if (D_800B83B4 & 0x4000) {
+    if (flt_mission_flags & 0x4000) {
         q->rot.pitch = 0;
         if (abs(q->rot.yaw) < 0x400)
             q->rot.yaw = 0;
@@ -1820,7 +1820,7 @@ void plr_orbit_view(PS *p)
         p->path_imat = p->imat;
         p->path_mat = p->mat;
     } else {
-        if (!(D_800B83B4 & 0x400) && col_test_world(p->flags, &p->m.pos.vx, 0) != 0) {
+        if (!(flt_mission_flags & 0x400) && col_test_world(p->flags, &p->m.pos.vx, 0) != 0) {
             p->hp = 0xFFFF0000;
             flt_phase = 8;
             plr_stage_time = 0;
@@ -1924,7 +1924,7 @@ void plr_orbit_view(PS *p)
             mat_from_angles(&q->path.pitch, (int *)&p->path_imat, (short *)&p->path_mat);
         }
     }
-    if (!(D_800B83B4 & 0x400)) {
+    if (!(flt_mission_flags & 0x400)) {
         if (!(flt_phase & 4) || flt_phase_time >= 0x3C) {
             obj_velocity_from_matrix((int)&p->path_mat, &q->vel.vx, q->speed);
             obj_move(&p->m.pos.vx);
@@ -1934,21 +1934,21 @@ void plr_orbit_view(PS *p)
         obj_move(&p->m.pos.vx);
     }
     cam_mode = 0;
-    if ((D_800B83B4 & 0x400) && (flt_phase & 4)) {
+    if ((flt_mission_flags & 0x400) && (flt_phase & 4)) {
         int *e;
 
         p->flags &= ~0x400;
-        e = D_800BC790[D_800B8688];
+        e = obj_table[D_800B8688];
         cam_circle_height = 0xBB8;
-        D_800BC164[0] = e[9];
+        cam_obj_vel_x[0] = e[9];
         cam_circle_radius = 0x800;
         cam_obj.m.vel.vy = e[10];
         cam_obj.m.vel.vz = e[11];
         q = (Motion *)(e + 9);
         if (flt_phase_time < 2)
-            cam_circle((int)(D_800BC164 - 13), (int)q);
+            cam_circle((int)(cam_obj_vel_x - 13), (int)q);
         else
-            cam_circle((int)(D_800BC164 - 13), 0);
+            cam_circle((int)(cam_obj_vel_x - 13), 0);
         return;
     }
     {
@@ -1973,13 +1973,13 @@ void plr_orbit_view(PS *p)
         cam_obj.m.rot.yaw = 0xC00 - w;
         cam_obj.m.path.roll = 0;
         cam_obj.m.path.yaw = 0;
-        D_800BC174[0] = 0;
+        cam_obj_path_pitch[0] = 0;
         if ((flt_phase & 4) && flt_phase_time < NTSC_PAL(0x78, 0x64) && D_800B8688 != 0
-            && ((e = D_800BC790[D_800B8688])[0] & 0x100)) {
+            && ((e = obj_table[D_800B8688])[0] & 0x100)) {
             vec_local_angles(&q->path.pitch, &q->pos.vx, e + 9, r);
             cam_obj.m.rot.yaw = r[1];
         } else
-            vec_local_angles(&q->path.pitch, &q->pos.vx, D_800BC790[0] + 9, r);
+            vec_local_angles(&q->path.pitch, &q->pos.vx, obj_table[0] + 9, r);
         q->rot.pitch = r[0];
         q->rot.roll = 0;
         mat_from_angles(&q->rot.pitch, cam_obj.imat.f, (short *)&cam_obj.mat);

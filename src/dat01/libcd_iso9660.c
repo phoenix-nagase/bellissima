@@ -6,6 +6,24 @@
 #include "dat01/variables.h"
 #include "dat01/functions.h"
 
+/* libcd_iso9660's .bss, 0x801E9230-0x801EB630: the file cache (64
+   CdlFILEs), the directory cache (128 entries of 44 bytes) and the sector
+   buffer. */
+static CdlFILE D_801E9230[64];
+static int D_801E9830[0x580];
+static unsigned char D_801EAE30[0x800];
+/* ALIAS: the first cached file's name, under a name of its own */
+extern unsigned char D_801E9238[] __asm__("D_801E9230+8");
+/* ALIAS: the directory cache's words 1 to 3, and word 2 of the entry before
+   the first (an entry is 11 words; a directory number counts from 1) */
+extern int D_801E9834[] __asm__("D_801E9830+4");
+extern int D_801E9838[] __asm__("D_801E9830+8");
+extern char D_801E983C[] __asm__("D_801E9830+12");
+extern int D_801E980C[] __asm__("D_801E9830-36");
+/* ALIAS: the sector buffer at 0x8C, where a primary volume descriptor has
+   its path table's sector */
+extern unsigned char D_801EAEBC[] __asm__("D_801EAE30+140");
+
 /* libcd_iso9660's .data, 0x80181054-0x8018105C. */
 int cd_cached_dir = 0;
 int cd_search_nopen = -1;

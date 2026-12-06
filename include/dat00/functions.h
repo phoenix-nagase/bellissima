@@ -777,7 +777,7 @@ extern void hgr_unpack_aircraft(int a, int b);
 extern void menu_draw_frame(int x, int y, int w, int h);
 extern void acsel_init_gauges(void);
 #ifdef REGION_EUR
-extern void func_8008A1C4(int s);
+extern void caption_print_font1(int s);
 #endif
 extern void acsel_draw_gauges(int a);
 extern void mmdl_init_tables(void);
@@ -1159,9 +1159,9 @@ extern void SetPolyF3(POLY_F3 *p);
 
 #ifdef REGION_FRA_GER
 /* France and Germany only. */
-extern int func_80082514(int c);
-extern int func_800825B0(int a0, int x, int y);
-extern void func_8008BFE8(char *s);
+extern int caption_accent_glyph(int c);
+extern int caption_queue_text(int a0, int x, int y);
+extern void caption_print_boxed(char *s);
 #endif
 #ifdef REGION_JAPAN
 /* Japan only: its caption printer and the glyph cache and sprites it draws
@@ -1199,12 +1199,12 @@ extern char *strcpy(char *dst, char *src);
 #endif
 
 /* France, Germany and Japan print a caption at the foot of many menu screens
-   (func_8008BFE8 in France and Germany, caption_print in Japan); the other
+   (caption_print_boxed in France and Germany, caption_print in Japan); the other
    releases have none, and MENU_CAPTION is nothing there. HAS_CAPTION is
    defined where there is one. */
 #if defined(REGION_FRA_GER)
 #define HAS_CAPTION 1
-#define MENU_CAPTION(s) func_8008BFE8(s)
+#define MENU_CAPTION(s) caption_print_boxed(s)
 #elif defined(REGION_JAPAN)
 #define HAS_CAPTION 1
 #define MENU_CAPTION(s) caption_print(s)

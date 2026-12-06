@@ -6,10 +6,10 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Declared per unit: other units reach D_800B83E8 as a scalar with $gp; this
+/* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
    one indexes it with lui. */
-extern unsigned char D_800B83E8[];
-#define OT (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
+extern unsigned char msel_choice_missions[];
+#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
 
 /* 6991C's .data, 0x800AEECC-0x800AEFC4 in USA. */
 char menu_title_tab_y[224] = {
@@ -135,7 +135,7 @@ int win_anim_yxwh(char *p) {
     return win_draw(p);
 }
 
-#define OTS(i) (((Disp8008 *)D_800B8008)->ot[disp_buf] + (i))
+#define OTS(i) (((Disp8008 *)disp_cur_slot)->ot[disp_buf] + (i))
 
 /* Window style 0: a border of four TILEs (green p[3] * 16), then the
    inside as two semi-transparent TILEs, the first green when p[1] is set. */
@@ -189,7 +189,7 @@ void win_draw_outlined(void *p)
     t->tag.r0 = 0;
     t->tag.code &= ~2;
     CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (int)t);
-    AddPrims((P_TAG *)((Disp8008 *)D_800B8008)->ot[disp_buf], (P_TAG *)(menu_tile_prims[disp_buf] + (++menu_tile_count - 4)), (P_TAG *)t);
+    AddPrims((P_TAG *)((Disp8008 *)disp_cur_slot)->ot[disp_buf], (P_TAG *)(menu_tile_prims[disp_buf] + (++menu_tile_count - 4)), (P_TAG *)t);
 
     t++;
     t->tag.code |= 2;
@@ -436,10 +436,10 @@ void menu_line_update(int arg)
     prim->tag.b0 = p->b << 4;
 
     if (p->layer == 0) {
-        addPrim((u32 *)(*(int *)((char *)(disp_buf * 4 + D_800B8008) + 0x178) + 0x1FFC), (u32 *)prim);
+        addPrim((u32 *)(*(int *)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 0x1FFC), (u32 *)prim);
     }
     if (p->layer == 1) {
-        addPrim((u32 *)(*(int *)((char *)(disp_buf * 4 + D_800B8008) + 0x178) + 0x8), (u32 *)prim);
+        addPrim((u32 *)(*(int *)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178) + 0x8), (u32 *)prim);
     }
 
     menu_line_count = menu_line_count + 1;
@@ -529,8 +529,8 @@ void menu_title_draw(int idx)
     setaddr(menu_title_mode[disp_buf] + 0xC, spr);
     setaddr(spr, menu_title_mode[disp_buf]);
     setaddr(menu_title_mode[disp_buf],
-            getaddr(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178)));
-    setaddr(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178),
+            getaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178)));
+    setaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178),
             menu_title_mode[disp_buf] + 0xC);
 }
 
@@ -684,15 +684,15 @@ void msel_load_captions(void)
    it selects the offered mission equal to word 0x30 and asks to be run
    again. */
 void msel_init(void) {
-    D_800B8620 = 0;
+    menu_page_new = 0;
     D_800B82AC = 0;
-    D_800B865C = 1;
+    msel_tab_new = 1;
     msel_state = 1;
     menu_title = 0;
     msel_tab = 0;
     win_count = 0;
     win_active = 0;
-    sys_heap_used = D_800B84CC;
+    sys_heap_used = menu_screen_heap_mark;
     msel_tabs_init();
     menu_lines_init();
     msel_map_init();
@@ -703,14 +703,14 @@ void msel_init(void) {
     }
     cdq_stream_ctl(1, 1, 0);
     if (game_state->flags & 0x400) {
-        D_800B8620 = 1;
+        menu_page_new = 1;
         menu_page_step = 1;
-        if (msel_choice_count == 2 && game_state->mission == D_800B83E8[1]) {
+        if (msel_choice_count == 2 && game_state->mission == msel_choice_missions[1]) {
             msel_choice = 1;
         } else {
             msel_choice = 0;
         }
-        menu_mission = D_800B83E8[msel_choice];
+        menu_mission = msel_choice_missions[msel_choice];
     }
 }
 
@@ -796,10 +796,10 @@ void shop_panel_init(void) {
     q->tw = 0x44;
     q->timer = 0;
     q->th = 0x68;
-    q->sx = (u16)q->x; /* FAKE(expr): the u16 casts keep the lhu loads of this copy (the fields are signed) */
-    q->sy = (u16)q->y;
-    q->sw = (u16)q->w;
-    q->sh = (u16)q->h;
+    q->sx = q->x;
+    q->sy = q->y;
+    q->sw = q->w;
+    q->sh = q->h;
 }
 
 /* Allocates the two POLY_FT4s (one per frame buffer) msel_choice_pic_draw
@@ -851,5 +851,5 @@ void msel_choice_pic_draw(void)
     p->y2 = 0x148;
     p->x3 = 0x124;
     p->y3 = 0x148;
-    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178), p);
+    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), p);
 }

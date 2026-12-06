@@ -18,7 +18,7 @@
     SP(0x14) = q->f[5]; SP(0x18) = q->f[6]; SP(0x1C) = q->f[7]; SP(0x24) = q->f[9]; SP(0x28) = q->f[10]; \
     SP(0x20) = q->f[8]; SP(0x2C) = q->f[11]; SP(0x30) = q->f[12]; SP(0x34) = q->f[13]; SP(0x38) = q->f[14]; \
     SP(0x3C) = q->f[15]; SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
-#define OT (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178))
+#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
 #define DRAW(c) \
     if ((c) > 0) { \
         POLY_F4 *q = &flt_fade_quads[disp_buf]; \
@@ -68,7 +68,7 @@ int demo_run(void) {
     demo_init();
     pad_read();
     VSync(0);
-    D_800B84E0 = 0;
+    sys_frame_count = 0;
     demo_loops = 0;
 
     for (;;) {
@@ -103,7 +103,7 @@ int demo_run(void) {
     return sys_next_mode;
 }
 
-/* One replay frame (the counterpart of flt_frame): unless D_800B84D4 is set, plays back the recording, steps the game and moves
+/* One replay frame (the counterpart of flt_frame): unless sys_paused is set, plays back the recording, steps the game and moves
  * map_scroll_x/map_scroll_z by a rotated vector; then waits for VSync, puts the
  * display environment, passes each 0x6A8-byte view record with flag 2 to
  * disp_slot_draw, flips disp_buf, clears the records' ordering tables for
@@ -122,7 +122,7 @@ void demo_frame(void)
 
     dbg_win_pick();
     pp = 0;
-    if (D_800B84D4 == 0) {
+    if (sys_paused == 0) {
         demo_replay_load_frame();
         demo_replay_camera();
 
@@ -152,7 +152,7 @@ void demo_frame(void)
         map_scroll_x = (map_scroll_x - (*(int *)0x1F800080 >> 3)) % 0x8000;
         map_scroll_z = (map_scroll_z - (*(int *)0x1F800088 >> 3)) % 0x8000;
 
-        D_800B84E0 = D_800B84E0 + 1;
+        sys_frame_count = sys_frame_count + 1;
         flt_phase_time = flt_phase_time + 1;
         plr_stage_time = plr_stage_time + 1;
     }
@@ -166,12 +166,13 @@ void demo_frame(void)
 
     demo_draw();
     DrawSync(0);
-    /* FAKE(dead): pp is still 0 here, so this call never runs. */
+    /* pp is still 0 here, so this call never runs; retail has the test and
+       the call all the same (title_frame's has a value to test). */
     if (pp) {
         disp_slot_set_envs(pp);
     }
 
-    D_800B8770 = D_800B8770 + 1;
+    sys_frame_total = sys_frame_total + 1;
     sys_work_rcnt = GetRCnt(0xF2000001);
     sys_work_vblanks = sys_frame_vblanks;
 
@@ -186,7 +187,7 @@ void demo_frame(void)
         pp = q + 0x6A8;
 
         if (map_high) {
-            t = sky_high_colors[D_800B83B4 & 7][3];
+            t = sky_high_colors[flt_mission_flags & 7][3];
             *(int *)(q + 0x75C) = t;
         } else {
             t = *(int *)(q + 0x6D4);
@@ -220,10 +221,10 @@ void demo_frame(void)
         int oldcount;
 
         oldstate = disp_buf;
-        oldcount = D_800B82D4;
-        D_800B82D4 = 0;
+        oldcount = sys_vblank_count;
+        sys_vblank_count = 0;
         disp_buf = oldstate ^ 1;
-        D_800B8360 = oldcount;
+        sys_frame_ticks = oldcount;
     }
 
     for (k = 0; k < 8; k++) {
@@ -281,11 +282,11 @@ void demo_frame(void)
         }
     }
 
-    D_800B85A8 = 0;
+    sys_prim_ofs = 0;
     D_800B8624 = 0;
     {
     int t = disp_buf;
-    sys_draw_ctx = (int)(D_800BC250 + t * 24);
+    sys_draw_ctx = (int)(sys_draw_ctxs + t * 24);
     prim_f3_next = prim_f3_buf[t];
     prim_f4_next = prim_f4_buf[t];
     { POLY_FT3 **p9 = prim_ft3_next; *p9 = (POLY_FT3 *)prim_ft3_buf[t]; }
@@ -300,7 +301,7 @@ void demo_frame(void)
 /* Draws a replay frame (the counterpart of flt_draw): switches the scratchpad draw context between the
  * three views under disp_slots (saving and reloading the 19-word record at
  * scratch_save_buf each time), draws a full-screen fade whose level comes from
- * D_800BC134 or D_800B84E0, then the overlay text and the input-sequence
+ * cam_obj_pos_y or sys_frame_count, then the overlay text and the input-sequence
  * counter D_800B8104. */
 void demo_draw(void) {
     Ctx *q;
@@ -320,15 +321,15 @@ void demo_draw(void) {
     SAVE();
     {
         Ctx *np = *(Ctx **)(disp_slots + 0x6E4);
-        D_800B8008 = (int)(disp_slots + 0x6A8);
+        disp_cur_slot = (int)(disp_slots + 0x6A8);
         scratch_save_buf = (int)np;
         LOAD(np);
     }
-    ((void (*)(int))sky_draw)(D_800B8008);
+    ((void (*)(int))sky_draw)(disp_cur_slot);
     SAVE();
     {
         Ctx *np = *(Ctx **)(disp_slots + 0x1434);
-        D_800B8008 = (int)(disp_slots + 0x13F8);
+        disp_cur_slot = (int)(disp_slots + 0x13F8);
         scratch_save_buf = (int)np;
         LOAD(np);
     }
@@ -338,9 +339,9 @@ void demo_draw(void) {
     obj_draw_all();
     LOAD(CUR);
     if (bc[1] < (int)0xFCD68000 ||
-        ((game_state->flags & 0x1000) && D_800B84E0 >= 0x9B7)) {
-        if ((game_state->flags & 0x1000) && D_800B84E0 >= 0x9B7) {
-            v = (D_800B84E0 - 0x9B6) * 4;
+        ((game_state->flags & 0x1000) && sys_frame_count >= 0x9B7)) {
+        if ((game_state->flags & 0x1000) && sys_frame_count >= 0x9B7) {
+            v = (sys_frame_count - 0x9B6) * 4;
             if (v >= 0x100) {
                 v = 0xFF;
             }
@@ -348,7 +349,7 @@ void demo_draw(void) {
                 v = 0;
             }
             goto tail; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; a copy of the tail in this arm is not merged by cross-jumping */
-        } else if ((D_800B83B4 & 0x400800) == 0x800) {
+        } else if ((flt_mission_flags & 0x400800) == 0x800) {
             v = abs(bc[1] + 0x3A98000);
             v = 0xFF - (v >> 14);
         tail:
@@ -360,7 +361,7 @@ void demo_draw(void) {
         } else {
             v = abs(bc[1] + 0x3A98000);
             v = 0xFF - (v >> 15);
-            if (!(D_800B83B4 & 0x400000) && map_high != 0) {
+            if (!(flt_mission_flags & 0x400000) && map_high != 0) {
                 if (v < 0x25) {
                     v = 0x25;
                 }
@@ -381,13 +382,13 @@ void demo_draw(void) {
     SAVE();
     {
         Ctx *np = *(Ctx **)(disp_slots + 0xD8C);
-        D_800B8008 = (int)(disp_slots + 0xD50);
+        disp_cur_slot = (int)(disp_slots + 0xD50);
         scratch_save_buf = (int)np;
         LOAD(np);
     }
     if (game_state->flags & 0x1000) {
         demo_texts_draw();
-    } else if (D_800B84E0 & 0xC) {
+    } else if (sys_frame_count & 0xC) {
         SP(0x10) = 0xB;
         font_print_ascii(D_800ACF48, 0xFC, 0x10);
     }
@@ -421,7 +422,7 @@ void demo_draw(void) {
 }
 
 /* Slides the texts of demo_texts in before their start frame and out after
-   their end frame (fields 0x1C and 0x1E against D_800B84E0), by the
+   their end frame (fields 0x1C and 0x1E against sys_frame_count), by the
    per-frame steps in fields 0x14 and 0x18. */
 void demo_texts_update(void)
 {
@@ -431,8 +432,8 @@ void demo_texts_update(void)
     for (i = 0; i < demo_text_count; i++) {
         p = demo_texts[i];
         if (p->flags & 0x100) {
-            if (D_800B84E0 < p->arrive_time) {
-                int d = p->arrive_time - D_800B84E0;
+            if (sys_frame_count < p->arrive_time) {
+                int d = p->arrive_time - sys_frame_count;
 
                 if (p->accel_x != 0)
                     p->off_x = p->accel_x * (d + 1) * (d / 2);
@@ -442,8 +443,8 @@ void demo_texts_update(void)
                     p->off_x += p->accel_x * ((d + 1) / 2);
                     p->off_y += p->accel_y * ((d + 1) / 2);
                 }
-            } else if (D_800B84E0 > p->leave_time) {
-                int e = D_800B84E0 - p->leave_time;
+            } else if (sys_frame_count > p->leave_time) {
+                int e = sys_frame_count - p->leave_time;
 
                 if (p->accel_x != 0)
                     p->off_x = -(p->accel_x * (e + 1)) * (e / 2);

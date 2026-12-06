@@ -11,6 +11,15 @@
 /* Binary to BCD, as in src/libcd_sys.c. */
 #define itob(v) ((v) / 10 * 16 + (v) % 10)
 
+/* libapi's .bss, 0x800B9930-0x800B9948: the handler block SetPatchPad
+   registers with SysEnqIntRP, then rand's seed. */
+static int D_800B9930;
+static int D_800B9934;
+static int D_800B9938;
+static int D_800B993C;
+static int D_800B9940;
+static int D_800B9944; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
+
 /* libapi's .data, 0x800AFCB8-0x800AFCDC. */
 u32 *rcnt_intr_reg_base = (u32 *)0x1F801070;
 RCntRegs *rcnt_reg_base = (RCntRegs *)0x1F801100;

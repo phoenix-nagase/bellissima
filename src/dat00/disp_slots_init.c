@@ -9,7 +9,7 @@
 #define UV4(p, a, b, c, d, e, f, g, h) \
     ((p)[0xC] = (a), (p)[0xD] = (b), (p)[0x14] = (c), (p)[0x15] = (d), \
      (p)[0x1C] = (e), (p)[0x1D] = (f), (p)[0x24] = (g), (p)[0x25] = (h))
-#define SL ((Slot6A8 *)D_800B8008)
+#define SL ((Slot6A8 *)disp_cur_slot)
 
 /* Allocates the slots at disp_slots (n of them; the first eight are set up)
    with their ordering-table depths from d (a default list when 0), and sets
@@ -69,7 +69,7 @@ int disp_init_slots(int w, int h, int n, int d)
         r->f8 = 0;
         r->font_no = 2;
         r->f1C = ((int *)r->src->d)[6];
-        D_800B8008 = (int)s;
+        disp_cur_slot = (int)s;
         font_state_count++;
         scratch_save_buf = (int)r;
         r->f20 = r->src->c;

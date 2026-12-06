@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* sys_exec's .sbss, 0x800B7A28-0x800B7A30: its statics, in this order. */
-static int sys_exec_load_done;
+static volatile int sys_exec_load_done; /* set by the load callback */
 static int sys_exec_state;
 
 /* sys_exec's .sdata, 0x800B7104-0x800B710C. */
@@ -53,9 +53,7 @@ void sys_exec_load_and_run(void)
             PutDispEnv(envp);
             ClearImage(&rect, 1, 1, 1);
             DrawSync(0);
-            /* FAKE(expr): sys_exec_load_done is touched asynchronously; the volatile access
-               keeps this store from being scheduled past the argument setup. */
-            *(volatile int *)&sys_exec_load_done = 0;
+            sys_exec_load_done = 0;
             if (cdq_load_entry(1, s0, (int)sys_exec_load_done_cb) == 0) {
                 printf("FAIL REQCOMP\n");
                 sys_exec_state = retry;

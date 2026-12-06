@@ -127,7 +127,8 @@ split: $(CONFIG)
 	    $(PYTHON) -m splat split config/$(REGION)/$(p).yaml >/dev/null &&) true
 	@# Each object's .bss starts on a multiple of 8 in the original link; the
 	@# generated script's SUBALIGN(4) cannot say so (docs/toolchain.md, "Linking").
-	$(PYTHON) tools/ldalign.py --align 8 $(LD_SCRIPT) $(foreach p,$(PROGRAMS),config/$(REGION)/$(p).ld)
+	@# The cleared data ends on a multiple of 8 too (--end).
+	$(PYTHON) tools/ldalign.py --align 8 --end $(LD_SCRIPT) $(foreach p,$(PROGRAMS),config/$(REGION)/$(p).ld)
 	@# In dat00 each object's .sbss starts on a multiple of 8 too (docs/dat00.md,
 	@# "Cleared data"); in the boot module and dat01 it does not.
 	$(if $(filter dat00,$(PROGRAMS)),$(PYTHON) tools/ldalign.py --align 8 --section .sbss config/$(REGION)/dat00.ld)
@@ -145,6 +146,15 @@ $(BUILD)/src/dat01/cd_loader.c.o $(BUILD)/src/dat01/cd_queue.c.o: SDATA_G := 8
 # unit needs no change here. See docs/dat00.md; tools/batch.py reads this line.
 DAT00_G0 := libapi libc_printf libc_sprintf libgpu libcd_event libcd_sys libcd_bios libcd_iso9660 libcd_cdread libetc libspu libspu_common_attr libspu_voice
 $(patsubst %.c,$(BUILD)/%.c.o,$(filter-out $(DAT00_G0:%=src/dat00/%.c),$(wildcard src/dat00/*.c))): SDATA_G := 8
+
+# Each program's commons.c defines the commons in the original linker's order
+# (FAKE(link); tools/docs/workflow.md, "Cleared data"): -fno-common makes cc1
+# keep the section attribute of a definition without an initialiser, and
+# -G8 sends its output through tools/ungpopt.py, which writes cc1's long
+# `.section .bss,"aw",@progbits` as the short form gas expects.
+COMMONS := $(wildcard src/commons.c src/*/commons.c)
+$(COMMONS:%.c=$(BUILD)/%.c.o): SDATA_G := 8
+$(COMMONS:%.c=$(BUILD)/%.c.o): CC1FLAGS += -fno-common
 
 # Units whose C was assembled with the divide-by-zero check (bnez, break 7)
 # after each divide: the ones holding the SDK's console formatter, and the CD/SPU

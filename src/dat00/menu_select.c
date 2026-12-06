@@ -6,18 +6,18 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Declared per unit: other units reach D_800B83E8 as a scalar with $gp; this
+/* Declared per unit: other units reach msel_choice_missions as a scalar with $gp; this
    one indexes it with lui and reads element 0 with $gp. */
-/* ALIAS: the common D_800B83E8, read through $gp as a scalar */
-unsigned char b83e8 __asm__("D_800B83E8");
-/* ALIAS: D_800B83E8 indexed; as D_800B83E8+0 maspsx does not take an indexed
+/* ALIAS: the common msel_choice_missions, read through $gp as a scalar */
+unsigned char b83e8 __asm__("msel_choice_missions");
+/* ALIAS: msel_choice_missions indexed; as msel_choice_missions+0 maspsx does not take an indexed
    access of this file's small common for a $gp one and put a nop before it */
-extern unsigned char D_800B83E8[] __asm__("D_800B83E8+0");
+extern unsigned char msel_choice_missions[] __asm__("msel_choice_missions+0");
 
 /* FAKE(block): state change for save_menu_run.  The do-while(0) doubles the weight of
  * arg's references, which orders the saved registers as in the original. */
 #define NEXT_STATE(n) do { win_count = 0; save_menu_state = (n); arg = 0; } while (0)
-#define OT(i) (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + (i))
+#define OT(i) (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + (i))
 
 /* menu_select's .data, 0x800AEFC4-0x800AF0A8 in USA. */
 #if defined(REGION_FRA)
@@ -99,7 +99,7 @@ char str_buy[8] = "Buy";
    screen); the tab bar moves with bits 0x1000000/0x800000 of pad_pressed. */
 void msel_frame(void)
 {
-    if (D_800B8620 == 1) {
+    if (menu_page_new == 1) {
         msel_init();
     }
 
@@ -132,7 +132,7 @@ void msel_frame(void)
     if (pad_pressed & 0x1000000) {
         if (msel_tab < 3 && msel_state < 5) {
             msel_tab = msel_tab + 1;
-            D_800B865C = 1;
+            msel_tab_new = 1;
             shop_mode = 0;
             msel_state = msel_tab + 1;
             menu_snd_queue |= 1;
@@ -140,7 +140,7 @@ void msel_frame(void)
     } else if (pad_pressed & 0x800000) {
         if (msel_tab != 0 && msel_state < 5) {
             msel_tab = msel_tab - 1;
-            D_800B865C = 1;
+            msel_tab_new = 1;
             shop_mode = 0;
             msel_state = msel_tab + 1;
             menu_snd_queue |= 1;
@@ -277,10 +277,10 @@ void menu_lines_step(void) {
 /* Mission tab setup: the selected offered mission into menu_mission, the
    choice boxes, and the camera towards its point. */
 void msel_mission_init(void) {
-    D_800B865C = 0;
-    menu_mission = D_800B83E8[msel_choice];
+    msel_tab_new = 0;
+    menu_mission = msel_choice_missions[msel_choice];
     msel_choice_boxes_init();
-    msel_cam_to_point(D_800B83E8[msel_choice]);
+    msel_cam_to_point(msel_choice_missions[msel_choice]);
     game_state->file.slot_bak = game_state->slot;
 }
 
@@ -292,7 +292,7 @@ void msel_mission_frame(void)
     int off;
     int tmp;
 
-    if (D_800B865C == 1) {
+    if (msel_tab_new == 1) {
         msel_mission_init();
     }
 
@@ -312,16 +312,16 @@ void msel_mission_frame(void)
 
     if (msel_cam_mode == 0) {
         msel_choice_input();
-        brief_data = D_800B8040[msel_choice];
-        MENU_CAPTION(((char **)D_800B8410)[menu_mission]);
+        brief_data = msel_choice_data[msel_choice];
+        MENU_CAPTION(((char **)msel_mission_captions)[menu_mission]);
         if (pad_pressed & 0x4000000) {
-            D_800B8620 = 1;
+            menu_page_new = 1;
             menu_page_step = 1;
             menu_snd_queue |= 2;
         } else if (pad_pressed & 0x2000000) {
             brief_init();
             tmp = *(int *)(brief_data + USA_FRG(0xC28, 0x1208));
-            D_800B8620 = 1;
+            menu_page_new = 1;
             if (tmp == 0) {
                 menu_page_step = 3;
             } else {
@@ -343,15 +343,15 @@ void msel_mission_frame(void)
 /* Moves the cursor of entries 4-5 on button bits and refreshes their state. */
 void msel_option_input(void) {
     int i;
-    if (D_800B8521 != 0 && (pad_pressed & 0x200000)) {
-        D_800B8521 = D_800B8521 - 1;
+    if (msel_option_cursor != 0 && (pad_pressed & 0x200000)) {
+        msel_option_cursor = msel_option_cursor - 1;
         menu_snd_queue |= 1;
-    } else if (D_800B8521 < msel_option_count - 1 && (pad_pressed & 0x400000)) {
-        D_800B8521 = D_800B8521 + 1;
+    } else if (msel_option_cursor < msel_option_count - 1 && (pad_pressed & 0x400000)) {
+        msel_option_cursor = msel_option_cursor + 1;
         menu_snd_queue |= 1;
     }
     for (i = 4; i < 6; i++) {
-        if (i == D_800B8521 + 4) {
+        if (i == msel_option_cursor + 4) {
             win_recs[i].mode = 2;
         } else {
             win_recs[i].mode = 0;
@@ -363,7 +363,7 @@ void msel_option_input(void) {
 }
 
 /* Arsenal tab setup: two options, the cursor on the last mode used (shop_mode). */
-void msel_arsenal_init(void) { D_800B865C = 0; msel_option_count = 2; if (shop_mode == 0) D_800B8521 = 0; else D_800B8521 = 1; msel_arsenal_layout(); }
+void msel_arsenal_init(void) { msel_tab_new = 0; msel_option_count = 2; if (shop_mode == 0) msel_option_cursor = 0; else msel_option_cursor = 1; msel_arsenal_layout(); }
 
 /* Set up records 4 and 5 of win_recs (state 3, positions, sizes and flags)
    and point them at str_buy and str_sell. */
@@ -404,12 +404,12 @@ void msel_arsenal_layout(void) {
 
 /* Arsenal tab: picks Buy or Sell; confirming opens the shop page (state 5). */
 void msel_arsenal_frame(void) {
-    if (D_800B865C == 1) {
+    if (msel_tab_new == 1) {
         msel_arsenal_init();
     }
     win_count = 6;
     msel_option_input();
-    MENU_CAPTION(msel_captions[D_800B8521]);
+    MENU_CAPTION(msel_captions[msel_option_cursor]);
     if (pad_pressed & 0x6000000) {
         shop_pending = 1;
         msel_state = 5;
@@ -419,7 +419,7 @@ void msel_arsenal_frame(void) {
 
 /* Stores `mode` (5 or 6 into menu_title by whether it is zero), runs
    shop_list_init and shop_layout, then sets the two view vectors at
-   cam_view_eye and their copies and step values at D_800BC5A8. */
+   cam_view_eye and their copies and step values at menu_cam_eye_from. */
 void shop_open(int mode)
 {
     int v;
@@ -442,27 +442,27 @@ void shop_open(int mode)
     cam_view.at.vy = -100;
     cam_view.at.vz = 100;
 
-    do { D_800BC5A8 = *(V16 *)&cam_view.eye; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
-    D_800BC5CC = *(V16 *)cam_view_at;
+    do { menu_cam_eye_from = *(V16 *)&cam_view.eye; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
+    menu_cam_at_from = *(V16 *)cam_view_at;
 
-    D_800B86E8 = -1;
+    menu_ac_loaded = -1;
     D_800B8268 = -1;
-    D_800BC5BC = -800;
-    D_800BC5C0 = 1600;
+    menu_cam_eye_to_y = -800;
+    menu_cam_eye_to_z = 1600;
 
     k = 384;
     acsel_takeoff_tick = 0;
-    D_800B83E4 = 0;
-    D_800B82A0 = 0;
-    do { D_800BC5B8[0] = 800; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
-    D_800BC5DC[0] = 0;
-    D_800BC5E0[0] = -100;
-    D_800BC5E4[0] = 100;
-    D_800B819C = k;
-    D_800B81A0 = k;
+    menu_move_step = 0;
+    menu_scene_time = 0;
+    do { menu_cam_eye_to[0] = 800; } while (0); /* FAKE(block): kept from the matched draft; purpose unknown; the plain statement without it does not match */
+    menu_cam_at_to[0] = 0;
+    menu_cam_at_to_y[0] = -100;
+    menu_cam_at_to_z[0] = 100;
+    menu_proj_from = k;
+    menu_proj_to = k;
 }
 
-/* Lists the aircraft the shop offers into D_800BC780: owned ones (byte 0x30
+/* Lists the aircraft the shop offers into acsel_types: owned ones (byte 0x30
    of save_slot_rec) to sell, or available unowned ones (byte 0x20) to buy. */
 void shop_list_init(void) {
     int i;
@@ -474,7 +474,7 @@ void shop_list_init(void) {
     shop_shown = -1;
     for (; i < 0x10; i++) {
         shop_offered[i] = 0;
-        D_800BC780[i] = 0;
+        acsel_types[i] = 0;
     }
 
     if (shop_mode == 1) {
@@ -487,7 +487,7 @@ void shop_list_init(void) {
             p = (unsigned char *)save_slot_rec + i;
             if (p[0x30] != 0) {
                 shop_count = shop_count + 1;
-                D_800BC780[n] = i;
+                acsel_types[n] = i;
                 shop_offered[n] = 1;
                 n++;
             }
@@ -505,7 +505,7 @@ void shop_list_init(void) {
             p = (unsigned char *)save_slot_rec + i;
             if (p[0x30] == 0 && p[0x20] != 0) {
                 shop_count = shop_count + 1;
-                D_800BC780[n] = i;
+                acsel_types[n] = i;
                 shop_offered[n] = 1;
                 n++;
             }
@@ -531,7 +531,7 @@ int shop_frame(void)
     unsigned char *e;
 
     if (shop_pending == 1) {
-        shop_open((unsigned char)D_800B8521);
+        shop_open((unsigned char)msel_option_cursor);
         shop_pending = 0;
     }
     shop_input();
@@ -541,7 +541,7 @@ int shop_frame(void)
     } else if (shop_mode == 1 && shop_left == shop_mode) {
         score = 0;
     } else if (shop_offered[shop_sel] == 1) {
-        score = ((int *)menu_obj_values)[(unsigned char)menu_ac_types[D_800BC780[shop_sel]]];
+        score = ((int *)menu_obj_values)[(unsigned char)menu_ac_types[acsel_types[shop_sel]]];
         if (shop_mode == shop_offered[shop_sel])
             score = score * 10;
         else
@@ -600,7 +600,7 @@ int shop_frame(void)
         return;
     }
     if (pad_pressed & 0x6000000) {
-        idx = D_800BC780[shop_sel];
+        idx = acsel_types[shop_sel];
         if (shop_mode == 1) {
             e = (unsigned char *)save_slot_rec + idx;
             if (e[0x30] == 1 && shop_offered[shop_sel] == 1 && shop_left >= 2) {
@@ -706,7 +706,7 @@ void shop_layout(void)
             Win *e = EN(i);
             e->text_mode = 1;
             e->text_pos = 0;
-            e->text = ((int *)menu_obj_names)[((unsigned char *)menu_ac_types)[D_800BC780[i]]];
+            e->text = ((int *)menu_obj_names)[((unsigned char *)menu_ac_types)[acsel_types[i]]];
         }
     }
 }
@@ -769,40 +769,40 @@ void shop_draw_aircraft(int id)
     VECTOR out2;
 
     if (id != shop_shown) {
-        D_800BC5A8 = *(V16 *)&cam_view.eye;
-        D_800BC5CC = *(V16 *)&cam_view.at;
+        menu_cam_eye_from = *(V16 *)&cam_view.eye;
+        menu_cam_at_from = *(V16 *)&cam_view.at;
 
         t = -id * 3000;
-        D_800B83E4 = 0;
-        D_800B82A0 = 0;
+        menu_move_step = 0;
+        menu_scene_time = 0;
         shop_shown = id;
-        D_800BC5DC[0] = t;
-        D_800BC5E0[0] = -100;
-        D_800BC5E4[0] = 100;
-        D_800BC5B8[0] = t + 800;
-        D_800BC5BC = -800;
-        D_800BC5C0 = 1600;
-        D_800B819C = 0x180;
-        D_800B81A0 = 0x180;
+        menu_cam_at_to[0] = t;
+        menu_cam_at_to_y[0] = -100;
+        menu_cam_at_to_z[0] = 100;
+        menu_cam_eye_to[0] = t + 800;
+        menu_cam_eye_to_y = -800;
+        menu_cam_eye_to_z = 1600;
+        menu_proj_from = 0x180;
+        menu_proj_to = 0x180;
     }
 
-    if (D_800B82A0 < 0x60)
+    if (menu_scene_time < 0x60)
         step = 0x10;
 
-    if (step >= D_800B83E4) {
-        p = (int *)&D_800BC5CC;
-        out1 = vec_lerp((VECTOR *)p, (VECTOR *)(p + 4), D_800B83E4, step);
+    if (step >= menu_move_step) {
+        p = (int *)&menu_cam_at_from;
+        out1 = vec_lerp((VECTOR *)p, (VECTOR *)(p + 4), menu_move_step, step);
         *(V16 *)&cam_view.at = *(V16 *)&out1;
-        out2 = vec_lerp((VECTOR *)(p - 9), (VECTOR *)(p - 5), D_800B83E4, step);
-        D_800B8068 = ((D_800B81A0 - D_800B819C) * D_800B83E4) / step + D_800B819C;
-        D_800B83E4 = D_800B83E4 + 1;
+        out2 = vec_lerp((VECTOR *)(p - 9), (VECTOR *)(p - 5), menu_move_step, step);
+        menu_proj_dist = ((menu_proj_to - menu_proj_from) * menu_move_step) / step + menu_proj_from;
+        menu_move_step = menu_move_step + 1;
         *(V16 *)&cam_view.eye = *(V16 *)&out2;
     }
 
     base = &cam_view.at.vx;
     id = (0x5DC - base[0]) / 3000;
-    D_800B82A0 = D_800B82A0 + 1;
-    SetGeomScreen(D_800B8068);
+    menu_scene_time = menu_scene_time + 1;
+    SetGeomScreen(menu_proj_dist);
     SetGeomOffset(0xA0, 0x12C);
     s = (CamView *)(base - 12);
     cam_apply(s, (int)(base - 4));
@@ -814,9 +814,9 @@ void shop_draw_aircraft(int id)
     SetTransMatrix(s);
     SetRotMatrix(&copy);
 
-    if (D_800B86E8 != id) {
-        hgr_load_aircraft(D_800BC780[id], id);
-        D_800B86E8 = id;
+    if (menu_ac_loaded != id) {
+        hgr_load_aircraft(acsel_types[id], id);
+        menu_ac_loaded = id;
     }
 
     if (shop_left < 0) {
@@ -826,14 +826,14 @@ void shop_draw_aircraft(int id)
         if (shop_offered[id] == 1) {
             hgr_draw_floor();
             hgr_draw_props();
-            mmdl_render_aircraft(D_800BC780[id], id, 0);
-            mmdl_render_aircraft(D_800BC780[id] + 0x10, id, 0);
-            mmdl_render_aircraft(D_800BC780[id] + 0x20, id, 0);
+            mmdl_render_aircraft(acsel_types[id], id, 0);
+            mmdl_render_aircraft(acsel_types[id] + 0x10, id, 0);
+            mmdl_render_aircraft(acsel_types[id] + 0x20, id, 0);
         } else {
-            mmdl_render_ft(D_800B8164[2]);
-            mmdl_render_dark(D_800BC780[id], id, 0);
+            mmdl_render_ft(mmdl_models[2]);
+            mmdl_render_dark(acsel_types[id], id, 0);
         }
-        acsel_draw_gauges(D_800BC780[id]);
+        acsel_draw_gauges(acsel_types[id]);
     }
 
     SetRotMatrix(&cam_view);
@@ -841,8 +841,8 @@ void shop_draw_aircraft(int id)
     SetGeomScreen(0x180);
 }
 
-/* Data tab setup: two options, the cursor on the last one opened (D_800B8204). */
-void msel_data_init(void) { D_800B865C = 0; if (D_800B8204 == 1) { D_800B8521 = 1; D_800B8204 = 0; } else { D_800B8521 = 0; } msel_option_count = 2; msel_data_layout(); }
+/* Data tab setup: two options, the cursor on the last one opened (rec_kind). */
+void msel_data_init(void) { msel_tab_new = 0; if (rec_kind == 1) { msel_option_cursor = 1; rec_kind = 0; } else { msel_option_cursor = 0; } msel_option_count = 2; msel_data_layout(); }
 
 /* Sets up menu entries 4 and 5 of the 0x2C-byte records at win_recs and
    the two table pointers of the record. */
@@ -881,14 +881,14 @@ void msel_data_layout(void)
 
 /* Data tab: picks Campaign Data or Personal Data; confirming opens it (state 6). */
 void msel_data_frame(void) {
-    if (D_800B865C == 1) {
+    if (msel_tab_new == 1) {
         msel_data_init();
     }
     msel_option_input();
     win_count = 6;
-    MENU_CAPTION(msel_captions[2 + D_800B8521]);
+    MENU_CAPTION(msel_captions[2 + msel_option_cursor]);
     if (pad_pressed & 0x6000000) {
-        rec_open(D_800B8521);
+        rec_open(msel_option_cursor);
         msel_state = 6;
         menu_snd_queue |= 2;
     }
@@ -897,7 +897,7 @@ void msel_data_frame(void) {
 /* Enters state 7 or 9 by a, records the matching value in rec_rank and
    starts the screen. */
 void rec_open(int a) {
-    D_800B8204 = a;
+    rec_kind = a;
     if (a == 0) {
         menu_title = 7;
         rec_rank = rank_from_points(save_slot_rec->points);
@@ -909,7 +909,7 @@ void rec_open(int a) {
     rec_page = 0;
     rec_setup = 1;
     rec_panels_init();
-    rec_menu_layout(D_800B8521 + 4);
+    rec_menu_layout(msel_option_cursor + 4);
 }
 
 /* Sets up the two 0x24-byte records at menu_boxes: type 7, the halfwords at
@@ -1028,7 +1028,7 @@ void rec_menu_layout(int a0)
     win_recs->text = (int)"Exit";
     win_recs[1].text = (int)str_rec_decoration;
     win_recs[2].text = (int)str_rec_aircraft;
-    if (D_800B8204 == 0)
+    if (rec_kind == 0)
         win_recs[3].text = (int)str_rec_mission_log;
     else
         win_recs[3].text = (int)str_rec_best_time;
@@ -1051,7 +1051,7 @@ void rec_frame(void) {
         menu_draw_bg(0);
         break;
     case 3:
-        if (D_800B8204 == 0) {
+        if (rec_kind == 0) {
             rec_log_frame();
         } else {
             rec_times_frame();
@@ -1072,7 +1072,7 @@ char str_title_screen[16] = "Title Screen";
 
 /* Data menu: moves the index rec_menu_sel (0..3) by bits 0x400000 and
    0x200000 of pad_pressed and marks that record of win_recs, queues a TILE
-   and the page texts (two layouts by D_800B8204), then on bits 0x6000000 or
+   and the page texts (two layouts by rec_kind), then on bits 0x6000000 or
    0x8000000 sets flags and leaves through msel_reenter. */
 void rec_menu_frame(void)
 {
@@ -1102,7 +1102,7 @@ void rec_menu_frame(void)
         *((unsigned char *)&win_recs[3] + 0x2E) = 3;
     if (menu_boxes->state == 0) {
         menu_font = 0;
-        menu_print(rec_rank_labels[D_800B8204], 0xE0, 0xCC);
+        menu_print(rec_rank_labels[rec_kind], 0xE0, 0xCC);
         menu_font = 1;
         t = menu_tile_prims[disp_buf] + menu_tile_count;
         t->x0 = 0xD8;
@@ -1113,13 +1113,13 @@ void rec_menu_frame(void)
         t->tag.r0 = 0;
         t->tag.g0 = 0x80;
         t->tag.code &= 0xFD;
-        addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178), t);
+        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), t);
         menu_tile_count++;
         menu_box_band(menu_boxes, 0, 5);
         menu_font = 0;
         menu_font_prop = 1;
         menu_font_clut = -0x174;
-        if (D_800B8204 == 0) {
+        if (rec_kind == 0) {
             menu_font = 0;
             menu_print((int)"Level", 0xF6, 0x22);
             menu_box_band(menu_boxes, 1, 8);
@@ -1174,7 +1174,7 @@ void rec_menu_frame(void)
 }
 
 /* Decoration page setup: the rank grid and the screen id. */
-void rec_badges_init(void) { rank_grid_init(); if (D_800B8204) menu_title = 10; else menu_title = 8; }
+void rec_badges_init(void) { rank_grid_init(); if (rec_kind) menu_title = 10; else menu_title = 8; }
 
 /* Decoration page: the rank grid; a button returns to the data menu. */
 void rec_badges_frame(void) {
@@ -1284,8 +1284,8 @@ void rec_sorties_draw_bar(int a0, int a1, int a2)
     g >>= 1;
     p->tag.b0 = b;
     b >>= 1;
-    setaddr(p, getaddr(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2) & m);
-    setaddr(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, p);
+    setaddr(p, getaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2) & m);
+    setaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, p);
     rec_sorties_nbars++;
 
     p = rec_sorties_bars[disp_buf] + rec_sorties_nbars;
@@ -1300,7 +1300,7 @@ void rec_sorties_draw_bar(int a0, int a1, int a2)
     p->tag.r0 = r;
     p->tag.g0 = g;
     p->tag.b0 = b;
-    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, p);
+    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, p);
     rec_sorties_nbars++;
 }
 
@@ -1309,7 +1309,7 @@ void rec_sorties_draw_bar(int a0, int a1, int a2)
 void rec_sorties_init(void) { rec_sorties_sel = 0; rec_sorties_grow = 0; rec_sorties_collect(); rec_sorties_layout(); rec_sorties_panel_init(); }
 
 /* Collects the valid entries (index, value) of the table selected by
- * D_800B8204, sorts them by value, largest first, and stores each value's
+ * rec_kind, sorts them by value, largest first, and stores each value's
  * share of the total, scaled by 10000. */
 void rec_sorties_collect(void)
 {
@@ -1331,7 +1331,7 @@ void rec_sorties_collect(void)
 
     sum = 0;
     count = 0;
-    flag = D_800B8204;
+    flag = rec_kind;
     n = 0x18;
     if (flag == 0)
         n = 0x10;
@@ -1402,7 +1402,7 @@ void rec_sorties_panel_init(void) {
    nine in a column at y = 0x30 + 52 * i taking their position from entry 0,
    the rest at the same spacing with fixed size, alternating colour 0x18 and
    0xC, and the table pointer of each picked by rec_sorties_list[i] (through
-   menu_ac_types when D_800B8204 is 0). Entry 0 is selected. */
+   menu_ac_types when rec_kind is 0). Entry 0 is selected. */
 void rec_sorties_layout(void)
 {
     int i;
@@ -1456,7 +1456,7 @@ void rec_sorties_layout(void)
             p->bright = 0xA;
             p->text_pos = 0;
         }
-        if (D_800B8204 == 0)
+        if (rec_kind == 0)
             win_recs[i].text = ((int *)menu_obj_names)[((unsigned char *)menu_ac_types)[rec_sorties_list[i].idx]];
         else
             win_recs[i].text = ((int *)menu_obj_names)[rec_sorties_list[i].idx];
@@ -1539,7 +1539,7 @@ void rec_sorties_frame(void)
                 c = rec_sorties_grow;
             rec_sorties_draw_bar(i, y, c);
             t = (i & 1) * 12 + 0x10;
-            if (D_800B8204 == 0)
+            if (rec_kind == 0)
                 spr = &rec_sorties_icons[disp_buf][(unsigned char)menu_ac_types[rec_sorties_list[i].idx]];
             else
                 spr = &rec_sorties_icons[disp_buf][rec_sorties_list[i].idx];
@@ -1547,7 +1547,7 @@ void rec_sorties_frame(void)
             spr->x1 = t + 0x18; spr->y1 = y - 0x18;
             spr->x2 = t; spr->y2 = y + 0x18;
             spr->x3 = t + 0x18; spr->y3 = y + 0x18;
-            addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178), spr);
+            addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), spr);
         }
     }
     if (menu_boxes->state == 0) {
@@ -1658,7 +1658,7 @@ void rec_log_panel_init(void)
 
 /* Fills the twelve menu entries of the list at win_recs: a title, a text
  * entry, and rows whose labels come from the non-zero bytes of a 12-byte
- * record (their values go to D_800BF610), then three fixed strings. */
+ * record (their values go to rec_log_values), then three fixed strings. */
 void rec_log_layout(void)
 {
     int i;
@@ -1677,7 +1677,7 @@ void rec_log_layout(void)
     Win *z;
 
     k = 0;
-    tbl = D_800BF610;
+    tbl = rec_log_values;
     str = menu_mission_targets(rec_log_mission);
     for (i = 11; i >= 0; i--) {
         D_800BF644[i - 11] = 0;
@@ -1704,7 +1704,7 @@ void rec_log_layout(void)
             z->h = 0x28;
             r = &win_recs[0];
             *((char *)r + 0x12) = 1;
-            win_recs[0].text = ((int *)D_800B8404)[rec_log_mission];
+            win_recs[0].text = ((int *)msel_choice_names)[rec_log_mission];
             win_recs[0].text_dx = 4;
         } else if (i == 1) {
             *((char *)&win_recs[1] + 1) = 1;
@@ -1720,7 +1720,7 @@ void rec_log_layout(void)
             r->from_w = 0x64;
             r->w = 0x64;
             *((char *)&win_recs[1] + 0x10) = 6;
-            win_recs[1].text = ((int *)D_800B8288)[rec_log_mission];
+            win_recs[1].text = ((int *)msel_mission_names)[rec_log_mission];
             for (n = 0; ((char *)win_recs[i].text)[n] != 0; n++) {
                 if (((char *)win_recs[i].text)[n] == 10) {
                     n = -1;
@@ -1801,9 +1801,9 @@ void rec_log_layout(void)
     EN(0)[9].text = (int)str_ground_tgt;
     EN(0)[10].text = (int)str_machine_gun;
     EN(0)[11].text = (int)str_mssl_launcher;
-    D_800BF634[0] = save_slot_rec->f9E[rec_log_stage];
-    D_800BF638[0] = save_slot_rec->f72[rec_log_stage];
-    D_800BF63C[0] = save_slot_rec->f88[rec_log_stage];
+    rec_log_values_9[0] = save_slot_rec->f9E[rec_log_stage];
+    rec_log_values_10[0] = save_slot_rec->f72[rec_log_stage];
+    rec_log_values_11[0] = save_slot_rec->f88[rec_log_stage];
     win_count = 0xC;
 }
 
@@ -1873,9 +1873,9 @@ void rec_log_frame(void)
     }
 
     for (; i < 10; i++) {
-        if (D_800BF618[i] > 0) {
+        if (rec_log_values_2[i] > 0) {
             if (win_recs[i + 2].state == 1) {
-                fmt_int_right(D_800BF618[i], buf, 4);
+                fmt_int_right(rec_log_values_2[i], buf, 4);
                 buf[0] = 0x78;
                 menu_print((int)buf, 0x10C, win_recs[i + 2].to_y + 8);
             }
@@ -1918,7 +1918,7 @@ void rec_log_frame(void)
                 win_recs[i].state = 1;
             menu_boxes->state = 0;
         }
-        MENU_CAPTION(((char **)D_800B8410)[rec_log_mission]);
+        MENU_CAPTION(((char **)msel_mission_captions)[rec_log_mission]);
     } else if (state == 3) {
         menu_snd_queue |= 4;
 #ifdef REGION_JAPAN
@@ -2024,7 +2024,7 @@ void rec_times_frame(void)
         t->tag.r0 = 0;
         t->tag.g0 = 0x3F;
         t->tag.code &= ~2;
-        addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 1, t);
+        addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 1, t);
         menu_tile_count++;
     }
     for (j = 0, i = 0; i < 4; i++, j++) {
@@ -2040,7 +2040,7 @@ void rec_times_frame(void)
         }
         y = i * 72 + 0x60;
         for (m = 0; m < 20; m++) {
-            buf[m] = ((char **)D_800B8288)[c][m];
+            buf[m] = ((char **)msel_mission_names)[c][m];
             if (buf[m] == '\n')
                 buf[m] = ' ';
             if (buf[m] == 0)
@@ -2073,7 +2073,7 @@ void rec_times_frame(void)
     t->tag.r0 = 0;
     t->tag.g0 = 0xC0;
     t->tag.code &= ~2;
-    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 1, t);
+    addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 1, t);
     menu_tile_count++;
     t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 0x50;
@@ -2088,7 +2088,7 @@ void rec_times_frame(void)
     t->tag.r0 = 0;
     t->tag.g0 = 0xC0;
     t->tag.code &= ~2;
-    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 1, t);
+    addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 1, t);
     menu_tile_count++;
     menu_font = 2;
     if (rec_times_leave == 0) {
@@ -2097,7 +2097,7 @@ void rec_times_frame(void)
 #ifdef HAS_CAPTION
         c = order.c[rec_times_top];
         if (save_sys_rec->best_time[0][c] > 0 || save_sys_rec->best_time[1][c] > 0 || save_sys_rec->best_time[2][c] > 0)
-            MENU_CAPTION(((char **)D_800B8410)[c]);
+            MENU_CAPTION(((char **)msel_mission_captions)[c]);
 #endif
     } else if (rec_times_leave == 3) {
         menu_snd_queue |= 4;
@@ -2112,13 +2112,13 @@ void rec_times_frame(void)
 }
 
 /* Back from a data sub-page to the data menu. */
-void rec_back_to_menu(void) { rec_panels_reset(); rec_menu_layout(0); rec_page = 0; if (D_800B8204) menu_title = 9; else menu_title = 7; }
+void rec_back_to_menu(void) { rec_panels_reset(); rec_menu_layout(0); rec_page = 0; if (rec_kind) menu_title = 9; else menu_title = 7; }
 
 /* System tab setup: two options, the cursor on the first. */
 void msel_system_init(void) {
-    D_800B865C = 0;
+    msel_tab_new = 0;
     msel_option_count = 2;
-    D_800B8521 = 0;
+    msel_option_cursor = 0;
     msel_system_layout();
 }
 
@@ -2231,14 +2231,14 @@ void msel_system_frame(void) {
     unsigned char c;
     int pad[22]; /* FAKE(pad): frame size */
 
-    if (D_800B865C == 1) {
+    if (msel_tab_new == 1) {
         msel_system_init();
     }
     msel_option_input();
     win_count = 6;
-    MENU_CAPTION(msel_captions[4 + D_800B8521]);
+    MENU_CAPTION(msel_captions[4 + msel_option_cursor]);
     if (pad_pressed & 0x6000000) {
-        c = D_800B8521;
+        c = msel_option_cursor;
         if (c == 0) {
             msel_state = 7;
             save_menu_restart = 1;
@@ -2989,7 +2989,7 @@ void save_menu_draw_list(void)
         t->tag.r0 = 0;
         t->tag.g0 = 0x3C;
         t->tag.b0 = 0;
-        addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, t);
+        addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, t);
         menu_tile_count++;
         j++;
     } while (i < 4);
@@ -3020,7 +3020,7 @@ void save_menu_draw_list(void)
     menu_font = 2;
 #endif
 
-    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, t);
+    addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, t);
     menu_tile_count++;
 
     menu_print((int)"KEY MODE : ", 0x20, 0x176);
@@ -3073,18 +3073,18 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
         if (idx != 0) {
             unsigned char c = s->stage_mission[idx - 1];
             if (c != 0xFF) {
-                strcpy(buf, ((char **)D_800B8410)[c]);
+                strcpy(buf, ((char **)msel_mission_captions)[c]);
                 strcat(buf, USA_FRA_GER_JPN("", "\n@@termin\351e.", "\n@@erfolgreich abgeschlossen.",
                                             "\201@\202\360\203N\203\212\203A"));
                 str = buf;
             } else {
-                str = ((char **)D_800B8410)[b83e8];
+                str = ((char **)msel_mission_captions)[b83e8];
             }
         } else {
             if (s->play_time == 0)
                 str = save_captions[0];
             else
-                str = ((char **)D_800B8410)[0];
+                str = ((char **)msel_mission_captions)[0];
         }
         MENU_CAPTION(str);
     }
@@ -3122,15 +3122,15 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
             unsigned char c = s->stage_mission[idx - 1];
             if (c != 0xFF) {
                 menu_print((int)"CLEARED :", 0x10, 0x1A0);
-                menu_print(((int *)D_800B8404)[c], 0x20, 0x1B8);
+                menu_print(((int *)msel_choice_names)[c], 0x20, 0x1B8);
             } else {
-                menu_print(((int *)D_800B8404)[b83e8], 0x10, 0x1A0);
+                menu_print(((int *)msel_choice_names)[b83e8], 0x10, 0x1A0);
             }
         } else {
             if (s->play_time == 0)
                 menu_print((int)"No Data", 0x10, 0x1A0);
             else
-                menu_print(((int *)D_800B8404)[0], 0x10, 0x1A0);
+                menu_print(((int *)msel_choice_names)[0], 0x10, 0x1A0);
         }
     }
 
@@ -3211,7 +3211,7 @@ void menu_draw_confirm(int arg0)
         p->tag.g0 = 0xC0;
         p->tag.b0 = 0xA0;
         p->tag.code |= 2;
-        addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, p);
+        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
         menu_tile_count++;
     }
 

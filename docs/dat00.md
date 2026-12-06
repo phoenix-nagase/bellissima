@@ -379,8 +379,8 @@ in C.
 
 The `.sbss` and `.bss` are placed by the link as in the boot module and
 dat01 (`tools/docs/workflow.md`, "Cleared data"): each unit's statics are
-defined in its C file in address order, the commons stay labels in raw
-`sbss`/`bss` pieces. One difference: here each object's `.sbss` starts on a
+defined in its C file in address order, the commons in `commons.c` in the
+original linker's order (`FAKE(link)`). One difference: here each object's `.sbss` starts on a
 multiple of 8, as its `.bss` does (every unit's run starts on one, and a
 unit whose run ends 4 bytes past one is followed by a 4-byte hole), so the
 Makefile aligns the `.sbss` of each C object of dat00 too (`ldalign.py
@@ -415,12 +415,12 @@ forms. Where one does, the header has the `extern` and the unit that uses
 `$gp` a commented common: `D_800B8104` and `D_800B8580` (`demo_draw`
 reaches them with `lui`, `demo_init` with `$gp`; `demo_main` is split at
 `0x8006B6B0` for it, and `demo_init.c` declares the two commons), and
-`D_800B83E8` (common in the units that read it through `$gp`).
+`msel_choice_missions` (common in the units that read it through `$gp`).
 
 Where units had declared a symbol differently, the header holds one type and
 the uses carry the casts: `game_state` is `GameState *` (a few uses that
 need byte arithmetic cast it to `char *`), `hud_data` is `Gfx8074 *`, `save_slot_rec` and `save_sys_rec`
-are `SaveSlot *` and `SaveSys *`, `D_800BC0F0` is `char *[]`, and `SetRotMatrix` and `SetTransMatrix`
+are `SaveSlot *` and `SaveSys *`, `sys_parts` is `char *[]`, and `SetRotMatrix` and `SetTransMatrix`
 take `void *`. A few prototypes are left empty (`StopPAD`,
 `rank_init_prims`, `CdMix`, `CdGetSector`) because the callers pass
 arguments the definitions do not name or omit one.
@@ -491,7 +491,7 @@ comes from one of them:
 
 `sys_load_pack(ids, n, keep, slot)` is the blocking form. It asks for the
 heap top (`sys_heap_alloc(0)`), has `loadscr_load` read the entries there,
-and stores a pointer to each part of each entry in `D_800BC0F0[slot]`
+and stores a pointer to each part of each entry in `sys_parts[slot]`
 onward (the part offsets are at `+8` of an entry, the count at `+4`). Then
 it advances the heap up to the first of the last `keep` parts, so those
 parts, always the TIM packs and the sound, are uploaded by the caller and
@@ -571,15 +571,15 @@ They reach memory by one of two routes, chosen in `menu_init`:
   (`menu_heap_mark`) and `menu_link_parts` sets the part pointers. Where that is
   depends on what the scene allocated first and was not computed.
 
-Either way the nine part pointers are `D_800BC0F0[0]`-`[8]`: the aircraft
+Either way the nine part pointers are `sys_parts[0]`-`[8]`: the aircraft
 set's two, then the mission's seven, and the heap keeps everything up to
 the mission's part 5; parts 5 and 6, TIM packs, are uploaded
-(`sys_load_tim_pack` on `D_800BC10C` and `D_800BC110`) and given back.
+(`sys_load_tim_pack` on `sys_parts_7` and `sys_parts_8`) and given back.
 `hgr_unpack_aircraft(i)` decompresses picture `i` of the aircraft set with
-`lzss_decode` into the `0x9000`-byte buffer `D_800B83D0`.
+`lzss_decode` into the `0x9000`-byte buffer `hgr_unpack_buf`.
 
 None of this is code. The parts are reached only as data through
-`D_800BC0F0`, and the entries hold no `jr $ra`.
+`sys_parts`, and the entries hold no `jr $ra`.
 
 ### Evidence, and what is left
 

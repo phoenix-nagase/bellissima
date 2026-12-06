@@ -9,11 +9,11 @@
 /* tgt's .data, 0x800AB414-0x800AB42C. */
 int ai_missile_kind_tbl[6] = { 0xFF000200, 0xE8000100, 0xD0000000, 0xE0020100, 0xD0010000, 0xC00100FF };
 
-/* Returns 1 when object i of D_800BC790 is active (flag 0x100) and has hit
+/* Returns 1 when object i of obj_table is active (flag 0x100) and has hit
    points left (word 6, the player's health gauge for object 0). */
 int tgt_alive(int i)
 {
-    int *p = D_800BC790[i];
+    int *p = obj_table[i];
     int r;
 
     if (!(((Actor *)p)->flags & 0x100))
@@ -26,7 +26,7 @@ int tgt_alive(int i)
     return r;
 }
 
-/* Returns the index of the nearest entry of D_800BC790 (0..flt_placement_count) that
+/* Returns the index of the nearest entry of obj_table (0..flt_placement_count) that
    has bits 0x140 set, f18 > 0, no 0xF0000 bit shared with p or bits, and a
    bit of kind, closer than dist by vec_distance; -1 if none. */
 int tgt_find_nearest(void *p, int dist, int kind, int bits)
@@ -43,13 +43,13 @@ int tgt_find_nearest(void *p, int dist, int kind, int bits)
     int d;
 
     for (; i < flt_placement_count + 1; i++) {
-        q = D_800BC790[i];
+        q = obj_table[i];
         w = ((Actor *)q)->flags;
         if ((w & 0x140) == 0x140 && ((Actor *)q)->hp > 0) {
             t = w & 0xF0000;
             if (!(t & (mask | skip)) && (type & w)) {
                 d = vec_distance((int *)p + 9, q + 9);
-                if (!(((Actor *)q)->flags & 0x20) || d <= D_800B8590) {
+                if (!(((Actor *)q)->flags & 0x20) || d <= tgt_detect_range) {
                     if (d < best) {
                         idx = i;
                         best = d;
@@ -67,10 +67,10 @@ int tgt_nearest_enemy(int mask, int *out) {
     int minv = 0x7FFFFFFF;
     unsigned i;
     for (i = 2; i < flt_placement_count + 1; i++) {
-        int *e = D_800BC790[i];
+        int *e = obj_table[i];
         int fl = ((Actor *)e)->flags;
         if ((fl & 0x20940) == 0x20940 && ((Actor *)e)->hp > 0 && (mask & fl)) {
-            if ((fl & 0x20) && D_800B8590 < ((Actor *)e)->plr_dist) {
+            if ((fl & 0x20) && tgt_detect_range < ((Actor *)e)->plr_dist) {
                 continue;
             }
             if (((Actor *)e)->plr_dist < minv) {
@@ -95,7 +95,7 @@ int tgt_threat_state(char *a) {
     if (v < 0) {
         r = 3;
     } else {
-        q = D_800BC790[v];
+        q = obj_table[v];
         if (((Actor *)q)->target == id) {
             r = ((Actor *)q)->missiles_out <= 0;
         } else {
@@ -106,8 +106,8 @@ int tgt_threat_state(char *a) {
 }
 
 /* Picks a target for the actor list: first an entry of the 16-slot table at
-   wpn_missiles that is in view of D_800BC790[0] (returns 0), else one of
-   D_800BC790[2..] within range (returns 1), else the entry named by the first
+   wpn_missiles that is in view of obj_table[0] (returns 0), else one of
+   obj_table[2..] within range (returns 1), else the entry named by the first
    tgt_records record if close enough (returns 2); stores its key in *out
    (0x7FFFFFFF and return 3 when none). */
 int tgt_player_threat(int *out)
@@ -132,17 +132,17 @@ int tgt_player_threat(int *out)
             continue;
         if (*(int *)(q + 0x10) != 0)
             continue;
-        vec_bearing_noroll((Motion *)p, (VECTOR *)((char *)D_800BC790[0] + 0x24), (Bearing *)work);
+        vec_bearing_noroll((Motion *)p, (VECTOR *)((char *)obj_table[0] + 0x24), (Bearing *)work);
         if (abs(work[0]) >= 0xAB) continue;
         if (abs(work[1]) >= 0xAB) continue;
-        vec_bearing_noroll((Motion *)((char *)D_800BC790[0] + 0x24), (VECTOR *)p, (Bearing *)work);
+        vec_bearing_noroll((Motion *)((char *)obj_table[0] + 0x24), (VECTOR *)p, (Bearing *)work);
         if (abs(work[0]) >= 0xE4) continue;
         if ((unsigned)(abs(work[1]) - 0xE4) < 0x639) continue;
         *out = *(int *)(*(int *)q + 0xC);
         return 0;
     }
     for (i = 2; i < flt_placement_count + 1; i++) {
-        obj = (char *)D_800BC790[i];
+        obj = (char *)obj_table[i];
         if ((*(unsigned *)obj & 0x20300) != 0x20300)
             continue;
         if (((Actor *)obj)->hp <= 0)
@@ -152,7 +152,7 @@ int tgt_player_threat(int *out)
         v = tgt_records + i;
         if (abs(v->to_plr.pitch) >= 0xCD) continue;
         if ((unsigned)(abs(v->to_plr.yaw) - 0xCD) < 0x6AB) continue;
-        vec_bearing_noroll((Motion *)((char *)D_800BC790[0] + 0x24), (VECTOR *)(obj + 0x24), (Bearing *)(work + 6));
+        vec_bearing_noroll((Motion *)((char *)obj_table[0] + 0x24), (VECTOR *)(obj + 0x24), (Bearing *)(work + 6));
         if (abs(work[6]) >= 0xCD) continue;
         if ((unsigned)(abs(work[7]) - 0x89) < 0x6AB) continue;
         *out = ((Actor *)obj)->plr_dist;
@@ -174,8 +174,9 @@ int tgt_player_threat(int *out)
 }
 
 /* Position (1-based) of a in the list of actors attacking the player
-   (tgt_player_attackers, tgt_attacker_max entries); 0 when a is not on it. */
-int tgt_attacker_rank(char *a) {
+   (tgt_player_attackers, tgt_attacker_max entries); 0 when a is not on it.
+   Inline: tgt_attack_role has it expanded. */
+inline int tgt_attacker_rank(char *a) {
     int i;
     int v = ((Actor *)a)->tgt;
     for (i = 0; i < tgt_attacker_max; i++) {
@@ -190,7 +191,7 @@ int tgt_attacker_rank(char *a) {
    latter up in tgt_player_attackers and returns 0 for the first entry, 1 for a later
    one, 2 when absent; another slot returns 0 when its record has no pursuers or
    its pursuer is the other's target, else 1 or 2 by comparing pursuers with
-   the limit chosen by the flags of D_800BC790[a1]. Negative a1 gives 2. */
+   the limit chosen by the flags of obj_table[a1]. Negative a1 gives 2. */
 int tgt_attack_role(void *a0v, int a1)
 {
     int a0 = (int)a0v;
@@ -198,39 +199,23 @@ int tgt_attack_role(void *a0v, int a1)
     int *q;
     TgtRecord *pt;
     TgtRecord *pe;
-    int *p;
     int r;
     int t1;
     int n;
-    int key;
     int x;
-    int i;
 
     n = 0;
     if (a1 < 0)
         return 2;
 
     f = ((Actor *)a0)->tgt;
-    q = D_800BC790[a1];
+    q = obj_table[a1];
     pt = tgt_records + f;
     pe = tgt_records + a1;
     t1 = pe->pursuers;
 
     if (a1 == 0) {
-        i = 0;
-        key = f;
-        if (n < tgt_attacker_max) {
-            n = tgt_attacker_max;
-            p = tgt_player_attackers;
-            for (; i < n; i++, p++) {
-                if (key == *p) {
-                    r = i + 1;
-                    goto check; /* FAKE(goto): goto shapes the control flow; kept from the matched draft; r = 0 before the search with break instead differs (pass 2: kept; the check block copied into the found arm is 8 bytes short) */
-                }
-            }
-        }
-        r = 0;
-    check:
+        r = tgt_attacker_rank((char *)a0);
         n = tgt_attacker_max;
         if (r == 0)
             return 2;
@@ -300,7 +285,7 @@ void ai_fire_gun_lead(char *s1, int idx, int flag)
     int n;
 
     sid = ((Actor *)s1)->tgt;
-    t0 = (char *)D_800BC790[idx];
+    t0 = (char *)obj_table[idx];
 
     *(Quad *)a = *(Quad *)(s1 + 0x24);
     *(Quad *)b = *(Quad *)(t0 + 0x24);
@@ -331,7 +316,7 @@ void ai_fire_missile_at(char *p, int i, int j) {
     V16 v;
     int m[22];
     v = *(V16 *)(p + 0x24);
-    vec_angles_to(&v, (int *)((char *)D_800BC790[i] + 0x24), m);
+    vec_angles_to(&v, (int *)((char *)obj_table[i] + 0x24), m);
     m[8] = 0xC000;
     obj_velocity_from_angles(&v);
     wpn_spawn_missile(p, &v, p + 0x24, (i & 0xFF) | ai_missile_kind_tbl[j]);
@@ -344,7 +329,7 @@ void ai_fire_missile_lofted(char *p, int i) {
     V16 v;
     int m[22];
     v = *(V16 *)(p + 0x24);
-    vec_angles_to(&v, (int *)((char *)D_800BC790[i] + 0x24), m);
+    vec_angles_to(&v, (int *)((char *)obj_table[i] + 0x24), m);
     m[0] += 0xAA;
     if (m[0] >= 0x356) m[0] = 0x355;
     m[8] = 0x1800;
@@ -401,7 +386,7 @@ static inline void FireAt(Actor *a, V16 *v, int *target)
     P.loc58 = -a->m.speed * 2;
     obj_velocity_from_angles(P.pos);
 
-    temp = D_800B84E0 + a->tgt;
+    temp = sys_frame_count + a->tgt;
     if (temp % 6 != 0)
         wpn_spawn_bullet((char *)a, (char *)P.pos, (char *)P.pos, 0x1A);
     else
@@ -443,7 +428,7 @@ int ai_fire_mounted_gun(void *arg, V16 *v)
             return 0;
     }
 
-    vec_local_angles(&AP->m.rot.pitch, &AP->m.pos.vx, &((Actor *)D_800BC790[idx])->m.pos.vx, L.sp10);
+    vec_local_angles(&AP->m.rot.pitch, &AP->m.pos.vx, &((Actor *)obj_table[idx])->m.pos.vx, L.sp10);
 
     a = L.sp10[1];
     if (a < 0)
@@ -462,7 +447,7 @@ int ai_fire_mounted_gun(void *arg, V16 *v)
         int cc, t;
         int temp;
 
-        t = 0xA0 >> D_800B8398;
+        t = 0xA0 >> flt_level;
         cc = ((Actor *)arg)->gun_timer;
         if (cc != 0)
             ((Actor *)arg)->gun_timer = cc - 1;
@@ -470,11 +455,11 @@ int ai_fire_mounted_gun(void *arg, V16 *v)
             ((Actor *)arg)->gun_timer = t;
 
         if (((Actor *)arg)->gun_timer < 0x1A) {
-            temp = D_800B84E0 + ((Actor *)arg)->tgt;
+            temp = sys_frame_count + ((Actor *)arg)->tgt;
             if (temp % 3 != 0)
                 return 1;
 
-            FireAt(AP, v, &((Actor *)D_800BC790[idx])->m.pos.vx);
+            FireAt(AP, v, &((Actor *)obj_table[idx])->m.pos.vx);
         }
         return 1;
     }
@@ -493,7 +478,7 @@ int ai_fire_gun(char *p) {
     c = ((Actor *)p)->gun_timer;
     ((Actor *)p)->gun_timer = c ? c - 1 : 15;
     if (((Actor *)p)->gun_timer < 6) return 1;
-    v = D_800B84E0 + ((Actor *)p)->tgt;
+    v = sys_frame_count + ((Actor *)p)->tgt;
     if (v & 1) {
         char *q = p + 0x24;
         if (v & 3) wpn_spawn_bullet(p, q, q, 0); else wpn_spawn_bullet(p, q, q, 1);
@@ -503,7 +488,7 @@ int ai_fire_gun(char *p) {
 
 /* Aircraft missile: with a target graded below 2 and fewer than two missiles
    in flight (f14), counts down fD0 and then launches the kind from s's
-   D_800B8138 record at the target (wpn_spawn_missile), raising the missile
+   ai_ac_specs record at the target (wpn_spawn_missile), raising the missile
    alert (message 2) when the target is the player. Returns 1 on a launch. */
 int ai_fire_missile(Actor *s, int a1)
 {
@@ -514,7 +499,7 @@ int ai_fire_missile(Actor *s, int a1)
         return 0;
 
     s1 = tgt_records + s->tgt;
-    q = (char *)(D_800B8208 + 28 * s->weapon);
+    q = (char *)(ai_pilot_specs + 28 * s->weapon);
 
     if (s1->target < 0)
         return 0;
@@ -558,7 +543,7 @@ int ai_fire_missile(Actor *s, int a1)
         int v;
         char *p;
 
-        p2 = D_800B8138 + s->spec;
+        p2 = ai_ac_specs + s->spec;
         v = p2->missile;
         p = (char *)s + 0x24;
         wpn_spawn_missile((char *)s, p, p,
@@ -697,7 +682,7 @@ int tgt_update(char *p, int a1, int a2)
     e = tgt_records + ((Actor *)p)->tgt;
     e->flags |= 1;
     e->lock_time += a1;
-    q = D_800BC790[e->target];
+    q = obj_table[e->target];
 
     if (a2 != 0) {
         lim = 0xE3;
@@ -780,9 +765,9 @@ int tgt_update_player(void)
     int dx, dy, t, z, ret;
 
     base = tgt_records;
-    obj0 = D_800BC790[0];
+    obj0 = obj_table[0];
     base->flags |= 1;
-    obj = D_800BC790[base->target];
+    obj = obj_table[base->target];
 
     vec_bearing((char *)obj0 + 0x24, (char *)obj + 0x24, &base->to_tgt);
 

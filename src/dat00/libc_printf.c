@@ -14,6 +14,9 @@
 /* Binary to BCD, as in src/libcd_sys.c. */
 #define itob(v) ((v) / 10 * 16 + (v) % 10)
 
+/* libc_printf's .bss, 0x800B9948-0x800B994C: putchar's output column. */
+static int D_800B9948;
+
 /* libc_printf's .data, 0x800AFCDC-0x800AFD60. */
 unsigned char ctype_tbl[129] = {
     0, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,

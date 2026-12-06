@@ -203,14 +203,14 @@ int death_pick_blast(Actor *p, int a) {
 
 /* Destruction sequence of an actor in mode 1 (the short at 0xA8): state 0
    does the one-time setup, then each of states 1 to 3 runs the death_ step
-   (blast, fall, burn) its 8-byte entry in D_800B817C names and moves on once
+   (blast, fall, burn) its 8-byte entry in death_specs names and moves on once
    that step reports done. Returns 1 when all are done, 0 while waiting.
    Japan also holds the actor for 45 frames at the setup. */
 int death_update(Actor *self)
 {
     int r = 1;
     int i = 0;
-    unsigned char *e = (unsigned char *)D_800B817C + self->s9C * 8;
+    unsigned char *e = (unsigned char *)death_specs + self->s9C * 8;
     TgtRecord *t;
     int a, b;
 
@@ -251,7 +251,7 @@ int death_update(Actor *self)
             hud_msg_post_wingman(0x22);
         if (self->tgt == D_800B86FC && (flt_phase & 1)) {
             game_state->events |= 1;
-            if (D_800B8690 == 0x1F)
+            if (flt_mission == 0x1F)
                 D_800BC8BC[0] = 0;
         }
 #ifdef REGION_JAPAN
@@ -333,13 +333,13 @@ int death_update(Actor *self)
         if (self->flags2 & 8)
             break;
         if (self->flags & 0x200000)
-            self->state_timer = D_800B84E0;
+            self->state_timer = sys_frame_count;
         else
             self->state_timer = 0x7FFFFFFF;
         self->flags &= ~0x300;
         return 1;
     }
-    if (self->hold_count != 0 && D_800B84D4 == 0) {
+    if (self->hold_count != 0 && sys_paused == 0) {
         if (--self->hold_count <= 0)
             self->flags |= 0x4000000;
     }
@@ -365,7 +365,7 @@ int tgt_rank_candidate(Actor *p, int a)
         return;
 
     s0 = e->to_plr.dist;
-    b = (char *)D_800BC790[0];
+    b = (char *)obj_table[0];
     found = 0;
 
     if (s0 <= 0) {
@@ -440,12 +440,12 @@ int tgt_rank_candidate(Actor *p, int a)
 }
 
 /* Picks the actor's next top-level state from tgt_find_nearest's target and
-   tgt_attack_role: 3 or 2 (with fB4 from its D_800B8208 entry and
+   tgt_attack_role: 3 or 2 (with fB4 from its ai_pilot_specs entry and
    tgt_set_target), or 7 with no target. Returns 0 if the actor is already in
    that state, otherwise enters it and returns 1. */
 int ai_pick_attack_state(Actor *self)
 {
-    unsigned short *tbl = (unsigned short *)(D_800B8208 + self->weapon * 28);
+    unsigned short *tbl = (unsigned short *)(ai_pilot_specs + self->weapon * 28);
     int r;
     int st;
 
@@ -517,7 +517,7 @@ void ai_fighter_step(Actor *self)
 {
     int i = 0;
     TgtRecord *t = tgt_records + self->tgt;
-    unsigned short *tbl = (unsigned short *)(D_800B8208 + self->weapon * 28);
+    unsigned short *tbl = (unsigned short *)(ai_pilot_specs + self->weapon * 28);
     int f = t->target;
     int r;
 
@@ -599,7 +599,7 @@ void ai_fighter_step(Actor *self)
         break;
     case 3:
         r = ai_fire_gun((char *)self);
-        if (r == 0 || (D_800B84E0 & 0xF) == 0)
+        if (r == 0 || (sys_frame_count & 0xF) == 0)
             r = ai_fire_missile(self, 1);
         if (r != 0 && self->missiles_left != 0)
             self->missiles_left--;
@@ -666,7 +666,7 @@ void ai_evasive_step(Actor *self)
     u16 *tbl;
     int i = 0;
 
-    tbl = (u16 *)(D_800B8208 + self->weapon * 28);
+    tbl = (u16 *)(ai_pilot_specs + self->weapon * 28);
 
     if (self->a[0] != 0) {
         switch (tgt_threat_state((char *)self)) {
@@ -761,7 +761,7 @@ int ai_scripted_step(Actor *self)
     int i = 0;
     TgtRecord *t = tgt_records + self->tgt;
     int f = t->target;
-    unsigned short *tbl = (unsigned short *)(D_800B8208 + self->weapon * 28);
+    unsigned short *tbl = (unsigned short *)(ai_pilot_specs + self->weapon * 28);
 
     if (self->flags2 & 1)
         goto dec; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (the dec gotos can go as in ai_fighter_step; goto state3 cannot: retail's case-2 branch lands past the a[i] test, and with i in a register jump cannot thread a break there, as in ai_evasive_step) */
@@ -927,7 +927,7 @@ int ai_scripted_update(Actor *p, int r) {
     case 4:
         if (((Actor *)p)->ai_kind == 4) {
             V16 v = { 0, 0, -150, 0 };
-            v.w[0] += (D_800B84E0 + ((Actor *)p)->tgt) % 6 < 3 ? 0x96 : -0x96;
+            v.w[0] += (sys_frame_count + ((Actor *)p)->tgt) % 6 < 3 ? 0x96 : -0x96;
             ai_fire_mounted_gun(p, &v);
         } else {
             V16 v = { 0, 0, -150, 0 };
@@ -1011,7 +1011,7 @@ void ai_air_update(void *arg)
         case 4:
             if (self->ai_kind == 4) {
                 V16 v = { 0, 0, -150, 0 };
-                v.w[0] += (D_800B84E0 + self->tgt) % 6 < 3 ? 0x96 : -0x96;
+                v.w[0] += (sys_frame_count + self->tgt) % 6 < 3 ? 0x96 : -0x96;
                 ai_fire_mounted_gun(self, &v);
             } else {
                 V16 v = { 0, 0, -150, 0 };
@@ -1057,7 +1057,7 @@ void ai_air_update(void *arg)
             self->m.rot.yaw += 0x1000;
         else if (self->m.rot.yaw >= 0x800)
             self->m.rot.yaw -= 0x1000;
-    } else if (D_800B84E0 & 1) {
+    } else if (sys_frame_count & 1) {
         int v = self->bank_yaw_rate;
         if (v != 0) {
             if (v < 0)
@@ -1089,7 +1089,7 @@ int ai_surface_find_target(int *p, int a1, int a2, int a3, int arg5)
 
     if ((((Actor *)p)->flags & 0x10000) != 0) {
         idx = tgt_find_nearest(p, 0xEA60, 1, 0x40000);
-    } else if (((Actor *)p)->plr_dist < arg5 && ((Actor *)(D_800BC790[0]))->hp > 0) {
+    } else if (((Actor *)p)->plr_dist < arg5 && ((Actor *)(obj_table[0]))->hp > 0) {
         idx = 0;
     } else {
         idx = tgt_find_nearest(p, 0xEA60, 3, 0);
@@ -1100,7 +1100,7 @@ int ai_surface_find_target(int *p, int a1, int a2, int a3, int arg5)
 
     q = tgt_records + (int)((Actor *)p)->tgt;
     vec_bearing((int *)((char *)p + 0x24),
-                  (int *)((char *)D_800BC790[idx] + 0x24),
+                  (int *)((char *)obj_table[idx] + 0x24),
                   &q->to_tgt);
 
     e = abs(q->to_tgt.dist);
@@ -1132,7 +1132,7 @@ int ai_find_target_ahead(u8 *a0, int a1, int a2, int a3, int a4)
     if (((Actor *)a0)->flags & 0x10000) {
         s1 = tgt_find_nearest(a0, 0xEA60, 3, 0x40000);
     } else if (a4 > ((Actor *)a0)->plr_dist &&
-               ((Actor *)(D_800BC790[0]))->hp > 0) {
+               ((Actor *)(obj_table[0]))->hp > 0) {
         s1 = 0;
     } else {
         s1 = tgt_find_nearest(a0, 0xEA60, 3, 0);
@@ -1142,7 +1142,7 @@ int ai_find_target_ahead(u8 *a0, int a1, int a2, int a3, int a4)
         return -1;
 
     rec = tgt_records + ((Actor *)a0)->tgt;
-    vec_bearing(a0 + 0x24, (u8 *)D_800BC790[s1] + 0x24, &rec->to_tgt);
+    vec_bearing(a0 + 0x24, (u8 *)obj_table[s1] + 0x24, &rec->to_tgt);
 
     if (abs(rec->to_tgt.dist) > a4)
         return -1;
@@ -1161,7 +1161,7 @@ int ai_find_target_ahead(u8 *a0, int a1, int a2, int a3, int a4)
 
 /* Weapons of a surface object (the ones ai_update runs through
    ai_surface_update) while the mission is flying: finds a target inside the
-   limits of its D_800B8214 entry (by s92) and fires its weapon type from that
+   limits of its ai_surface_specs entry (by s92) and fires its weapon type from that
    entry: types 0-1 the gun (ai_fire_gun_lead, in bursts from the timer at
    0xCC), 2-4 a missile (ai_fire_missile_at), 5 and up a lofted one, with
    the reload time in 0xD0. */
@@ -1180,7 +1180,7 @@ void ai_surface_fire(char *p)
     if (((Actor *)p)->weapon < 0)
         return;
 
-    s3 = D_800B8214 + ((Actor *)p)->weapon * 36;
+    s3 = ai_surface_specs + ((Actor *)p)->weapon * 36;
 
     s4 = *(int *)(s3 + 0x0);
     fp = *(int *)(s3 + 0xC);
@@ -1190,7 +1190,7 @@ void ai_surface_fire(char *p)
 
     if (((Actor *)p)->flags & 0x10000) {
         s2 = tgt_find_nearest(p, 0xEA60, 1, 0x40000);
-    } else if (((Actor *)p)->plr_dist < s5 && ((Actor *)(D_800BC790[0]))->hp > 0) {
+    } else if (((Actor *)p)->plr_dist < s5 && ((Actor *)(obj_table[0]))->hp > 0) {
         s2 = 0;
     } else {
         s2 = tgt_find_nearest(p, 0xEA60, 3, 0);
@@ -1200,7 +1200,7 @@ void ai_surface_fire(char *p)
         a1 = -1;
     } else {
         s1 = tgt_records + ((Actor *)p)->tgt;
-        vec_bearing(p + 0x24, (char *)D_800BC790[s2] + 0x24, &s1->to_tgt);
+        vec_bearing(p + 0x24, (char *)obj_table[s2] + 0x24, &s1->to_tgt);
 
         t = s1->to_tgt.dist;
         if (t < 0)
@@ -1258,7 +1258,7 @@ void ai_surface_fire(char *p)
 }
 
 /* When flt_phase is 1, looks for a target with tgt_find_nearest (or takes entry 0 of
-   D_800BC790) and keeps it only if its offset from the actor, as computed by
+   obj_table) and keeps it only if its offset from the actor, as computed by
    vec_bearing, is within limits; then counts the actor's two timers
    (+0xCC, +0xD0/+0xD4) and sets or clears the target index at +0x20: the
    gun (ai_fire_gun_lead) inside 0x1A00, else a missile (ai_fire_missile_at)
@@ -1285,15 +1285,15 @@ void ai_fire_ahead(Actor *p) {
     lim2 = 0xE3;
 
     s3 = tgt_records + ((Actor *)s0)->tgt;
-    s6 = D_800B8138 + ((Actor *)s0)->spec;
-    s4 = (char *)D_800B8208 + ((Actor *)s0)->weapon * 28;
+    s6 = ai_ac_specs + ((Actor *)s0)->spec;
+    s4 = (char *)ai_pilot_specs + ((Actor *)s0)->weapon * 28;
 
     lim3 = 0x8000;
 
     if (((Actor *)s0)->flags & 0x10000)
         s2 = tgt_find_nearest(s0, 0xEA60, 3, 0x40000);
     else if (((Actor *)s0)->plr_dist < lim3
-             && ((Actor *)(D_800BC790[0]))->hp > 0)
+             && ((Actor *)(obj_table[0]))->hp > 0)
         s2 = 0;
     else
         s2 = tgt_find_nearest(s0, 0xEA60, 3, 0);
@@ -1302,7 +1302,7 @@ void ai_fire_ahead(Actor *p) {
         a1 = -1;
     } else {
         s1 = tgt_records + ((Actor *)s0)->tgt;
-        vec_bearing(s0 + 0x24, (char *)D_800BC790[s2] + 0x24, &s1->to_tgt);
+        vec_bearing(s0 + 0x24, (char *)obj_table[s2] + 0x24, &s1->to_tgt);
 
         a1 = -1;
         t = abs(s1->to_tgt.dist);
@@ -1344,7 +1344,7 @@ void ai_fire_ahead(Actor *p) {
     }
 
     if (((Actor *)s0)->missiles_out == 0) {
-        ub = (unsigned char *)D_800B8208 + ((Actor *)s0)->weapon * 28;
+        ub = (unsigned char *)ai_pilot_specs + ((Actor *)s0)->weapon * 28;
         ((Actor *)s0)->missiles_left = ub[0x11];
     }
 }
@@ -1378,7 +1378,7 @@ static inline void set_state(Actor *p, int s) {
 }
 
 /* Per-frame update of an object: state machine on byte 0x89, then either
-   follows the D_800BC790 record it is attached to or moves by its own
+   follows the obj_table record it is attached to or moves by its own
    velocity. */
 void ai_surface_update(void *arg) {
     Actor *p = (Actor *)arg;
@@ -1410,7 +1410,7 @@ void ai_surface_update(void *arg) {
     }
 
     if (p->parent != 0) {
-        int *s = D_800BC790[p->parent];
+        int *s = obj_table[p->parent];
         obj_place_relative((int *)((char *)s + 0x24), &p->m.vel.vx, &p->m.path.pitch, &p->m.pos.vx);
         if (((Actor *)s)->flags & 0x100) {
             if (((Actor *)s)->hp <= 0)

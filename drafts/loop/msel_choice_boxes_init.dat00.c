@@ -7,7 +7,7 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-extern unsigned char D_800B83E8[2];
+extern unsigned char msel_choice_missions[2];
 
 typedef struct {
     u8  pad00;
@@ -99,10 +99,10 @@ void msel_choice_boxes_init(void)
     *(s16 *)(base + 0xCA) = 0x64;
     *(s16 *)(base + 0xF6) = 0xA0;
 
-    idx = D_800B83E8[0];
-    tbl = (int *)D_800B8404;
+    idx = msel_choice_missions[0];
+    tbl = (int *)msel_choice_names;
     *(int *)(base + 0xD8) = tbl[idx];
 
-    idx = D_800B83E8[1];
+    idx = msel_choice_missions[1];
     *(int *)(base + 0x104) = tbl[idx];
 }
