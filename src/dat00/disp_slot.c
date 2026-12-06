@@ -89,22 +89,22 @@ void disp_slots_setup(void)
 void disp_slot_draw(void *arg)
 {
     DispSlot *p = arg;
-    char *prim;
-    int *rec;
-    char *head;
+    u32 *prim;
+    FontTextList *rec;
+    u32 *head;
     char *t2;
     int i, d, code;
 
-    prim = (char *)p->ot[disp_buf] + 8;
+    prim = p->ot[disp_buf] + 2;
 
     if (p->flags & 4) {
         for (i = 0; i < 1; i++) {
-            rec = (int *)((int)p->mode[disp_buf] + i * 0x1C);
-            if (*rec == 1) {
-                head = (char *)p->ot[disp_buf];
-                setaddr(rec[6], getaddr(head + 4));
-                setaddr(head + 4, (char *)rec + 0x10);
-                addPrim(head + 4, (char *)rec + 4);
+            rec = (FontTextList *)((int)p->mode[disp_buf] + i * 0x1C);
+            if (rec->used == 1) {
+                head = p->ot[disp_buf];
+                setaddr(rec->first, getaddr(head + 1));
+                setaddr(head + 1, &rec->ot[0]);
+                addPrim(head + 1, &rec->dm);
             }
         }
     }
