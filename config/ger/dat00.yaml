@@ -200,6 +200,12 @@ segments:
       # tables 4 bytes off their 8-alignment, and the next constants
       # (0x80018330) are hud_init_gauges's, the next function.
       - [0x2E62C, c, 2CF84]
+      # ai_air is one object from ai_set_state (0x80047C60) to
+      # ai_surface_update (0x8004B200): ai_surface_update has obj_move_xz
+      # and obj_velocity_from_heading (which nothing calls) and ai_set_state
+      # expanded in place, so those are inline functions of its object; the
+      # object's first function is the first place its boundary with 2CF84
+      # could be, so it starts there.
       - [0x31308, c, ai_air]
       - [0x34CDC, c, 33634]   # between
       - [0x37640, c, mnv_steps]
