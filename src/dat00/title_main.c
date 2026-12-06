@@ -393,7 +393,7 @@ void title_init(void) {
     title_start_stream();
     title_init_state();
     t = disp_buf * 92 + 0x40;
-    PutDrawEnv(disp_cur_slot + t);
+    PutDrawEnv((DRAWENV *)(disp_cur_slot + t));
     PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }

@@ -690,7 +690,7 @@ void demo_init(void)
     VSyncCallback((int)sys_vsync_cb);
     {
         int off = disp_buf * 0x5C + 0x40;
-        PutDrawEnv(disp_cur_slot + off);
+        PutDrawEnv((DRAWENV *)(disp_cur_slot + off));
     }
     PutDispEnv((DISPENV *)sys_draw_ctx);
     cam_mode = 0;

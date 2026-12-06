@@ -27,13 +27,9 @@ GpuBuffer *disp_cur;
 void *disp_ot;
 unsigned char disp_ots[0x20];
 
-extern void ClearOTagR(void *table, int size);
-extern void DrawOTag(void *table);
-extern void DrawSync(int arg);
 extern void VSyncCallback(int arg);
 extern void SpuQuit(void);
 extern void card_stop(void);
-extern void ResetGraph(int arg);
 extern void CdFlush(void);
 extern void PadStop(void);
 extern void StopCallback(void);
@@ -43,10 +39,6 @@ extern void StopCallback(void);
 extern void FlushCache(void);
 extern void EnterCriticalSection(void);
 extern int Exec(EXEC *exec, int argc, int argv);
-/* Put a display / drawing environment, by their use on each buffer's halves. */
-extern DISPENV *PutDispEnv(DISPENV *env);
-extern void PutDrawEnv(DRAWENV *env);
-extern void LoadImage(RECT *rect, u32 *data);
 extern void disp_present(void);
 extern void disp_draw_ot(void);
 extern void boot_frame(void);
@@ -59,11 +51,6 @@ extern void sys_init_files(void);
 extern void sys_shutdown(void);
 extern void sys_load_tim_pack(u32 *pack);
 
-/* TIM handling. OpenTIM records the image to read and ReadTIM
-   reads its description, returning -1 on failure; the shapes are those of the
-   library's OpenTIM and ReadTIM. */
-extern TIM_IMAGE *ReadTIM(TIM_IMAGE *image);
-extern int ClearImage(RECT *rect, int r, int g, int b);
 /* printf, with the error messages it is given here. */
 extern void printf(char *fmt, ...);
 u8 boot_image_buf[0x14000];
@@ -71,9 +58,7 @@ extern void ResetCallback(void);
 extern void SetVideoMode(int arg);
 extern void SpuInit(void);
 extern int CdInit(void);
-extern void SetDispMask(int arg);
 extern void PadInit(int arg);
-extern void SetGraphDebug(int arg);
 extern void InitGeom(void);
 extern void disp_clear(void);
 extern void disp_set_640x480i(void);
@@ -100,12 +85,6 @@ extern void SetGeomOffset(int a, int b);
 /* Has the shape of the library's vertical-blank counter: called with -1, it
    returns the number of frames since startup. */
 extern int VSync(int mode);
-
-/* Fill a drawing / display environment for a region of the frame buffer. The
-   argument shape and the struct sizes match the library's SetDefDrawEnv and
-   SetDefDispEnv; left named by address until the callees are converted. */
-extern void SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h);
-extern void SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
 
 
 /* boot's .data, 0x801DCB38-0x801DCB74. */
@@ -177,7 +156,7 @@ void disp_flip(void) {
 /* Draws the current ordering table, from its last entry (ClearOTagR builds
    it in reverse). */
 void disp_draw_ot(void) {
-    DrawOTag((char *) disp_ot + 0xC);
+    DrawOTag((u_long *)((char *) disp_ot + 0xC));
 }
 
 /* main: set up, run the state machine once a frame until it sets the quit
@@ -209,10 +188,10 @@ void sys_load_tim_list(u32 **list, u16 count) {
             printf("Can't read TIM\n");
         }
         if (image.paddr) {
-            LoadImage(image.prect, (u32 *)image.paddr);
+            LoadImage(image.prect, (u_long *)image.paddr);
         }
         if (image.caddr) {
-            LoadImage(image.crect, (u32 *)image.caddr);
+            LoadImage(image.crect, (u_long *)image.caddr);
         }
     }
 }
@@ -236,7 +215,7 @@ void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy) {
         rect.x = px;
         rect.y = py;
         image.prect = &rect;
-        LoadImage(&rect, (u32 *)image.paddr);
+        LoadImage(&rect, (u_long *)image.paddr);
     }
     if (image.caddr) {
         r = image.crect;
@@ -244,7 +223,7 @@ void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy) {
         rect.x = cx;
         rect.y = cy;
         image.crect = &rect;
-        LoadImage(&rect, (u32 *)image.caddr);
+        LoadImage(&rect, (u_long *)image.caddr);
     }
 }
 
@@ -258,13 +237,6 @@ const u8 boot_image1[] = {
 #include "assets/boot_image1.inc"
 };
 
-extern void SetTile(TILE *p);
-extern void SetSprt(SPRT *p);
-extern void SetSemiTrans(void *p, int flag);
-extern unsigned short GetTPage(int tp, int abr, int x, int y);
-extern int GetClut(int x, int y);
-extern void SetDrawTPage(DR_TPAGE *p, int dfe, int dtd, int tpage);
-extern void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw);
 
 /* Set up, for both buffers, the fade tile and its drawing mode and the
    title's sprites, tiles and texture-page packets, with texture pages taken
@@ -772,7 +744,7 @@ int sys_load_tim_block(u32 *block, int mode) {
     rect.y = ((short *)block)[3];
     rect.w = ((short *)block)[4];
     rect.h = ((short *)block)[5];
-    LoadImage(&rect, block + 3);
+    LoadImage(&rect, (u_long *)(block + 3));
     return len;
 }
 

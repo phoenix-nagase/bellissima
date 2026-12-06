@@ -167,7 +167,7 @@ void win_draw_outlined(void *p)
     t->b0 = 0;
     t->r0 = 0;
     t->code &= ~2;
-    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (int)t);
+    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (void *)t);
     menu_tile_count++;
 
     t++;
@@ -179,7 +179,7 @@ void win_draw_outlined(void *p)
     t->b0 = 0;
     t->r0 = 0;
     t->code &= ~2;
-    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (int)t);
+    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (void *)t);
     menu_tile_count++;
 
     t++;
@@ -191,7 +191,7 @@ void win_draw_outlined(void *p)
     t->b0 = 0;
     t->r0 = 0;
     t->code &= ~2;
-    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (int)t);
+    CatPrim((int *)(menu_tile_prims[disp_buf] + (menu_tile_count - 1)), (void *)t);
     AddPrims((P_TAG *)((Disp8008 *)disp_cur_slot)->ot[disp_buf], (P_TAG *)(menu_tile_prims[disp_buf] + (++menu_tile_count - 4)), (P_TAG *)t);
 
     t++;

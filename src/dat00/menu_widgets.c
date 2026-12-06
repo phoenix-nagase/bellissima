@@ -217,12 +217,12 @@ int menu_print(int a0, int x, int y)
                 x += *(int *)(0x1F800000 + 0x34);
             if (menu_print_only > 0) {
                 if (menu_text_count != 0 && i == menu_print_only - 1)
-                    CatPrim((int *)(p - 1), (int)p);
+                    CatPrim((int *)(p - 1), (void *)p);
                 if (i == menu_print_only - 1)
                     menu_text_count++;
             } else {
                 if (menu_text_count != 0)
-                    CatPrim((int *)(p - 1), (int)p);
+                    CatPrim((int *)(p - 1), (void *)p);
                 menu_text_count++;
             }
         } else if (c == '\n') {
@@ -722,10 +722,10 @@ void menu_box_draw_frame(MenuBox *s)
     if (s->flags & 2) {
         TILE *a, *b, *d;
         d = p - 1;
-        CatPrim((int *)d, (int)p);
+        CatPrim((int *)d, (void *)p);
         a = p - 3;
         b = p - 2;
-        CatPrim((int *)a, (int)b);
+        CatPrim((int *)a, (void *)b);
         if (s->flags & 1) {
             AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FF8), (P_TAG *)a, (P_TAG *)b);
             AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)d, (P_TAG *)p);
@@ -737,10 +737,10 @@ void menu_box_draw_frame(MenuBox *s)
         TILE *a, *b, *c;
         a = p - 3;
         b = p - 2;
-        CatPrim((int *)a, (int)b);
+        CatPrim((int *)a, (void *)b);
         c = p - 1;
-        CatPrim((int *)b, (int)c);
-        CatPrim((int *)c, (int)p);
+        CatPrim((int *)b, (void *)c);
+        CatPrim((int *)c, (void *)p);
         if (s->flags & 1) {
             AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC), (P_TAG *)a, (P_TAG *)p);
         } else {

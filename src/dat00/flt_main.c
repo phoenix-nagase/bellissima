@@ -4337,7 +4337,7 @@ void flt_init(void)
 
     VSyncCallback((int)sys_vsync_cb);
 
-    PutDrawEnv((int)((char *)disp_cur_slot + (disp_buf * 0x5C + 0x40)));
+    PutDrawEnv((DRAWENV *)((char *)disp_cur_slot + (disp_buf * 0x5C + 0x40)));
     PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }
@@ -5368,8 +5368,8 @@ void flt_frame(void)
             *(int *)(b + 0x75C) = c;
         }
         *(int *)(b + 0x700) = c;
-        SetDrawEnv(w + 0xF8, w + 0x40);
-        SetDrawEnv(w + 0x138, w + 0x9C);
+        SetDrawEnv((DR_ENV *)(w + 0xF8), (DRAWENV *)(w + 0x40));
+        SetDrawEnv((DR_ENV *)(w + 0x138), (DRAWENV *)(w + 0x9C));
     }
     if (*(int *)(disp_slots + 0x6AC) & 2)
         disp_slot_draw(disp_slots + 0x6A8);
@@ -5395,19 +5395,19 @@ void flt_frame(void)
         w = (char *)disp_slots + k * 0x6A8;
 
         if (*(int *)(w + 4) & 0x102) {
-            ClearOTagR(*(u32 **)(w + 0x178 + disp_buf * 4), *(int *)(w + 0xC));
+            ClearOTagR((u_long *)(*(u32 **)(w + 0x178 + disp_buf * 4)), *(int *)(w + 0xC));
             if (*(int *)(w + 4) & 4) {
                 for (i = 0; i < 1; i++) {
                     int *rec = (int *)(i * 0x1C + *(int *)(w + 0x180 + disp_buf * 4));
 
                     if (*rec == 1) {
-                        ClearOTagR((u32 *)((char *)rec + 0x10), 2);
+                        ClearOTagR((u_long *)((char *)rec + 0x10), 2);
                         *(int *)(i * 0x1C + *(int *)(w + 0x180 + disp_buf * 4)) = 0;
                     }
                 }
             }
             if (*(int *)(w + 4) & 8)
-                ClearOTagR((u32 *)(w + 0x568 + disp_buf * 4), 1);
+                ClearOTagR((u_long *)(w + 0x568 + disp_buf * 4), 1);
             {
                 int *v = *(int **)(w + 0x3C);
 
@@ -5449,7 +5449,7 @@ void flt_frame(void)
     prim_ft4_next = prim_ft4_buf[disp_buf];
     prim_gt3_next = prim_gt3_buf[disp_buf];
     prim_gt4_next = prim_gt4_buf[disp_buf];
-    DrawSyncCallback((int)sys_drawsync_cb);
+    DrawSyncCallback((void (*)(void))sys_drawsync_cb);
 }
 
 #define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))

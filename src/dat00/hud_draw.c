@@ -111,7 +111,7 @@ void hud_init_prims(void)
                     *(int *)&q->w = 0x60006;
                 }
                 if (k != 0) {
-                    CatPrim((int *)(q - 1), (int)q);
+                    CatPrim((int *)(q - 1), (void *)q);
                 }
             }
         }
@@ -123,14 +123,14 @@ void hud_init_prims(void)
             q->b0 = 0x40;
             *(int *)&q->w = 0x60004;
             if (j != 0) {
-                CatPrim((int *)(q - 1), (int)q);
+                CatPrim((int *)(q - 1), (void *)q);
             }
         }
         l = (char *)p->spd.frame;
         for (j = 0; j < 2; j++) {
             SetLineF3((LINE_F3 *)l);
             if (j != 0) {
-                CatPrim((int *)(l - 0x18), (int)l);
+                CatPrim((int *)(l - 0x18), (void *)l);
             }
             l += 0x18;
         }
@@ -173,7 +173,7 @@ void hud_init_prims(void)
                 q->b0 = 0x40;
                 *(int *)&q->w = 0x60004;
                 if (k != 0) {
-                    CatPrim((int *)(q - 1), (int)q);
+                    CatPrim((int *)(q - 1), (void *)q);
                 }
             }
         }
@@ -185,14 +185,14 @@ void hud_init_prims(void)
             q->b0 = 0x40;
             *(int *)&q->w = 0x60004;
             if (j != 0) {
-                CatPrim((int *)(q - 1), (int)q);
+                CatPrim((int *)(q - 1), (void *)q);
             }
         }
         l = (char *)p->alt.frame;
         for (j = 0; j < 2; j++) {
             SetLineF3((LINE_F3 *)l);
             if (j != 0) {
-                CatPrim((int *)(l - 0x18), (int)l);
+                CatPrim((int *)(l - 0x18), (void *)l);
             }
             l += 0x18;
         }
@@ -231,7 +231,7 @@ void hud_init_prims(void)
                     *(int *)&q->w = 0x60004;
                 }
                 if (k != 0) {
-                    CatPrim((int *)(q - 1), (int)q);
+                    CatPrim((int *)(q - 1), (void *)q);
                 }
             }
         }
@@ -243,14 +243,14 @@ void hud_init_prims(void)
             q->b0 = 0x40;
             *(int *)&q->w = 0x60004;
             if (j != 0) {
-                CatPrim((int *)(q - 1), (int)q);
+                CatPrim((int *)(q - 1), (void *)q);
             }
         }
         l = (char *)p->hdg.frame;
         for (j = 0; j < 2; j++) {
             SetLineF3((LINE_F3 *)l);
             if (j != 0) {
-                CatPrim((int *)(l - 0x18), (int)l);
+                CatPrim((int *)(l - 0x18), (void *)l);
             }
             l += 0x18;
         }
@@ -272,7 +272,7 @@ void hud_init_prims(void)
             q->b0 = 0x40;
             *(int *)&q->w = 0x60004;
             if (j != 0) {
-                CatPrim((int *)(q - 1), (int)q);
+                CatPrim((int *)(q - 1), (void *)q);
             }
         }
         {
@@ -280,13 +280,13 @@ void hud_init_prims(void)
         k = (int)&p->f7AC[1];
         SetLineF2((LINE_F2 *)a);
         SetLineF2((void *)k);
-        CatPrim((int *)a, k);
+        CatPrim((int *)a, (void *)k);
         }
         l = (char *)p->ladder;
         for (j = 0; j < 28; j++) {
             SetLineF3((LINE_F3 *)l);
             if (j & 1) {
-                CatPrim((int *)(l - 0x18), (int)l);
+                CatPrim((int *)(l - 0x18), (void *)l);
             }
             l += 0x18;
         }
@@ -300,14 +300,14 @@ void hud_init_prims(void)
         for (j = 0; j < 2; j++) {
             SetLineF2((void *)k);
             if (j != 0) {
-                CatPrim((int *)(k - 0x10), k);
+                CatPrim((int *)(k - 0x10), (void *)k);
             }
             k += 0x10;
         }
         l = (char *)p->fAA4;
         for (j = 0; j < 16; j++) {
             SetLineF4((LINE_F4 *)l);
-            CatPrim((int *)(l - 0x1C), (int)l);
+            CatPrim((int *)(l - 0x1C), (void *)l);
             l += 0x1C;
         }
         q = p->alert;
@@ -374,7 +374,7 @@ void hud_init_prims(void)
         p->fDE4[1].b0 = 0x40;
         *(int *)&p->fDE4[1].u0 = 0xAB90;
         *(int *)&p->fDE4[1].w = 0x7001E;
-        CatPrim((int *)&p->fDE4[0], (int)q);
+        CatPrim((int *)&p->fDE4[0], (void *)q);
         q = &p->fDE4[2];
         SetSprt(q);
         SetSemiTrans(q, 1);
@@ -391,7 +391,7 @@ void hud_init_prims(void)
         p->fDE4[3].b0 = 0x40;
         *(int *)&p->fDE4[3].u0 = 0xABAE;
         *(int *)&p->fDE4[3].w = 0x7001E;
-        CatPrim((int *)&p->fDE4[2].tag, (int)q);
+        CatPrim((int *)&p->fDE4[2].tag, (void *)q);
 
         t = p->fE34;
         for (j = 0; j < 10; j++, t++) {
@@ -399,7 +399,7 @@ void hud_init_prims(void)
             SetSemiTrans(t, 1);
             *(int *)&t->w = 0x10001;
             if (j != 0) {
-                CatPrim((int *)(t - 1), (int)t);
+                CatPrim((int *)(t - 1), (void *)t);
             }
         }
         {
@@ -446,7 +446,7 @@ void hud_init_prims(void)
         p->fED4[1].v2 = -0x38 - hud_data->circle_r;
         p->fED4[1].u3 = 0xDE;
         p->fED4[1].v3 = hud_data->circle_r - 0x60;
-        CatPrim((int *)&p->fED4[0].tag, (int)f);
+        CatPrim((int *)&p->fED4[0].tag, (void *)f);
 
         g3 = &p->fF24[0];
         SetPolyF3(g3);
@@ -2140,7 +2140,7 @@ void hud_init_map(void)
             p->frame[1].y2 = y - 0x3C;
         }
 
-        CatPrim((int *)&p->frame[0].tag, (int)q);
+        CatPrim((int *)&p->frame[0].tag, (void *)q);
 
         q = &p->edge[0];
         SetLineF3(q);
@@ -2148,7 +2148,7 @@ void hud_init_map(void)
         *(u32 *)&p->edge[0].r0 = 0x4A10FF30;
         SetLineF3(q);
         *(u32 *)&p->edge[1].r0 = 0x4A10FF30;
-        CatPrim((int *)&p->edge[0].tag, (int)q);
+        CatPrim((int *)&p->edge[0].tag, (void *)q);
 
         q = &p->bound[0];
         SetLineF3(q);
@@ -2156,7 +2156,7 @@ void hud_init_map(void)
         *(u32 *)&p->bound[0].r0 = 0x4A10FF30;
         SetLineF3(q);
         *(u32 *)&p->bound[1].r0 = 0x4A10FF30;
-        CatPrim((int *)&p->bound[0].tag, (int)q);
+        CatPrim((int *)&p->bound[0].tag, (void *)q);
 
         SetTile(&p->bg);
         p->bg.w = 0x77;
@@ -2504,7 +2504,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->frame[0][1].x0 = 0x22;
         *(unsigned int *)&p->frame[0][1].u0 = 0x7901330C;
         *(unsigned int *)&p->frame[0][1].w = 0x490005;
-        CatPrim((int *)&p->frame[0][0], (int)sp);
+        CatPrim((int *)&p->frame[0][0], (void *)sp);
         sp = &p->frame[0][2];
         SetSprt(sp);
         SetSemiTrans(sp, 1);
@@ -2514,7 +2514,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->frame[0][2].x0 = 0x410001;
         *(unsigned int *)&p->frame[0][2].u0 = 0x79019E94;
         *(unsigned int *)&p->frame[0][2].w = 0x60021;
-        CatPrim((int *)&p->frame[0][1], (int)sp);
+        CatPrim((int *)&p->frame[0][1], (void *)sp);
         sp = &p->frame[1][0];
         SetSprt(sp);
         SetSemiTrans(sp, 1);
@@ -2533,7 +2533,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->frame[1][1].x0 = 0x22;
         *(unsigned int *)&p->frame[1][1].u0 = 0x79013306;
         *(unsigned int *)&p->frame[1][1].w = 0x490005;
-        CatPrim((int *)&p->frame[1][0], (int)sp);
+        CatPrim((int *)&p->frame[1][0], (void *)sp);
         sp = &p->frame[1][2];
         SetSprt(sp);
         SetSemiTrans(sp, 1);
@@ -2543,7 +2543,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->frame[1][2].x0 = 0x410001;
         *(unsigned int *)&p->frame[1][2].u0 = 0x79019E72;
         *(unsigned int *)&p->frame[1][2].w = 0x60021;
-        CatPrim((int *)&p->frame[1][1], (int)sp);
+        CatPrim((int *)&p->frame[1][1], (void *)sp);
         sp = &p->frame[2][0];
         SetSprt(sp);
         SetSemiTrans(sp, 1);
@@ -2562,7 +2562,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->frame[2][1].x0 = 0x22;
         *(unsigned int *)&p->frame[2][1].u0 = 0x79013300;
         *(unsigned int *)&p->frame[2][1].w = 0x490005;
-        CatPrim((int *)&p->frame[2][0], (int)sp);
+        CatPrim((int *)&p->frame[2][0], (void *)sp);
         sp = &p->frame[2][2];
         SetSprt(sp);
         SetSemiTrans(sp, 1);
@@ -2572,7 +2572,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->frame[2][2].x0 = 0x410001;
         *(unsigned int *)&p->frame[2][2].u0 = 0x79019E50;
         *(unsigned int *)&p->frame[2][2].w = 0x60021;
-        CatPrim((int *)&p->frame[2][1], (int)sp);
+        CatPrim((int *)&p->frame[2][1], (void *)sp);
         SetLineF3(&p->fov[0]);
         *(unsigned int *)&p->fov[0].r0 = 0x4A00FF00;
         *(unsigned int *)&p->fov[0].x0 = 0xF;
@@ -2602,7 +2602,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->arc[0][1].x1 = 0x13002B;
         *(unsigned int *)&p->arc[0][1].x2 = 0x120029;
         *(unsigned int *)&p->arc[0][1].x3 = 0x120024;
-        CatPrim((int *)sp, (int)q);
+        CatPrim((int *)sp, (void *)q);
         q = (char *)&p->arc[1][0];
         SetLineF4((void *)q);
         *(unsigned int *)&p->arc[1][0].r0 = 0x4E00FF00;
@@ -2617,7 +2617,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->arc[1][1].x1 = 0x90031;
         *(unsigned int *)&p->arc[1][1].x2 = 0x8002A;
         *(unsigned int *)&p->arc[1][1].x3 = 0x70024;
-        CatPrim((int *)&p->arc[1][0], (int)q);
+        CatPrim((int *)&p->arc[1][0], (void *)q);
         q = (char *)&p->arc[2][0];
         SetLineF4((void *)q);
         *(unsigned int *)&p->arc[2][0].r0 = 0x4E00FF00;
@@ -2632,7 +2632,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->arc[2][1].x1 = 0x3003A;
         *(unsigned int *)&p->arc[2][1].x2 = 0x10036;
         *(unsigned int *)&p->arc[2][1].x3 = 0x31;
-        CatPrim((int *)&p->arc[2][0], (int)q);
+        CatPrim((int *)&p->arc[2][0], (void *)q);
         q = (char *)&p->box[0];
         SetTile(&p->bg);
         *(unsigned int *)&p->bg.r0 = 0x62000200;
@@ -2649,7 +2649,7 @@ void hud_init_radar(void)
         *(unsigned int *)&p->box[1].x0 = 0xE60052;
         *(unsigned int *)&p->box[1].x1 = 0xE60008;
         *(unsigned int *)&p->box[1].x2 = 0x9C0008;
-        CatPrim((int *)q, (int)sp);
+        CatPrim((int *)q, (void *)sp);
         a = (i != 0) ? 0xF0 : 0;
         setlen(&p->area[0], 2);
         y = a;
@@ -2722,7 +2722,7 @@ void hud_init_radar(void)
                 *(unsigned int *)&tp->w = 0x10003;
             }
             if (j != 0) {
-                CatPrim((int *)(tp - 1), (int)tp);
+                CatPrim((int *)(tp - 1), (void *)tp);
             }
         }
     }

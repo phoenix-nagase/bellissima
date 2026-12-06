@@ -195,8 +195,8 @@ void demo_frame(void)
         }
         *(int *)(q + 0x700) = t;
 
-        SetDrawEnv(pp + 0xF8, pp + 0x40);
-        SetDrawEnv(pp + 0x138, pp + 0x9C);
+        SetDrawEnv((DR_ENV *)(pp + 0xF8), (DRAWENV *)(pp + 0x40));
+        SetDrawEnv((DR_ENV *)(pp + 0x138), (DRAWENV *)(pp + 0x9C));
     }
 
     if (*(int *)(disp_slots + 0x6AC) & 2) {
@@ -236,14 +236,14 @@ void demo_frame(void)
             if (*(int *)(pp + 4) & 4) {
                 for (z = 0, i = 0; z < 1; z++, i += 0x1C) {
                     if (*(int *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) == 1) {
-                        ClearOTagR((u32 *)((char *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) + 0x10), 2);
+                        ClearOTagR((u_long *)(((char *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) + 0x10)), 2);
                         *(int *)(i + *(int *)(pp + 0x180 + disp_buf * 4)) = 0;
                     }
                 }
             }
 
             if (*(int *)(pp + 4) & 8) {
-                ClearOTagR((u32 *)(pp + 0x568 + disp_buf * 4), 1);
+                ClearOTagR((u_long *)(pp + 0x568 + disp_buf * 4), 1);
             }
 
             *(int *)(*(int *)(pp + 0x3C) + 0) = *(int *)(*(int *)(pp + 0x3C) + 8);
@@ -295,7 +295,7 @@ void demo_frame(void)
     prim_gt4_next = prim_gt4_buf[t];
     }
 
-    DrawSyncCallback((int)sys_drawsync_cb);
+    DrawSyncCallback((void (*)(void))sys_drawsync_cb);
 }
 
 /* Draws a replay frame (the counterpart of flt_draw): switches the scratchpad draw context between the

@@ -176,7 +176,7 @@ void hud_init_markers(void)
             s->w = 4;
             s->h = 6;
             if (j != 0) {
-                CatPrim((int *)(s - 1), (int)s);
+                CatPrim((int *)(s - 1), (void *)s);
             }
         }
 
@@ -241,7 +241,7 @@ void hud_init_markers(void)
             line->r0 = c1;
             line->g0 = c2;
             line->b0 = c1;
-            CatPrim((int *)(line - 1), (int)line);
+            CatPrim((int *)(line - 1), (void *)line);
         }
 
         line = sp->lock[1];
@@ -252,7 +252,7 @@ void hud_init_markers(void)
             line->r0 = c2;
             line->g0 = 0;
             line->b0 = 0;
-            CatPrim((int *)(line - 1), (int)line);
+            CatPrim((int *)(line - 1), (void *)line);
         }
     }
 

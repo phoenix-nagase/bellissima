@@ -59,7 +59,7 @@ void hud_init_gauges(void) {
         h->l0.rgbc = 0x4A10FF10;
         SetLineF3((LINE_F3 *)&h->l1);
         h->l1.rgbc = 0x4A10FF10;
-        CatPrim((int *)&h->l0, (int)&h->l1);
+        CatPrim((int *)&h->l0, (void *)&h->l1);
         SetLineF4((LINE_F4 *)&h->l2);
         h->l2.xy0 = 0x1A0019;
         h->l2.xy1 = 0x1C0019;
@@ -102,7 +102,7 @@ void hud_init_gauges(void) {
             s->b0 = 0x50;
             s->wh = 0x60004;
             if (j != 0) {
-                CatPrim((int *)(s - 1), (int)s);
+                CatPrim((int *)(s - 1), (void *)s);
             }
         }
 
@@ -133,7 +133,7 @@ void hud_init_gauges(void) {
             s->b0 = 0x50;
             s->wh = 0x60004;
             if (j != 0) {
-                CatPrim((int *)(s - 1), (int)s);
+                CatPrim((int *)(s - 1), (void *)s);
             }
         }
 
@@ -178,7 +178,7 @@ void hud_init_gauges(void) {
             s->g0 = 0x50;
             s->b0 = 0x50;
             s->wh = 0xC000C;
-            CatPrim((int *)(s - 1), (int)s);
+            CatPrim((int *)(s - 1), (void *)s);
         }
 
         s = &h->s[17];
@@ -207,7 +207,7 @@ void hud_init_gauges(void) {
             s->g0 = 0x50;
             s->b0 = 0x50;
             s->wh = 0xC000C;
-            CatPrim((int *)(s - 1), (int)s);
+            CatPrim((int *)(s - 1), (void *)s);
         }
 
         setlen(&h->tp[0], 1);
@@ -252,7 +252,7 @@ void hud_init_gauges(void) {
             s->b0 = 0x40;
             s->wh = 0x60004;
             if (j != 0) {
-                CatPrim((int *)(s - 1), (int)s);
+                CatPrim((int *)(s - 1), (void *)s);
             }
         }
 
@@ -283,7 +283,7 @@ void hud_init_gauges(void) {
             s->b0 = 0x40;
             s->wh = 0x60004;
             if (j != 0) {
-                CatPrim((int *)(s - 1), (int)s);
+                CatPrim((int *)(s - 1), (void *)s);
             }
         }
     }

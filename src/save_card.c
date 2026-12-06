@@ -91,7 +91,6 @@ extern void _new_card(void);
 extern int VSync(int arg);
 extern void EnablePAD(void);
 extern void StartPAD2(void);
-extern void DrawOTag(void *table);
 extern void PAD_dr(void);
 extern void InitPAD2(int, int, int, int);
 extern void SetPatchPad(void);

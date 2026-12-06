@@ -1800,7 +1800,7 @@ void menu_init(void)
     }
 
     off = disp_buf * 0x5C + 0x40;
-    PutDrawEnv(disp_cur_slot + off);
+    PutDrawEnv((DRAWENV *)(disp_cur_slot + off));
     PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }

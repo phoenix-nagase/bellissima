@@ -178,7 +178,7 @@ void fog_clut_fade(int a, int b, int c, int d, int e, int f, int g)
     rect.y = b;
     rect.w = 16;
     rect.h = 1;
-    StoreImage(&rect, (u32 *)buf);
+    StoreImage(&rect, (u_long *)buf);
     DrawSync(0);
     for (i = 0; i < 16; i++) {
         u16 x = buf[0][i];
@@ -253,7 +253,7 @@ void fog_clut_fade(int a, int b, int c, int d, int e, int f, int g)
         }
     }
     rect.w = c * 16;
-    LoadImage(&rect, (u32 *)buf);
+    LoadImage(&rect, (u_long *)buf);
     DrawSync(0);
 }
 
@@ -296,7 +296,7 @@ void font_kanji_upload(KanjiCache *p) {
             for (j = 0; j < 4; j++) {
                 if (p->slot[row + j] & 0x80000000) {
                     rect.x = s3 + i * rect.w;
-                    LoadImage(&rect, (u32 *)(p->pixels + row * p->glyph_size));
+                    LoadImage(&rect, (u_long *)(p->pixels + row * p->glyph_size));
                     break;
                 }
             }
@@ -471,6 +471,6 @@ int sys_load_tim_block(u32 *block, int mode) {
     rect.y = ((short *)block)[3];
     rect.w = ((short *)block)[4];
     rect.h = ((short *)block)[5];
-    LoadImage(&rect, block + 3);
+    LoadImage(&rect, (u_long *)(block + 3));
     return len;
 }

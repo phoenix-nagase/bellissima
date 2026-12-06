@@ -246,7 +246,7 @@ void main(void) {
     VSyncCallback((int)mov_watchdog_cb);
     mov_play((int)q, n, mask);
     snd_mute();
-    SetDefDispEnv((short *)&env, 0, 0, 0x140, 0x1E0);
+    SetDefDispEnv((DISPENV *)&env, 0, 0, 0x140, 0x1E0);
     env.screen.w = 0x100;
     env.screen.h = 0xF0;
     env.isinter = 1;
@@ -298,7 +298,7 @@ void mov_play(int a, unsigned int end, short mask) {
         VSync(0);
         pad_decode_all();
         id = mov_dec.rectid == 0;
-        SetDefDispEnv((short *)(&env), 0x200, id * 240, 0x1E0, 0xF0);
+        SetDefDispEnv((DISPENV *)(&env), 0x200, id * 240, 0x1E0, 0xF0);
         env.disp.w = env.disp.w * 2 / 3;
         env.isrgb24 = 1;
         env.screen.w = 0x100;
@@ -371,7 +371,7 @@ void mov_out_cb(void) {
         mov_dec.slice.x = mov_dec.rect[mov_dec.rectid].x;
         mov_dec.slice.y = mov_dec.rect[mov_dec.rectid].y;
     }
-    LoadImage(&snap, mov_dec.imgbuf[id]);
+    LoadImage(&snap, (u_long *)mov_dec.imgbuf[id]);
 }
 
 /* Waits for the next stream frame (mov_next), with a timeout, decodes its

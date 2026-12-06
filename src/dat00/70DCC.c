@@ -3769,12 +3769,12 @@ void hgr_upload_aircraft_tex(int a0, int a1) {
     r.y = 0x1EA;
     r.w = 0x80;
     r.h = 1;
-    LoadImage(&r, (u32 *)(p + 0x14));
+    LoadImage(&r, (u_long *)(p + 0x14));
     r2.x = (a1 & 1) ? 0x340 : 0x300;
     r2.y = 0;
     r2.w = 0x40;
     r2.h = 0x100;
-    LoadImage(&r2, (u32 *)(p + ((*(unsigned *)(p + 8) >> 2) << 2) + 0x14));
+    LoadImage(&r2, (u_long *)((p + ((*(unsigned *)(p + 8) >> 2) << 2) + 0x14)));
     DrawSync(0);
 }
 
@@ -5762,7 +5762,7 @@ void brief_init_prims(void)
 
             if (j < 0xFF) {
                 CatPrim((int *)p,
-                              (int)(brief_terrain_lines[i] + (j + 1)));
+                              (void *)(brief_terrain_lines[i] + (j + 1)));
             }
         }
     }
@@ -6684,7 +6684,7 @@ void brief_map_draw(void)
             t->g0 = 0xFF;
             t->b0 = 0;
         }
-        CatPrim((int *)(last ? last : (TILE *)q), (int)t);
+        CatPrim((int *)(last ? last : (TILE *)q), (void *)t);
         last = t;
         n++;
     }
@@ -6720,11 +6720,11 @@ void brief_map_draw(void)
         l->b0 = 0;
         if (i == 0) {
             if (last == 0)
-                CatPrim((int *)q, (int)l);
+                CatPrim((int *)q, (void *)l);
             else
-                CatPrim((int *)t, (int)l);
+                CatPrim((int *)t, (void *)l);
         } else {
-            CatPrim((int *)&menu_line_prims[disp_buf][menu_line_count - 1], (int)l);
+            CatPrim((int *)&menu_line_prims[disp_buf][menu_line_count - 1], (void *)l);
         }
         x0 = x1;
         y0 = y1;
@@ -7353,8 +7353,8 @@ void menu_draw_bg(int a)
         t->r0 = a;
         t->g0 = a;
         t->b0 = a;
-        CatPrim((int *)p, (int)t);
-        CatPrim((int *)t, q);
+        CatPrim((int *)p, (void *)t);
+        CatPrim((int *)t, (void *)q);
         AddPrims((P_TAG *)(*(int *)(disp_buf * 4 + disp_cur_slot + 0x178) + 0x1FFC), (P_TAG *)p, (P_TAG *)q);
     }
 }
@@ -7448,13 +7448,13 @@ int menu_wipe_step(int arg0, int arg1)
             else
                 p->x0 = size;
             if (i > 0)
-                CatPrim((int *)(base[disp_buf] + off2), (int)p);
+                CatPrim((int *)(base[disp_buf] + off2), (void *)p);
             off2 += 0x10;
             i++;
             off += 0x10;
         } while (i < 0x1E);
         if (i > 0) {
-            CatPrim((int *)p, (int)menu_wipe_strips[disp_buf]);
+            CatPrim((int *)p, (void *)menu_wipe_strips[disp_buf]);
         }
         i = 0;
     }
@@ -7478,19 +7478,19 @@ int menu_wipe_step(int arg0, int arg1)
         p->g0 = arg1;
         p->b0 = arg1;
         if (i > 0)
-            CatPrim((int *)(base2[disp_buf] + off2), (int)p);
+            CatPrim((int *)(base2[disp_buf] + off2), (void *)p);
         off2 += 0x10;
         i++;
         off += 0x10;
     } while (i < 0x1E);
 
     if (arg0 == 0) {
-        CatPrim((int *)v10, (int)menu_wipe_bars[disp_buf]);
+        CatPrim((int *)v10, (void *)menu_wipe_bars[disp_buf]);
     } else if (arg0 == 1) {
-        CatPrim((int *)v10, (int)menu_wipe_strips[disp_buf]);
+        CatPrim((int *)v10, (void *)menu_wipe_strips[disp_buf]);
     }
 
-    CatPrim((int *)(menu_wipe_strips[disp_buf] + 0x1D0), (int)v18);
+    CatPrim((int *)(menu_wipe_strips[disp_buf] + 0x1D0), (void *)v18);
 
     AddPrims((P_TAG *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
                   (P_TAG *)v10, (P_TAG *)v18);
