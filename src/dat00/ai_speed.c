@@ -71,7 +71,7 @@ inline int ai_step_speed(Actor *p, int a1, int a2, int a3)
 }
 
 /* Sets the actor's target speed (f10C) and its step (f110) by its mode
-   (c8A): from its speed record in D_800B8138 (its speeds and accel),
+   (c8A): from its speed record in ai_ac_specs (its speeds and accel),
    the tracked entry in tgt_records or another actor's speed, scaled by
    f108 and clamped to the record's limits; then moves f10C toward it with
    ai_step_speed, which is expanded here. */
@@ -83,7 +83,7 @@ void ai_update_speed(Actor *self)
     int s0;
     int s5;
 
-    sp = D_800B8138 + self->spec;
+    sp = ai_ac_specs + self->spec;
     s1 = sp->accel;
     s5 = 0;
     switch ((unsigned char)self->c8A) {
@@ -110,7 +110,7 @@ void ai_update_speed(Actor *self)
     case 5:
         t = tgt_records + self->tgt;
         if (t->target >= 0) {
-            s0 = ((Actor *)D_800BC790[t->target])->m.speed;
+            s0 = ((Actor *)obj_table[t->target])->m.speed;
             switch (tgt_range_band(t->to_tgt.dist)) {
             case 4:
                 s0 = s0 * 300;
@@ -170,7 +170,7 @@ void ai_update_speed(Actor *self)
         int r = tgt_tailer(self);
         s5 = 1;
         if (r >= 0) {
-            s0 = ((Actor *)D_800BC790[r])->m.speed;
+            s0 = ((Actor *)obj_table[r])->m.speed;
             if (r == 0) {
                 switch (tgt_range_band(((int *)self)[3])) {
                 case 3:

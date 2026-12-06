@@ -6,10 +6,10 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Sets up entry demo_replay_frame of the table at D_800B8540 (its first 24-byte
+/* Sets up entry demo_replay_frame of the table at replay_fx_buf (its first 24-byte
    record fills the actor at plr_actor and gives the record count), then
    hands each further record by kind (low four bits of its first word) to a
-   slot of D_800BC790, wpn_bullets, wpn_missiles or map_objs, or to
+   slot of obj_table, wpn_bullets, wpn_missiles or map_objs, or to
    fx_spawn_smoke, fx_spawn_explosion, fx_spawn_debris; slots left over are cleared. */
 void demo_replay_load_frame(void)
 {
@@ -18,7 +18,7 @@ void demo_replay_load_frame(void)
     int i, n;
     Rec24 *r;
 
-    if (demo_replay_frame >= D_800B835C || demo_replay_frame < 0)
+    if (demo_replay_frame >= replay_frames || demo_replay_frame < 0)
         demo_replay_frame = 0;
     if (demo_replay_frame == replay_start)
         demo_replay_clear();
@@ -27,7 +27,7 @@ void demo_replay_load_frame(void)
         sky_rain_update();
     fx_sprite_update();
     fx_debris_update();
-    replay_fx_events = (Rec24 *)(D_800B8540 + demo_replay_frame * D_800B80F4 * 24);
+    replay_fx_events = (Rec24 *)(replay_fx_buf + demo_replay_frame * replay_fx_per_frame * 24);
     r = replay_fx_events;
     a->flags = r->w0;
     a->m.rot.pitch = r->a;
@@ -45,7 +45,7 @@ void demo_replay_load_frame(void)
         r = &replay_fx_events[i];
         switch (r->w0 & 0xF) {
         case 0: {
-            int *q = D_800BC790[n0];
+            int *q = obj_table[n0];
             q[0] = r->w0;
             q[9] = r->x;
             q[10] = r->y;
@@ -113,7 +113,7 @@ void demo_replay_load_frame(void)
         }
     }
     for (; n0 < 64; n0++)
-        *D_800BC790[n0] = 0;
+        *obj_table[n0] = 0;
     for (; n4 < 64; n4++)
         ((Rec96 *)wpn_bullets)[n4].w[0] = 0;
     for (; n3 < 16; n3++)

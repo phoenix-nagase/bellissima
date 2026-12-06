@@ -36,10 +36,10 @@ void demo_replay_camera(void)
         cam_circle_height = 0xC8 - (s1->m.pos.vy >> 11);
         if (demo_replay_frame == replay_start || demo_replay_view_prev != demo_replay_view ||
             (pad_pressed & 0xC00))
-            cam_circle((int)&cam_obj, (int)(D_800BC790[0] + 9));
+            cam_circle((int)&cam_obj, (int)(obj_table[0] + 9));
         else
             cam_circle((int)&cam_obj, 0);
-    } else if (a1 == 1 || (a1 >= 2 && !(*D_800BC790[0] & 0x400))) {
+    } else if (a1 == 1 || (a1 >= 2 && !(*obj_table[0] & 0x400))) {
         cam_obj.m.pos.vx = s1->m.pos.vx + 0x2EE000;
         cam_obj.m.pos.vy = s1->m.pos.vy - 0x2EE000;
         cam_obj.m.pos.vz = s1->m.pos.vz;
@@ -128,7 +128,7 @@ void demo_replay_clear(void)
     }
 
     for (i = 1; i < 0x40; i++)
-        *D_800BC790[i] = 0;
+        *obj_table[i] = 0;
 
     if (map_obj_count > 0) {
         k = 0x4000100;
@@ -152,7 +152,7 @@ void demo_replay_clear(void)
 }
 
 /* Flight HUD set-up: allocates hud_data, links the message strings and
-   glyphs of the D_800BC114 block, takes the record for the player's aircraft
+   glyphs of the sys_parts_9 block, takes the record for the player's aircraft
    and runs hud_init_state and hud_init_packets. Japan's hud_data stops before
    the message glyph sprites (0x138 bytes), and its block has no glyphs. */
 #ifdef REGION_JAPAN
@@ -168,7 +168,7 @@ void hud_init(int arg0)
     hud_data = (HudData *)sys_heap_alloc(0x138);
     D_800B7F48 = sys_heap_alloc(0x400);
 
-    p = D_800BC114[0];
+    p = sys_parts_9[0];
 
     if (p->relocated == 0) {
         p->relocated = 1;
@@ -182,7 +182,7 @@ void hud_init(int arg0)
     g4 = p->banner_strings;
     g8 = p->msg_strings;
     gC = p->msg_table;
-    idx = D_800BC790[0][2];
+    idx = obj_table[0][2];
 
     rec = (HudBlock *)(base + idx * 20);
 
@@ -223,7 +223,7 @@ void hud_init(int arg0)
     hud_data = (HudData *)sys_heap_alloc(0xB38);
     D_800B7F48 = sys_heap_alloc(0x400);
 
-    p = D_800BC114[0];
+    p = sys_parts_9[0];
 
     if (p->relocated == 0) {
         p->relocated = 1;
@@ -238,7 +238,7 @@ void hud_init(int arg0)
     g4 = p->banner_strings;
     g8 = p->msg_strings;
     gC = p->msg_table;
-    idx = D_800BC790[0][2];
+    idx = obj_table[0][2];
     g14 = p->glyphs;
 
     rec = (HudBlock *)(base + idx * 20);
@@ -277,7 +277,7 @@ void hud_frame(int *arg)
 {
     int c;
 
-    hud_ot = *(P_TAG **)((disp_buf << 2) + D_800B8008 + 0x178);
+    hud_ot = *(P_TAG **)((disp_buf << 2) + disp_cur_slot + 0x178);
 
     hud_data->flags = 0;
     if (flt_phase & 0x19F)
@@ -287,7 +287,7 @@ void hud_frame(int *arg)
     if (c & 0x83) {
         hud_data->flags |= 0x6E;
         if ((((pad_held & 0x1000) && (c & 1)) && cam_target == 0)
-            || D_800BD12C[0] != 0)
+            || hud_alert_counts_9[0] != 0)
             hud_data->flags |= 0x10;
     } else if (c & 0x100) {
         int t = hud_data->flags;
@@ -303,7 +303,7 @@ void hud_frame(int *arg)
     if (plr_stage < 2 && (flt_phase & 0x100))
         hud_data->flags &= ~1;
 
-    if ((flt_phase & 4) && D_800B8690 == 0x21 && plr_stage < 6)
+    if ((flt_phase & 4) && flt_mission == 0x21 && plr_stage < 6)
         hud_data->flags = 0;
 
     if (hud_data->flags & 0x10)
@@ -343,11 +343,11 @@ void hud_init_state(HudInitArgs *a, int b)
     int t;
     int v48;
 
-    t4 = D_800BC790[0];
+    t4 = obj_table[0];
     g = hud_data;
     c = flt_mission_info;
-    D_800B8720 = 0xA0;
-    D_800B8728 = 0x78;
+    hud_center_x = 0xA0;
+    hud_center_y = 0x78;
     g->event_flags = 3;
     s = game_state;
     hud_flags = 0;
@@ -373,9 +373,9 @@ void hud_init_state(HudInitArgs *a, int b)
     g->jam_timer = 0;
     g->jam_noise = 0;
     g->radar_clear = v48;
-    if (D_800B83B4 & 0x1000) {
+    if (flt_mission_flags & 0x1000) {
         int av = D_800B7ED4;
-        int m = D_800B8690;
+        int m = flt_mission;
         g->alt_warn_low = 0xFFE70000;
         g->alt_warn_high = (av + 0x384) << 11;
         if (m == 6 || m == 0x10) {
@@ -424,8 +424,8 @@ void hud_init_state(HudInitArgs *a, int b)
     v18 = t4[6];
     h->fuel = 0x1000;
     h->hp = 0x1000;
-    D_800B81F0 = 0x7880;
-    D_800B807C = 0x8000;
+    hud_clut = 0x7880;
+    hud_color = 0x8000;
     h->ils_lateral = 0;
     h->ils_vertical = 0;
     hud_blend_mode = 1;
@@ -436,14 +436,14 @@ void hud_init_state(HudInitArgs *a, int b)
         hud_flags |= 0x40000100;
     else if (a->flags & 1)
         hud_flags |= 0x100;
-    if (D_800B8690 != 0x19)
+    if (flt_mission != 0x19)
         t2 = 0;
     if (t2 == 0)
         hud_flags |= 0x40000;
     else if (t2 == 1)
         hud_flags |= 0x20000;
     vv = hud_flags;
-    D_800B8754 = 0;
+    hud_map_angle = 0;
     hud_alert_mask = 0;
     vv |= 0x10000;
     vv |= 0x200000;

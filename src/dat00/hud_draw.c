@@ -37,14 +37,14 @@ static RadarPrims *hud_radar_prims[2];
 
 /* hud_draw's .bss, 0x800B8910-0x800B8BC0: its statics, in this order. */
 static char hud_lead_points[0x180]; /* one 16-byte entry per frame */
-static int D_800B8A90[0x88 / 4];
-static int D_800B8B18[0x88 / 4];
-static u16 D_800B8BA0[5]; /* the radar blips' cluts, by kind */
-static u32 D_800B8BAC[5]; /* the radar blips' colours, by kind */
+static int hud_map_pts[0x88 / 4];
+static int hud_map_cols[0x88 / 4];
+static u16 hud_radar_cluts[5]; /* the radar blips' cluts, by kind */
+static u32 hud_radar_colors[5]; /* the radar blips' colours, by kind */
 
 /* hud_draw's .sdata, 0x800B70F0-0x800B70F8. */
 u16 hud_map_cx = 0x0044;
-u16 D_800B70F2 = 0x00AA;
+u16 hud_map_y = 0x00AA;
 u32 hud_map_bg_color = 0;
 
 /* hud_draw's uninitialised data: commons, which the linker places. */
@@ -592,8 +592,8 @@ void hud_draw_main(void)
     t7 = b + 0x1D4;
     t6 = b + 0x1A4;
     s5 = b + 0x1F4;
-    cy = D_800B8728;
-    cx = D_800B8720 + GS(0x48);
+    cy = hud_center_y;
+    cx = hud_center_x + GS(0x48);
     LINK(s5, s5);
     s5 += 0xC;
     if (t5 >= 60) {
@@ -612,7 +612,7 @@ void hud_draw_main(void)
         }
     }
     W(s4, 8) = (y << 16) | cx;
-    ((SPRT *)s4)->clut = D_800B81F0;
+    ((SPRT *)s4)->clut = hud_clut;
     LINK(s4, s4);
     s4 += 0x14;
     top1 = cy - 0x37;
@@ -636,7 +636,7 @@ void hud_draw_main(void)
         xx = cx + 9;
         d = val / 100 % 10;
         yy = ((i + 1) * 30 + y - 6) << 16;
-        c = D_800B81F0 << 16;
+        c = hud_clut << 16;
         if (d != 0) {
             *(u32 *)&a3->u0 = (d * 4) | c;
         } else {
@@ -650,10 +650,10 @@ void hud_draw_main(void)
         ((NumSprt *)a3)->xy = xx | yy;
         xx += 5;
         d = val / 10 % 10;
-        ((NumSprt *)a3)->uvclut = (d * 4) | (D_800B81F0 << 16);
+        ((NumSprt *)a3)->uvclut = (d * 4) | (hud_clut << 16);
         a3++;
         d = val % 10;
-        ((NumSprt *)a3)->uvclut = (d * 4 + d * 2) | 0x1200 | (D_800B81F0 << 16);
+        ((NumSprt *)a3)->uvclut = (d * 4 + d * 2) | 0x1200 | (hud_clut << 16);
         ((NumSprt *)a3)->xy = xx | yy;
         a3++;
     }
@@ -702,7 +702,7 @@ void hud_draw_main(void)
     i = (hud_flags & 0x80000000) ? 0 : 5;
     LINK(s5, s5);
     if (!(hud_flags & 1)) {
-        hud_fill_readout((NumSprt *)(s4), (D_800B81F0 << 16) | 1, (cx + 8 - i) | ((cy - 2) << 16), t8);
+        hud_fill_readout((NumSprt *)(s4), (hud_clut << 16) | 1, (cx + 8 - i) | ((cy - 2) << 16), t8);
         LINK(s4 + 0x50, s4);
         if (!(hud_flags & 1)) {
             int p0, p1, p2, xa, ya, yb;
@@ -710,12 +710,12 @@ void hud_draw_main(void)
             ya = cy - 4;
             p1 = cx + 0x22 - i;
             yb = cy + 5;
-            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 4) = hud_color | 0x4A000000;
             W(t6, 8) = xa | (ya << 16);
             W(t6, 0xC) = p1 | (ya << 16);
             W(t6, 0x10) = p1 | (yb << 16);
             t6 += 0x18;
-            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 4) = hud_color | 0x4A000000;
             W(t6, 8) = p1 | (yb << 16);
             W(t6, 0xC) = xa | (yb << 16);
             W(t6, 0x10) = xa | (ya << 16);
@@ -723,7 +723,7 @@ void hud_draw_main(void)
         }
     }
     {
-        col = D_800B807C | 0x42000000;
+        col = hud_color | 0x42000000;
         W(t7, 4) = col;
         W(t7, 8) = (cx - 5) | (cy << 16);
         W(t7, 0xC) = (cx - 1) | (cy << 16);
@@ -759,8 +759,8 @@ void hud_draw_main(void)
     t7 = b + 0x448;
     t6 = b + 0x418;
     s5 = b + 0x468;
-    cy = D_800B8728;
-    cx = D_800B8720 + GS(0x46);
+    cy = hud_center_y;
+    cx = hud_center_x + GS(0x46);
     LINK(s5, s5);
     s5 += 0xC;
     if (t5 >= 60) {
@@ -778,7 +778,7 @@ void hud_draw_main(void)
             n = 200;
         }
     }
-    ((SPRT *)s4)->clut = D_800B81F0;
+    ((SPRT *)s4)->clut = hud_clut;
     W(s4, 8) = (cx - 5) | (y << 16);
     LINK(s4, s4);
     s4 += 0x14;
@@ -801,7 +801,7 @@ void hud_draw_main(void)
             } else {
                 val = n - i * 100;
             }
-            hud_fill_readout(p, (D_800B81F0 << 16) | 2, (cx - 0x1B) | (((y + i * 30) << 16) + 0x180000), val);
+            hud_fill_readout(p, (hud_clut << 16) | 2, (cx - 0x1B) | (((y + i * 30) << 16) + 0x180000), val);
         }
     }
     n = 4 - t5 / 30;
@@ -851,7 +851,7 @@ void hud_draw_main(void)
     }
     LINK(s5, s5);
     if (!(hud_flags & 1)) {
-        hud_fill_readout((NumSprt *)(s4), (D_800B81F0 << 16) | 2, (cx - 0x1A) | ((cy - 2) << 16), t8);
+        hud_fill_readout((NumSprt *)(s4), (hud_clut << 16) | 2, (cx - 0x1A) | ((cy - 2) << 16), t8);
         LINK(s4 + 0x3C, s4);
         if (!(hud_flags & 1)) {
             int p0, p1, p2, xa, ya, yb;
@@ -859,12 +859,12 @@ void hud_draw_main(void)
             ya = cy - 4;
             p1 = cx - 0x1D;
             yb = cy + 5;
-            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 4) = hud_color | 0x4A000000;
             W(t6, 8) = xa | (ya << 16);
             W(t6, 0xC) = p1 | (ya << 16);
             W(t6, 0x10) = p1 | (yb << 16);
             t6 += 0x18;
-            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 4) = hud_color | 0x4A000000;
             W(t6, 8) = p1 | (yb << 16);
             W(t6, 0xC) = xa | (yb << 16);
             W(t6, 0x10) = xa | (ya << 16);
@@ -872,7 +872,7 @@ void hud_draw_main(void)
         }
     }
     {
-        col = D_800B807C | 0x42000000;
+        col = hud_color | 0x42000000;
         W(t7, 4) = col;
         W(t7, 8) = (cx + 5) | (cy << 16);
         W(t7, 0xC) = (cx + 1) | (cy << 16);
@@ -899,11 +899,11 @@ void hud_draw_main(void)
     t7 = b + 0x644;
     t6 = b + 0x614;
     s5 = b + 0x664;
-    cx = D_800B8720;
-    cy = D_800B8728 + GS(0x44);
+    cx = hud_center_x;
+    cy = hud_center_y + GS(0x44);
     LINK(s5, s5);
     s5 += 0xC;
-    ((SPRT *)s4)->clut = D_800B81F0;
+    ((SPRT *)s4)->clut = hud_clut;
     {
         int r = t5 % 40 + 0x50;
         xx = cx - r;
@@ -931,7 +931,7 @@ void hud_draw_main(void)
                 if (hud_flags & 0x40000000) {
                     int m = n + i;
                     int u = (m & 7) * 16 + 0x12;
-                    int c2 = D_800B81F0 << 16;
+                    int c2 = hud_clut << 16;
                     if ((m & 0xF) < 8) {
                         int uv = c2 | 0x3300;
                         W(q, 0xC) = u | uv;
@@ -941,7 +941,7 @@ void hud_draw_main(void)
                     }
                     W(q, 8) = (xx + dx7) | ((cy - 0xE) << 16);
                 } else {
-                    hud_fill_readout((NumSprt *)(q), (D_800B81F0 << 16) | 3, (xx + dx7) | ((cy - 0xD) << 16),
+                    hud_fill_readout((NumSprt *)(q), (hud_clut << 16) | 3, (xx + dx7) | ((cy - 0xD) << 16),
                                   ((t8 + 360) / 10 + i - 2) % 36 * 10);
                 }
             }
@@ -993,7 +993,7 @@ void hud_draw_main(void)
         LINK(s5, s5);
     }
     if (!(hud_flags & 0x100)) {
-        hud_fill_readout((NumSprt *)(s4), (D_800B81F0 << 16) | 3, (cx - 7) | ((cy - 0xD) << 16), t8);
+        hud_fill_readout((NumSprt *)(s4), (hud_clut << 16) | 3, (cx - 7) | ((cy - 0xD) << 16), t8);
         LINK(s4 + 0x28, s4);
         if (!(hud_flags & 0x100)) {
             int p0, p1, p2, xa, ya, yb;
@@ -1001,19 +1001,19 @@ void hud_draw_main(void)
             ya = cy - 0xF;
             p1 = cx + 0xC;
             yb = cy - 6;
-            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 4) = hud_color | 0x4A000000;
             W(t6, 8) = xa | (ya << 16);
             W(t6, 0xC) = p1 | (ya << 16);
             W(t6, 0x10) = p1 | (yb << 16);
             t6 += 0x18;
-            W(t6, 4) = D_800B807C | 0x4A000000;
+            W(t6, 4) = hud_color | 0x4A000000;
             W(t6, 8) = p1 | (yb << 16);
             W(t6, 0xC) = xa | (yb << 16);
             W(t6, 0x10) = xa | (ya << 16);
             LINK(t6, t6 - 0x18);
         }
     }
-    col = D_800B807C | 0x42000000;
+    col = hud_color | 0x42000000;
     W(t7, 8) = cx | ((cy + 1) << 16);
     W(t7, 0xC) = cx | ((cy + 5) << 16);
     W(t7, 4) = col;
@@ -1031,10 +1031,10 @@ void hud_draw_main(void)
     t7 = b + 0x7AC;
     t6 = b + 0x7CC;
     s5 = b + 0xA6C;
-    cx = D_800B8720;
+    cx = hud_center_x;
     LINK(s5, s5);
     n = hud_data->f1C;
-    cy = D_800B8728;
+    cy = hud_center_y;
     s5 += 0xC;
     {
         int q, s;
@@ -1117,8 +1117,8 @@ void hud_draw_main(void)
     }
     {
         for (i = 0; i < 7; i++) {
-            hud_fill_readout((NumSprt *)(s4 + i * 0x28), (D_800B81F0 << 16) | 4, sc[i * 2], sc[i + 0x3F]);
-            hud_fill_readout((NumSprt *)(s4 + i * 0x28 + 0x14), (D_800B81F0 << 16) | 4, sc[i * 2 + 1], sc[i + 0x3F]);
+            hud_fill_readout((NumSprt *)(s4 + i * 0x28), (hud_clut << 16) | 4, sc[i * 2], sc[i + 0x3F]);
+            hud_fill_readout((NumSprt *)(s4 + i * 0x28 + 0x14), (hud_clut << 16) | 4, sc[i * 2 + 1], sc[i + 0x3F]);
         }
     }
     LINK(s4 + 0x104, s4);
@@ -1126,7 +1126,7 @@ void hud_draw_main(void)
         int c;
         for (i = 0; i < 7; i++) {
             if (sc[i + 0x3F] == 0 || sc[i + 0x3F] == -18 || sc[i + 0x3F] == 18) {
-                c = D_800B807C | 0x42000000;
+                c = hud_color | 0x42000000;
                 W(t7, 4) = c;
                 W(t7, 8) = sc[i * 6 + 14];
                 W(t7, 0xC) = sc[i * 6 + 15];
@@ -1137,7 +1137,7 @@ void hud_draw_main(void)
                 LINK(t7, t7 - 0x10);
                 t7 += 0x10;
             } else {
-                c = D_800B807C | 0x4A000000;
+                c = hud_color | 0x4A000000;
                 W(t6, 4) = c;
                 W(t6, 8) = sc[i * 6 + 14];
                 W(t6, 0xC) = sc[i * 6 + 15];
@@ -1162,14 +1162,14 @@ void hud_draw_main(void)
         ((DR_AREA *)s5)->code[0] = 0xE3000000 | (top10 << 10) | x0;
         ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top10 + GS(0x4E)) << 10) | ((x0 + GS(0x4C) - 1));
         LINK(s5, s5);
-        cx = D_800B8720;
-        cy = D_800B8728;
+        cx = hud_center_x;
+        cy = hud_center_y;
     }
     if (!(hud_flags & 0x8000)) {
         char *q = b + 0xAA4;
         Pair2 *p = hud_circle;
         for (i = 0; i < 16; i++, q += 0x1C) {
-            W(q, 4) = D_800B807C | 0x4E000000;
+            W(q, 4) = hud_color | 0x4E000000;
             W(q, 8) = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
             p++;
             W(q, 0xC) = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
@@ -1181,16 +1181,16 @@ void hud_draw_main(void)
         LINK(q - 0x1C, q - 0x1C0);
     }
     if (!(hud_flags & 0x4000)) {
-        W(b, 0xA88) = D_800B807C | 0x42000000;
+        W(b, 0xA88) = hud_color | 0x42000000;
         W(b, 0xA8C) = (cx - GS(0x52) / 2 - GS(0x54)) | (cy << 16);
         W(b, 0xA90) = (cx - GS(0x52) / 2) | (cy << 16);
-        W(b, 0xA98) = D_800B807C | 0x42000000;
+        W(b, 0xA98) = hud_color | 0x42000000;
         W(b, 0xA9C) = (cx + GS(0x52) / 2) | (cy << 16);
         W(b, 0xAA0) = (cx + GS(0x52) / 2 + GS(0x54)) | (cy << 16);
         LINK(b + 0xA94, b + 0xA84);
     }
-    cx = D_800B8720 + GS(0x48);
-    cy = D_800B8728;
+    cx = hud_center_x + GS(0x48);
+    cy = hud_center_y;
     if (hud_flags & 0x20000000) {
         s4 = b + 0xE0C;
     } else {
@@ -1198,11 +1198,11 @@ void hud_draw_main(void)
     }
     ((SPRT *)s4)->y0 = cy - 0x40;
     ((SPRT *)s4)->x0 = cx;
-    ((SPRT *)s4)->clut = D_800B81F0;
+    ((SPRT *)s4)->clut = hud_clut;
     s4 += 0x14;
-    cx = D_800B8720 + GS(0x46);
-    cy = D_800B8728;
-    ((SPRT *)s4)->clut = D_800B81F0;
+    cx = hud_center_x + GS(0x46);
+    cy = hud_center_y;
+    ((SPRT *)s4)->clut = hud_clut;
     ((SPRT *)s4)->x0 = cx - 0x1D;
     ((SPRT *)s4)->y0 = cy - 0x40;
     LINK(s4, s4 - 0x14);
@@ -1217,13 +1217,13 @@ void hud_draw_main(void)
         {
             char *tl = b + 0xE34;
             for (i = 0; i < 10; i++) {
-                W(tl, 4) = D_800B807C | 0x62000000;
+                W(tl, 4) = hud_color | 0x62000000;
                 tl += 0x10;
             }
         }
         g = hud_data;
-        cx = D_800B8720;
-        cy = D_800B8728;
+        cx = hud_center_x;
+        cy = hud_center_y;
         xx = GS(0x50) - 0x14;
         y = xx >> 1;
         y0 = cy - xx;
@@ -1260,8 +1260,8 @@ void hud_draw_main(void)
         int xa, ya;
         dx = dx * xx;
         dy = dy * xx;
-        ((POLY_FT4 *)(b + 0xED4))->clut = D_800B81F0;
-        ((POLY_FT4 *)(b + 0xEFC))->clut = D_800B81F0;
+        ((POLY_FT4 *)(b + 0xED4))->clut = hud_clut;
+        ((POLY_FT4 *)(b + 0xEFC))->clut = hud_clut;
         dx >>= 12;
         xa = dx + cx;
         W(b, 0xEDC) = j | xa;
@@ -1276,7 +1276,7 @@ void hud_draw_main(void)
         W(b, 0xF1C) = ((ya + 1) << 16) | x1;
         }
         LINK(b + 0xEFC, b + 0xED4);
-        if (D_800B84E0 & 8) {
+        if (sys_frame_count & 8) {
             if (g->ils_vertical > 0x190) {
                 i = 1;
                 dx = 0;
@@ -1295,7 +1295,7 @@ void hud_draw_main(void)
                 i--;
                 j = i * 3;
                 q = b + 0xF24;
-                W(q, 0x4) = D_800B807C | 0x22000000;
+                W(q, 0x4) = hud_color | 0x22000000;
                 W(q, 0x8) = ((cy + t[j].y + dy) << 16) | (cx + t[j].x + dx);
                 W(q, 0xC) = ((cy + t[j + 1].y + dy) << 16) | (cx + t[j + 1].x + dx);
                 W(q, 0x10) = ((cy + t[j + 2].y + dy) << 16) | (cx + t[j + 2].x + dx);
@@ -1319,7 +1319,7 @@ void hud_draw_main(void)
                 i++;
                 j = i * 3;
                 q = b + 0xF38;
-                W(q, 0x4) = D_800B807C | 0x22000000;
+                W(q, 0x4) = hud_color | 0x22000000;
                 W(q, 0x8) = ((cy + t[j].y + dy) << 16) | (cx + t[j].x + dx);
                 W(q, 0xC) = ((cy + t[j + 1].y + dy) << 16) | (cx + t[j + 1].x + dx);
                 W(q, 0x10) = ((cy + t[j + 2].y + dy) << 16) | (cx + t[j + 2].x + dx);
@@ -1354,9 +1354,9 @@ void hud_draw_alerts(void)
             int m = 1 << i;
             q = p;
             if (hud_alert_mask & m) {
-                int c = D_800BD13C[i - 13];
+                int c = hud_alert_counts_13[i - 13];
 
-                q->clut = D_800B81F0;
+                q->clut = hud_clut;
                 q->tag.r0 = c;
                 q->tag.g0 = c;
                 q->tag.b0 = c;
@@ -1603,10 +1603,10 @@ int hud_gun_lead(int idx, unsigned short *v)
     int *base;
     int *rec;
 
-    arr = D_800BC790;
+    arr = obj_table;
     obj = (PS *)arr[0];
 
-    if (D_800B84D4 != 1) {
+    if (sys_paused != 1) {
         hud_lead_pos = hud_lead_pos + 1;
     }
     t = hud_lead_pos % hud_lead_len;
@@ -1865,8 +1865,8 @@ void hud_draw_range_bar(int xy, int flag, int idx)
     int n;
 
     g = hud_data;
-    x = *(unsigned short *)&D_800B8720 + *(unsigned short *)&g->range_bar_dx;
-    y = *(unsigned short *)&D_800B8728 - 0x11;
+    x = *(unsigned short *)&hud_center_x + *(unsigned short *)&g->range_bar_dx;
+    y = *(unsigned short *)&hud_center_y - 0x11;
     if (idx < 0)
         return;
 
@@ -1875,7 +1875,7 @@ void hud_draw_range_bar(int xy, int flag, int idx)
     h = (flag ? g->fA8 : g->fAC) / n;
     q = xy / n;
 
-    if (q < 0x49 && !(*D_800BC790[idx] & 4)) {
+    if (q < 0x49 && !(*obj_table[idx] & 4)) {
         int sx, sy;
         sx = x;
         x0 = sx - 5;
@@ -1885,14 +1885,14 @@ void hud_draw_range_bar(int xy, int flag, int idx)
         { int d = q - 0x48; y1 = sy - d; }
         { int d = q - 0x4C; y2 = sy - d; }
         if (hud_flags & 0x1000) {
-            int c = D_800B807C;
+            int c = hud_color;
             *(int *)&p->bar_line.x0 = (y0 << 16) | x0;
             *(int *)&p->bar_line.x1 = (y1 << 16) | x1;
             *(int *)&p->bar_line.x2 = (y2 << 16) | x0;
             *(int *)&p->bar_line.tag.r0 = c | 0x4A000000;
             addPrim(hud_ot, (u32 *)&p->bar_line.tag);
         } else {
-            int c = D_800B807C;
+            int c = hud_color;
             *(int *)&p->bar_arrow.x0 = (y0 << 16) | x0;
             *(int *)&p->bar_arrow.x1 = (y1 << 16) | x1;
             *(int *)&p->bar_arrow.x2 = (y2 << 16) | x0;
@@ -1906,7 +1906,7 @@ void hud_draw_range_bar(int xy, int flag, int idx)
     u32 *t;
     sy = y;
     xs = x;
-    color = D_800B807C;
+    color = hud_color;
     *(int *)&p->bar[0].x0 = (sy << 16) | xs;
     color |= 0x62000000;
     { int d = h - 0x48; ya = sy - d; }
@@ -1961,18 +1961,18 @@ void hud_draw_gunsight(int a0, int a1)
     if (n < s0) {
         if (hud_flags & 0x2000) {
             q = &p->far_dot;
-            *(int *)&p->far_dot.x0 = (D_800B8720 - 2) | ((D_800B8728 - 2) << 16);
+            *(int *)&p->far_dot.x0 = (hud_center_x - 2) | ((hud_center_y - 2) << 16);
         } else {
             q = &p->far_mark;
-            *(int *)&p->far_mark.x0 = (D_800B8720 - 0xA) | (D_800B8728 << 16);
+            *(int *)&p->far_mark.x0 = (hud_center_x - 0xA) | (hud_center_y << 16);
         }
-        q->clut = D_800B81F0;
+        q->clut = hud_clut;
         addPrim(hud_ot, q);
         if (flt_phase == 0x100)
             q = &p->label[2];
         else
             q = &p->label[0];
-        q->clut = D_800B81F0;
+        q->clut = hud_clut;
         addPrim(hud_ot, q);
     } else {
         if (hud_flags & 0x10000000)
@@ -1986,10 +1986,10 @@ void hud_draw_gunsight(int a0, int a1)
             if (n > 0x20)
                 n = 0x20;
             q = &p->ring;
-            xy[0] = D_800B8720 - 0xB + v[0];
-            xy[1] = D_800B8728 - 0xB + v[1];
+            xy[0] = hud_center_x - 0xB + v[0];
+            xy[1] = hud_center_y - 0xB + v[1];
             *(int *)&q->x0 = *(int *)xy;
-            q->clut = D_800B81F0;
+            q->clut = hud_clut;
             addPrim(hud_ot, q);
             if (n <= 0) {
                 q += 4;
@@ -2022,13 +2022,13 @@ void hud_draw_gunsight(int a0, int a1)
             }
         } else {
             q = &p->lead;
-            *(int *)&p->lead.x0 = ((D_800B8720 - 6 + v[0]) & 0xFFFF) |
-                                 ((D_800B8728 - 6 + v[1]) << 16);
-            q->clut = D_800B81F0;
+            *(int *)&p->lead.x0 = ((hud_center_x - 6 + v[0]) & 0xFFFF) |
+                                 ((hud_center_y - 6 + v[1]) << 16);
+            q->clut = hud_clut;
             addPrim(hud_ot, q);
         }
         q = &p->label[1];
-        q->clut = D_800B81F0;
+        q->clut = hud_clut;
         addPrim(hud_ot, q);
     }
 }
@@ -2083,7 +2083,7 @@ void hud_init_map(void)
         p->plr.clut = 0x7903;
         {
             u16 x = hud_map_cx;
-            u16 y = D_800B70F2;
+            u16 y = hud_map_y;
 
             p->plr.x0 = x - 3;
             p->plr.y0 = y - 4;
@@ -2115,7 +2115,7 @@ void hud_init_map(void)
         *(u32 *)&p->frame[0].tag.r0 = 0x4A10FF30;
         {
             u16 x = hud_map_cx;
-            u16 y = D_800B70F2;
+            u16 y = hud_map_y;
 
             p->frame[0].x0 = x - 0x3C;
             p->frame[0].y0 = y - 0x3C;
@@ -2130,7 +2130,7 @@ void hud_init_map(void)
         *(u32 *)&p->frame[1].tag.r0 = 0x4A10FF30;
         {
             u16 x = hud_map_cx;
-            u16 y = D_800B70F2;
+            u16 y = hud_map_y;
 
             p->frame[1].x0 = x + 0x3C;
             p->frame[1].y0 = y + 0x3C;
@@ -2164,7 +2164,7 @@ void hud_init_map(void)
         *(u32 *)&p->bg.tag.r0 = hud_map_bg_color | 0x62000000;
         {
             u16 x = hud_map_cx;
-            u16 y = D_800B70F2;
+            u16 y = hud_map_y;
 
             p->bg.x0 = x - 0x3B;
             p->bg.y0 = y - 0x3B;
@@ -2183,7 +2183,7 @@ void hud_init_map(void)
         s++;
         r.x = hud_map_cx - 0x3B;
         {
-            int y = *(s16 *)&D_800B70F2;
+            int y = *(s16 *)&hud_map_y;
 
             if (i != 0) {
                 r.y = y + 0xB5;
@@ -2237,8 +2237,8 @@ void hud_draw_map(void)
     r = &p->area[0];
     addPrim(hud_ot, r);
     r = &p->area[1];
-    x = D_800B8568[0];
-    y = -D_800B8568[2];
+    x = hud_map_center[0];
+    y = -hud_map_center[2];
     x >>= 11;
     y >>= 11;
     x += 0x80000;
@@ -2298,10 +2298,10 @@ void hud_draw_map(void)
         int ex;
         int *e;
         k = i;
-        e = D_800BC790[k];
-        o = D_800BC790[0];
+        e = obj_table[k];
+        o = obj_table[0];
         ex = e[9];
-        a = -ratan2(e[11] - o[11], ex - o[9]) - D_800B8754;
+        a = -ratan2(e[11] - o[11], ex - o[9]) - hud_map_angle;
         a0 = a;
         if (a > 0x1000)
             a -= 0x1000;
@@ -2310,7 +2310,7 @@ void hud_draw_map(void)
         c = rcos(a);
         sn = rsin(a);
         cx = (c * 24 >> 12) + *(short *)&hud_map_cx;
-        cy = (sn * 24 >> 12) + *(short *)&D_800B70F2;
+        cy = (sn * 24 >> 12) + *(short *)&hud_map_y;
         a = a0 + 0x400;
         c = rcos(a);
         sn = rsin(a);
@@ -2329,17 +2329,17 @@ void hud_draw_map(void)
         k = -1;
 
     v = (short *)s->blip;
-    pt = D_800B8A90;
-    col = D_800B8B18;
+    pt = hud_map_pts;
+    col = hud_map_cols;
     for (i = 2; i < flt_placement_count + 1; i++) {
         if (hud_map_blip_count >= 0x22)
             break;
-        e = D_800BC790[i];
+        e = obj_table[i];
         if ((e[0] & 0x140) != 0x140)
             continue;
         if (e[3] > 0x40000)
             continue;
-        if ((e[0] & 0x20) && !((D_800B84E0 & 0x3F) == *(short *)(e + 0x23) && D_800B8590 >= e[3])
+        if ((e[0] & 0x20) && !((sys_frame_count & 0x3F) == *(short *)(e + 0x23) && tgt_detect_range >= e[3])
             && (e[0] & 0x60000))
             continue;
         if (e[6] <= 0)
@@ -2352,8 +2352,8 @@ void hud_draw_map(void)
             *col = 0x66202020;
         {
             int x, y;
-            x = e[9] - D_800B8568[0];
-            y = D_800B8568[2] - e[11];
+            x = e[9] - hud_map_center[0];
+            y = hud_map_center[2] - e[11];
             x >>= 11;
             y >>= 11;
             x /= 4096;
@@ -2379,20 +2379,20 @@ void hud_draw_map(void)
     {
         int unused[6]; /* FAKE(pad): retail's frame has room for locals the code never touches */
     }
-    c = rcos(-D_800B8754);
-    sn = rsin(-D_800B8754);
+    c = rcos(-hud_map_angle);
+    sn = rsin(-hud_map_angle);
     w = (XY16 *)s;
     for (i = 0; i < hud_map_blip_count + 0xC; i++) {
         int x, y;
         x = w[i].x;
         y = w[i].y;
         w[i].x = *(short *)&hud_map_cx + ((x * c - y * sn) >> 12);
-        w[i].y = *(short *)&D_800B70F2 + ((x * sn + y * c) >> 12);
+        w[i].y = *(short *)&hud_map_y + ((x * sn + y * c) >> 12);
     }
 
-    if (k >= 0 && (D_800B84E0 & 8)) {
+    if (k >= 0 && (sys_frame_count & 8)) {
         int t;
-        t = D_800B84E0 & 7;
+        t = sys_frame_count & 7;
         p->tgt_arrow.tag.r0 = t * 4;
         p->tgt_arrow.tag.g0 = t << 5;
         p->tgt_arrow.tag.b0 = t * 4;
@@ -2409,8 +2409,8 @@ void hud_draw_map(void)
     if (hud_data->radar_clear || hud_data->radar_visible) {
         q = p->blip;
         v = (short *)s->blip;
-        pt = D_800B8A90;
-        col = D_800B8B18;
+        pt = hud_map_pts;
+        col = hud_map_cols;
         for (i = 0; i < hud_map_blip_count; i++, col++, v += 2, pt++, q++) {
             *(int *)&q->tag.r0 = *col;
             *(int *)&q->x0 = *(int *)v;
@@ -2474,16 +2474,16 @@ void hud_init_radar(void)
 
     hud_radar_prims[0] = (RadarPrims *)sys_heap_alloc(0x1938);
     hud_radar_prims[1] = hud_radar_prims[0] + 1;
-    D_800B8BA0[0] = 0x7902;
-    D_800B8BA0[2] = 0x7901;
-    D_800B8BA0[1] = 0x7903;
-    D_800B8BA0[3] = 0x78C0;
-    D_800B8BA0[4] = 0x7900;
-    D_800B8BAC[0] = 0xF06E00;
-    D_800B8BAC[2] = 0xF0F0;
-    D_800B8BAC[1] = 0xF0F0F0;
-    D_800B8BAC[3] = 0xF0;
-    D_800B8BAC[4] = 0xF000F0;
+    hud_radar_cluts[0] = 0x7902;
+    hud_radar_cluts[2] = 0x7901;
+    hud_radar_cluts[1] = 0x7903;
+    hud_radar_cluts[3] = 0x78C0;
+    hud_radar_cluts[4] = 0x7900;
+    hud_radar_colors[0] = 0xF06E00;
+    hud_radar_colors[2] = 0xF0F0;
+    hud_radar_colors[1] = 0xF0F0F0;
+    hud_radar_colors[3] = 0xF0;
+    hud_radar_colors[4] = 0xF000F0;
 
     for (i = 0; i < 2; i++) {
         p = hud_radar_prims[i];
@@ -2731,8 +2731,8 @@ void hud_init_radar(void)
 /* Radar display: links this frame's primitives from hud_radar_prims[disp_buf]
    for scale `mode` (0..2), projects fixed points into line primitives,
    collects up to 42 blips (12-byte records at 0x1F800200) from the
-   D_800BC790 actors and the wpn_missiles entries flagged 0x100, rotated by
-   -D_800B8754, and links a sprite or tile per blip by its type. The blips
+   obj_table actors and the wpn_missiles entries flagged 0x100, rotated by
+   -hud_map_angle, and links a sprite or tile per blip by its type. The blips
    of actors `tgt`, `lock` and `sel` are marked. */
 void hud_draw_radar(int mode, int tgt, int lock, int sel)
 {
@@ -2785,8 +2785,8 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     if (hud_data->radar_clear == 0 && hud_data->jam_noise != 0) {
         tile = p->noise;
         setaddr(&p->noise[0x22], getaddr(hud_ot)), setaddr(hud_ot, tile);
-        if (D_800B84D4 != 0) {
-            srand(D_800B84E0 * 5 - 1);
+        if (sys_paused != 0) {
+            srand(sys_frame_count * 5 - 1);
         }
         i = 0;
         do {
@@ -2797,8 +2797,8 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
             tile++;
         } while (i < 0x23);
     }
-    c = rcos(-D_800B8754);
-    s = rsin(-D_800B8754);
+    c = rcos(-hud_map_angle);
+    s = rsin(-hud_map_angle);
     if (mode != 0) {
         cy = 0x2B;
         if (mode == 2) {
@@ -2809,11 +2809,11 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     }
     ln = &p->la;
     if (flt_phase == 0x100) {
-        type = (D_800BEBB8 + D_800BEBC0) >> 1;
-        pt[0].y = D_800BEBBC;
+        type = (land_rect_x0 + land_rect_x1) >> 1;
+        pt[0].y = land_rect_z0;
         pt[0].x = type;
         pt[1].x = type;
-        pt[1].y = D_800BEBC4;
+        pt[1].y = land_rect_z1;
         if (plr_land_flags & 0x10000000) {
             int t = type + 0x42000;
             pt[0].x = t;
@@ -2821,8 +2821,8 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
         }
         for (i = 0; i < 2; i++) {
             int x, y;
-            x = ((pt[i].x - D_800B8568[0]) >> 11) / (0x71D >> mode);
-            y = ((D_800B8568[2] - pt[i].y) >> 11) / (0x71D >> mode);
+            x = ((pt[i].x - hud_map_center[0]) >> 11) / (0x71D >> mode);
+            y = ((hud_map_center[2] - pt[i].y) >> 11) / (0x71D >> mode);
             pt[i].x = ((x * c - y * s) >> 12) + 0x24;
             pt[i].y = cy + ((x * s + y * c) >> 12);
             pt[i].x = (unsigned short)pt[i].x;
@@ -2834,9 +2834,9 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     }
     if (hud_data->event_flags & 8) {
         LINE_F2 *q = &p->lb;
-        if (D_800B84E0 & 0x10) {
+        if (sys_frame_count & 0x10) {
             ln3 = &p->lc;
-            if (D_800B8690 == 0x19) {
+            if (flt_mission == 0x19) {
                 pt4[0].x = 0x073FE800;
                 pt4[0].y = 0xFC950000;
                 pt4[1].x = 0x073FE800;
@@ -2857,8 +2857,8 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
             }
             for (i = 0; i < 4; i++) {
                 int x, y;
-                x = ((pt4[i].x - D_800B8568[0]) >> 11) / (0x71D >> mode);
-                y = ((D_800B8568[2] - pt4[i].y) >> 11) / (0x71D >> mode);
+                x = ((pt4[i].x - hud_map_center[0]) >> 11) / (0x71D >> mode);
+                y = ((hud_map_center[2] - pt4[i].y) >> 11) / (0x71D >> mode);
                 pt4[i].x = ((x * c - y * s) >> 12) + 0x24;
                 pt4[i].y = cy + ((x * s + y * c) >> 12);
                 pt4[i].x = (unsigned short)pt4[i].x;
@@ -2876,7 +2876,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     for (i = 2; i < flt_placement_count + 1; i++) {
         if (n >= 0x2A)
             break;
-        e = D_800BC790[i];
+        e = obj_table[i];
         fl = e[0];
         if ((fl & 0x140) != 0x140)
             continue;
@@ -2884,18 +2884,18 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
             continue;
         if (e[3] > 0x16A09)
             continue;
-        if ((fl & 0x20) && D_800B8590 < e[3] && (fl & 0x60000))
+        if ((fl & 0x20) && tgt_detect_range < e[3] && (fl & 0x60000))
             continue;
-        x = (e[9] - D_800B8568[0]) >> 11;
+        x = (e[9] - hud_map_center[0]) >> 11;
         x /= 0x71D >> mode;
-        z = (e[10] - D_800B8568[1]) >> 11;
-        y = (D_800B8568[2] - e[11]) >> 11;
+        z = (e[10] - hud_map_center[1]) >> 11;
+        y = (hud_map_center[2] - e[11]) >> 11;
         if ((unsigned int)(x + 0x3A) >= 0x75)
             continue;
         y /= 0x71D >> mode;
         if ((unsigned int)(y + 0x3A) >= 0x75)
             continue;
-        ang = (e[14] - D_800B8754 + 0x2080) & 0xFFF;
+        ang = (e[14] - hud_map_angle + 0x2080) & 0xFFF;
         ang >>= 8;
         if (z < -0xFA0)
             z = 2;
@@ -2942,8 +2942,8 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
         m = wpn_missiles + i * 0x60;
         if (!(*(int *)(m + 0x48) & 0x100))
             continue;
-        x = ((*(int *)m - D_800B8568[0]) >> 11) / (0x71D >> mode);
-        y = (D_800B8568[2] - *(int *)(m + 8)) >> 11;
+        x = ((*(int *)m - hud_map_center[0]) >> 11) / (0x71D >> mode);
+        y = (hud_map_center[2] - *(int *)(m + 8)) >> 11;
         if ((unsigned int)(x + 0x3A) >= 0x75)
             continue;
         y /= 0x71D >> mode;
@@ -2974,16 +2974,16 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
         for (i = 0; i < (int)n; i++, b++) {
             type = b->type;
             col = 0x80;
-            if ((type & 0x80) && (D_800B84E0 & 1))
+            if ((type & 0x80) && (sys_frame_count & 1))
                 continue;
             switch (type & 0x1F) {
             case 1:
-                clut = D_800B8BA0[b->kind];
+                clut = hud_radar_cluts[b->kind];
                 if (type & 0x40) {
-                    if (D_800B84E0 * 8 % 128 < 0x40)
-                        col = D_800B84E0 * 8 % 64 + 0x40;
+                    if (sys_frame_count * 8 % 128 < 0x40)
+                        col = sys_frame_count * 8 % 64 + 0x40;
                     else
-                        col = 0x80 - D_800B84E0 * 8 % 64;
+                        col = 0x80 - sys_frame_count * 8 % 64;
                 }
                 spr->tag.r0 = col;
                 spr->tag.g0 = col;
@@ -3021,8 +3021,8 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
                 spr++;
                 break;
             case 2:
-                v = 0x100 - (b->d << 8) / D_800B8590;
-                clut = D_800B8BA0[b->kind];
+                v = 0x100 - (b->d << 8) / tgt_detect_range;
+                clut = hud_radar_cluts[b->kind];
                 if (v < 0)
                     v = 0;
                 if (v > 0x80)
@@ -3063,7 +3063,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
                 spr++;
                 break;
             case 4:
-                *(int *)&tile->tag.r0 = D_800B8BAC[b->kind] | 0x60000000;
+                *(int *)&tile->tag.r0 = hud_radar_colors[b->kind] | 0x60000000;
                 X = (b->x - 1) & 0xFFFF;
                 Y = b->y - 1;
                 *(int *)&tile->x0 = (Y << 16) | X;
@@ -3076,7 +3076,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
                 t8++;
                 break;
             case 16:
-                clut = D_800B8BA0[b->kind];
+                clut = hud_radar_cluts[b->kind];
                 X = (b->x - 1) & 0xFFFF;
                 Y = b->y - 1;
                 *(int *)&s16->x0 = (Y << 16) | X;

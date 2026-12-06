@@ -21,19 +21,19 @@ void obj_deactivate_marked(void) {
     unsigned i;
     unsigned n = flt_placement_count;
     for (i = 2; i < n + 1; i++) {
-        int *p = D_800BC790[i];
+        int *p = obj_table[i];
         if (p[0] & 0x20001) {
             p[0] &= ~0x100;
         }
     }
 }
 
-/* For D_800BC790 entries 2 and 3 with flag 0x100: clears flag 0x200 and the byte at +0x88. */
+/* For obj_table entries 2 and 3 with flag 0x100: clears flag 0x200 and the byte at +0x88. */
 // name?: obj_release_pair (stage 0x18 only; what flag 0x200 means is unknown)
 void func_8005ED0C(void) {
     int i;
     for (i = 2; i < 4; i++) {
-        int *p = D_800BC790[i];
+        int *p = obj_table[i];
         if (p[0] & 0x100) {
             p[0] &= ~0x200;
             *((char *)p + 0x88) = 0;
@@ -47,7 +47,7 @@ void func_8005ED58(void) {
     unsigned i;
     unsigned n = flt_placement_count;
     for (i = 2; i < n + 1; i++) {
-        int *p = D_800BC790[i];
+        int *p = obj_table[i];
         if (p[0] & 0x100) {
             p[0] |= 0x200;
         }

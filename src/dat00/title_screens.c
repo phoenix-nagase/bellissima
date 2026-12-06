@@ -143,7 +143,7 @@ int title_save_timer;
 void title_screen_update(void)
 {
     menu_text_begin(0);
-    D_800B8170 = 0;
+    caption_glyph_count = 0;
     menu_line_count = 0;
     menu_tile_count = 0;
     switch (title_screen) {
@@ -376,19 +376,19 @@ int title_game_update(void)
         menu_print((int)"Save", 0x20, 0x168);
         if (title_free_choice == 0) {
             title_free_mission_step();
-            MENU_CAPTION(((char **)D_800B8410)[W->mission]);
+            MENU_CAPTION(((char **)msel_mission_captions)[W->mission]);
             menu_font_clut = 0;
         } else {
             MENU_CAPTION(D_800AF81C[6]);
             menu_font_clut = 7;
         }
         title_draw_mission_pic(W->mission);
-        menu_print(((int *)D_800B8404)[W->mission], 0x20, 0x60);
+        menu_print(((int *)msel_choice_names)[W->mission], 0x20, 0x60);
         menu_font = 1;
         k = 0;
         n = 0;
         do {
-            buf[n] = ((char **)D_800B8288)[W->mission][k];
+            buf[n] = ((char **)msel_mission_names)[W->mission][k];
             if (buf[n] == '\n')
                 buf[n] = ' ';
             if (buf[n] == '-')
@@ -1183,8 +1183,8 @@ void title_story_text_init(int a) {
         } while (i < 0xB);
 #endif
     }
-    SetDrawMode((DR_MODE *)((int)D_800BD220), 0, 1, 0x40, 0);
-    SetDrawMode((DR_MODE *)((int)(D_800BD220 + 0xC)), 0, 1, 0x40, 0);
+    SetDrawMode((DR_MODE *)((int)title_story_text_modes), 0, 1, 0x40, 0);
+    SetDrawMode((DR_MODE *)((int)(title_story_text_modes + 0xC)), 0, 1, 0x40, 0);
 #ifdef REGION_JAPAN
     caption_glyphs_clear();
     title_story_load_captions(a);
@@ -1212,7 +1212,7 @@ int title_story_text_draw(int a0, int a1)
     else
         s1 = 1000 / title_story_len;
 
-    addr = *(int *)(disp_buf * 4 + D_800B8008 + 0x178);
+    addr = *(int *)(disp_buf * 4 + disp_cur_slot + 0x178);
     tp = (u32 *)(addr + 0xC);
 
     if (a0 == 1 || t1 >= 4) {
@@ -1246,7 +1246,7 @@ int title_story_text_draw(int a0, int a1)
         /* FAKE(expr): the second half of addPrim through a plain word, not P_TAG */
         *tp = (*tp & 0xFF000000) | ((u32)t & 0xFFFFFF);
         menu_tile_count = menu_tile_count + 1;
-        v = (int)D_800BD220;
+        v = (int)title_story_text_modes;
         ot2 = (u32 *)(disp_buf * 12 + v);
         addPrim(tp, ot2);
 
@@ -1324,13 +1324,13 @@ void title_story_cam_init(int a)
         title_cam_at_path = title_cam_at_ending;
     }
 
-    D_800BC5A8 = *(V16 *)title_cam_eye_path;
-    D_800BC5CC = *(V16 *)title_cam_at_path;
+    menu_cam_eye_from = *(V16 *)title_cam_eye_path;
+    menu_cam_at_from = *(V16 *)title_cam_at_path;
 
     title_cam_roll0 = title_cam_roll_path[0];
 
-    *(V16 *)D_800BC5B8 = *(V16 *)(title_cam_eye_path + 4);
-    *(V16 *)D_800BC5DC = *(V16 *)(title_cam_at_path + 4);
+    *(V16 *)menu_cam_eye_to = *(V16 *)(title_cam_eye_path + 4);
+    *(V16 *)menu_cam_at_to = *(V16 *)(title_cam_at_path + 4);
 
     title_cam_roll1 = title_cam_roll_path[1];
 }
@@ -1346,9 +1346,9 @@ int title_story_cam_step(int unused)
     int i;
 
     n = title_cam_seg_len[title_cam_seg];
-    tmp0 = vec_lerp((VECTOR *)&D_800BC5A8, (VECTOR *)((char *)&D_800BC5A8 + 0x10), title_cam_t, n);
+    tmp0 = vec_lerp((VECTOR *)&menu_cam_eye_from, (VECTOR *)((char *)&menu_cam_eye_from + 0x10), title_cam_t, n);
     cam_view.eye = tmp0;
-    tmp1 = vec_lerp((VECTOR *)((char *)&D_800BC5A8 + 0x24), (VECTOR *)((char *)&D_800BC5A8 + 0x34), title_cam_t, n);
+    tmp1 = vec_lerp((VECTOR *)((char *)&menu_cam_eye_from + 0x24), (VECTOR *)((char *)&menu_cam_eye_from + 0x34), title_cam_t, n);
     cam_view.at = tmp1;
 
     cam_view.roll = (title_cam_roll1 - title_cam_roll0) * title_cam_t / n + title_cam_roll0;
@@ -1356,10 +1356,10 @@ int title_story_cam_step(int unused)
         title_cam_t = 0;
         if (++title_cam_seg == 8)
             title_cam_seg = 4;
-        *(V16 *)((char *)&D_800BC5A8 + 0x00) = ((V16 *)title_cam_eye_path)[title_cam_seg];
-        *(V16 *)((char *)&D_800BC5A8 + 0x24) = ((V16 *)title_cam_at_path)[title_cam_seg];
-        *(V16 *)((char *)&D_800BC5A8 + 0x10) = ((V16 *)title_cam_eye_path)[title_cam_seg + 1];
-        *(V16 *)((char *)&D_800BC5A8 + 0x34) = ((V16 *)title_cam_at_path)[title_cam_seg + 1];
+        *(V16 *)((char *)&menu_cam_eye_from + 0x00) = ((V16 *)title_cam_eye_path)[title_cam_seg];
+        *(V16 *)((char *)&menu_cam_eye_from + 0x24) = ((V16 *)title_cam_at_path)[title_cam_seg];
+        *(V16 *)((char *)&menu_cam_eye_from + 0x10) = ((V16 *)title_cam_eye_path)[title_cam_seg + 1];
+        *(V16 *)((char *)&menu_cam_eye_from + 0x34) = ((V16 *)title_cam_at_path)[title_cam_seg + 1];
         title_cam_roll0 = title_cam_roll_path[title_cam_seg];
         title_cam_roll1 = title_cam_roll_path[title_cam_seg + 1];
     }
@@ -1433,7 +1433,7 @@ int title_top_update(void)
                 p[5] = 0x40;
                 p[6] = 0x40;
             }
-            addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, p);
+            addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
         }
         p = (unsigned char *)title_label_prims[disp_buf] + 0x78;
         {
@@ -1528,7 +1528,7 @@ int title_top_update(void)
         do { /* FAKE(block): purpose unknown; without it the link mask constants rise above the last vertex stores and x0 moves to another register */
         } while (0);
         *(short *)(p + 0x22) = y1;
-        addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 1, p);
+        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
     }
     menu_font = 1;
     menu_font_clut = 6;
@@ -1574,7 +1574,7 @@ int title_wipe_close(void)
     ot = (u32 *)title_wipe_area;
     SetDrawArea((DR_AREA *)ot, &title_wipe_rect);
 
-    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, (DR_AREA *)ot);
+    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, (DR_AREA *)ot);
 
     c = *(u8 *)&title_wipe_count - 1;
     *(u8 *)&title_wipe_count = c;
@@ -1605,7 +1605,7 @@ int title_wipe_open(void)
     p = (u32 *)title_wipe_area;
     SetDrawArea((DR_AREA *)p, &title_wipe_rect);
 
-    addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 2, (DR_AREA *)p);
+    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, (DR_AREA *)p);
 
     c = title_wipe_count - 1;
     title_wipe_count = c;

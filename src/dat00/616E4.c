@@ -49,7 +49,7 @@ void gamecfg_init_bars(void) {
     }
 }
 
-#define OT(i) (*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + (i))
+#define OT(i) (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + (i))
 
 /* GAME CONFIG volume row (7: sound effects, 8: CD music, from the callers):
    passes row a0's entry of gamecfg_labels to menu_print at (0x20, a2) and
@@ -172,8 +172,8 @@ void opt_adjust_screen(void)
     POLY_G4 *g;
     TILE *t;
 
-    if (D_800B854C == 1) {
-        D_800B854C = 0;
+    if (opt_screen_new == 1) {
+        opt_screen_new = 0;
         menu_title_hide();
     }
 #if defined(REGION_EUROPE) || defined(REGION_JAPAN)
@@ -283,7 +283,7 @@ void opt_adjust_screen(void)
 /* Copies the screen offset kept at save_sys_rec + 0x204/0x206 (set on the
    ADJUST SCREEN page) into the screen position of both display
    environments. */
-void opt_apply_screen_offset(void) { SaveSys *p = save_sys_rec; D_800BC258[0] = p->scr_x; D_800BC25A[0] = p->scr_y; D_800BC270[0] = p->scr_x; D_800BC272[0] = p->scr_y; }
+void opt_apply_screen_offset(void) { SaveSys *p = save_sys_rec; sys_draw_ctx0_scr_x[0] = p->scr_x; sys_draw_ctx0_scr_y[0] = p->scr_y; sys_draw_ctx1_scr_x[0] = p->scr_x; sys_draw_ctx1_scr_y[0] = p->scr_y; }
 
 /* Starts card handling: InitCARD, StartCARD and _bu_init, then opens and
    enables the four software (0xF4000001) and four hardware (0xF0000011)

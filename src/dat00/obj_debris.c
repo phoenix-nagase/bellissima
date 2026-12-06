@@ -13,7 +13,7 @@ void obj_shed_debris(u8 *obj) {
     int r;
 
     if (*(u8 *)(obj + 0x8B) < 5) {
-        t = *(short *)(obj + 0x8C) + D_800B84E0;
+        t = *(short *)(obj + 0x8C) + sys_frame_count;
         if ((t & 7) == 0) {
             flags = 0x100;
             if ((t & 0x1F) == 0)

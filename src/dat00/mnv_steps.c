@@ -102,7 +102,7 @@ int mnv_loop_step(char *base, int index, int rate, int speed)
             ((Actor *)base)->m.rot_rate.pitch = ((Actor *)base)->m.rot_rate.pitch - 2;
         ((Actor *)base)->turned_pitch += ((Actor *)base)->m.rot_rate.pitch;
         ((Actor *)base)->flags2 |= 0x80000;
-        if (D_800B84E0 & 1)
+        if (sys_frame_count & 1)
             k = 0;
         else
             k = 0x400 - abs(((Actor *)base)->m.rot.pitch);
@@ -154,7 +154,7 @@ int mnv_loop_step(char *base, int index, int rate, int speed)
             ((Actor *)base)->m.rot_rate.pitch = ((Actor *)base)->m.rot_rate.pitch - 2;
         ((Actor *)base)->turned_pitch += ((Actor *)base)->m.rot_rate.pitch;
         ((Actor *)base)->flags2 |= 0x80000;
-        if (D_800B84E0 & 3)
+        if (sys_frame_count & 3)
             k = 0;
         else
             k = -abs(((Actor *)base)->m.rot.pitch);

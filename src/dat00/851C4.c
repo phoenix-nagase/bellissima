@@ -107,8 +107,8 @@ void dmgcost_frame(void)
     int q;
     int m;
 
-    if (D_800B8620 == 1) {
-        D_800B8620 = 0;
+    if (menu_page_new == 1) {
+        menu_page_new = 0;
         dmgcost_init();
         a54 = game_state->end_hp;
         idx = game_state->aircraft;
@@ -183,13 +183,13 @@ void dmgcost_frame(void)
             debrief_add_time();
             menu_async_done();
             menu_page_step = 3;
-            D_800B8620 = 1;
+            menu_page_new = 1;
         } else if (game_state->end_hp < 0) {
             short *h = &save_slot_rec->losses;
             if (*h < 0x7FFF)
                 *h = *h + 1;
             menu_page_step = 1;
-            D_800B8620 = 1;
+            menu_page_new = 1;
             save_sys_rec->losses++;
         }
     }

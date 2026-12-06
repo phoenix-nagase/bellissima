@@ -7240,7 +7240,7 @@
 }
 },
 {
-"name": "func_8008BFE8",
+"name": "caption_print_boxed",
 "size": 388,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -15032,7 +15032,7 @@
 }
 },
 {
-"name": "func_80082514",
+"name": "caption_accent_glyph",
 "size": 108,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -15040,7 +15040,7 @@
 }
 },
 {
-"name": "func_800825B0",
+"name": "caption_queue_text",
 "size": 588,
 "fuzzy_match_percent": 100.0,
 "metadata": {
