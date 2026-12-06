@@ -5368,8 +5368,8 @@ void flt_frame(void)
             *(int *)&b[1].env[1].isbg = c;
         }
         *(int *)&b[1].env[0].isbg = c;
-        SetDrawEnv((DR_ENV *)w->drenv[0], &w->env[0]);
-        SetDrawEnv((DR_ENV *)w->drenv[1], &w->env[1]);
+        SetDrawEnv(&w->drenv[0], &w->env[0]);
+        SetDrawEnv(&w->drenv[1], &w->env[1]);
     }
     if (disp_slots[1].flags & 2)
         disp_slot_draw(&disp_slots[1]);

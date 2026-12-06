@@ -800,15 +800,15 @@ typedef struct {
     int draw_fn, f38;
     FontState *rec;
     DRAWENV env[2];
-    u32 drenv[2][16];
+    DR_ENV drenv[2];
     u32 *ot[2];
     FontTextList *mode[2];
-    u32 tile[2][4];
-    FT4W ft[2];
-    FT4W digit[2][11];
+    TILE tile[2];
+    POLY_FT4 ft[2];
+    POLY_FT4 digit[2][11];
     u32 ot1[2];
     DRAWENV env2[2];
-    u32 drenv2[2][16];
+    DR_ENV drenv2[2];
 } DispSlot;
 
 typedef struct {

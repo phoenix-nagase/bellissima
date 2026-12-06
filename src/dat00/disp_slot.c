@@ -113,9 +113,9 @@ void disp_slot_draw(void *arg)
         addPrim(prim, &p->ft[disp_buf]);
 
     if (p->flags & 0x40)
-        addPrim(prim, p->tile[disp_buf]);
+        addPrim(prim, &p->tile[disp_buf]);
 
-    addPrim(prim, p->drenv[disp_buf]);
+    addPrim(prim, &p->drenv[disp_buf]);
     DrawOTag((u_long *)((int *)p->ot[disp_buf] + p->depth - 1));
 
     if (p->flags & 8) {
@@ -125,10 +125,10 @@ void disp_slot_draw(void *arg)
         if (p->id == dbg_win_hover)
             code = 0x7843;
         for (i = 0; i < 11; i++) {
-            p->digit[d][i].uv0.b.c = code;
-            addPrim(t2, (char *)p + 0x1F8 + d * 440 + i * 40);
+            p->digit[d][i].clut = code;
+            addPrim(t2, &p->digit[d][i]);
         }
-        addPrim(t2, p->drenv2[disp_buf]);
+        addPrim(t2, &p->drenv2[disp_buf]);
         DrawOTag((u_long *)t2);
     }
 }
@@ -211,8 +211,8 @@ void disp_slot_set_envs(void *arg) {
         *(int *)&p->env[1].isbg = v;
         *(int *)&p->env[0].isbg = v;
     }
-    SetDrawEnv((DR_ENV *)p->drenv[0], &p->env[0]);
-    SetDrawEnv((DR_ENV *)p->drenv[1], &p->env[1]);
+    SetDrawEnv(&p->drenv[0], &p->env[0]);
+    SetDrawEnv(&p->drenv[1], &p->env[1]);
 
     if (p->flags & 0x10) {
         W(0x1B0) = 0;
@@ -261,8 +261,8 @@ void disp_slot_set_envs(void *arg) {
         p->env2[0].ofs[0] = x0;
         p->env2[0].ofs[1] = y0;
         p->env2[1].ofs[0] = x0;
-        SetDrawEnv((DR_ENV *)p->drenv2[0], &p->env2[0]);
-        SetDrawEnv((DR_ENV *)p->drenv2[1], &p->env2[1]);
+        SetDrawEnv(&p->drenv2[0], &p->env2[0]);
+        SetDrawEnv(&p->drenv2[1], &p->env2[1]);
         for (i = 0; i < 2; i++) {
             q = (char *)p + i * 0x1B8;
             QH(0x200) = 2;
