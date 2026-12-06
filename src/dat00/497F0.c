@@ -208,7 +208,7 @@ void font_put_kanji(int a0, u8 *a1_) {
     int v;
     int x, y, z, w;
 
-    pr = (unsigned char *)(*(int *)(sys_draw_ctx + 0x14) + D_800B85A8);
+    pr = (unsigned char *)(*(int *)(sys_draw_ctx + 0x14) + sys_prim_ofs);
     arr = *(int **)(*(int *)(scratch_save_buf + 0x14) + 0x14);
 
     fn = font_kanji_glyph16;
@@ -274,7 +274,7 @@ void font_put_kanji(int a0, u8 *a1_) {
             pr[0xD] = pr[0xD] + arr[4];
         *(unsigned int *)pr = (*(unsigned int *)pr & 0xFF000000) | (a1[4] & 0xFFFFFF);
         a1[4] = (a1[4] & 0xFF000000) | ((unsigned int)pr & 0xFFFFFF);
-        D_800B85A8 = D_800B85A8 + 0x14;
+        sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)0x1F800000 = *(int *)0x1F800000 + *(int *)0x1F800048;
     }
 }
@@ -293,7 +293,7 @@ void font_put_kana(unsigned id, u8 *ot)
     base = *(int **)(sys_draw_ctx + 0x14);
     ptr = *(int **)(scratch_save_buf + 0x14);
     cond = *(int *)((char *)ptr + 0x10);
-    p = (SPRT *)((u8 *)base + D_800B85A8);
+    p = (SPRT *)((u8 *)base + sys_prim_ofs);
 
     if (cond != 0) {
         k = id - 0x829F;
@@ -325,12 +325,11 @@ void font_put_kana(unsigned id, u8 *ot)
         *(int *)(ot + 0x18) = (int)p;
     }
 
+    *(int *)p = 0x04000000;
     *(int *)&p->tag.r0 = 0x64808080;
-    /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
-    *(volatile int *)p = 0x04000000;
     addPrim(ot + 0x10, p);
 
-    D_800B85A8 = D_800B85A8 + 0x14;
+    sys_prim_ofs = sys_prim_ofs + 0x14;
     *(int *)0x1F800000 = *(int *)0x1F800000 + *(int *)0x1F800048;
 }
 
@@ -347,7 +346,7 @@ void font_put_char(int id, u8 *arg)
     if ((unsigned int)(id - 0x21) < 0x5E) {
         id = (id - 0x21) * *(int *)0x1F800034;
 
-        p = (char *)(*(int *)(sys_draw_ctx + 0x14) + D_800B85A8);
+        p = (char *)(*(int *)(sys_draw_ctx + 0x14) + sys_prim_ofs);
 
         p[0xC] = *(int *)0x1F80002C + id % *(int *)0x1F800028;
         p[0xD] = *(int *)0x1F800030 +
@@ -371,11 +370,10 @@ void font_put_char(int id, u8 *arg)
             node->used = 1;
             node->first = (int)p;
         }
+        *(int *)p = 0x04000000;
         *(int *)&((SPRT *)p)->tag.r0 = 0x64808080;
-        /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
-        *(volatile int *)p = 0x04000000;
         addPrim(&node->ot, p);
-        D_800B85A8 = D_800B85A8 + 0x14;
+        sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)0x1F800000 =
             *(int *)0x1F800000 + *(int *)0x1F800034;
     } else if (id == 10) {
@@ -390,7 +388,7 @@ void font_put_char(int id, u8 *arg)
 
 /* Builds one SPRT for character code a0 from the scratchpad state: the
  * Shift-JIS hiragana (0x829F..) and katakana (0x8340.., skipping 0x837F)
- * ranges pick the texture cell; the sprite is linked into the D_800B8008
+ * ranges pick the texture cell; the sprite is linked into the disp_cur_slot
  * node list and the x position at 0x1F800000 advances. Other codes only
  * advance x. */
 void font_put_kana_alt(int a0, unsigned int a1)
@@ -410,13 +408,13 @@ void font_put_kana_alt(int a0, unsigned int a1)
     if (x < 0x53) {
         flag = 1;
         a1 = x * *(int *)0x1F800048;
-        p = (SPRT *)(*(int *)((char *)sys_draw_ctx + 0x14) + D_800B85A8);
+        p = (SPRT *)(*(int *)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
         p->u0 = *(int *)0x1F800040 + a1;
         p->v0 = *(int *)0x1F800044 + (a1 >> 8) * *(int *)0x1F800020 + 0x40;
     } else {
         y = a1 - 0x8340;
         if (y < 0x54) {
-            p = (SPRT *)(*(int *)((char *)sys_draw_ctx + 0x14) + D_800B85A8);
+            p = (SPRT *)(*(int *)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
             flag = 1;
             if (a1 <= 0x837E)
                 a1 = y * *(int *)0x1F800048;
@@ -435,7 +433,7 @@ void font_put_kana_alt(int a0, unsigned int a1)
         return;
 
     k = *(int *)0x1F800038;
-    node0 = *(FontTextList **)(D_800B8008 + disp_buf * 4 + 0x180);
+    node0 = *(FontTextList **)(disp_cur_slot + disp_buf * 4 + 0x180);
 
     p->x0 = *(int *)0x1F800000;
     p->y0 = *(int *)0x1F800004;
@@ -452,18 +450,17 @@ void font_put_kana_alt(int a0, unsigned int a1)
         node->first = (int)p;
     }
 
+    *(int *)p = 0x04000000;
     *(int *)&p->tag.r0 = 0x64808080;
-    /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
-    *(volatile int *)p = 0x04000000;
     addPrim(&node->ot, p);
 
 
-    D_800B85A8 = D_800B85A8 + 0x14;
+    sys_prim_ofs = sys_prim_ofs + 0x14;
     *(int *)0x1F800000 = *(int *)0x1F800000 + *(int *)0x1F800048;
 }
 
 /* Queues the SPRT for character code id (0x21..0x7E) from the
-   scratchpad text state into the node list at D_800B8008 and advances the
+   scratchpad text state into the node list at disp_cur_slot and advances the
    cursor x; 10 moves the cursor to the next line; any other code only
    advances x. */
 void font_put_char_alt(int id)
@@ -477,8 +474,8 @@ void font_put_char_alt(int id)
         id = (id - 0x21) * *(int *)0x1F800034;
 
         n = *(int *)0x1F800038;
-        base = *(FontTextList **)(D_800B8008 + disp_buf * 4 + 0x180);
-        p = (char *)(*(int *)(sys_draw_ctx + 0x14) + D_800B85A8);
+        base = *(FontTextList **)(disp_cur_slot + disp_buf * 4 + 0x180);
+        p = (char *)(*(int *)(sys_draw_ctx + 0x14) + sys_prim_ofs);
 
         p[0xC] = *(int *)0x1F80002C + id;
         p[0xD] = *(int *)0x1F800030 + (id >> 8) * *(int *)0x1F800020;
@@ -501,11 +498,10 @@ void font_put_char_alt(int id)
             node->used = 1;
             node->first = (int)p;
         }
+        *(int *)p = 0x04000000;
         *(int *)&((SPRT *)p)->tag.r0 = 0x64808080;
-        /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
-        *(volatile int *)p = 0x04000000;
         addPrim(&node->ot, p);
-        D_800B85A8 = D_800B85A8 + 0x14;
+        sys_prim_ofs = sys_prim_ofs + 0x14;
         *(int *)0x1F800000 =
             *(int *)0x1F800000 + *(int *)0x1F800034;
     } else if (id == 10) {
@@ -539,7 +535,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
     cur = x;
     x0 = cur;
     c = *str;
-    base = disp_buf * 4 + D_800B8008;
+    base = disp_buf * 4 + disp_cur_slot;
     k = *(int *)0x1F800024;
     step = *(int *)0x1F800034;
     node = *(FontTextList **)(base + 0x180) + k;
@@ -550,7 +546,7 @@ void font_print_ascii(unsigned char *str, int x, int y)
     while (c != 0) {
         if (c >= 0x21) {
             c = (c - 0x21) * step;
-            p = (SPRT *)(*(int *)(sys_draw_ctx + 0x14) + D_800B85A8);
+            p = (SPRT *)(*(int *)(sys_draw_ctx + 0x14) + sys_prim_ofs);
             p->u0 = *(int *)0x1F80002C + c;
             p->v0 = *(int *)0x1F800030 + (c >> 8) * *(int *)0x1F800020;
             p->x0 = cur;
@@ -563,11 +559,10 @@ void font_print_ascii(unsigned char *str, int x, int y)
                 node->used = 1;
                 node->first = (int)p;
             }
-            /* FAKE(expr): volatile: the original reloads the tag word for addPrim */
-            *(volatile int *)p = 0x04000000;
+            *(int *)p = 0x04000000;
             *(int *)&p->tag.r0 = 0x64808080;
             addPrim(&node->ot, p);
-            D_800B85A8 = D_800B85A8 + 0x14;
+            sys_prim_ofs = sys_prim_ofs + 0x14;
             cur += step;
         } else {
             cur += step;
@@ -599,7 +594,7 @@ int font_print(u8 *str, int a1, int a2) {
     u8 c;
 
     idx = *(int *)0x1F800024;
-    base = (u8 *)(*(int *)(D_800B8008 + disp_buf * 4 + 0x180));
+    base = (u8 *)(*(int *)(disp_cur_slot + disp_buf * 4 + 0x180));
     a3 = *(int *)(scratch_save_buf + 0x14);
     s3 = base + idx * 28;
 
@@ -629,14 +624,14 @@ int font_print(u8 *str, int a1, int a2) {
     }
 }
 
-/* Turns CD audio off, uploads the sound bank at D_800BC0F0[0] to SPU address
+/* Turns CD audio off, uploads the sound bank at sys_parts[0] to SPU address
    0x1010, marks every sound as having no voice and clears the 24 voices. */
 void snd_init(void) {
     int c;
     int i;
     unsigned char *p;
     snd_set_cd_volume(0);
-    snd_upload(0x1010, (int)D_800BC0F0[0], 0x687C0);
+    snd_upload(0x1010, (int)sys_parts[0], 0x687C0);
     c = 0x7F;
     for (i = 0xFE, p = snd_voice_of_last; i >= 0; i--, p--) {
         *p = c;
@@ -692,7 +687,7 @@ void snd_upload_extra(int a, int b) { SpuSetTransferStartAddr(0x697D0); SpuWrite
 /* Uploads c bytes from b to SPU address a and waits for the transfer. */
 void snd_upload(int a, int b, int c) { SpuSetTransferStartAddr(a); SpuWrite(b, c); SpuIsTransferCompleted(1); }
 
-/* Per frame: lowers the master volume while D_800B84D4 is 1, then reads
+/* Per frame: lowers the master volume while sys_paused is 1, then reads
    every voice's key status, frees the voices whose sound has ended (or whose
    countdown ran out) and keys them off. */
 void snd_update(void)
@@ -707,7 +702,7 @@ void snd_update(void)
 
     mask = 0;
 
-    if (D_800B84D4 == 1) {
+    if (sys_paused == 1) {
         if (snd_common_mvol[0] != 0x7FF) {
             ((int *)snd_common_mvol)[-1] = 3;
             snd_common_mvol[0] = 0x7FF;
@@ -966,11 +961,11 @@ void sys_init_hw(void) {
    state and the stick calibration. */
 void sys_init_globals(void) { sys_heap_used = 0; sys_heap_mark = 0; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; D_800B81C0 = 0; pad_reset(); keycfg_request_calib(); title_init_once(); }
 
-/* No caller found. Takes a 1 MB block from the heap (sys_heap_alloc), points D_800BC0F0, D_800BC0F4 and
-   D_800BC0F8 at the three sections its header gives, calls snd_init,
+/* No caller found. Takes a 1 MB block from the heap (sys_heap_alloc), points sys_parts, sys_parts_1 and
+   sys_parts_2 at the three sections its header gives, calls snd_init,
    passes each entry of the F4 and F8 offset lists to sys_load_tim, and
    takes the unused part of the block back from sys_heap_used. The F4 store is
-   written as the second word of D_800BC0F0 (retail does not share its
+   written as the second word of sys_parts (retail does not share its
    address with the read after the call). */
 void sys_init_data_block(void)
 {
@@ -985,20 +980,20 @@ void sys_init_data_block(void)
 
     h = (int *)sys_heap_alloc(total);
     size = h[2];
-    D_800BC0F0[0] = (char *)(size + (int)h);
-    ((u32 **)D_800BC0F0)[1] = (u32 *)(h[3] + (int)h);
-    D_800BC0F8[0] = (u32 *)(h[4] + (int)h);
+    sys_parts[0] = (char *)(size + (int)h);
+    ((u32 **)sys_parts)[1] = (u32 *)(h[3] + (int)h);
+    sys_parts_2[0] = (u32 *)(h[4] + (int)h);
     snd_init();
-    q = *D_800BC0F4;
+    q = *sys_parts_1;
     n = *q;
     p = q + 1;
     for (i = 0; i < n; i++, p++) {
-        sys_load_tim((int *)(*p + (int)*D_800BC0F4));
+        sys_load_tim((int *)(*p + (int)*sys_parts_1));
     }
-    n = *D_800BC0F8[0];
-    r = D_800BC0F8[0] + 1;
+    n = *sys_parts_2[0];
+    r = sys_parts_2[0] + 1;
     for (i = 0; i < n; i++, r++) {
-        sys_load_tim((int *)(*r + (int)D_800BC0F8[0]));
+        sys_load_tim((int *)(*r + (int)sys_parts_2[0]));
     }
     sys_heap_used -= total - size;
 }
@@ -1172,7 +1167,7 @@ void sys_reset_state(void)
     i = 0xFF;
     p = (int *)font_kanji_cache;
     sys_mode_done = 0;
-    D_800B85A8 = 0;
+    sys_prim_ofs = 0;
     font_state_count = 0;
     D_800B8234 = 2;
 
@@ -1200,7 +1195,7 @@ void sys_reset_state(void)
     s[2] = (unsigned short)GetTPage(0, 0, 0x140, 0x100) - 0x15;
     s[4] = 0xA0;
 
-    sys_draw_ctx = (int)D_800BC250;
+    sys_draw_ctx = (int)sys_draw_ctxs;
     one = 1;
     s[3] = 0;
     dbg_cursor_y = 0;
@@ -1215,11 +1210,11 @@ void sys_reset_state(void)
     sys_draw_rcnt = 0;
     sys_draw_vblanks = 0;
     disp_buf = 0;
-    D_800B82D4 = 0;
-    D_800B8360 = one;
+    sys_vblank_count = 0;
+    sys_frame_ticks = one;
     dbg_win_hover = -1;
-    D_800B7D38 = 0;
-    D_800B84D4 = 0;
+    sys_vsync_mode = 0;
+    sys_paused = 0;
     D_800B7F88 = 0;
     D_800B7DA4 = 0;
     D_800B7F78 = 0;
@@ -1246,11 +1241,11 @@ void sys_reset_state(void)
     D_800B856C = one;
     D_800B8184 = 0;
 
-    SetDefDispEnv((DISPENV *)D_800BC6F0, 0, 0, 0x140, 0xF0);
+    SetDefDispEnv((DISPENV *)disp_ofs_env, 0, 0, 0x140, 0xF0);
 
-    D_800B7E7C = 0;
-    D_800B8348 = 0;
-    D_800B833C = 0;
+    disp_ofs_on = 0;
+    disp_ofs_y = 0;
+    disp_ofs_x = 0;
 
     {
         char *r;
@@ -1265,7 +1260,7 @@ void sys_reset_state(void)
         } while (i >= 0);
     }
 
-    D_800B8770 = 0;
+    sys_frame_total = 0;
     D_800B8764 = 0;
     dbg_menu_build();
 

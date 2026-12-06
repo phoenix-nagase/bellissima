@@ -149,7 +149,7 @@ extern void tgt_clear_record(int i);
 extern void obj_init_placed(Actor *p, Placement *q, int i);
 extern void obj_reset(int *arg0);
 extern void obj_respawn(Actor *p, char *src, int arg);
-extern void flt_init_mission(void);
+extern void flt_init_mission(int arg);
 extern void ai_set_state(Actor *p, int i, int v);
 extern int death_pick_fall(Actor *p, int a);
 extern int death_pick_blast(Actor *p, int a);
@@ -171,7 +171,7 @@ extern void obj_place_relative(int *a, int *b, int *c, int *d);
 extern void obj_fold_pitch(int *a);
 extern int mnv_bank_steer(Actor *p, int a, Bearing *b, int c, int d, int e, int f, int g, int h);
 extern int mnv_pitch_by(Actor *p, int a, int b, int c);
-extern int mnv_climb_by(); /* PROTO: defined (Actor *, int, int, int); callers in 38640.c pass the actor as char * or int */
+extern int mnv_climb_by(Actor *p, int i, int sp, int rate);
 int mnv_level_attitude(int a, int b, int c);
 extern int mnv_level_roll(int, int);
 extern int mnv_level_pitch(int, int);
@@ -773,11 +773,11 @@ extern void hgr_draw_floor(void);
 extern void hgr_draw_props(void);
 extern void hgr_load_aircraft(int a, int b);
 extern void hgr_upload_aircraft_tex(int, int);
-extern void hgr_unpack_aircraft(int);
+extern void hgr_unpack_aircraft(int a, int b);
 extern void menu_draw_frame(int x, int y, int w, int h);
 extern void acsel_init_gauges(void);
 #ifdef REGION_EUR
-extern void func_8008A1C4(int s);
+extern void caption_print_font1(int s);
 #endif
 extern void acsel_draw_gauges(int a);
 extern void mmdl_init_tables(void);
@@ -1159,9 +1159,9 @@ extern void SetPolyF3(POLY_F3 *p);
 
 #ifdef REGION_FRA_GER
 /* France and Germany only. */
-extern int func_80082514(int c);
-extern int func_800825B0(int a0, int x, int y);
-extern void func_8008BFE8(char *s);
+extern int caption_accent_glyph(int c);
+extern int caption_queue_text(int a0, int x, int y);
+extern void caption_print_boxed(char *s);
 #endif
 #ifdef REGION_JAPAN
 /* Japan only: its caption printer and the glyph cache and sprites it draws
@@ -1199,12 +1199,12 @@ extern char *strcpy(char *dst, char *src);
 #endif
 
 /* France, Germany and Japan print a caption at the foot of many menu screens
-   (func_8008BFE8 in France and Germany, caption_print in Japan); the other
+   (caption_print_boxed in France and Germany, caption_print in Japan); the other
    releases have none, and MENU_CAPTION is nothing there. HAS_CAPTION is
    defined where there is one. */
 #if defined(REGION_FRA_GER)
 #define HAS_CAPTION 1
-#define MENU_CAPTION(s) func_8008BFE8(s)
+#define MENU_CAPTION(s) caption_print_boxed(s)
 #elif defined(REGION_JAPAN)
 #define HAS_CAPTION 1
 #define MENU_CAPTION(s) caption_print(s)

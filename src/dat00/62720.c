@@ -10,10 +10,10 @@
 extern int *viewer_models[];
 extern DIRENTRY card_dir[];
 
-/* Declared per unit: other units index D_800B83E8 with lui; menu_init_music
+/* Declared per unit: other units index msel_choice_missions with lui; menu_init_music
    reaches it as a scalar with $gp and its second byte with lui. */
-unsigned char D_800B83E8;
-extern unsigned char D_800B83E9[];
+unsigned char msel_choice_missions;
+extern unsigned char msel_choice_missions_1[];
 
 /* 62720's .data, 0x800AE97C-0x800AEC74 in USA. */
 char save_icon_clut[32] = {
@@ -674,7 +674,7 @@ void save_load_status_captions(void)
 #endif
 
 /* Prints the message for save status i (save_status_msgs) at 60, 180;
-   France and Germany first show its caption (func_8008BFE8). */
+   France and Germany first show its caption (caption_print_boxed). */
 void save_draw_status(int i) {
     MENU_CAPTION(D_800B0E54[i]);
     menu_print(save_status_msgs[i], 0x3C, 0xB4);
@@ -813,7 +813,7 @@ void viewer_show_model(int idx) {
 
 /* Title-menu state 4, the model viewer: allocates on the first frame, then
    runs the list or the view. */
-void viewer_update(void) { if (D_800B854C == 1) { D_800B854C = 0; viewer_alloc(); } if (viewer_mode == 0) viewer_list_update(); else viewer_view_update(); }
+void viewer_update(void) { if (opt_screen_new == 1) { opt_screen_new = 0; viewer_alloc(); } if (viewer_mode == 0) viewer_list_update(); else viewer_view_update(); }
 
 /* The viewer's list: moves the cursor over the 47 names (four columns of
    12), and on confirm, two frames later, loads the chosen entry and
@@ -983,12 +983,12 @@ void viewer_draw_model(void) {
     /* FAKE(var): one variable holds the frame index * 4, then the ordering
        table slot's base, then the table pointer; all three share a register */
     ot = (char *)(disp_buf << 2);
-    /* FAKE(var): t holds the quad's byte offset and then D_800B8008, which
+    /* FAKE(var): t holds the quad's byte offset and then disp_cur_slot, which
        keeps that load below the quad's address */
     t = (int)ot + disp_buf;
     t <<= 3;
     p = (POLY_FT4 *)((char *)viewer_bg + t);
-    t = D_800B8008;
+    t = disp_cur_slot;
     ot += t;
     setaddr(p, getaddr(*(u32 **)(ot + 0x178) + 0x7FF));
     ot = *(char **)(ot + 0x178);
@@ -1138,8 +1138,8 @@ void sndtest_update(void)
     int t;
     int bits;
 
-    if (D_800B854C == s1) {
-        D_800B854C = 0;
+    if (opt_screen_new == s1) {
+        opt_screen_new = 0;
         sndtest_init();
     }
 
@@ -1280,7 +1280,7 @@ int sndtest_draw(void)
     off = (sndtest_wave_half == 0) << 9;
     s6 = (short *)(sndtest_wave_buf + 0x400 + off);
     s5 = (short *)(sndtest_wave_buf + off);
-    ot = ((Disp8008 *)D_800B8008)->ot[disp_buf];
+    ot = ((Disp8008 *)disp_cur_slot)->ot[disp_buf];
     if (snd_mono == 1)
         s6 = s5;
     if (sndtest_view < 2) menu_title = 0x13; else menu_title = -1;
@@ -1408,7 +1408,7 @@ int sndtest_draw(void)
             b = s6[i];
             sa = mat_sin(i << 4);
             sb = mat_sin(0x400 - (i << 4));
-            ot = ((Disp8008 *)D_800B8008)->ot[disp_buf];
+            ot = ((Disp8008 *)disp_cur_slot)->ot[disp_buf];
             for (j = 0; j < 2; j++) {
                 if (j == 1)
                     a = b;
@@ -1494,9 +1494,9 @@ void menu_frame(void) {
 
     dbg_win_pick();
     func_80064008();
-    D_800B84D4 = 0;
+    sys_paused = 0;
     func_8007D594();
-    D_800B84E0 = D_800B84E0 + 1;
+    sys_frame_count = sys_frame_count + 1;
     menu_update_slots();
 
     s1 = (u8 *)(func_80064000());
@@ -1513,17 +1513,17 @@ void menu_frame(void) {
         disp_slot_set_envs(s1);
     }
 
-    D_800B8770 = D_800B8770 + 1;
+    sys_frame_total = sys_frame_total + 1;
     sys_work_rcnt = GetRCnt(0xF2000001);
     sys_work_vblanks = sys_frame_vblanks;
-    VSync(D_800B7D38);
+    VSync(sys_vsync_mode);
     sys_frame_vblanks = 0;
     ResetRCnt(0xF2000001);
     ResetGraph(1);
 
-    if (D_800B7E7C == 1) {
-        s0 = (int)D_800BC6F0;
-        SetDefDispEnv((DISPENV *)s0, D_800B833C >> 8, D_800B8348 >> 8, 0x140, 0xF0);
+    if (disp_ofs_on == 1) {
+        s0 = (int)disp_ofs_env;
+        SetDefDispEnv((DISPENV *)s0, disp_ofs_x >> 8, disp_ofs_y >> 8, 0x140, 0xF0);
         PutDispEnv((DISPENV *)s0);
     } else {
         PutDispEnv((DISPENV *)sys_draw_ctx);
@@ -1553,8 +1553,8 @@ void menu_frame(void) {
     s5 = 1;
     s3 = 0;
     disp_buf ^= 1;
-    D_800B8360 = D_800B82D4;
-    D_800B82D4 = 0;
+    sys_frame_ticks = sys_vblank_count;
+    sys_vblank_count = 0;
 
     do {
         s1 = disp_slots + s3;
@@ -1616,7 +1616,7 @@ void menu_frame(void) {
         s3 += 0x6A8;
     } while (s4 < 8);
 
-    D_800B85A8 = 0;
+    sys_prim_ofs = 0;
     D_800B7D3C = 0;
     D_800B874C = 0;
     D_800B8624 = 0;
@@ -1627,14 +1627,14 @@ void menu_frame(void) {
 
     j = disp_buf;
 
-    sys_draw_ctx = (int)(D_800BC250 + j * 24);
+    sys_draw_ctx = (int)(sys_draw_ctxs + j * 24);
     *(char **)prim_ft3_next = prim_ft3_buf[j];
     prim_ft4_next = prim_ft4_buf[j];
     prim_gt3_next = prim_gt3_buf[j];
     prim_gt4_next = prim_gt4_buf[j];
 
     ((void (*)(void *, void *))DrawSyncCallback)((void *)sys_drawsync_cb,
-                                              (void *)D_800BC250);
+                                              (void *)sys_draw_ctxs);
 }
 
 // name?: menu_frame_hook (empty; called by menu_frame before the frame counter)
@@ -1671,7 +1671,7 @@ void func_8007D594(void) {
 /* Swaps the scratchpad words through the buffers of slots 1, 3 and 2 (each
    slot's pointer at +0x3C), running menu_update with slot 3's and
    dbg_menu_update with slot 2's; before each load the current words go to
-   scratch_save_buf, and each load sets D_800B8008 to the slot. */
+   scratch_save_buf, and each load sets disp_cur_slot to the slot. */
 void menu_update_slots(void) {
     SP_SAVE();
     {
@@ -1690,7 +1690,7 @@ void menu_update_slots(void) {
         SPW(10) = src[10];
         SPW(11) = src[11];
         SPW(12) = src[12];
-        D_800B8008 = (int)(disp_slots + 0x6A8);
+        disp_cur_slot = (int)(disp_slots + 0x6A8);
         scratch_save_buf = (int)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
@@ -1704,7 +1704,7 @@ void menu_update_slots(void) {
         int *src = *(int **)(disp_slots + 0x13F8 + 0x3C);
 
         SPW(0) = src[0];
-        D_800B8008 = (int)(disp_slots + 0x13F8);
+        disp_cur_slot = (int)(disp_slots + 0x13F8);
         scratch_save_buf = (int)src;
         SPW(1) = src[1];
         SPW(2) = src[2];
@@ -1743,7 +1743,7 @@ void menu_update_slots(void) {
         SPW(10) = src[10];
         SPW(11) = src[11];
         SPW(12) = src[12];
-        D_800B8008 = (int)(disp_slots + 0xD50);
+        disp_cur_slot = (int)(disp_slots + 0xD50);
         scratch_save_buf = (int)src;
         SPW(13) = src[13];
         SPW(14) = src[14];
@@ -1756,7 +1756,7 @@ void menu_update_slots(void) {
 }
 
 /* Set-up of game state 3, the briefing and hangar menus: resets the display
-   globals, allocates the 0x9000-byte buffer D_800B83D0, then, by the previous
+   globals, allocates the 0x9000-byte buffer hgr_unpack_buf, then, by the previous
    state (sys_prev_mode) and the game state's flags, loads the scene in the
    foreground (menu_init_sync) or the background (menu_init_async), records a
    result for missions 0x12-0x14 and calls sys_exec_load_and_run, or ends the state at
@@ -1767,7 +1767,7 @@ void menu_init(void)
 
     menu_init_globals();
     menu_init_gfx();
-    D_800B83D0 = (u8 *)sys_heap_alloc(0x9000);
+    hgr_unpack_buf = (u8 *)sys_heap_alloc(0x9000);
 
     if (sys_prev_mode == 4) {
         if (game_state->ok == 0) {
@@ -1800,7 +1800,7 @@ void menu_init(void)
     }
 
     off = disp_buf * 0x5C + 0x40;
-    PutDrawEnv(D_800B8008 + off);
+    PutDrawEnv(disp_cur_slot + off);
     PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }
@@ -1818,13 +1818,13 @@ void menu_init_music(void)
     int a[5];
 
     a[0] = 0x15;
-    if (D_800B83E8 > 0x1C)
+    if (msel_choice_missions > 0x1C)
         a[1] = 0x21;
     else
         a[1] = 0x20;
     a[2] = 0x11;
-    a[3] = t[D_800B83E8];
-    a[4] = t[D_800B83E9[0]];
+    a[3] = t[msel_choice_missions];
+    a[4] = t[msel_choice_missions_1[0]];
     cdq_set_stream_list(a, 5);
     cdq_stream_ctl(0, 0xB40, 0x100);
 }

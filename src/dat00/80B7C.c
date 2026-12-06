@@ -189,7 +189,7 @@ void debrief_init(void)
 
     menu_title = 0xE;
     D_800B7EB0 = 0xA8;
-    D_800B8620 = 0;
+    menu_page_new = 0;
     debrief_state = 0;
     debrief_tick = 0;
     D_800B8384 = 0;
@@ -237,7 +237,7 @@ void debrief_init(void)
     rank_gauge_value = p863->points;
     p = (u32 *)debrief_log;
 
-    do { /* FAKE(block): holds the scan body; the goto below re-enters it, so its references weigh as in a loop */
+    do { /* FAKE(block): holds the scan body; the goto below re-enters it, so its references weigh as in a loop (without it w and p swap a1/a2) */
     top:
         w = *p;
         b0 = *(u8 *)p;
@@ -258,7 +258,7 @@ void debrief_init(void)
         }
         p++;
     } while (0);
-    if (k == 0) goto top; /* FAKE(goto): jumps into the do-while (0) body above, which closes the scan (pass 2: kept; documented phony-loop wrapper (loop.md goto-loop), not tried) */
+    if (k == 0) goto top; /* FAKE(goto): jumps into the do-while (0) body above, which closes the scan (a real do-while hoists the 95, 91 and 1 compare constants, which retail loads in the body) */
 
     if (v1max - v1min < 0x20 && a0max - a0min < 0x20) {
         debrief_zoom = 2;
@@ -391,7 +391,7 @@ void debrief_frame(void)
     int i;
 
     x = 1;
-    if ((u8)D_800B8620 == x) {
+    if ((u8)menu_page_new == x) {
         debrief_init();
     }
     menu_box_step(menu_boxes);
@@ -469,7 +469,7 @@ void debrief_frame(void)
             sys_next_mode = 2;
         } else {
             menu_page_step = 1;
-            D_800B8620 = 1;
+            menu_page_new = 1;
             menu_page = 2;
             menu_async_done();
         }
@@ -526,7 +526,7 @@ int debrief_replay(void)
         y0 = lim;
     p = &debrief_map_quads[disp_buf];
     setUVWH(p, x0, y0, mask, mask);
-    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
+    addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
     idx = 1;
     px = ((((u8 *)debrief_log)[0] - x0) << debrief_zoom) + 0x10;
     py = (((((u8 *)debrief_log)[1] - y0) * 2) << debrief_zoom) + 0xB0;
@@ -835,7 +835,7 @@ void debrief_draw_mark(int x, int y, int mode)
         }
 
         i++;
-        addPrim(*(u32 **)(D_800B8008 + disp_buf * 4 + 0x178), (LINE_F2 *)p);
+        addPrim(*(u32 **)(disp_cur_slot + disp_buf * 4 + 0x178), (LINE_F2 *)p);
         menu_line_count++;
     }
 }
@@ -916,7 +916,7 @@ int debrief_draw_marks(void)
                 tile->tag.b0 = 0;
             }
 
-            addPrim(*(u32 **)(D_800B8008 + disp_buf * 4 + 0x178), tile);
+            addPrim(*(u32 **)(disp_cur_slot + disp_buf * 4 + 0x178), tile);
             stop = *(unsigned short *)(idx * 4 + debrief_log + 2) & 1;
             menu_tile_count = menu_tile_count + 1;
             if (stop == 1)
@@ -944,7 +944,7 @@ void debrief_draw_track(int x0, int y0, int x1, int y1) {
         p->y0 = y0;
         p->x1 = x1;
         p->y1 = y1;
-        addPrim(*(P_TAG **)(disp_buf * 4 + D_800B8008 + 0x178), p);
+        addPrim(*(P_TAG **)(disp_buf * 4 + disp_cur_slot + 0x178), p);
         menu_line_count++;
     }
 }
@@ -1057,7 +1057,6 @@ void debrief_draw_table(int mode)
 /* Draws a two-digit count after an 'x' at (x + 0x70, y): from debrief_kills[idx]
    for type < 7, else from D_800BC0E0[type - 8] (types 8..11), first setting
    that entry's shown flag. Declared int: it returns nothing. */
-/* PROTO: declared int although it returns nothing */
 int debrief_draw_count(int type, int idx, int x, int y)
 {
     char *out;
@@ -1170,7 +1169,7 @@ void debrief_sum_credit(void)
         *debrief_total += debrief_row_credit[i];
 
     *debrief_reward =
-        ((unsigned char *)D_800B82CC)[game_state->mission] * 1000;
+        ((unsigned char *)msel_mission_rewards)[game_state->mission] * 1000;
 
     if (game_state->wingman != -1)
         *debrief_wingman_pay = -(*debrief_reward >> 2);
@@ -1196,7 +1195,7 @@ void debrief_sum_credit(void)
     *debrief_total += *debrief_reward + *debrief_wingman_pay + *debrief_damage_cost;
 }
 
-/* Points for a logged kill word: the type's points from D_800B822C, times
+/* Points for a logged kill word: the type's points from debrief_type_points, times
    1.5, 2 or 2.5 by bits 7-8 (type 0x5B: the type from debrief_ace_types, times
    2.5, plus 300). */
 int debrief_kill_points(unsigned a) {
@@ -1209,7 +1208,7 @@ int debrief_kill_points(unsigned a) {
         extra = 0x12C;
         v = debrief_ace_types[save_slot_rec->aces_down];
     }
-    r = D_800B822C[v];
+    r = debrief_type_points[v];
     if (mode == 1) {
         r = r * 3 / 2;
     } else if (mode == 2) {
@@ -1220,9 +1219,9 @@ int debrief_kill_points(unsigned a) {
     return r + extra;
 }
 
-/* Adds the kill points and the mission's points (D_800B8560) to word 3 of the
+/* Adds the kill points and the mission's points (debrief_mission_points) to word 3 of the
    campaign record save_slot_rec, the points that set the rank. */
-void debrief_add_points(void) { SaveSlot *p = save_slot_rec; p->points += debrief_points; p->points += D_800B8560[game_state->mission]; }
+void debrief_add_points(void) { SaveSlot *p = save_slot_rec; p->points += debrief_points; p->points += debrief_mission_points[game_state->mission]; }
 
 /* Sets msel_branch when the mission's branch condition is met (missions 2,
    5, 8, 21 and 23: a count of kills or of logged events equal to the wanted
@@ -1449,7 +1448,7 @@ void rank_init_prims(int pad) {
 
 /* Rank screen setup: resets rank_state and the loaded-aircraft id, then sets
    up the rows and the window. */
-void rank_init(void) { menu_title = 0xC; D_800B7EB0 = 0x18; D_800B7EB4 = 0x38; D_800B8620 = 0; rank_state = 0; win_count = 0; D_800B86E8 = -1; rank_rows_init(); rank_window_init(); }
+void rank_init(void) { menu_title = 0xC; D_800B7EB0 = 0x18; D_800B7EB4 = 0x38; menu_page_new = 0; rank_state = 0; win_count = 0; menu_ac_loaded = -1; rank_rows_init(); rank_window_init(); }
 
 /* Initialises the 16 entries of the list at win_recs: copies each entry's start
  * rectangle to its second set, places the rows' vertical positions (or marks the ones
@@ -1632,7 +1631,7 @@ void rank_frame(void)
     TILE *t;
 
     found = 0;
-    if (D_800B8620 == 1)
+    if (menu_page_new == 1)
         rank_init();
     if (rank_state == 0) {
         win_count = 0x10;
@@ -1712,7 +1711,7 @@ void rank_frame(void)
         t->tag.g0 = 0xC4;
         t->tag.b0 = 0xFF;
         t->tag.code &= ~2;
-        addPrim(*(u32 **)(disp_buf * 4 + D_800B8008 + 0x178) + 0x7FF, t);
+        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 0x7FF, t);
         menu_tile_count++;
     }
     if (rank_state == 4) {
@@ -1737,7 +1736,7 @@ void rank_frame(void)
     if (rank_state == 6) {
         menu_page_step = 1;
         win_count = 0;
-        D_800B8620 = 1;
+        menu_page_new = 1;
     }
 #if defined(REGION_EUROPE) || defined(REGION_JAPAN)
     if (pad_pressed & 0x0E000000) {
@@ -1800,13 +1799,13 @@ void rank_grid_init_prims(void)
 }
 
 /* Starts the aircraft grid: takes the owned-aircraft flags (of the second
-   record when D_800B8204 is 1 on menu screen 3, else of the campaign record)
+   record when rec_kind is 1 on menu screen 3, else of the campaign record)
    and puts the cursor on the new aircraft, else on the first owned one. */
 void rank_grid_init(void) {
     int i;
     unsigned char *p;
     win_count = 1;
-    if (menu_page == 3 && D_800B8204 == 1) {
+    if (menu_page == 3 && rec_kind == 1) {
         rank_owned = save_sys_rec->bonus_ac;
     } else {
         rank_owned = save_slot_rec->bonus_ac;
@@ -2053,7 +2052,7 @@ void rank_grid_frame(void)
                 } else {
                     *(u32 *)((u8 *)p + 4) = 0x2C303030;
                 }
-                addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
+                addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
 
                 p = rank_grid_quads[disp_buf] + (i + 16);
                 if (i == rank_cursor) {
@@ -2061,7 +2060,7 @@ void rank_grid_frame(void)
                 } else {
                     *(u32 *)((u8 *)p + 4) = 0x2C303030;
                 }
-                addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
+                addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
             }
         }
     }
@@ -2117,9 +2116,9 @@ void rank_draw_new_ac(void)
     short rot[3];
 
     s2 = debrief_new_ac;
-    if (D_800B86E8 != s2) {
+    if (menu_ac_loaded != s2) {
         hgr_load_aircraft(s2, s2);
-        D_800B86E8 = s2;
+        menu_ac_loaded = s2;
     }
 
     p = &cam_view.eye.vx;
@@ -2228,7 +2227,7 @@ int rank_gauge_draw(int v)
     y = 400;
     setXY4(p, 0, y, h, y, 0, y + 8, h, y + 8);
     p->tag.r0 = 0; p->tag.g0 = 0; p->tag.b0 = 0x60;
-    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
+    addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
 
     p = rank_gauge_polys[disp_buf] + 1;
     ya = 400;
@@ -2236,7 +2235,7 @@ int rank_gauge_draw(int v)
         h = 4;
     setXY4(p, 0, ya, h, ya, 0, ya - 4, h - 4, ya - 4);
     p->tag.r0 = 0; p->tag.g0 = 0; p->tag.b0 = 0xA0;
-    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
+    addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
 
     k = rank_from_points(v);
     if (k != 0)
@@ -2247,7 +2246,7 @@ int rank_gauge_draw(int v)
     p = rank_gauge_polys[disp_buf] + 2;
     setXY4(p, 0, y, h, y, 0, y + 8, h, y + 8);
     p->tag.r0 = 0; p->tag.g0 = 0x40; p->tag.b0 = 0;
-    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
+    addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
 
     p = rank_gauge_polys[disp_buf] + 3;
     yb = 360;
@@ -2255,7 +2254,7 @@ int rank_gauge_draw(int v)
         h = 4;
     setXY4(p, 0, yb, h, yb, 0, yb - 4, h - 4, yb - 4);
     p->tag.r0 = 0; p->tag.g0 = 0x80; p->tag.b0 = 0;
-    addPrim(((Disp8008 *)D_800B8008)->ot[disp_buf] + 2, p);
+    addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
     return rank_gauge_value;
 }
 

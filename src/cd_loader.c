@@ -297,8 +297,8 @@ void cdld_sync_cb(unsigned char ev) {
 /* Disc-error recovery step, on the CdSync status a and result p: stage 0
    sends CdlNop while status bit 0x10 is set, else command 0x13 (GetTN);
    stage 1 returns 1 once that completes, or goes back on a disk error. */
-// name: cdld_recover_step (the same code as dat00's cdld_recover_step)
-int func_801CF57C(int a, unsigned char *p) {
+/* The same code as dat00's cdld_recover_step. */
+int cdld_recover_step(int a, unsigned char *p) {
     switch (cdld_stage) {
     case 0:
         if (a == 2) {
@@ -357,8 +357,8 @@ void cdld_ready_cb(unsigned char mode) {
 
 /* Steps a data read (mode 0) on each completed command: Setmode 0xA0, ReadN
    with cdld_ready_cb, then done, or a restart when sectors are missing. */
-// name: cdld_read_step (the same code as dat00's cdld_read_step)
-void func_801CF734(void) {
+/* The same code as dat00's cdld_read_step. */
+void cdld_read_step(void) {
     unsigned char buf[8];
     switch (cdld_stage) {
     case 1:
@@ -391,8 +391,8 @@ void func_801CF734(void) {
 
 /* Steps a stream (mode 1) on each completed command: Setfilter, Setmode 0xC8
    (real-time ADPCM), ReadN, then unmutes, then done. */
-// name: cdld_stream_step (the same code as dat00's cdld_stream_step)
-void func_801CF830(void) {
+/* The same code as dat00's cdld_stream_step. */
+void cdld_stream_step(void) {
     unsigned char arg;
     switch (cdld_stage) {
     case 1:
@@ -431,10 +431,10 @@ void cdld_sync_cb(unsigned char c) {
     } else if (c == 2) {
         switch (cdld_mode) {
         case 0:
-            func_801CF734();
+            cdld_read_step();
             break;
         case 1:
-            func_801CF830();
+            cdld_stream_step();
             break;
         case 2:
             break;
@@ -457,7 +457,7 @@ void cdld_vsync(void) {
     if (cdld_error & 1) {
         cdld_frames++;
         if ((cdld_frames & 7) == 0) {
-            if (func_801CF57C(CdSync(1, (int)s), (unsigned char *)s)) {
+            if (cdld_recover_step(CdSync(1, (int)s), (unsigned char *)s)) {
                 cdld_read_state = 0;
                 cdld_stage = 0;
                 cdld_error = cdld_error & ~1;

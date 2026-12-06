@@ -7,9 +7,9 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern u32 *D_800BC118[];
-extern u32 *D_800BC11C[];
-extern int D_800BC120[];
+extern u32 *sys_parts_10[];
+extern u32 *sys_parts_11[];
+extern int sys_parts_12[];
 extern unsigned char loadscr_bufs[];
 extern unsigned short D_800BC964[];
 extern unsigned short D_800BC966[];
@@ -61,12 +61,12 @@ void sys_load_boot(void) {
     v[0] = 2;
     sys_load_pack(v, 1, 3, 0);
     snd_init();
-    sys_load_tim_pack(D_800BC0F4[0]);
-    sys_load_tim_pack(D_800BC0F8[0]);
+    sys_load_tim_pack(sys_parts_1[0]);
+    sys_load_tim_pack(sys_parts_2[0]);
 }
 
 /* Files for the title (state 2): pack 3 and its TIMs. */
-void sys_load_title(void) { int v[2]; v[0] = 3; sys_load_pack(v, 1, 1, 0); sys_load_tim_pack(D_800BC0F4[0]); }
+void sys_load_title(void) { int v[2]; v[0] = 3; sys_load_pack(v, 1, 1, 0); sys_load_tim_pack(sys_parts_1[0]); }
 
 /* Files for the mission menu (state 3): the two packs menu_entry_ids picks
    and their TIMs. */
@@ -78,8 +78,8 @@ void sys_load_menu(void) {
     a[0] = o2;
     a[1] = o1;
     sys_load_pack(a, 2, 2, 0);
-    sys_load_tim_pack(D_800BC10C[0]);
-    sys_load_tim_pack(D_800BC110[0]);
+    sys_load_tim_pack(sys_parts_7[0]);
+    sys_load_tim_pack(sys_parts_8[0]);
 }
 
 /* Files for the flight (state 4): one file picked by the work block's field 0x34, one by 0x3C and one by 0x30; sys_heap_used is moved back by the part of each of the first two buffers left unused. */
@@ -90,7 +90,7 @@ void sys_load_flight(void) {
 
     v[0] = game_state->aircraft + 0x1E;
     sys_load_pack(v, 1, -1, 0);
-    p = (int *)D_800BC0F0[0];
+    p = (int *)sys_parts[0];
     sys_load_tim((int *)(p[0] + (int)p));
     sys_heap_alloc(0x10000);
     {
@@ -104,7 +104,7 @@ void sys_load_flight(void) {
     else
         v[0] = x + 0x36;
     sys_load_pack(v, 1, -1, 1);
-    p = (int *)D_800BC0F4[0];
+    p = (int *)sys_parts_1[0];
     sys_load_tim((int *)(p[5] + (int)p));
     sys_heap_alloc(0x8000);
     {
@@ -206,9 +206,9 @@ void sys_load_flight(void) {
         break;
     }
     sys_load_pack(v, 1, 3, 2);
-    sys_load_tim_pack(D_800BC118[0]);
-    sys_load_tim_pack(D_800BC11C[0]);
-    snd_upload_extra(D_800BC120[0], 0x128E0);
+    sys_load_tim_pack(sys_parts_10[0]);
+    sys_load_tim_pack(sys_parts_11[0]);
+    snd_upload_extra(sys_parts_12[0], 0x128E0);
 }
 
 /* Files for the replay (state 5): one picked by the bonus flag 0x1000 or the
@@ -269,9 +269,9 @@ void sys_load_demo(void)
     id = code;
     sys_load_pack(&code, 1, 2, 2);
 
-    D_800BC124[0] = D_800BC114[0];
-    sys_load_tim_pack(D_800BC118[0]);
-    sys_load_tim_pack(D_800BC11C[0]);
+    sys_parts_13[0] = sys_parts_9[0];
+    sys_load_tim_pack(sys_parts_10[0]);
+    sys_load_tim_pack(sys_parts_11[0]);
 
     p = game_state;
     if (p->flags & 0x1000) {
@@ -300,7 +300,7 @@ void sys_load_demo(void)
     }
     sys_load_pack(&code, 1, -1, 0);
 
-    ptr = D_800BC0F0[0];
+    ptr = sys_parts[0];
     size = 0x10000;
     sys_load_tim((int *)(*(int *)ptr + (int)ptr));
     sys_heap_alloc(0x10000);
@@ -309,7 +309,7 @@ void sys_load_demo(void)
     sys_heap_used = sys_heap_used - (size - off);
     sys_load_pack(&code, 1, -1, 1);
 
-    ptr = (char *)D_800BC0F4[0];
+    ptr = (char *)sys_parts_1[0];
     size = 0x8000;
     sys_load_tim((int *)(*(int *)(ptr + 0x14) + (int)ptr));
     sys_heap_alloc(0x8000);
@@ -317,11 +317,11 @@ void sys_load_demo(void)
 }
 
 /* Loads a pack with sys_heap_alloc and loadscr_load, then records in
-   D_800BC0F0 from slot d either the pack itself (c < 0) or every entry of
+   sys_parts from slot d either the pack itself (c < 0) or every entry of
    each of the b sections it lists; with c > 0 the size up to the entry c
    from the end is taken from sys_heap_used. Declared int, but returns no
    value. */
-/* PROTO: declared int although it returns no value */
+/* PROTO: declared int although it returns no value; as void the exit loses the instruction that keeps v0 live */
 int sys_load_pack(void *a, int b, int c, int d)
 {
     int i, j;
@@ -334,7 +334,7 @@ int sys_load_pack(void *a, int b, int c, int d)
     loadscr_load(a, b, s1);
 
     if (c < 0) {
-        D_800BC0F0[d] = s1;
+        sys_parts[d] = s1;
         return;
     }
 
@@ -343,11 +343,11 @@ int sys_load_pack(void *a, int b, int c, int d)
         count = *(int *)(elem + 4);
         offsets = (int *)(elem + 8);
         for (j = 0; j < count; j++)
-            D_800BC0F0[d++] = (char *)(*offsets++ + (int)elem);
+            sys_parts[d++] = (char *)(*offsets++ + (int)elem);
     }
 
     if (c != 0) {
-        sys_heap_used = sys_heap_used + ((int)D_800BC0F0[d - c] - (int)((char **)a)[0]);
+        sys_heap_used = sys_heap_used + ((int)sys_parts[d - c] - (int)((char **)a)[0]);
     }
 }
 
@@ -395,7 +395,11 @@ void loadscr_init_prims(void *a)
     c1 = 0x6F;
     c2 = 4;
     c3 = 0x80;
-    q = (volatile u8 *)(arg0 + 0x76); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    /* FAKE(expr): volatile keeps q a plain stepped pointer at the sprite's b0. Without
+       it the stores are split over two stepped registers; SPRT field stores
+       indexed by i (with sp stepped for the calls or not) use one register
+       based at the record's start and leave the clut constant in the loop. */
+    q = (volatile u8 *)(arg0 + 0x76);
 
     arg0[0x18] = 1;
     arg0[0x1A] = 0x10;
@@ -413,7 +417,7 @@ void loadscr_init_prims(void *a)
         i++;
         q[6] = c0;
         q[7] = c1;
-        *(volatile s16 *)(q + 0xA) = c2; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+        *(volatile s16 *)(q + 0xA) = c2; /* FAKE(expr): volatile, as for q above */
         *(volatile s16 *)(q + 0xC) = c2;
         *(volatile s16 *)(q + 0x8) = clut;
         q[-2] = c3;
@@ -428,11 +432,11 @@ void loadscr_init_prims(void *a)
     d1 = 0x140;
     d2 = 0xF0;
     d3 = 8;
-    p = (volatile u8 *)(arg0 + 0x20E); /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+    p = (volatile u8 *)(arg0 + 0x20E); /* FAKE(expr): volatile, as for q above */
 
     do {
         SetTile(tp);
-        *(volatile s16 *)(p + 2) = 0; /* FAKE(expr): volatile cast; kept from the matched draft; purpose unknown */
+        *(volatile s16 *)(p + 2) = 0; /* FAKE(expr): volatile, as for q above */
         *(volatile s16 *)(p + 4) = 0;
         *(volatile s16 *)(p + 6) = d1;
         *(volatile s16 *)(p + 8) = d2;
@@ -546,7 +550,7 @@ void loadscr_load(void *a0, int a1, char *a2)
         } else if (mode == 4) {
             __builtin_memcpy(name, "CODE NAME : ", 13);
             px = 0x30;
-            strcat(name, ((char **)D_800B8288)[game_state->mission]);
+            strcat(name, ((char **)msel_mission_names)[game_state->mission]);
             str = name;
             py = 0x70;
         } else if (mode == 2) {

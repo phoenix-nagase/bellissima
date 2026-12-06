@@ -430,7 +430,7 @@
 }
 },
 {
-"name": "func_801CF57C",
+"name": "cdld_recover_step",
 "size": 172,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -446,7 +446,7 @@
 }
 },
 {
-"name": "func_801CF734",
+"name": "cdld_read_step",
 "size": 252,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -454,7 +454,7 @@
 }
 },
 {
-"name": "func_801CF830",
+"name": "cdld_stream_step",
 "size": 172,
 "fuzzy_match_percent": 100.0,
 "metadata": {

@@ -20,7 +20,7 @@ void menu_update(void)
     if (menu_page_switching == 1) {
         pad_pressed = 0;
         pad_held = 0;
-        D_800B8620 = 0;
+        menu_page_new = 0;
     }
 
     if (menu_page < 3)
@@ -33,7 +33,7 @@ void menu_update(void)
     if (menu_page >= 7)
         menu_page = 6;
 
-    D_800B8170 = 0;
+    caption_glyph_count = 0;
     menu_line_count = 0;
     menu_tile_count = 0;
 
@@ -68,17 +68,15 @@ void menu_update(void)
         int n = win_count;
         int a = D_800B86A4;
         int b = menu_page_switching;
-        int p = (int)win_recs;
+        Win *p = win_recs;
 
-    top:
-        if (a != 0 || b != 0) {
-            if (*(short *)(p + 0xC) > 0)
-                (*(short *)(p + 0xC))--;
-        }
-        p += 0x2C;
-        i++;
-        if (i < n)
-            goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto loop (loop.md goto-loop), not tried) */
+        do {
+            if (a != 0 || b != 0) {
+                if (p[i].step > 0)
+                    p[i].step--;
+            }
+            i++;
+        } while (i < n);
     }
 
     menu_title_draw_cur();
@@ -94,7 +92,7 @@ void menu_update(void)
             if (menu_page_step == 9) {
                 menu_wipe_tick = 0;
             } else {
-                D_800B8620 = 1;
+                menu_page_new = 1;
                 menu_page = menu_page + menu_page_step;
             }
             menu_page_step = 0;

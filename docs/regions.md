@@ -401,7 +401,7 @@ What is shared and what is not:
 Of the 58 differing pieces, everything is C but the BIOS
 stub `write` (assembly, as in USA); `boot_init_prims` is USA's source with
 one `#if` around the title sprites. `dat01`'s `main` is C (the permuter found
-`limit = limit * 50 / 60; mov_vblank_limit = limit;`). Europe adds one function, `func_8008A1C4` (`dat00`, a caption under
+`limit = limit * 50 / 60; mov_vblank_limit = limit;`). Europe adds one function, `caption_print_font1` (`dat00`, a caption under
 the aircraft-select gauges at difficulty 0).
 
 What changed for Europe, in short: 50 Hz timing (frame counts, the movie and
@@ -426,9 +426,9 @@ HUD message queue's delays, and the key-configuration types.
   `USA_FRA_GER(u, f, g)` one each changes. The memory card file name is the
   boot module's only difference (`save_read_file`).
 - **The caption.** France and Germany print a caption at the foot of most
-  menu screens (`func_8008BFE8`, which calls the caption printer
-  `func_800825B0`, which maps accented characters through
-  `func_80082514`); `MENU_CAPTION(s)` in `dat00/functions.h` is that call
+  menu screens (`caption_print_boxed`, which calls the caption printer
+  `caption_queue_text`, which maps accented characters through
+  `caption_accent_glyph`); `MENU_CAPTION(s)` in `dat00/functions.h` is that call
   there (Japan's printer in Japan, "Building the Japanese releases"). Their
   captions are tables of their own (`D_800B0A98` and on, in
   `dat00/variables.h`, which Japan shares).
@@ -438,7 +438,7 @@ HUD message queue's delays, and the key-configuration types.
 - **Functions of their own.** Three USA functions rewritten by more than
   half keep their USA names in the two symbol files (`keycfg_response_update`,
   `gamecfg_set_defaults`, `menu_text_init`: the callers are the same). Their
-  own: `func_80082514`, `func_800825B0`, `func_8008BFE8` and the C library's
+  own: `caption_accent_glyph`, `caption_queue_text`, `caption_print_boxed` and the C library's
   `strcpy` (in C, `libapi.c`).
 - **One name in both.** The C is shared, but France and Germany lay out
   `dat00` differently. Germany's own functions take France's `func_`
@@ -458,10 +458,9 @@ HUD message queue's delays, and the key-configuration types.
   against the release's value; `make progress` counts a release's
   `INCLUDE_REGION_ASM` lines by evaluating the `REGION_` conditions.
 
-Of the 110 differing pieces each, everything is C but six functions:
-Europe's stub `write` and one in `dat00`,
-`keycfg_calib_update` (a near-miss draft, 4 words, a compare's operand
-order). `sup_order_layout` (FAKE(var): a copy of `rec`), `save_menu_run`
+Of the 110 differing pieces each, everything is C but the BIOS stub
+`write` (assembly, as in USA). `keycfg_calib_update` takes the prompt row
+at 0x180 for both pad kinds, where the others have 0x1B8 and 0x1A4. `sup_order_layout` (FAKE(var): a copy of `rec`), `save_menu_run`
 (FAKE(block): identical `if (mode)` arms) and `dat01`'s `main` were matched
 with the permuter's form. The
 same C builds both releases; where they differ it is constants
@@ -537,7 +536,7 @@ whose names come from Rev 1's split.
   own (`regionmap.txt`).
 - **The caption.** Japan prints a caption under the menus as France and
   Germany do, with a printer of its own, `caption_print`: `MENU_CAPTION(s)`
-  in `dat00/functions.h` is that call in Japan, France's `func_8008BFE8`
+  in `dat00/functions.h` is that call in Japan, France's `caption_print_boxed`
   there, and nothing elsewhere; `HAS_CAPTION` is defined where there is
   one. Japan's caption tables take France's names (`D_800B0A98` and on) in
   the own-symbols sections of both releases, as does `title_story_captions`.
@@ -593,8 +592,7 @@ rather than the boot module's, under `#ifdef REGION_JPN1` (`cdld_ready_cb`
 twice, once where Rev 1 links it); both Japanese releases'
 `cdld_request_count` is the boot module's C without the 50/60 scaling. Own
 functions still assembly (`make progress`): 1 in Rev 1, 5 in the first
-release; France and Germany 2 (`write`, `keycfg_calib_update`, 4 words
-off), Europe 1.
+release; France and Germany 1 (`write`), Europe 1.
 
 What changed for Japan, as far as the shapes show: the HUD message box
 (three USA functions replaced by one, `hud_msg_draw_box` and `hud_msg_post`

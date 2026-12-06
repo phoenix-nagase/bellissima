@@ -29,7 +29,7 @@ void debrief_log_init(void)
     evt_fail_mask = 0;
     evt_goal_mask = 0;
     debrief_log_room--;
-    a = (Actor *)D_800BC790[0];
+    a = (Actor *)obj_table[0];
     debrief_log_killers = (char *)game_state->killers;
     debrief_log_end = (char *)game_state->log;
     x = a->m.pos.vx >> 11;
@@ -73,7 +73,7 @@ void tgt_frame(void)
     best = 0;
     bestval = 0x2000;
     for (i = 2; i < flt_placement_count + 1; i++) {
-        int *obj = D_800BC798[i - 2];
+        int *obj = obj_table_2[i - 2];
         if ((((Actor *)obj)->flags & 0x101) == 0x101 && ((Actor *)obj)->hp > 0 && ((Actor *)obj)->plr_dist < bestval) {
             best = i;
             bestval = ((Actor *)obj)->plr_dist;
@@ -84,8 +84,8 @@ void tgt_frame(void)
     if ((flt_phase & 0x18) && !(plr_land_flags & 0x1000000) && !D_800B8550)
         game_state->ok = 0;
 
-    if (debrief_log_room && D_800B84E0 == D_800B84E0 / 120 * 120
-        && flt_phase == 1 && D_800B84D4 == 0)
+    if (debrief_log_room && sys_frame_count == sys_frame_count / 120 * 120
+        && flt_phase == 1 && sys_paused == 0)
         debrief_log_track();
 
     count = 0;
@@ -147,7 +147,7 @@ void debrief_log_track(void)
         return;
 
     debrief_log_room--;
-    p = (Actor *)D_800BC790[0];
+    p = (Actor *)obj_table[0];
 
     x = p->m.pos.vx >> 11;
     z = -p->m.pos.vz >> 11;
@@ -208,7 +208,7 @@ void debrief_log_kill(Actor *p)
 
     if (x < 0) {
         x = (p->flags & 0x60000) ? 0 : 0x7F;
-    } else if (x > 0 && (*D_800BC790[x] & 0x10000)) {
+    } else if (x > 0 && (*obj_table[x] & 0x10000)) {
         x = 0x80;
     } else if (x != 0) {
         x = x - 1;
@@ -295,11 +295,11 @@ int mnv_run_op(Actor *p) {
 }
 
 /* Returns res[i] for the first of the n thresholds that the low byte of
-   D_800B84E0 does not exceed, or res[n] when none. */
+   sys_frame_count does not exceed, or res[n] when none. */
 // No caller; the same pick as kind-2 mnv_nodes entries, on its own struct.
 int mnv_pick_by_frame(MnvFramePick *p) {
     int i;
-    int t = *(unsigned char *)&D_800B84E0;
+    int t = *(unsigned char *)&sys_frame_count;
     for (i = 0; i < p->n; i++) {
         if (p->thr[i] >= t)
             break;
@@ -326,7 +326,7 @@ inline int mnv_seq_leaf(int a, int b) {
         if (x < 0) return -1;
         return mnv_seq_leaf(x, b);
     case 2:
-        thr = *(unsigned char *)&D_800B84E0;
+        thr = *(unsigned char *)&sys_frame_count;
         for (i = 0; i < n[1]; i++) {
             if (!((n + i)[0xF] < thr)) break;
         }
@@ -338,11 +338,11 @@ inline int mnv_seq_leaf(int a, int b) {
 int mnv_seq_next(int a, int b) { S2D *p = (S2D *)((char *)mnv_nodes + a * 28); if (p->a != 1) return -1; b++; if (b < p->n) return p->d[b]; return -1; }
 
 /* Evasion sequence chosen by the distance to the player (word 3): bytes
-   0xC, 0xB or 0xA of p's D_800B8208 record, resolved by mnv_seq_pick. */
+   0xC, 0xB or 0xA of p's ai_pilot_specs record, resolved by mnv_seq_pick. */
 int mnv_seq_by_range(char *p) {
     int s = ((Actor *)p)->weapon;
     int k = ((Actor *)p)->plr_dist;
-    unsigned char *e = (unsigned char *)D_800B8208 + s * 28;
+    unsigned char *e = (unsigned char *)ai_pilot_specs + s * 28;
     int i, thr;
     unsigned char *n;
     if (k < 0x1000) k = 0;
@@ -355,24 +355,24 @@ int mnv_seq_by_range(char *p) {
     }
     n = (unsigned char *)mnv_nodes + k * 28;
     if (n[0] != 2) return k;
-    thr = *(unsigned char *)&D_800B84E0;
+    thr = *(unsigned char *)&sys_frame_count;
     for (i = 0; i < n[1]; i++) {
         if (!((n + i)[0xF] < thr)) break;
     }
     return (n + i)[2];
 }
 
-/* Sequence for shaking off an AI pursuer: byte 0xD of a's D_800B8208
+/* Sequence for shaking off an AI pursuer: byte 0xD of a's ai_pilot_specs
    record, resolved through a kind-2 entry. */
 inline int mnv_seq_evade_tail(char *a) {
     int id = ((Actor *)a)->weapon;
-    unsigned char *s = (unsigned char *)D_800B8208 + id * 28;
+    unsigned char *s = (unsigned char *)ai_pilot_specs + id * 28;
     int i = s[0xD];
     unsigned char *e = (unsigned char *)mnv_nodes + i * 28;
     int thr;
     int k;
     if (e[0] == 2) {
-        thr = *(unsigned char *)&D_800B84E0;
+        thr = *(unsigned char *)&sys_frame_count;
         for (k = 0; k < e[1]; k++) {
             if ((e + k)[0xF] >= thr) {
                 break;
@@ -383,11 +383,11 @@ inline int mnv_seq_evade_tail(char *a) {
     return i;
 }
 
-/* Sequence for evading a missile: byte 0xE of a's D_800B8208 record when
+/* Sequence for evading a missile: byte 0xE of a's ai_pilot_specs record when
    the player is a's pursuer, else 0xF, resolved through a kind-2 entry. */
 inline int mnv_seq_evade_missile(char *a) {
     TgtRecord *b = tgt_records + ((Actor *)a)->tgt;
-    unsigned char *s = (unsigned char *)D_800B8208 + ((Actor *)a)->weapon * 28;
+    unsigned char *s = (unsigned char *)ai_pilot_specs + ((Actor *)a)->weapon * 28;
     int i;
     unsigned char *e;
     int thr;
@@ -399,7 +399,7 @@ inline int mnv_seq_evade_missile(char *a) {
     }
     e = (unsigned char *)mnv_nodes + i * 28;
     if (e[0] == 2) {
-        thr = *(unsigned char *)&D_800B84E0;
+        thr = *(unsigned char *)&sys_frame_count;
         for (k = 0; k < e[1]; k++) {
             if ((e + k)[0xF] >= thr) {
                 break;
@@ -411,16 +411,16 @@ inline int mnv_seq_evade_missile(char *a) {
 }
 
 /* Sequence for evading a pursuer that has held its lock too long: byte 4
-   of a's D_800B8208 record, resolved through a kind-2 entry. */
+   of a's ai_pilot_specs record, resolved through a kind-2 entry. */
 inline int mnv_seq_evade_pursuer(char *a) {
     int id = ((Actor *)a)->weapon;
-    unsigned char *s = (unsigned char *)D_800B8208 + id * 28;
+    unsigned char *s = (unsigned char *)ai_pilot_specs + id * 28;
     int i = s[4];
     unsigned char *e = (unsigned char *)mnv_nodes + i * 28;
     int thr;
     int k;
     if (e[0] == 2) {
-        thr = *(unsigned char *)&D_800B84E0;
+        thr = *(unsigned char *)&sys_frame_count;
         for (k = 0; k < e[1]; k++) {
             if ((e + k)[0xF] >= thr) {
                 break;
@@ -437,7 +437,7 @@ inline int mnv_seq_pick(int i) {
     int thr;
     int k;
     if (e[0] == 2) {
-        thr = *(unsigned char *)&D_800B84E0;
+        thr = *(unsigned char *)&sys_frame_count;
         for (k = 0; k < e[1]; k++) {
             if ((e + k)[0xF] >= thr) {
                 break;
@@ -485,7 +485,7 @@ int ai_evade_tail(char *p, int i)
         ai_set_state((Actor *)p, i, 2);
         break;
     case 2:
-        q = D_800B8138 + ((Actor *)p)->spec;
+        q = ai_ac_specs + ((Actor *)p)->spec;
         u = q->pitch_rate * 2 / 3;
         v = q->roll_rate * 3 / 2;
         if (u == 0)
@@ -564,7 +564,7 @@ int ai_evade(char *p, int i, int k)
         }
         break;
     case 1:
-        q = D_800B8138 + ((Actor *)p)->spec;
+        q = ai_ac_specs + ((Actor *)p)->spec;
         if (mnv_level_attitude((int)p, q->pitch_rate, q->roll_rate))
             ai_set_state((Actor *)p, i, 2);
         break;
@@ -582,7 +582,7 @@ int ai_evade(char *p, int i, int k)
         ai_set_state((Actor *)p, i, 3);
         break;
     case 3:
-        q = D_800B8138 + ((Actor *)p)->spec;
+        q = ai_ac_specs + ((Actor *)p)->spec;
         u = q->pitch_rate * 2 / 3;
         v = q->roll_rate * 3 / 2;
         if (u == 0)
@@ -637,7 +637,7 @@ int ai_evade(char *p, int i, int k)
    declared inline above: retail has them expanded here. */
 int ai_attack_maneuvers(char *p, int i, int k)
 {
-    unsigned char *s = (unsigned char *)D_800B8208 + ((Actor *)p)->weapon * 28;
+    unsigned char *s = (unsigned char *)ai_pilot_specs + ((Actor *)p)->weapon * 28;
     int x, s2;
     unsigned short *e;
     AiAcSpec *q;
@@ -685,7 +685,7 @@ int ai_attack_maneuvers(char *p, int i, int k)
         ai_set_state((Actor *)p, i, 5);
         break;
     case 5:
-        q = D_800B8138 + ((Actor *)p)->spec;
+        q = ai_ac_specs + ((Actor *)p)->spec;
         u = q->pitch_rate * 2 / 3;
         v = q->roll_rate * 3 / 2;
         if (u == 0)
@@ -732,14 +732,14 @@ int ai_attack_maneuvers(char *p, int i, int k)
 }
 
 /* Event kind 0: activates object i (flags 0x300, byte 0x88 = 2) if it is alive. */
-inline void evt_obj_activate(int i) { int *p = D_800BC790[i]; if (((Actor *)p)->hp > 0) { *(char*)((char*)p + 0x88) = 2; ((Actor *)p)->flags |= 0x300; } }
+inline void evt_obj_activate(int i) { int *p = obj_table[i]; if (((Actor *)p)->hp > 0) { *(char*)((char*)p + 0x88) = 2; ((Actor *)p)->flags |= 0x300; } }
 
 // name?: evt_obj_idle (event kind 1; clears byte 0x88, whose meaning is unknown)
-inline void func_8005DE3C(int i) { *((char *)D_800BC790[i] + 0x88) = 0; }
+inline void func_8005DE3C(int i) { *((char *)obj_table[i] + 0x88) = 0; }
 
 /* Event kind 2: takes n hit points from object i if it is alive. */
 inline void evt_obj_damage(int i, int n) {
-    int *p = D_800BC790[i];
+    int *p = obj_table[i];
     if (((Actor *)p)->hp > 0) {
         ((Actor *)p)->hp -= n;
     }
@@ -759,7 +759,7 @@ inline void evt_count_objs(int side, unsigned m) {
             if (m & (1 << i)) n++;
         }
         if (n >= flt_mission_info[0x47]) {
-            D_800B839C = 1;
+            flt_ending = 1;
             flt_phase = 0x10;
             plr_stage_time = 0;
             plr_stage = 0;
@@ -782,21 +782,21 @@ inline void evt_count_objs(int side, unsigned m) {
 }
 
 /* Event kinds 5 and 6: ends the mission accomplished (a = 1, state 4) or
-   failed (a = 0, state 0x10, with an extra case for D_800B8690 0x20). */
+   failed (a = 0, state 0x10, with an extra case for flt_mission 0x20). */
 inline void evt_end_mission(int a) {
     GameState *p;
     if (a) {
         flt_phase = 4;
     } else {
         p = game_state;
-        D_800B839C = 1;
+        flt_ending = 1;
         flt_phase = 0x10;
         p->ok = 0;
-        if (D_800B8690 == 0x20 && (p->events & 2)) {
+        if (flt_mission == 0x20 && (p->events & 2)) {
             sys_mode_done = 1;
             sys_next_mode = 3;
             p->end_hp = hud_data->hp;
-            p->end_time = D_800B84E0;
+            p->end_time = sys_frame_count;
         }
     }
     plr_stage_time = 0; plr_stage = 0; flt_phase_time = 0;
@@ -804,7 +804,7 @@ inline void evt_end_mission(int a) {
 
 /* Event kind 8: removes object i from the mission targets (flag 0x800). */
 inline void evt_obj_clear_target(int i) {
-    int *p = D_800BC790[i];
+    int *p = obj_table[i];
     ((Actor *)p)->flags &= ~0x800;
     if (((Actor *)p)->s90 == 4) {
         ((Actor *)p)->s90 = 0;
@@ -835,17 +835,17 @@ void evt_set_map_obj(int i, int j) {
     }
 }
 
-/* Event kind 10: plays the mission's queued message (D_800BC8C4) while its
+/* Event kind 10: plays the mission's queued message (evt_radio_msg_id) while its
    count lasts, then the follow-up cue. */
 inline void evt_radio_msg(void) {
     int r;
-    if (D_800BC8C8[0] != 0) {
-        hud_msg_post(D_800BC8C4[0]);
-        D_800BC8C8[0] = D_800BC8C8[0] - 1;
-        if (D_800BC8C8[0] != 0) {
-            r = D_800BC8CC[0];
+    if (evt_radio_msg_count[0] != 0) {
+        hud_msg_post(evt_radio_msg_id[0]);
+        evt_radio_msg_count[0] = evt_radio_msg_count[0] - 1;
+        if (evt_radio_msg_count[0] != 0) {
+            r = evt_radio_cue[0];
         } else {
-            r = D_800BC8D0[0];
+            r = evt_radio_cue_last[0];
         }
         if (r != 0) {
             hud_banner_post(r);
@@ -1029,49 +1029,60 @@ int ai_run_op(Actor *pp, int arg1)
     case 2:
         ai_guard_point(p, arg1, &e->v0);
         s2 = ((Actor *)p)->script_time > e->v3;
-        goto L_check; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; each case written out with the tail copied gives retail's blocks but the copies' refs put s2 above e (s1/s2 swapped)) */
-    case 3:
-        s2 = ai_escort(p, arg1, e->v0);
-        if (s2 != 0)
-            goto L_tail;
-        if (((Actor *)p)->script_time > e->v1)
-            s2 = 1;
-        goto L_check;
-    case 4:
-        s2 = ai_goto_point(p, arg1, &e->v0);
-        goto L_minus;
-    case 5:
-        s2 = ai_goto_point_level(p, arg1, &e->v0);
-        goto L_minus;
-    case 6:
-        s2 = ai_engage(p, arg1, e->v0);
-        goto L67;
-    case 7:
-        s2 = ai_attack_obj(p, arg1, e->v0);
-    L67:
-        if (s2 != 0)
-            goto L_tail;
-        if (((Actor *)p)->script_time > e->v1)
-            s2 = -1;
-        goto L_check;
-    L_check:
-        if (s2 == 0)
-            break;
-    L_tail:
-        {
+        if (s2 != 0) {
             TgtRecord *q = tgt_records + p->tgt;
 
             if (q->target >= 0)
                 tgt_clear_target((char *)p);
         }
-        return s2;
+        break;
+    case 3:
+        s2 = ai_escort(p, arg1, e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v1)
+            s2 = 1;
+        if (s2 != 0) {
+            TgtRecord *q = tgt_records + p->tgt;
+
+            if (q->target >= 0)
+                tgt_clear_target((char *)p);
+        }
+        break;
+    case 4:
+        s2 = ai_goto_point(p, arg1, &e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v3)
+            s2 = -1;
+        break;
+    case 5:
+        s2 = ai_goto_point_level(p, arg1, &e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v3)
+            s2 = -1;
+        break;
+    case 6:
+        s2 = ai_engage(p, arg1, e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v1)
+            s2 = -1;
+        if (s2 != 0) {
+            TgtRecord *q = tgt_records + p->tgt;
+
+            if (q->target >= 0)
+                tgt_clear_target((char *)p);
+        }
+        break;
+    case 7:
+        s2 = ai_attack_obj(p, arg1, e->v0);
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v1)
+            s2 = -1;
+        if (s2 != 0) {
+            TgtRecord *q = tgt_records + p->tgt;
+
+            if (q->target >= 0)
+                tgt_clear_target((char *)p);
+        }
+        break;
     case 8:
         s2 = ai_bomb_point(p, arg1, &e->v0);
-    L_minus:
-        if (s2 == 0) {
-            if (((Actor *)p)->script_time > e->v3)
-                s2 = -1;
-        }
+        if (s2 == 0 && ((Actor *)p)->script_time > e->v3)
+            s2 = -1;
         break;
     case 9:
         s2 = ai_takeoff(p, 0);
