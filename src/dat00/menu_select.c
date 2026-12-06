@@ -523,7 +523,6 @@ void shop_list_init(void) {
 /* Shop page: the aircraft carousel, the credit, the price and the credit
  * after it, and on confirm (asked twice) buys or sells the aircraft.
  * Declared int: retail keeps v0 live at its end. */
-/* PROTO: declared int although it returns no value; retail keeps v0 live at its end */
 int shop_frame(void)
 {
     char buf[16];
@@ -3034,9 +3033,8 @@ void save_menu_draw_list(void)
 
 /* Prints two numbers and a table string for record arg0 at height arg1,
    and for the record save_menu_slot selects one or two more strings
-   (France, Germany and Japan: one caption). */
-/* PROTO: int though no value is returned; retail keeps v0 live at the
-   end as for an int function. */
+   (France, Germany and Japan: one caption). An int function with no return
+   value: retail keeps v0 live at the end. */
 #if defined(REGION_FRA_GER) || defined(REGION_JAPAN)
 int save_menu_draw_row(int arg0, int arg1, int arg2)
 {

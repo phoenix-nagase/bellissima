@@ -1041,7 +1041,6 @@ void debrief_draw_table(int mode)
 /* Draws a two-digit count after an 'x' at (x + 0x70, y): from debrief_kills[idx]
    for type < 7, else from D_800BC0E0[type - 8] (types 8..11), first setting
    that entry's shown flag. Declared int: it returns nothing. */
-/* PROTO: declared int although it returns nothing */
 int debrief_draw_count(int type, int idx, int x, int y)
 {
     char *out;

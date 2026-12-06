@@ -2474,7 +2474,6 @@ int obj_draw_lines(Scratch3F24 *w)
    applies the record's rotation (flag 0x10000000), then transforms,
    clip-tests and draws model map_models[word 5] like map_draw_rows_high.
    Declared int with no return value. */
-/* PROTO: declared int although it returns no value */
 int map_draw_objs(int *pos, Scratch3F24 *w)
 {
     int i;
@@ -3610,7 +3609,6 @@ int flt_check_end(int a0) {
    1 << v the line is highlighted (colour 2, then 7) and, while a key of
    0xA060 is pressed in pad_raw_pressed, the bit is toggled. Declared int with no
    return value: the exit delay slot stays empty. */
-/* PROTO: declared int although it returns no value; the exit delay slot stays empty */
 int pause_draw_toggle(int a, int y, int v)
 {
     v = 1 << v;

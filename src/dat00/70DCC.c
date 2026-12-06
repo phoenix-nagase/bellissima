@@ -3130,7 +3130,6 @@ void acsel_layout(void)
    0x6000000 set acsel_takeoff, bits 0x8000000 set D_800B8620 and the
    menu_page_step request. Declared int: retail leaves v0 live at its exits. */
 /* Aircraft select screen (menu screen 6), per frame. */
-/* PROTO: declared int although it returns no value; retail leaves v0 live at its exits */
 int acsel_frame(void)
 {
     int i;
@@ -7618,8 +7617,8 @@ void caption_glyphs_clear(void)
 }
 
 /* Loads into the caption glyph cache the glyphs of a string's two-byte
-   characters (first byte 0x80 to 0x9F). */
-/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+   characters (first byte 0x80 to 0x9F). An int function with no return
+   value: retail keeps $v0 live to the end. */
 int caption_glyphs_load(unsigned char *s)
 {
     int c;
@@ -7637,8 +7636,8 @@ int caption_glyphs_load(unsigned char *s)
 /* Loads the glyph of two-byte character c into the caption glyph cache,
    unless it is there already: the first free cell takes it, its Kanji ROM
    glyph outlined and copied to VRAM (4 x 16 at 0x2C0, 0x100 on, 16 cells a
-   row). Nothing when all 256 are taken. */
-/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+   row). Nothing when all 256 are taken. An int function with no return
+   value: retail keeps $v0 live to the end. */
 int caption_glyph_load(int c)
 {
     u8 buf[0x80];
@@ -7722,8 +7721,8 @@ void caption_init_sprts(void)
 }
 
 /* Queues the glyphs of string s from (x, y): 16 pixels a two-byte
-   character, 8 a space; other one-byte characters are skipped. */
-/* PROTO: typed int although it returns no value; retail keeps $v0 live to the end */
+   character, 8 a space; other one-byte characters are skipped. An int
+   function with no return value: retail keeps $v0 live to the end. */
 int caption_draw_str(unsigned char *s, int x, int y)
 {
     int c;
