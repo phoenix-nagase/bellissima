@@ -205,10 +205,9 @@ segments:
       # hand-written routines reach (libgpu.c's card and GTE patches,
       # libetc.c's pad ones; libapi's in dat01).
       - {start: 0x16C14, type: sbss, vram: 0x801DEC88, name: sbss_libs}
-      # The two small commons, filetab_count and filetab_entries, and in a
-      # release where .bss would not start on a multiple of 8, the padding
-      # before it.
-      - {start: 0x16C14, type: sbss, vram: 0x801DECC8, name: sbss_commons}
+      # The small commons, defined in commons.c in the original linker's
+      # order (as the others below).
+      - {start: 0x16C14, type: .sbss, vram: 0x801DECC8, name: commons}
       # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
       - {start: 0x16C14, type: .bss, vram: 0x801DECD0, name: boot}
       - {start: 0x16C14, type: .bss, vram: 0x801DED08, name: cd_loader}
@@ -220,6 +219,6 @@ segments:
       - {start: 0x16C14, type: .bss, vram: 0x801E1538, name: libcd_iso9660}
       - {start: 0x16C14, type: .bss, vram: 0x801E3938, name: libetc}
       # From 0x801E3950 (boot_image_buf) every common that is not small.
-      - {start: 0x16C14, type: bss, vram: 0x801E3950, name: bss_commons}
+      - {start: 0x16C14, type: .bss, vram: 0x801E3950, name: commons}
 
   - [0x17000]
