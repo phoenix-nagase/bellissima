@@ -925,10 +925,10 @@ void rec_panels_init(void)
         menu_boxes[i].flags = 7;
         menu_boxes[i].kind = 1;
         menu_boxes[i].timer = 0;
-        menu_boxes[i].sx = (u16)menu_boxes->x;
-        menu_boxes[i].sy = (u16)menu_boxes->y;
-        menu_boxes[i].sw = (u16)menu_boxes->w;
-        menu_boxes[i].sh = (u16)menu_boxes->h;
+        menu_boxes[i].sx = menu_boxes->x;
+        menu_boxes[i].sy = menu_boxes->y;
+        menu_boxes[i].sw = menu_boxes->w;
+        menu_boxes[i].sh = menu_boxes->h;
     }
     menu_boxes->state = 3;
     r = menu_boxes;
