@@ -367,8 +367,6 @@ extern int cam_obj_rot[];
 extern int cam_obj_path_pitch[];
 
 extern u16 pad_cfg_analog[];
-extern V16 menu_cam_eye_from;
-extern V16 menu_cam_at_from;
 extern u16 pad_cfg_joystick[];
 extern char disp_ofs_env[];
 extern short pad_buttons[8];
@@ -402,11 +400,6 @@ extern int cam_view_at[];
 
 extern u16 pad_cfg_negcon[];
 extern u16 pad_cfg_digital[];
-extern u16 pad_cfg_digital_6[];
-extern int debrief_row_credit[];
-extern volatile GpuQueue gpu_queue[];
-extern int debrief_terms[];
-extern int D_800BD348[];
 extern Ent8 hud_msg_queue_id[];
 extern LandRect land_rect; /* the runway plr_land lands on */
 /* ALIAS: the address of rec_log_values[13], the second word past its end (the second

@@ -8,6 +8,7 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern volatile GpuQueue gpu_queue[];
+extern volatile GpuQueue gpu_queue[];
 
 /* libgpu's .bss, 0x801E90C0-0x801E9204: sys.c's packet for _clr and its
    drawing-area tail, and the 256-byte table at 0x801E9104. */
