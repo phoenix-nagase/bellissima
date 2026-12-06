@@ -461,7 +461,7 @@ void disp_init(void)
     p1 = prim_f4_buf;
     p0 = prim_f3_buf;
 
-top:
+    do {
     if (D_800B8558 == mode)
         size = 0x600;
     else
@@ -499,8 +499,7 @@ top:
     p2++;
     p1++;
     p0++;
-    if ((int)p5 < (int)(base + 2))
-        goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; documented goto-closed outer loop (loop.md goto-loop), not tried) */
+    } while ((int)p5 < (int)(base + 2));
 
     idx = disp_buf;
     a = prim_f3_buf[idx];
