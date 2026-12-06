@@ -286,7 +286,7 @@ void demo_frame(void)
     D_800B8624 = 0;
     {
     int t = disp_buf;
-    sys_draw_ctx = (int)(sys_draw_ctxs + t * 24);
+    sys_draw_ctx = (int)&sys_draw_ctxs[t];
     prim_f3_next = prim_f3_buf[t];
     prim_f4_next = prim_f4_buf[t];
     { POLY_FT3 **p9 = prim_ft3_next; *p9 = (POLY_FT3 *)prim_ft3_buf[t]; }
@@ -301,7 +301,7 @@ void demo_frame(void)
 /* Draws a replay frame (the counterpart of flt_draw): switches the scratchpad draw context between the
  * three views under disp_slots (saving and reloading the 19-word record at
  * scratch_save_buf each time), draws a full-screen fade whose level comes from
- * cam_obj_pos_y or sys_frame_count, then the overlay text and the input-sequence
+ * cam_obj.m.pos.vy or sys_frame_count, then the overlay text and the input-sequence
  * counter D_800B8104. */
 void demo_draw(void) {
     Ctx *q;

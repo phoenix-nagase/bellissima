@@ -1627,7 +1627,7 @@ void menu_frame(void) {
 
     j = disp_buf;
 
-    sys_draw_ctx = (int)(sys_draw_ctxs + j * 24);
+    sys_draw_ctx = (int)&sys_draw_ctxs[j];
     *(char **)prim_ft3_next = prim_ft3_buf[j];
     prim_ft4_next = prim_ft4_buf[j];
     prim_gt3_next = prim_gt3_buf[j];

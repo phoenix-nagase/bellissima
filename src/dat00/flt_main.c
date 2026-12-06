@@ -1821,7 +1821,7 @@ void obj_draw_all(void)
             }
         }
     }
-    if (cam_mode == 2 && cam_target == 0 && (*obj_table[0] & 0x700) == 0x700) {
+    if (cam_mode == 2 && cam_target == 0 && (obj_table[0]->flags & 0x700) == 0x700) {
         ob = (PS *)obj_table[0];
         m2[7] = 0;
         m2[6] = 0;
@@ -2015,9 +2015,9 @@ void obj_draw_all(void)
         int *o;
         char *t;
         int dx, dz;
-        if ((obj_table[i][0] & 0x500) != 0x500)
+        if ((obj_table[i]->flags & 0x500) != 0x500)
             continue;
-        o = obj_table[i];
+        o = (int *)obj_table[i];
         dx = o[9] - w->top.pos[0];
         x = dx >> 12;
         y = (o[10] - w->top.pos[1]) >> 12;
@@ -3190,15 +3190,15 @@ void sky_init(void)
 #define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
 
 /* Draws the sky gradient behind the scene.
-   Unless cam_obj_pos_y is -0x3A98000 or &cam_obj.m.rot.pitch is between -0x4BF and
-   -0x341: rotates screen offsets by the angle -cam_obj_rot_roll and fills the
+   Unless cam_obj.m.pos.vy is -0x3A98000 or &cam_obj.m.rot.pitch is between -0x4BF and
+   -0x341: rotates screen offsets by the angle -cam_obj.m.rot.roll and fills the
    primitives for this frame
    (a POLY_F4 and two POLY_G4 from one of three table sets, picked by
    map_high, flt_mission_flags and sky_flash_timer; with flt_mission_flags bit 0x10000 the
    grey lightning set shows when that timer runs out, and sky_thunder_timer
    starts sounds 0x82 and 0x83 or 0x84), plus the six POLY_FT4 of sky_body_quads and the
    POLY_FT4 of D_800B7C78 in one mode or the four POLY_FT4 of D_800B8630,
-   placed by cam_obj_rot_yaw, in the other; links them into the ordering
+   placed by cam_obj.m.rot.yaw, in the other; links them into the ordering
    table. */
 void sky_draw(void)
 {
@@ -3687,7 +3687,7 @@ int col_find_obj(int *a)
 
     for (i = 0; i < 64; i++) {
         int *b;
-        int w = obj_table[i][0];
+        int w = obj_table[i]->flags;
 
         if ((w & 0x100100) != 0x100)
             continue;
@@ -3707,7 +3707,7 @@ int col_find_obj(int *a)
             thr = 0x20000;
             break;
         }
-        b = obj_table[i];
+        b = (int *)obj_table[i];
         if (abs(p[0] - b[9]) > thr)
             continue;
         if (abs(p[1] - b[10]) > thr)
@@ -3740,7 +3740,7 @@ int col_find_obj_swept(int *a, int *out)
     t6 = a[10] << 11;
     t7 = a[11] << 11;
     for (; i < 64; i++) {
-        int *b = obj_table[i];
+        int *b = (int *)obj_table[i];
         int *q;
         int thr;
         int dx, adx, ady, adz;
@@ -3927,7 +3927,7 @@ int col_test_world(int self, int *pos, int mode) {
             (u32)(pos[2] + 0x81C7FFF) <= 0x2BA5FFE)
             return 0;
     }
-    if (flt_mission == 0x21 && (obj_table_2[0][0] & 0x100) && gx == 0x74 && (u32)(gz - 0x71) < 8 &&
+    if (flt_mission == 0x21 && (obj_table[2]->flags & 0x100) && gx == 0x74 && (u32)(gz - 0x71) < 8 &&
         (u32)(pos[1] + 0x117FFF) <= 0x117FFE && (u32)(pos[0] + 0x5CBBFFF) <= 0x1827FE &&
         (u32)(pos[2] + 0xFBD637FF) <= 0x39377FE) {
         int *a = (int *)map_objs;
@@ -3965,12 +3965,12 @@ int col_test_world(int self, int *pos, int mode) {
                 iz = (az / 512) & 7;
                 bx = (ax / 128) & 3;
                 bz = ((az / 128) << 2) & 0xC;
-                base = sys_parts_5[0];
+                base = (int)sys_parts[5];
                 v = base + c4;
                 v = *(int *)(v + 4);
                 sp = (short *)(v + base + (iz * 8 + ix) * 2);
                 cz = *sp;
-                cb = sys_parts_6[0];
+                cb = (int)sys_parts[6];
                 lim = -(*(unsigned char *)((cz << 4) + cb + bz + bx) << 16);
                 if (mode == 0)
                     lim -= 0x20000;
@@ -3995,7 +3995,7 @@ int col_test_world(int self, int *pos, int mode) {
 
     if (flt_phase & 1) {
         for (i = 0; i < 64; i++) {
-            g = obj_table[i][0];
+            g = obj_table[i]->flags;
             if ((g & 0x8000100) == 0x8000100 && (self & 0xF0000) != (g & 0xF0000)) {
                 switch ((g & 0xC000) >> 14) {
                 case 1:
@@ -4011,7 +4011,7 @@ int col_test_world(int self, int *pos, int mode) {
                     r = 0x20000;
                     break;
                 }
-                q = obj_table[i];
+                q = (int *)obj_table[i];
                 if (abs(pos[0] - q[9]) <= r && abs(pos[1] - q[10]) <= r && abs(pos[2] - q[11]) <= r)
                     return 3;
             }
@@ -4043,8 +4043,8 @@ int map_tile_height(int *p) {
 }
 
 /* Lookup at the position p: the map tile under it, its 0x5907 record from
-   map_models, then a cell of the tile's 8x8 grid in sys_parts_5 and a byte of
-   that cell's 16 in sys_parts_6. Returns the lower of the record's level and
+   map_models, then a cell of the tile's 8x8 grid in sys_parts[5] and a byte of
+   that cell's 16 in sys_parts[6]. Returns the lower of the record's level and
    the negated byte minus 0x20000, or
    -0x20000 without a record. The scratch variable v holds the record
    address first and the result later. */
@@ -4089,13 +4089,13 @@ int map_ground_height(int *p)
     lo = (A / 128) & 3;
     hi = ((C / 128) << 2) & 0xC;
 
-    base = sys_parts_5[0];
+    base = (int)sys_parts[5];
     v = base + t0;
     off = *(int *)(v + 4);
     sp = (short *)(off + base + (row * 8 + col) * 2);
     gridval = *sp;
 
-    colorbase = sys_parts_6[0];
+    colorbase = (int)sys_parts[6];
     color = *(unsigned char *)((gridval << 4) + colorbase + hi + lo);
 
     v = -((int)color << 16);
@@ -4200,7 +4200,7 @@ int snd_play_at(int id, int vol, void *pos)
     short ang[4];
     int r, h, h0, l, a, b;
 
-    r = vec_local_angles(cam_obj_rot, cam_obj_rot - 4, pos, ang);
+    r = vec_local_angles(&cam_obj.m.rot.pitch, &cam_obj.m.pos.vx, pos, ang);
     if (r > 0x8000)
         return;
     b = vol - (r >> 8);
@@ -4252,7 +4252,7 @@ int snd_pan_1c_at(int vol, void *pos)
 }
 
 /* Runs a sequence of setup steps, sets flt_mission and flt_mission_flags from byte
-   3 of the record at sys_parts_8, uploads an eight-entry table (3, with 0x880 at index 3)
+   3 of the record at sys_parts[8], uploads an eight-entry table (3, with 0x880 at index 3)
    through disp_init_slots, sizes the buffer at replay_fx_buf from the memory left
    below 0x138800 (at most 210 units of 0x480 bytes), clears the counters and
    installs sys_vsync_cb as the vertical-blank callback before showing the
@@ -4271,7 +4271,7 @@ void flt_init(void)
     flt_init_globals();
     sys_load_mode();
 
-    idx = *((u8 *)sys_parts_8[0] + 3);
+    idx = *((u8 *)sys_parts[8] + 3);
     val = mission_flags_tbl[idx];
     flt_mission = idx;
     flt_mission_flags = val;
@@ -4359,18 +4359,18 @@ void flt_init_gfx(void)
     char *a, *b, *c, *d, *e, *f;
     int idx;
 
-    env = sys_draw_ctxs_1;
+    env = (char *)&sys_draw_ctxs[1];
     SetDefDispEnv((DISPENV *)env, 0, 0, disp_w, disp_h);
     if (disp_interlace == 0) {
         SetDefDispEnv((DISPENV *)(env - 0x18), 0, disp_h, disp_w, disp_h);
     } else {
         SetDefDispEnv((DISPENV *)(env - 0x18), 0, 0, disp_w, disp_h);
-        sys_draw_ctx1_isinter[0] = 1;
-        sys_draw_ctx0_isinter[0] = 1;
+        sys_draw_ctxs[1].disp.isinter = 1;
+        sys_draw_ctxs[0].disp.isinter = 1;
     }
     opt_apply_screen_offset();
     i = 0;
-    p = sys_draw_ctxs;
+    p = (char *)sys_draw_ctxs;
     SetGeomOffset(disp_w / 2, disp_h / 2);
     SetGeomScreen(0x180);
     sys_prim_ofs = 0;
@@ -4552,7 +4552,7 @@ int flt_init_slots(void)
     SPW(0x34) = R(13); SPW(0x38) = R(14); SPW(0x3C) = R(15); SPW(0x40) = R(16); \
     SPW(0x44) = R(17); SPW(0x48) = R(18); SPW(0x10) = (n)
 
-/* Copies the bytes of the first sys_parts_8 block into globals (three of them
+/* Copies the bytes of the first sys_parts[8] block into globals (three of them
    capped at 0xFF), then swaps the scratchpad state with the record of
    disp_slots + 0x6A8 to run disp_slot_set_envs on it, and twice with the record of
    disp_slots + 0x1AA0 to fill words 5 to 18 of its scratchpad state. */
@@ -4562,7 +4562,7 @@ void flt_load_env(void)
 
     map_scroll_z = 0;
     map_scroll_x = 0;
-    p = (unsigned char *)sys_parts_8[0];
+    p = (unsigned char *)sys_parts[8];
     D_800B81E8 = p[0];
     D_800B821C = p[1];
     p += 4;
@@ -4658,13 +4658,13 @@ void flt_init_light(char *a, char *b)
     gte_light_matrix[0] = gte_light_matrix[2] = 0x1000;
     SetLightMatrix(gte_light_matrix);
     if (flt_mission_flags & 0x800)
-        gte_color_matrix[0] = gte_color_matrix[3] = gte_color_matrix[6] = 0xC8;
+        gte_color_matrix.m[0][0] = gte_color_matrix.m[1][0] = gte_color_matrix.m[2][0] = 0xC8;
     else
-        gte_color_matrix[0] = gte_color_matrix[3] = gte_color_matrix[6] = 0x44C;
+        gte_color_matrix.m[0][0] = gte_color_matrix.m[1][0] = gte_color_matrix.m[2][0] = 0x44C;
 #ifndef REGION_JPN
-    gte_color_matrix[4] = gte_color_matrix[5] = gte_color_matrix[1] = gte_color_matrix[2] = 0;
+    gte_color_matrix.m[1][1] = gte_color_matrix.m[1][2] = gte_color_matrix.m[0][1] = gte_color_matrix.m[0][2] = 0;
 #endif
-    SetColorMatrix(gte_color_matrix);
+    SetColorMatrix(&gte_color_matrix);
 }
 
 /* Turns the offset tables of two loaded data blocks into pointers (16 and
@@ -4684,13 +4684,13 @@ void flt_link_data(void)
 
     q = (u32 *)sys_heap_alloc(0x40);
     map_high_models = (unsigned char **)q;
-    for (i = 0, s = (char *)sys_parts_7[0] + 4, pp = sys_parts_7; i < 16; i++, s += 4)
+    for (i = 0, s = (char *)sys_parts[7] + 4, pp = (u32 **)&sys_parts[7]; i < 16; i++, s += 4)
         q[i] = *(u32 *)s + (u32)pp[0];
 
-    D_800B86A8 = (unsigned char *)(*(u32 *)s + (u32)sys_parts_7[0]);
+    D_800B86A8 = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
     s += 4;
-    D_800B86B4 = (unsigned char *)(*(u32 *)s + (u32)sys_parts_7[0]);
-    v = (char *)(*(u32 *)(s + 4) + (u32)sys_parts_7[0]);
+    D_800B86B4 = (unsigned char *)(*(u32 *)s + (u32)sys_parts[7]);
+    v = (char *)(*(u32 *)(s + 4) + (u32)sys_parts[7]);
     /* FAKE(expr): v is a count and ten section offsets; read as fields of a
        struct the loads are scheduled differently */
     plr_ac_specs = (PlrAcSpec *)(*(u32 *)(v + 4) + (u32)v);
@@ -4706,15 +4706,15 @@ void flt_link_data(void)
 
     r = (u32 *)sys_heap_alloc(0x460);
     map_models = (short **)r;
-    t = sys_parts_2[0];
+    t = (u32 *)sys_parts[2];
     s = (char *)t + 4;
     n = (int)t[0] - 1;
     for (i = 0; i < 0x100; i++, s += 4)
-        r[i] = *(u32 *)s + (u32)sys_parts_7[-5];
-    map_cells = (unsigned char *)(*(u32 *)s + (u32)sys_parts_2[0]);
+        r[i] = *(u32 *)s + (u32)sys_parts[2];
+    map_cells = (unsigned char *)(*(u32 *)s + (u32)sys_parts[2]);
     s += 4;
     for (; i < n; i++, s += 4)
-        ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts_2[0];
+        ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts[2];
 
     map_objs = sys_heap_alloc(0x6C0);
     for (i = 0x17, w = (u32 *)(map_objs + 0x678); i >= 0; i--) {
@@ -4835,8 +4835,8 @@ void flt_init_objects(void)
         D_800B8730 = 0;
     }
 
-    n = *sys_parts_3[0] / 3;
-    s = sys_parts_3[0] + 1;
+    n = *(int *)sys_parts[3] / 3;
+    s = (int *)sys_parts[3] + 1;
     obj_model_lods = sys_heap_alloc((n + 2) * 0x1C);
     for (i = 0; i < n + 2; i++) {
         ((ModelLods *)obj_model_lods)[i].w[0] = 7;
@@ -4845,18 +4845,18 @@ void flt_init_objects(void)
         ((ModelLods *)obj_model_lods)[i].w[6] = 0xF4240;
     }
     for (i = 0; i < n; i++, s += 3) {
-        ((ModelLods *)obj_model_lods)[i].w[1] = s[0] + (int)sys_parts_3[0];
-        ((ModelLods *)obj_model_lods)[i].w[2] = s[1] + (int)sys_parts_3[0];
-        ((ModelLods *)obj_model_lods)[i].w[3] = s[2] + (int)sys_parts_3[0];
+        ((ModelLods *)obj_model_lods)[i].w[1] = s[0] + (int)sys_parts[3];
+        ((ModelLods *)obj_model_lods)[i].w[2] = s[1] + (int)sys_parts[3];
+        ((ModelLods *)obj_model_lods)[i].w[3] = s[2] + (int)sys_parts[3];
     }
     obj_model_lod_count = i;
     D_800B8264 = i;
     r2 = (ModelLods *)obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
-    s = (int *)sys_parts_1[0];
+    s = (int *)sys_parts[1];
     r2->w[1] = (int)s + s[2];
-    r2->w[2] = (int)sys_parts_1[0] + s[3];
-    r2->w[3] = (int)sys_parts_1[0] + s[4];
+    r2->w[2] = (int)sys_parts[1] + s[3];
+    r2->w[3] = (int)sys_parts[1] + s[4];
 
     plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)
@@ -4864,12 +4864,12 @@ void flt_init_objects(void)
 
     i = 0;
     for (j = 0; j < 1; j++) {
-        obj_table[i] = (int *)&plr_actor[j];
+        obj_table[i] = (Actor *)&plr_actor[j];
         plr_actor[j].slot = i;
         i++;
     }
     for (j = 0; j < 0x3F; j++) {
-        obj_table[i] = (int *)&((Actor *)obj_actors)[j];
+        obj_table[i] = &((Actor *)obj_actors)[j];
         ((Actor *)obj_actors)[j].slot = i;
         i++;
     }
@@ -5237,7 +5237,7 @@ void flt_frame(void)
             m = flt_phase;
             if (m != 0x40) {
                 for (i = 1; i < 0x40; i++) {
-                    int *o = obj_table[i];
+                    int *o = (int *)obj_table[i];
 
                     if (o[0] & 0x100) {
                         int d = vec_distance(&plr_actor->m.pos.vx, o + 9);
@@ -5437,7 +5437,7 @@ void flt_frame(void)
     }
     sys_prim_ofs = 0;
     D_800B8624 = 0;
-    sys_draw_ctx = (int)(sys_draw_ctxs + disp_buf * 0x18);
+    sys_draw_ctx = (int)&sys_draw_ctxs[disp_buf];
     prim_f3_next = prim_f3_buf[disp_buf];
     prim_f4_next = prim_f4_buf[disp_buf];
     {

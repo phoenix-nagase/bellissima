@@ -24,7 +24,7 @@ void obj_deactivate_marked(void) {
     unsigned i;
     unsigned n = flt_placement_count;
     for (i = 2; i < n + 1; i++) {
-        int *p = obj_table[i];
+        int *p = (int *)obj_table[i];
         if (p[0] & 0x20001) {
             p[0] &= ~0x100;
         }
@@ -36,7 +36,7 @@ void obj_deactivate_marked(void) {
 void func_8005ED0C(void) {
     int i;
     for (i = 2; i < 4; i++) {
-        int *p = obj_table[i];
+        int *p = (int *)obj_table[i];
         if (p[0] & 0x100) {
             p[0] &= ~0x200;
             *((char *)p + 0x88) = 0;
@@ -50,7 +50,7 @@ void func_8005ED58(void) {
     unsigned i;
     unsigned n = flt_placement_count;
     for (i = 2; i < n + 1; i++) {
-        int *p = obj_table[i];
+        int *p = (int *)obj_table[i];
         if (p[0] & 0x100) {
             p[0] |= 0x200;
         }

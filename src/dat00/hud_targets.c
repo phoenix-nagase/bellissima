@@ -807,7 +807,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
         int rr;
         if (n + nOther >= 0xE)
             break;
-        o = obj_table[i];
+        o = (int *)obj_table[i];
         f = o[0];
         if ((f & 0x180) != 0x180)
             continue;
@@ -908,7 +908,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
     }
 
     if (mode == 0 && hud_target >= 0 && found == 0) {
-        int *t = obj_table[hud_target];
+        int *t = (int *)obj_table[hud_target];
         int f = t[0];
         if ((f & 0x1D0) == 0x1D0 && (f & 0x60000) && t[6] > 0) {
             sel = hud_target_nodes;
@@ -969,14 +969,14 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
         hud_seeker.y = 0;
     }
     if (hud_target >= 0)
-        side = obj_table[hud_target][0] & 1;
+        side = obj_table[hud_target]->flags & 1;
 
     out = hud_markers;
     /* FAKE(var): nx reused as the node cursor; its use here keeps nx, not pv, the register read by nx->next in the insertion loop */
     nx = hud_target_nodes + 1;
     for (i = 0; i < n + nOther; i++, out++, nx++) {
         int k = nx->idx;
-        int *t = obj_table[k];
+        int *t = (int *)obj_table[k];
         out->x = nx->sx;
         out->y = nx->sy;
         out->type = *(short *)((char *)t + 0x90);
@@ -1012,8 +1012,8 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
     hud_draw_markers(hud_markers, n + nOther);
 
     if (hud_target >= 0) {
-        int *pl = obj_table[0];
-        int *t = obj_table[hud_target];
+        int *pl = (int *)obj_table[0];
+        int *t = (int *)obj_table[hud_target];
         int lim;
         int *q;
         if (side != 0)
@@ -1022,7 +1022,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             lim = hud_data->fAC;
         /* FAKE(expr): obj_table[hud_target] as a shifted integer sum, so no table-address register is shared with the [0] read below (frame size) */
         q = *(int **)((int)obj_table + (hud_target << 2)) + 9;
-        vec_bearing(obj_table[0] + 9, q, &a);
+        vec_bearing(&obj_table[0]->m.pos.vx, q, &a);
         if (cam_mode == 1 || cam_mode == 5)
             b = a;
         else
@@ -1073,7 +1073,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
         int *q;
         if (t[3] <= 0xFFFE) {
             q = t + 9;
-            vec_bearing(obj_table[0] + 9, q, &a);
+            vec_bearing(&obj_table[0]->m.pos.vx, q, &a);
             if (cam_mode == 1 || cam_mode == 5)
                 b = a;
             else
@@ -1089,7 +1089,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
         *outFlag = side;
     } else {
         *outIdx = alt;
-        *outFlag = obj_table[i][0] & 1;
+        *outFlag = obj_table[i]->flags & 1;
     }
 
     if (cam_mode != 2 && (hud_data->flags & 2)) {
@@ -1104,7 +1104,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             p->clut = 0x7900;
             *(int *)&s->msg[2].x0 = ((hud_center_x + 0x29) & 0xFFFF) | ((hud_center_y + 0x49) << 16);
             addPrim(hud_ot, p);
-        } else if (hud_lock_target >= 0 && (obj_table[hud_lock_target][0] & 0x20000) && (sys_frame_count & 2)) {
+        } else if (hud_lock_target >= 0 && (obj_table[hud_lock_target]->flags & 0x20000) && (sys_frame_count & 2)) {
             int c = 0x78C0;
             *(int *)&s->msg[0].x0 = ((hud_center_x + 0x29) & 0xFFFF) | ((hud_center_y + 0x49) << 16);
             p = &s->msg[0];
@@ -1114,7 +1114,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             addPrim(hud_ot, p);
         }
         if (found != 0 && hud_target >= 0) {
-            int *t = obj_table[hud_target];
+            int *t = (int *)obj_table[hud_target];
             if (tgt_range_band(t[3]) < 2 && !(t[0] & 4)) {
                 int c;
                 p = &s->msg[3];
@@ -1130,7 +1130,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
 
     if (sys_paused == 0) {
         if (hud_seek_tone == 1) {
-            if (obj_table[0][5] == 0) {
+            if (obj_table[0]->missiles_out == 0) {
                 if (*(short *)((char *)obj_table[hud_target] + 0x90) == 3) {
                     if (D_800BC89C[0] == 5)
                         hud_banner_post(0xB);
@@ -1139,7 +1139,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
                         hud_msg_post(0xB);
                         D_800BC89C[1] = hud_target;
                     }
-                    if (D_800BC89C[0] == 0x6E && (obj_table[hud_target][0] & 1))
+                    if (D_800BC89C[0] == 0x6E && (obj_table[hud_target]->flags & 1))
                         hud_msg_post(0xC);
                 }
             }
@@ -1148,11 +1148,11 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             D_800BC89C[0] = 0;
             if (D_800BC8A8[0] == 0) {
                 if (side != 0 && found == 0 && hud_target >= 0) {
-                    int *t = obj_table[hud_target];
+                    int *t = (int *)obj_table[hud_target];
                     int dd = t[3];
                     int bits = 0;
                     if (!(t[0] & 0x20) && dd <= 0xD2EF) {
-                        int ra = abs(obj_table[0][15]);
+                        int ra = abs(obj_table[0]->m.rot.roll);
                         int p1 = tgt_records->to_tgt.pitch;
                         int p2 = tgt_records->to_tgt.yaw;
                         int rb;

@@ -7,22 +7,14 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern u16 pad_cfg_analog_6[];
 extern unsigned char D_800BC560[];
 extern u8 D_800BC564[];
-extern u16 pad_cfg_joystick_6[];
 extern u16 D_800BC730[];
 extern unsigned char D_800BC748[];
 extern u8 D_800BC74A[];
 extern u8 D_800BC74C[];
-extern unsigned short pad_analog_1[];
-extern unsigned short pad_analog_2[];
-extern unsigned short pad_analog_3[];
-extern u16 pad_cfg_negcon_2[];
-extern u16 pad_cfg_negcon_6[];
 extern unsigned char D_800BD278[];
 extern u8 D_800BD27C[];
-extern u16 pad_cfg_digital_6[];
 
 /* keycfg's .data, 0x800AD9E8-0x800AE958 in USA. */
 int keycfg_action_names[26] = {
@@ -1980,8 +1972,8 @@ void keycfg_apply_type(void)
 }
 
 /* Copies entries of the constant tables at keycfg_presets_digital..keycfg_presets_analog_m1 into the
- * work areas at pad_cfg_negcon, pad_cfg_joystick_6 and pad_cfg_analog_6, choosing the tables
- * by keycfg_mode and by flag bits (Europe tests the bit of pad_cfg_negcon_2 only in
+ * work areas at pad_cfg_negcon, pad_cfg_joystick[6] and pad_cfg_analog[6], choosing the tables
+ * by keycfg_mode and by flag bits (Europe tests the bit of pad_cfg_negcon[2] only in
  * mode 1). */
 void keycfg_apply_mode(void)
 {
@@ -1998,15 +1990,15 @@ void keycfg_apply_mode(void)
         keycfg_preset = keycfg_presets_digital;
 
     for (i = 6; i < 8; i++)
-        pad_cfg_digital_6[i - 6] = keycfg_preset[i];
+        pad_cfg_digital[i] = keycfg_preset[i];
 
     m = pad_cfg_negcon[0] & 0x10;
 #ifdef REGION_EUROPE
     type = (m != 0);
-    if (keycfg_mode == 1 && (pad_cfg_negcon_2[0] & 0x80))
+    if (keycfg_mode == 1 && (pad_cfg_negcon[2] & 0x80))
         type += 2;
 #else
-    n = pad_cfg_negcon_2[0] & 0x80;
+    n = pad_cfg_negcon[2] & 0x80;
     type = (m != 0);
     if (n)
         type += 2;
@@ -2024,7 +2016,7 @@ void keycfg_apply_mode(void)
         pad_cfg_negcon[i] = keycfg_preset[i];
 
     for (i = 6; i < 8; i++)
-        pad_cfg_negcon_6[i - 6] = keycfg_preset[i];
+        pad_cfg_negcon[i] = keycfg_preset[i];
 
     f = pad_mode_flags;
     mask = f & 4;
@@ -2046,7 +2038,7 @@ void keycfg_apply_mode(void)
     keycfg_preset = keycfg_presets_joystick + type * 21;
 
     for (i = 6; i < 8; i++)
-        pad_cfg_joystick_6[i - 6] = keycfg_preset[i];
+        pad_cfg_joystick[i] = keycfg_preset[i];
 
     if (keycfg_mode == 0 && (pad_opt_flags & 1))
         D_800BC730[0] = keycfg_preset[20];
@@ -2059,7 +2051,7 @@ void keycfg_apply_mode(void)
         keycfg_preset = keycfg_presets_analog;
 
     for (i = 6; i < 8; i++)
-        pad_cfg_analog_6[i - 6] = keycfg_preset[i];
+        pad_cfg_analog[i] = keycfg_preset[i];
 }
 
 /* CUSTOM BUTTON choices for pad_type 1. */
@@ -2130,7 +2122,7 @@ void keycfg_custom_update(void)
         n = 6;
         if (pad_analog[0][0] > 0x50)
             pad_buttons[0] |= 0x4000;
-        if ((short)pad_analog_3[0] > 0x50)
+        if (pad_analog[0][3] > 0x50)
             pad_buttons[0] |= 0x8000;
     } else if (pad_type == 3 || pad_type == 5) {
         if (keycfg_type < 2) {
@@ -3041,8 +3033,8 @@ int keycfg_calib_draw_sticks(int mode)
     a[3] = (keycfg_calib_max[3] - 0x80) / 4;
     for (i = 0; i < 4; i += 2) {
         int x, q;
-        x = (((short *)pad_analog_1)[i] - 0x80) / 4 - (i - 5) * 40 - 2;
-        q = (((short *)pad_analog_1)[i - 1] - 0x80) / 2 + 0x74;
+        x = (pad_analog[0][i + 1] - 0x80) / 4 - (i - 5) * 40 - 2;
+        q = (pad_analog[0][i] - 0x80) / 2 + 0x74;
         t = menu_tile_prims[disp_buf] + menu_tile_count;
         t->tag.r0 = 0xFF; t->tag.g0 = 0xFF; t->tag.b0 = 0xFF;
         t->x0 = x;
@@ -3190,7 +3182,7 @@ void keycfg_draw_pad2(void)
     local[0] = 0;
     keycfg_pad_rot.vy = 0;
     keycfg_pad_rot.vz = 0;
-    keycfg_pad_rot.vx = (pad_analog_1[0] - 0x80) * 8;
+    keycfg_pad_rot.vx = ((u16)pad_analog[0][1] - 0x80) * 8;
     cam_model_matrix(&cam_view, local, &keycfg_pad_rot);
     mmdl_render_gt(keycfg_pad2_models[2]);
     mmdl_render_gt(keycfg_pad2_models[0]);
@@ -3201,7 +3193,7 @@ void keycfg_draw_pad2(void)
     local[2] = 0;
     local[1] = 0;
     local[0] = 0;
-    keycfg_pad_rot.vx = (0x80 - pad_analog_1[0]) * 8;
+    keycfg_pad_rot.vx = (0x80 - (u16)pad_analog[0][1]) * 8;
     cam_model_matrix(&cam_view, local, &keycfg_pad_rot);
     mmdl_render_gt(keycfg_pad2_models[3]);
     mmdl_render_gt(keycfg_pad2_models[1]);
@@ -3264,8 +3256,8 @@ void keycfg_draw_pad3(void)
         }
     }
 
-    a = pad_analog_2[0];
-    b = pad_analog_3[0];
+    a = (u16)pad_analog[0][2];
+    b = (u16)pad_analog[0][3];
     x = (a - 0x80) << 2;
     y = (b - 0x80) << 2;
     keycfg_stick2_rot.vx = x;
@@ -3282,7 +3274,7 @@ void keycfg_draw_pad3(void)
     }
 
     a = *(unsigned short *)pad_analog;
-    b = pad_analog_1[0];
+    b = (u16)pad_analog[0][1];
     x = (a - 0x80) << 2;
     y = (b - 0x80) << 2;
     keycfg_stick1_rot.vx = x;
@@ -3396,7 +3388,7 @@ void keycfg_draw_pad4(void)
     s.v[1] = -0x9F;
     s.v[2] = 0x77;
     s.c[0] = *(unsigned short *)&keycfg_pad_rot + (((unsigned short *)pad_analog)[0] - 0x80) * 2;
-    s.c[1] = (0x80 - pad_analog_1[0]) * 2;
+    s.c[1] = (0x80 - (u16)pad_analog[0][1]) * 2;
     s.c[2] = 0;
     cam_model_matrix(&cam_view, s.v, s.c);
 

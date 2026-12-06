@@ -1354,7 +1354,7 @@ void hud_draw_alerts(void)
             int m = 1 << i;
             q = p;
             if (hud_alert_mask & m) {
-                int c = hud_alert_counts_13[i - 13];
+                int c = hud_alert_counts[i];
 
                 q->clut = hud_clut;
                 q->tag.r0 = c;
@@ -1593,7 +1593,7 @@ int hud_gun_lead(int idx, unsigned short *v)
     int pad1[8]; /* FAKE(pad): frame size */
     short rot[3];
     int out3;
-    int **arr;
+    Actor **arr;
     PS *obj;
     PS *o;
     int q;
@@ -1875,7 +1875,7 @@ void hud_draw_range_bar(int xy, int flag, int idx)
     h = (flag ? g->fA8 : g->fAC) / n;
     q = xy / n;
 
-    if (q < 0x49 && !(*obj_table[idx] & 4)) {
+    if (q < 0x49 && !(obj_table[idx]->flags & 4)) {
         int sx, sy;
         sx = x;
         x0 = sx - 5;
@@ -2298,8 +2298,8 @@ void hud_draw_map(void)
         int ex;
         int *e;
         k = i;
-        e = obj_table[k];
-        o = obj_table[0];
+        e = (int *)obj_table[k];
+        o = (int *)obj_table[0];
         ex = e[9];
         a = -ratan2(e[11] - o[11], ex - o[9]) - hud_map_angle;
         a0 = a;
@@ -2334,7 +2334,7 @@ void hud_draw_map(void)
     for (i = 2; i < flt_placement_count + 1; i++) {
         if (hud_map_blip_count >= 0x22)
             break;
-        e = obj_table[i];
+        e = (int *)obj_table[i];
         if ((e[0] & 0x140) != 0x140)
             continue;
         if (e[3] > 0x40000)
@@ -2809,11 +2809,11 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     }
     ln = &p->la;
     if (flt_phase == 0x100) {
-        type = (land_rect_x0 + land_rect_x1) >> 1;
-        pt[0].y = land_rect_z0;
+        type = (land_rect.x0 + land_rect.x1) >> 1;
+        pt[0].y = land_rect.z0;
         pt[0].x = type;
         pt[1].x = type;
-        pt[1].y = land_rect_z1;
+        pt[1].y = land_rect.z1;
         if (plr_land_flags & 0x10000000) {
             int t = type + 0x42000;
             pt[0].x = t;
@@ -2876,7 +2876,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     for (i = 2; i < flt_placement_count + 1; i++) {
         if (n >= 0x2A)
             break;
-        e = obj_table[i];
+        e = (int *)obj_table[i];
         fl = e[0];
         if ((fl & 0x140) != 0x140)
             continue;

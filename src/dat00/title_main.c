@@ -273,7 +273,7 @@ void title_frame(void) {
 
     j = disp_buf;
 
-    sys_draw_ctx = (int)(sys_draw_ctxs + j * 24);
+    sys_draw_ctx = (int)&sys_draw_ctxs[j];
     prim_f3_next = prim_f3_buf[j];
     prim_f4_next = prim_f4_buf[j];
     *(char **)prim_ft3_next = prim_ft3_buf[j];
@@ -436,16 +436,16 @@ void disp_init(void)
     char *a, *b, *c, *d, *e, *f;
     char **p0, **p1, **p2, **p3, **p4, **p5, **base, **q;
 
-    SetDefDispEnv((DISPENV *)sys_draw_ctxs_1, 0, 0, disp_w, disp_h);
+    SetDefDispEnv(&sys_draw_ctxs[1].disp, 0, 0, disp_w, disp_h);
 
     if (disp_interlace == 0) {
-        SetDefDispEnv((DISPENV *)(sys_draw_ctxs_1 - 0x18), 0,
+        SetDefDispEnv(&sys_draw_ctxs[0].disp, 0,
                       disp_h, disp_w, disp_h);
     } else {
-        SetDefDispEnv((DISPENV *)(sys_draw_ctxs_1 - 0x18), 0,
+        SetDefDispEnv(&sys_draw_ctxs[0].disp, 0,
                       0, disp_w, disp_h);
-        sys_draw_ctx1_isinter[0] = 1;
-        sys_draw_ctx0_isinter[0] = 1;
+        sys_draw_ctxs[1].disp.isinter = 1;
+        sys_draw_ctxs[0].disp.isinter = 1;
     }
 
     opt_apply_screen_offset();
@@ -454,6 +454,7 @@ void disp_init(void)
     sys_prim_ofs = 0;
 
     for (i = 0; i < 2; i++)
+        /* FAKE(expr): the cast makes the index pointer arithmetic; sys_draw_ctxs[i].buf is an indexed store, one instruction longer */
         ((DispBuf *)sys_draw_ctxs)[i].buf = sys_heap_alloc(0x4000);
 
     mode = 4;

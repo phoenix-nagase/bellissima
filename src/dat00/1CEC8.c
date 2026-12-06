@@ -36,10 +36,10 @@ void demo_replay_camera(void)
         cam_circle_height = 0xC8 - (s1->m.pos.vy >> 11);
         if (demo_replay_frame == replay_start || demo_replay_view_prev != demo_replay_view ||
             (pad_pressed & 0xC00))
-            cam_circle((int)&cam_obj, (int)(obj_table[0] + 9));
+            cam_circle((int)&cam_obj, (int)(&obj_table[0]->m.pos.vx));
         else
             cam_circle((int)&cam_obj, 0);
-    } else if (a1 == 1 || (a1 >= 2 && !(*obj_table[0] & 0x400))) {
+    } else if (a1 == 1 || (a1 >= 2 && !(obj_table[0]->flags & 0x400))) {
         cam_obj.m.pos.vx = s1->m.pos.vx + 0x2EE000;
         cam_obj.m.pos.vy = s1->m.pos.vy - 0x2EE000;
         cam_obj.m.pos.vz = s1->m.pos.vz;
@@ -128,7 +128,7 @@ void demo_replay_clear(void)
     }
 
     for (i = 1; i < 0x40; i++)
-        *obj_table[i] = 0;
+        obj_table[i]->flags = 0;
 
     if (map_obj_count > 0) {
         k = 0x4000100;
@@ -152,7 +152,7 @@ void demo_replay_clear(void)
 }
 
 /* Flight HUD set-up: allocates hud_data, links the message strings and
-   glyphs of the sys_parts_9 block, takes the record for the player's aircraft
+   glyphs of the sys_parts[9] block, takes the record for the player's aircraft
    and runs hud_init_state and hud_init_packets. Japan's hud_data stops before
    the message glyph sprites (0x138 bytes), and its block has no glyphs. */
 #ifdef REGION_JAPAN
@@ -168,7 +168,7 @@ void hud_init(int arg0)
     hud_data = (HudData *)sys_heap_alloc(0x138);
     D_800B7F48 = sys_heap_alloc(0x400);
 
-    p = sys_parts_9[0];
+    p = (HudBlock *)sys_parts[9];
 
     if (p->relocated == 0) {
         p->relocated = 1;
@@ -182,7 +182,7 @@ void hud_init(int arg0)
     g4 = p->banner_strings;
     g8 = p->msg_strings;
     gC = p->msg_table;
-    idx = obj_table[0][2];
+    idx = obj_table[0]->model;
 
     rec = (HudBlock *)(base + idx * 20);
 
@@ -223,7 +223,7 @@ void hud_init(int arg0)
     hud_data = (HudData *)sys_heap_alloc(0xB38);
     D_800B7F48 = sys_heap_alloc(0x400);
 
-    p = sys_parts_9[0];
+    p = (HudBlock *)sys_parts[9];
 
     if (p->relocated == 0) {
         p->relocated = 1;
@@ -238,7 +238,7 @@ void hud_init(int arg0)
     g4 = p->banner_strings;
     g8 = p->msg_strings;
     gC = p->msg_table;
-    idx = obj_table[0][2];
+    idx = obj_table[0]->model;
     g14 = p->glyphs;
 
     rec = (HudBlock *)(base + idx * 20);
@@ -287,7 +287,7 @@ void hud_frame(int *arg)
     if (c & 0x83) {
         hud_data->flags |= 0x6E;
         if ((((pad_held & 0x1000) && (c & 1)) && cam_target == 0)
-            || hud_alert_counts_9[0] != 0)
+            || hud_alert_counts[9] != 0)
             hud_data->flags |= 0x10;
     } else if (c & 0x100) {
         int t = hud_data->flags;
@@ -343,7 +343,7 @@ void hud_init_state(HudInitArgs *a, int b)
     int t;
     int v48;
 
-    t4 = obj_table[0];
+    t4 = (int *)obj_table[0];
     g = hud_data;
     c = flt_mission_info;
     hud_center_x = 0xA0;

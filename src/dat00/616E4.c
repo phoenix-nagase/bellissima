@@ -9,10 +9,6 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern int gamecfg_labels[9];
 extern POLY_F4 *gamecfg_bar_quads[];
-extern unsigned short sys_draw_ctx0_scr_x[];
-extern unsigned short sys_draw_ctx0_scr_y[];
-extern unsigned short sys_draw_ctx1_scr_x[];
-extern unsigned short sys_draw_ctx1_scr_y[];
 
 /* 616E4's uninitialised data: commons, which the linker places. */
 int card_ev_sw_ioe;
@@ -291,7 +287,7 @@ void opt_adjust_screen(void)
 /* Copies the screen offset kept at save_sys_rec + 0x204/0x206 (set on the
    ADJUST SCREEN page) into the screen position of both display
    environments. */
-void opt_apply_screen_offset(void) { SaveSys *p = save_sys_rec; sys_draw_ctx0_scr_x[0] = p->scr_x; sys_draw_ctx0_scr_y[0] = p->scr_y; sys_draw_ctx1_scr_x[0] = p->scr_x; sys_draw_ctx1_scr_y[0] = p->scr_y; }
+void opt_apply_screen_offset(void) { SaveSys *p = save_sys_rec; sys_draw_ctxs[0].disp.screen.x = p->scr_x; sys_draw_ctxs[0].disp.screen.y = p->scr_y; sys_draw_ctxs[1].disp.screen.x = p->scr_x; sys_draw_ctxs[1].disp.screen.y = p->scr_y; }
 
 /* Starts card handling: InitCARD, StartCARD and _bu_init, then opens and
    enables the four software (0xF4000001) and four hardware (0xF0000011)

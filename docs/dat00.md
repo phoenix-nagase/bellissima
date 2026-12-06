@@ -576,7 +576,7 @@ They reach memory by one of two routes, chosen in `menu_init`:
 Either way the nine part pointers are `sys_parts[0]`-`[8]`: the aircraft
 set's two, then the mission's seven, and the heap keeps everything up to
 the mission's part 5; parts 5 and 6, TIM packs, are uploaded
-(`sys_load_tim_pack` on `sys_parts_7` and `sys_parts_8`) and given back.
+(`sys_load_tim_pack` on `sys_parts[7]` and `sys_parts[8]`) and given back.
 `hgr_unpack_aircraft(i)` decompresses picture `i` of the aircraft set with
 `lzss_decode` into the `0x9000`-byte buffer `hgr_unpack_buf`.
 
