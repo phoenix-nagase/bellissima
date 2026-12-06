@@ -145,7 +145,7 @@ void menu_link_parts(void) {
 /* Display globals of state 3: 320x480, interlaced (disp_interlace), and the heap
    reset to sys_heap_mark; flt_init_globals sets the same for the flight at
    320x240. */
-void menu_init_globals(void) { disp_interlace = 1; disp_w = 0x140; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; disp_h = 0x1E0; sys_heap_used = sys_heap_mark; }
+void menu_init_globals(void) { disp_interlace = 1; disp_w = 0x140; dbg_count_5 = 0; dbg_count_4 = 0; dbg_count_3 = 0; dbg_count_2 = 0; dbg_count_1 = 0; dbg_count_0 = 0; disp_h = 0x1E0; sys_heap_used = sys_heap_mark; }
 
 /* Uploads every TIM of the two packs sys_parts[7] and sys_parts[8] (the
    mission's parts 5 and 6). */
@@ -383,8 +383,8 @@ void menu_entry_ids(int *o1, int *o2, int n, int unused) {
 void func_8007EE0C(void) {
 }
 
-// name?: menu_set_continue (sets msel_state to 1 and the state's +0x5C, with which menu_init_async asks for the next mission; called before state 3 is entered from the title menus; what +0x5C stands for is not pinned)
-void func_8007EE14(void) { GameState *p = game_state; msel_state = 1; p->ok = 1; }
+/* Named for its one caller, the title game menu on leaving for the menus (sets msel_state to 1 and the state's +0x5C, with which menu_init_async asks for the next mission; called before state 3 is entered from the title menus; what +0x5C stands for is not pinned) */
+void menu_enter_from_title(void) { GameState *p = game_state; msel_state = 1; p->ok = 1; }
 
 #ifdef REGION_JAPAN
 /* Japan: loads the glyphs of the mission select's, the briefing's and the
@@ -428,7 +428,7 @@ void menu_init_state(void) {
     brief_mode_new = 1;
     menu_page_switching = 0;
     menu_page_step = 0;
-    D_800B86A4 = 0;
+    acsel_load_delay = 0;
     menu_init_common();
     menu_init_data();
     menu_snd_reset();
@@ -440,7 +440,7 @@ void menu_init_state(void) {
 
 /* menu_init_state's resets for the background-load route; also sets up the
    ranking graphics. */
-void menu_init_state_async(void) { msel_state = 1; brief_mode_new = 1; menu_page_switching = 0; menu_page_step = 0; D_800B86A4 = 0; menu_init_data(); rank_init_prims(); menu_screen_heap_mark = sys_heap_used; }
+void menu_init_state_async(void) { msel_state = 1; brief_mode_new = 1; menu_page_switching = 0; menu_page_step = 0; acsel_load_delay = 0; menu_init_data(); rank_init_prims(); menu_screen_heap_mark = sys_heap_used; }
 
 /* Picks the first page after a flight: 1 (debrief_frame), or 0
    (dmgcost_frame) when the state's +0x54 is negative or, with +0x5C clear,
@@ -465,7 +465,7 @@ void menu_init_result_state(void) {
     brief_mode_new = 1;
     menu_page_switching = 0;
     menu_page_step = 0;
-    D_800B86A4 = 0;
+    acsel_load_delay = 0;
     debrief_init_prims();
     menu_snd_reset();
 }

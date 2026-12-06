@@ -81,7 +81,7 @@ void tgt_frame(void)
     }
     tgt_flyby_obj = best;
 
-    if ((flt_phase & 0x18) && !(plr_land_flags & 0x1000000) && !D_800B8550)
+    if ((flt_phase & 0x18) && !(plr_land_flags & 0x1000000) && !flt_end_phase)
         game_state->ok = 0;
 
     if (debrief_log_room && sys_frame_count == sys_frame_count / 120 * 120
@@ -997,7 +997,7 @@ extern int ai_bomb_point(Actor *p, int a, int *b);
 extern int ai_takeoff(Actor *p, int a);
 extern int ai_lift_off(Actor *p);
 extern int ai_vtol_takeoff(Actor *p);
-extern int func_80058BEC(Actor *p);
+extern int ai_sink(Actor *p);
 extern int ai_loiter(Actor *p, int a, int *b);
 extern int ai_vertical_launch(Actor *p);
 
@@ -1101,7 +1101,7 @@ int ai_run_op(Actor *pp, int arg1)
         s2 = ai_head_to(p, &e->v0, e->v3, e->v4);
         break;
     case 14:
-        s2 = func_80058BEC(p);
+        s2 = ai_sink(p);
         break;
     case 15:
         ai_loiter(p, arg1, &e->v0);

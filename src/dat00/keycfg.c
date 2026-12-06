@@ -7,14 +7,14 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern unsigned char D_800BC560[];
-extern u8 D_800BC564[];
-extern u16 D_800BC730[];
-extern unsigned char D_800BC748[];
-extern u8 D_800BC74A[];
-extern u8 D_800BC74C[];
-extern unsigned char D_800BD278[];
-extern u8 D_800BD27C[];
+extern unsigned char pad_cfg_analog_axes[];
+extern u8 pad_cfg_analog_calib[];
+extern u16 pad_cfg_joystick_key20[];
+extern unsigned char pad_cfg_joystick_axes[];
+extern u8 pad_cfg_joystick_axis2[];
+extern u8 pad_cfg_joystick_calib[];
+extern unsigned char pad_cfg_negcon_axes[];
+extern u8 pad_cfg_negcon_calib[];
 
 /* keycfg's .data, 0x800AD9E8-0x800AE958 in USA. */
 int keycfg_action_names[26] = {
@@ -618,12 +618,12 @@ char keycfg_rows_analog[] = { 0, 1, 2, 3, 6 };
 
 /* keycfg's .bss, 0x800B97E8-0x800B9870: the buttons' screen points (x, y
    pairs) and the bindings saved on entry. */
-static char D_800B97E8[0x58];
+static char keycfg_btn_screen[0x58];
 static unsigned short keycfg_binds_saved[24];
-/* ALIAS: D_800B97E8 + 2, the y halves of its pairs, read under a name of its
-   own in keycfg_draw_label: reached through D_800B97E8, the sum is kept for
+/* ALIAS: keycfg_btn_screen + 2, the y halves of its pairs, read under a name of its
+   own in keycfg_draw_label: reached through keycfg_btn_screen, the sum is kept for
    both halves and the frame grows by 8 bytes. */
-extern char D_800B97EA[] __asm__("D_800B97E8+2");
+extern char D_800B97EA[] __asm__("keycfg_btn_screen+2");
 
 /* keycfg's .sbss, 0x800B7AE0-0x800B7B90. */
 static unsigned char keycfg_item;
@@ -1277,7 +1277,7 @@ int keycfg_axis_action(int i, int b)
    return -1), adds the entry's offset from keycfg_label_pos or keycfg_label_pos_edit to the
    screen's base position, draws the text with menu_print, adds a dark
    TILE behind it and two green line TILEs (red-green when menu_font_clut is 5)
-   from the entry's screen point in D_800B97E8 to the label. Returns the
+   from the entry's screen point in keycfg_btn_screen to the label. Returns the
    text number. */
 int keycfg_draw_label(int idx)
 {
@@ -1358,7 +1358,7 @@ int keycfg_draw_label(int idx)
     w = menu_print(s, x, y);
 
     p = menu_tile_prims[disp_buf] + menu_tile_count;
-    lx = *(short *)(D_800B97E8 + idx * 4);
+    lx = *(short *)(keycfg_btn_screen + idx * 4);
     ly = *(short *)(D_800B97EA + idx * 4);
     p->x0 = x - 2;
     p->y0 = y - 4;
@@ -1899,7 +1899,7 @@ void keycfg_apply_type(void)
 #endif
         for (i = 0; i < 4; i++) {
             unsigned char *p = keycfg_axis_presets_negcon + 4 * keycfg_type;
-            D_800BD278[i] = p[i];
+            pad_cfg_negcon_axes[i] = p[i];
         }
         if (keycfg_mode == 1)
             keycfg_preset = keycfg_presets_negcon_m1 + 21 * keycfg_type;
@@ -1919,7 +1919,7 @@ void keycfg_apply_type(void)
         else
             keycfg_axis_preset = keycfg_axis_presets_joystick + 4 * keycfg_type;
         for (i = 0; i < 4; i++)
-            D_800BC748[i] = keycfg_axis_preset[i];
+            pad_cfg_joystick_axes[i] = keycfg_axis_preset[i];
         if (keycfg_type == 1 || keycfg_type == 3)
             pad_mode_flags |= 4;
         else
@@ -1959,7 +1959,7 @@ void keycfg_apply_type(void)
             keycfg_preset = keycfg_presets_analog + 21 * keycfg_type;
         keycfg_axis_preset = keycfg_axis_presets_analog + 4 * keycfg_type;
         for (i = 0; i < 4; i++)
-            D_800BC560[i] = keycfg_axis_preset[i];
+            pad_cfg_analog_axes[i] = keycfg_axis_preset[i];
         if (keycfg_type == 1 || keycfg_type == 3)
             pad_mode_flags |= 4;
         else
@@ -2005,7 +2005,7 @@ void keycfg_apply_mode(void)
 #endif
 
     for (i = 0, bp = keycfg_axis_presets_negcon, bp += type * 4; i < 4; i++)
-        D_800BD278[i] = bp[i];
+        pad_cfg_negcon_axes[i] = bp[i];
 
     if (keycfg_mode == 1)
         keycfg_preset = keycfg_presets_negcon_m1 + type * 21;
@@ -2021,7 +2021,7 @@ void keycfg_apply_mode(void)
     f = pad_mode_flags;
     mask = f & 4;
     type = (mask != 0);
-    if (D_800BC74A[0] == 1)
+    if (pad_cfg_joystick_axis2[0] == 1)
         type += 2;
     mask = f & 8;
     if (mask)
@@ -2033,7 +2033,7 @@ void keycfg_apply_mode(void)
         keycfg_axis_preset = keycfg_axis_presets_joystick + type * 4;
 
     for (i = 0; i < 4; i++)
-        D_800BC748[i] = keycfg_axis_preset[i];
+        pad_cfg_joystick_axes[i] = keycfg_axis_preset[i];
 
     keycfg_preset = keycfg_presets_joystick + type * 21;
 
@@ -2041,9 +2041,9 @@ void keycfg_apply_mode(void)
         pad_cfg_joystick[i] = keycfg_preset[i];
 
     if (keycfg_mode == 0 && (pad_opt_flags & 1))
-        D_800BC730[0] = keycfg_preset[20];
+        pad_cfg_joystick_key20[0] = keycfg_preset[20];
     else
-        D_800BC730[0] = 0;
+        pad_cfg_joystick_key20[0] = 0;
 
     if (keycfg_mode == 1)
         keycfg_preset = keycfg_presets_analog_m1;
@@ -2330,19 +2330,19 @@ void keycfg_save_record(void)
     }
 
     for (i = 0; i < 4; i++) {
-        save_sys_rec->a2A0[i] = D_800BD278[i];
+        save_sys_rec->a2A0[i] = pad_cfg_negcon_axes[i];
         if (pad_mode_flags & 8) {
             save_sys_rec->a2F4[i] = keycfg_axes_saved_at[i];
         } else {
-            save_sys_rec->a2F4[i] = D_800BC748[i];
+            save_sys_rec->a2F4[i] = pad_cfg_joystick_axes[i];
         }
-        save_sys_rec->a348[i] = D_800BC560[i];
+        save_sys_rec->a348[i] = pad_cfg_analog_axes[i];
     }
 
     i = 0;
-    src0 = D_800BC564;
-    src1 = D_800BC74C;
-    src2 = D_800BD27C;
+    src0 = pad_cfg_analog_calib;
+    src1 = pad_cfg_joystick_calib;
+    src2 = pad_cfg_negcon_calib;
     for (; i < 4; i++) {
         j = 0;
         k = i * 4;
@@ -2428,9 +2428,9 @@ top:
     if ((int)out < (int)pend) goto top; /* FAKE(goto): an unoptimised loop; as a do-while the record pointer is reduced to one at +776 and the test is unsigned, as a for with a counter the counter stays */
 
     i = 0;
-    q = D_800BC748;
+    q = pad_cfg_joystick_axes;
     do {
-        D_800BD278[i] = save_sys_rec->a2A0[i];
+        pad_cfg_negcon_axes[i] = save_sys_rec->a2A0[i];
         if (pad_mode_flags & 8) {
             keycfg_axes_saved_at[i] = save_sys_rec->a2F4[i];
             if (pad_mode_flags & 1)
@@ -2440,15 +2440,15 @@ top:
         } else {
             *q = save_sys_rec->a2F4[i];
         }
-        D_800BC560[i] = save_sys_rec->a348[i];
+        pad_cfg_analog_axes[i] = save_sys_rec->a348[i];
         q++;
         i++;
     } while (i < 4);
 
     i = 0;
-    s1 = D_800BC564;
-    s2 = D_800BC74C;
-    s3 = D_800BD27C;
+    s1 = pad_cfg_analog_calib;
+    s2 = pad_cfg_joystick_calib;
+    s3 = pad_cfg_negcon_calib;
     do {
         j = 0;
         off = i << 2;
@@ -2619,11 +2619,11 @@ int keycfg_calib_update(void)
         title_wipe = 2;
         keycfg_calib_needed = 0;
         if (pad_type == 2)
-            w = D_800BD27C;
+            w = pad_cfg_negcon_calib;
         else if (pad_type == 3 || pad_type == 5)
-            w = D_800BC74C;
+            w = pad_cfg_joystick_calib;
         else if (pad_type == 4)
-            w = D_800BC564;
+            w = pad_cfg_analog_calib;
         else
             return;
         for (i = start; i < n; i++) {
@@ -2758,11 +2758,11 @@ int keycfg_calib_update(void)
         title_wipe = 2;
         keycfg_calib_needed = 0;
         if (pad_type == 2)
-            w = (int)D_800BD27C;
+            w = (int)pad_cfg_negcon_calib;
         else if (pad_type == 3 || pad_type == 5)
-            w = (int)D_800BC74C;
+            w = (int)pad_cfg_joystick_calib;
         else if (pad_type == 4)
-            w = (int)D_800BC564;
+            w = (int)pad_cfg_analog_calib;
         else
             return;
         for (i = start; i < n; i++) {
@@ -2890,11 +2890,11 @@ int keycfg_calib_update(void)
         title_wipe = 2;
         keycfg_calib_needed = 0;
         if (pad_type == 2)
-            w = (int)D_800BD27C;
+            w = (int)pad_cfg_negcon_calib;
         else if (pad_type == 3 || pad_type == 5)
-            w = (int)D_800BC74C;
+            w = (int)pad_cfg_joystick_calib;
         else if (pad_type == 4)
-            w = (int)D_800BC564;
+            w = (int)pad_cfg_analog_calib;
         else
             return;
         for (i = start; i < n; i++) {
@@ -3047,9 +3047,9 @@ int keycfg_calib_draw_sticks(int mode)
     }
     for (i = 0; i < 8; i++) {
         int x, q;
-        p = D_800B7E50[disp_buf] + i;
+        p = opt_stick_fan_red[disp_buf] + i;
         addPrim(OT(0x7FE), p);
-        p = D_800B7E00[disp_buf] + i;
+        p = opt_stick_fan_green[disp_buf] + i;
         if (i < 4) {
             x = 0xC8;
             p->x0 = 0xC8;
@@ -3157,7 +3157,7 @@ void keycfg_draw_pad1(void) {
     mmdl_render_gt(((DK2 *)keycfg_pad1_models)->f0);
 
     for (i = 0; i < keycfg_btn_count; i++) {
-        RotTransPers((short *)(keycfg_btn_points + i * 8), (short *)((int *)D_800B97E8 + i), &buf[20], &buf[21]);
+        RotTransPers((short *)(keycfg_btn_points + i * 8), (short *)((int *)keycfg_btn_screen + i), &buf[20], &buf[21]);
     }
 
     SetGeomOffset(0xA0, 0xF0);
@@ -3188,7 +3188,7 @@ void keycfg_draw_pad2(void)
     mmdl_render_gt(keycfg_pad2_models[0]);
     for (i = 0; i < 6; i++) {
         b = keycfg_negcon_btns_a[i];
-        RotTransPers((short *)(keycfg_btn_points + b * 8), (short *)(D_800B97E8 + b * 4), &x, &y);
+        RotTransPers((short *)(keycfg_btn_points + b * 8), (short *)(keycfg_btn_screen + b * 4), &x, &y);
     }
     local[2] = 0;
     local[1] = 0;
@@ -3199,7 +3199,7 @@ void keycfg_draw_pad2(void)
     mmdl_render_gt(keycfg_pad2_models[1]);
     for (i = 0; i < 5; i++) {
         b = keycfg_negcon_btns_b[i];
-        RotTransPers((short *)(keycfg_btn_points + b * 8), (short *)(D_800B97E8 + b * 4), &x, &y);
+        RotTransPers((short *)(keycfg_btn_points + b * 8), (short *)(keycfg_btn_screen + b * 4), &x, &y);
     }
     SetGeomOffset(0xA0, 0xF0);
 }
@@ -3233,7 +3233,7 @@ void keycfg_draw_pad3(void)
     do {
         unsigned char idx = keycfg_joystick_body_btns[i];
         RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(D_800B97E8 + idx * 4),
+                      (short *)(keycfg_btn_screen + idx * 4),
                       &buf[22], &buf[23]);
     } while (++i < 10);
 
@@ -3300,7 +3300,7 @@ void keycfg_draw_pad3(void)
     do {
         unsigned char idx = keycfg_joystick_stick2_btns[i];
         RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(D_800B97E8 + idx * 4),
+                      (short *)(keycfg_btn_screen + idx * 4),
                       &buf[22], &buf[23]);
     } while (++i < 4);
 
@@ -3314,7 +3314,7 @@ void keycfg_draw_pad3(void)
     do {
         unsigned char idx = keycfg_joystick_stick1_btns[i];
         RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(D_800B97E8 + idx * 4),
+                      (short *)(keycfg_btn_screen + idx * 4),
                       &buf[22], &buf[23]);
     } while (++i < 8);
 
@@ -3365,7 +3365,7 @@ void keycfg_draw_pad4(void)
     for (i = 0; i < 14; i++) {
         int idx = keycfg_analog_body_btns[i];
         RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(D_800B97E8 + idx * 4), &s.o68, &s.o6c);
+                      (short *)(keycfg_btn_screen + idx * 4), &s.o68, &s.o6c);
     }
 
     s.v[0] = 0x9F;
@@ -3381,7 +3381,7 @@ void keycfg_draw_pad4(void)
     for (i = 0; i < 4; i++) {
         int idx = keycfg_analog_rstick_btns[i];
         RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(D_800B97E8 + idx * 4), &s.o68, &s.o6c);
+                      (short *)(keycfg_btn_screen + idx * 4), &s.o68, &s.o6c);
     }
 
     s.v[0] = -0x9F;
@@ -3397,7 +3397,7 @@ void keycfg_draw_pad4(void)
     for (i = 0; i < 4; i++) {
         int idx = keycfg_analog_lstick_btns[i];
         RotTransPers((short *)(keycfg_btn_points + idx * 8),
-                      (short *)(D_800B97E8 + idx * 4), &s.o68, &s.o6c);
+                      (short *)(keycfg_btn_screen + idx * 4), &s.o68, &s.o6c);
     }
 }
 

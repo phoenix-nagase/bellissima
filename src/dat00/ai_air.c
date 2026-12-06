@@ -220,7 +220,7 @@ int death_update(Actor *self)
         if (t->target >= 0)
             tgt_clear_target((char *)self);
         debrief_log_kill(self);
-        if (D_800B86DC >= 0 && t->pursuer == D_800B86DC
+        if (flt_wingman_obj >= 0 && t->pursuer == flt_wingman_obj
             && tgt_records->target != self->tgt) {
             hud_msg_post_wingman(0x20);
         } else if ((self->flags & 0x22000) == 0x22000 && self->ai_kind != 5) {
@@ -247,12 +247,12 @@ int death_update(Actor *self)
             hud_banner_post(a);
             hud_msg_post(b);
         }
-        if (self->tgt == D_800B86DC)
+        if (self->tgt == flt_wingman_obj)
             hud_msg_post_wingman(0x22);
-        if (self->tgt == D_800B86FC && (flt_phase & 1)) {
+        if (self->tgt == flt_ace_obj && (flt_phase & 1)) {
             game_state->events |= 1;
             if (flt_mission == 0x1F)
-                D_800BC8BC[0] = 0;
+                evt_msg_accomplished[0] = 0;
         }
 #ifdef REGION_JAPAN
         self->hold_count = 45;
@@ -981,7 +981,7 @@ void ai_air_update(void *arg)
             pos[2] = self->m.pos.vz + ((rand() / 512 % 64 - 32) << 11);
             fx_spawn_debris(pos, 0, 0, 0x50000118);
         } else if (self->flags & 0x1000) {
-            if (self->tgt == D_800B86DC)
+            if (self->tgt == flt_wingman_obj)
                 hud_msg_post_wingman(0x21);
             hit_puffs(self);
         }

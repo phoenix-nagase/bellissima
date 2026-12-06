@@ -10,17 +10,17 @@
 extern int debrief_ace_ac[];
 extern POLY_F4 *rank_gauge_polys[];
 extern int debrief_rows[];
-extern int D_800BC0E0[];
-extern int D_800BC0E4[];
-extern int D_800BC0E8[];
-extern int D_800BC0EC[];
+extern int debrief_ground_kills[];
+extern int debrief_gun_kills[];
+extern int debrief_launcher_kills[];
+extern int debrief_nontgt_kills[];
 extern int debrief_slot_credit[];
 extern int debrief_kills[];
-extern int D_800BD2A0[];
-extern int D_800BD2CC[];
+extern int debrief_kills_slot4[];
+extern int debrief_kills_last[];
 extern int debrief_row_credit[];
 extern int debrief_terms[];
-extern int D_800BD348[];
+extern int debrief_terms_total[];
 
 /* Only this file reaches these. */
 extern POLY_FT4 *rank_grid_quads[];
@@ -79,9 +79,9 @@ int debrief_tick;
 int debrief_map_x;
 int debrief_map_y;
 int rank_gauge_value;
-int D_800B82F8;
+int debrief_branch_count;
 int D_800B8384;
-int D_800B83CC;
+int debrief_type48_count;
 int debrief_bonus_ac[2];
 int debrief_ace_down;
 int *debrief_total;
@@ -202,7 +202,7 @@ void debrief_init(void)
     for (i = 7; i >= 0; i--)
         debrief_rows[i] = m1;
     for (i = 3; i >= 0; i--)
-        D_800BC0E0[i] = 0;
+        debrief_ground_kills[i] = 0;
 
     for (i = 0; i < 0x10; i++)
         hud_msg_queue_id[0].tag = 0;
@@ -227,8 +227,8 @@ void debrief_init(void)
 
     debrief_reward = (int *)base;
     debrief_total = (int *)(base + 0x1C);
-    D_800B83CC = 0;
-    D_800B82F8 = 0;
+    debrief_type48_count = 0;
+    debrief_branch_count = 0;
     debrief_ace_down = 0;
     debrief_wingman_down = 0;
 
@@ -251,8 +251,8 @@ void debrief_init(void)
             if (a0max < b1) a0max = b1;
             if (b0 < v1min) v1min = b0;
             if (b1 < a0min) a0min = b1;
-            if (t == 0x48 || t == 0x49) D_800B83CC++;
-            if (u == 0x5F) D_800B82F8++;
+            if (t == 0x48 || t == 0x49) debrief_type48_count++;
+            if (u == 0x5F) debrief_branch_count++;
             if (u == 0x5B) debrief_ace_down = 1;
             k = *p & mask;
         }
@@ -537,7 +537,7 @@ int debrief_replay(void)
         debrief_row_credit[i] = 0;
     }
     for (i = 3; i >= 0; i--)
-        D_800BC0EC[i - 3] = 0;
+        debrief_nontgt_kills[i - 3] = 0;
     debrief_points = 0;
     menu_font_prop = 1;
     if (debrief_wingman_down == 1) {
@@ -649,15 +649,15 @@ void debrief_tally_log(void)
     debrief_wingman_pay = &debrief_terms[5];
     debrief_damage_cost = &debrief_terms[6];
     debrief_total = &debrief_terms[7];
-    D_800B83CC = 0;
-    D_800B82F8 = 0;
+    debrief_type48_count = 0;
+    debrief_branch_count = 0;
     debrief_ace_down = 0;
     debrief_wingman_down = 0;
     debrief_log = (int)game_state->log;
     debrief_killers = game_state->killers;
     rank_gauge_value = save_slot_rec->points;
 
-    p = (int *)D_800BD2CC;
+    p = (int *)debrief_kills_last;
     for (; j >= 0; j--)
         *p-- = 0;
 
@@ -667,7 +667,7 @@ void debrief_tally_log(void)
     }
 
     j = 3;
-    q = (int *)D_800BC0EC;
+    q = (int *)debrief_nontgt_kills;
     for (; j >= 0; j--)
         *q-- = 0;
 
@@ -743,16 +743,16 @@ void debrief_add_kill(int a0, int a1, int a2)
     if ((unsigned char)(a1 - 0x37) < 0x13) {
         c = a1;
         if (c < 0x3C) {
-            D_800BC0E4[0]++;
+            debrief_gun_kills[0]++;
             *debrief_gun_credit += a0;
         } else if (c < 0x41) {
-            D_800BC0E8[0]++;
+            debrief_launcher_kills[0]++;
             *debrief_launcher_credit += a0;
         } else if (c < 0x47) {
-            D_800BC0E0[0]++;
+            debrief_ground_kills[0]++;
             *debrief_ground_credit += a0;
         } else if (c == 0x47) {
-            D_800BC0EC[0]++;
+            debrief_nontgt_kills[0]++;
             *debrief_nontgt_credit += a0;
         } else {
             return;
@@ -1016,7 +1016,7 @@ void debrief_draw_table(int mode)
 
     if (mode <= 0) {
         for (i = 8; i < 12; i++) {
-            if (D_800BC0E0[i - 8] > 0 || mode == 0) {
+            if (debrief_ground_kills[i - 8] > 0 || mode == 0) {
                 if (win_recs[i].state == 0) {
                     win_recs[i].state = 1;
                     win_recs[i].text_mode = 1;
@@ -1055,7 +1055,7 @@ void debrief_draw_table(int mode)
 }
 
 /* Draws a two-digit count after an 'x' at (x + 0x70, y): from debrief_kills[idx]
-   for type < 7, else from D_800BC0E0[type - 8] (types 8..11), first setting
+   for type < 7, else from debrief_ground_kills[type - 8] (types 8..11), first setting
    that entry's shown flag. Declared int: it returns nothing. */
 int debrief_draw_count(int type, int idx, int x, int y)
 {
@@ -1078,7 +1078,7 @@ int debrief_draw_count(int type, int idx, int x, int y)
             win_recs[i + 8].state = 1;
             win_recs[i + 8].text_mode = 1;
         }
-        PUT_NUM2(D_800BC0E0, i);
+        PUT_NUM2(debrief_ground_kills, i);
     }
 }
 
@@ -1233,7 +1233,7 @@ void debrief_check_branch(void) {
     msel_branch = 0;
     switch (mode) {
     case 5:
-        D_800B82F8 = debrief_kills[0];
+        debrief_branch_count = debrief_kills[0];
         want = 1;
         break;
     case 2:
@@ -1241,17 +1241,17 @@ void debrief_check_branch(void) {
         want = 2;
         break;
     case 21:
-        D_800B82F8 = D_800B83CC;
+        debrief_branch_count = debrief_type48_count;
         want = 0;
         break;
     case 23:
-        D_800B82F8 = D_800BD2A0[0];
+        debrief_branch_count = debrief_kills_slot4[0];
         want = 2;
         break;
     default:
         return;
     }
-    if (D_800B82F8 == want) {
+    if (debrief_branch_count == want) {
         msel_branch = 1;
     }
 }
@@ -1316,10 +1316,10 @@ void debrief_commit_campaign(void)
     d = save_slot_rec->stage_kills[c];
     for (; i < 12; i++)
         d[i] = debrief_kills[i];
-    save_slot_rec->f72[c] = D_800BC0E4[0];
-    save_slot_rec->f88[c] = D_800BC0E8[0];
-    save_slot_rec->f9E[c] = D_800BC0E0[0];
-    save_slot_rec->money = save_slot_rec->money + D_800BD348[0];
+    save_slot_rec->f72[c] = debrief_gun_kills[0];
+    save_slot_rec->f88[c] = debrief_launcher_kills[0];
+    save_slot_rec->f9E[c] = debrief_ground_kills[0];
+    save_slot_rec->money = save_slot_rec->money + debrief_terms_total[0];
     if (save_slot_rec->money > 0x989676)
         save_slot_rec->money = 0x989676;
     save_slot_rec->stage_time[c] = game_state->end_time * 2;
@@ -1390,7 +1390,7 @@ void debrief_commit_records(void)
         *q += *p++;
 
     i = 0;
-    p = D_800BC0E0;
+    p = debrief_ground_kills;
     for (; i < 4; i++)
         *q += *p++;
 

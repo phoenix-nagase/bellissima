@@ -7,10 +7,10 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern int D_800BC0D0[];
-extern int D_800BC0D4[];
-extern int D_800BC0D8[];
-extern int D_800BC0DC[];
+extern int land_zone_x0[];
+extern int land_zone_z0[];
+extern int land_zone_x1[];
+extern int land_zone_z1[];
 
 /* 19078's .data, 0x800AAA50-0x800AAFB4. */
 char plr_muzzle_flash_tbl[144] = {
@@ -202,9 +202,10 @@ static UvQuad fx_shadow_quad[1];
 
 /* 19078's uninitialised data: commons, which the linker places. */
 int plr_land_off_runway_frames;
-int D_800B80B4;
+int plr_land_speed;
+// name?: plr_land_roll_frames (plr_land counts it up while the roll-out slows; nothing reads it)
 int D_800B84F8;
-int D_800B8700;
+int plr_land_ground_y;
 
 /* Mission 0x21's accomplished sequence (flt_frame runs it while flt_phase
    is 4 and flt_mission is 0x21), by plr_stage; most stages fall through to the next when done. Sets the start values of the object in
@@ -1457,7 +1458,7 @@ int plr_land(PS *s2)
                 v = 1;
                 cam_mode = v;
                 v = 0xE000;
-                D_800B80B4 = v;
+                plr_land_speed = v;
                 cam_target = 0;
                 q = &s2->m.pos.vx;
                 for (i = 0; (v = plr_land_mission_ids[i]) != 0; i++, t++) {
@@ -1470,14 +1471,14 @@ int plr_land(PS *s2)
                     }
                 }
             }
-            D_800BC0D0[0] = land_rect.x0 + 0xFD8F0000;
-            D_800BC0D4[0] = land_rect.z0 + 0xFD8F0000;
-            D_800BC0D8[0] = land_rect.x1 + 0x2710000;
-            D_800BC0DC[0] = land_rect.z1 + 0x2710000;
+            land_zone_x0[0] = land_rect.x0 + 0xFD8F0000;
+            land_zone_z0[0] = land_rect.z0 + 0xFD8F0000;
+            land_zone_x1[0] = land_rect.x1 + 0x2710000;
+            land_zone_z1[0] = land_rect.z1 + 0x2710000;
             if (plr_land_flags & 0x10000000) {
-                D_800B8700 = 0xFFF80000;
+                plr_land_ground_y = 0xFFF80000;
             } else {
-                D_800B8700 = 0xFFFE0000;
+                plr_land_ground_y = 0xFFFE0000;
             }
             q[12] = 0xE000;
             q[1] = 0xFF98E000;
@@ -1535,20 +1536,20 @@ int plr_land(PS *s2)
     case 4:
         plr_update_attitude(s2);
         if ((pad_held & 0x10) || ((pad_axis_mask & 1) && pad_axes[0] < 0)) {
-            D_800B80B4 += 0x40;
+            plr_land_speed += 0x40;
         } else if ((pad_held & 0x20) || ((pad_axis_mask & 1) && pad_axes[0] > 0)) {
-            D_800B80B4 -= 0x40;
-        } else if (D_800B80B4 < 0xE000) {
-            D_800B80B4 += 0x20;
-        } else if (D_800B80B4 > 0xE000) {
-            D_800B80B4 -= 0x20;
+            plr_land_speed -= 0x40;
+        } else if (plr_land_speed < 0xE000) {
+            plr_land_speed += 0x20;
+        } else if (plr_land_speed > 0xE000) {
+            plr_land_speed -= 0x20;
         }
-        if (D_800B80B4 < 0xD000) {
-            D_800B80B4 = 0xD000;
-        } else if (D_800B80B4 > 0xF000) {
-            D_800B80B4 = 0xF000;
+        if (plr_land_speed < 0xD000) {
+            plr_land_speed = 0xD000;
+        } else if (plr_land_speed > 0xF000) {
+            plr_land_speed = 0xF000;
         }
-        s2->m.speed = D_800B80B4;
+        s2->m.speed = plr_land_speed;
         if (plr_stage_time > NTSC_PAL(0x960, 0x7D0) || s2->m.pos.vy < (int)0xFEC78000) {
             flt_phase = 0x10;
             plr_stage_time = 0;
@@ -1568,7 +1569,7 @@ int plr_land(PS *s2)
         s2->m.rot_rate.roll = 0;
         s2->m.rot_rate.yaw = 0;
         s2->m.rot_rate.pitch = 0;
-        s2->m.pos.vy = D_800B8700;
+        s2->m.pos.vy = plr_land_ground_y;
         mat_from_angles(&s2->m.rot.pitch, s2->imat.f, (short *)&s2->mat);
         s2->path_imat = s2->imat;
         s2->path_mat = s2->mat;
@@ -1671,7 +1672,7 @@ int plr_land(PS *s2)
                     return;
                 }
             }
-            if (r < D_800B8700 || col_test_world(0, &s2->m.pos.vx, 1) != 0) {
+            if (r < plr_land_ground_y || col_test_world(0, &s2->m.pos.vx, 1) != 0) {
                 if (s2->m.speed < 0x2800) {
                     s2->m.speed = 0;
                 } else {
@@ -1680,7 +1681,7 @@ int plr_land(PS *s2)
                     plr_stage = 0;
                     flt_phase_time = 0;
                 }
-            } else if (D_800B8700 < r) {
+            } else if (plr_land_ground_y < r) {
                 cam_circle((int)&cam_obj, (int)(&obj_table[0]->m.pos.vx));
                 plr_stage = 8;
                 plr_stage_time = 0;
@@ -1750,7 +1751,7 @@ int plr_land(PS *s2)
             tb = 0x21;
         }
         h = map_ground_height(&s2->m.pos.vx);
-        if (h == D_800B8700 && abs(p[1] - h) < 0x5000 && abs(s2->m.rot.pitch) < ta && abs(s2->m.rot.roll) < tb
+        if (h == plr_land_ground_y && abs(p[1] - h) < 0x5000 && abs(s2->m.rot.pitch) < ta && abs(s2->m.rot.roll) < tb
             && col_test_world(0, &s2->m.pos.vx, 0) != 1) {
             plr_stage = 5;
             plr_land_flags |= 0x2000000;

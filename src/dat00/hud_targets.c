@@ -11,10 +11,11 @@
    m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
 extern int cam_obj_pos_z[];
 
-extern int D_800BC89C[];
-extern int D_800BC8A0[];
-extern int D_800BC8A4[];
-extern int D_800BC8A8[];
+extern int hud_seek_frames[];
+extern int hud_seek_msg_target[];
+extern int hud_call_bits[];
+extern int hud_call_timer[];
+// name?: three frame counts that time radio messages 7 to 10 in hud_update_targets (the conditions they count are local tallies not yet understood)
 extern int D_800BC8AC[];
 extern int D_800BC8B0[];
 extern int D_800BC8B4[];
@@ -1132,21 +1133,21 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
         if (hud_seek_tone == 1) {
             if (obj_table[0]->missiles_out == 0) {
                 if (*(short *)((char *)obj_table[hud_target] + 0x90) == 3) {
-                    if (D_800BC89C[0] == 5)
+                    if (hud_seek_frames[0] == 5)
                         hud_banner_post(0xB);
                 } else {
-                    if (D_800BC89C[0] == 0x14 && D_800BC8A0[0] != hud_target) {
+                    if (hud_seek_frames[0] == 0x14 && hud_seek_msg_target[0] != hud_target) {
                         hud_msg_post(0xB);
-                        D_800BC89C[1] = hud_target;
+                        hud_seek_frames[1] = hud_target;
                     }
-                    if (D_800BC89C[0] == 0x6E && (obj_table[hud_target]->flags & 1))
+                    if (hud_seek_frames[0] == 0x6E && (obj_table[hud_target]->flags & 1))
                         hud_msg_post(0xC);
                 }
             }
-            D_800BC89C[0]++;
+            hud_seek_frames[0]++;
         } else {
-            D_800BC89C[0] = 0;
-            if (D_800BC8A8[0] == 0) {
+            hud_seek_frames[0] = 0;
+            if (hud_call_timer[0] == 0) {
                 if (side != 0 && found == 0 && hud_target >= 0) {
                     int *t = (int *)obj_table[hud_target];
                     int dd = t[3];
@@ -1176,7 +1177,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
                         } else if (rb >= 0x755) {
                             bits |= 0x10;
                         }
-                        if (bits != 0 && D_800BC8A4[0] != bits) {
+                        if (bits != 0 && hud_call_bits[0] != bits) {
                             int snd = 0;
                             int m;
                             tbl = hud_warn_msg_ids;
@@ -1188,16 +1189,16 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
                                 }
                             }
                             hud_msg_post(snd);
-                            D_800BC8A4[0] = bits;
-                            D_800BC8A8[0] = 0x32;
+                            hud_call_bits[0] = bits;
+                            hud_call_timer[0] = 0x32;
                         }
                     }
                 }
             }
-            if (D_800BC8A8[0] != 0 && --D_800BC8A8[0] == 0 && (D_800BC8A4[0] & 0x1F)) {
-                if (D_800BC8A4[0] & 0x20)
+            if (hud_call_timer[0] != 0 && --hud_call_timer[0] == 0 && (hud_call_bits[0] & 0x1F)) {
+                if (hud_call_bits[0] & 0x20)
                     hud_msg_post(0x1C);
-                if (D_800BC8A0[1] & 0x40)
+                if (hud_seek_msg_target[1] & 0x40)
                     hud_msg_post(0x1D);
             }
         }
@@ -1266,8 +1267,8 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
     }
     hud_seek_tone_prev = hud_seek_tone;
     if (best2 >= 0)
-        D_800B82B8 = SquareRoot0(dx * dx + dy * dy);
+        hud_target_screen_dist = SquareRoot0(dx * dx + dy * dy);
     else
-        D_800B82B8 = 0x400;
+        hud_target_screen_dist = 0x400;
     return hud_target;
 }

@@ -1002,7 +1002,7 @@ void flt_init_mission(int arg)
     for (i = 0; (unsigned)i < 0x800; i++) {
         game_state->log[i] = 0xFF;
     }
-    D_800B82B8 = 0x400;
+    hud_target_screen_dist = 0x400;
     tgt_flyby_obj = 0;
     game_state->end_hp = 0;
     game_state->end_time = 0;
@@ -1014,7 +1014,7 @@ void flt_init_mission(int arg)
     if (flt_level > 2) {
         flt_level = 2;
     }
-    D_800B8550 = 0;
+    flt_end_phase = 0;
     switch (flt_level) {
     case 0:
         tgt_detect_range = 0xDEA8;
@@ -1056,10 +1056,10 @@ void flt_init_mission(int arg)
     tgt_clear_record(1);
     flt_init_map_objs();
     tgt_attacker_max = flt_mission_info[0x49];
-    D_800B7D70 = flt_mission_info[0x4A];
-    D_800B8010 = flt_mission_info[0x4B];
-    D_800B8088 = flt_mission_info[0x4C];
-    D_800B809C = 1;
+    tgt_attacker_cap_10000 = flt_mission_info[0x4A];
+    tgt_attacker_cap_20000 = flt_mission_info[0x4B];
+    tgt_attacker_cap_40000 = flt_mission_info[0x4C];
+    tgt_attacker_cap_default = 1;
     {
     int *t = &s4->model;
     v = *t;
@@ -1067,7 +1067,7 @@ void flt_init_mission(int arg)
     if (v == 9 || v == 14 || v == 15 || v == 23) {
         s4->flags |= 0x20;
     }
-    D_800B86DC = -1;
+    flt_wingman_obj = -1;
     if (flt_mission_info[0x42] != 0) {
         for (i = 0; i < flt_mission_info[0x42]; i++) {
             int *p = (int *)obj_table[flt_mission_info[0x43] + i];
@@ -1075,7 +1075,7 @@ void flt_init_mission(int arg)
                 ((Actor *)p)->flags &= ~0x100;
             } else {
                 GameState *q;
-                int t = D_800B8264;
+                int t = obj_wingman_model_lod;
                 ((char *)p)[0x88] = 2;
                 ((Actor *)p)->flags |= 0x300;
                 ((Actor *)p)->f4 = t;
@@ -1089,11 +1089,11 @@ void flt_init_mission(int arg)
                         p[0] &= ~0x20;
                     }
                 }
-                D_800B86DC = flt_mission_info[0x43] + i;
+                flt_wingman_obj = flt_mission_info[0x43] + i;
             }
         }
     }
-    D_800B86FC = -1;
+    flt_ace_obj = -1;
     if (flt_mission_info[0x44] != 0) {
         for (i = 0; i < flt_mission_info[0x44]; i++) {
             int *p = (int *)obj_table[flt_mission_info[0x45] + i];
@@ -1102,7 +1102,7 @@ void flt_init_mission(int arg)
             } else {
                 ((char *)p)[0x88] = 2;
                 ((Actor *)p)->flags |= 0x300;
-                D_800B86FC = flt_mission_info[0x45] + i;
+                flt_ace_obj = flt_mission_info[0x45] + i;
             }
         }
     }
@@ -1113,8 +1113,8 @@ void flt_init_mission(int arg)
     case 9:
         evt_radio_msg_id[0] = USA_JPN(USA_FRG(0x48, 0x44), 0x44);
         evt_radio_msg_count[0] = 3;
-        D_800BC8C0[0] = USA_JPN(USA_FRG(0x4B, 0x46), 0x46);
-        D_800BC8BC[0] = USA_JPN(USA_FRG(0x4D, 0x48), 0x48);
+        evt_msg_phase10[0] = USA_JPN(USA_FRG(0x4B, 0x46), 0x46);
+        evt_msg_accomplished[0] = USA_JPN(USA_FRG(0x4D, 0x48), 0x48);
         evt_radio_cue[0] = 0xC;
         evt_radio_cue_last[0] = 0xD;
         break;
@@ -1137,8 +1137,8 @@ void flt_init_mission(int arg)
     case 22:
         evt_radio_msg_id[0] = USA_JPN(USA_FRG(0x51, 0x4B), 0x4B);
         evt_radio_msg_count[0] = 2;
-        D_800BC8C0[0] = USA_JPN(USA_FRG(0x54, 0x4E), 0x4E);
-        D_800BC8BC[0] = USA_JPN(USA_FRG(0x57, 0x51), 0x51);
+        evt_msg_phase10[0] = USA_JPN(USA_FRG(0x54, 0x4E), 0x4E);
+        evt_msg_accomplished[0] = USA_JPN(USA_FRG(0x57, 0x51), 0x51);
         evt_radio_cue[0] = 0xC;
         evt_radio_cue_last[0] = 0xD;
         break;
@@ -1148,13 +1148,13 @@ void flt_init_mission(int arg)
     case 27:
         evt_radio_msg_id[0] = USA_JPN(USA_FRG(0x5F, 0x59), 0x59);
         evt_radio_msg_count[0] = 4;
-        D_800BC8C0[0] = USA_JPN(USA_FRG(0x62, 0x5C), 0x5C);
-        D_800BC8BC[0] = USA_JPN(USA_FRG(0x65, 0x5F), 0x5F);
+        evt_msg_phase10[0] = USA_JPN(USA_FRG(0x62, 0x5C), 0x5C);
+        evt_msg_accomplished[0] = USA_JPN(USA_FRG(0x65, 0x5F), 0x5F);
         evt_radio_cue[0] = 0xC;
         evt_radio_cue_last[0] = 0xD;
         break;
     case 31:
-        D_800BC8BC[0] = USA_JPN(USA_FRA_GER(0x6F, 0x66, 0x69), 0x68);
+        evt_msg_accomplished[0] = USA_JPN(USA_FRA_GER(0x6F, 0x66, 0x69), 0x68);
         break;
     case 32:
         {
@@ -1176,7 +1176,7 @@ void flt_init_mission(int arg)
     case 33:
         evt_radio_msg_count[0] = 1;
         evt_radio_cue_last[0] = 0xF;
-        D_800BC8BC[0] = USA_JPN_JPN1(USA_FRA_GER(0x78, 0x6F, 0x74), 0x68, 0x70);
+        evt_msg_accomplished[0] = USA_JPN_JPN1(USA_FRA_GER(0x78, 0x6F, 0x74), 0x68, 0x70);
         for (i = 3; i < 8; i++) {
             obj_table[i]->flags |= 0x200000;
         }

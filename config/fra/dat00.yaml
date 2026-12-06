@@ -252,7 +252,7 @@ segments:
       - [0x524EC, c, cd_queue]
       - [0x53278, c, demo_main]
       # Split at demo_init (0x8006B6B0), the latest of the three candidates (0x8006B3CC, 0x8006B5FC, 0x8006B6B0):
-      # demo_draw reaches D_800B8104 and D_800B8580 with lui, demo_init
+      # demo_draw reaches demo_input_seq and demo_flight_no with lui, demo_init
       # with $gp (docs/toolchain.md). The object defines demo_init's tables
       # and their strings.
       - [0x54DD4, c, demo_init]

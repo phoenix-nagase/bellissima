@@ -19,11 +19,11 @@ extern char *CD_comstr[];
 extern char *CD_intstr[];
 extern unsigned short D_801822D6[];
 extern volatile unsigned short *_spu_RXX;
-extern unsigned char D_801EB630[];
+extern unsigned char st_back_loc[];
 unsigned short pad_buttons_new[8];
 int StCdIntrFlag;
 unsigned short pad_buttons[8];
-extern int D_801ECF30;
-extern int D_801ECF34;
+extern int st_ring_addr;
+extern int st_ring_size;
 
 #endif /* DAT01_VARIABLES_H */

@@ -7,7 +7,7 @@
 #include "dat01/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern volatile unsigned short D_801EB688[];
+extern volatile unsigned short _spu_RQ[];
 
 /* As in src/libcd.c. */
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
@@ -24,7 +24,7 @@ int _spu_rev_offsetaddr = 0;
 unsigned int _spu_rev_attr_mask = 0; /* no symbol: nothing refers to these bytes */
 int _spu_rev_attr_mode = 0;
 unsigned short _spu_rev_attr_depth_left = 0;
-unsigned short D_80182296 = 0;
+unsigned short _spu_rev_attr_depth_right = 0;
 int _spu_rev_attr_delay = 0;
 int _spu_rev_attr_feedback = 0;
 int _spu_RQvoice = 0;
@@ -110,7 +110,7 @@ void _SpuInit(int arg) {
     _spu_rev_reserve_wa = 0;
     _spu_rev_attr_mode = 0;
     _spu_rev_attr_depth_left = 0;
-    D_80182296 = 0;
+    _spu_rev_attr_depth_right = 0;
     _spu_rev_attr_delay = 0;
     _spu_rev_attr_feedback = 0;
     _spu_rev_offsetaddr = _spu_rev_startaddr;
@@ -185,7 +185,7 @@ int _spu_init(int arg0) {
     _spu_RXX[0xCD] = 0;
 
     for (i = 0; i < 10; i++)
-        D_801EB688[i] = 0;
+        _spu_RQ[i] = 0;
 
     if (arg0 == 0) {
         _spu_tsa = 0x200;

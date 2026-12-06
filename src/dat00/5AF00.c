@@ -318,7 +318,7 @@ void keycfg_load_captions(void)
 
 /* Allocates the title's pointer tables and fills them with the offsets of
    the data pack at sys_parts[0] (keycfg_pad1_models, keycfg_pad2_models, keycfg_pad3_models,
-   keycfg_pad4_models, D_800B81A4, title_shapes, then mmdl_badge_models from the last
+   keycfg_pad4_models, title_story_models, title_shapes, then mmdl_badge_models from the last
    entry's own table). */
 void title_link_data(void)
 {
@@ -331,7 +331,7 @@ void title_link_data(void)
     keycfg_pad2_models = (int *)sys_heap_alloc(0x10);
     keycfg_pad3_models = (int *)sys_heap_alloc(0x10);
     keycfg_pad4_models = (int *)sys_heap_alloc(0x14);
-    D_800B81A4 = (int *)sys_heap_alloc(0x2c);
+    title_story_models = (int *)sys_heap_alloc(0x2c);
     *(int **)&title_shapes = (int *)sys_heap_alloc(8);
     mmdl_badge_models = (int *)sys_heap_alloc(0x58);
 
@@ -347,7 +347,7 @@ void title_link_data(void)
         else if (i < 15)
             keycfg_pad4_models[i - 10] = (int)sys_parts[0] + src[i + 1];
         else if (i < 26)
-            D_800B81A4[i - 15] = (int)sys_parts[0] + src[i + 1];
+            title_story_models[i - 15] = (int)sys_parts[0] + src[i + 1];
         else if (i < 28)
             title_shapes[i - 26] = (int)sys_parts[0] + src[i + 1];
         else
@@ -364,9 +364,9 @@ void title_link_data(void)
 #define INIT_PRIM(p, len, rgbc) (*(u32 *)(p) = (len) << 24, *(u32 *)((char *)(p) + 4) = (rgbc))
 
 /* Options screen prims: calls gamecfg_init_bars, then allocates with sys_heap_alloc, for each of the
-   two frame buffers, the screen's primitive pools (4 POLY_F3 in D_800B85D8,
-   2 POLY_F4 in opt_bg_quads, 4 POLY_G4 in D_800B80F8, 8 POLY_G3 each in
-   D_800B7E50 and D_800B7E00) and fills in their fixed parts: four vertical
+   two frame buffers, the screen's primitive pools (4 POLY_F3 in opt_arrow_tris,
+   2 POLY_F4 in opt_bg_quads, 4 POLY_G4 in opt_color_bars, 8 POLY_G3 each in
+   opt_stick_fan_red and opt_stick_fan_green) and fills in their fixed parts: four vertical
    gradient bars 16 wide from x 0xF0 (red, green, blue, white at the top,
    black at the bottom), a full-screen and an inset flat quad, and two sets
    of eight triangles around (0xC8, 0x78) and (0x78, 0x78). */
@@ -382,16 +382,16 @@ void opt_init_prims(void)
     gamecfg_init_bars();
 
     for (i = 0; i < 2; i++) {
-        D_800B85D8[i] = (POLY_F3 *)sys_heap_alloc(0x50);
+        opt_arrow_tris[i] = (POLY_F3 *)sys_heap_alloc(0x50);
         opt_bg_quads[i] = sys_heap_alloc(0x30);
-        D_800B80F8[i] = (POLY_G4 *)sys_heap_alloc(0x90);
-        D_800B7E50[i] = (POLY_G3 *)sys_heap_alloc(0xE0);
-        D_800B7E00[i] = (POLY_G3 *)sys_heap_alloc(0xE0);
+        opt_color_bars[i] = (POLY_G4 *)sys_heap_alloc(0x90);
+        opt_stick_fan_red[i] = (POLY_G3 *)sys_heap_alloc(0xE0);
+        opt_stick_fan_green[i] = (POLY_G3 *)sys_heap_alloc(0xE0);
     }
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 4; j++) {
-            g4 = &D_800B80F8[i][j];
+            g4 = &opt_color_bars[i][j];
             INIT_PRIM(g4, 8, 0x38808080);
             g4->x0 = 0xF0 + j * 16;
             g4->y0 = 0x20;
@@ -435,12 +435,12 @@ void opt_init_prims(void)
         }
 
         for (j = 0; j < 4; j++) {
-            f3 = &D_800B85D8[i][j];
+            f3 = &opt_arrow_tris[i][j];
             INIT_PRIM(f3, 4, 0x20808080);
         }
 
         for (j = 0; j < 8; j++) {
-            g3 = &D_800B7E50[i][j];
+            g3 = &opt_stick_fan_red[i][j];
             INIT_PRIM(g3, 6, 0x30808080);
             g3->tag.r0 = 0; g3->tag.g0 = 0; g3->tag.b0 = 0;
             g3->r1 = 0xFF; g3->g1 = 0; g3->b1 = 0;
@@ -479,7 +479,7 @@ void opt_init_prims(void)
                 g3->y2 = 0x40;
                 break;
             }
-            g3 = &D_800B7E00[i][j];
+            g3 = &opt_stick_fan_green[i][j];
             INIT_PRIM(g3, 6, 0x30808080);
             g3->tag.r0 = 0; g3->tag.g0 = 0xFF; g3->tag.b0 = 0;
             g3->r1 = 0; g3->g1 = 0; g3->b1 = 0;

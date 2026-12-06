@@ -4593,7 +4593,7 @@
 }
 },
 {
-"name": "func_80058AAC",
+"name": "ai_sink_step",
 "size": 320,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -4601,7 +4601,7 @@
 }
 },
 {
-"name": "func_80058BEC",
+"name": "ai_sink",
 "size": 32,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -6640,7 +6640,7 @@
 }
 },
 {
-"name": "func_8007EE14",
+"name": "menu_enter_from_title",
 "size": 24,
 "fuzzy_match_percent": 100.0,
 "metadata": {

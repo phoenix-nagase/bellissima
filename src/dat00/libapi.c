@@ -13,11 +13,11 @@
 
 /* libapi's .bss, 0x800B9930-0x800B9948: the handler block SetPatchPad
    registers with SysEnqIntRP, then rand's seed. */
-static int D_800B9930;
-static int D_800B9934;
-static int D_800B9938;
-static int D_800B993C;
-static int D_800B9940;
+static int pad_patch_chain;
+static int pad_patch_chain_func2;
+static int pad_patch_chain_func1;
+static int pad_patch_chain_pad;
+static int rand_seed;
 static int D_800B9944; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
 
 /* libapi's .data, 0x800AFCB8-0x800AFCDC. */
@@ -191,15 +191,15 @@ void StopPAD(void) {
     RemovePatchPad();
 }
 
-/* Installs the two handlers in the D_800B9930 block, registers it with SysDeqIntRP and SysEnqIntRP slot 1, and returns 1. */
+/* Installs the two handlers in the pad_patch_chain block, registers it with SysDeqIntRP and SysEnqIntRP slot 1, and returns 1. */
 int SetPatchPad(void) {
-    int *q = &D_800B9934;
+    int *q = &pad_patch_chain_func2;
     int *p = q - 1;
     EnterCriticalSection();
     *q = (int) _Pad1;
-    D_800B9938 = (int) _IsVSync;
-    D_800B9930 = 0;
-    D_800B993C = 0;
+    pad_patch_chain_func1 = (int) _IsVSync;
+    pad_patch_chain = 0;
+    pad_patch_chain_pad = 0;
     SysDeqIntRP(1, p);
     SysEnqIntRP(1, p);
     ExitCriticalSection();
@@ -208,7 +208,7 @@ int SetPatchPad(void) {
 
 int RemovePatchPad(void) {
     EnterCriticalSection();
-    SysDeqIntRP(1, &D_800B9930);
+    SysDeqIntRP(1, &pad_patch_chain);
     ExitCriticalSection();
     return 1;
 }
@@ -269,12 +269,12 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/libapi", func_8009DD90); /* HASM: data i
 
 int rand(void)
 {
-    D_800B9940 = D_800B9940 * 0x41C64E6D + 0x3039;
-    return ((unsigned int)D_800B9940 >> 16) & 0x7FFF;
+    rand_seed = rand_seed * 0x41C64E6D + 0x3039;
+    return ((unsigned int)rand_seed >> 16) & 0x7FFF;
 }
 
 void srand(int value) {
-    D_800B9940 = value;
+    rand_seed = value;
 }
 
 u8 *strcat(u8 *dst, u8 *src)

@@ -15,7 +15,7 @@
 #define itob(v) ((v) / 10 * 16 + (v) % 10)
 
 /* libc_printf's .bss, 0x800B9948-0x800B994C: putchar's output column. */
-static int D_800B9948;
+static int putchar_column;
 
 /* libc_printf's .data, 0x800AFCDC-0x800AFD60. */
 unsigned char ctype_tbl[129] = {
@@ -334,21 +334,21 @@ unsigned char *memchr(unsigned char *s, int c, int n) {
 }
 
 /* Console putchar: tab pads with spaces to a multiple of 8, newline sends
-   CR first, and the output column is tracked in D_800B9948. */
+   CR first, and the output column is tracked in putchar_column. */
 void putchar(unsigned char c) {
     switch (c) {
     case 10:
         putchar(13);
-        D_800B9948 = 0;
+        putchar_column = 0;
         break;
     case 9:
         do {
             putchar(0x20);
-        } while (D_800B9948 & 7);
+        } while (putchar_column & 7);
         return;
     default:
         if ((ctype_tbl + 1)[c] & 0x97) {
-            D_800B9948 = D_800B9948 + 1;
+            putchar_column = putchar_column + 1;
         }
         break;
     }

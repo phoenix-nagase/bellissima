@@ -8,10 +8,10 @@
 
 /* libapi's .bss, 0x801E90A8-0x801E90B8: the handler block SetPatchPad
    registers with SysEnqIntRP. */
-static int D_801E90A8;
-static int D_801E90AC;
-static int D_801E90B0;
-static int D_801E90B4;
+static int pad_patch_chain;
+static int pad_patch_chain_func2;
+static int pad_patch_chain_func1;
+static int pad_patch_chain_pad;
 
 /* libapi's .data, 0x8016F94C-0x8016F970. */
 u32 *rcnt_intr_regs = (u32 *)0x1F801070;
@@ -156,15 +156,15 @@ void StopPAD(void) {
     RemovePatchPad();
 }
 
-/* Installs the two handlers in the D_801E90A8 block, registers it with SysDeqIntRP and SysEnqIntRP slot 1, and returns 1. */
+/* Installs the two handlers in the pad_patch_chain block, registers it with SysDeqIntRP and SysEnqIntRP slot 1, and returns 1. */
 int SetPatchPad(void) {
-    int *q = &D_801E90AC;
+    int *q = &pad_patch_chain_func2;
     int *p = q - 1;
     EnterCriticalSection();
     *q = (int) _Pad1;
-    D_801E90B0 = (int) _IsVSync;
-    D_801E90A8 = 0;
-    D_801E90B4 = 0;
+    pad_patch_chain_func1 = (int) _IsVSync;
+    pad_patch_chain = 0;
+    pad_patch_chain_pad = 0;
     SysDeqIntRP(1, p);
     SysEnqIntRP(1, p);
     ExitCriticalSection();
@@ -173,7 +173,7 @@ int SetPatchPad(void) {
 
 int RemovePatchPad(void) {
     EnterCriticalSection();
-    SysDeqIntRP(1, &D_801E90A8);
+    SysDeqIntRP(1, &pad_patch_chain);
     ExitCriticalSection();
     return 1;
 }

@@ -88,8 +88,8 @@ void dbg_info_draw(void)
     font_printf("WORK=%d-%03d\n", sys_work_vblanks, sys_work_rcnt);
     font_printf("     %d-%03d\n", sys_draw_vblanks, sys_draw_rcnt);
 
-    if (D_800B81C0 != 0) {
-        font_printf("%C2%10X%C7\n", D_800B81C0);
+    if (dbg_error != 0) {
+        font_printf("%C2%10X%C7\n", dbg_error);
     }
 
     switch (dbg_info_page) {
@@ -112,19 +112,19 @@ void dbg_info_stats(void)
     int sum;
 
     if (dbg_info_format & 2) {
-        font_printf("%10X\n", D_800B82C4);
-        font_printf("%10X\n", D_800B82D0);
-        font_printf("%10X\n", D_800B82DC);
-        font_printf("%10X\n", D_800B82E4);
-        font_printf("%10X\n", D_800B82F0);
-        font_printf("%10X\n", D_800B82F4);
+        font_printf("%10X\n", dbg_count_0);
+        font_printf("%10X\n", dbg_count_1);
+        font_printf("%10X\n", dbg_count_2);
+        font_printf("%10X\n", dbg_count_3);
+        font_printf("%10X\n", dbg_count_4);
+        font_printf("%10X\n", dbg_count_5);
     } else {
-        font_printf("%10d\n", D_800B82C4);
-        font_printf("%10d\n", D_800B82D0);
-        font_printf("%10d\n", D_800B82DC);
-        font_printf("%10d\n", D_800B82E4);
-        font_printf("%10d\n", D_800B82F0);
-        font_printf("%10d\n", D_800B82F4);
+        font_printf("%10d\n", dbg_count_0);
+        font_printf("%10d\n", dbg_count_1);
+        font_printf("%10d\n", dbg_count_2);
+        font_printf("%10d\n", dbg_count_3);
+        font_printf("%10d\n", dbg_count_4);
+        font_printf("%10d\n", dbg_count_5);
     }
     font_printf("%5d.%02d.%01d\n", frame_counter / 3600, frame_counter / 60 - frame_counter / 3600 * 60, frame_counter / 6 - frame_counter / 60 * 10);
     font_printf("%5d.%02d.%01d\n", sys_frame_count / 1800, sys_frame_count / 30 - sys_frame_count / 1800 * 60, sys_frame_count / 3 - sys_frame_count / 30 * 10);
@@ -144,7 +144,7 @@ void dbg_info_stats(void)
     if (*(int *)0x1F800004 >= limit)
         return;
     for (i = 0, sum = 0; i < 25; i++)
-        sum += ((int *)D_800B82C0)[i];
+        sum += ((int *)sys_fps_samples)[i];
     sum *= 4;
     font_printf("%2d.%d Frame/sec\n", sum / 10, sum % 10);
     if (*(int *)0x1F800004 >= limit)
@@ -155,7 +155,7 @@ void dbg_info_stats(void)
     font_printf("GT4%5d\n", ((u32)prim_gt4_next - (u32)prim_gt4_buf[disp_buf]) / 52);
     font_printf("F3%5d\n", ((u32)prim_f3_next - (u32)prim_f3_buf[disp_buf]) / 20);
     font_printf("F4%5d\n", ((u32)prim_f4_next - (u32)prim_f4_buf[disp_buf]) / 24);
-    font_printf("SP%5d\n", D_800B8624);
+    font_printf("SP%5d\n", dbg_sp_count);
 }
 
 /* Debug info page 1: the camera (No=Camera, HUD, COCKPIT or object), the
@@ -196,15 +196,15 @@ void dbg_info_camera(void)
     font_printf("AX=%d\nAY=%d\nAZ=%d\n", s0[4], s0[5], s0[6]);
 
     fmt = "%d %d\n";
-    font_printf(fmt, D_800B82C4, D_800B82D0);
-    font_printf(fmt, D_800B82DC, D_800B82E4);
-    font_printf(fmt, D_800B82F0, D_800B82F4);
+    font_printf(fmt, dbg_count_0, dbg_count_1);
+    font_printf(fmt, dbg_count_2, dbg_count_3);
+    font_printf(fmt, dbg_count_4, dbg_count_5);
 
     if ((unsigned)(sys_mode - 4) < 2) {
         if (*(int *)0x1F800004 < *(int *)(disp_cur_slot + 0x1C)) {
             font_printf("STAGE%d\n", flt_mission);
 
-            font_printf("ALT(%d)=%d %2d\n", plr_debug_cell, abs(plr_debug_ground_y / 10) >> 11, D_800B82E8);
+            font_printf("ALT(%d)=%d %2d\n", plr_debug_cell, abs(plr_debug_ground_y / 10) >> 11, plr_debug_ground_hits);
 
             if (dbg_info_format & 8) {
                 font_printf("%C6REPLAY%C7(%d)\n%d(%d)\n", replay_capacity, demo_replay_frame,

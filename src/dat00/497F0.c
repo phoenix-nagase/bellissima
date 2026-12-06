@@ -959,7 +959,7 @@ void sys_init_hw(void) {
 
 /* Empties the heap (sys_heap_used), clears a few globals and resets the pad
    state and the stick calibration. */
-void sys_init_globals(void) { sys_heap_used = 0; sys_heap_mark = 0; D_800B82F4 = 0; D_800B82F0 = 0; D_800B82E4 = 0; D_800B82DC = 0; D_800B82D0 = 0; D_800B82C4 = 0; D_800B81C0 = 0; pad_reset(); keycfg_request_calib(); title_init_once(); }
+void sys_init_globals(void) { sys_heap_used = 0; sys_heap_mark = 0; dbg_count_5 = 0; dbg_count_4 = 0; dbg_count_3 = 0; dbg_count_2 = 0; dbg_count_1 = 0; dbg_count_0 = 0; dbg_error = 0; pad_reset(); keycfg_request_calib(); title_init_once(); }
 
 /* No caller found. Takes a 1 MB block from the heap (sys_heap_alloc), points sys_parts[0], sys_parts[1] and
    sys_parts[2] at the three sections its header gives, calls snd_init,
@@ -1232,7 +1232,7 @@ void sys_reset_state(void)
     D_800B7CDC = 0;
     D_800B7D3C = 0;
     D_800B874C = 0;
-    D_800B8624 = 0;
+    dbg_sp_count = 0;
     D_800B7C70 = 0;
     D_800B8694 = 0;
     D_800B8674 = 0;
@@ -1252,7 +1252,7 @@ void sys_reset_state(void)
         r = sys_heap_alloc(0x64);
         i = 0x18;
         q = (int *)(r + 0x60);
-        D_800B82C0 = (int)r;
+        sys_fps_samples = (int)r;
         do {
             *q = 0;
             i--;
@@ -1274,7 +1274,7 @@ void sys_reset_state(void)
 
 /* Points the file table at 0x80016804, starts the CD loader and reads the
    first word of D_80016800. */
-void sys_init_files(void) { filetab_set((int *)0x80016804); cdld_init(); D_800B81AC = D_80016800[0]; }
+void sys_init_files(void) { filetab_set((int *)0x80016804); cdld_init(); sys_exec_base = D_80016800[0]; }
 
 /* Stops drawing, callbacks, sound, CD and pads, and resets the GPU. */
 void sys_shutdown(void)

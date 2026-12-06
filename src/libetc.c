@@ -10,7 +10,7 @@
 /* Memory-card event handles, opened at startup: four for the software card
    driver's results (done, error, timeout, new card), then four for the
    hardware's, in the same order. The wait routines test them in turn. */
-extern int D_801F7D00;
+extern int PadIdentifier;
 
 void ResetCallback(void);
 void StopPAD(void);
@@ -55,12 +55,12 @@ extern void v_wait(int a0, int a1);
 
 /* libetc's .bss, 0x801E3938-0x801E3950: PadInit's buffer, then the
    handler block SetPatchPad registers with SysEnqIntRP. */
-static int D_801E3938;
+static int pad_buf;
 static int D_801E393C; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
-static int D_801E3940;
-static int D_801E3944;
-static int D_801E3948;
-static int D_801E394C;
+static int pad_patch_chain;
+static int pad_patch_chain_func2;
+static int pad_patch_chain_func1;
+static int pad_patch_chain_pad;
 
 /* libetc's .data, 0x801DD304-0x801DE418. */
 IntrEnv *restartIntr(void);
@@ -79,16 +79,16 @@ int vsync_last_vcount = 0;
 extern volatile int Vcount;
 
 void PadInit(int a) {
-    D_801F7D00 = a;
-    D_801E3938 = -1;
+    PadIdentifier = a;
+    pad_buf = -1;
     ResetCallback();
-    PAD_init(0x20000001, &D_801E3938);
+    PAD_init(0x20000001, &pad_buf);
     ChangeClearPAD(0);
 }
 
 int PadRead(void) {
     PAD_dr();
-    return ~D_801E3938;
+    return ~pad_buf;
 }
 
 void PadStop(void) {
@@ -140,15 +140,15 @@ void StopPAD(void) {
     RemovePatchPad();
 }
 
-/* Installs the two handlers in the D_801E3940 block, registers it with SysDeqIntRP and SysEnqIntRP slot 1, and returns 1. */
+/* Installs the two handlers in the pad_patch_chain block, registers it with SysDeqIntRP and SysEnqIntRP slot 1, and returns 1. */
 int SetPatchPad(void) {
-    int *q = &D_801E3944;
+    int *q = &pad_patch_chain_func2;
     int *p = q - 1;
     EnterCriticalSection();
     *q = (int) _Pad1;
-    D_801E3948 = (int) _IsVSync;
-    D_801E3940 = 0;
-    D_801E394C = 0;
+    pad_patch_chain_func1 = (int) _IsVSync;
+    pad_patch_chain = 0;
+    pad_patch_chain_pad = 0;
     SysDeqIntRP(1, p);
     SysEnqIntRP(1, p);
     ExitCriticalSection();
@@ -157,7 +157,7 @@ int SetPatchPad(void) {
 
 int RemovePatchPad(void) {
     EnterCriticalSection();
-    SysDeqIntRP(1, &D_801E3940);
+    SysDeqIntRP(1, &pad_patch_chain);
     ExitCriticalSection();
     return 1;
 }

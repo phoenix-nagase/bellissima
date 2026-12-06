@@ -125,7 +125,7 @@ limit of one, and may hold several objects.
 | `debug_info.c` | `0x8006728C`-`0x80067DA8` | 6 | | the table at `0x80018D24` is followed by the debug-print strings of `dbg_info_draw`, so a new object starts at `0x8006728C` or `0x800672A4`. Nothing decides between the two: the function between, `dbg_info_toggle_format`, is one statement on a common, and is placed here by subject (the info window's click handler). `game_state`'s word ends the unit's `.sdata` |
 | `cd_loader.c` | `0x80067DA8`-`0x80068DC8` | 20 | `0x80018EAC` | the CD-ROM loader, twin of the boot module's `cd_loader.c`; starts on the same function |
 | `cd_queue.c` | `0x80068DC8`-`0x80069B54` | 13 | `0x80018F08` | twin of `cd_queue.c`: three error strings twice, disjoint statics, read-only slices as in the boot module |
-| `demo_main.c` | `0x80069B54`-`0x8006B6B0` | 6 | | the loader's last table is followed by later data. Ends before `demo_init` (`$gp` for `D_800B8104`/`D_800B8580`, which `demo_draw` reaches with `lui`; `docs/toolchain.md`); the boundary could as well be `0x8006B3CC` or `0x8006B5FC` |
+| `demo_main.c` | `0x80069B54`-`0x8006B6B0` | 6 | | the loader's last table is followed by later data. Ends before `demo_init` (`$gp` for `demo_input_seq`/`demo_flight_no`, which `demo_draw` reaches with `lui`; `docs/toolchain.md`); the boundary could as well be `0x8006B3CC` or `0x8006B5FC` |
 | `demo_init.c` | `0x8006B6B0`-`0x8006C8C8` | 6 | | the boot module's next unit (`save_card.c`) starts on the twin of a function of the original `demo_main` unit, before it was split. The object defines `demo_mission_titles` and `demo_end_strings`, whose strings (`0x80018F1C`) are its read-only data |
 | `sys_load.c` | `0x8006C8C8`-`0x8006DB4C` | 13 | `0x800190D0`-`0x800191C4` | the tables are 8-aligned from `loadscr_load`'s string (`0x800190C0`) and not from `demo_init`'s table strings before it, and `.sdata` has a second `""` for `loadscr_load`: a new object starts after `demo_init`, at one of the six function starts from `0x8006BF70` to `0x8006C8C8`. The five functions between reach no unit-local data and only `demo_init` calls them (nothing calls `demo_init_light`), so they are placed with it |
 | `title_main.c` | `0x8006DB4C`-`0x800708E8` | 25 | | *between*: the table at `0x800191B0` (`sys_load_demo`) is followed by strings of `title_game_update` (`0x800191EC`), whose unit's tables start with `title_screen_update`'s |
@@ -193,8 +193,8 @@ strongest first:
    `menu_text.c` and `6991C.c` also sit between their neighbours' and tie only
    functions of the same file together.
 2. Access mode: the only small variables reached with `$gp` in one function
-   and with a plain `lui` load or store in another are `D_800B8104` and
-   `D_800B8580` (`demo_main.c` against `demo_init.c`). A constant offset into a small
+   and with a plain `lui` load or store in another are `demo_input_seq` and
+   `demo_flight_no` (`demo_main.c` against `demo_init.c`). A constant offset into a small
    object (`title_wipe_rect`'s fields, `title_game_avail[1]`) goes through `lui` in every
    unit, so it tells nothing. All game units build with the same flags. No
    between file needs a setting of its own or of a neighbour.
@@ -414,7 +414,7 @@ for the small-data units: a small common (`int X;`) is reached with `$gp`, an
 `extern` with `lui` (see `docs/toolchain.md`, "Small data and $gp"), and
 since `sym+N` of a common goes through `lui` by itself few symbols need both
 forms. Where one does, the header has the `extern` and the unit that uses
-`$gp` a commented common: `D_800B8104` and `D_800B8580` (`demo_draw`
+`$gp` a commented common: `demo_input_seq` and `demo_flight_no` (`demo_draw`
 reaches them with `lui`, `demo_init` with `$gp`; `demo_main` is split at
 `0x8006B6B0` for it, and `demo_init.c` declares the two commons), and
 `msel_choice_missions` (common in the units that read it through `$gp`).

@@ -24,7 +24,7 @@ void SpuStart(void);
 extern void _spu_FsetRXX(int i, unsigned int v, int shr);
 extern int _spu_init(int);
 /* Volatile: the loop that clears it keeps its counter and counts up. */
-extern volatile unsigned short D_801F7CB0[];
+extern volatile unsigned short _spu_RQ[];
 extern void ExitCriticalSection(void);
 extern void EnterCriticalSection(void);
 extern void DeliverEvent(unsigned int, int);
@@ -45,7 +45,7 @@ int _spu_rev_offsetaddr = 0;
 unsigned int _spu_rev_attr_mask = 0;
 int _spu_rev_attr_mode = 0;
 unsigned short _spu_rev_attr_depth_left = 0;
-unsigned short D_801DE44A = 0;
+unsigned short _spu_rev_attr_depth_right = 0;
 int _spu_rev_attr_delay = 0;
 int _spu_rev_attr_feedback = 0;
 int _spu_RQvoice = 0;
@@ -131,7 +131,7 @@ void _SpuInit(int arg) {
     _spu_rev_reserve_wa = 0;
     _spu_rev_attr_mode = 0;
     _spu_rev_attr_depth_left = 0;
-    D_801DE44A = 0;
+    _spu_rev_attr_depth_right = 0;
     _spu_rev_attr_delay = 0;
     _spu_rev_attr_feedback = 0;
     _spu_rev_offsetaddr = _spu_rev_startaddr;
@@ -202,7 +202,7 @@ int _spu_init(int arg0) {
     _spu_RXX[0xCD] = 0;
 
     for (i = 0; i < 10; i++)
-        D_801F7CB0[i] = 0;
+        _spu_RQ[i] = 0;
 
     if (arg0 == 0) {
         _spu_tsa = 0x200;

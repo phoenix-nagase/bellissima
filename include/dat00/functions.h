@@ -231,7 +231,7 @@ extern int ai_attack_pass(Actor *p, int a, int b);
 extern int ai_follow_obj(Actor *p, int a);
 extern int ai_head_to_step(Actor *p, int *q, int arg2, int arg3);
 extern int ai_head_to(Actor *p, int *q, int arg2, int arg3);
-extern int func_80058AAC(int pad);
+extern int ai_sink_step(int pad);
 extern int ai_lift_off_step(int pad);
 extern int ai_vtol_takeoff_step(int pad);
 extern int ai_vertical_launch_step(int *p);
@@ -597,7 +597,7 @@ extern void func_8007E6AC(void);
 extern void menu_init_slots(void);
 extern void menu_entry_ids(); /* PROTO: 3 parameters; one caller also passes a fourth */
 extern void func_8007EE0C(void);
-extern void func_8007EE14(void);
+extern void menu_enter_from_title(void);
 extern int menu_init_data(void);
 extern void menu_init_state(void);
 extern void menu_init_state_async(void);

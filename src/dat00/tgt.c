@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern int D_800BC8B8[];
+extern int hud_wingman_msg_target[];
 
 /* tgt's .data, 0x800AB414-0x800AB42C. */
 int ai_missile_kind_tbl[6] = { 0xFF000200, 0xE8000100, 0xD0000000, 0xE0020100, 0xD0010000, 0xC00100FF };
@@ -233,13 +233,13 @@ int tgt_attack_role(void *a0v, int a1)
     if (pe->pursuer != pt->target) {
         x = *q;
         if (x & 0x20000)
-            n = D_800B8010;
+            n = tgt_attacker_cap_20000;
         else if (x & 0x10000)
-            n = D_800B7D70;
+            n = tgt_attacker_cap_10000;
         else if (x & 0x40000)
-            n = D_800B8088;
+            n = tgt_attacker_cap_40000;
         else
-            n = D_800B809C;
+            n = tgt_attacker_cap_default;
 
         if (t1 >= n)
             return 2;
@@ -538,7 +538,7 @@ int ai_fire_missile(Actor *s, int a1)
     if ((s1->target | s->missiles_out) == 0)
         hud_msg_post(2);
 
-    if (s->tgt == D_800B86DC && s->missiles_out == 0)
+    if (s->tgt == flt_wingman_obj && s->missiles_out == 0)
         hud_msg_post_wingman(0x1F);
 
     {
@@ -720,9 +720,9 @@ int tgt_update(char *p, int a1, int a2)
         if (dy < 0)
             s2 = -s2;
 
-        if (((Actor *)p)->tgt == D_800B86DC && abs(e->to_tgt.yaw) < 0x11C &&
-            e->to_tgt.dist <= 0x88B7 && D_800BC8B8[0] != e->target) {
-            D_800BC8B8[0] = e->target;
+        if (((Actor *)p)->tgt == flt_wingman_obj && abs(e->to_tgt.yaw) < 0x11C &&
+            e->to_tgt.dist <= 0x88B7 && hud_wingman_msg_target[0] != e->target) {
+            hud_wingman_msg_target[0] = e->target;
             hud_msg_post_wingman(0x1E);
         }
     } else {

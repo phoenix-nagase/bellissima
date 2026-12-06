@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern volatile unsigned short D_800BC8D8[];
+extern volatile unsigned short _spu_RQ[];
 
 /* As in src/libspu.c. */
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
@@ -24,7 +24,7 @@ int _spu_rev_offsetaddr = 0;
 unsigned int _spu_rev_attr_mask = 0; /* no symbol: nothing refers to these bytes */
 int _spu_rev_attr_mode = 0;
 unsigned short _spu_rev_attr_depth_left = 0;
-unsigned short D_800B675A = 0;
+unsigned short _spu_rev_attr_depth_right = 0;
 int _spu_rev_attr_delay = 0;
 int _spu_rev_attr_feedback = 0;
 volatile int _spu_RQvoice = 0;
@@ -107,7 +107,7 @@ void _SpuInit(int arg) {
     _spu_rev_reserve_wa = 0;
     _spu_rev_attr_mode = 0;
     _spu_rev_attr_depth_left = 0;
-    D_800B675A = 0;
+    _spu_rev_attr_depth_right = 0;
     _spu_rev_attr_delay = 0;
     _spu_rev_attr_feedback = 0;
     _spu_rev_offsetaddr = _spu_rev_startaddr;
@@ -178,7 +178,7 @@ int _spu_init(int arg0) {
     _spu_RXX[0xCD] = 0;
 
     for (i = 0; i < 10; i++)
-        D_800BC8D8[i] = 0;
+        _spu_RQ[i] = 0;
 
     if (arg0 == 0) {
         _spu_tsa = 0x200;
@@ -541,14 +541,14 @@ void SpuSetKey(long on_off, unsigned long voice_bit)
     switch (on_off) {
     case 1:
         if (_spu_env & 1) {
-            D_800BC8D8[0] = v_lo;
-            D_800BC8D8[1] = v_hi;
+            _spu_RQ[0] = v_lo;
+            _spu_RQ[1] = v_hi;
             _spu_RQmask |= 1;
             _spu_RQvoice |= voice_bit;
-            if (D_800BC8D8[2] & v_lo)
-                D_800BC8D8[2] &= ~v_lo;
-            if (D_800BC8D8[3] & v_hi)
-                D_800BC8D8[3] &= ~v_hi;
+            if (_spu_RQ[2] & v_lo)
+                _spu_RQ[2] &= ~v_lo;
+            if (_spu_RQ[3] & v_hi)
+                _spu_RQ[3] &= ~v_hi;
         } else {
             _spu_RXX[0xC4] = v_lo;
             _spu_RXX[0xC5] = v_hi;
@@ -557,14 +557,14 @@ void SpuSetKey(long on_off, unsigned long voice_bit)
         break;
     case 0:
         if (_spu_env & 1) {
-            D_800BC8D8[2] = v_lo;
-            D_800BC8D8[3] = v_hi;
+            _spu_RQ[2] = v_lo;
+            _spu_RQ[3] = v_hi;
             _spu_RQmask |= 1;
             _spu_RQvoice &= ~voice_bit;
-            if (D_800BC8D8[0] & v_lo)
-                D_800BC8D8[0] &= ~v_lo;
-            if (D_800BC8D8[1] & v_hi)
-                D_800BC8D8[1] &= ~v_hi;
+            if (_spu_RQ[0] & v_lo)
+                _spu_RQ[0] &= ~v_lo;
+            if (_spu_RQ[1] & v_hi)
+                _spu_RQ[1] &= ~v_hi;
         } else {
             _spu_RXX[0xC6] = v_lo;
             _spu_RXX[0xC7] = v_hi;
