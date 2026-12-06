@@ -880,6 +880,7 @@ boot_init_prims = 0x801CD070; // type:func
 cdvol_fade = 0x801D0118; // type:func
 cdvol_mute = 0x801D01A0; // type:func
 cdq_sort = 0x801D0594; // type:func
+cdld_sync_cb = 0x801CF8DC; // type:func
 // The first of the two compressed boot images (boot_images), whose bytes
 // differ from USA's.
 boot_image0 = 0x801C8020; // type:u8

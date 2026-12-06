@@ -134,10 +134,8 @@ int death_pick_fall(Actor *p, int a)
 
 /* Like death_pick_fall: when state a[a] of p is 0, picks death_blowup,
    death_roll or (flag 0x2000, or by model 0x26-0x2F) death_chain_blasts
-   from flt_phase_time, then runs it. Returns 1 for a state without one. */
-#ifdef REGION_JPN
-INCLUDE_REGION_ASM("asm/jpn/dat00/nonmatchings/2FC60", death_pick_blast);
-#else
+   from flt_phase_time, then runs it. Returns 1 for a state without one.
+   The first Japanese release tests hp 0 instead of the flag. */
 int death_pick_blast(Actor *p, int a) {
     int i;
 
@@ -154,8 +152,13 @@ int death_pick_blast(Actor *p, int a) {
         p->turned_yaw = 0;
         p->turned_roll = 0;
 
+#ifdef REGION_JPN
+        if (p->hp == 0)
+            p->a[a] = 3;
+#else
         if (p->flags & 0x2000)
             p->a[a] = 3;
+#endif
 
         p->a[a + 1] = -1;
 
@@ -190,4 +193,3 @@ int death_pick_blast(Actor *p, int a) {
         return 1;
     }
 }
-#endif

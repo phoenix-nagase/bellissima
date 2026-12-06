@@ -1,11 +1,18 @@
-/* Europe's boot_init_prims (boot.c), 2 of 298 words off: the three title
-   sprites become 256/256/128 x 240 pages, each with its own texture-page
-   packet (Title.mode[3]), set up in a loop like the fade pages. All that
-   differs is the order of two preheader insns before the first loop:
-   retail has "move s0,s1" (ti = sp) before "addiu s4,s1,60" (tp), this the
-   other way round. Writing ti = sp first makes cse treat ti as the class
-   head, so tp is computed from ti and the allocation changes (31 words).
-   The rgb stores of d[0] go first to get the d[0].h store after them. */
+/* Europe's boot_init_prims (boot.c; Japan's two releases link the same
+   code), 2 of 298 words off: the three title sprites become 256/256/128 x 240
+   pages, each with its own texture-page packet (Title.mode[3]), set up in a
+   loop like the fade pages. All that differs is the order of two
+   instructions before the first loop: retail copies the sprite pointer to
+   ti before it computes tp from the sprite pointer; this draft computes tp
+   first. Both have priority 3 in sched2 and keep source order.
+   Tried (2026-12-05): writing ti = sp before tp makes ti the head of cse's
+   class (it lives longer), so cse2 swaps the copy (the address is computed
+   into ti) and tp is computed from ti: 31 words. An "i = 0;" between the
+   address and the copy stops the swap and gives the right order, but tp is
+   still computed from ti (cse2 canonicalises to the head): 18 words.
+   Making sp live longer (the trailing fade stores through sp) does not
+   survive to cse2. The rgb stores of d[0] go first to get the d[0].h store
+   after them. */
 void boot_init_prims(void) {
     int t[18];
     int j, i;

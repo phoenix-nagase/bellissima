@@ -774,10 +774,8 @@ void title_reset(void)
  * fills in their constant fields: 3 background quads (title_pic_prims), 48 tiles
  * cut 32x63 from an 8-column texture grid (title_tile_prims), 4 quads of which the
  * last is a full-width strip (title_strip_prims), one quad each in D_800B84F4 and
- * D_800B85CC, and 1024 green lines (title_line_prims). */
-#ifdef REGION_JAPAN
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_main", title_init_bg_prims);
-#else
+ * D_800B85CC, and 1024 green lines (title_line_prims; Japan sets up 2048
+ * in the same 0x4000 bytes, and places the two quads differently). */
 void title_init_bg_prims(void)
 {
     int i, j;
@@ -856,20 +854,20 @@ void title_init_bg_prims(void)
         p->tpage = 0x18;
         p->clut = 0x7915;
         setUVWH(p, 0, 0, 0x50, 0x14);
-        setXYWH(p, 0x7A, 0x198, 0x50, 0x14);
+        setXYWH(p, USA_JPN_JPN1(0x7A, 0x7A, 0x7C), 0x198, 0x50, 0x14);
 
         p = (PolyFT4W *)(D_800B85CC + i * 0x28);
         p->tag = 0x09000000;
         p->code = 0x2C606060;
         p->tpage = 0x18;
         p->clut = 0x7A8E;
-        setUVWH(p, 0, 0x40, 0xE4, 0x10);
-        setXYWH(p, 0x2E, 0x1B8, 0xE4, 0x10);
+        setUVWH(p, 0, 0x40, USA_JPN(0xE4, 0xD0), 0x10);
+        setXYWH(p, USA_JPN(0x2E, 0x38), 0x1B8, USA_JPN(0xE4, 0xD0), 0x10);
     }
 
     for (i = 0; i < 2; i++) {
         title_line_prims[i] = (int)sys_heap_alloc(0x4000);
-        for (j = 0; j < 0x400; j++) {
+        for (j = 0; j < USA_JPN(0x400, 0x800); j++) {
             l = &((LINE_F2 *)title_line_prims[i])[j];
             SetLineF2(l);
             ((u8 *)l)[4] = 0;
@@ -878,7 +876,6 @@ void title_init_bg_prims(void)
         }
     }
 }
-#endif
 
 /* Per-frame fade step: starts the sequence through title_intro_step while idle; otherwise
  * sets the brightness of three quads, links them and two more into the ordering
@@ -1325,10 +1322,8 @@ void title_init_prims(void) { title_init_bg_prims(); title_init_label_prims(); w
 /* Allocates two buffers of four textured quads (one per draw buffer) and
  * fills them in: three 80x16 labels stacked at x 120, cut from one row of
  * the texture page (France and Germany: one 112 wide at x 104 and two 64
- * wide at x 128), and a fourth quad left without coordinates. */
-#ifdef REGION_JPN1
-INCLUDE_REGION_ASM("asm/jpn1/dat00/nonmatchings/title_main", title_init_label_prims);
-#else
+ * wide at x 128; Japan's Rev 1: the first two at x 122, the third two
+ * lines lower), and a fourth quad left without coordinates. */
 void title_init_label_prims(void)
 {
     int i, j;
@@ -1349,13 +1344,13 @@ void title_init_label_prims(void)
                 p->clut = 0x7A8E;
                 if (j == 0) {
                     setUVWH(p, 0, 0x30, USA_FRG(0x50, 0x70), 0x10);
-                    setXYWH(p, USA_FRG(0x78, 0x68), 0x144, USA_FRG(0x50, 0x70), 0x10);
+                    setXYWH(p, USA_JPN_JPN1(USA_FRG(0x78, 0x68), 0x78, 0x7A), 0x144, USA_FRG(0x50, 0x70), 0x10);
                 } else if (j == 1) {
                     setUVWH(p, USA_FRG(0x50, 0x70), 0x30, USA_FRG(0x50, 0x40), 0x10);
-                    setXYWH(p, USA_FRG(0x78, 0x80), 0x15C, USA_FRG(0x50, 0x40), 0x10);
+                    setXYWH(p, USA_JPN_JPN1(USA_FRG(0x78, 0x80), 0x78, 0x7A), 0x15C, USA_FRG(0x50, 0x40), 0x10);
                 } else if (j == 2) {
                     setUVWH(p, USA_FRG(0xA0, 0xB0), 0x30, USA_FRG(0x50, 0x40), 0x10);
-                    setXYWH(p, USA_FRG(0x78, 0x80), 0x173, USA_FRG(0x50, 0x40), 0x10);
+                    setXYWH(p, USA_FRG(0x78, 0x80), USA_JPN_JPN1(0x173, 0x173, 0x175), USA_FRG(0x50, 0x40), 0x10);
                 }
             } else {
                 p->clut = 0x7A8D;
@@ -1363,4 +1358,3 @@ void title_init_label_prims(void)
         }
     }
 }
-#endif
