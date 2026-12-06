@@ -3018,7 +3018,11 @@ void save_menu_draw_list(void)
 #if defined(REGION_FRA_GER) || defined(REGION_JAPAN)
 int save_menu_draw_row(int arg0, int arg1, int arg2)
 {
-    char buf[USA_JPN(0x60, 0x28)];
+#ifdef REGION_JAPAN
+    char buf[0x28];
+#else
+    char buf[0x60];
+#endif
     SaveSlot *s;
     char *str;
 
