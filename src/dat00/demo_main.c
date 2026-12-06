@@ -407,7 +407,7 @@ void demo_draw(void) {
                 Ctx *q = CUR;
                 SET(font_table, 0);
             }
-            font_print_ascii(D_800B71CC, 0x108, 0xD8);
+            font_print_ascii("FLIGHT ", 0x108, 0xD8);
             font_print_ascii(D_800ACF4C + D_800B8580 * 4, SP(0), 0xD8);
             {
                 Ctx *q = CUR;

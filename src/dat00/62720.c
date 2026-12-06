@@ -1212,20 +1212,20 @@ int sndtest_draw(void)
         menu_print((int)sndtest_track_names[sndtest_track], 0x1F, 0x3C);
         if (sndtest_cursor == 1) menu_font_clut = 0; else menu_font_clut = 7;
         if (sndtest_playing == 1)
-            menu_print((int)sndtest_str_stop, 0x21, 0x1A4);
+            menu_print((int)"STOP", 0x21, 0x1A4);
         else
-            menu_print((int)sndtest_str_play, 0x22, 0x1A4);
+            menu_print((int)"PLAY", 0x22, 0x1A4);
         if (sndtest_cursor == 3) menu_font_clut = 0; else menu_font_clut = 7;
-        menu_print((int)sndtest_str_prev, 0x10, 0x1A4);
+        menu_print((int)"<<", 0x10, 0x1A4);
         if (sndtest_cursor == 2) menu_font_clut = 0; else menu_font_clut = 7;
-        menu_print((int)sndtest_str_next, 0x40, 0x1A4);
+        menu_print((int)">>", 0x40, 0x1A4);
         if (sndtest_cursor == 4) menu_font_clut = 0; else menu_font_clut = 7;
-        menu_print((int)sndtest_str_exit, 0x23, 0x1B8);
+        menu_print((int)"EXIT", 0x23, 0x1B8);
         menu_font_clut = 0;
         fmt_int_right(sndtest_track + 1, buf, 4);
         menu_print((int)buf, 0x24, 0x190);
         if (sndtest_playing == 1)
-            menu_print((int)sndtest_str_on, 0x98, 0x50);
+            menu_print((int)"ON", 0x98, 0x50);
 
         mxb = -0x8000;
         mxa = -0x8000;

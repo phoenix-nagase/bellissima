@@ -21,8 +21,6 @@ int hud_map_blip_uvs[9] = {
 };
 
 /* hud_draw's uninitialised data: commons, which the linker places. */
-u16 hud_map_cx;
-u32 hud_map_bg_color;
 HudGunsightPrims *hud_gunsight_prims;
 HudGunsightPrims *hud_gunsight_prims_1;
 int hud_lead_len;
@@ -35,16 +33,17 @@ int hud_map_blip_count;
 RadarPrims *hud_radar_prims[2];
 RadarPrims *hud_radar_prims_1;
 
+/* hud_draw's .sdata, 0x800B70F0-0x800B70F8. */
+u16 hud_map_cx = 0x0044;
+u16 D_800B70F2 = 0x00AA;
+u32 hud_map_bg_color = 0;
+
 /* Allocates and sets up the main HUD prims (hud_prims, one 0xFD8-byte half
    per frame buffer, drawn by hud_draw_main and hud_draw_alerts) and the
    48 points of hud_circle, a circle of radius hud_data->circle_r. */
 void hud_init_prims(void)
 {
     int mat[8];
-    Uv10 uv;
-    int out[4];
-    int rot[2];
-    int flag;
     char *base;
     HudPrims *p;
     SPRT *q;
@@ -301,7 +300,10 @@ void hud_init_prims(void)
         q = p->alert;
         t = p->alert_bg;
         for (j = 0; j < 10; j++, q++, t++) {
-            uv = hud_alert_uvs;
+            int uv[10] = {
+                0x78C0D000, 0x78C0A000, 0x7900C050, 0x78C0E050, 0x78C0E000,
+                0x7900C000, 0x7900B000, 0x7900F000, 0x78C0F050, 0x7900D050,
+            };
             SetSprt(q);
             SetTile(t);
             SetSemiTrans(q, 1);
@@ -312,7 +314,7 @@ void hud_init_prims(void)
             t->tag.r0 = 8;
             t->tag.g0 = 0x20;
             t->tag.b0 = 8;
-            *(int *)&q->u0 = uv.w[j];
+            *(int *)&q->u0 = uv[j];
             *(int *)&t->x0 = 0x900078;
             *(int *)&t->w = 0x100050;
             *(int *)&q->x0 = 0x900078;
@@ -489,6 +491,10 @@ void hud_init_prims(void)
     mat[7] = 0;
     SetTransMatrix(mat);
     for (i = 0; i < 7; i++) {
+        int out[4];
+        int rot[2];
+        int flag;
+
         rot[0] = 0;
         ((short *)rot)[2] = (i << 8) / 3;
         RotMatrix(rot, mat);
@@ -534,10 +540,9 @@ void hud_init_prims(void)
    draw-area clips, the heading tape from ->f18, the pitch ladder rotated by
    -f20 through the 0x1F800200 scratch, the hud_circle polylines, the
    reticle lines and sprites, and the attitude box with arrow triangles
-   copied from D_80018284. hud_flags bits select the variants. */
+   copied from a table. hud_flags bits select the variants. */
 void hud_draw_main(void)
 {
-    Tri12 t;
     int *sc;
     char *b;
     char *s4;
@@ -1191,7 +1196,10 @@ void hud_draw_main(void)
         int h, x0, x1, y0, y1;
         char *q;
         HudData *g;
-        t = D_80018284;
+        Pair2 t[12] = {
+            { 0, -6 }, { -6, 0 }, { 6, 0 }, { 0, 6 }, { -6, 0 }, { 6, 0 },
+            { 0, -6 }, { -6, 0 }, { 0, 6 }, { 0, -6 }, { 6, 0 }, { 0, 6 },
+        };
         {
             char *tl = b + 0xE34;
             for (i = 0; i < 10; i++) {
@@ -1274,9 +1282,9 @@ void hud_draw_main(void)
                 j = i * 3;
                 q = b + 0xF24;
                 W(q, 0x4) = D_800B807C | 0x22000000;
-                W(q, 0x8) = ((cy + t.p[j].y + dy) << 16) | (cx + t.p[j].x + dx);
-                W(q, 0xC) = ((cy + t.p[j + 1].y + dy) << 16) | (cx + t.p[j + 1].x + dx);
-                W(q, 0x10) = ((cy + t.p[j + 2].y + dy) << 16) | (cx + t.p[j + 2].x + dx);
+                W(q, 0x8) = ((cy + t[j].y + dy) << 16) | (cx + t[j].x + dx);
+                W(q, 0xC) = ((cy + t[j + 1].y + dy) << 16) | (cx + t[j + 1].x + dx);
+                W(q, 0x10) = ((cy + t[j + 2].y + dy) << 16) | (cx + t[j + 2].x + dx);
                 LINK(q, q);
             }
             if (hud_data->ils_lateral > 0x190) {
@@ -1298,9 +1306,9 @@ void hud_draw_main(void)
                 j = i * 3;
                 q = b + 0xF38;
                 W(q, 0x4) = D_800B807C | 0x22000000;
-                W(q, 0x8) = ((cy + t.p[j].y + dy) << 16) | (cx + t.p[j].x + dx);
-                W(q, 0xC) = ((cy + t.p[j + 1].y + dy) << 16) | (cx + t.p[j + 1].x + dx);
-                W(q, 0x10) = ((cy + t.p[j + 2].y + dy) << 16) | (cx + t.p[j + 2].x + dx);
+                W(q, 0x8) = ((cy + t[j].y + dy) << 16) | (cx + t[j].x + dx);
+                W(q, 0xC) = ((cy + t[j + 1].y + dy) << 16) | (cx + t[j + 1].x + dx);
+                W(q, 0x10) = ((cy + t[j + 2].y + dy) << 16) | (cx + t[j + 2].x + dx);
                 LINK(q, q);
             }
         }

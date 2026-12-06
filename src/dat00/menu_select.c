@@ -69,6 +69,10 @@ int rec_sorties_grow;
 int D_800B7D50;
 int rec_setup;
 
+/* menu_select's .sdata, 0x800B752C-0x800B753C. */
+char str_sell[8] = "Sell";
+char str_buy[8] = "Buy";
+
 /* Menu page 3, the mission select map: runs the current tab (msel_state 1-4:
    Mission, Arsenal, Data, System) or its page (5 shop, 6 data, 7 save
    screen); the tab bar moves with bits 0x1000000/0x800000 of pad_pressed. */
@@ -562,13 +566,13 @@ int shop_frame(void)
         || shop_left < 0) {
         menu_box_band(menu_boxes, 1, 4);
         menu_font_clut = -0x178;
-        menu_print((int)D_800B753C, 0xFE, 0xA6);
+        menu_print((int)USA_FRA_GER("NO", "NON@", "NEIN@"), 0xFE, 0xA6);
         if (pad_pressed & 0x6000000)
             menu_snd_queue |= 0x10;
     } else {
         menu_box_band(menu_boxes, 1, 0);
         menu_font_clut = -0x175;
-        menu_print((int)D_800B7540, 0xFC, 0xA6);
+        menu_print((int)USA_FRA_GER("YES", "OUI@", "JA@@"), 0xFC, 0xA6);
     }
     menu_font = 1;
     } else {
@@ -1001,7 +1005,7 @@ void rec_menu_layout(int a0)
         win_recs[4].font = 2;
     }
     win_recs[4].text = ((int *)rank_names)[rec_rank];
-    win_recs->text = (int)str_rec_exit;
+    win_recs->text = (int)"Exit";
     win_recs[1].text = (int)str_rec_decoration;
     win_recs[2].text = (int)str_rec_aircraft;
     if (D_800B8204 == 0)
