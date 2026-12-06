@@ -232,14 +232,14 @@ void plr_m21_accomplished(PS *s2)
             }
         }
         {
-            MapObj *q = (MapObj *)map_objs;
-            q[1].w14 = 0x103;
+            MapObj *q = map_objs;
+            q[1].model = 0x103;
             cam_mode = 0;
             cam_target = 0;
-            q[2].w14 = 0x104;
+            q[2].model = 0x104;
             plr_stage++;
-            q[1].w0 |= 0x4000000;
-            q[2].w0 |= 0x4000000;
+            q[1].flags |= 0x4000000;
+            q[2].flags |= 0x4000000;
         }
     case 1:
         demo_replay_clear();

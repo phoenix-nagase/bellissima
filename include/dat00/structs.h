@@ -152,14 +152,14 @@ typedef struct { int f[9]; } S36;
 
 /* A map object kind (the table flt_map_obj_kinds, 12 bytes each, indexed by
    MapObjPlace.kind), copied into a map object by flt_init_map_objs and
-   evt_set_map_obj: half-extents across and a height (each plus 0x14 in the
-   object), and two halfwords for the object's h30 and h32. */
+   evt_set_map_obj: the model, the box's extents across and its height (each
+   halved plus 0x14 in the object), and two of the object's angles. */
 typedef struct {
-    unsigned short f0;          /* ? into the object's word 5; 0 stands for 0x100 */
-    unsigned short size_x;      /* ? */
+    unsigned short model;       /* index in map_models; 0 stands for 0x100 and an object not drawn */
+    unsigned short size_x;
     unsigned short height;
-    unsigned short size_z;      /* ? */
-    short h30, h32;
+    unsigned short size_z;
+    short rot_x, rot_y;
 } MapObjKind;
 
 typedef struct { unsigned int tag; unsigned int w; } Ent8;
@@ -798,9 +798,14 @@ typedef struct { int w0; int x, y, z; short a, b, c, d; } Rec24;
 /* A map object (map_objs, 0x48 bytes each), set up by map_obj_init and
    flt_init_map_objs. */
 typedef struct {
-    int w0, w4, w8, wC, w10, w14, w18, w1C;
-    int w20, w24, w28, w2C;
-    short h30, h32, h34;
+    int flags;                  /* 0x100 in use, 0x400 drawn, low byte the parent actor's slot */
+    int x, y, z;
+    int f10;
+    int model;                  /* index in map_models */
+    int cell_x, cell_z;         /* map cell of the position */
+    int half_x, half_z;         /* half-extents of its box */
+    int y_max, y_min;           /* its box's span in y */
+    short rot_x, rot_y, rot_z;
     short pad36;
     V16 ofs;                    /* offset from the parent actor, when placed on one */
 } MapObj;

@@ -826,8 +826,8 @@ void demo_link_data(void)
     for (; i < n; i++, s += 4)
         ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts[2];
 
-    map_objs = sys_heap_alloc(0x6C0);
-    for (i = 0x17, w = (u32 *)(map_objs + 0x678); i >= 0; i--) {
+    map_objs = (MapObj *)sys_heap_alloc(0x6C0);
+    for (i = 0x17, w = (u32 *)((char *)map_objs + 0x678); i >= 0; i--) {
         *w = 0;
         w -= 0x12;
     }
@@ -904,7 +904,7 @@ void demo_init_objects(void)
     }
     flt_init_mission(0);
 
-    p = map_objs;
+    p = (char *)map_objs;
     map_obj_count = 0;
     for (i = 0; i < 0x18; i++) {
         if (*(int *)p & 0x100)

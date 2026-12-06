@@ -133,7 +133,7 @@ void demo_replay_clear(void)
     if (map_obj_count > 0) {
         k = 0x4000100;
         n = map_obj_count;
-        p5 = map_objs;
+        p5 = (char *)map_objs;
         i = 0;
         do {
             if ((*(int *)p5 & k) != k)

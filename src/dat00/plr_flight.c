@@ -429,10 +429,10 @@ int flt_update(void)
     }
     if (flt_mission == 0x21) {
         int *t = (int *)map_models;
-        if (t[0x374 / 4] != t[0x414 / 4] && (obj_table[2]->flags & 0x100) && (S32(map_objs + 0x48) & 0x400))
+        if (t[0x374 / 4] != t[0x414 / 4] && (obj_table[2]->flags & 0x100) && (map_objs[1].flags & 0x400))
             t[0x374 / 4] = t[0x414 / 4];
         if (flt_mission == 0x21 && (obj_table[2]->flags & 0x100)) {
-            short *a = map_models[S32(map_objs + 0x14)];
+            short *a = map_models[map_objs->model];
             short *c;
             /* FAKE(asm): a hard-register v keeps its load below the count shift; as a pseudo the load is scheduled first and the flt_ending constant lands above c */
             register int v __asm__("$2");
@@ -447,20 +447,20 @@ int flt_update(void)
             a[0x19] = a[0x1D] = a[0x21] = a[0x25] = v;
             c[0x11] = c[0x15] = c[0x19] = c[0x1D] = v * 4;
             /* FAKE(var): stands in for retail's reload after the vertex stores */
-            S32(map_objs + 0x2C) = S32(map_objs + 0x28) + (*(volatile int *)&flt_stage_model_y_ofs << 12);
+            map_objs->y_min = map_objs->y_max + (*(volatile int *)&flt_stage_model_y_ofs << 12);
         }
     }
     if (flt_mission == 0x19) {
         if (flt_phase & 4) {
-            int *d = (int *)map_objs;
-            d[0] &= ~0x100;
-            d[0x12] &= ~0x100;
+            MapObj *d = map_objs;
+            d[0].flags &= ~0x100;
+            d[1].flags &= ~0x100;
         } else if ((u32)(sys_frame_count - NTSC_PAL(0x1518, 0x1194)) < NTSC_PAL(0xA8D, 0x8CB)) {
             short *a;
             SVECTOR *c;
             int v;
             flt_ending = 1;
-            a = map_models[S32(map_objs + 0x14)];
+            a = map_models[map_objs->model];
             if (sys_frame_count < NTSC_PAL(0x1549, 0x11C5))
                 flt_stage_model_y_ofs = (NTSC_PAL(0x1548, 0x11C4) - sys_frame_count) * 16 + 0x80;
             else if (sys_frame_count >= NTSC_PAL(0x1F74, 0x1A2E))
@@ -475,9 +475,9 @@ int flt_update(void)
             c += *(u8 *)(a + 4);
             c[4].vy = c[5].vy = c[6].vy = c[7].vy = v * 4;
             for (i = 0; i < map_obj_count; i++) {
-                int *e = (int *)(map_objs + i * 0x48);
-                if ((e[0] & 0x2000100) == 0x2000100)
-                    e[0xB] = e[0xA] - (flt_stage_model_y_ofs << 11);
+                MapObj *e = map_objs + i;
+                if ((e->flags & 0x2000100) == 0x2000100)
+                    e->y_min = e->y_max - (flt_stage_model_y_ofs << 11);
             }
         }
     }
@@ -521,37 +521,37 @@ int flt_update(void)
         snd_set_volume(0x1C, 1, 1);
 
     for (i = 0; i < map_obj_count; i++) {
-        int *t = (int *)(map_objs + i * 0x48);
-        int f = t[0];
+        MapObj *t = map_objs + i;
+        int f = t->flags;
         if (f & 0x100) {
             if (f & 0xFF) {
                 int *a;
                 int d;
                 int k = f & 0x3F;
                 a = (int *)obj_table[k];
-                t[1] = a[9] + t[0xE];
-                t[2] = a[10] + t[0xF];
-                t[0x3] = a[11] + t[0x10];
-                t[0x6] = ((t[1] >> 11) + 0x80000) >> 12;
-                d = t[0xB] - t[0xA];
-                t[0xA] = t[2];
-                t[0xB] = t[2] + d;
-                t[0x7] = (0x81000 - (t[0x3] >> 11)) >> 12;
-                ((short *)t)[0x19] = obj_table[k]->m.rot.yaw;
+                t->x = a[9] + t->ofs.w[0];
+                t->y = a[10] + t->ofs.w[1];
+                t->z = a[11] + t->ofs.w[2];
+                t->cell_x = ((t->x >> 11) + 0x80000) >> 12;
+                d = t->y_min - t->y_max;
+                t->y_max = t->y;
+                t->y_min = t->y + d;
+                t->cell_z = (0x81000 - (t->z >> 11)) >> 12;
+                t->rot_y = obj_table[k]->m.rot.yaw;
             }
             if (replay_recording != 0) {
-                if (!(t[0] & 0x4000000)) {
+                if (!(t->flags & 0x4000000)) {
                     int n = replay_fx_count;
-                    if (n < 0x30 && abs(t[1] - plr_actor->m.pos.vx) <= 0x7FFFFFF && abs(t[0x3] - plr_actor->m.pos.vz) <= 0x7FFFFFF) {
+                    if (n < 0x30 && abs(t->x - plr_actor->m.pos.vx) <= 0x7FFFFFF && abs(t->z - plr_actor->m.pos.vz) <= 0x7FFFFFF) {
                         Rec24 *rec = replay_fx_events + n;
-                        rec->w0 = (t[0] & ~0xF) | 8;
-                        rec->x = t[1];
-                        rec->y = t[2];
-                        rec->z = t[0x3];
-                        rec->a = ((short *)t)[0x18];
-                        rec->b = ((short *)t)[0x19];
-                        rec->c = ((short *)t)[0x1A];
-                        rec->d = t[0x5];
+                        rec->w0 = (t->flags & ~0xF) | 8;
+                        rec->x = t->x;
+                        rec->y = t->y;
+                        rec->z = t->z;
+                        rec->a = t->rot_x;
+                        rec->b = t->rot_y;
+                        rec->c = t->rot_z;
+                        rec->d = t->model;
                         replay_fx_count = n + 1;
                     }
                 }

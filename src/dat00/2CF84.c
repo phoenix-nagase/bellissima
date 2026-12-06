@@ -543,7 +543,7 @@ int flt_link_mission(Reloc *arg)
     p = t->p[10];
     v = *(int *)p;
     p += 4;
-    flt_map_obj_kinds = p;
+    flt_map_obj_kinds = (MapObjKind *)p;
     p = t->p[11];
     flt_map_obj_kind_count = v;
 
@@ -575,17 +575,17 @@ void flt_init_map_objs(void)
     MapObjKind *t;
     Actor *s0;
 
-    out = (MapObj *)map_objs;
+    out = map_objs;
     in = (MapObjPlace *)flt_map_obj_places;
 
     for (i = 0; i < (unsigned int)flt_map_obj_place_count; i++, in++, out++) {
-        t = (MapObjKind *)(flt_map_obj_kinds + in->kind * 12);
+        t = flt_map_obj_kinds + in->kind;
         flags = in->flags;
         ctrl = 0x400;
         if (flags & 1) ctrl = 0x50000400;
         if (flags & 2) ctrl |= 0x30000000;
         if (flags & 4) ctrl |= 0x01000000;
-        t1 = t->f0;
+        t1 = t->model;
         if (t1 == 0) {
             t1 = 0x100;
             ctrl &= ~0x400;
@@ -600,25 +600,25 @@ void flt_init_map_objs(void)
                 in->x, in->z, in->y,
                 t1, t->size_x, t->size_z, t->height);
             {
-                int a = t->h30, b = t->h32;
-                out->h30 = a;
-                out->h32 = b;
+                int a = t->rot_x, b = t->rot_y;
+                out->rot_x = a;
+                out->rot_y = b;
             }
-            out->h34 = 0;
+            out->rot_z = 0;
         } else {
             map_obj_init((char *)out, ctrl | (v & 0xFF),
                 0, 0, 0, 0, 0, t1, t->size_x, t->size_z, t->height);
-            out->h30 = 0;
-            out->h32 = 0;
-            out->h34 = 0;
+            out->rot_x = 0;
+            out->rot_y = 0;
+            out->rot_z = 0;
             s0 = obj_table[in->parent];
             s0->map_obj = i;
             s0->map_obj_kind = in->kind;
             s0->map_ofs_x = in->x << 11;
             s0->map_ofs_y = in->y << 11;
             s0->map_ofs_z = in->z << 11;
-            arg[0] = t->h30;
-            arg[1] = t->h32;
+            arg[0] = t->rot_x;
+            arg[1] = t->rot_y;
             arg[2] = 0;
             obj_place_relative(&s0->m.pos.vx, &s0->map_ofs_x, arg, res);
             out->ofs.w[0] = res[0] - s0->m.pos.vx;

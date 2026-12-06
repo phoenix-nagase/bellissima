@@ -2491,27 +2491,27 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
     int i;
     int n, s;
     int dx, x, y, z;
-    int *r;
+    MapObj *r;
     MapModel *m;
     unsigned char *v;
     unsigned char *a;
 
     for (i = 0; i < map_obj_count; i++) {
-        r = (int *)(map_objs + i * 0x48);
-        if ((r[0] & 0x500) != 0x500)
+        r = map_objs + i;
+        if ((r->flags & 0x500) != 0x500)
             continue;
-        if ((u32)r[6] < (u32)w->s.map.area.box.x0)
+        if ((u32)r->cell_x < (u32)w->s.map.area.box.x0)
             continue;
-        if ((u32)w->s.map.area.box.x1 < (u32)r[6])
+        if ((u32)w->s.map.area.box.x1 < (u32)r->cell_x)
             continue;
-        if ((u32)r[7] < (u32)w->s.map.area.box.z0)
+        if ((u32)r->cell_z < (u32)w->s.map.area.box.z0)
             continue;
-        if ((u32)w->s.map.area.box.z1 < (u32)r[7])
+        if ((u32)w->s.map.area.box.z1 < (u32)r->cell_z)
             continue;
-        dx = r[1] - pos[0];
+        dx = r->x - pos[0];
         x = dx >> 13;
-        y = (r[2] - pos[1]) >> 13;
-        z = (r[3] - pos[2]) >> 13;
+        y = (r->y - pos[1]) >> 13;
+        z = (r->z - pos[2]) >> 13;
         if (abs(x) + abs(y) + abs(z) > 0xAFFF)
             continue;
         w->dist = x * x + y * y + z * z;
@@ -2519,7 +2519,7 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
             continue;
         w->dist = SquareRoot0(w->dist);
         w->sv[0] = x - (dx >> 20);
-        if (r[0] & 0x1000000)
+        if (r->flags & 0x1000000)
             w->sv[1] = y + (w->dist >> 7);
         else
             w->sv[1] = y;
@@ -2537,15 +2537,15 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
         w->s.map.cell_m[6] = w->view.c.v[1] << 1;
         w->s.map.cell_m[7] = w->view.c.v[2] << 1;
         gte_SetTransMatrix(w->s.map.cell_m);
-        if (r[0] & 0x10000000) {
-            w->sv[0] = *(short *)((char *)r + 0x30);
-            w->sv[1] = *(short *)((char *)r + 0x32);
-            w->sv[2] = *(short *)((char *)r + 0x34);
+        if (r->flags & 0x10000000) {
+            w->sv[0] = r->rot_x;
+            w->sv[1] = r->rot_y;
+            w->sv[2] = r->rot_z;
             RotMatrixYXZ(w->sv, w->s.map.zero_m);
             MulMatrix0(w->s.map.cell_m, w->s.map.zero_m, w->s.map.sub);
             SetRotMatrix(w->s.map.sub);
         }
-        m = (MapModel *)map_models[r[5]];
+        m = (MapModel *)map_models[r->model];
         if (m->tag != 0x5907) {
             dbg_error++;
             continue;
@@ -3649,27 +3649,27 @@ void map_obj_init(char *out0, int ctrl, int a2, int a3,
 {
     MapObj *out = (MapObj *)out0;
 
-    out->w18 = a2;
-    out->w0 = ctrl | 0x100;
-    out->w1C = a3;
+    out->cell_x = a2;
+    out->flags = ctrl | 0x100;
+    out->cell_z = a3;
     {
-        int a = (out->w18 - 0x80) * 4096;
+        int a = (out->cell_x - 0x80) * 4096;
         int b = p4 + 0x800;
-        out->w4 = (a + b) << 11;
+        out->x = (a + b) << 11;
     }
-    out->w8 = -p6 << 11;
+    out->y = -p6 << 11;
     {
         int a = (0x80 - a3) * 4096;
         int b = p5 - 0x800;
-        out->wC = (a - b) << 11;
+        out->z = (a - b) << 11;
     }
-    out->w14 = p7;
-    out->w20 = (p8 >> 1) + 0x14;
-    out->w24 = (p9 >> 1) + 0x14;
+    out->model = p7;
+    out->half_x = (p8 >> 1) + 0x14;
+    out->half_z = (p9 >> 1) + 0x14;
     {
-        int t = out->w8;
-        out->w28 = t;
-        out->w2C = t - ((p10 + 0x14) << 11);
+        int t = out->y;
+        out->y_max = t;
+        out->y_min = t - ((p10 + 0x14) << 11);
     }
 }
 
@@ -3857,7 +3857,7 @@ int vec_distance(int *a, int *b)
 int col_test_world(int self, int *pos, int mode) {
     int gx, gz;
     int i;
-    u32 *o;
+    MapObj *o;
     u32 f;
     int dx, dz;
     int hit;
@@ -3885,26 +3885,26 @@ int col_test_world(int self, int *pos, int mode) {
 
     if (map_obj_count != 0) {
         for (i = 0; i < map_obj_count; i++) {
-            o = (u32 *)(i * 0x48 + (int)map_objs);
-            f = o[0];
+            o = (MapObj *)(i * 0x48 + (int)map_objs);
+            f = o->flags;
             if ((f & 0x100100) != 0x100)
                 continue;
-            if (gx != o[6])
+            if (gx != o->cell_x)
                 continue;
-            if (gz != o[7])
+            if (gz != o->cell_z)
                 continue;
-            if (!((u32)pos[1] > o[11]))
+            if (!((u32)pos[1] > (u32)o->y_min))
                 continue;
-            if (!((u32)pos[1] < o[10]))
+            if (!((u32)pos[1] < (u32)o->y_max))
                 continue;
             /* FAKE(block): the wrapper weights these references; without it pos and i
                take each other's registers */
             do {
-            dx = (int)(o[1] - pos[0]) >> 11;
-            dz = (int)(o[3] - pos[2]) >> 11;
+            dx = (o->x - pos[0]) >> 11;
+            dz = (o->z - pos[2]) >> 11;
             } while (0);
             if (f & 0x40000000) {
-                RotMatrixYXZ((short *)(o + 12), (int *)0x1F800098);
+                RotMatrixYXZ(&o->rot_x, (int *)0x1F800098);
                 TransposeMatrix((int *)0x1F800098, (int *)0x1F8000B8);
                 SetRotMatrix((void *)0x1F8000B8);
                 *(int *)0x1F8000D4 = 0;
@@ -3918,7 +3918,7 @@ int col_test_world(int self, int *pos, int mode) {
                 dx = *(int *)0x1F800080;
                 dz = *(int *)0x1F800088;
             }
-            if ((u32)(dx < 0 ? -dx : dx) < o[8] && (u32)(dz < 0 ? -dz : dz) < o[9])
+            if ((u32)(dx < 0 ? -dx : dx) < (u32)o->half_x && (u32)(dz < 0 ? -dz : dz) < (u32)o->half_z)
                 return 3;
         }
     }
@@ -3931,10 +3931,10 @@ int col_test_world(int self, int *pos, int mode) {
     if (flt_mission == 0x21 && (obj_table[2]->flags & 0x100) && gx == 0x74 && (u32)(gz - 0x71) < 8 &&
         (u32)(pos[1] + 0x117FFF) <= 0x117FFE && (u32)(pos[0] + 0x5CBBFFF) <= 0x1827FE &&
         (u32)(pos[2] + 0xFBD637FF) <= 0x39377FE) {
-        int *a = (int *)map_objs;
-        if (!(a[0x48 / 4] & 0x400)) {
-            a[0x48 / 4] |= 0x400;
-            a[0x90 / 4] |= 0x400;
+        MapObj *a = map_objs;
+        if (!(a[1].flags & 0x400)) {
+            a[1].flags |= 0x400;
+            a[2].flags |= 0x400;
         }
         return 0;
     }
@@ -4717,8 +4717,8 @@ void flt_link_data(void)
     for (; i < n; i++, s += 4)
         ((u32 *)map_models)[i] = *(u32 *)s + (u32)sys_parts[2];
 
-    map_objs = sys_heap_alloc(0x6C0);
-    for (i = 0x17, w = (u32 *)(map_objs + 0x678); i >= 0; i--) {
+    map_objs = (MapObj *)sys_heap_alloc(0x6C0);
+    for (i = 0x17, w = (u32 *)((char *)map_objs + 0x678); i >= 0; i--) {
         *w = 0;
         w -= 0x12;
     }
@@ -4895,17 +4895,17 @@ void flt_init_objects(void)
            before m for its register; the original use is not known */
         v[4].vy = v[5].vy = v[6].vy = v[7].vy = d * 4 + ((d << 1) & 1);
         if (flt_mission == 0x19) {
-            map_obj_init(map_objs, 0x3000400, 0x8E, 0x91, 0, -0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
-            map_obj_init(map_objs + 0x48, 0x3000400, 0x8E, 0x8B, 0, 0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
+            map_obj_init((char *)map_objs, 0x3000400, 0x8E, 0x91, 0, -0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
+            map_obj_init((char *)(map_objs + 1), 0x3000400, 0x8E, 0x8B, 0, 0x500, 0x100, 0x100, 0x600, 0x180, 0x380);
         } else {
-            map_obj_init(map_objs, 0x3000400, 0x74, 0x78, 0, 0x20C, 1, 0x100, 0x320, 0x190, 0x254);
-            map_obj_init(map_objs + 0x48, 0x1000000, 0x74, 0x71, -0x24F, 0x400, 0xA55, 0x101, 1, 1, 1);
-            map_obj_init(map_objs + 0x90, 0x1000000, 0x74, 0x71, 0x24F, 0x400, 0xA55, 0x102, 1, 1, 1);
+            map_obj_init((char *)map_objs, 0x3000400, 0x74, 0x78, 0, 0x20C, 1, 0x100, 0x320, 0x190, 0x254);
+            map_obj_init((char *)(map_objs + 1), 0x1000000, 0x74, 0x71, -0x24F, 0x400, 0xA55, 0x101, 1, 1, 1);
+            map_obj_init((char *)(map_objs + 2), 0x1000000, 0x74, 0x71, 0x24F, 0x400, 0xA55, 0x102, 1, 1, 1);
         }
     }
 
 
-    p = map_objs;
+    p = (char *)map_objs;
     map_obj_count = 0;
     for (i = 0; i < 0x18; i++) {
         if (*(int *)p & 0x100)

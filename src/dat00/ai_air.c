@@ -47,19 +47,19 @@ inline void obj_move_xz(int *p, int flag) {
 void obj_map_offset(int *p) {
     int a[3];
     int b[26];
-    char *e;
-    char *t;
+    MapObj *e;
+    MapObjKind *t;
     int id = ((Actor *)p)->map_obj;
     if (id >= 0) {
-        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind * 12;
-        e = map_objs + id * 72;
-        a[0] = ((MapObjKind *)t)->h30;
-        a[1] = ((MapObjKind *)t)->h32;
+        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind;
+        e = map_objs + id;
+        a[0] = t->rot_x;
+        a[1] = t->rot_y;
         a[2] = 0;
         obj_place_relative(&((Actor *)p)->m.pos.vx, &((Actor *)p)->map_ofs_x, a, b);
-        ((MapObj *)e)->ofs.w[0] = b[0] - ((Actor *)p)->m.pos.vx;
-        ((MapObj *)e)->ofs.w[1] = b[1] - ((Actor *)p)->m.pos.vy;
-        ((MapObj *)e)->ofs.w[2] = b[2] - ((Actor *)p)->m.pos.vz;
+        e->ofs.w[0] = b[0] - ((Actor *)p)->m.pos.vx;
+        e->ofs.w[1] = b[1] - ((Actor *)p)->m.pos.vy;
+        e->ofs.w[2] = b[2] - ((Actor *)p)->m.pos.vz;
     }
 }
 
@@ -67,19 +67,19 @@ void obj_map_offset(int *p) {
 static inline void map_offset_at(int *p, int *pos) {
     int a[3];
     int b[26];
-    char *e;
-    char *t;
+    MapObj *e;
+    MapObjKind *t;
     int id = ((Actor *)p)->map_obj;
     if (id >= 0) {
-        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind * 12;
-        e = map_objs + id * 72;
-        a[0] = ((MapObjKind *)t)->h30;
-        a[1] = ((MapObjKind *)t)->h32;
+        t = flt_map_obj_kinds + ((Actor *)p)->map_obj_kind;
+        e = map_objs + id;
+        a[0] = t->rot_x;
+        a[1] = t->rot_y;
         a[2] = 0;
         obj_place_relative(pos, &((Actor *)p)->map_ofs_x, a, b);
-        ((MapObj *)e)->ofs.w[0] = b[0] - ((Actor *)p)->m.pos.vx;
-        ((MapObj *)e)->ofs.w[1] = b[1] - ((Actor *)p)->m.pos.vy;
-        ((MapObj *)e)->ofs.w[2] = b[2] - ((Actor *)p)->m.pos.vz;
+        e->ofs.w[0] = b[0] - ((Actor *)p)->m.pos.vx;
+        e->ofs.w[1] = b[1] - ((Actor *)p)->m.pos.vy;
+        e->ofs.w[2] = b[2] - ((Actor *)p)->m.pos.vz;
     }
 }
 

@@ -813,25 +813,25 @@ inline void evt_obj_clear_target(int i) {
 
 /* Copies entry j of the rectangle table (flags, extents, offsets) into record i. */
 void evt_set_map_obj(int i, int j) {
-    MapObjKind *p = (MapObjKind *)(flt_map_obj_kinds + j * 12);
-    int *q = (int *)(map_objs + i * 72);
+    MapObjKind *p = flt_map_obj_kinds + j;
+    MapObj *q = map_objs + i;
     int f;
-    if (p->f0 == 0) {
+    if (p->model == 0) {
         f = 0x100;
-        q[0] = q[0] & ~0x500;
+        q->flags = q->flags & ~0x500;
     } else {
-        f = p->f0;
-        q[0] = q[0] | 0x400;
+        f = p->model;
+        q->flags = q->flags | 0x400;
     }
-    q[5] = f;
-    q[8] = (p->size_x >> 1) + 0x14;
-    q[9] = (p->size_z >> 1) + 0x14;
-    q[11] = q[10] - ((p->height + 0x14) << 11);
+    q->model = f;
+    q->half_x = (p->size_x >> 1) + 0x14;
+    q->half_z = (p->size_z >> 1) + 0x14;
+    q->y_min = q->y_max - ((p->height + 0x14) << 11);
     {
-        int x = p->h30, y = p->h32;
-        ((short *)q)[0x34 / 2] = 0;
-        ((short *)q)[0x30 / 2] = x;
-        ((short *)q)[0x32 / 2] = y;
+        int x = p->rot_x, y = p->rot_y;
+        q->rot_z = 0;
+        q->rot_x = x;
+        q->rot_y = y;
     }
 }
 
@@ -898,27 +898,27 @@ void evt_run(int a)
     case 9:
         {
     MapObjKind *p;
-    int *q;
+    MapObj *q;
     int f;
-    p = (MapObjKind *)(flt_map_obj_kinds + ((int *)e)[2] * 12);
-    f = p->f0;
-    q = (int *)(map_objs + ((int *)e)[1] * 72);
+    p = flt_map_obj_kinds + ((int *)e)[2];
+    f = p->model;
+    q = map_objs + ((int *)e)[1];
     if (f == 0) {
         f = 0x100;
-        q[0] = q[0] & ~0x500;
+        q->flags = q->flags & ~0x500;
     } else {
-        f = p->f0;
-        q[0] = q[0] | 0x400;
+        f = p->model;
+        q->flags = q->flags | 0x400;
     }
-    q[5] = f;
-    q[8] = (p->size_x >> 1) + 0x14;
-    q[9] = (p->size_z >> 1) + 0x14;
-    q[11] = q[10] - ((p->height + 0x14) << 11);
+    q->model = f;
+    q->half_x = (p->size_x >> 1) + 0x14;
+    q->half_z = (p->size_z >> 1) + 0x14;
+    q->y_min = q->y_max - ((p->height + 0x14) << 11);
     {
-        int x = p->h30, y = p->h32;
-        ((short *)q)[0x34 / 2] = 0;
-        ((short *)q)[0x30 / 2] = x;
-        ((short *)q)[0x32 / 2] = y;
+        int x = p->rot_x, y = p->rot_y;
+        q->rot_z = 0;
+        q->rot_x = x;
+        q->rot_y = y;
     }
         }
         break;
