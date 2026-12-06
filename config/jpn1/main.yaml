@@ -37,9 +37,12 @@ options:
   do_c_func_detection: true
   asm_inc_header: ""
   subalign: 4
-  ld_bss_is_noload: false
+  # Cleared data is a section group of its own that the image does not hold
+  # (.main_bss, NOLOAD): the link places and sizes it, and the build pads the
+  # image to a whole sector (tools/padimage.py).
+  ld_bss_is_noload: true
   # Read-only data precedes code, as the original linker laid it out.
-  section_order: [".rodata", ".text", ".data", ".bss"]
+  section_order: [".rodata", ".text", ".data", ".sbss", ".bss"]
   # The original link does not pad between its section groups: code ends at
   # 0x801DCB38 and writable data begins immediately, on an 8-byte boundary.
   ld_align_section_vram_end: false
@@ -52,6 +55,9 @@ segments:
     type: code
     start: 0x0
     vram: 0x801C8000
+    # Cleared data runs from the end of the image to 0x801F97F8, the end
+    # crt0 clears to.
+    bss_size: 0x1A968
     subsegments:
       # Read-only data, one slice per code unit, in the order of the units'
       # code. Every object from the start of the image to 0x801CA82C is
@@ -185,10 +191,34 @@ segments:
       - [0x17594, .data, libspu]
       - {start: 0x17D68, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x17D6C, type: .sdata, name: cd_queue, linker_section_order: .data}
-      # Cleared data: the word of padding that aligns .sbss, then .sbss and
-      # .bss (crt0 clears from 0x801DEC18) and the zeros that pad the image
-      # to a whole sector. All zero; it stays a raw split until the link
-      # places cleared sections itself.
-      - [0x17D88, data]
+
+      # Cleared data, which the image does not hold: every piece starts at
+      # the offset where the initialised data ends and is told apart by its
+      # address (vram). The original link put each object's own .sbss, then
+      # the small commons, then each object's own .bss, then the other
+      # commons. An object's own part is its statics, in the order of their
+      # declarations, and a C file defines them (`.sbss`, `.bss`); a common
+      # (`int x;`) got its address from the original linker in an order no
+      # other linker repeats, so the commons are labels in raw splits
+      # (`sbss`, `bss`) and the C's commons resolve to them.
+      # .sbss starts on a multiple of 8: a word of padding, then the word
+      # crt0 saves its return address in (it clears from there, 0x801DEC18).
+      - {start: 0x17D88, type: sbss, vram: 0x801DFD88, name: sbss_crt0}
+      - {start: 0x17D88, type: .sbss, vram: 0x801DFD8C, name: cd_loader}
+      - {start: 0x17D88, type: .sbss, vram: 0x801DFDC8, name: cd_queue}
+      # 0x40 bytes no code here reaches by name (dat01's libapi reaches
+      # their counterpart, so the library objects' own), then the two small
+      # commons, filetab_count and filetab_entries, and
+      # in a release where .bss would not start on a multiple of 8, the
+      # padding before it.
+      - {start: 0x17D88, type: sbss, vram: 0x801DFDF8, name: sbss_libs}
+      # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
+      - {start: 0x17D88, type: .bss, vram: 0x801DFE40, name: boot}
+      - {start: 0x17D88, type: .bss, vram: 0x801DFE78, name: cd_loader}
+      - {start: 0x17D88, type: .bss, vram: 0x801DFE88, name: cd_queue}
+      - {start: 0x17D88, type: .bss, vram: 0x801E0958, name: save_card}
+      # The library objects' own .bss (libc_printf to libetc), then from
+      # 0x801E3950 (boot_image_buf) every common that is not small.
+      - {start: 0x17D88, type: bss, vram: 0x801E2518, name: bss_libs}
 
   - [0x18000]

@@ -32,8 +32,11 @@ options:
   disasm_unknown: true
   asm_inc_header: ""
   subalign: 4
-  ld_bss_is_noload: false
-  section_order: [".rodata", ".text", ".data", ".bss"]
+  # Cleared data is a section group of its own that the image does not hold
+  # (.dat01_bss, NOLOAD): the link places and sizes it, and the build pads
+  # the image to a whole sector (tools/padimage.py).
+  ld_bss_is_noload: true
+  section_order: [".rodata", ".text", ".data", ".sbss", ".bss"]
   ld_align_section_vram_end: false
   # crt0 loads $gp with this value (0x80160D44).
   gp_value: 0x80182A40
@@ -43,6 +46,9 @@ segments:
     type: code
     start: 0x0
     vram: 0x80160000
+    # Cleared data runs from the end of the image to 0x801ECF38, the end
+    # crt0 clears to.
+    bss_size: 0x69F38
     subsegments:
       - [0x0, .rodata, movie]
       # The read-only data of the two $gp units, as in the boot module
@@ -141,9 +147,7 @@ segments:
       # own: two BIOS call stubs precede it, and its tables (above) do not
       # align from libcd.c's read-only data.
       - [0xF5A4, c, libspu_common_attr]
-      # Writable data from the end of the last function. crt0 clears from
-      # 0x80182A60 upward, so the zeros from there to the end of the image are
-      # the start of the uninitialised data, padded to a whole sector.
+      # Writable data from the end of the last function.
       - [0xF938, .data, movie]
       - [0xF94C, .data, libapi]
       - [0xF970, .data, libc_printf]
@@ -171,8 +175,25 @@ segments:
       - [0x2226C, .data, libspu]
       - {start: 0x22A40, type: .sdata, name: cd_loader, linker_section_order: .data}
       - {start: 0x22A44, type: .sdata, name: cd_queue, linker_section_order: .data}
-      # .sbss and .bss, from where crt0 clears, then the sector padding:
-      # all zeros, and they stay (see the comment above movie's .data).
-      - [0x22A60, data]
+      # Cleared data, which the image does not hold, laid out as the boot
+      # module's (main.yaml): each object's statics in a C file's `.sbss` or
+      # `.bss`, the commons as labels in raw splits. Every piece starts at
+      # the offset where the initialised data ends and is told apart by its
+      # address. First the word crt0 saves its return address in (it clears
+      # from there).
+      - {start: 0x22A60, type: sbss, vram: 0x80182A60, name: sbss_crt0}
+      - {start: 0x22A60, type: .sbss, vram: 0x80182A64, name: cd_loader}
+      - {start: 0x22A60, type: .sbss, vram: 0x80182AA0, name: cd_queue}
+      # 0x20 bytes of libapi's own, then the two small commons,
+      # filetab_count and filetab_entries.
+      - {start: 0x22A60, type: sbss, vram: 0x80182AD0, name: sbss_libs}
+      # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
+      - {start: 0x22A60, type: .bss, vram: 0x80182AF8, name: movie}
+      - {start: 0x22A60, type: .bss, vram: 0x801E8540, name: cd_loader}
+      - {start: 0x22A60, type: .bss, vram: 0x801E8550, name: cd_queue}
+      - {start: 0x22A60, type: .bss, vram: 0x801E9020, name: pad}
+      # The library objects' own .bss (libapi to libcd's ISO9660.OBJ), then
+      # from 0x801EB630 every common that is not small.
+      - {start: 0x22A60, type: bss, vram: 0x801E90A8, name: bss_libs}
 
   - [0x23000]

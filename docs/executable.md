@@ -40,6 +40,12 @@ read-only data first, then every object's code, then the writable data.
 0x801DF000  +0x17000   end
 ```
 
+The image holds no cleared data: `.sbss` starts at `0x801DEC18`, the next
+multiple of 8 after the small data, and `.bss` follows it to `0x801F97F8`;
+the zeros that end the image only fill its last sector. The link places both
+sections (`config/usa/main.yaml`, the pieces with `vram:`), and the build
+pads the image.
+
 That the read-only data is per object, in link order, is visible in the code.
 Of the 145 read-only addresses the code references directly, the referencing
 code's address rises with the data's address almost without exception — two

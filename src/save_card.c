@@ -70,7 +70,8 @@ extern void StartCARD(void);
    two as words. */
 typedef struct { char data[0x200]; } SaveBytes200;
 typedef struct { int data[0x360 / 4]; } SaveWords360;
-extern u8 save_buf[];
+/* save_card's .bss, 0x801DF7E8-0x801E13A8. */
+static u8 save_buf[0x1BC0];
 extern int save_read_file(u8 *save);
 extern int save_sys_check_sum(u8 *data);
 extern int save_read_card(void);
@@ -194,6 +195,18 @@ char save_icon_2[128] = SAVE_ICON_THIRD;
 /* Points at 0x80010000, the start of overlay RAM; the resident code reaches
    overlay data through it at offsets such as 0x8AC and 0xE30. */
 unsigned char *sys_data = (unsigned char *)0x80010000;
+
+/* save_card's uninitialised data: commons, which the linker places. */
+int card_ev_sw_ioe;
+int card_ev_sw_error;
+int card_ev_sw_timeout;
+int card_ev_sw_new;
+int save_status;
+int card_ev_hw_ioe;
+int card_ev_hw_error;
+int card_ev_hw_timeout;
+int card_ev_hw_new;
+DIRENTRY card_dir[15];
 
 /* Builds a two-field record on the stack and hands it over. The frame is
    larger than the two fields need, so the local is wider than it is used.

@@ -2,13 +2,30 @@
 #include "psyq/libgpu.h"
 #include "variables.h"
 
-extern GpuBuffer disp_env[2];
+/* boot's .bss, 0x801DECD0-0x801DED04: its statics, in this order. */
+/* Set by sys_load_done_cb when a load boot_load_step started completes. */
+static volatile int sys_load_done;
+static int boot_unused; /* FAKE(pad): four cleared bytes no code reaches; an unreferenced static, or the end of one object's .bss before the next object's, which starts on a multiple of 8 */
+/* The resumable LZSS decoder's state between calls; see lzss_decode_step. */
+static u32 lzss_st_budget;      /* bytes to produce per call */
+static u32 lzss_st_state;      /* 0 flag byte next, 1 an item, 2 copying */
+static u8 *lzss_st_in;      /* input */
+static u8 *lzss_st_out;      /* output */
+static int lzss_st_shift;      /* distance bits */
+static int lzss_st_mask;      /* distance mask */
+static int lzss_st_maxlen;      /* longest copy */
+static u8 *lzss_st_from;      /* copy source */
+static int lzss_st_len;      /* copy length */
+static int lzss_st_copied;      /* bytes copied so far */
+static unsigned char lzss_st_flags;    /* flag byte */
+
+GpuBuffer disp_env[2];
 /* Which of the two buffers is currently being drawn into, and pointers to the
    selected buffer and its ordering table. */
-extern int disp_buf;
-extern GpuBuffer *disp_cur;
-extern void *disp_ot;
-extern unsigned char disp_ots[];
+int disp_buf;
+GpuBuffer *disp_cur;
+void *disp_ot;
+unsigned char disp_ots[0x20];
 
 extern void ClearOTagR(void *table, int size);
 extern void DrawOTag(void *table);
@@ -50,7 +67,7 @@ extern TIM_IMAGE *ReadTIM(TIM_IMAGE *image);
 extern int ClearImage(RECT *rect, int r, int g, int b);
 /* printf, with the error messages it is given here. */
 extern void printf(char *fmt, ...);
-extern u8 boot_image_buf[];
+u8 boot_image_buf[0x14000];
 extern void ResetCallback(void);
 extern void SetVideoMode(int arg);
 extern void SpuInit(void);
@@ -64,8 +81,8 @@ extern void disp_set_640x480i(void);
 extern u8 *lzss_decode(u8 *src, u8 *dst);
 extern void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy);
 /* The fade: a full-screen tile per buffer and the drawing mode it needs. */
-extern TILE boot_black_tile[2];
-extern DR_MODE boot_black_mode[2];
+TILE boot_black_tile[2];
+DR_MODE boot_black_mode[2];
 /* The title, per buffer: three sprites each with a texture-page packet (USA
    links only the first pair), two sprites each with a texture-page packet,
    two full-screen tiles, then six more sprites each with a texture-page
@@ -79,7 +96,7 @@ typedef struct {
     SPRT fade[6];
     DR_TPAGE fmode[6];
 } Title;
-extern Title boot_prims[2];
+Title boot_prims[2];
 extern void SetGeomOffset(int a, int b);
 /* Has the shape of the library's vertical-blank counter: called with -1, it
    returns the number of frames since startup. */
@@ -116,6 +133,14 @@ unsigned char disp_clear_g = 0x78;
 unsigned char disp_clear_b = 0x78;
 /* Calls made on the current stream; zero starts a new one. */
 short lzss_stream_calls = 0;
+
+/* boot's uninitialised data: commons, which the linker places. */
+volatile int boot_spu_data;
+u32 *volatile boot_tim_pack0;
+u32 *volatile boot_tim_pack1;
+u32 *boot_hdr_cursor;
+EXEC *sys_exec;
+int disp_frames;
 
 /* Empty: the first thing main calls. */
 void __main(void) {
