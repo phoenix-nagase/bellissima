@@ -338,7 +338,7 @@ void mov_set_dec_env(DecEnv *p, int a1, int a2, int a3, int a4) {
 /* Resets the MDEC, installs b as its output callback, sets the stream ring
    buffer (mov_ring) and starts reading at CD position a. The shape of the
    library sample's strInit. */
-void mov_init(int a, intptr_t b)
+void mov_init(intptr_t a, intptr_t b)
 {
     DecDCTReset(0);
     DecDCToutCallback((void (*)())b);

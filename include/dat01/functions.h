@@ -16,7 +16,7 @@ extern void mov_vram_save(int flag);
 extern void snd_cd_enable(int a);
 extern void mov_play(intptr_t a, unsigned int end, short mask);
 extern void mov_set_dec_env(DecEnv *p, int a1, int a2, int a3, int a4);
-extern void mov_init(int a, intptr_t b);
+extern void mov_init(intptr_t a, intptr_t b);
 extern void mov_out_cb(void);
 extern int mov_next_vlc(int *a0);
 extern int mov_next(unsigned char *s1);
