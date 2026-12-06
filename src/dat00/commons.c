@@ -751,10 +751,7 @@ char pad_analog[0x40] BSS ALIGN8; /* size: to the next name */
 char gte_light_matrix[0x20] BSS ALIGN8; /* size: to the next name */
 char tgt_near_cands[0x10] BSS ALIGN8; /* size: to the next name */
 char title_wipe_area[0x10] BSS ALIGN8; /* size: to the next name */
-short gte_color_matrix BSS; /* size: to the next name */
-short gte_color_matrix_1 BSS; /* size: to the next name */
-int gte_color_matrix_2 BSS; /* size: to the next name */
-char gte_color_matrix_4[0x18] BSS ALIGN8; /* size: to the next name */
+char gte_color_matrix[0x20] BSS ALIGN8; /* size: to the next name */
 char tgt_tail_cands[0x10] BSS ALIGN8; /* size: to the next name */
 int brief_trail_last_x BSS; /* size: to the next name */
 int brief_trail_last_y BSS; /* size: to the next name */
@@ -813,7 +810,6 @@ ALIAS_AT(D_800BCB8E, loadscr_bufs, 654);
 ALIAS_AT(pad_analog_1, pad_analog, 2);
 ALIAS_AT(pad_analog_2, pad_analog, 4);
 ALIAS_AT(pad_analog_3, pad_analog, 6);
-ALIAS_AT(gte_color_matrix_5, gte_color_matrix_4, 2);
 ALIAS_AT(hud_alert_counts_7, hud_alert_counts, 0x1C);
 ALIAS_AT(pad_cfg_negcon_2, pad_cfg_negcon, 4);
 ALIAS_AT(pad_cfg_negcon_6, pad_cfg_negcon, 12);

@@ -1029,7 +1029,7 @@ extern void MulMatrix(S32 *, Blk32 *);
 extern void MulMatrix2(void *, void *);
 extern void SetRotMatrix(void *m);
 extern void SetLightMatrix(short *);
-extern void SetColorMatrix(short *);
+extern void SetColorMatrix(MATRIX *);
 extern void SetTransMatrix(void *m);
 extern void SetBackColor(int a0, int a1, int a2);
 extern void SetGeomOffset(int a, int b);

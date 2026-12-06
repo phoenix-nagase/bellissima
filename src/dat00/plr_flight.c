@@ -1428,12 +1428,12 @@ void plr_update_ground(Actor *arg0, Motion *arg1)
         d2 = k - t;
 
         if (d2 > 0 && arg0->m.pos.vy > (int)0xFFDDA000) {
-            gte_color_matrix_4[0] = gte_color_matrix_5[0] = gte_color_matrix_1[0] = gte_color_matrix_2[0] = d2;
+            gte_color_matrix.m[1][1] = gte_color_matrix.m[1][2] = gte_color_matrix.m[0][1] = gte_color_matrix.m[0][2] = d2;
         } else {
-            gte_color_matrix_4[0] = gte_color_matrix_5[0] = gte_color_matrix_1[0] = gte_color_matrix_2[0] = 0;
+            gte_color_matrix.m[1][1] = gte_color_matrix.m[1][2] = gte_color_matrix.m[0][1] = gte_color_matrix.m[0][2] = 0;
         }
 
-        SetColorMatrix((short *)&gte_color_matrix);
+        SetColorMatrix(&gte_color_matrix);
     }
 
     if (arg1->pos.vy < (int)0xF4674000)

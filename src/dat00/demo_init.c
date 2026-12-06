@@ -815,15 +815,15 @@ void demo_init_light(void) {
     gte_light_matrix[0] = 0x1000;
     SetLightMatrix(gte_light_matrix);
     if (flt_mission_flags & 0x800) {
-        gte_color_matrix[6] = 0xC8;
-        gte_color_matrix[3] = 0xC8;
-        gte_color_matrix[0] = 0xC8;
+        gte_color_matrix.m[2][0] = 0xC8;
+        gte_color_matrix.m[1][0] = 0xC8;
+        gte_color_matrix.m[0][0] = 0xC8;
     } else {
-        gte_color_matrix[6] = 0x44C;
-        gte_color_matrix[3] = 0x44C;
-        gte_color_matrix[0] = 0x44C;
+        gte_color_matrix.m[2][0] = 0x44C;
+        gte_color_matrix.m[1][0] = 0x44C;
+        gte_color_matrix.m[0][0] = 0x44C;
     }
-    SetColorMatrix(gte_color_matrix);
+    SetColorMatrix(&gte_color_matrix);
 }
 
 /* Replay data linking: allocates the offset tables at map_high_models and map_models and fills them

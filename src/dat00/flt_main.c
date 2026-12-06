@@ -4650,13 +4650,13 @@ void flt_init_light()
     gte_light_matrix[0] = gte_light_matrix[2] = 0x1000;
     SetLightMatrix(gte_light_matrix);
     if (flt_mission_flags & 0x800)
-        gte_color_matrix[0] = gte_color_matrix[3] = gte_color_matrix[6] = 0xC8;
+        gte_color_matrix.m[0][0] = gte_color_matrix.m[1][0] = gte_color_matrix.m[2][0] = 0xC8;
     else
-        gte_color_matrix[0] = gte_color_matrix[3] = gte_color_matrix[6] = 0x44C;
+        gte_color_matrix.m[0][0] = gte_color_matrix.m[1][0] = gte_color_matrix.m[2][0] = 0x44C;
 #ifndef REGION_JPN
-    gte_color_matrix[4] = gte_color_matrix[5] = gte_color_matrix[1] = gte_color_matrix[2] = 0;
+    gte_color_matrix.m[1][1] = gte_color_matrix.m[1][2] = gte_color_matrix.m[0][1] = gte_color_matrix.m[0][2] = 0;
 #endif
-    SetColorMatrix(gte_color_matrix);
+    SetColorMatrix(&gte_color_matrix);
 }
 
 /* Turns the offset tables of two loaded data blocks into pointers (16 and
