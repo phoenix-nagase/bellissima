@@ -290,8 +290,8 @@ void ai_fire_gun_lead(char *s1, int idx, int flag)
     sid = ((Actor *)s1)->tgt;
     t0 = (char *)obj_table[idx];
 
-    *(Quad *)a = *(Quad *)(s1 + 0x24);
-    *(Quad *)b = *(Quad *)(t0 + 0x24);
+    *(Quad *)a = *(Quad *)&((Actor *)s1)->m.pos;
+    *(Quad *)b = *(Quad *)&((Actor *)t0)->m.pos;
 
     base = tgt_records + sid;
 
@@ -318,7 +318,7 @@ void ai_fire_gun_lead(char *s1, int idx, int flag)
 void ai_fire_missile_at(char *p, int i, int j) {
     V16 v;
     int m[22];
-    v = *(V16 *)(p + 0x24);
+    v = *(V16 *)&((Actor *)p)->m.pos;
     vec_angles_to(&v, (int *)((char *)obj_table[i] + 0x24), m);
     m[8] = 0xC000;
     obj_velocity_from_angles(&v);
@@ -331,7 +331,7 @@ void ai_fire_missile_at(char *p, int i, int j) {
 void ai_fire_missile_lofted(char *p, int i) {
     V16 v;
     int m[22];
-    v = *(V16 *)(p + 0x24);
+    v = *(V16 *)&((Actor *)p)->m.pos;
     vec_angles_to(&v, (int *)((char *)obj_table[i] + 0x24), m);
     m[0] += 0xAA;
     if (m[0] >= 0x356) m[0] = 0x355;

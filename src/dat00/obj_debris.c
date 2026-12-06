@@ -12,18 +12,18 @@ void obj_shed_debris(u8 *obj) {
     unsigned int flags;
     int r;
 
-    if (*(u8 *)(obj + 0x8B) < 5) {
-        t = *(short *)(obj + 0x8C) + sys_frame_count;
+    if (((Actor *)obj)->ai_kind < 5) {
+        t = ((Actor *)obj)->tgt + sys_frame_count;
         if ((t & 7) == 0) {
             flags = 0x100;
             if ((t & 0x1F) == 0)
                 flags = 0x200;
             r = rand();
-            coords[0] = *(int *)(obj + 0x24) + ((r / 431) % 76 - 38) * 2048;
+            coords[0] = ((Actor *)obj)->m.pos.vx + ((r / 431) % 76 - 38) * 2048;
             r = rand();
-            coords[1] = *(int *)(obj + 0x28) + ((r / 431) % 76 - 38) * 2048;
+            coords[1] = ((Actor *)obj)->m.pos.vy + ((r / 431) % 76 - 38) * 2048;
             r = rand();
-            coords[2] = *(int *)(obj + 0x2C) + ((r / 431) % 76 - 38) * 2048;
+            coords[2] = ((Actor *)obj)->m.pos.vz + ((r / 431) % 76 - 38) * 2048;
             fx_spawn_debris(coords, 0, 0, flags | 0x50000032);
         }
     }
