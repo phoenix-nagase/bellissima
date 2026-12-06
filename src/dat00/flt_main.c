@@ -4952,7 +4952,6 @@ void flt_init_player(PS *p)
     int c;
     int y;
     unsigned short *q;
-    PlrAcSpec *e;
     int *buf;
     int o;
 
@@ -5022,17 +5021,16 @@ void flt_init_player(PS *p)
     if ((u32)p->throttle_max >= 0x100) {
         p->throttle_max = 0x80;
     }
-    e = (PlrAcSpec *)(k * 0x34 + (int)plr_ac_specs); /* FAKE(expr): the integer sum gives retail's operand order; &plr_ac_specs[k] swaps it */
-    switch (e->roll_band & 0xF) {
+    switch (plr_ac_specs[k].roll_band & 0xF) {
     case 0:
-        p->roll_ret[2] = e->roll_ret * 0xD9 / 256;
+        p->roll_ret[2] = plr_ac_specs[k].roll_ret * 0xD9 / 256;
         break;
     case 1:
-        p->roll_ret[0] = e->roll_ret * 0xCC / 256;
-        p->roll_ret[2] = e->roll_ret * 0xE6 / 256;
+        p->roll_ret[0] = plr_ac_specs[k].roll_ret * 0xCC / 256;
+        p->roll_ret[2] = plr_ac_specs[k].roll_ret * 0xE6 / 256;
         break;
     case 2:
-        p->roll_ret[0] = e->roll_ret * 0xB3 / 256;
+        p->roll_ret[0] = plr_ac_specs[k].roll_ret * 0xB3 / 256;
         break;
     }
     h = D_800BC0F0[0];
