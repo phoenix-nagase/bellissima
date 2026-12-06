@@ -67,19 +67,14 @@ str_dbg_window_toggle = 0x80018D00; // type:u8
 str_dbg_root_menu = 0x80018D10; // type:asciz
 fmt_dbg_work_time = 0x80018D50;
 fmt_dbg_draw_time = 0x80018D60;
-D_80018D70 = 0x80018D70;
 fmt_dbg_clock = 0x80018D7C;
 fmt_dbg_mem_kb = 0x80018D8C;
 fmt_dbg_mem_raw = 0x80018DA0;
 fmt_dbg_heap_kb = 0x80018DAC;
 fmt_dbg_heap_raw = 0x80018DBC;
-D_80018DC8 = 0x80018DC8;
 str_dbg_cam_free = 0x80018DDC;
 str_dbg_cam_cockpit = 0x80018DE8;
 fmt_dbg_cam_pos = 0x80018DF4;
-D_80018E08 = 0x80018E08;
-D_80018E1C = 0x80018E1C;
-D_80018E28 = 0x80018E28;
 fmt_dbg_timers = 0x80018E38;
 str_filetab_search_retry = 0x80018E54;
 fmt_filetab_file_not_found = 0x80018E60;
@@ -2236,7 +2231,6 @@ cdq_end_action = 0x800B8F88;
 cdq_fade_step = 0x800B8F8C;
 cdq_exec_stage = 0x800B8F90;
 cdq_sector_buf = 0x800B8F94;
-D_800B7200 = 0x800B8FCC;
 D_800B7204 = 0x800B8FD4;
 D_800B720C = 0x800B8FDC;
 D_800B7214 = 0x800B8FE4;
@@ -3549,7 +3543,7 @@ rec_times_init = 0x800881B8; // type:func
 // Data at an address whose USA name is another variable's: a name of its
 // own, since splat would name it after its address.
 D_800AF194_jpn1 = 0x800AF194;
-// This release's own strings after 536B0.c's jump tables: a name of their
+// This release's own strings after demo_init.c's jump tables: a name of their
 // own, since splat would name them D_800191C4, the USA name of other data.
 D_800191C4_jpn1 = 0x800191C4;
 // The C library's strcpy, as France and Germany link it.
