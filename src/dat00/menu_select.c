@@ -1041,9 +1041,9 @@ int rec_rank_labels[] = {
     (int)"Rank",
     (int)"Best Rank",
 };
-char D_800AF01C[12] = "GROUND_TGT";
-char D_800AF028[16] = "MACHINE GUN";
-char D_800AF038[16] = "MSSL_LAUNCHER";
+char str_ground_tgt[12] = "GROUND_TGT";
+char str_machine_gun[16] = "MACHINE GUN";
+char str_mssl_launcher[16] = "MSSL_LAUNCHER";
 char str_title_screen[16] = "Title Screen";
 
 /* Data menu: moves the index rec_menu_sel (0..3) by bits 0x400000 and
@@ -1774,9 +1774,9 @@ void rec_log_layout(void)
         win_recs[i].text_pos = 0;
         win_recs[i].bright = 10;
     }
-    EN(0)[9].text = (int)D_800AF01C;
-    EN(0)[10].text = (int)D_800AF028;
-    EN(0)[11].text = (int)D_800AF038;
+    EN(0)[9].text = (int)str_ground_tgt;
+    EN(0)[10].text = (int)str_machine_gun;
+    EN(0)[11].text = (int)str_mssl_launcher;
     D_800BF634[0] = save_slot_rec->f9E[rec_log_stage];
     D_800BF638[0] = save_slot_rec->f72[rec_log_stage];
     D_800BF63C[0] = save_slot_rec->f88[rec_log_stage];

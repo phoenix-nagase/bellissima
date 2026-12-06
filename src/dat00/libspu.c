@@ -11,14 +11,14 @@
 
 /* libspu's .data, 0x800B6730-0x800B6F04. */
 /* The library's "Ps" stamp: the first bytes of this object's data. */
-unsigned int D_800B6730[2] = { 0x0C117350, 0x0037C5DA };
+unsigned int spu_ps_stamp[2] = { 0x0C117350, 0x0037C5DA };
 int _spu_EVdma = 0;
 int _spu_keystat = 0;
 int _spu_trans_mode = 0;
 int _spu_rev_flag = 0;
 int _spu_rev_reserve_wa = 0;
 int _spu_rev_offsetaddr = 0;
-unsigned int D_800B6750 = 0; /* no symbol: nothing refers to these bytes */
+unsigned int _spu_rev_attr_mask = 0; /* no symbol: nothing refers to these bytes */
 int _spu_rev_attr_mode = 0;
 unsigned short _spu_rev_attr_depth_left = 0;
 unsigned short D_800B675A = 0;

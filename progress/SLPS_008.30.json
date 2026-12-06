@@ -3781,7 +3781,7 @@
 "sections": [],
 "functions": [
 {
-"name": "func_80041FF4",
+"name": "hud_range_class",
 "size": 28,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -3789,7 +3789,7 @@
 }
 },
 {
-"name": "func_80042010",
+"name": "hud_actor_range_class",
 "size": 84,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -15518,7 +15518,7 @@
 ],
 "functions": [
 {
-"name": "func_80063A60",
+"name": "sys_exec_load_done_cb",
 "size": 16,
 "fuzzy_match_percent": 100.0,
 "metadata": {

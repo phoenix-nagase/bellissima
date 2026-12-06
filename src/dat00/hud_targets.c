@@ -38,7 +38,7 @@ u16 hud_label_tex_tbl[42] = {
     0x5F74, 0x0010, 0x6562, 0x0014, 0x6B32, 0x0028, 0x713E, 0x0024,
     0x7712, 0x002C,
 };
-int D_800AB3A4[8] = { 0x1000, 0, 0x1000, 0, 0x1000 };
+int hud_targets_zero_trans_matrix[8] = { 0x1000, 0, 0x1000, 0, 0x1000 };
 short hud_arrow_shape[18] = {
     -8, -9, 0, -15, 8, -9, -8, -2,
     0, -8, 8, -2, -8, 5, 0, -1,
@@ -785,7 +785,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
     gte_matrix_yxz(ang, (Blk32 *)mat);
     SetRotMatrix(mat);
     nd = sel + 1;
-    SetTransMatrix(D_800AB3A4);
+    SetTransMatrix(hud_targets_zero_trans_matrix);
 
     for (i = 2; i < flt_placement_count + 1; i++) {
         int f;

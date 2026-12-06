@@ -32,7 +32,7 @@ u32 sky_high_colors[8][4] = {
 u32 sky_body_colors[6] = { 0x00606060, 0x00202020, 0x00303030, 0x00303030, 0x00303030, 0x00303030 };
 u32 sky_body_uv0[6] = { 0x7A014000, 0x7A024000, 0x7A024000, 0x7A014000, 0x7A024000, 0x7A014000 };
 int sky_body_sizes[6] = { 0x40, 0x80, 0x10, 0x18, 0x28, 0x40 };
-int D_800AA93C[6] = { 0x60, 0x90, 0xB4, 0xF0, 0x12C, 0x180 };
+int sky_body_offsets[6] = { 0x60, 0x90, 0xB4, 0xF0, 0x12C, 0x180 };
 int plr_ac_flags_tbl[24] = {
     0x20202000, 0x30200000, 0x20200100, 0x20302000, 0x00300100, 0x20200000, 0x32402100, 0x00300100,
     0x00301100, 0x30302100, 0x10300100, 0x10200000, 0x30301100, 0x10302200, 0x30300200, 0x00303100,
@@ -46,12 +46,14 @@ int mission_flags_tbl[34] = {
     0x000C0807, 1,
 };
 char flt_str_replay[] = { 0x81, 0x82, 0x83, 0x84, 0x85, 0x86 };
+// name?: flt_str_cam_view (custom-glyph string printed only while cam_mode is 3; which view is not pinned)
 char D_800AAA44[12] = {
     0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A,
     0x9B,
 };
 
 /* flt_main's uninitialised data: commons, which the linker places. */
+// name?: sky_disc_quads (a 64x64 textured quad per buffer that sky_draw centres in high-altitude mode; what it shows is not pinned)
 POLY_FT4 *D_800B7C78;
 POLY_F4 *sky_flash_f4;
 POLY_G4 *sky_flash_g4;
@@ -3287,7 +3289,7 @@ void sky_draw(void)
             ((SVECTOR *)0x1F800090)->vx = 0;
             if (!(D_800B83B4 & 0x800)) {
                 for (i = 0; i < 6; i++) {
-                    int s = D_800AA93C[i];
+                    int s = sky_body_offsets[i];
                     int d = (cam_obj.m.rot.pitch << 8) / (0x40000 / s);
                     s -= d;
                     if (abs(cam_obj.m.rot.pitch) <= 0x400)

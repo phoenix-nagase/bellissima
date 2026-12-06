@@ -11,7 +11,7 @@ char loadscr_str_title[28] = "ACECOMBAT2\n\n  STFS:SCARFACE";
 char loadscr_str_demo[16] = "DEMONSTRATION";
 char loadscr_str_bonus[16] = "BONUS ATTRACT";
 char loadscr_str_menu[48] = "Memory Allocation... OK\nData Transfer... OK\n...";
-char D_800AD5A8[56] = "Data Transfer... OK\nGarbage Collecting...\nRestart.\n...";
+char loadscr_str_menu_restart[56] = "Data Transfer... OK\nGarbage Collecting...\nRestart.\n...";
 
 /* Loads the files of the state in sys_mode behind the loading screen, then
    clears the display. */
@@ -522,7 +522,7 @@ void loadscr_load(void *a0, int a1, char *a2)
         mode = sys_mode;
         if (mode == 3) {
             if (game_state->ok == 0)
-                str = D_800AD5A8;
+                str = loadscr_str_menu_restart;
             else
                 str = loadscr_str_menu;
             px = 0x20;

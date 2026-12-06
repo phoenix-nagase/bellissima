@@ -1619,18 +1619,18 @@ void hud_update(void)
     hud_missiles_used_prev = o[5];
 
     if (s2 >= 0 && (!(D_800BC790[s2][0] & 0x20) || D_800B8590 * 2 / 3 >= D_800BC790[s2][3])) {
-        s4 = func_80042010(s2);
+        s4 = hud_actor_range_class(s2);
     } else if (sp14 >= 0) {
-        s4 = func_80042010(sp14);
+        s4 = hud_actor_range_class(sp14);
     }
     if (s3 == 1) {
-        s4 = func_80041FF4(sp10);
+        s4 = hud_range_class(sp10);
     }
     if (s3 == 0) {
         s4 = 2;
     }
     if (flt_phase == 0x100) {
-        s4 = func_80041FF4(hud_data->runway_dist);
+        s4 = hud_range_class(hud_data->runway_dist);
     }
     if (s3 == 0) {
         hud_tone_mode = 2;

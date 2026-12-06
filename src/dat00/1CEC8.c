@@ -7,6 +7,7 @@
 #include "dat00/functions.h"
 
 /* 1CEC8's uninitialised data: commons, which the linker places. */
+// name?: hud_work_buf (0x400 bytes hud_init allocates after hud_data; no reader found)
 char *D_800B7F48;
 
 /* Replay camera: steps the view in demo_replay_view (0-3) on input bits

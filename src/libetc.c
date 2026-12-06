@@ -58,7 +58,7 @@ int init_pad_flag = 0;
 volatile unsigned short *pad_patch_port_regs = (volatile unsigned short *)0x1F801040;  /* 0x1F801040  controller/serial port base */
 volatile unsigned int *pad_patch_intr_regs = (volatile unsigned int *)0x1F801070;    /* 0x1F801070  interrupt status, mask after */
 /* The library's "Ps" stamp: the first bytes of VSYNC.OBJ's data. */
-unsigned int D_801DD310[2] = { 0x0C067350, 0x00379BDA };
+unsigned int vsync_ps_stamp[2] = { 0x0C067350, 0x00379BDA };
 volatile int *vsync_gpu_stat_reg = (volatile int *)0x1F801814;             /* 0x1F801814  GPU status/control (GP1) */
 volatile int *vsync_hcount_reg = (volatile int *)0x1F801110;             /* 0x1F801110  timer 1 counter */
 int vsync_last_hcount = 0;

@@ -7,11 +7,11 @@
 #include "dat01/functions.h"
 
 /* libcd_stream's .data, 0x8018108C-0x8018115C. */
-unsigned int D_8018108C[4] = { 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803 }; /* no symbol: nothing refers to these bytes */
+unsigned int st_cd_reg_tbl[4] = { 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803 }; /* no symbol: nothing refers to these bytes */
 char *st_ring_cd_reg0 = (char *)0x1F801800;
-unsigned int D_801810A0[2] = { 0x1F801801, 0x1F801802 }; /* no symbol: nothing refers to these bytes */
+unsigned int st_ring_cd_reg1_2[2] = { 0x1F801801, 0x1F801802 }; /* no symbol: nothing refers to these bytes */
 char *st_ring_cd_reg3 = (char *)0x1F801803;
-unsigned int D_801810AC[24] = {
+unsigned int st_cd_reg_sets[24] = {
     0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803, 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803,
     0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803, 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803,
     0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803, 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803,

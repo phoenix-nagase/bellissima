@@ -13,7 +13,7 @@ IntrEnv *restartIntr(void);
 IntrEnv *startIntr(void);
 IntrEnv *stopIntr(void);
 /* The library's "Ps" stamp: the first bytes of VSYNC.OBJ's data. */
-unsigned int D_800B5620[2] = { 0x0C067350, 0x00379BDA };
+unsigned int vsync_ps_stamp[2] = { 0x0C067350, 0x00379BDA };
 volatile int *vsync_gpu_stat_reg = (volatile int *)0x1F801814;
 volatile int *vsync_hcount_reg = (volatile int *)0x1F801110;
 int vsync_last_hcount = 0;
