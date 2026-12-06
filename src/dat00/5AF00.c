@@ -197,8 +197,8 @@ void title_init_mission_pic(void) {
     title_mission_pic = b;
     for (i = 0; i < 2; i++) {
         POLY_FT4 *p = b + i;
-        ((int *)p)[0] = 0x09000000;
-        ((int *)p)[1] = 0x2C808080;
+        p->tag = 0x09000000;
+        *(u_long *)&p->r0 = 0x2C808080;
         p->x0 = 0x38;
         p->y0 = 0xD0;
         p->x1 = 0x78;
@@ -224,8 +224,8 @@ void title_draw_mission_pic(int a1)
     int v;
     int i;
     POLY_FT4 *prim;
-    u8 *p;
-    u8 *tp;
+    POLY_FT4 *p;
+    TILE *tp;
 
     if (a1 >= 0xE)
         a1 -= 1;
@@ -242,8 +242,8 @@ void title_draw_mission_pic(int a1)
     k = a1 >= 0xF;
     x = a0 + (k << 4);
 
-    p = (u8 *)prim;
-    *(short *)(p + 0xE) = x;
+    p = prim;
+    p->clut = x;
     if (y >= 0xF0) {
         y += 0x10;
     }
@@ -253,40 +253,40 @@ void title_draw_mission_pic(int a1)
     v = ((y >> 8) << 4) | (th | 0x80);
     y &= 0xFF;
 
-    *(short *)(p + 0x16) = v;
-    p[0xD] = y;
-    p[0x15] = y;
-    p[0xC] = t0;
-    p[0x14] = t0 + 0x3F;
-    p[0x1C] = t0;
-    p[0x1D] = y + 0x2F;
-    p[0x24] = t0 + 0x3F;
-    p[0x25] = y + 0x2F;
+    p->tpage = v;
+    p->v0 = y;
+    p->v1 = y;
+    p->u0 = t0;
+    p->u1 = t0 + 0x3F;
+    p->u2 = t0;
+    p->v2 = y + 0x2F;
+    p->u3 = t0 + 0x3F;
+    p->v3 = y + 0x2F;
 
     addPrim(OTP, prim);
 
     i = 0;
     while (i < 2) {
-        tp = (u8 *)(menu_tile_prims[disp_buf] + menu_tile_count);
+        tp = menu_tile_prims[disp_buf] + menu_tile_count;
 
-        tp[7] = tp[7] & 0xFD;
+        tp->code = tp->code & 0xFD;
 
         if (i == 1) {
-            *(short *)(tp + 8) = 0x34;
-            *(short *)(tp + 0xA) = 0xC8;
-            *(short *)(tp + 0xC) = 0x48;
-            *(short *)(tp + 0xE) = 0x70;
-            tp[4] = 0;
-            tp[5] = 0x40;
-            tp[6] = 0;
+            tp->x0 = 0x34;
+            tp->y0 = 0xC8;
+            tp->w = 0x48;
+            tp->h = 0x70;
+            tp->r0 = 0;
+            tp->g0 = 0x40;
+            tp->b0 = 0;
         } else {
-            *(short *)(tp + 8) = 0x36;
-            *(short *)(tp + 0xA) = 0xCA;
-            *(short *)(tp + 0xC) = 0x44;
-            *(short *)(tp + 0xE) = 0x6C;
-            tp[4] = 0;
-            tp[5] = 0;
-            tp[6] = 0;
+            tp->x0 = 0x36;
+            tp->y0 = 0xCA;
+            tp->w = 0x44;
+            tp->h = 0x6C;
+            tp->r0 = 0;
+            tp->g0 = 0;
+            tp->b0 = 0;
         }
         i++;
 
