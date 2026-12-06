@@ -6,10 +6,6 @@
 
 #include "structs.h"
 
-extern short D_1F800080[];
-extern int D_80010060[];
-extern int D_80016800[];
-extern int D_800A9524[];
 extern u32 sky_high_colors[8][4];
 extern int mission_flags_tbl[];
 #ifdef REGION_EUR

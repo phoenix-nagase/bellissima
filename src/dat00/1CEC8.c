@@ -6,6 +6,11 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
+/* ALIAS: the scratchpad from 0x80 as halfwords under a symbol, for hud_frame's
+   stores to the vector at 0x90: by number they share an address register
+   with the function's other scratchpad accesses */
+PART_NAME(short, D_1F800080, SCRATCHPAD(0x80));
+
 /* 1CEC8's uninitialised data: commons, which the linker places. */
 /* 0x400 bytes hud_init allocates after hud_data; no reader found. */
 char *hud_unused_buf;

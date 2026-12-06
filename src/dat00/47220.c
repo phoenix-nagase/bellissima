@@ -736,7 +736,7 @@ int mat_sin(int a) {
     if (a < 0) a += 0x1000;
     if (a >= 0x800) {
         if (a >= 0xC00) return -mat_sin_tbl[0x1000 - a];
-        return -D_800A9524[a];
+        return -mat_sin_tbl[a - 0x800];
     }
     if (a >= 0x400) return mat_sin_tbl[0x800 - a];
     return mat_sin_tbl[a];

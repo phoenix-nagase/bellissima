@@ -689,7 +689,7 @@ void plr_update_attitude(PS *p)
             }
         }
         p->yaw_hold = 0;
-    } else if (D_80010060[0] == 1)
+    } else if (((GameState *)FIXED_RAM(0x80010000))->expert_ctrl == 1)
         plr_steer_2axis(p);
     else
         extra = plr_steer_3axis(p);
@@ -723,7 +723,7 @@ void plr_update_attitude(PS *p)
         p->ctl_yaw += plr_roll_ctl_yaw_tab[idx] * n;
         p->ctl_pitch += plr_roll_ctl_pitch_tab[idx] * n;
     }
-    if (D_80010060[0] == 1) {
+    if (((GameState *)FIXED_RAM(0x80010000))->expert_ctrl == 1) {
         if (abs(q->path.roll) > 0x400) {
             q->path.pitch -= p->ctl_pitch >> 8;
             q->path.roll -= p->ctl_roll >> 8;

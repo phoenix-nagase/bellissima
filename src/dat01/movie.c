@@ -19,7 +19,7 @@ static int mov_imgbuf0[0x2D00 / 4];
 static int mov_imgbuf1[0x2D00 / 4];
 
 /* movie's .data, 0x8016F938-0x8016F94C. */
-GameState *mov_game_data = (GameState *)0x80010000;
+GameState *mov_game_data = (GameState *)FIXED_RAM(0x80010000);
 int mov_last_frame = 0x7FFFFFFF;
 volatile int mov_start_vblank = 0;
 int mov_width = 0;
@@ -114,7 +114,7 @@ void sys_init_files(void)
     filetab_set((void *)FIXED_RAM(0x80016804));
     cdld_init();
 
-    p = (struct EXEC *)D_80016800;
+    p = *(struct EXEC **)FIXED_RAM(0x80016800);
     sys_exec = p;
     p[2] = p[0];
     sys_exec = sys_exec + 2;
