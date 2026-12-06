@@ -72,7 +72,7 @@ unsigned char ctype_tbl[129] = {
 };
 
 /* libc_printf's .bss, 0x801E13A8-0x801E13AC: putchar's output column. */
-static int D_801E13A8;
+static int putchar_column;
 
 /* printf: formats to the console through the formatter at prnt.
    An old-style definition, so that it gives no prototype: callers pass one
@@ -370,21 +370,21 @@ unsigned char *memchr(unsigned char *s, int c, int n) {
 }
 
 /* Console putchar: tab pads with spaces to a multiple of 8, newline sends
-   CR first, and the output column is tracked in D_801E13A8. */
+   CR first, and the output column is tracked in putchar_column. */
 void putchar(unsigned char c) {
     switch (c) {
     case 10:
         putchar(13);
-        D_801E13A8 = 0;
+        putchar_column = 0;
         break;
     case 9:
         do {
             putchar(0x20);
-        } while (D_801E13A8 & 7);
+        } while (putchar_column & 7);
         return;
     default:
         if ((ctype_tbl + 1)[c] & 0x97) {
-            D_801E13A8 = D_801E13A8 + 1;
+            putchar_column = putchar_column + 1;
         }
         break;
     }

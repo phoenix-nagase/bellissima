@@ -39,11 +39,11 @@ static unsigned long gpu_clr_packet[9];
 static unsigned long gpu_clr_tail[8];
 static unsigned char gpu_ctlbuf[0x100];
 static int D_801E14F4; /* FAKE(pad): four cleared bytes no code reaches, where the next object's run starts on a multiple of 8 */
-static u32 *D_801E14F8;
-static int D_801E14FC;
-static int D_801E1500;
-static int D_801E1504;
-static int D_801E1508;
+static u32 *gpu_tim_addr;
+static int gpu_tmd_vert;
+static int gpu_tmd_norm;
+static int gpu_tmd_prim;
+static int gpu_tmd_nprim;
 
 /* Used before they are defined or converted. */
 extern int SetIntrMask(int arg);
@@ -1597,7 +1597,7 @@ unsigned char *memcpy(unsigned char *d, unsigned char *s, int n) {
 }
 
 int OpenTIM(u32 *addr) {
-    D_801E14F8 = addr;
+    gpu_tim_addr = addr;
     return 0;
 }
 
@@ -1607,15 +1607,15 @@ TIM_IMAGE *ReadTIM(TIM_IMAGE *timimg)
 {
     int size;
 
-    if ((size = get_tim_addr(D_801E14F8, timimg)) == -1)
+    if ((size = get_tim_addr(gpu_tim_addr, timimg)) == -1)
         return 0;
-    D_801E14F8 += size;
+    gpu_tim_addr += size;
     return timimg;
 }
 
 /* Passes its own two arguments straight through and adds three pointers. */
 void OpenTMD(int a, int b) {
-    D_801E1508 = get_tmd_addr((int *)a, b, &D_801E1504, &D_801E14FC, &D_801E1500);
+    gpu_tmd_nprim = get_tmd_addr((int *)a, b, &gpu_tmd_prim, &gpu_tmd_vert, &gpu_tmd_norm);
 }
 
 /* Unpacks the next primitive of the open TMD object into *tmdprim, with its
@@ -1627,14 +1627,14 @@ TMD_PRIM *ReadTMD(TMD_PRIM *tmdprim)
     SVECTOR *n;
     SVECTOR *v;
 
-    r = unpack_packet((TmdPacket *)D_801E1504, tmdprim);
+    r = unpack_packet((TmdPacket *)gpu_tmd_prim, tmdprim);
     if (r < 0)
         return 0;
 
-    /* D_801E14FC / D_801E1500 are declared int in scope; they hold pointers,
+    /* gpu_tmd_vert / gpu_tmd_norm are declared int in scope; they hold pointers,
        so they are fetched and re-used through local pointer variables. */
-    v = (SVECTOR *)D_801E14FC;
-    n = (SVECTOR *)D_801E1500;
+    v = (SVECTOR *)gpu_tmd_vert;
+    n = (SVECTOR *)gpu_tmd_norm;
 
     tmdprim->v_ofs = v;
     tmdprim->n_ofs = n;
@@ -1649,7 +1649,7 @@ TMD_PRIM *ReadTMD(TMD_PRIM *tmdprim)
     tmdprim->n2.vy = n[tmdprim->norm2].vy;
     tmdprim->n2.vz = n[tmdprim->norm2].vz;
 
-    D_801E1504 = D_801E1504 + r;
+    gpu_tmd_prim = gpu_tmd_prim + r;
 
     tmdprim->n3.vx = n[tmdprim->norm3].vx;
     tmdprim->n3.vy = n[tmdprim->norm3].vy;

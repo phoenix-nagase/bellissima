@@ -33,10 +33,10 @@ extern int CheckCallback(void);
 
 /* libcd_bios's .bss, 0x801E1510-0x801E1534: three 8-byte results and the
    timeout alarm. */
-static char D_801E1510[8];
-static char D_801E1518[8];
-static char D_801E1520[8];
-static CdAlarm D_801E1528;
+static char cd_result_sync[8];
+static char cd_result_ready[8];
+static char cd_result_end[8];
+static CdAlarm cd_alarm;
 
 /* libcd_bios's .data, 0x801DCFB8-0x801DD2CC. */
 /* The library's "Ps" stamp: the first bytes of this object's data. */
@@ -111,16 +111,16 @@ extern volatile unsigned int *cd_dma3_chcr_reg;
    it reports the stalled command and resets the drive when it expires. */
 static __inline__ void cd_set_alarm(char *name)
 {
-    D_801E1528.time = VSync(-1) + 960;
-    D_801E1528.count = 0;
-    D_801E1528.name = name;
+    cd_alarm.time = VSync(-1) + 960;
+    cd_alarm.count = 0;
+    cd_alarm.name = name;
 }
 
 static __inline__ int cd_get_alarm(void)
 {
-    if (VSync(-1) > D_801E1528.time || D_801E1528.count++ > 0x3C0000) {
+    if (VSync(-1) > cd_alarm.time || cd_alarm.count++ > 0x3C0000) {
         puts("CD timeout: ");
-        printf("%s:(%s) Sync=%s, Ready=%s\n", D_801E1528.name, CD_comstr[CD_com],
+        printf("%s:(%s) Sync=%s, Ready=%s\n", cd_alarm.name, CD_comstr[CD_com],
                CD_intstr[cd_intr_status[0]], CD_intstr[cd_intr_status[1]]);
         CD_flush();
         return -1;
@@ -184,39 +184,39 @@ int getintr(void) {
     case 3:
         if (err) {
             cd_intr_status[0] = 5;
-            COPY8(D_801E1510, res);
+            COPY8(cd_result_sync, res);
             return 2;
         }
         if (cd_com_complete_tbl[CD_com]) {
             cd_intr_status[0] = 3;
-            COPY8(D_801E1510, res);
+            COPY8(cd_result_sync, res);
             return 1;
         }
         cd_intr_status[0] = 2;
-        COPY8(D_801E1510, res);
+        COPY8(cd_result_sync, res);
         return 2;
     case 2:
         cd_intr_status[0] = err ? 5 : 2;
-        COPY8(D_801E1510, res);
+        COPY8(cd_result_sync, res);
         return 2;
     case 1:
         if (err && i == 1) {
             err = 0;
         }
         cd_intr_status[1] = err ? 5 : 1;
-        COPY8(D_801E1518, res);
+        COPY8(cd_result_ready, res);
         *cd_reg0 = 0;
         *cd_reg3 = 0;
         return 4;
     case 4:
         cd_intr_status[1] = cd_intr_status[2] = 4;
-        COPY8(D_801E1520, res);
-        COPY8(D_801E1518, res);
+        COPY8(cd_result_end, res);
+        COPY8(cd_result_ready, res);
         return 4;
     case 5:
         cd_intr_status[0] = cd_intr_status[1] = 5;
-        COPY8(D_801E1510, res);
-        COPY8(D_801E1518, res);
+        COPY8(cd_result_sync, res);
+        COPY8(cd_result_ready, res);
         return 6;
     default:
         puts("CDROM: unknown intr");
@@ -250,16 +250,16 @@ int CD_sync(int mode, unsigned char *result)
             old = *cd_reg0 & 3;
             while ((ret = getintr()) != 0) {
                 if ((ret & 4) && CD_cbready)
-                    ((void (*)(int, char *))CD_cbready)(cd_intr_status[1], D_801E1518);
+                    ((void (*)(int, char *))CD_cbready)(cd_intr_status[1], cd_result_ready);
                 if ((ret & 2) && CD_cbsync)
-                    ((void (*)(int, char *))CD_cbsync)(cd_intr_status[0], D_801E1510);
+                    ((void (*)(int, char *))CD_cbsync)(cd_intr_status[0], cd_result_sync);
             }
             *cd_reg0 = old;
         }
         st = cd_intr_status[0];
         if (st == 2 || st == 5) {
             cd_intr_status[0] = 2;
-            cd_memcpy(result, (unsigned char *)D_801E1510, 8);
+            cd_memcpy(result, (unsigned char *)cd_result_sync, 8);
             return st;
         }
         if (mode)
@@ -284,22 +284,22 @@ int CD_ready(int mode, unsigned char *result)
             old = *cd_reg0 & 3;
             while ((ret = getintr()) != 0) {
                 if ((ret & 4) && CD_cbready)
-                    ((void (*)(int, char *))CD_cbready)(cd_intr_status[1], D_801E1518);
+                    ((void (*)(int, char *))CD_cbready)(cd_intr_status[1], cd_result_ready);
                 if ((ret & 2) && CD_cbsync)
-                    ((void (*)(int, char *))CD_cbsync)(cd_intr_status[0], D_801E1510);
+                    ((void (*)(int, char *))CD_cbsync)(cd_intr_status[0], cd_result_sync);
             }
             *cd_reg0 = old;
         }
         st = cd_intr_status[2];
         if (st) {
             cd_intr_status[2] = 0;
-            cd_memcpy(result, (unsigned char *)D_801E1520, 8);
+            cd_memcpy(result, (unsigned char *)cd_result_end, 8);
             return st;
         }
         st = cd_intr_status[1];
         if (st) {
             cd_intr_status[1] = 0;
-            cd_memcpy(result, (unsigned char *)D_801E1518, 8);
+            cd_memcpy(result, (unsigned char *)cd_result_ready, 8);
             return st;
         }
         if (mode)
@@ -346,14 +346,14 @@ int CD_cw(unsigned char com, unsigned char *param, unsigned char *result, int mo
             int ret;
             while ((ret = getintr()) != 0) {
                 if ((ret & 4) && CD_cbready)
-                    ((void (*)(int, char *))CD_cbready)(cd_intr_status[1], D_801E1518);
+                    ((void (*)(int, char *))CD_cbready)(cd_intr_status[1], cd_result_ready);
                 if ((ret & 2) && CD_cbsync)
-                    ((void (*)(int, char *))CD_cbsync)(cd_intr_status[0], D_801E1510);
+                    ((void (*)(int, char *))CD_cbsync)(cd_intr_status[0], cd_result_sync);
             }
             *cd_reg0 = old;
         }
     }
-    cd_memcpy(result, (unsigned char *)D_801E1510, 8);
+    cd_memcpy(result, (unsigned char *)cd_result_sync, 8);
     return -(cd_intr_status[0] == 5);
 }
 
@@ -433,7 +433,7 @@ void CD_initintr(void) {
    back what it has just stored. */
 volatile unsigned char cd_intr_status[3] = { 0 };
 int cd_debug_addrs[6] = {
-    (int)cd_intr_status, (int)D_801E1510, (int)&CD_com, (int)&CD_status,
+    (int)cd_intr_status, (int)cd_result_sync, (int)&CD_com, (int)&CD_status,
     (int)&CD_pos, (int)"$Id: bios.c,v 1.81 1996/12/16 06:24:14 makoto Exp $",
 };
 volatile unsigned int *cd_rom_delay_reg = (volatile unsigned int *)0x1F801018;    /* 0x1F801018  CD-ROM delay */
@@ -535,7 +535,7 @@ void callback(void)
         if (result & 4) {
             if (CD_cbready != 0) {
                 ((void (*)(unsigned char, char *))CD_cbready)(
-                    *p, D_801E1518);
+                    *p, cd_result_ready);
             }
         }
 
@@ -547,7 +547,7 @@ void callback(void)
         }
 
         ((void (*)(unsigned char, char *))CD_cbsync)(
-            *prev, D_801E1510);
+            *prev, cd_result_sync);
     }
 
     *cd_reg0 = status;
