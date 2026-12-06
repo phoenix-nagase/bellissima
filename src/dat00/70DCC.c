@@ -7376,74 +7376,46 @@ void func_8009832C(void) {
 }
 
 /* Allocates two banks of 30 TILE strips (8x16 semi-transparent grey and
-   16x16 blue) for each of two buffers, then two DR_MODE packets. The colour
-   variable set twice and the counter set inside do { } while (0) give the
-   register choices of the original. */
+   16x16 blue) for each of two buffers, then two DR_MODE packets. */
 void menu_wipe_init(void)
 {
-    int c8;
-    int c16;
     int i;
     int j;
-    int y;
     TILE *t;
-    int k;
-    int c;
-    unsigned char **p1;
-    unsigned char **p2;
-    unsigned char **q1;
-    unsigned char **q2;
 
-    c8 = 8;
-    c16 = 0x10;
-    p2 = menu_wipe_bars;
-    p1 = menu_wipe_strips;
+    for (i = 0; i < 2; i++) {
+        menu_wipe_strips[i] = sys_heap_alloc(0x1E0);
+        menu_wipe_bars[i] = sys_heap_alloc(0x1E0);
 
-    for (i = 0; i < 8; i += 4) {
-        *p1 = sys_heap_alloc(0x1E0);
-        *p2 = sys_heap_alloc(0x1E0);
-
-        j = 0;
-        q1 = p1;
-        q2 = p2;
-
-        for (; j < 30; j++) {
-            y = j << 4;
-
-            t = (TILE *)(*q1 + y);
+        for (j = 0; j < 30; j++) {
+            t = (TILE *)(menu_wipe_strips[i] + j * 16);
             SetTile(t);
             SetSemiTrans(t, 1);
-            t->tag.r0 = c8;
-            t->tag.g0 = c8;
-            t->tag.b0 = c8;
+            t->tag.r0 = 8;
+            t->tag.g0 = 8;
+            t->tag.b0 = 8;
             t->x0 = 0;
-            t->y0 = y;
-            t->w = c8;
-            t->h = c16;
+            t->y0 = j * 16;
+            t->w = 8;
+            t->h = 16;
 
-            t = (TILE *)(*q2 + y);
+            t = (TILE *)(menu_wipe_bars[i] + j * 16);
             SetTile(t);
             SetSemiTrans(t, 0);
-            c = 0xA0;
-            t->tag.r0 = c;
-            t->tag.g0 = c;
-            c = 0xFF;
-            t->tag.b0 = c;
+            t->tag.r0 = 0xA0;
+            t->tag.g0 = 0xA0;
+            t->tag.b0 = 0xFF;
             t->x0 = 0;
-            t->y0 = y;
-            t->w = c16;
-            t->h = c16;
+            t->y0 = j * 16;
+            t->w = 16;
+            t->h = 16;
         }
-
-        p2++;
-        p1++;
     }
 
     menu_wipe_mode = (int)sys_heap_alloc(0x18);
 
-    do { k = 0; } while (0); /* FAKE(block): the counter set inside do { } while (0) gives the register choices of the original */
-    for (; k < 2; k++) {
-        SetDrawMode((DR_MODE *)(menu_wipe_mode + k * 0xC), 0, 0, 0x48, 0);
+    for (i = 0; i < 2; i++) {
+        SetDrawMode((DR_MODE *)(menu_wipe_mode + i * 0xC), 0, 0, 0x48, 0);
     }
 }
 
