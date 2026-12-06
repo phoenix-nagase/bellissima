@@ -1054,15 +1054,16 @@ typedef struct {
 
 /* Views used by dbg_menu_update: the record scratch_save_buf points to, the table
    entry at its 0x14, and the block at disp_slots. */
-/* name?: a record reached through the dbg entries' fC and f10; dbg_menu_update
-   reads its words 3 and 4. */
-typedef struct { int w[8]; } Sub66A4;
+/* A glyph-set record of font_glyph_sets (cell size, texture origin, texture
+   page, CLUT; 0x1C bytes apart), which a font_table entry's fC points at
+   (font_init); dbg_menu_update copies its words 2 to 6. */
+typedef struct { int w[8]; } FontGlyphSet;
 
 typedef struct {
     int f0, f4;
     int f8;
-    Sub66A4 *fC;
-    Sub66A4 *f10;
+    FontGlyphSet *fC;
+    FontGlyphSet *f10;
     int f14;
 } Ent66A4;
 
@@ -1087,8 +1088,9 @@ typedef struct {
     unsigned char kind, type, zc, ang;
 } RadarBlip;
 
-/* name?: hud_draw_radar's pairs of words (pt, pt4). */
-typedef struct { int x, y; } Pt40D00;
+/* A map point (x, z) that hud_draw_radar turns into radar screen
+   coordinates in place (pt, pt4). */
+typedef struct { int x, y; } RadarPt;
 
 /* Target list of hud_update_targets, at hud_target_nodes (doubly linked). */
 typedef struct HudTargetNode {
@@ -1147,8 +1149,9 @@ typedef struct {
     TILE_1 t1[2];
 } Obj8564;
 
-/* name?: six words pad_read initialises to zero and does not read. */
-typedef struct { int w[6]; } Blk5F508;
+/* Six words pad_read initialises to zero and does not read; named by shape,
+   its purpose is unknown. */
+typedef struct { int w[6]; } Words6;
 
 /* The sprite hud_fill_readout fills for one readout digit. */
 typedef struct {
@@ -1182,9 +1185,9 @@ typedef struct {
     unsigned int t : 5;
 } DebriefLogEntry;
 
-/* name?: mnv_pick_by_frame's threshold table: n thresholds thr and the results
+/* mnv_pick_by_frame's threshold table: n thresholds thr and the results
    res picked by them. */
-typedef struct { unsigned char a, n, res[13], thr[1]; } S8005CABC;
+typedef struct { unsigned char a, n, res[13], thr[1]; } MnvFramePick;
 
 typedef struct { unsigned char r, g, b, cd; } Rgb4;
 

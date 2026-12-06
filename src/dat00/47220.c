@@ -294,7 +294,7 @@ void pad_scale_axes(short *buf, u16 *tbl) {
 void pad_read(void)
 {
     short buf[4];
-    Blk5F508 unused = { 0, 0, 0, 0, 0, 0 }; /* FAKE(pad): initialised and never read; purpose unknown */
+    Words6 unused = { 0, 0, 0, 0, 0, 0 }; /* FAKE(pad): initialised and never read; purpose unknown */
     int s0;
     unsigned short s3;
     u16 *s5;

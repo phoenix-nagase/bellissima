@@ -2722,8 +2722,8 @@ void hud_init_radar(void)
    of actors `tgt`, `lock` and `sel` are marked. */
 void hud_draw_radar(int mode, int tgt, int lock, int sel)
 {
-    Pt40D00 pt[2];
-    Pt40D00 pt4[4];
+    RadarPt pt[2];
+    RadarPt pt4[4];
     DR_AREA *A;
     RadarEnv2 *B;
     DR_TPAGE *T;

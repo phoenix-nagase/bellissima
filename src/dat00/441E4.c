@@ -297,7 +297,7 @@ int mnv_run_op(Actor *p) {
 /* Returns res[i] for the first of the n thresholds that the low byte of
    D_800B84E0 does not exceed, or res[n] when none. */
 // No caller; the same pick as kind-2 mnv_nodes entries, on its own struct.
-int mnv_pick_by_frame(S8005CABC *p) {
+int mnv_pick_by_frame(MnvFramePick *p) {
     int i;
     int t = *(unsigned char *)&D_800B84E0;
     for (i = 0; i < p->n; i++) {
