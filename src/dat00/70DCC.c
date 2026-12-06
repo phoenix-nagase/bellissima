@@ -620,7 +620,7 @@ void caption_print(char *s)
 #ifdef REGION_EUR
 /* Europe: prints a string in font 1 at (0x10, 0x1B8) and draws two black
    tiles behind it, an inner 0x12E x 0x2C and an outer 0x130 x 0x30. */
-void caption_print_font1(int s)
+void caption_print_font1(char *s)
 {
     int font = menu_font;
     int clut = menu_font_clut;
@@ -3951,31 +3951,31 @@ char *D_800B16D4[24] = {
 }; /* the caption per aircraft type (Europe: D_800AF698) */
 #endif
 #if defined(REGION_EUR)
-int D_800AF698[24] = {
-    (int)"Stable and easy to control",
-    (int)"Well balanced and easy to control",
-    (int)"Stable and easy to control",
-    (int)"Excellent ground attack",
-    (int)"Well balanced with excellent mobility",
-    (int)"Excellent mobility",
-    (int)"Excellent defense, excellent ground attack",
-    (int)"Well balanced with excellent mobility",
-    (int)"Excellent air to air combat",
-    (int)"Stealth capability",
-    (int)"Well balanced",
-    (int)"Well balanced",
-    (int)"Excellent ground attack",
-    (int)"Well balanced with excellent mobility",
-    (int)"Stealth capability",
-    (int)"Stealth capability",
-    (int)"Well balanced",
-    (int)"Excellent stability",
-    (int)"Excellent defense, excellent ground attack",
-    (int)"Well balanced with excellent stability",
-    (int)"Excellent defense, excellent air to air combat",
-    (int)"Excellent mobility",
-    (int)"Excellent mobility, excellent fire power",
-    (int)"Awesome in all aspects !",
+char *D_800AF698[24] = {
+    "Stable and easy to control",
+    "Well balanced and easy to control",
+    "Stable and easy to control",
+    "Excellent ground attack",
+    "Well balanced with excellent mobility",
+    "Excellent mobility",
+    "Excellent defense, excellent ground attack",
+    "Well balanced with excellent mobility",
+    "Excellent air to air combat",
+    "Stealth capability",
+    "Well balanced",
+    "Well balanced",
+    "Excellent ground attack",
+    "Well balanced with excellent mobility",
+    "Stealth capability",
+    "Stealth capability",
+    "Well balanced",
+    "Excellent stability",
+    "Excellent defense, excellent ground attack",
+    "Well balanced with excellent stability",
+    "Excellent defense, excellent air to air combat",
+    "Excellent mobility",
+    "Excellent mobility, excellent fire power",
+    "Awesome in all aspects !",
 }; /* Europe only: a caption per aircraft type */
 #endif
 

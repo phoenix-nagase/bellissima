@@ -777,7 +777,7 @@ extern void hgr_unpack_aircraft(int a, int b);
 extern void menu_draw_frame(int x, int y, int w, int h);
 extern void acsel_init_gauges(void);
 #ifdef REGION_EUR
-extern void caption_print_font1(int s);
+extern void caption_print_font1(char *s);
 #endif
 extern void acsel_draw_gauges(int a);
 extern void mmdl_init_tables(void);
