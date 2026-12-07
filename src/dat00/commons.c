@@ -686,10 +686,7 @@ char debrief_rows[0x20] BSS ALIGN8; /* size: to the next name */
 void *viewer_models[8] BSS ALIGN8; /* size: to the next name */
 RecSortie rec_sorties_list[24] BSS ALIGN8;
 char shop_offered[0x10] BSS ALIGN8; /* size: to the next name */
-int land_zone_x0 BSS; /* size: to the next name */
-int land_zone_z0 BSS; /* size: to the next name */
-int land_zone_x1 BSS; /* size: to the next name */
-int land_zone_z1 BSS; /* size: to the next name */
+LandRect land_zone BSS ALIGN8;
 int debrief_ground_kills BSS; /* size: to the next name */
 int debrief_gun_kills BSS; /* size: to the next name */
 int debrief_launcher_kills BSS; /* size: to the next name */
@@ -748,9 +745,7 @@ char tgt_near_cands[0x10] BSS ALIGN8; /* size: to the next name */
 char title_wipe_area[0x10] BSS ALIGN8; /* size: to the next name */
 MATRIX gte_color_matrix BSS ALIGN8;
 char tgt_tail_cands[0x10] BSS ALIGN8; /* size: to the next name */
-int brief_trail_last_x BSS; /* size: to the next name */
-int brief_trail_last_y BSS; /* size: to the next name */
-char brief_trail_last_z[8] BSS ALIGN8; /* size: to the next name */
+VECTOR brief_trail_last BSS ALIGN8;
 SaveSlot title_free_slot BSS ALIGN8;
 char hud_alert_counts[0x50] BSS ALIGN8;
 char loadscr_pos[0x80] BSS ALIGN8; /* size: to the next name */

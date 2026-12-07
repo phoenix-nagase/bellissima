@@ -19,9 +19,6 @@ extern int acsel_gauge_w_end[];
 extern short brief_intro_path[];
 extern Rgb4 brief_terrain_colors[];
 extern char *msel_grid_rows[];
-extern int brief_trail_last_x[];
-extern int brief_trail_last_y[];
-extern int brief_trail_last_z[];
 #ifdef REGION_JAPAN
 /* Japan only, under Rev 1's names. */
 extern POLY_FT4 *caption_glyph_sprts[]; /* the caption's 80 glyph sprites per display buffer (count caption_glyph_count) */
@@ -6276,16 +6273,16 @@ void brief_trail_draw(void)
     if (brief_trail_reset_req == 1) {
         brief_trail_reset();
     } else {
-        dx = cam_view.at.vx + brief_map_ox - brief_trail_last_x[0];
-        dz = brief_trail_last_z[0] - brief_map_oz + cam_view.at.vz;
+        dx = cam_view.at.vx + brief_map_ox - brief_trail_last.vx;
+        dz = brief_trail_last.vz - brief_map_oz + cam_view.at.vz;
         if ((u32)(dx + 0x40) >= 0x81 || (u32)(dz + 0x40) >= 0x81 || brief_path_tick == 1) {
             for (i = 0x3F; i > 0; i--) {
                 brief_trails[0][i] = brief_trails[0][i - 1];
                 brief_trails[1][i] = brief_trails[1][i - 1];
             }
-            brief_trail_last_x[0] = cam_view.at.vx + brief_map_ox;
-            brief_trail_last_y[0] = h;
-            brief_trail_last_z[0] = brief_map_oz - cam_view.at.vz;
+            brief_trail_last.vx = cam_view.at.vx + brief_map_ox;
+            brief_trail_last.vy = h;
+            brief_trail_last.vz = brief_map_oz - cam_view.at.vz;
             if (brief_path_key < ((BriefPathKey *)brief_path)->duration) {
                 brief_heading = ratan2(brief_path_dir.vx, -brief_path_dir.vz);
             }

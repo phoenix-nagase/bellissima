@@ -6,12 +6,6 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Used by this file alone; defined in another (a common in commons.c). */
-extern int land_zone_x0[];
-extern int land_zone_z0[];
-extern int land_zone_x1[];
-extern int land_zone_z1[];
-
 /* 19078's .data, 0x800AAA50-0x800AAFB4. */
 char plr_muzzle_flash_tbl[144] = {
     0, 0x40, 0x84, 0x79, 0x4F, 0x40, 0x37, 0,
@@ -1469,10 +1463,10 @@ int plr_land(PS *s2)
                     }
                 }
             }
-            land_zone_x0[0] = land_rect.x0 + 0xFD8F0000;
-            land_zone_z0[0] = land_rect.z0 + 0xFD8F0000;
-            land_zone_x1[0] = land_rect.x1 + 0x2710000;
-            land_zone_z1[0] = land_rect.z1 + 0x2710000;
+            land_zone.x0 = land_rect.x0 + 0xFD8F0000;
+            land_zone.z0 = land_rect.z0 + 0xFD8F0000;
+            land_zone.x1 = land_rect.x1 + 0x2710000;
+            land_zone.z1 = land_rect.z1 + 0x2710000;
             if (plr_land_flags & 0x10000000) {
                 plr_land_ground_y = 0xFFF80000;
             } else {

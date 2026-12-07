@@ -348,6 +348,7 @@ Missile *wpn_missiles;
 int sys_frame_total; /* likely: frames drawn since sys_reset_state, paused or not */
 int sys_work_rcnt;
 extern unsigned char shop_offered[];
+extern LandRect land_zone; /* land_rect widened by 0x2710000 on each side (plr_land) */
 extern char *sys_parts[14]; /* the loaded packs' parts, filled by sys_load_pack */
 extern CamObj cam_obj;
 /* ALIAS: cam_obj as an array of words, for the accesses that only match that way */
@@ -391,6 +392,7 @@ extern int tgt_near_cands[];
 extern char title_wipe_area[];
 extern MATRIX gte_color_matrix;
 extern int tgt_tail_cands[];
+extern VECTOR brief_trail_last; /* the camera point at which brief_trail_draw last moved the trail: map x, height, map z */
 extern int hud_alert_counts[20];
 extern CamView cam_view;
 /* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
