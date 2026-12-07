@@ -55,6 +55,43 @@ doc = "docs/dat00.md"
 description = "`ACE2.DAT` entry 0, `dat00` (the game)"
 category = "dat00 (the game)"
 
+# Where a declaration several of dat00's units share goes when no header in
+# include/dat00/ is named for its prefix (hud_x: hud.h): a prefix, or a whole
+# name whose users chose another header than its prefix's (docs/dat00.md,
+# "Declarations"). The longest key that is the name, or starts it before a
+# `_`, wins.
+[programs.dat00.decl_headers]
+acsel = "msel.h"
+brief = "msel.h"
+caption = "menu.h"
+cam_view = "menu.h"
+death = "ai.h"
+evt = "hud.h"
+evt_table = "flt.h"
+frame = "sys.h"
+fx = "obj.h"
+game = "sys.h"
+gamecfg = "opt.h"
+gte = "prim.h"
+hgr = "menu.h"
+keycfg = "opt.h"
+land = "plr.h"
+mission = "flt.h"
+mmdl = "menu.h"
+mnv = "ai.h"
+rank = "debrief.h"
+rec = "debrief.h"
+replay = "demo.h"
+scratch = "sys.h"
+shop = "debrief.h"
+sky = "map.h"
+sys_draw_ctx = "prim.h"
+sys_draw_ctxs = "prim.h"
+sys_fps = "dbg.h"
+sys_prim_ofs = "prim.h"
+win = "menu.h"
+wpn = "obj.h"
+
 [programs.dat01]
 load = 0x80160000
 gp = 0x80182A40
