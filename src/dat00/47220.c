@@ -35,7 +35,18 @@
         FONT_VAL(alt_v) = r->alt_v; \
         FONT_VAL(wide_w) = r->wide_w;
 #define ISDIGIT(x) ((x) >= '0' && (x) <= '9')
+/* font_printf's variable arguments: the console's compiler has no
+   <stdarg.h> of its own here, and these are the SDK header's forms (every
+   argument is one word on the stack after the last named one). A host uses
+   its own. */
+#ifdef PSX_BUILD
+typedef char *va_list;
+#define va_start(ap, last) (ap = (char *)&(last) + sizeof(last))
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
+#define va_end(ap)
+#else
+#include <stdarg.h>
+#endif
 #define FONTS (((DispSlot *)disp_cur_slot)->mode[disp_buf])
 
 #define READ_AXES(tbl) \
@@ -867,7 +878,7 @@ int main(void)
    character codes go to the wide-glyph routines. */
 void font_printf(char *fmt, ...)
 {
-    char *ap;
+    va_list ap;
     u8 *p;
     FontTextList *s7, *s6, *s5;
     int zero;
@@ -890,7 +901,7 @@ void font_printf(char *fmt, ...)
             s6 = base + src->kanji->page;
     }
     p = (u8 *)fmt;
-    ap = (char *)&fmt + sizeof(fmt);
+    va_start(ap, fmt);
     while ((c = *p) != 0) {
         if (c != '%') {
             if ((u8)(c + 0x80) < 0x20) {
@@ -1063,4 +1074,5 @@ void font_printf(char *fmt, ...)
         }
         p++;
     }
+    va_end(ap);
 }

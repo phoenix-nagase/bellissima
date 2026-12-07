@@ -49,6 +49,10 @@ Rules that follow from them:
   register, or keep a value across a store), the second name is declared
   with `PART_NAME` and its `ALIAS` tag, never with a bare `extern` or
   `__asm__("name")`: a host build must not get a second object.
+- Variable arguments are read with `va_start`, `va_arg` and `va_end`.
+  `font_printf` (`src/dat00/47220.c`) defines the SDK header's forms of
+  them for the matching build (a pointer stepped along the stack) and
+  includes `<stdarg.h>` for a host.
 - SDK functions are declared in `include/psyq/` with the SDK's own
   prototypes; a call that passes one of the game's own types casts it.
 
