@@ -8,6 +8,7 @@
 #include "dat00/disp.h"
 #include "dat00/font.h"
 #include "dat00/prim.h"
+#include "dat00/save.h"
 #include "dat00/sys.h"
 #include "dat00/functions.h"
 

@@ -4,6 +4,7 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "dat00/pad.h"
 #include "dat00/functions.h"
 
 /* Runs the current menu page (menu_page: 0 dmgcost, 1 debrief, 2 rank,

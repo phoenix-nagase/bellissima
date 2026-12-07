@@ -5,6 +5,9 @@
 #include "dat00/structs.h"
 #include "dat00/variables.h"
 #include "dat00/disp.h"
+#include "dat00/pad.h"
+#include "dat00/save.h"
+#include "dat00/snd.h"
 #include "dat00/sys.h"
 #include "dat00/functions.h"
 

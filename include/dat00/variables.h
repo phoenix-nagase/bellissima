@@ -24,9 +24,6 @@ char *rank_names;
 int gamecfg_cursor;
 int menu_snd_queue;
 int tgt_attacker_cap_10000;
-/* KEY CONFIG: bit 0 MODE, bits 1-2 axis inversions, bit 3 TYPE 4 (pad_type 5). */
-int pad_mode_flags;
-int pad_pressed;
 int plr_debug_cell;
 int cam_circle_angle;
 int rec_log_stage;
@@ -57,8 +54,6 @@ int map_high_prev;
 extern char *menu_text_sprts[];
 char *brief_data;
 char *ai_script_nodes;
-int snd_se_volume;
-int pad_axis_mask;
 P_TAG *hud_ot;
 /* One 0x58-byte targeting record per actor (index at actor + 0x8C). */
 TgtRecord *tgt_records;
@@ -71,7 +66,6 @@ char **mmdl_bonus_ac_models;
 int demo_replay_frame;
 char **mmdl_badge_models;
 unsigned char menu_mission;
-int pad_held;
 char *menu_obj_values;
 int replay_start;
 int cam_mode_saved;
@@ -87,7 +81,6 @@ int hud_msg_table;
 int menu_proj_dist;
 int menu_page_switching;
 HudData *hud_data;
-int pad_raw_pressed;
 int hud_color;
 int menu_title;
 int tgt_attacker_cap_40000;
@@ -124,10 +117,8 @@ int menu_proj_to;
 unsigned char **title_story_models;
 int ** volatile title_shapes;
 char *menu_line_recs;
-int pad_repeat;
 unsigned short hud_clut;
 int menu_line_count;
-int snd_cd_volume;
 int rec_kind; /* likely: which record the records screens show (rec_open's argument) */
 AiPilotSpec *ai_pilot_specs; /* by an aircraft's weapon field */
 /* 2 intro, 1 flying, 4 accomplished, 8 shot down, 0x10 failed, also 0x40 and 0x100. */
@@ -145,7 +136,6 @@ int obj_wingman_model_lod;
 int D_800B8268;
 int tgt_player_tailing_next;
 char *flt_unused_buf;
-int pad_raw;
 int menu_page_switch_latch;
 char title_screen_new;
 int tgt_attacker_max;
@@ -173,7 +163,6 @@ int menu_font;
 int menu_font_clut;
 int flt_mission_flags; /* mission_flags_tbl[flt_mission] */
 u8 *hgr_unpack_buf;
-int pad_type;
 int menu_move_step; /* likely: step of the camera move or cover animation under way */
 unsigned char msel_choice_missions[4]; /* the offered missions; size: to the next name */
 /* ALIAS: msel_choice_missions indexed by a variable; under this name the assembler
@@ -191,11 +180,9 @@ int menu_page;
 char *wpn_bullets;
 unsigned char msel_branch;
 int tgt_flyby_obj;
-int pad_raw_repeat;
 int *plr_brake_tab;
 int menu_screen_heap_mark;
 unsigned char *map_cells;
-int pad_repeat_timer;
 unsigned char msel_tab;
 char title_screen;
 char msel_option_cursor; /* likely: the option the cursor is on, below msel_option_count */
@@ -203,7 +190,6 @@ char *replay_fx_buf;
 int menu_print_reveal;
 int opt_screen_new;
 int flt_end_phase;
-int snd_mono;
 short *debrief_mission_points;
 FxDebris *fx_debris;
 int *hud_map_center;
@@ -220,18 +206,13 @@ char *fx_sprites;
 extern POLY_F3 *opt_arrow_tris[];
 int win_frame;
 int title_idle_timer;
-extern char pad_ids[];
 int opt_cursor;
 int *plr_roll_path_yaw_tab;
-/* KEY CONFIG: bit 0 YAW TYPE, bit 1 RESPONSE QUICK, bit 2 SLOW, bit 3 VIBRATION OFF. */
-int pad_opt_flags;
 char title_wipe_count;
 char menu_page_new; /* likely: 1 on the first frame of a menu page */
-SaveSlot *save_slot_rec;
 volatile int menu_load_done; /* set by the load callback menu_load_done_cb */
 int brief_mode_new; /* likely: 1 on the first frame of a briefing mode */
 int msel_tab_new; /* likely: 1 on the first frame of a mission-select tab */
-SaveSys *save_sys_rec;
 extern TILE *menu_tile_prims[];
 int plr_view_target;
 int cam_mode;
@@ -269,10 +250,7 @@ PART_ASM_NAME(int, cam_obj_w, "cam_obj", &cam_obj);
    which retail does not */
 PART_NAME(int, cam_obj_rot, &cam_obj.m.rot.pitch);
 PART_NAME(int, cam_obj_path_pitch, &cam_obj.m.path.pitch);
-extern PadCfg pad_cfg_analog;
 extern CamSet menu_cam; /* the menus' camera moves */
-extern PadCfg pad_cfg_joystick;
-extern short pad_buttons[8];
 extern int tgt_near_cand_keys[];
 extern unsigned char acsel_types[];
 extern Actor *obj_table[64]; /* the 64 actors; entry 0 is the player's record */
@@ -298,8 +276,6 @@ PART_NAME(int, evt_radio_msg_count, &hud_msg4_frames[14]);
 PART_NAME(int, evt_radio_cue, &hud_msg4_frames[15]);
 PART_NAME(int, evt_radio_cue_last, &hud_msg4_frames[16]);
 extern int tgt_tail_cand_keys[];
-extern int pad_axes[4]; /* throttle, pitch, roll, yaw */
-extern short pad_analog[8][4];
 extern int tgt_near_cands[];
 extern char title_wipe_area[];
 extern int tgt_tail_cands[];
@@ -309,8 +285,6 @@ extern CamView cam_view;
    menu_select's accesses only match through it (70DCC declares the other
    words it alone names so) */
 PART_NAME(int, cam_view_at, &cam_view.at.vx);
-extern PadCfg pad_cfg_negcon;
-extern u16 pad_cfg_digital[0x20];
 extern Ent8 hud_msg_queue_id[];
 extern LandRect land_rect; /* the runway plr_land lands on */
 extern DemoText *demo_texts[];
