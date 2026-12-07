@@ -224,10 +224,11 @@ at `0x800AF014` of `rec_menu_frame`).
 | `4BCA0.c` | none | 0 / 0 / 1 / 11 (`sys_heap_alloc`, the heap allocator, from 14 files) | `sys_load_tim`, `sys_load_tim_block`: twins of `boot.c`, as above | still open |
 | `disp_slot.c` | none | 0 / 0 / 0 / 4; `disp_slot_close` is taken by `disp_slots_init.c` and called by `debug_menu.c` | | still open |
 | `title_main.c` | none | 1 / 1 / 19 / 4; `title_screens.c`: `title_screen_update` | | still open; most of its functions are called only from inside it |
-| `5AF00.c` | none | 3 / 1 / 1 / 7, mostly from `title_main.c`; `keycfg.c`: `keycfg_load_record`, `gamecfg_set_defaults` | | still open |
-| `616E4.c` | none; with `--data`, `gamecfg_draw_choice`-`gamecfg_draw_volume` share `0x800AE958` | 3 / 6 / 1 / 3; the six are `card_init`-`card_clear_hw_events` but `card_stop` | `card_init`-`card_clear_hw_events` are `$gp` twins of the boot module's `0x801D0424`-`0x801D0880` (`save_card.c`), which there run on into the twin of `card_dir_count`, the next unit's first; dat00 orders `save_card.c`'s other twins differently (`cdld_file_frames`, `save_open`, `save_sys_check_sum`) | still open; calls and twins suggest a split at `0x8007A31C`, the rest to the unit after |
+| `5AF00.c` | none | 3 / 1 / 1 / 7, mostly from `title_main.c`; `keycfg.c`: `keycfg_load_record`, `gamecfg_set_defaults` | `disp_clear_frame`, which nothing calls, is written again whole in `menu_run` (`62720.c`): two copies, as `keycfg.c`'s object lies between them | still open |
+| `616E4.c` | none; with `--data`, `gamecfg_draw_choice`-`gamecfg_draw_volume` share `0x800AE958` | 3 / 6 / 1 / 3; the six are `card_init`-`card_clear_hw_events` but `card_stop` | `card_init`-`card_clear_hw_events` are `$gp` twins of the boot module's `0x801D0424`-`0x801D0880` (`save_card.c`), which there run on into the twin of `card_dir_count`, the next unit's first; dat00 orders `save_card.c`'s other twins differently (`cdld_file_frames`, `save_open`, `save_sys_check_sum`). The boot module's memory-card code is not known to be one object (it is the `-G0` game code between the loader and the SDK, and holds the twin of `cdld_file_frames`, which here is in another object), so its order does not settle this one | still open; calls and twins suggest a split at `0x8007A31C`, the rest to the unit after |
+| `65F84.c` | none, with `--data` too | 5 / 0 / 14 / 15; `62720.c`: `menu_init_music` | `save_sys_check_sum` is the twin of the boot module's function before `card_init`'s twin; here it follows `62720.c`'s save functions, so the card and save code is in another order than there | still open; cut from `62720.c` (below) |
 | `menu_text.c` | none; with `--data`, `menu_snd_reset` and `menu_snd_update` share `0x800AEC74` | 3 / 0 / 0 / 6 | | still open |
-| `6991C.c` | `.sbss` `menu_title_fade` (`menu_title_draw`) and `.sdata` `Data`, `System` (`msel_tabs_init`) lie between `62720.c`'s and `menu_select.c`'s, as either side allows | 6 / 3 / 10 / 8; the six include the five handlers `win_update` (`menu_widgets.c`) dispatches to; `menu_widgets.c`: `menu_print_nth_char` | `menu_title_fade` is followed by a 4-byte hole before `menu_select.c`'s statics; if a hole ends an object (unproven, below) the boundary is after `menu_title_draw` | still open |
+| `6991C.c` | `.sbss` `menu_title_fade` (`menu_title_draw`) and `.sdata` `Data`, `System` (`msel_tabs_init`) lie between `62720.c`'s and `menu_select.c`'s, as either side allows | 6 / 3 / 10 / 8; the six include the five handlers `win_update` (`menu_widgets.c`) dispatches to; `menu_widgets.c`: `menu_print_nth_char` | `menu_title_fade` is followed by a 4-byte hole before `menu_select.c`'s statics; if a hole ends an object (unproven, below: objects here do hold statics nothing reaches) the boundary is after `menu_title_draw` | still open |
 
 No range has evidence of the first two kinds. A seventeenth file, `65F84.c`, was
 cut later from `62720.c` when that unit's data became C in every release:
@@ -282,7 +283,12 @@ For the sixteen files that remain (three of them narrowed above):
   hole before `menu_select.c`'s statics) and `46CA4.c` (the pad buffers)
   own any. Both build as a file of their own and would build as part of the
   unit after with one unused static in the hole, so the alignment does not
-  choose.
+  choose. Objects here do hold statics that nothing reaches: the 8 bytes
+  after `cd_queue.c`'s run (`0x800B7AA0`) are not alignment, as that run
+  ends on a multiple of 8. The other 4-byte holes, after the runs of
+  `19078.c`, `hud_msg.c`, `cd_loader.c` and `menu_select.c`, each fall where
+  a boundary was found by other evidence. That agrees with a hole ending an
+  object but does not show that one must.
   The small commons are not in link order (the first user of each,
   taken in address order, jumps between units at random), so they place
   nothing.
@@ -300,6 +306,13 @@ For the sixteen files that remain (three of them narrowed above):
   definition separates caller and callee. No between file calls one of the
   functions known to be inline from after it (`hud_reset_state`'s caller in
   `1CEC8.c` comes before it, where no expansion is possible).
+- **Expansions at lower shares** (`inlines.py dat00 --ratio 0.6 --min 4`):
+  past one whole match, no body of a function that nothing calls is held
+  across an edge of a between file at more than 71%. That match,
+  `disp_clear_frame` in `menu_run`, is the same code written twice
+  (`5AF00.c`'s row). An expansion of `func_8005A394` (returns 1),
+  `func_80062F44` and `func_80062F4C` (return their argument) or
+  `6991C.c`'s four empty functions would leave nothing to find.
 - **Twins and the other releases**: as above; nothing new.
 
 The loader's two read-only slices start at `0x80018E54` and `0x80018EC0`, and
