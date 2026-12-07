@@ -49,7 +49,14 @@
 
 /* demo_main's .data, 0x800ACF48-0x800ACF60. */
 /* ? */ /* Custom glyphs 0x9C-0x9F printed blinking during a replay; the glyphs are not identified. */
+/* The label has no terminator: printing it reads on into
+   demo_flight_initials, whose first bytes are 0xA0 and 0. A host has the
+   string it prints in the array. */
+#ifdef PSX_BUILD
 char demo_replay_label[] = { 0x9C, 0x9D, 0x9E, 0x9F };
+#else
+char demo_replay_label[] = { 0x9C, 0x9D, 0x9E, 0x9F, 0xA0, 0 };
+#endif
 char demo_flight_initials[20] = {
     0xA0, 0, 0, 0, 0x4E, 0x2E, 0x59, 0,
     0x54, 0x2E, 0x54, 0, 0x4D, 0x2E, 0x4B, 0,
