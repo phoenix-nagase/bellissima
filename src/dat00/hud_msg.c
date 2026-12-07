@@ -1754,14 +1754,14 @@ void hud_update(void)
         int *q = (int *)obj_table[2];
         if (q[3] <= 0x1116F) {
             hud_data->event_flags = f & ~1;
-            ((void (*)(int *))func_8005ED0C)(q);
+            ((void (*)(int *))obj_ai_off_2_3)(q);
             hud_msg_post(USA_JPN(USA_FRG(0x41, 0x3F), 0x40));
             hud_banner_play(0x17);
             hud_data->alt_warn_high = 0x80000000;
             evt_switch_music();
         } else if ((q = (int *)obj_table[0])[10] < (int)0xFFC18000) {
             hud_data->event_flags = f & ~1;
-            ((void (*)(int *))func_8005ED58)(q);
+            ((void (*)(int *))obj_wake_all)(q);
             hud_msg_post(USA_JPN(USA_FRG(0x45, 0x42), 0x42));
             hud_alarm(11);
             hud_banner_play(0x18);

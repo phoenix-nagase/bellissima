@@ -741,8 +741,9 @@ int ai_attack_maneuvers(char *p, int i, int k)
 /* Event kind 0: activates object i (flags 0x300, byte 0x88 = 2) if it is alive. */
 inline void evt_obj_activate(int i) { int *p = (int *)obj_table[i]; if (((Actor *)p)->hp > 0) { *(char*)((char*)p + 0x88) = 2; ((Actor *)p)->flags |= 0x300; } }
 
-// name?: evt_obj_idle (event kind 1; clears byte 0x88, whose meaning is unknown)
-inline void func_8005DE3C(int i) { *((char *)obj_table[i] + 0x88) = 0; }
+/* Event kind 1: turns off object i's AI: with byte 0x88 (Actor c88) 0,
+   ai_update runs neither ai_air_update nor ai_surface_update for it. */
+inline void evt_obj_ai_off(int i) { *((char *)obj_table[i] + 0x88) = 0; }
 
 /* Event kind 2: takes n hit points from object i if it is alive. */
 inline void evt_obj_damage(int i, int n) {
@@ -878,7 +879,7 @@ void evt_run(int a)
         evt_obj_activate(e->act.a);
         break;
     case 1:
-        func_8005DE3C(e->act.a);
+        evt_obj_ai_off(e->act.a);
         break;
     case 2:
         evt_obj_damage(e->act.a, e->act.b);

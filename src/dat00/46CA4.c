@@ -33,9 +33,11 @@ void obj_deactivate_marked(void) {
     }
 }
 
-/* For obj_table entries 2 and 3 with flag 0x100: clears flag 0x200 and the byte at +0x88. */
-// name?: obj_release_pair (stage 0x18 only; what flag 0x200 means is unknown)
-void func_8005ED0C(void) {
+/* For obj_table entries 2 and 3 with flag 0x100: clears flag 0x200 (awake,
+   see obj_wake_all) and byte 0x88 (Actor c88), with which ai_update runs no
+   AI for them. Mission 0x18 only (hud_msg), when the player comes near
+   object 2. */
+void obj_ai_off_2_3(void) {
     int i;
     for (i = 2; i < 4; i++) {
         int *p = (int *)obj_table[i];
@@ -46,9 +48,12 @@ void func_8005ED0C(void) {
     }
 }
 
-/* Sets flag 0x200 on every active (flag 0x100) placed object. */
-// name?: obj_hold_all (stage 0x18 only; what flag 0x200 means is unknown)
-void func_8005ED58(void) {
+/* Sets flag 0x200 on every active (flag 0x100) placed object. 0x200 is the
+   awake flag: plr_flight's object loop calls ai_update only for objects
+   that have it, ai_update clears it beyond the object's range, and
+   flt_main sets it on objects within 0x10000 of the player. Mission 0x18
+   only (hud_msg). */
+void obj_wake_all(void) {
     unsigned i;
     unsigned n = flt_placement_count;
     for (i = 2; i < n + 1; i++) {

@@ -156,7 +156,9 @@ typedef struct {
     int ground_y;       /* map_ground_height under the position */
     int target;         /* index in obj_table of the target, -1 for none */
     Motion m;
-    unsigned char c88;
+    unsigned char c88;  /* AI mode (ai_update): 0 no AI; 2 AI; 1 and 3 AI, but
+                           asleep (flag 0x200 cleared) beyond 0xFFFF and
+                           0x88B8 from the player */
     unsigned char mode; /* 0 start, 1 dying, 2 by ai_kind, 3 scripted */
     char c8A;
     unsigned char ai_kind;
