@@ -5,6 +5,7 @@
 #include "dat01/structs.h"
 #include "dat01/variables.h"
 #include "sdk_variables.h"
+#include "sdk_internal.h"
 #include "dat01/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
@@ -295,7 +296,7 @@ void StCdInterrupt(void)
     while (*st_cd_dma_chcr_reg & 0x1000000)
         ;
 
-    *(CdlLOC *)(st_sector_hdr + 14) = loc;
+    ((StHEADER *)st_sector_hdr)->loc = loc;
     *st_cd_rom_delay_reg = 0x20843;
     *st_com_delay_reg = 0x1325;
 
@@ -460,14 +461,14 @@ unsigned char flag;
     /* FAKE(expr): the DICR byte is read and written without volatile; a
        volatile read stops reorg merging the arms' 1 << ch into one slot insn */
     if (flag == 1) {
-        b = ((unsigned char *)st_dicr_reg)[2];
+        b = ((DmaDicrBytes *)st_dicr_reg)->enable;
         b |= 1 << ch;
-        ((unsigned char *)st_dicr_reg)[2] = b;
+        ((DmaDicrBytes *)st_dicr_reg)->enable = b;
         dummy = *st_dicr_reg;
     } else {
-        b = ((unsigned char *)st_dicr_reg)[2];
+        b = ((DmaDicrBytes *)st_dicr_reg)->enable;
         b &= ~(1 << ch);
-        ((unsigned char *)st_dicr_reg)[2] = b;
+        ((DmaDicrBytes *)st_dicr_reg)->enable = b;
         dummy = *st_dicr_reg;
     }
     /* FAKE(var): sh holds the shift count and then the control register

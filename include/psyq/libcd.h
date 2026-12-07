@@ -32,6 +32,22 @@ typedef struct {
     u_char val3;
 } CdlATV;
 
+/* libcd's StHEADER: the header of a streamed (STR) sector, which the
+   stream code reads into the ring; it keeps the sector's position in loc. */
+typedef struct {
+    u_short id;
+    u_short type;
+    u_short secCount;
+    u_short nSectors;
+    u_long frameCount;
+    u_long frameSize;
+    u_short width;
+    u_short height;
+    u_long dummy1;
+    u_long dummy2;
+    CdlLOC loc;
+} StHEADER;
+
 /* Prototypes, as the SDK declares them. */
 extern char *CdComstr(u_char com);
 extern int CdControl(u_char com, u_char *param, u_char *result);

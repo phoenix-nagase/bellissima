@@ -170,6 +170,15 @@ typedef union {
     } gt4;
 } TmdPacket;
 
+/* The DMA interrupt register (DICR, 0x1F8010F4) by bytes: byte 2 holds the
+   channels' interrupt enables (bit n for channel n) and the master enable,
+   which libcd's stream code changes a channel at a time. */
+typedef struct {
+    unsigned char ctl[2];
+    unsigned char enable;
+    unsigned char flags;
+} DmaDicrBytes;
+
 /* An ISO 9660 path table record, as libcd's CD_newmedia walks the path
    table: the name's length, the extended attribute length, the directory's
    first sector (little-endian, unaligned), its parent's number and the
