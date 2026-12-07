@@ -27,7 +27,7 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
     int *depth = (int *)d;
 
     tpage = GetTPage(0, 0, 0x100, 0x100);
-    disp_slots = (DispSlot *)sys_heap_alloc(n * 0x6A8);
+    disp_slots = (DispSlot *)sys_heap_alloc(n * sizeof(DispSlot));
     dbg_win_list = (char **)sys_heap_alloc(n * sizeof(char *));
     if (depth == 0) {
         depth = (int *)sys_heap_alloc(n * 4);
@@ -50,7 +50,7 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
         s->w = 0xA0;
         s->h = 0x78;
         s->fn = disp_slot_close;
-        r = (FontState *)(font_states + font_state_count * 0x4C);
+        r = (FontState *)(font_states + font_state_count * sizeof(FontState));
         s->id = i;
         s->flags = 0;
         s->y = 0;
@@ -122,7 +122,7 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
         ClearOTagR((u_long *)SL->ot[0], SL->depth);
         ClearOTagR((u_long *)SL->ot[1], SL->depth);
         for (j = 0; j < 2; j++) {
-            SL->mode[j] = (FontTextList *)sys_heap_alloc(0x1C);
+            SL->mode[j] = (FontTextList *)sys_heap_alloc(sizeof(FontTextList));
             for (k = 0; k < 1; k++) {
                 SL->mode[j][k].used = 0;
                 ClearOTagR((u_long *)SL->mode[j][k].ot, 2);

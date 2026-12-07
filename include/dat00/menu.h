@@ -50,7 +50,7 @@ int menu_print_reveal;
 Win *win_recs;
 /* FAKE(expr): window record i by byte arithmetic on the pointer; the uses
    left only match this way, not as &win_recs[i] */
-#define EN(i) ((Win *)((i) * 0x2C + (intptr_t)win_recs))
+#define EN(i) ((Win *)((i) * sizeof(Win) + (intptr_t)win_recs))
 int menu_print_only;
 int win_frame;
 char menu_page_new; /* likely: 1 on the first frame of a menu page */

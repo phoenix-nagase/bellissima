@@ -733,8 +733,6 @@ typedef struct {
 
 typedef struct { int v[3]; } Three;
 
-/* Display context disp_cur_slot points to: an ordering-table pointer per buffer at 0x178. */
-typedef struct { char pad[0x178]; u32 *ot[2]; } Disp8008;
 
 typedef struct { int w0; int x, y, z; short a, b, c, d; } Rec24;
 
@@ -807,7 +805,8 @@ typedef struct {
     int r, g, b;
     int bg;             /* the drawing environments' isbg, r0, g0, b0 word */
     void (*fn)();
-    int draw_fn, f38;
+    intptr_t draw_fn;
+    int f38;
     FontState *rec;
     DRAWENV env[2];
     DR_ENV drenv[2];
@@ -820,6 +819,8 @@ typedef struct {
     DRAWENV env2[2];
     DR_ENV drenv2[2];
 } DispSlot;
+/* The display slot at disp_cur_slot, as menu code reaches its ordering tables. */
+typedef DispSlot Disp8008;
 
 typedef struct {
     int flags;
@@ -1250,7 +1251,7 @@ typedef struct {
 } BriefTrailScratch;
 
 /* A drawing-offset (0xE5) packet in a slot the size of a DR_AREA. */
-typedef struct { unsigned long tag; unsigned long code[2]; } RadarEnv2;
+typedef struct { u32 tag; u32 code[2]; } RadarEnv2;
 
 /* One frame's half of the radar packets (hud_radar_prims), drawn by
    hud_draw_radar; the radar has three ranges (its mode argument). */

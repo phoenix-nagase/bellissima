@@ -68,9 +68,37 @@ Rules that follow from them:
 
 - A table of pointers is allocated as a count times `sizeof(T *)`, and a
   common that holds a pointer is `void *` in the program's `commons.c`.
+- A record with pointer members is larger on a 64-bit host, so nothing
+  about it is a number: an allocation is a count times `sizeof(T)`, a
+  stride `sizeof(T)`, a member an access through the type (`p->m`,
+  `&t[i]`). Where the code only matches as byte arithmetic, the numbers
+  are still the type's: `i * sizeof(T)` for the stride, `sizeof(T *)` for
+  an index into a pointer table, `OFFSET_OF(T, m)` for the member, and
+  `MEMBER_VAL(p, T, m)` for a store that must not be a member store. Only
+  a shift that stands for a pointer's size has no such form and is split
+  under `PSX_BUILD` (`OBJ_SUM` in `src/dat00/hud_targets.c`,
+  `viewer_draw_model` in `src/dat00/62720.c`).
+- A local buffer is as large as what a callee writes to it or reads from
+  it (`int pos[4]` for a point `fx_spawn_debris` copies as four words, a
+  `short [4]` for an `SVECTOR`), and two locals a callee reads as one
+  record are one object. Most of these match as they are, some with the
+  frame's `FAKE(pad)` smaller by the difference; where the console's frame
+  only comes out with the short or split form, that form is under
+  `PSX_BUILD` with a `FAKE(var)` tag (`ai_air_update` in
+  `src/dat00/ai_air.c`, `ai_fire_gun_lead` in `src/dat00/tgt.c`).
+- A string a function prints ends in the array: the terminator is written
+  where the console's padding supplies it (`flt_str_replay`,
+  `src/dat00/flt_main.c`), and where the console reads on into the next
+  object the host's array has those bytes (`demo_replay_label`,
+  `src/dat00/demo_main.c`, under `PSX_BUILD`).
+- A file's words stay what the file holds. Where the console turns offsets
+  into addresses in place, a host keeps the offsets and adds the base at
+  each use: `HUD_SECTION` (`src/dat00/1CEC8.c`) for the HUD block's
+  sections.
 
 What a 64-bit host still needs: the file table at 0x80016804 (counts and entry
-addresses in one `int` array), records read from files whose offsets are
-turned into addresses in place (the HUD's message tables among them), and
-`Krom2RawAdd`'s result. The port's own documentation lists what it does
+addresses in one `int` array), the other records read from files whose
+offsets are turned into addresses in place, `Krom2RawAdd`'s result, and
+the code only Japan's releases build, which no host build has compiled
+yet. The port's own documentation lists what it does
 about them.

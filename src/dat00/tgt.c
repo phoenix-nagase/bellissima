@@ -283,8 +283,16 @@ int func_8005A394(void) { return 1; }
    that object's velocity, and submits it. */
 void ai_fire_gun_lead(char *s1, int idx, int flag)
 {
+    /* FAKE(var): a and c are one record (obj_velocity_from_angles reads on
+       from the position into c), two arrays next to each other in the
+       console's frame */
+#ifdef PSX_BUILD
     int a[4];
     int c[22];
+#else
+    int a[4 + 22];
+    int *c = a + 4;
+#endif
     int b[4];
     int sid;
     char *t0;
@@ -320,13 +328,12 @@ void ai_fire_gun_lead(char *s1, int idx, int flag)
 /* Launches a missile of kind ai_missile_kind_tbl[j] from p at object i, aimed by
    vec_angles_to, with the launch sound. */
 void ai_fire_missile_at(char *p, int i, int j) {
-    V16 v;
-    int m[22];
-    v = *(V16 *)&((Actor *)p)->m.pos;
-    vec_angles_to(&v, (int *)((char *)obj_table[i] + 0x24), m);
-    m[8] = 0xC000;
-    obj_velocity_from_angles(&v);
-    wpn_spawn_missile(p, &v, p + 0x24, (i & 0xFF) | ai_missile_kind_tbl[j]);
+    struct { V16 v; int m[22]; } r; /* one record: obj_velocity_from_angles reads on from v */
+    r.v = *(V16 *)&((Actor *)p)->m.pos;
+    vec_angles_to(&r.v, (int *)((char *)obj_table[i] + 0x24), r.m);
+    r.m[8] = 0xC000;
+    obj_velocity_from_angles(&r.v);
+    wpn_spawn_missile(p, &r.v, p + 0x24, (i & 0xFF) | ai_missile_kind_tbl[j]);
     snd_play_at(0x20, 0x30, p + 0x24);
 }
 

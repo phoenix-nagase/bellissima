@@ -309,7 +309,7 @@ void msel_mission_frame(void)
     }
 
     for (i = 4; i < 6; i++) {
-        off = i * 0x2C;
+        off = i * sizeof(Win);
         if (i == msel_choice + 4) {
             *(char *)(off + (intptr_t)win_recs + 1) = 2;
         } else {
@@ -977,11 +977,11 @@ void rec_menu_layout(int a0)
 
     win_active = 0;
     i = 0;
-    t = a0 * 0x2C;
+    t = a0 * sizeof(Win);
     y = 0x20;
     off = 0;
 
-    for (; i < 4; i++, off += 0x2C, y += 0x40) {
+    for (; i < 4; i++, off += sizeof(Win), y += 0x40) {
         *(char *)(off + (intptr_t)win_recs + 2) = 3;
         if (i == 0) {
             Win *d = win_recs;
@@ -1428,7 +1428,7 @@ void rec_sorties_layout(void)
         win_recs[i].mode = 0;
         if (i < 9) {
             Win *base = win_recs;
-            Win *p = (Win *)(i * 0x2C + (intptr_t)base);
+            Win *p = (Win *)(i * sizeof(Win) + (intptr_t)base);
             p->to_x = 0x20;
             p->to_y = (i * 52 + 0x30);
             p->to_w = 0x48;
@@ -1876,7 +1876,7 @@ void rec_log_frame(void)
         msel_cam_to_point(rec_log_mission);
 
     for (; i < 12; i++) {
-        if (*(unsigned char *)(i * 0x2C + (char *)win_recs - 0x2A) == 3) {
+        if (*(unsigned char *)&win_recs[i - 1].state == 3) {
             if (win_recs[i - 1].step == 4)
                 win_recs[i].state = 3;
         }

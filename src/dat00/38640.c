@@ -56,7 +56,7 @@ void death_blast_puff(Actor *p, int a, int idx)
     Four t4 = { { 0x4C, 0x78, 0xF0, 0x140 } };
     Four t5 = { { 0x400, 0x500, 0x800, 0x900 } };
     Four t6 = { { 0x39, 0x3E, 0x4B, 0x5A } };
-    int pos[3];
+    int pos[4]; /* fx_spawn_debris copies a V16 */
     int s0, s1, s2, s3, s4;
     int t, x, flags;
 
@@ -103,7 +103,7 @@ void death_final_puffs(Actor *p, int a, int b)
     V4 tn = { { 0x96, 0xDC, 0, 0 } };
     V4 tf = { { 0x200, 0x300, 0, 0 } };
     V4 tg = { { 0x37, 0x46, 0, 0 } };
-    int pos[3];
+    int pos[4]; /* fx_spawn_debris copies a V16 */
     int i;
     int n;
     int half;
@@ -144,7 +144,7 @@ void death_final_puffs(Actor *p, int a, int b)
    ai_air.c. */
 void hit_puffs(Actor *p)
 {
-    int arr[3];
+    int arr[4]; /* fx_spawn_debris copies a V16 */
     int i;
     int col;
     int s0;
@@ -174,7 +174,7 @@ void hit_puffs_blast(int *arg0)
     for (i = 0; i < 6; i++) {
         int flags;
         int y;
-        int coords[3];
+        int coords[4]; /* fx_spawn_debris copies a V16 */
 
         flags = 0x1000823;
         if (i & 1) {
@@ -727,8 +727,8 @@ int death_chain_blasts(Actor *p, int x)
         obj_shed_debris((u8 *)p);
         {
         V16 dir = { { 0, 0, 0, 0 } };
-        int pos[3];
-        int pad[22]; /* FAKE(pad): frame size */
+        int pos[8]; /* obj_place_relative writes eight words */
+        int pad[17]; /* FAKE(pad): frame size */
 
         i = 0xB8 - p->step_timer;
         base = tab[x];
@@ -1294,8 +1294,8 @@ int ai_loiter_at(char *p, intptr_t v)
     unsigned int t0;
     int i;
     int j;
-    V16 out;
-    int pad[2]; /* FAKE(pad): frame size */
+    struct { V16 v; int dist; } out; /* vec_bearing_noroll writes a Bearing */
+    int pad[1]; /* FAKE(pad): frame size */
     int z;
 
     rec = ai_ac_specs + ((Actor *)p)->spec;
@@ -1333,7 +1333,7 @@ int ai_loiter_at(char *p, intptr_t v)
         ((Actor *)p)->goal_dz = ((VECTOR *)v)->vz - z;
         A->goal_dy = t0 - A->m.pos.vy;
         ((void (*)(void *, void *, void *, int))vec_bearing_noroll)(p + 0x24, (void *)v, &out, z);
-        *(V16 *)&((Actor *)p)->goal = out;
+        *(V16 *)&((Actor *)p)->goal = out.v;
         if (abs(((Actor *)p)->goal.yaw) < 0x2D)
             ((Actor *)p)->step_flags |= 2;
         if (abs(((Actor *)p)->goal_dy) <= 0x63FFF)
@@ -1450,8 +1450,8 @@ int ai_face_target(intptr_t pad)
 short ai_fly_to_obj(char *p, int k)
 {
     struct W { int a; int b; int c; int d; } w;
-    int r[4];
-    int pad[2]; /* FAKE(pad): unused; part of the frame */
+    int r[5]; /* vec_bearing_noroll writes a Bearing */
+    int pad[1]; /* FAKE(pad): unused; part of the frame */
     int i;
     int state;
     int idx;
@@ -2956,7 +2956,7 @@ int ai_attack_obj(Actor *p, int n, int arg)
 
 /* Behaviour op 8: approaches the point v with ai_approach_point, then makes
    a 300-frame ai_carpet_bomb run; returns 1 after. */
-int ai_bomb_point(char *p, int i, int v) {
+int ai_bomb_point(char *p, int i, intptr_t v) {
     switch (((Actor *)p)->a[i]) {
     case 0:
         if (ai_approach_point(p, v)) {
@@ -3291,7 +3291,7 @@ int ai_guard_point(Actor *p, int i, int *src)
 
 /* Behaviour op 15: loiters at the point v with ai_loiter_at; the caller ends
    it by time. */
-int ai_loiter(char *p, int i, int v) {
+int ai_loiter(char *p, int i, intptr_t v) {
     switch (((Actor *)p)->a[i]) {
     case 0:
         ((Actor *)p)->c8A = 1;
@@ -3307,7 +3307,7 @@ int ai_loiter(char *p, int i, int v) {
 
 /* Behaviour op 4: flies to the point v with ai_track_point; returns 1 once
    there. */
-int ai_goto_point(char *p, int i, int v) {
+int ai_goto_point(char *p, int i, intptr_t v) {
     switch (((Actor *)p)->a[i]) {
     case 0:
         ((Actor *)p)->speed_scale_fx = 0x1000;
@@ -3326,7 +3326,7 @@ int ai_goto_point(char *p, int i, int v) {
 
 /* Behaviour op 5: flies to the point arg with ai_approach_point, then flies
    level for 30 frames; returns 1 from then on. */
-int ai_goto_point_level(char *p, int i, int arg) {
+int ai_goto_point_level(char *p, int i, intptr_t arg) {
     switch (((Actor *)p)->a[i]) {
     case 0:
         ((Actor *)p)->speed_scale_fx = 0x1000;

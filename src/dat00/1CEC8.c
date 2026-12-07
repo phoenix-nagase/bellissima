@@ -164,6 +164,16 @@ void demo_replay_clear(void)
     }
 }
 
+/* A section of the HUD block (HudBlock): its words are offsets in the file,
+   which hud_init turns into addresses in place the first time. A host's
+   addresses may not fit the file's words, so there the words stay offsets and
+   each use adds the block's address. */
+#ifdef PSX_BUILD
+#define HUD_SECTION(p, m) ((p)->m)
+#else
+#define HUD_SECTION(p, m) ((intptr_t)(p) + (p)->m)
+#endif
+
 /* Flight HUD set-up: allocates hud_data, links the message strings and
    glyphs of the sys_parts[9] block, takes the record for the player's aircraft
    and runs hud_init_state and hud_init_packets. Japan's hud_data stops before
@@ -174,7 +184,8 @@ void hud_init(int arg0)
     HudBlock *p;
     HudBlock *rec;
     HudInitArgs args;
-    int base, g4, idx;
+    intptr_t base, g4;
+    int idx;
     intptr_t g8, gC;
     int r0, r4, r8, rC;
     int x, t, y;
@@ -184,18 +195,20 @@ void hud_init(int arg0)
 
     p = (HudBlock *)sys_parts[9];
 
+#ifdef PSX_BUILD
     if (p->relocated == 0) {
         p->relocated = 1;
-        p->banner_strings = (int)p + p->banner_strings;
-        p->msg_strings = (int)p + p->msg_strings;
-        p->msg_table = (int)p + p->msg_table;
-        p->unk10 = (int)p + p->unk10;
+        p->banner_strings = (intptr_t)p + p->banner_strings;
+        p->msg_strings = (intptr_t)p + p->msg_strings;
+        p->msg_table = (intptr_t)p + p->msg_table;
+        p->unk10 = (intptr_t)p + p->unk10;
     }
+#endif
 
-    base = p->unk10;
-    g4 = p->banner_strings;
-    g8 = p->msg_strings;
-    gC = p->msg_table;
+    base = HUD_SECTION(p, unk10);
+    g4 = HUD_SECTION(p, banner_strings);
+    g8 = HUD_SECTION(p, msg_strings);
+    gC = HUD_SECTION(p, msg_table);
     idx = obj_table[0]->model;
 
     rec = (HudBlock *)(base + idx * 20);
@@ -238,11 +251,12 @@ void hud_init(int arg0)
     int r0, r4, r8, rC;
     int x, t, y;
 
-    hud_data = (HudData *)sys_heap_alloc(0xB38);
+    hud_data = (HudData *)sys_heap_alloc(sizeof(HudData));
     hud_unused_buf = sys_heap_alloc(0x400);
 
     p = (HudBlock *)sys_parts[9];
 
+#ifdef PSX_BUILD
     if (p->relocated == 0) {
         p->relocated = 1;
         p->banner_strings = (intptr_t)p + p->banner_strings;
@@ -251,13 +265,14 @@ void hud_init(int arg0)
         p->unk10 = (intptr_t)p + p->unk10;
         p->glyphs = (intptr_t)p + p->glyphs;
     }
+#endif
 
-    base = p->unk10;
-    g4 = p->banner_strings;
-    g8 = p->msg_strings;
-    gC = p->msg_table;
+    base = HUD_SECTION(p, unk10);
+    g4 = HUD_SECTION(p, banner_strings);
+    g8 = HUD_SECTION(p, msg_strings);
+    gC = HUD_SECTION(p, msg_table);
     idx = obj_table[0]->model;
-    g14 = p->glyphs;
+    g14 = HUD_SECTION(p, glyphs);
 
     rec = (HudBlock *)(base + idx * 20);
 
@@ -468,11 +483,10 @@ void hud_init_state(HudInitArgs *a, int b)
     hud_flags = vv;
     for (i = 0x13; i >= 0; i--)
         hud_alert_counts[i] = 0;
-    t = (intptr_t)sys_heap_alloc(0xFA0);
-    *(int *)&hud_data->text[0] = t;
-    *(int *)&hud_data->banner[0] = (intptr_t)sys_heap_alloc(0x1860);
-    *(int *)&hud_data->text[1] = *(int *)&hud_data->text[0] + 0x7D0;
-    *(int *)&hud_data->banner[1] = *(int *)&hud_data->banner[0] + 0xC30;
+    hud_data->text[0] = (SPRT *)sys_heap_alloc(0xFA0);
+    hud_data->banner[0] = (POLY_GT4 *)sys_heap_alloc(0x1860);
+    hud_data->text[1] = (SPRT *)((char *)hud_data->text[0] + 0x7D0);
+    hud_data->banner[1] = (POLY_GT4 *)((char *)hud_data->banner[0] + 0xC30);
 }
 
 /* Initialises the packets of hud_data: 200 sprites, 120 semi-transparent

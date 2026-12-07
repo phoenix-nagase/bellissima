@@ -54,7 +54,7 @@ extern POLY_F3 *brief_marker_polys[2];
 extern POLY_F4 *brief_trail_polys[2];
 
 
-#define OTP (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
+#define OTP (((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]))
 #define SH(p, o) (*(short *)((char *)(p) + (o)))
 #define SX(p, o) ((short)*(u16 *)((char *)(p) + (o)) >> 7)
 #define STEP_UP()                                                         \
@@ -471,7 +471,7 @@ void msel_draw_gauge(void)
 
     menu_draw_arrow(1, 0x20, 0x190 - buf[menu_mission] * 9);
 
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), msel_gauge_prims + disp_buf);
+    addPrim(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]), msel_gauge_prims + disp_buf);
 }
 
 /* The height of msel_draw_gauge's arrow per mission. */
@@ -637,7 +637,7 @@ void caption_print_font1(char *s)
     t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
     t->r0 = 0; t->g0 = 0; t->b0 = 0;
     t->code &= ~2;
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, t);
+    addPrim(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 2, t);
     menu_tile_count++;
 
     t = menu_tile_prims[disp_buf] + menu_tile_count;
@@ -647,7 +647,7 @@ void caption_print_font1(char *s)
     t->w = 0x130;
     t->r0 = 0xA0; t->g0 = 0xC0; t->b0 = 0xA0;
     t->h = 0x30;
-    addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 2, t);
+    addPrim(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 2, t);
     menu_tile_count++;
 }
 #endif
@@ -894,7 +894,7 @@ void msel_grid_draw(void)
         for (i = 0; i < 17; i++)
             z[j][i] = RotTransPers((SVECTOR *)(msel_grid_rows[j] + i * 8), (int *)&sxy[j][i], (long *)&p, (long *)&flag);
 
-    ot = *(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 3;
+    ot = ((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 3;
     for (j = 0; j < 256; j++) {
         int d;
         POLY_FT4 *q;
@@ -995,7 +995,7 @@ Pair2 *msel_project_point(Pair2 *out, int idx, int n)
     return out;
 }
 
-#define OT_8008AC28 ((u32 *)*(char **)((char *)(disp_buf * 4 + disp_cur_slot) + 0x178))
+#define OT_8008AC28 ((u32 *)((char *)((DispSlot *)disp_cur_slot)->ot[disp_buf]))
 #define EMIT_8008AC28() \
     poly = menu_line_prims[disp_buf] + menu_line_count; \
     poly->x0 = prev.x; \
@@ -1067,21 +1067,19 @@ int msel_draw_route(void)
 void msel_draw_mission_info(void)
 {
     int a, b;
-    int str;
     u32 t;
     char buf[16];
     TILE *sp;
 
     menu_font = 4;
     menu_font_clut = 6;
-    str = *(int *)(msel_mission_names + menu_mission * 4);
     menu_font_prop = 1;
-    a = ((int (*)(int, int, int))menu_print)(str, 0x9C, 0x124);
+    a = menu_print(((char **)msel_mission_names)[menu_mission], 0x9C, 0x124);
     menu_font_prop = 0;
 
     fmt_int_right(*(unsigned char *)(msel_mission_rewards + menu_mission) * 1000, buf, 9);
 
-    b = ((int (*)(int, int, int))menu_print)((intptr_t)buf, 0x9C, 0x148);
+    b = menu_print(buf, 0x9C, 0x148);
     if (a < b)
         a = b;
 
@@ -1095,11 +1093,11 @@ void msel_draw_mission_info(void)
     sp->code = sp->code | 2;
     sp->h = 0x40;
 
-    t = getaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1);
+    t = getaddr(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 1);
     menu_font_clut = 0;
     menu_font = 1;
     setaddr(sp, t);
-    setaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, sp);
+    setaddr(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 1, sp);
     menu_tile_count = menu_tile_count + 1;
 }
 
@@ -1381,7 +1379,7 @@ void brief_text_init(void)
     win_recs->mode = 0;
     win_recs->state = 3;
 
-    e = (Win *)(*(unsigned char *)&msel_option_cursor * 44 + (intptr_t)win_recs);
+    e = (Win *)(*(unsigned char *)&msel_option_cursor * sizeof(Win) + (intptr_t)win_recs);
     p = win_recs;
 
     p->x = p->from_x = e->x;
@@ -3097,8 +3095,8 @@ void acsel_layout(void)
     cd = acsel_cursor;
     b = (intptr_t)win_recs;
     {
-        Win *d = (Win *)(cd * 0x2C + b);
-        Win *s = (Win *)(idx * 0x2C + b);
+        Win *d = (Win *)(cd * sizeof(Win) + b);
+        Win *s = (Win *)(idx * sizeof(Win) + b);
         d->from_x = d->x = s->x;
         d->from_y = d->y = s->y;
         d->from_w = d->w = s->w;
@@ -3110,7 +3108,7 @@ void acsel_layout(void)
         {
             Win *p;
             b = (intptr_t)win_recs;
-            cd = i * 0x2C + b;
+            cd = i * sizeof(Win) + b;
             p = (Win *)cd;
             idx = acsel_cursor;
             p->to_x = (i - idx) * 100 + 0x78;
@@ -3118,7 +3116,7 @@ void acsel_layout(void)
             p->to_w = 0x50;
             p->to_h = 0x28;
             if (i != idx) {
-                Win *s = (Win *)(idx * 0x2C + b);
+                Win *s = (Win *)(idx * sizeof(Win) + b);
                 p->from_x = p->x = s->to_x;
                 p->from_y = p->y = p->to_y;
                 p->from_w = p->w = p->to_w;
@@ -3674,7 +3672,7 @@ void hgr_init_floor(void)
             j++;
         }
         k += 4;
-        base += 4;
+        base += sizeof(void *);
     }
 
     acsel_init_gauges();
@@ -3738,9 +3736,9 @@ void hgr_draw_floor(void)
     }
 
     idx = disp_buf;
-    ot = (u32 *)(*(char **)(idx * 4 + disp_cur_slot + 0x178) + 0x1FFC);
+    ot = (u32 *)(*(char **)(idx * sizeof(u32 *) + disp_cur_slot + OFFSET_OF(DispSlot, ot)) + 0x1FFC);
     setaddr(p, getaddr(ot));
-    setaddr(*(char **)(idx * 4 + disp_cur_slot + 0x178) + 0x1FFC, hgr_floor_quads[idx]);
+    setaddr(*(char **)(idx * sizeof(u32 *) + disp_cur_slot + OFFSET_OF(DispSlot, ot)) + 0x1FFC, hgr_floor_quads[idx]);
 }
 
 /* Draws the hangar models mmdl_models[0], [1] and [3]. */
@@ -3824,7 +3822,7 @@ void menu_draw_frame(int x, int y, int w, int h)
             tile->h = 0x10;
         }
 
-        addPrim((u32 *)(*(u32 **)((disp_buf << 2) + (intptr_t)disp_cur_slot + 0x178) + 2),
+        addPrim((u32 *)(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 2),
                 (u32 *)tile);
         menu_tile_count++;
     }
@@ -3840,7 +3838,7 @@ void menu_draw_frame(int x, int y, int w, int h)
 
     tile->code |= 2;
 
-    addPrim((u32 *)(*(u32 **)((disp_buf << 2) + (intptr_t)disp_cur_slot + 0x178) + 3),
+    addPrim((u32 *)(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 3),
             (u32 *)tile);
     menu_tile_count++;
 }
@@ -4079,7 +4077,7 @@ void acsel_draw_gauges(int arg0)
         p->y1 = y + 0x12;
         p->x2 = 0;
         p->x3 = h;
-        addPrim((P_TAG *)(*(unsigned int **)(disp_cur_slot + disp_buf * 4 + 0x178) + 2), p);
+        addPrim((P_TAG *)(((unsigned int *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 2), p);
         p = &acsel_gauge_prims[disp_buf][i * 2 + 1];
         if (h < 8)
             h = 8;
@@ -4094,7 +4092,7 @@ void acsel_draw_gauges(int arg0)
         p->y2 = y + 0xE;
         p->x3 = h - 4;
         p->y3 = y + 0xE;
-        addPrim((P_TAG *)(*(unsigned int **)(disp_cur_slot + disp_buf * 4 + 0x178) + 2), p);
+        addPrim((P_TAG *)(((unsigned int *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 2), p);
         menu_font = 4;
         menu_font_clut = 3;
         menu_print(xs[i], 0x11, y + 0x14);
@@ -6285,7 +6283,7 @@ void brief_trail_draw(void)
     sv->alt_u = FONT_VAL(alt_u);
     sv->alt_v = FONT_VAL(alt_v);
     sv->wide_w = FONT_VAL(wide_w);
-    ot = *(int **)(disp_cur_slot + disp_buf * 4 + 0x178) + 3;
+    ot = ((int *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 3;
     sc = (BriefTrailScratch *)SCRATCHPAD(0);
     if (brief_trail_reset_req == 1) {
         brief_trail_reset();
@@ -7152,7 +7150,7 @@ void brief_draw_labels(void)
         l->g0 = 0xC0;
         l->r0 = 0;
         l->b0 = 0;
-        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), l);
+        addPrim(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]), l);
         menu_line_count++;
         l = menu_line_prims[disp_buf] + menu_line_count;
         l->x0 = a[0];
@@ -7162,7 +7160,7 @@ void brief_draw_labels(void)
         l->g0 = 0xC0;
         l->r0 = 0;
         l->b0 = 0;
-        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178), l);
+        addPrim(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]), l);
         menu_line_count++;
         t = menu_tile_prims[disp_buf] + menu_tile_count;
         t->r0 = 0;
@@ -7178,7 +7176,7 @@ void brief_draw_labels(void)
         }
         t->w = w + 4;
         t->h = 0x28;
-        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, t);
+        addPrim(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 1, t);
         menu_tile_count++;
     }
     menu_font_clut = 0;
@@ -7350,7 +7348,7 @@ void menu_draw_bg(int a)
         t->b0 = a;
         CatPrim((int *)p, (void *)t);
         CatPrim((int *)t, (void *)q);
-        AddPrims((P_TAG *)(*(char **)(disp_buf * 4 + disp_cur_slot + 0x178) + 0x1FFC), (P_TAG *)p, (P_TAG *)q);
+        AddPrims((P_TAG *)(((char *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 0x1FFC), (P_TAG *)p, (P_TAG *)q);
     }
 }
 
@@ -7488,7 +7486,7 @@ int menu_wipe_step(int arg0, int arg1)
 
     CatPrim((int *)(menu_wipe_strips[disp_buf] + 0x1D0), (void *)v18);
 
-    AddPrims((P_TAG *)(*(char **)(disp_cur_slot + disp_buf * 4 + 0x178) + 0x1FFC),
+    AddPrims((P_TAG *)(((char *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 0x1FFC),
                   (P_TAG *)v10, (P_TAG *)v18);
 
     menu_wipe_tick = menu_wipe_tick + 1;
@@ -7546,7 +7544,7 @@ void menu_draw_arrow(int i, int x, int y)
             p->r2 = 0x80, p->g2 = 0xFF, p->b2 = 0x80;
         }
 
-        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, p);
+        addPrim(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 1, p);
     } else {
         if (d > 0) {
             p->r0 = 0x20, p->g0 = 0x80, p->b0 = 0x20;
@@ -7558,7 +7556,7 @@ void menu_draw_arrow(int i, int x, int y)
             p->r2 = 0, p->g2 = 0x10, p->b2 = 0;
         }
 
-        addPrim(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 0, p);
+        addPrim(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 0, p);
     }
 }
 

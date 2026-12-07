@@ -1593,11 +1593,11 @@ SPRT *hud_fill_readout(SPRT *p, u32 mode, u32 pos, int v)
 int hud_gun_lead(int idx, unsigned short *v)
 {
     int pad0[4]; /* FAKE(pad): frame size */
-    short pos[3];
+    short pos[4];
     int mat[8];
     int out[2];
     int pad1[8]; /* FAKE(pad): frame size */
-    short rot[3];
+    short rot[4];
     int out3;
     Actor **arr;
     PS *obj;
@@ -2476,7 +2476,7 @@ void hud_init_radar(void)
     TILE *tp;
     int y;
 
-    hud_radar_prims[0] = (RadarPrims *)sys_heap_alloc(0x1938);
+    hud_radar_prims[0] = (RadarPrims *)sys_heap_alloc(2 * sizeof(RadarPrims));
     hud_radar_prims[1] = hud_radar_prims[0] + 1;
     hud_radar_cluts[0] = 0x7902;
     hud_radar_cluts[2] = 0x7901;

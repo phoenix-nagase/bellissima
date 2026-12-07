@@ -49,7 +49,14 @@
 
 /* demo_main's .data, 0x800ACF48-0x800ACF60. */
 /* ? */ /* Custom glyphs 0x9C-0x9F printed blinking during a replay; the glyphs are not identified. */
+/* The label has no terminator: printing it reads on into
+   demo_flight_initials, whose first bytes are 0xA0 and 0. A host has the
+   string it prints in the array. */
+#ifdef PSX_BUILD
 char demo_replay_label[] = { 0x9C, 0x9D, 0x9E, 0x9F };
+#else
+char demo_replay_label[] = { 0x9C, 0x9D, 0x9E, 0x9F, 0xA0, 0 };
+#endif
 char demo_flight_initials[20] = {
     0xA0, 0, 0, 0, 0x4E, 0x2E, 0x59, 0,
     0x54, 0x2E, 0x54, 0, 0x4D, 0x2E, 0x4B, 0,
@@ -235,7 +242,7 @@ void demo_frame(void)
     }
 
     for (k = 0; k < 8; k++) {
-        pp = (u8 *)disp_slots + k * 0x6A8;
+        pp = (u8 *)disp_slots + k * sizeof(DispSlot);
 
         if (((DispSlot *)pp)->flags & 0x102) {
             ClearOTagR((u_long *)((DispSlot *)pp)->ot[disp_buf], ((DispSlot *)pp)->depth);
@@ -263,7 +270,6 @@ void demo_frame(void)
 
         if (((DispSlot *)pp)->flags & 0x200) {
             int flags;
-            u32 *p;
             DispSlot *elem;
             DispSlot *head;
 
@@ -272,12 +278,10 @@ void demo_frame(void)
             ((DispSlot *)pp)->flags = flags | 3;
 
             if (m > 0) {
-                p = (u32 *)(m * 4 + (intptr_t)dbg_win_list);
                 do {
-                    elem = *(DispSlot **)&p[-1];
-                    *p = (uintptr_t)elem;
+                    elem = (DispSlot *)dbg_win_list[m - 1];
+                    dbg_win_list[m] = (char *)elem;
                     elem->order = elem->order + 1;
-                    p--;
                     m--;
                 } while (m > 0);
             }

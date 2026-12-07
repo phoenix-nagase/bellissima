@@ -732,18 +732,27 @@ set:
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
+/* FAKE(expr): obj_table[i] as a shifted integer sum in hud_update_targets, so
+   no table-address register is shared with its obj_table[0] reads (frame
+   size). The shift is a pointer's size only on the console. */
+#ifdef PSX_BUILD
+#define OBJ_SUM(i) (*(int **)((intptr_t)obj_table + ((i) << 2)))
+#else
+#define OBJ_SUM(i) ((int *)obj_table[i])
+#endif
+
 /* Builds the list of on-screen targets sorted by distance, picks or cycles
    the selected target (mode 1 next, 2 previous), fills the HUD marker
    records, runs the lock-on test and the related voice and tone cues.
    Returns the selected object index. */
 int hud_update_targets(int mode, int *outIdx, int *outFlag)
 {
-    short ang[3];
+    short ang[4];
     int pad20[4];  /* FAKE(pad): frame size; retail leaves sp+0x20..0x2F unused */
     int mat[8];
     HudTargetProj a;
     HudTargetProj b;
-    short sv[3];
+    short sv[4];
     short sxy[2];
     int pf[2];
     short r[2];
@@ -792,11 +801,11 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
     dy = 0;
     min2 = 0x7FFFFFFF;
     hud_seek_tone = 0;
-    /* FAKE(expr): plain int stores; as member stores they let the hud_seek_tone store sink below them */
-    ((int *)sel)[0] = (intptr_t)sel;
-    ((int *)sel)[1] = (intptr_t)sel;
-    ((int *)sel)[2] = 0;
-    ((int *)sel)[3] = -1;
+    /* FAKE(expr): stores to plain objects (MEMBER_VAL); as member stores they let the hud_seek_tone store sink below them */
+    MEMBER_VAL(sel, HudTargetNode, prev) = sel;
+    MEMBER_VAL(sel, HudTargetNode, next) = sel;
+    MEMBER_VAL(sel, HudTargetNode, key) = 0;
+    MEMBER_VAL(sel, HudTargetNode, idx) = -1;
     ang[2] = -cam_obj.m.rot.roll;
     ang[0] = -cam_obj.m.rot.pitch;
     ang[1] = -cam_obj.m.rot.yaw;
@@ -1024,8 +1033,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             lim = hud_data->fA8;
         else
             lim = hud_data->fAC;
-        /* FAKE(expr): obj_table[hud_target] as a shifted integer sum, so no table-address register is shared with the [0] read below (frame size) */
-        q = *(int **)((intptr_t)obj_table + (hud_target << 2)) + 9;
+        q = OBJ_SUM(hud_target) + 9;
         vec_bearing(&obj_table[0]->m.pos.vx, q, &a);
         if (cam_mode == 1 || cam_mode == 5)
             b = a;
@@ -1072,8 +1080,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             }
         }
     } else if (best >= 0 && n == 0 && side2 != 0) {
-        /* FAKE(expr): obj_table[best] as a shifted integer sum, as above */
-        int *t = *(int **)((intptr_t)obj_table + (best << 2));
+        int *t = OBJ_SUM(best);
         int *q;
         if (t[3] <= 0xFFFE) {
             q = t + 9;

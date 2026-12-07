@@ -66,7 +66,7 @@ int mission_flags_tbl[34] = {
     0x1104, 0x00084807, 0x300, 4, 0x00080807, 5, 0x000C0907, 0x00488806,
     0x000C0807, 1,
 };
-char flt_str_replay[] = { 0x81, 0x82, 0x83, 0x84, 0x85, 0x86 };
+char flt_str_replay[] = { 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0 }; /* the terminator is the padding that follows on the console */
 /* ? */ /* Custom-glyph string printed only while cam_mode is 3; which view that is, is not pinned. */
 char flt_cam3_label[12] = {
     0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A,
@@ -604,7 +604,7 @@ void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F24 *w)
             w->s.map.sub_code = a->col;
             w->s.map.sub_clut = a->uv[0][0] & 0xFFFF0000;
             w->s.map.sub_tpage = a->uv[0][1] & 0xFFFF0000;
-            w->s.map.sub_last = (unsigned char *)(((a->flags & 7) - (w->dist >> 10)) * 0x34 + (intptr_t)w) + 0x204;
+            w->s.map.sub_last = (unsigned char *)(((a->flags & 7) - (w->dist >> 10)) * sizeof(SubQuad) + (intptr_t)w) + (OFFSET_OF(Scratch3F24, s.map.lv) - sizeof(SubQuad));
             map_subdiv_quad(u + i0 * 8, u + i1 * 8, u + i2 * 8, u + i3 * 8,
                           a->uv[0][0], a->uv[0][1], a->uv[0][2], a->uv[0][3], w->s.map.lv);
             continue;
@@ -949,14 +949,12 @@ void map_draw(int arg0)
     int *s2;
     Scratch3F24 *s1;
     unsigned char *s0;
-    int *q;
 
     if (arg0 == (int)0xFC568000)
         return;
 
-    q = (int *)(disp_buf * 4 + (intptr_t)disp_cur_slot);
     s2 = &cam_obj.m.pos.vx;
-    (FLT_SCRATCH)->ot = *(u32 **)&q[0x5E];
+    (FLT_SCRATCH)->ot = ((DispSlot *)disp_cur_slot)->ot[disp_buf];
 
     s1 = FLT_SCRATCH;
     if (map_high)
@@ -3943,7 +3941,7 @@ int col_test_world(int self, int *pos, int mode) {
 
     c = map_cells[(gz << 8) + gx];
     c4 = c * 4;
-    t = *(short **)(c4 + (intptr_t)map_models);
+    t = map_models[c];
     if (c == 0 || t[3] != 0x5907) {
         if (flt_mission_flags & 0x400)
             return 2;
@@ -4085,7 +4083,7 @@ int map_ground_height(int *p)
 
     tile = map_cells[(z << 8) + x];
     t0 = tile * 4;
-    q = *(short **)(t0 + (intptr_t)map_models);
+    q = map_models[tile];
 
     if ((colorbase = tile) == 0 || q[3] != 0x5907)
         return -0x20000;
@@ -4120,7 +4118,7 @@ int map_ground_height(int *p)
 int vec_local_angles(int *p0, int *p1, int *p2, short *p3)
 {
     int m[4];
-    short v[3];
+    short v[4];
     int k1[8];
     int k2[8];
     int tmp[2];
@@ -4346,7 +4344,7 @@ void flt_init(void)
 
     VSyncCallback((void (*)(void))sys_vsync_cb);
 
-    PutDrawEnv((DRAWENV *)((char *)disp_cur_slot + (disp_buf * 0x5C + 0x40)));
+    PutDrawEnv(&((DispSlot *)disp_cur_slot)->env[disp_buf]);
     PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }
@@ -4372,9 +4370,9 @@ void flt_init_gfx(void)
     env = (char *)&sys_draw_ctxs[1];
     SetDefDispEnv((DISPENV *)env, 0, 0, disp_w, disp_h);
     if (disp_interlace == 0) {
-        SetDefDispEnv((DISPENV *)(env - 0x18), 0, disp_h, disp_w, disp_h);
+        SetDefDispEnv((DISPENV *)(env - sizeof(DispBuf)), 0, disp_h, disp_w, disp_h);
     } else {
-        SetDefDispEnv((DISPENV *)(env - 0x18), 0, 0, disp_w, disp_h);
+        SetDefDispEnv((DISPENV *)(env - sizeof(DispBuf)), 0, 0, disp_w, disp_h);
         sys_draw_ctxs[1].disp.isinter = 1;
         sys_draw_ctxs[0].disp.isinter = 1;
     }
@@ -4387,7 +4385,7 @@ void flt_init_gfx(void)
     do {
         ((DispBuf *)p)->buf = sys_heap_alloc(0x2000);
         i++;
-        p += 0x18;
+        p += sizeof(DispBuf);
     } while (i < 2);
 
     for (j = 0; j < 2; j++) {
@@ -4675,20 +4673,17 @@ void flt_init_light(char *a, char *b)
    allocates the 24-entry table at map_objs, clearing one word of each. */
 void flt_link_data(void)
 {
-    u32 *q;
     char *s;
     u32 **pp;
     char *v;
     u32 *t;
-    u32 *r;
     u32 *w;
     int i;
     int n;
 
-    q = (u32 *)sys_heap_alloc(0x40);
-    map_high_models = (unsigned char **)q;
+    map_high_models = (unsigned char **)sys_heap_alloc(16 * sizeof(unsigned char *));
     for (i = 0, s = (char *)sys_parts[7] + 4, pp = (u32 **)&sys_parts[7]; i < 16; i++, s += 4)
-        q[i] = *(u32 *)s + (uintptr_t)pp[0];
+        map_high_models[i] = (unsigned char *)(*(u32 *)s + (uintptr_t)pp[0]);
 
     wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
     s += 4;
@@ -4707,17 +4702,16 @@ void flt_link_data(void)
     plr_alt_min_speed_tab = (int *)(*(u32 *)(v + 36) + (uintptr_t)v);
     plr_drift_tab = (int *)(*(u32 *)(v + 40) + (uintptr_t)v);
 
-    r = (u32 *)sys_heap_alloc(0x460);
-    map_models = (short **)r;
+    map_models = (short **)sys_heap_alloc(0x118 * sizeof(short *));
     t = (u32 *)sys_parts[2];
     s = (char *)t + 4;
     n = (int)t[0] - 1;
     for (i = 0; i < 0x100; i++, s += 4)
-        r[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
+        map_models[i] = (short *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
     map_cells = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
     s += 4;
     for (; i < n; i++, s += 4)
-        ((u32 *)map_models)[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
+        map_models[i] = (short *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
 
     map_objs = (MapObj *)sys_heap_alloc(0x6C0);
     for (i = 0x17, w = (u32 *)((char *)map_objs + 0x678); i >= 0; i--) {
@@ -4745,7 +4739,7 @@ void flt_init_objects(void)
     SVECTOR *v;
 
     flt_unused_buf = sys_heap_alloc(0x40);
-    plr_actor = (PS *)sys_heap_alloc(0x3F8);
+    plr_actor = (PS *)sys_heap_alloc(sizeof(PS));
     obj_actors = sys_heap_alloc(0x5B8C);
     fx_debris = (FxDebris *)sys_heap_alloc(0x2A00);
     fx_debris_count = 0x40;
@@ -4840,7 +4834,7 @@ void flt_init_objects(void)
 
     n = *(int *)sys_parts[3] / 3;
     s = (int *)sys_parts[3] + 1;
-    obj_model_lods = (ModelLods *)sys_heap_alloc((n + 2) * 0x1C);
+    obj_model_lods = (ModelLods *)sys_heap_alloc((n + 2) * sizeof(ModelLods));
     for (i = 0; i < n + 2; i++) {
         obj_model_lods[i].flags = 7;
         obj_model_lods[i].dist2_far = 0x17D78400;
@@ -4916,12 +4910,12 @@ void flt_init_objects(void)
     }
     flt_init_player(plr_actor);
 
-    fx_sprites = sys_heap_alloc(0x1980);
+    fx_sprites = sys_heap_alloc(0x20 * sizeof(FxSprite));
     for (i = 0; i < 32; i++) {
         ((FxSprite *)fx_sprites)[i].flags = 0;
         for (k = 0; k < 2; k++) {
             o = k * 40 + 0x38;
-            w = (int *)(fx_sprites + i * 0xCC + o);
+            w = (int *)((char *)fx_sprites + i * sizeof(FxSprite) + o);
             setTagLen((POLY_FT4 *)w, 9);
             *(u_long *)&((POLY_FT4 *)w)->r0 = 0x2C808080;
         }
@@ -4939,7 +4933,7 @@ void flt_init_objects(void)
         }
     }
 
-    wpn_missiles = (Missile *)sys_heap_alloc(0x600);
+    wpn_missiles = (Missile *)sys_heap_alloc(0x10 * sizeof(Missile));
     for (i = 0xF; i >= 0; i--)
         wpn_missiles[i].flags = 0;
 }
@@ -5148,7 +5142,7 @@ void flt_init_player(PS *p)
         r->lod_mid = (unsigned char *)(sys_parts[0] + q[1]);
         r->lod_near = (unsigned char *)(sys_parts[0] + q[2]);
     }
-    buf = (int *)sys_heap_alloc(0x198);
+    buf = (int *)sys_heap_alloc(2 * sizeof(MuzzleFlash));
     plr_muzzle_flash = (MuzzleFlash *)buf;
     switch (p->ac_flags & 0x30000000) {
     case 0:

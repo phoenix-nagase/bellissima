@@ -981,7 +981,13 @@ void ai_air_update(void *arg)
             self->mode = k;
             RESETA(-1);
         } else if ((self->flags & 0x2000) && self->ai_kind < 5) {
+            /* FAKE(var): fx_spawn_debris copies a V16, four words; the console's
+               frame has three and the fourth is whatever follows */
+#ifdef PSX_BUILD
             int pos[3];
+#else
+            int pos[4];
+#endif
             pos[0] = self->m.pos.vx + ((rand() / 512 % 64 - 32) << 11);
             pos[1] = self->m.pos.vy + ((rand() / 512 % 64 - 32) << 11);
             pos[2] = self->m.pos.vz + ((rand() / 512 % 64 - 32) << 11);

@@ -409,7 +409,7 @@ void menu_draw_button(int idx, int bright, short x, short y) {
    menu boxes, and sets up the boxes, the line and tile prims and the page
    title. */
 void win_init(void) {
-    win_recs = (Win *)sys_heap_alloc(0x420);
+    win_recs = (Win *)sys_heap_alloc(0x18 * sizeof(Win));
     menu_line_recs = (char *)sys_heap_alloc(0x900);
     menu_boxes = (MenuBox *)sys_heap_alloc(0x2D0);
     menu_boxes_init();
