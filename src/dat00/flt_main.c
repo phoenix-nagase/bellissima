@@ -11,7 +11,6 @@
 extern unsigned char map_high_cells[];
 extern POLY_FT4 *sky_body_quads[];
 /* ? */ /* Two DR_TPAGE set up in sky_init beside the fade and exhaust ones; no reader found. */
-extern char *sky_tpages;
 extern POLY_FT4 *sky_horizon_quads[];
 
 /* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
@@ -68,7 +67,7 @@ POLY_FT4 *sky_high_quad;
 POLY_F4 *sky_flash_f4;
 POLY_G4 *sky_flash_g4;
 POLY_G4 *sky_flash_g4_fog;
-char *plr_exhaust_tpages;
+char *plr_exhaust_tpages[2];
 SkyStar *sky_stars;
 int flt_clear_b;
 int flt_clear_g;
@@ -2210,7 +2209,7 @@ void obj_set_part_trans(int *pos, int *vec, int *out) {
    coordinate is nozzle_z - burner / 4 plus the low two bits of
    sys_frame_count, and four corners), projects them through the GTE and links
    four semi-transparent POLY_F3 from the object's packet buffer for frame
-   disp_buf, then entry k of the draw-mode buffer at (&plr_exhaust_tpages)[frame],
+   disp_buf, then entry k of the draw-mode buffer at plr_exhaust_tpages[frame],
    into the ordering table at the farthest depth. */
 void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w)
 {
@@ -2278,7 +2277,7 @@ void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w)
     *(int *)&q[3].r0 = color;
     p = q + 3;
     addPrim(w->ot + z, p);
-    addPrim(w->ot + z, ((char **)&plr_exhaust_tpages)[d] + k * 8);
+    addPrim(w->ot + z, plr_exhaust_tpages[d] + k * 8);
 }
 
 /* Draws the 32 sprite records at a0 (0xCC bytes, flags 0x500 set) within
@@ -3023,8 +3022,8 @@ void sky_init(void)
     sky_flash_g4_fog = (POLY_G4 *)sys_heap_alloc(0x48);
     flt_fade_quads = (POLY_F4 *)sys_heap_alloc(0x30);
     flt_fade_tpages = sys_heap_alloc(0x10);
-    plr_exhaust_tpages = sys_heap_alloc(0x10);
-    sky_tpages = sys_heap_alloc(0x10);
+    plr_exhaust_tpages[0] = sys_heap_alloc(0x10);
+    plr_exhaust_tpages[1] = sys_heap_alloc(0x10);
     sky_high_quad = (POLY_FT4 *)sys_heap_alloc(0x50);
     for (j = 0; j < 2; j++)
         sky_body_quads[j] = (POLY_FT4 *)sys_heap_alloc(0xF0);
@@ -3044,8 +3043,8 @@ void sky_init(void)
         f->x3 = 0x140;
         f->y3 = 0xF0;
         SetDrawTPage((DR_TPAGE *)(flt_fade_tpages + i * 8), 0, 1, 0x20);
-        SetDrawTPage((DR_TPAGE *)(plr_exhaust_tpages + i * 8), 0, 1, 0x20);
-        SetDrawTPage((DR_TPAGE *)(sky_tpages + i * 8), 0, 1, 0x20);
+        SetDrawTPage((DR_TPAGE *)(plr_exhaust_tpages[0] + i * 8), 0, 1, 0x20);
+        SetDrawTPage((DR_TPAGE *)(plr_exhaust_tpages[1] + i * 8), 0, 1, 0x20);
 
         f = &sky_low_f4[i];
         PRIM_W(f, 4) = 0x28000000;

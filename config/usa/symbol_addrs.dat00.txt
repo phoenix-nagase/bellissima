@@ -825,7 +825,6 @@ opt_stick_fan_red = 0x800B7E50;
 disp_ofs_on = 0x800B7E7C;
 debrief_slide_pos = 0x800B7EB0;
 flt_ceiling = 0x800B7ED4;
-sky_tpages = 0x800B7F14;
 plr_roll_path_pitch_tab = 0x800B7F3C;
 hud_unused_buf = 0x800B7F48;
 evt_count = 0x800B8004; // segment:dat00
