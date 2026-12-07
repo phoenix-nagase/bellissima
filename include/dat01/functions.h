@@ -21,7 +21,7 @@ extern void mov_init(intptr_t a, intptr_t b);
 extern void mov_out_cb(void);
 extern int mov_next_vlc(DecEnv *a0);
 extern int mov_next(DecEnv *s1);
-extern void mov_sync(DecEnv *self);
+extern void mov_sync(DecEnv *self, int mode);
 void mov_kick_cd(intptr_t);
 extern void filetab_set(int *p);
 extern int *filetab_entry(unsigned int type, unsigned int idx);

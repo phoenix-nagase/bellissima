@@ -282,8 +282,8 @@ extern void evt_run(int a);
 extern int ai_run_op(Actor *p, int i);
 extern int ai_script_step(Actor *p, int i);
 extern void obj_deactivate_marked(void);
-extern void obj_ai_off_2_3(void);
-extern void obj_wake_all(void);
+extern void obj_ai_off_2_3(int *unused);
+extern void obj_wake_all(int *unused);
 extern void pad_init(void);
 extern void pad_stop(void);
 extern void pad_decode(unsigned short *p, int i);
@@ -445,7 +445,7 @@ extern int title_project_tile(short *s, int x, int y);
 extern int title_intro_step(void);
 extern int title_draw_shape(int a0, int a1, int a2);
 extern void title_init_once(void);
-extern void title_init_state_block(); /* PROTO: defined with 1 argument it passes on; title_init_once calls it with none */
+extern void title_init_state_block(void);
 extern void title_init_state(void);
 extern void title_init_prims(void);
 extern void title_init_label_prims(void);
@@ -473,7 +473,7 @@ extern void title_screen5_init(void);
 extern void title_screen5_update(void);
 extern void title_goto_top(void);
 extern void title_wipe_init(void);
-extern int sys_init_state_block(int pad);
+extern int sys_init_state_block(void);
 extern void save_slot_apply(void);
 extern void save_apply_settings(void);
 extern void title_free_mission_step(void);
@@ -599,7 +599,7 @@ extern void menu_alloc_prims(void);
 extern void menu_alloc_prims_min(void);
 extern void func_8007E6AC(void);
 extern void menu_init_slots(void);
-extern void menu_entry_ids(); /* PROTO: 3 parameters; one caller also passes a fourth */
+extern void menu_entry_ids(int *o1, int *o2, int n);
 extern void func_8007EE0C(void);
 extern void menu_enter_from_title(void);
 extern int menu_init_data(void);
@@ -683,7 +683,7 @@ extern void shop_list_init(void);
 extern int shop_frame(void);
 extern void shop_layout(void);
 extern void shop_input(void);
-extern void shop_draw_aircraft(int id);
+extern void shop_draw_aircraft(int id, int unused);
 extern void msel_data_init(void);
 extern void msel_data_layout(void);
 extern void msel_data_frame(void);
@@ -803,7 +803,15 @@ extern unsigned char *mmdl_draw_dark_ft4(MdlFaceGT4 *rec, int count, int id, int
 extern void mmdl_draw_gt(char *a, int b, int c);
 extern unsigned char *mmdl_draw_gt3(MdlFaceGT3 *rec, int count, int arg2, int arg3);
 extern unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3);
-extern void cam_look_at(CamView *, intptr_t);
+extern void cam_look_at(CamView *v, intptr_t unused);
+/* PROTO: cam_look_at does not read its second parameter, and five of its
+   callers pass only the first. CAM_LOOK_AT1(v) is such a call: through a
+   cast in the matching build, with a 0 for the second on a host. */
+#ifdef PSX_BUILD
+#define CAM_LOOK_AT1(v) ((void (*)(void *))cam_look_at)(v)
+#else
+#define CAM_LOOK_AT1(v) cam_look_at((CamView *)(v), 0)
+#endif
 extern void cam_set_eye(int *a, int *b);
 extern void cam_apply(CamView *p, intptr_t n);
 extern void cam_model_matrix(CamView *a0, int *a1, void *a2);

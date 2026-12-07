@@ -53,7 +53,7 @@ void title_wipe_init(void) {
    match only save_sys_rec and save_slot_rec are set and save_apply_settings is called
    (returns 0); otherwise the header is rewritten, the block's fields are reset
    and the setup calls run. */
-int sys_init_state_block(int pad)
+int sys_init_state_block(void)
 {
     char *p;
     SaveSys *q;

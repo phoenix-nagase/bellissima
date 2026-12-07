@@ -332,7 +332,13 @@ void demo_draw(void) {
         scratch_save_buf = (char *)np;
         LOAD(np);
     }
+#ifdef PSX_BUILD
+    /* PROTO: this call passes disp_cur_slot, which sky_draw does not read;
+       a host calls it with none */
     ((void (*)(char *))sky_draw)(disp_cur_slot);
+#else
+    sky_draw();
+#endif
     SAVE();
     {
         FontState *np = (FontState *)disp_slots[3].rec;

@@ -69,7 +69,13 @@ void sys_load_menu(void) {
     int a[2];
     int o1;
     int o2;
-    menu_entry_ids(&o1, &o2, 0, 0);
+#ifdef PSX_BUILD
+    /* PROTO: this call passes a fourth argument, 0, that menu_entry_ids
+       never reads; a host calls it with its three */
+    ((void (*)(int *, int *, int, int))menu_entry_ids)(&o1, &o2, 0, 0);
+#else
+    menu_entry_ids(&o1, &o2, 0);
+#endif
     a[0] = o2;
     a[1] = o1;
     sys_load_pack(a, 2, 2, 0);
