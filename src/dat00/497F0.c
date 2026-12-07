@@ -532,8 +532,9 @@ void font_print_ascii(unsigned char *str, int x, int y)
     base = disp_buf * 4 + (intptr_t)disp_cur_slot;
     k = FONT_CUR->glyph_set;
     step = FONT_CUR->cell_w;
-    /* FAKE(expr): DispSlot.mode[disp_buf] by raw offset from base; the field form loads disp_buf after disp_cur_slot */
-    node = *(FontTextList **)(base + 0x180) + k;
+    /* FAKE(expr): DispSlot.mode[disp_buf] as mode[0] of a slot pointer moved
+       by disp_buf * 4; indexed by disp_buf it loads disp_buf after disp_cur_slot */
+    node = ((DispSlot *)base)->mode[0] + k;
     v1c = FONT_CUR->clut;
     w = v1c + FONT_CUR->color;
 
