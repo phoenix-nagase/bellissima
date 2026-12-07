@@ -895,7 +895,7 @@ void viewer_list_update(void)
                 menu_font_clut = 0;
             else
                 menu_font_clut = 7;
-            menu_print(((char **)menu_obj_names)[viewer_obj_ids[i]],
+            menu_print(menu_obj_names[viewer_obj_ids[i]],
                           (i / 12) * 0x42 + 0x20,
                           (i % 12) * 0x20 + 0x30);
         }

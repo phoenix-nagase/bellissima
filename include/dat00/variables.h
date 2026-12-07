@@ -70,7 +70,7 @@ int msel_cam_mode;
 extern POLY_G3 *opt_stick_fan_red[];
 int demo_replay_view;
 int disp_interlace;
-char *menu_target_names;
+char **menu_target_names;
 PlrAcSpec *plr_ac_specs;
 int replay_capacity;
 int disp_ofs_on;
@@ -122,7 +122,7 @@ int *plr_accel_tab;
 PS *plr_actor;
 char *msel_choice_data[2];
 int tgt_player_tailing_key;
-u8 *sky_rain;
+RainDrop *sky_rain;
 int disp_h;
 int hud_msg_table;
 int menu_proj_dist;
@@ -166,7 +166,7 @@ int sys_heap_mark;
 int menu_proj_from;
 int menu_proj_to;
 unsigned char **title_story_models;
-int sys_exec_base;
+struct EXEC *sys_exec_base; /* the loader's records, one per program */
 int ** volatile title_shapes;
 int dbg_error;
 char *menu_line_recs;
@@ -222,7 +222,7 @@ int sys_frame_ticks; /* vertical blanks the last frame took */
 char title_cursor;
 extern LINE_F2 *menu_line_prims[];
 char *menu_ac_types;
-char *menu_obj_names;
+char **menu_obj_names;
 RECT title_wipe_rect;
 int flt_level; /* game_state->level, kept within 0..2 */
 int flt_ending; /* likely: set when the flight is to end; flt_check_end tests it */
@@ -239,8 +239,8 @@ unsigned char msel_choice_missions[4]; /* the offered missions; size: to the nex
    and put a nop before it */
 PART_ASM_NAME(unsigned char, msel_choice_missions_v, "msel_choice_missions+0", msel_choice_missions);
 int menu_tile_count;
-char *msel_choice_names;
-char *msel_mission_captions;
+char **msel_choice_names;
+char **msel_mission_captions;
 int sys_frame_vblanks;
 char *prim_f3_next;
 char *prim_f4_next;
@@ -275,7 +275,7 @@ int opt_screen_new;
 int flt_end_phase;
 int snd_mono;
 short *debrief_mission_points;
-char *fx_debris;
+FxDebris *fx_debris;
 int *hud_map_center;
 extern char *prim_f3_buf[];
 extern int demo_flight_no;
@@ -344,7 +344,7 @@ int hud_msg_strings;
 int D_800B874C;
 int hud_map_angle;
 int *plr_shadow;
-char *wpn_missiles;
+Missile *wpn_missiles;
 int sys_frame_total; /* likely: frames drawn since sys_reset_state, paused or not */
 int sys_work_rcnt;
 extern unsigned char shop_offered[];

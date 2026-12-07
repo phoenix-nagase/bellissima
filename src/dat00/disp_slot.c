@@ -133,10 +133,6 @@ void disp_slot_draw(void *arg)
     }
 }
 
-#define W(o) (*(int *)((char *)p + (o)))
-#define H(o) (*(short *)((char *)p + (o)))
-#define QW(o) (*(int *)(q + (o)))
-#define QH(o) (*(short *)(q + (o)))
 
 /* Clamps the slot's size (+0x18, +0x1C) to 16..640 x 16..480, sets up its two
    draw environments (+0x40, +0x9C) from the position (+0x10, +0x14) and size,
@@ -147,7 +143,6 @@ void disp_slot_set_envs(void *arg) {
     int x0, y0, cx, cy, x1, y1, w, h, v;
     int wb, hb;
     int i;
-    char *q;
 
     if (p->w < 0x10)
         p->w = 0x10;
@@ -201,10 +196,10 @@ void disp_slot_set_envs(void *arg) {
     p->env[0].ofs[1] = y0;
     p->env[1].ofs[0] = x0;
     if (p->flags & 0x40) {
-        H(0x194) = p->w;
-        H(0x196) = p->h;
-        H(0x1A4) = p->w;
-        H(0x1A6) = p->h;
+        p->tile[0].w = p->w;
+        p->tile[0].h = p->h;
+        p->tile[1].w = p->w;
+        p->tile[1].h = p->h;
     } else if (p->flags & 0x80) {
         v = 1 | (p->r << 8) | (p->g << 16) | (p->b << 24);
         p->bg = v;
@@ -215,14 +210,14 @@ void disp_slot_set_envs(void *arg) {
     SetDrawEnv(&p->drenv[1], &p->env[1]);
 
     if (p->flags & 0x10) {
-        W(0x1B0) = 0;
-        W(0x1B8) = p->w;
-        W(0x1C0) = p->h << 16;
-        W(0x1C8) = (p->h << 16) + p->w;
-        W(0x1D8) = 0;
-        W(0x1E0) = p->w;
-        W(0x1E8) = p->h << 16;
-        W(0x1F0) = (p->h << 16) + p->w;
+        *(u_long *)&p->ft[0].x0 = 0;
+        *(u_long *)&p->ft[0].x1 = p->w;
+        *(u_long *)&p->ft[0].x2 = p->h << 16;
+        *(u_long *)&p->ft[0].x3 = (p->h << 16) + p->w;
+        *(u_long *)&p->ft[1].x0 = 0;
+        *(u_long *)&p->ft[1].x1 = p->w;
+        *(u_long *)&p->ft[1].x2 = p->h << 16;
+        *(u_long *)&p->ft[1].x3 = (p->h << 16) + p->w;
     }
 
     if (p->flags & 8) {
@@ -264,91 +259,90 @@ void disp_slot_set_envs(void *arg) {
         SetDrawEnv(&p->drenv2[0], &p->env2[0]);
         SetDrawEnv(&p->drenv2[1], &p->env2[1]);
         for (i = 0; i < 2; i++) {
-            q = (char *)p + i * 0x1B8;
-            QH(0x200) = 2;
-            QH(0x202) = 2;
-            QH(0x208) = 8;
-            QH(0x20A) = 2;
-            QH(0x210) = 2;
-            QH(0x212) = 8;
-            QH(0x218) = 8;
-            QH(0x21A) = 8;
-            QH(0x228) = 8;
-            QH(0x22A) = 2;
-            QH(0x230) = p->w - 4;
-            QH(0x232) = 2;
-            QH(0x238) = 8;
-            QH(0x23A) = 8;
-            QH(0x240) = p->w - 4;
-            QH(0x242) = 8;
-            QH(0x250) = p->w - 4;
-            QH(0x252) = 2;
-            QH(0x258) = p->w + 2;
-            QH(0x25A) = 2;
-            QH(0x260) = p->w - 4;
-            QH(0x262) = 8;
-            QH(0x268) = p->w + 2;
-            QH(0x26A) = 8;
-            QW(0x278) = 0;
-            QW(0x280) = 8;
-            QW(0x288) = 0x80000;
-            QW(0x290) = 0x80008;
-            QH(0x2A0) = 8;
-            QH(0x2A2) = 0;
-            QH(0x2A8) = p->w - 4;
-            QH(0x2AA) = 0;
-            QH(0x2B0) = 8;
-            QH(0x2B2) = 8;
-            QH(0x2B8) = p->w - 4;
-            QH(0x2BA) = 8;
-            QH(0x2C8) = p->w - 4;
-            QH(0x2CA) = 0;
-            QH(0x2D0) = p->w + 4;
-            QH(0x2D2) = 0;
-            QH(0x2D8) = p->w - 4;
-            QH(0x2DA) = 8;
-            QH(0x2E0) = p->w + 4;
-            QH(0x2E2) = 8;
-            QH(0x2F0) = 0;
-            QH(0x2F2) = 8;
-            QH(0x2F8) = 8;
-            QH(0x2FA) = 8;
-            QH(0x300) = 0;
-            QH(0x302) = p->h + 2;
-            QH(0x308) = 8;
-            QH(0x30A) = p->h + 2;
-            QH(0x318) = p->w - 4;
-            QH(0x31A) = 8;
-            QH(0x320) = p->w + 4;
-            QH(0x322) = 8;
-            QH(0x328) = p->w - 4;
-            QH(0x32A) = p->h + 2;
-            QH(0x330) = p->w + 4;
-            QH(0x332) = p->h + 2;
-            QH(0x340) = 0;
-            QH(0x342) = p->h + 2;
-            QH(0x348) = 8;
-            QH(0x34A) = p->h + 2;
-            QH(0x350) = 0;
-            QH(0x352) = p->h + 10;
-            QH(0x358) = 8;
-            QH(0x35A) = p->h + 10;
-            QH(0x368) = 8;
-            QH(0x36A) = p->h + 2;
-            QH(0x370) = p->w - 4;
-            QH(0x372) = p->h + 2;
-            QH(0x378) = 8;
-            QH(0x37A) = p->h + 10;
-            QH(0x380) = p->w - 4;
-            QH(0x382) = p->h + 10;
-            QH(0x390) = p->w - 4;
-            QH(0x392) = p->h + 2;
-            QH(0x398) = p->w + 4;
-            QH(0x39A) = p->h + 2;
-            QH(0x3A0) = p->w - 4;
-            QH(0x3A2) = p->h + 10;
-            QH(0x3A8) = p->w + 4;
-            QH(0x3AA) = p->h + 10;
+            p->digit[i][0].x0 = 2;
+            p->digit[i][0].y0 = 2;
+            p->digit[i][0].x1 = 8;
+            p->digit[i][0].y1 = 2;
+            p->digit[i][0].x2 = 2;
+            p->digit[i][0].y2 = 8;
+            p->digit[i][0].x3 = 8;
+            p->digit[i][0].y3 = 8;
+            p->digit[i][1].x0 = 8;
+            p->digit[i][1].y0 = 2;
+            p->digit[i][1].x1 = p->w - 4;
+            p->digit[i][1].y1 = 2;
+            p->digit[i][1].x2 = 8;
+            p->digit[i][1].y2 = 8;
+            p->digit[i][1].x3 = p->w - 4;
+            p->digit[i][1].y3 = 8;
+            p->digit[i][2].x0 = p->w - 4;
+            p->digit[i][2].y0 = 2;
+            p->digit[i][2].x1 = p->w + 2;
+            p->digit[i][2].y1 = 2;
+            p->digit[i][2].x2 = p->w - 4;
+            p->digit[i][2].y2 = 8;
+            p->digit[i][2].x3 = p->w + 2;
+            p->digit[i][2].y3 = 8;
+            *(u_long *)&p->digit[i][3].x0 = 0;
+            *(u_long *)&p->digit[i][3].x1 = 8;
+            *(u_long *)&p->digit[i][3].x2 = 0x80000;
+            *(u_long *)&p->digit[i][3].x3 = 0x80008;
+            p->digit[i][4].x0 = 8;
+            p->digit[i][4].y0 = 0;
+            p->digit[i][4].x1 = p->w - 4;
+            p->digit[i][4].y1 = 0;
+            p->digit[i][4].x2 = 8;
+            p->digit[i][4].y2 = 8;
+            p->digit[i][4].x3 = p->w - 4;
+            p->digit[i][4].y3 = 8;
+            p->digit[i][5].x0 = p->w - 4;
+            p->digit[i][5].y0 = 0;
+            p->digit[i][5].x1 = p->w + 4;
+            p->digit[i][5].y1 = 0;
+            p->digit[i][5].x2 = p->w - 4;
+            p->digit[i][5].y2 = 8;
+            p->digit[i][5].x3 = p->w + 4;
+            p->digit[i][5].y3 = 8;
+            p->digit[i][6].x0 = 0;
+            p->digit[i][6].y0 = 8;
+            p->digit[i][6].x1 = 8;
+            p->digit[i][6].y1 = 8;
+            p->digit[i][6].x2 = 0;
+            p->digit[i][6].y2 = p->h + 2;
+            p->digit[i][6].x3 = 8;
+            p->digit[i][6].y3 = p->h + 2;
+            p->digit[i][7].x0 = p->w - 4;
+            p->digit[i][7].y0 = 8;
+            p->digit[i][7].x1 = p->w + 4;
+            p->digit[i][7].y1 = 8;
+            p->digit[i][7].x2 = p->w - 4;
+            p->digit[i][7].y2 = p->h + 2;
+            p->digit[i][7].x3 = p->w + 4;
+            p->digit[i][7].y3 = p->h + 2;
+            p->digit[i][8].x0 = 0;
+            p->digit[i][8].y0 = p->h + 2;
+            p->digit[i][8].x1 = 8;
+            p->digit[i][8].y1 = p->h + 2;
+            p->digit[i][8].x2 = 0;
+            p->digit[i][8].y2 = p->h + 10;
+            p->digit[i][8].x3 = 8;
+            p->digit[i][8].y3 = p->h + 10;
+            p->digit[i][9].x0 = 8;
+            p->digit[i][9].y0 = p->h + 2;
+            p->digit[i][9].x1 = p->w - 4;
+            p->digit[i][9].y1 = p->h + 2;
+            p->digit[i][9].x2 = 8;
+            p->digit[i][9].y2 = p->h + 10;
+            p->digit[i][9].x3 = p->w - 4;
+            p->digit[i][9].y3 = p->h + 10;
+            p->digit[i][10].x0 = p->w - 4;
+            p->digit[i][10].y0 = p->h + 2;
+            p->digit[i][10].x1 = p->w + 4;
+            p->digit[i][10].y1 = p->h + 2;
+            p->digit[i][10].x2 = p->w - 4;
+            p->digit[i][10].y2 = p->h + 10;
+            p->digit[i][10].x3 = p->w + 4;
+            p->digit[i][10].y3 = p->h + 10;
         }
     }
 }

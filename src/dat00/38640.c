@@ -9,7 +9,6 @@
 /* FAKE(block): ai_track_point's state store, its allocator weight that of a do-while macro */
 #define SETST564(n) do { A->st[idx] = (n); } while (0)
 
-#define I(o) (*(int *)(p + (o)))
 #define ST(k) (((Actor *)p)->st[k])
 #define SETSTI(n) do { ST(i) = (n); } while (0) /* FAKE(block): same do-while (0) form as SETST564 */
 
@@ -2549,9 +2548,9 @@ int ai_approach_point(char *p, intptr_t v)
     j = (sys_frame_count + ((Actor *)p)->tgt) & 0xF;
     if (j == 0 || ST(i) == 0) {
         vec_bearing_noroll((Motion *)(p + 0x24), (VECTOR *)t, &e->to_point);
-        a[0] = I(0x24);
+        a[0] = ((Actor *)p)->m.pos.vx;
         a[1] = 0;
-        a[2] = I(0x2C);
+        a[2] = ((Actor *)p)->m.pos.vz;
         b[0] = t[0];
         b[1] = 0;
         b[2] = t[2];
@@ -2564,17 +2563,17 @@ int ai_approach_point(char *p, intptr_t v)
     case 0:
         for (j = i + 1; j < 4; j++)
             ST(j) = 0;
-        I(0x44) = 0;
-        I(0x4C) = 0;
+        ((Actor *)p)->m.rot_rate.pitch = 0;
+        ((Actor *)p)->m.rot_rate.roll = 0;
         ((Actor *)p)->c8A = 1;
         y = t[1];
         if (s->alt_max < y)
             y = s->alt_max;
         if (y < s->alt_min)
             y = s->alt_min;
-        y -= I(0x28);
-        I(0x138) = e->to_point.yaw;
-        I(0x148) = y;
+        y -= ((Actor *)p)->m.pos.vy;
+        ((Actor *)p)->goal.yaw = e->to_point.yaw;
+        ((Actor *)p)->goal_dy = y;
         ST(i) = 1;
         break;
     case 1:
@@ -2592,8 +2591,8 @@ int ai_approach_point(char *p, intptr_t v)
             j = abs(d) < m;
         }
         if (j < 0) {
-            I(0x44) = 0;
-            I(0x4C) = 0;
+            ((Actor *)p)->m.rot_rate.pitch = 0;
+            ((Actor *)p)->m.rot_rate.roll = 0;
             ST(i) = 5;
             break;
         }
@@ -2606,11 +2605,11 @@ int ai_approach_point(char *p, intptr_t v)
             ((Actor *)p)->c8A = 1;
         else
             ((Actor *)p)->c8A = 2;
-        if (I(0x148) != 0 && mnv_climb_by((Actor *)p, 2, s->climb_max, s->pitch_rate))
-            I(0x148) = 0;
-        if (I(0x138) != 0) {
+        if (((Actor *)p)->goal_dy != 0 && mnv_climb_by((Actor *)p, 2, s->climb_max, s->pitch_rate))
+            ((Actor *)p)->goal_dy = 0;
+        if (((Actor *)p)->goal.yaw != 0) {
             if (mnv_turn_by((Actor *)p, 1, lo, sp, hi))
-                I(0x138) = 0;
+                ((Actor *)p)->goal.yaw = 0;
             return 0;
         }
         ((Actor *)p)->c8A = 1;
@@ -2623,10 +2622,10 @@ int ai_approach_point(char *p, intptr_t v)
             y = s->alt_max;
         if (y < s->alt_min)
             y = s->alt_min;
-        mnv_bank_steer((Actor *)p, 1, &e->to_point, y - I(0x28), s->climb_max, s->pitch_rate, lo, sp, hi);
+        mnv_bank_steer((Actor *)p, 1, &e->to_point, y - ((Actor *)p)->m.pos.vy, s->climb_max, s->pitch_rate, lo, sp, hi);
         if (e->to_point.dist < 0x1770) {
-            I(0x44) = 0;
-            I(0x4C) = 0;
+            ((Actor *)p)->m.rot_rate.pitch = 0;
+            ((Actor *)p)->m.rot_rate.roll = 0;
             ST(i) = 5;
         }
         break;
@@ -3225,7 +3224,7 @@ int ai_guard_point(Actor *p, int i, int *src)
         ((Actor *)p)->state_timer = 0x5A;
 
         *(Copy24 *)work = *(Copy24 *)p;
-        *(Copy16 *)(work + 0x24) = *(Copy16 *)src;
+        ((Actor *)work)->m.pos = *(VECTOR *)src;
 
         if (((Actor *)p)->flags & 0x10000)
         {

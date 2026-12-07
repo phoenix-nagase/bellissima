@@ -666,13 +666,13 @@ void demo_init(void)
     plr_stage_time = 0;
     plr_stage = 0;
     flt_phase_time = 0;
-    cam_circle_angle = H[2] * 2;
+    cam_circle_angle = ((Hdr *)H)->f2 * 2;
     {
-        int t = *(short *)(H + 6);
+        int t = *(short *)(H + 6); /* FAKE(expr): Hdr.f6 by offset; as a member the loads around it are scheduled differently */
         replay_fx_per_frame = (t & 0x3F) % 49;
     }
     demo_flight_no = H[7];
-    replay_capacity = *(unsigned short *)H;
+    replay_capacity = *(unsigned short *)H; /* FAKE(expr): Hdr.f0 through a cast, here and below; as a member the loads are scheduled differently */
     replay_fx_events = (Rec24 *)(H + 8);
     replay_fx_buf = (char *)(H + 8);
     replay_frames = *(unsigned short *)H;
@@ -852,14 +852,14 @@ void demo_init_objects(void)
     flt_unused_buf = sys_heap_alloc(0x40);
     plr_actor = (PS *)sys_heap_alloc(0x3F8);
     obj_actors = sys_heap_alloc(0x5B8C);
-    fx_debris = (char *)sys_heap_alloc(0x2A00);
+    fx_debris = (FxDebris *)sys_heap_alloc(0x2A00);
     fx_debris_count = 0x40;
     for (i = 0; i < fx_debris_count; i++) {
-        ((FxDebris *)fx_debris)[i].flags = 0;
-        ((FxDebris *)fx_debris)[i].poly1_tag = 0x04000000;
-        ((FxDebris *)fx_debris)[i].poly0_tag = 0x04000000;
-        ((FxDebris *)fx_debris)[i].dot1_tag = 0x02000000;
-        ((FxDebris *)fx_debris)[i].dot0_tag = 0x02000000;
+        fx_debris[i].flags = 0;
+        fx_debris[i].tri[1].tag = 0x04000000;
+        fx_debris[i].tri[0].tag = 0x04000000;
+        fx_debris[i].dot[1].tag = 0x02000000;
+        fx_debris[i].dot[0].tag = 0x02000000;
     }
     sky_rain_count = 0;
     sky_star_count = 0;
@@ -936,8 +936,8 @@ void demo_init_objects(void)
         }
     }
 
-    wpn_missiles = sys_heap_alloc(0x600);
+    wpn_missiles = (Missile *)sys_heap_alloc(0x600);
     for (i = 0xF; i >= 0; i--)
-        ((Missile *)wpn_missiles)[i].w48 = 0;
+        wpn_missiles[i].flags = 0;
 }
 

@@ -76,15 +76,15 @@ void demo_replay_load_frame(void)
             break;
         }
         case 3: {
-            Missile *q = (Missile *)wpn_missiles + n3;
-            q->w48 = r->w0;
+            Missile *q = wpn_missiles + n3;
+            q->flags = r->w0;
             q->pos.vx = r->x;
             q->pos.vy = r->y;
             q->pos.vz = r->z;
-            q->w10 = r->a;
+            q->rot.pitch = r->a;
             n3++;
-            q->w14 = r->b;
-            q->w18 = r->c;
+            q->rot.yaw = r->b;
+            q->rot.roll = r->c;
             break;
         }
         case 8: {
@@ -117,7 +117,7 @@ void demo_replay_load_frame(void)
     for (; n4 < 64; n4++)
         ((Bullet *)wpn_bullets)[n4].flags = 0;
     for (; n3 < 16; n3++)
-        ((Missile *)wpn_missiles)[n3].w48 = 0;
+        wpn_missiles[n3].flags = 0;
     for (; n8 < map_obj_count; n8++) {
         MapObj *q = map_objs + n8;
         if ((q->flags & 0x4000100) != 0x4000100)

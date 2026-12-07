@@ -172,7 +172,7 @@ void ai_update_speed(Actor *self)
         if (r >= 0) {
             s0 = obj_table[r]->m.speed;
             if (r == 0) {
-                switch (tgt_range_band(((int *)self)[3])) {
+                switch (tgt_range_band(self->plr_dist)) {
                 case 3:
                 case 4:
                     s0 = sp->spd_cruise;
@@ -241,7 +241,7 @@ void ai_update_speed(Actor *self)
         t = tgt_records + self->tgt;
         s0 = sp->spd_cruise;
         if (t->pursuer == 0) {
-            switch (tgt_range_band(((int *)self)[3])) {
+            switch (tgt_range_band(self->plr_dist)) {
             case 2:
                 s1 = s1 * 48 / 100;
                 break;

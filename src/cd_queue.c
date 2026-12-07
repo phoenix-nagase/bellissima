@@ -1,4 +1,5 @@
 #include "common.h"
+#include "psyq/kernel.h"
 #include "psyq/libapi.h"
 #include "psyq/stdio.h"
 #include "structs.h"
@@ -309,7 +310,7 @@ int cdq_load_entry(int idx, int *src, intptr_t arg) {
    bytes from cdq_sector_buf + 0x10 to the destination, rewrites the entry's
    length field and returns 1, back at state 0. Returns 0 in every other
    case. */
-int cdq_read_exec_header(int idx, Blob *dest) {
+int cdq_read_exec_header(int idx, struct EXEC *dest) {
     int st = CdSync(1, 0);
     unsigned int *p;
     int r;
@@ -342,7 +343,7 @@ int cdq_read_exec_header(int idx, Blob *dest) {
         }
         return 0;
     case 3:
-        *dest = *(Blob *)(cdq_sector_buf + 0x10);
+        *dest = ((struct XF_HDR *)cdq_sector_buf)->exec;
         p = filetab_entry(0, idx);
         p[0] = (p[0] & 0xF0000000) | ((p[0] & 0xFFFFFFF) - 0x200 & 0xFFFFFFF);
         CdIntToPos(CdPosToInt((CdlLOC *)(p + 1)) + 1, (CdlLOC *)(p + 1));

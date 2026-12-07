@@ -213,10 +213,6 @@ typedef struct {
 /* One 8-byte entry of the font table: texture coordinates, size and a vertical offset. */
 typedef struct { unsigned char u, v; unsigned short w, h, yo; } Glyph;
 
-typedef struct { int w[4]; } Blk16;
-
-typedef struct { int w[9]; } Blk36;
-
 typedef struct { int w[25]; } Blk100;
 
 /* The player's record (plr_actor, obj_table[0]; 0x3F8 bytes): the first
@@ -897,28 +893,25 @@ typedef struct {
 } BriefModelWork;
 
 
-/* A missile (wpn_missiles, 0x60 bytes each), set up by wpn_spawn_missile:
-   position, attitude, speed and velocity as in Motion, then the rest. */
+/* A missile (wpn_missiles, 16 of 0x60 bytes each), set up by
+   wpn_spawn_missile and flown by plr_update_shots: position, attitude,
+   turn rate, speed and velocity laid out as the start of Motion, then the
+   rest. */
 typedef struct {
     VECTOR pos;
-    unsigned w10;        
-    unsigned w14;        
-    unsigned w18;        
-    unsigned pad1C[5];
-    unsigned w30;        
-    unsigned w34;        
-    unsigned w38;        
-    unsigned w3C;        
-    unsigned pad40;
-    void    *p44;        
-    unsigned w48;        
-    unsigned w4C;        
-    short    s50;        
-    short    s52;        
-    int      w54;        
-    unsigned w58;        
-    short    s5C;        
-    short    s5E;        
+    Angles rot;             /* 0x10 */
+    Angles rot_rate;        /* 0x20 */
+    int speed;              /* 0x30 */
+    VECTOR vel;             /* 0x34 */
+    Actor *owner;           /* 0x44 its missiles_out counts this one */
+    int flags;              /* 0x48 0x100 in use; the owner's side bits and slot */
+    int damage;             /* 0x4C taken from the hit actor's hp (low 7 bits) */
+    short age;              /* 0x50 frames flown */
+    short life;             /* 0x52 frames it flies */
+    int target;             /* 0x54 obj_table index, negative for none */
+    int max_speed;          /* 0x58 */
+    short guide_from;       /* 0x5C age from which it homes */
+    short guide_until;      /* 0x5E age at which it stops homing */
 } Missile;
 
 /* A menu panel, one of the 0x24-byte records at menu_boxes: stepped and
@@ -944,7 +937,8 @@ typedef struct {
 typedef V16 Rec4;
 
 /* A debris piece (fx_debris, 0xA8 bytes each), spawned by fx_spawn_debris
-   and moved by fx_debris_update; from 0x2C on, the polygon it is drawn with. */
+   and moved by fx_debris_update; from 0x30 on, the triangle it is drawn as
+   (flt_draw_objects) and a dot at its first corner. */
 typedef struct FxDebris {
     u32 flags;
     int life;                   /* ? counts down by rate; the piece ends at 0 */
@@ -953,24 +947,12 @@ typedef struct FxDebris {
     int x, y, z, f1C;
     int vx, vy, vz;
     u16 f2C, f2E;
-    s16 v0_x, v0_y;
-    u16 v0_z;
-    s16 f36;
-    u16 v1_x;
-    s16 v1_y;
-    u16 v1_z;
-    s16 f3E;
-    u16 v2_x;
-    s16 v2_y, v2_z, f46;
-    s16 big_v0_x, big_v0_y, big_v0_z, f4E;
-    s16 big_v1_x, big_v1_y, big_v1_z, f56;
-    s16 big_v2_x, big_v2_y, big_v2_z, f5E;
-    s16 angle1;
+    SVECTOR v[2][3];            /* 0x30 the triangle's corners, then the same four times larger */
+    s16 angle1;                 /* 0x60 */
     s16 angle2;
     s16 f64, f66;
-    u32 poly0_tag, poly0_rgbc, f70, f74, f78, poly1_tag;
-    u32 poly1_rgbc, f84, f88, f8C, dot0_tag;
-    u32 dot0_rgbc, f98, dot1_tag, dot1_rgbc, fA4;
+    POLY_F3 tri[2];             /* 0x68 per frame buffer */
+    TILE_1 dot[2];              /* 0x90 per frame buffer */
 } FxDebris;
 
 typedef struct {
@@ -1055,14 +1037,6 @@ typedef struct HudTargetNode {
 typedef struct { int w[5]; } HudTargetProj;
 typedef struct { int w[7]; } HudWarnMsgs;
 
-typedef struct {
-    int pos[3];
-    int pad0C;
-    int ang[3];
-    int pad1C[11];
-    int flags;
-    int pad4C[5];
-} Obj8760;
 
 /* A gun flash of the cockpit view (plr_muzzle_flash holds two, 0xCC bytes
    each; plr_muzzle_flash_init): an animated screen quad per frame buffer. */
@@ -1080,42 +1054,24 @@ typedef struct {
     int *uv;                    /* its row of plr_muzzle_flash_tbl: four texture words per frame */
 } MuzzleFlash;
 
+/* A rain streak (sky_rain, 0x9C bytes each): three lines, each from where
+   its point was last frame to where it is now, relative to the camera. */
 typedef struct {
-    int vis[3];
-    short v[6][4];
-    LINE_F2 l[2][3];
-} Obj804C;
+    int vis[3];                 /* per line: 0 when the point wrapped round this frame */
+    SVECTOR v[6];               /* per line: the point now, then last frame */
+    LINE_F2 l[2][3];            /* per frame buffer */
+} RainDrop;
 
+/* Three stars (sky_stars, 100 bytes each) drawn as dots. */
 typedef struct {
-    int mask;
-    short v[3][4];
-    TILE_1 t[2][3];
-} Obj80B8;
-
-typedef struct {
-    int flags;
-    int pad04[3];
-    int pos[3];
-    int pad1C[5];
-    short v[2][3][4];
-    short ang[3];
-    short pad66;
-    POLY_F3 tri[2];
-    TILE_1 t1[2];
-} Obj8564;
+    int mask;                   /* twinkle: skipped when the frame count plus its index has none of these bits */
+    SVECTOR v[3];
+    TILE_1 t[2][3];             /* per frame buffer */
+} SkyStar;
 
 /* Six words pad_read initialises to zero and does not read; named by shape,
    its purpose is unknown. */
 typedef struct { int w[6]; } Words6;
-
-/* The sprite hud_fill_readout fills for one readout digit. */
-typedef struct {
-    u32 tag;
-    u32 rgbc;
-    u32 xy;
-    u32 uvclut;
-    u32 wh;
-} NumSprt;
 
 
 typedef struct {
@@ -1227,31 +1183,29 @@ typedef struct { int p[4]; } PosCopy4;
    of animation; `kind` indexes the BannerGlyph table hud_banner_glyphs. */
 typedef struct { unsigned char flags, kind; short delay, life, age; unsigned short x, y; } BannerLetter;
 
+/* One string of a banner cue (hud_banner_seqs, indexed by cue): a cue plays
+   `count` entries from its own on. */
+typedef struct {
+    unsigned char text;         /* 16-byte string in hud_banner_strings */
+    unsigned char count;        /* entries the cue starting here plays; 0 in the ones that follow */
+    unsigned char kind;         /* animation, as hud_banner_add_text takes it */
+    unsigned char prio;         /* a cue replaces a running one of lower priority */
+    short x, y;
+} BannerSeq;
+
 /* Texture rectangle of a BannerLetter, 8 bytes each at hud_banner_glyphs. */
 typedef struct { unsigned char u, v; unsigned short w, h, pad; } BannerGlyph;
 
-typedef struct { u32 tag; u8 r0, g0, b0, code; u32 xy; u32 uv; u32 wh; } SprtW;
-
-typedef struct { u32 tag; u32 rgbc; u32 xy0, xy1, xy2; u32 pad; } LineF3W;
-
-typedef struct { u32 tag; u32 rgbc; u32 xy0, xy1, xy2, xy3; u32 pad; } LineF4W;
-
-typedef struct { u32 tag; u32 rgbc; u32 xy0, xy1; } LineF2W;
-
-typedef struct { u32 tag; u32 rgbc0; u32 xy0; u32 rgbc1; u32 xy1; u32 rgbc2; u32 xy2; u32 rgbc3; u32 xy3; } PolyG4W;
-
-typedef struct { u8 pad[3]; u8 len; u32 code; } TpageW;
-
 /* One frame's half of the gauge packets (hud_gauge_prims, 0x3C0 apart),
-   drawn by hud_draw_gauges, in word views of the SDK packets. */
+   drawn by hud_draw_gauges. */
 typedef struct {
-    LineF3W l0, l1;
-    LineF4W l2;
-    LineF2W l3;
-    SprtW s[26];
-    PolyG4W g;
-    SprtW t[14];
-    TpageW tp[3];
+    LINE_F3 l0, l1;
+    LINE_F4 l2;
+    LINE_F2 l3;
+    SPRT s[26];
+    POLY_G4 g;
+    SPRT t[14];
+    DR_TPAGE tp[3];
     char pad3B8[8];
 } HudGaugePrims;
 
@@ -1265,7 +1219,7 @@ typedef struct { int n[6]; } Cnt6;
 /* Scratchpad as brief_trail_draw uses it: projected screen points and depths
    of the two 64-point trails. */
 typedef struct {
-    int xy[2][0x40];
+    DVECTOR xy[2][0x40];
     short z[2][0x40];
 } BriefTrailScratch;
 
@@ -1305,16 +1259,8 @@ typedef struct { int f0; int dist; CamMove c[2]; } CamSet;
 
 typedef struct { short s[96]; } S96;
 
-typedef struct { u32 tag; u32 c; int xy0; int xy1; } StarLine;
 
-typedef struct { int h[3]; SVECTOR v[6]; StarLine l[2][3]; } StarRec;
-
-typedef struct { u32 tag; u32 c; int xy0; } Tl1;
-
-typedef struct { int mask; SVECTOR v[3]; Tl1 t[2][3]; } Spk;
-
-
-typedef struct { int xy[9][17]; short z[9][17]; } BriefMapScratch;
+typedef struct { DVECTOR xy[9][17]; short z[9][17]; } BriefMapScratch;
 
 /* The tapes of the main HUD (hud_prims): the scale strip, five rows of
    scale numbers, the readout digits, frame lines and marks, and the drawing
@@ -1463,10 +1409,6 @@ typedef struct {
     short parent;               /* actor index, or 0 */
 } MapObjPlace;
 
-typedef struct { u32 tag; int col, xy0, xy1; } LnF2;
-
-typedef struct { u32 tag; int col, xy0, xy1, xy2, term; } LnF3;
-
 /* A sound effect (snd_table, 16 bytes each), read by snd_play. */
 typedef struct {
     int addr;                   /* SPU address of the sample */
@@ -1475,33 +1417,7 @@ typedef struct {
     unsigned short adsr1, adsr2;
 } SndEntry;
 
-/* Layouts single functions cast to: two primitives, and 60- and 4-byte
-   blocks copied whole. */
-struct LineF2Raw {
-    unsigned long tag;
-    unsigned char r0;
-    unsigned char g0;
-    unsigned char b0;
-    unsigned char code;
-    short x0;
-    short y0;
-    short x1;
-    short y1;
-};
-struct S60 {
-    int data[15];
-};
-struct SprtTagW {
-    u32 tag;
-    u32 rgb_code;
-    short x0;
-    short y0;
-    u8 u0;
-    u8 v0;
-    short clut;
-    short w;
-    short h;
-};
+/* A 4-byte block a single function copies whole. */
 struct S4 { char b[4]; };
 
 /* The mission's settings block (flt_mission_info, from the mission file). */

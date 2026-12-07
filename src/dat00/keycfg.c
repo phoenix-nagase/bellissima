@@ -2234,7 +2234,7 @@ void keycfg_request_calib(void) { keycfg_calib_needed = 1; }
 
 /* Writes the default bindings, stick tables and calibration of every pad
    type into options record p (offsets 0x218-0x350). */
-void keycfg_record_defaults(u8 *p)
+void keycfg_record_defaults(SaveSys *p)
 {
     int i;
     u16 *s1, *s2, *s3, *s4;
@@ -2249,34 +2249,32 @@ void keycfg_record_defaults(u8 *p)
     s3 = keycfg_presets_negcon;
     s4 = keycfg_presets_digital;
     for (; i < 0x15; i++) {
-        u8 *q = p + i * 2;
-        *(u16 *)(q + 0x220) = *s4++;
-        *(u16 *)(q + 0x260) = *s3++;
-        *(u16 *)(q + 0x2B4) = *s2++;
-        *(u16 *)(q + 0x308) = *s1++;
+        p->keys_digital[i] = *s4++;
+        p->keys_negcon[i] = *s3++;
+        p->keys_joystick[i] = *s2++;
+        p->keys_analog[i] = *s1++;
     }
 
     i = 0;
     for (; i < 4; i++) {
-        u8 *q = p + i;
-        q[0x2A0] = keycfg_axis_presets_negcon[i];
-        q[0x2F4] = keycfg_axis_presets_joystick[i];
-        q[0x348] = keycfg_axis_presets_analog[i];
+        p->axes_negcon[i] = keycfg_axis_presets_negcon[i];
+        p->axes_joystick[i] = keycfg_axis_presets_joystick[i];
+        p->axes_analog[i] = keycfg_axis_presets_analog[i];
     }
 
     i = 0;
     sA = keycfg_calib_defaults_analog;
     sB = keycfg_calib_defaults_joystick;
     sC = keycfg_calib_defaults_negcon;
-    row = p;
+    row = (u8 *)p; /* the record, a row of four further on each pass */
     do {
-        d3 = row + 0x34C;
+        d3 = ((SaveSys *)row)->calib_analog;
         pA = sA;
-        d2 = row + 0x2F8;
+        d2 = ((SaveSys *)row)->calib_joystick;
         pB = sB;
-        d1 = row + 0x2A4;
+        d1 = ((SaveSys *)row)->calib_negcon;
         pC = sC;
-        end = row + 0x350;
+        end = &((SaveSys *)row)->calib_analog[4];
         do {
             c = *pC++;
             *d1 = c;
@@ -2295,8 +2293,8 @@ void keycfg_record_defaults(u8 *p)
         row += 4;
     } while (i < 4);
 
-    *(int *)(p + 0x218) = 1;
-    *(int *)(p + 0x21C) = 0;
+    p->pad_mode = 1;
+    p->pad_opts = 0;
 }
 
 /* Copies the input tables (21 halfwords each, and 4-byte rows) into the
@@ -2327,13 +2325,13 @@ void keycfg_save_record(void)
     }
 
     for (i = 0; i < 4; i++) {
-        save_sys_rec->a2A0[i] = pad_cfg_negcon_axes[i];
+        save_sys_rec->axes_negcon[i] = pad_cfg_negcon_axes[i];
         if (pad_mode_flags & 8) {
-            save_sys_rec->a2F4[i] = keycfg_axes_saved_at[i];
+            save_sys_rec->axes_joystick[i] = keycfg_axes_saved_at[i];
         } else {
-            save_sys_rec->a2F4[i] = pad_cfg_joystick_axes[i];
+            save_sys_rec->axes_joystick[i] = pad_cfg_joystick_axes[i];
         }
-        save_sys_rec->a348[i] = pad_cfg_analog_axes[i];
+        save_sys_rec->axes_analog[i] = pad_cfg_analog_axes[i];
     }
 
     i = 0;
@@ -2427,17 +2425,17 @@ top:
     i = 0;
     q = pad_cfg_joystick_axes;
     do {
-        pad_cfg_negcon_axes[i] = save_sys_rec->a2A0[i];
+        pad_cfg_negcon_axes[i] = save_sys_rec->axes_negcon[i];
         if (pad_mode_flags & 8) {
-            keycfg_axes_saved_at[i] = save_sys_rec->a2F4[i];
+            keycfg_axes_saved_at[i] = save_sys_rec->axes_joystick[i];
             if (pad_mode_flags & 1)
                 *q = keycfg_axis_preset_joystick_e[i];
             else
                 *q = keycfg_axis_preset_joystick_e_m1[i];
         } else {
-            *q = save_sys_rec->a2F4[i];
+            *q = save_sys_rec->axes_joystick[i];
         }
-        pad_cfg_analog_axes[i] = save_sys_rec->a348[i];
+        pad_cfg_analog_axes[i] = save_sys_rec->axes_analog[i];
         q++;
         i++;
     } while (i < 4);
@@ -3368,8 +3366,8 @@ void keycfg_draw_pad4(void)
     s.v[0] = 0x9F;
     s.v[1] = -0x9F;
     s.v[2] = 0x77;
-    s.c[0] = *(unsigned short *)&keycfg_pad_rot + (((unsigned short *)pad_analog)[2] - 0x80) * 2;
-    s.c[1] = (0x80 - ((unsigned short *)pad_analog)[3]) * 2;
+    s.c[0] = *(unsigned short *)&keycfg_pad_rot + ((u16)pad_analog[0][2] - 0x80) * 2;
+    s.c[1] = (0x80 - (u16)pad_analog[0][3]) * 2;
     s.c[2] = 0;
     cam_model_matrix(&cam_view, s.v, s.c);
 
@@ -3384,7 +3382,7 @@ void keycfg_draw_pad4(void)
     s.v[0] = -0x9F;
     s.v[1] = -0x9F;
     s.v[2] = 0x77;
-    s.c[0] = *(unsigned short *)&keycfg_pad_rot + (((unsigned short *)pad_analog)[0] - 0x80) * 2;
+    s.c[0] = *(unsigned short *)&keycfg_pad_rot + ((u16)pad_analog[0][0] - 0x80) * 2;
     s.c[1] = (0x80 - (u16)pad_analog[0][1]) * 2;
     s.c[2] = 0;
     cam_model_matrix(&cam_view, s.v, s.c);
