@@ -4,6 +4,8 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "dat00/disp.h"
+#include "dat00/sys.h"
 #include "dat00/functions.h"
 
 /* 1CEC8's uninitialised data: commons, which the linker places. */

@@ -4,6 +4,7 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "dat00/sys.h"
 #include "dat00/functions.h"
 
 /* Sets up entry demo_replay_frame of the table at replay_fx_buf (its first 24-byte

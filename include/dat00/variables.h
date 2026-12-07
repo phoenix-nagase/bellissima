@@ -8,32 +8,19 @@
 
 extern u32 sky_high_colors[8][4];
 extern int mission_flags_tbl[];
-extern void (**intr_callbacks_ptr)(void);
-extern GameState *game_state;
 extern char *keycfg_action_captions[24]; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */
 int replay_rec_total;
 int opt_screen;
 char *flt_fade_tpages;
-// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
-int D_800B7C70;
-int sys_work_vblanks;
 MuzzleFlash *plr_muzzle_flash;
 int map_high;
 char *menu_bonus_ac_names;
 MenuBox *menu_boxes;
-extern char *prim_ft3_buf[];
-extern char *prim_gt3_buf[];
-extern char *prim_ft4_buf[];
 unsigned char msel_choice_count;
-extern char *prim_gt4_buf[];
 unsigned char msel_choice;
 int flt_stage_model_y_ofs;
-int sys_mode;
 int demo_loops;
 char *rank_names;
-int sys_vsync_mode;
-// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
-int D_800B7D3C;
 int gamecfg_cursor;
 int menu_snd_queue;
 int tgt_attacker_cap_10000;
@@ -49,41 +36,32 @@ int plr_stage_time;
 int msel_state;
 MapObj *map_objs;
 extern POLY_G3 *opt_stick_fan_green[];
-int disp_buf;
 int plr_land_flags;
 int *plr_roll_ctl_yaw_tab;
 int msel_cam_mode;
 extern POLY_G3 *opt_stick_fan_red[];
 int demo_replay_view;
-int disp_interlace;
 char **menu_target_names;
 PlrAcSpec *plr_ac_specs;
 int replay_capacity;
-int disp_ofs_on;
 EvtEntry *evt_table;
 extern char *opt_bg_quads[];
 int flt_phase_before_replay;
 int replay_recording;
 MnvNode *mnv_nodes;
 int menu_page_step;
-char **dbg_win_list;
-DispSlot *disp_slots;
 MapObjKind *flt_map_obj_kinds;
 int flt_ceiling;
 int acsel_takeoff_tick;
 int map_high_prev;
 extern char *menu_text_sprts[];
-int dbg_cursor_x;
 char *brief_data;
-int dbg_cursor_y;
 char *ai_script_nodes;
 int snd_se_volume;
 int pad_axis_mask;
 P_TAG *hud_ot;
 /* One 0x58-byte targeting record per actor (index at actor + 0x8C). */
 TgtRecord *tgt_records;
-int sys_heap_used;
-int dbg_menu_count;
 int *plr_roll_path_pitch_tab;
 POLY_F4 *flt_fade_quads;
 int hud_blend_mode;
@@ -91,16 +69,12 @@ Rec24 *replay_fx_events;
 MissionInfo *flt_mission_info;
 char **mmdl_bonus_ac_models;
 int demo_replay_frame;
-int sys_next_mode;
 char **mmdl_badge_models;
-int frame_counter;
 unsigned char menu_mission;
 int pad_held;
 char *menu_obj_values;
 int replay_start;
 int cam_mode_saved;
-char *sys_draw_ctx;
-char *disp_cur_slot; /* the disp_slots entry being drawn into; its ordering tables are at 0x178 */
 int tgt_attacker_cap_20000;
 unsigned char *menu_targets;
 int menu_tick;
@@ -109,7 +83,6 @@ PS *plr_actor;
 char *msel_choice_data[2];
 int tgt_player_tailing_key;
 RainDrop *sky_rain;
-int disp_h;
 int hud_msg_table;
 int menu_proj_dist;
 int menu_page_switching;
@@ -124,15 +97,12 @@ unsigned flt_placement_count;
 int cam_target;
 int *plr_drift_tab;
 int menu_font_prop;
-int disp_w;
 int menu_wipe_tick;
 int win_active;
 int replay_fx_per_frame;
 extern POLY_G4 *opt_color_bars[];
 int win_count;
 extern int demo_input_seq;
-char *font_states;
-FontEntry *font_table;
 int map_scroll_x;
 int map_scroll_z;
 int fx_debris_count;
@@ -141,7 +111,6 @@ int *plr_pitch_speed_tab;
 char **keycfg_pad1_models;
 char **keycfg_pad2_models;
 int menu_text_count;
-int font_state_count;
 char **mmdl_models;
 int caption_glyph_count;
 int flt_start_locked;
@@ -150,13 +119,10 @@ short D_800B8178;
 char *death_specs; /* likely: the mission's death records, whose bytes pick the stages of a death */
 // name?: menu_w? (set to 0x140 or 0x160 by the title and options screens beside D_800B8178; nothing reads it)
 short D_800B8180;
-int sys_heap_mark;
 int menu_proj_from;
 int menu_proj_to;
 unsigned char **title_story_models;
-struct EXEC *sys_exec_base; /* the loader's records, one per program */
 int ** volatile title_shapes;
-int dbg_error;
 char *menu_line_recs;
 int pad_repeat;
 unsigned short hud_clut;
@@ -168,8 +134,6 @@ AiPilotSpec *ai_pilot_specs; /* by an aircraft's weapon field */
 int flt_phase;
 AiSurfaceSpec *ai_surface_specs; /* by a surface actor's weapon field */
 int hud_flags;
-char *font_kanji_cache;
-char *scratch_save_buf;
 short *debrief_type_points;
 int flt_phase_time;
 char **keycfg_pad4_models;
@@ -190,25 +154,14 @@ short **map_models;
 int menu_scene_time; /* likely: frames since the hangar or shop scene began */
 int demo_replay_view_prev;
 int hud_target_screen_dist;
-int *sys_fps_samples;
-int dbg_count_0;
 int cam_kill_time;
 char *msel_mission_rewards;
-int dbg_count_1;
-int sys_vblank_count; /* vertical blanks since the last frame (sys_vsync_cb counts, each frame clears) */
 char *obj_actors;
-int dbg_count_2;
-int dbg_count_3;
 int plr_debug_ground_hits;
-int dbg_count_4;
-int dbg_count_5;
 char title_wipe;
-int disp_ofs_x;
 char **keycfg_pad3_models;
 int demo_text_count;
-int disp_ofs_y;
 int replay_frames;
-int sys_frame_ticks; /* vertical blanks the last frame took */
 char title_cursor;
 extern LINE_F2 *menu_line_prims[];
 char *menu_ac_types;
@@ -218,7 +171,6 @@ int flt_level; /* game_state->level, kept within 0..2 */
 int flt_ending; /* likely: set when the flight is to end; flt_check_end tests it */
 int menu_font;
 int menu_font_clut;
-int sys_prev_mode;
 int flt_mission_flags; /* mission_flags_tbl[flt_mission] */
 u8 *hgr_unpack_buf;
 int pad_type;
@@ -231,35 +183,23 @@ PART_ASM_NAME(unsigned char, msel_choice_missions_v, "msel_choice_missions+0", m
 int menu_tile_count;
 char **msel_choice_names;
 char **msel_mission_captions;
-int sys_frame_vblanks;
-char *prim_f3_next;
-char *prim_f4_next;
-int dbg_info_format;
 int map_obj_count;
 int cam_circle_height;
 void *msel_map_data;
 Glyph *hud_msg_glyphs;
-int dbg_info_page;
 int menu_page;
 char *wpn_bullets;
 unsigned char msel_branch;
 int tgt_flyby_obj;
-int sys_mode_done;
 int pad_raw_repeat;
 int *plr_brake_tab;
 int menu_screen_heap_mark;
-int sys_paused; /* 1 while the flight is paused (flt_frame toggles it) */
 unsigned char *map_cells;
-int dbg_win_hit_part;
-int sys_frame_count; /* frames stepped since the mode began; stands still while paused */
 int pad_repeat_timer;
 unsigned char msel_tab;
 char title_screen;
-int sys_draw_rcnt;
 char msel_option_cursor; /* likely: the option the cursor is on, below msel_option_count */
-int dbg_win_count;
 char *replay_fx_buf;
-int dbg_win_hover;
 int menu_print_reveal;
 int opt_screen_new;
 int flt_end_phase;
@@ -267,57 +207,39 @@ int snd_mono;
 short *debrief_mission_points;
 FxDebris *fx_debris;
 int *hud_map_center;
-extern char *prim_f3_buf[];
 extern int demo_flight_no;
-extern char *prim_f4_buf[];
 int tgt_detect_range; /* likely: the distance past which an actor with flag 0x20 is not shown or targeted; set by level */
 Win *win_recs;
 /* FAKE(expr): window record i by byte arithmetic on the pointer; the uses
    left only match this way, not as &win_recs[i] */
 #define EN(i) ((Win *)((i) * 0x2C + (intptr_t)win_recs))
-int sys_draw_vblanks;
 int menu_print_only;
-int sys_prim_ofs; /* likely: bytes used of the draw context's primitive buffer */
 int replay_fx_count;
-// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
-int D_800B85B0;
 extern POLY_FT4 *title_label_prims[];
 char *fx_sprites;
 extern POLY_F3 *opt_arrow_tris[];
 int win_frame;
 int title_idle_timer;
 extern char pad_ids[];
-int dbg_cursor_buttons;
 int opt_cursor;
 int *plr_roll_path_yaw_tab;
 /* KEY CONFIG: bit 0 YAW TYPE, bit 1 RESPONSE QUICK, bit 2 SLOW, bit 3 VIBRATION OFF. */
 int pad_opt_flags;
 char title_wipe_count;
 char menu_page_new; /* likely: 1 on the first frame of a menu page */
-int dbg_sp_count;
 SaveSlot *save_slot_rec;
 volatile int menu_load_done; /* set by the load callback menu_load_done_cb */
 int brief_mode_new; /* likely: 1 on the first frame of a briefing mode */
 int msel_tab_new; /* likely: 1 on the first frame of a mission-select tab */
 SaveSys *save_sys_rec;
-// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
-int D_800B8674;
 extern TILE *menu_tile_prims[];
 int plr_view_target;
 int cam_mode;
 int flt_mission; /* the mission number, byte 3 of the mission's data */
-// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
-int D_800B8694;
 int flt_options;
-/* Primitive cursor. An array of one: declared as a scalar, its update in
-   map_draw_quad_fan is scheduled after the stores through the primitive. */
-POLY_FT3 *prim_ft3_next[1];
 int acsel_load_delay;
 unsigned char *wpn_missile_model_far;
-char *prim_gt3_next;
-char *prim_ft4_next;
 unsigned char *wpn_missile_model_near;
-char *prim_gt4_next;
 int sky_rain_count;
 int flt_wingman_obj;
 int tgt_player_tailing;
@@ -328,21 +250,15 @@ int flt_ace_obj;
 int hud_alert_mask;
 char *hud_banner_strings;
 short hud_center_x;
-int dbg_cursor_rel_y;
 short hud_center_y;
 int sky_star_count;
 int *plr_alt_min_speed_tab;
 unsigned char **map_high_models;
 int hud_msg_strings;
-// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
-int D_800B874C;
 int hud_map_angle;
 int *plr_shadow;
 Missile *wpn_missiles;
-int sys_frame_total; /* likely: frames drawn since sys_reset_state, paused or not */
-int sys_work_rcnt;
 extern unsigned char shop_offered[];
-extern char *sys_parts[14]; /* the loaded packs' parts, filled by sys_load_pack */
 extern CamObj cam_obj;
 /* ALIAS: cam_obj as an array of words, for the accesses that only match that way */
 PART_ASM_NAME(int, cam_obj_w, "cam_obj", &cam_obj);
@@ -353,14 +269,9 @@ PART_ASM_NAME(int, cam_obj_w, "cam_obj", &cam_obj);
    which retail does not */
 PART_NAME(int, cam_obj_rot, &cam_obj.m.rot.pitch);
 PART_NAME(int, cam_obj_path_pitch, &cam_obj.m.path.pitch);
-extern DispBuf sys_draw_ctxs[2];
 extern PadCfg pad_cfg_analog;
 extern CamSet menu_cam; /* the menus' camera moves */
 extern PadCfg pad_cfg_joystick;
-
-extern PadCfg pad_cfg_analog;
-extern PadCfg pad_cfg_joystick;
-extern char disp_ofs_env[];
 extern short pad_buttons[8];
 extern int tgt_near_cand_keys[];
 extern unsigned char acsel_types[];
@@ -389,10 +300,8 @@ PART_NAME(int, evt_radio_cue_last, &hud_msg4_frames[16]);
 extern int tgt_tail_cand_keys[];
 extern int pad_axes[4]; /* throttle, pitch, roll, yaw */
 extern short pad_analog[8][4];
-extern short gte_light_matrix[];
 extern int tgt_near_cands[];
 extern char title_wipe_area[];
-extern MATRIX gte_color_matrix;
 extern int tgt_tail_cands[];
 extern int hud_alert_counts[20];
 extern CamView cam_view;
@@ -400,16 +309,10 @@ extern CamView cam_view;
    menu_select's accesses only match through it (70DCC declares the other
    words it alone names so) */
 PART_NAME(int, cam_view_at, &cam_view.at.vx);
-
 extern PadCfg pad_cfg_negcon;
 extern u16 pad_cfg_digital[0x20];
 extern Ent8 hud_msg_queue_id[];
 extern LandRect land_rect; /* the runway plr_land lands on */
-/* ALIAS: the address of rec_log_values[13], the second word past its end (the second
-   entry of snd_voices), for rec_log_layout's clearing loop */
-extern u16 pad_cfg_digital[0x20];
-extern Ent8 hud_msg_queue_id[];
-extern char sys_heap[];
 extern DemoText *demo_texts[];
 extern int tgt_player_attackers[];
 

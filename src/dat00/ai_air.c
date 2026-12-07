@@ -4,6 +4,7 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "dat00/sys.h"
 #include "dat00/functions.h"
 
 /* Clears the state shorts below depth d, the step words at 0xE4 and the three

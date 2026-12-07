@@ -4,6 +4,7 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "dat00/sys.h"
 #include "dat00/functions.h"
 
 /* 441E4's .sbss, 0x800B7A00-0x800B7A18: its statics, in this order. */

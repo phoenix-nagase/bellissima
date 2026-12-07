@@ -4,6 +4,8 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "dat00/disp.h"
+#include "dat00/sys.h"
 #include "dat00/functions.h"
 
 /* hud_draw's .data, 0x800AB1BC-0x800AB200. */
