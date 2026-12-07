@@ -26,6 +26,7 @@ static HudGunsightPrims *hud_gunsight_prims[2];
 static int hud_lead_len;
 static int hud_lead_speed;
 static int hud_lead_pos;
+// name?: (cleared once; nothing reads it)
 static int D_800B79B4;
 static HudMapPrims *hud_map_prims[2];
 static int hud_map_blip_count;

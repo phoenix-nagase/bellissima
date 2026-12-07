@@ -7,8 +7,9 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-/* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
-   m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
+/* ALIAS: cam_obj's m.vel.vx under its own symbol, for the accesses that only
+   match that way (variables.h has the fields other units name too) */
+PART_NAME(int, cam_obj_vel_x, &cam_obj.m.vel.vx);
 
 
 /* Moves the sky_rain_count rain records (three streaks each, set up when

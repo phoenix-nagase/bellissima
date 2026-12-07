@@ -16,6 +16,10 @@ extern int D_800BF644[];
 /* ALIAS: the address of rec_log_values[13], the second word past its end (the second
    entry of snd_voices), for rec_log_layout's clearing loop */
 PART_NAME(int, rec_log_values_13, rec_log_values + 13);
+/* ALIAS: menu_cam.c[0].from and c[1].to under their own symbols, for
+   shop_open, which addresses them apart from the rest of menu_cam */
+PART_NAME(V16, menu_cam_eye_from, &menu_cam.c[0].from);
+PART_NAME(V16, menu_cam_at_to, &menu_cam.c[1].to);
 
 
 /* FAKE(block): state change for save_menu_run.  The do-while(0) doubles the weight of
@@ -72,6 +76,7 @@ static char save_menu_times[0x60];
 
 /* menu_select's uninitialised data: commons, which the linker places. */
 int rec_sorties_grow;
+// name?: (written only, by save_menu_init; nothing reads it)
 int D_800B7D50;
 int rec_setup;
 int rec_menu_sel;
@@ -2332,7 +2337,7 @@ void save_menu_layout(void)
         ((Win *)(y + b4))->bright = 0xA;
 
         p2 += w;
-        v = *(int *)(p2 + 0x1BC);
+        v = ((SaveSlot *)p2)->play_time;
         if (v == 0) {
             ((Win *)(y + (intptr_t)win_recs))->text = (char *)"NONE";
         } else {

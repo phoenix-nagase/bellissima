@@ -51,6 +51,7 @@ static int menu_title_fade;
 
 /* 6991C's uninitialised data: commons, which the linker places. */
 SPRT *menu_title_sprt;
+// name?: (cleared once; nothing reads it)
 int D_800B82AC;
 int menu_title_shown;
 POLY_FT4 *msel_choice_pics;

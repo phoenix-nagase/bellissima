@@ -7,6 +7,7 @@
 #include "types.h"
 #include <psyq/libgte.h>
 #include <psyq/libgpu.h>
+#include "structs.h"
 
 /* libetc's interrupt state (INTR.OBJ). */
 typedef struct {
@@ -168,6 +169,61 @@ typedef union {
         u_short vert0, vert1, vert2, vert3;
     } gt4;
 } TmdPacket;
+
+/* The DMA interrupt register (DICR, 0x1F8010F4) by bytes: byte 2 holds the
+   channels' interrupt enables (bit n for channel n) and the master enable,
+   which libcd's stream code changes a channel at a time. */
+typedef struct {
+    unsigned char ctl[2];
+    unsigned char enable;
+    unsigned char flags;
+} DmaDicrBytes;
+
+/* One voice's registers in the SPU (16 bytes each from 0x1F801C00, libspu's
+   _spu_RXX): volumes, pitch, start address, envelope settings, the
+   envelope's current volume and the loop address. */
+typedef struct {
+    unsigned short vol_left;
+    unsigned short vol_right;
+    unsigned short pitch;
+    unsigned short addr;
+    unsigned short adsr1;
+    unsigned short adsr2;
+    unsigned short envx;
+    unsigned short loop_addr;
+} SpuVoiceRegs;
+
+/* An ISO 9660 path table record, as libcd's CD_newmedia walks the path
+   table: the name's length, the extended attribute length, the directory's
+   first sector (little-endian, unaligned), its parent's number and the
+   name, padded to an even length. */
+typedef struct {
+    unsigned char name_len;
+    unsigned char ext_len;
+    B4 extent;
+    unsigned char parent[2];
+    char name[2];
+} IsoPathRec;
+
+/* An ISO 9660 directory record, as libcd's CD_cachefile walks a directory's
+   sector: its length, the extended attribute length, the file's first sector
+   and size (both-endian; libcd reads the little-endian halves, unaligned),
+   the date, flags, unit size, gap, volume number, and the name. */
+typedef struct {
+    unsigned char len;
+    unsigned char ext_len;
+    B4 extent;
+    B4 extent_be;
+    B4 size;
+    B4 size_be;
+    unsigned char date[7];
+    unsigned char flags;
+    unsigned char unit_size;
+    unsigned char gap;
+    unsigned char vol_seq[4];
+    unsigned char name_len;
+    char name[1];
+} IsoDirRec;
 
 /* libcd's timeout alarm (BIOS.OBJ): the VSync count to give up at, a
    polling count, and the name of the waiting function. */

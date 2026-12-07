@@ -4,6 +4,7 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "sdk_variables.h"
 #include "dat00/functions.h"
 #include "sdk_internal.h"
 
@@ -33,7 +34,7 @@ static CdAlarm cd_alarm;
 unsigned int cd_bios_ps_stamp[2] = { 0x0C047350, 0x003799DA };
 int CD_cbsync = 0;
 int CD_cbready = 0;
-unsigned int D_800B52E4 = 0; /* no symbol: nothing refers to these bytes */
+unsigned int cd_bios_unused_word = 0; /* nothing refers to these bytes */
 int CD_debug = 0;
 WordByte CD_status = { 0 };
 int CD_status1 = 0;
@@ -82,7 +83,7 @@ int cd_com_parm_num_tbl[25] = {
     0, 0, 1, 0, 1,
 };
 int cd_test_parmnum = 0;
-unsigned int D_800B5588[6] = { 0 }; /* no symbol: nothing refers to these bytes */
+unsigned int cd_bios_unused_words[6] = { 0 }; /* nothing refers to these bytes */
 volatile unsigned char *cd_reg0 = (volatile unsigned char *)0x1F801800;
 volatile unsigned char *cd_reg1 = (volatile unsigned char *)0x1F801801;
 volatile unsigned char *cd_reg2 = (volatile unsigned char *)0x1F801802;

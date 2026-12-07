@@ -16,6 +16,7 @@ extern LINE_F2 *title_line_prims[];
 int title_strip_scroll;
 int title_line_count;
 int title_intro_phase;
+// name?: (set to 0x140 by title_reset; nothing reads it)
 short D_800B810C;
 int pad_repeat_count;
 int title_phase;
@@ -23,6 +24,7 @@ int title_tile_scroll;
 int title_intro_hold;
 POLY_FT4 *title_upper_quad; /* ? */ /* one POLY_FT4 per buffer, 80x20 at y 0x198 of the title screen; what it shows is not pinned */
 int title_intro_timer;
+// name?: disp_prim_mode? (disp_init sizes the 0x20-byte list 0x600 when it equals 4, else 0x9E8; nothing writes it, so it stays 0)
 int D_800B8558;
 int title_fade;
 POLY_FT4 *title_lower_quad; /* ? */ /* one POLY_FT4 per buffer, 16 high at y 0x1B8 of the title screen; what it shows is not pinned */
@@ -411,7 +413,7 @@ void title_init_vars(void) { disp_interlace = 1; disp_w = 0x140; dbg_count_5 = 0
 /* Allocates a buffer of the size at offset sys_heap_used of sys_heap (rounded
    down to a word), stores the two section pointers its header gives in
    sys_parts and moves sys_heap_used back by the distance from the second
-   section (the header's fourth word) to the address its first word gives. */
+   section (offs[1]) to the end its size gives. */
 void func_8006E7A0(void)
 {
     char *buf;
@@ -419,8 +421,8 @@ void func_8006E7A0(void)
 
     buf = sys_heap_alloc(*(unsigned int *)(sys_heap + sys_heap_used) >> 2 << 2);
     for (i = 0; i < 2; i++)
-        sys_parts[i] = buf + ((int *)buf)[i + 2];
-    sys_heap_used -= (buf + ((int *)buf)[0]) - (buf + ((int *)buf)[3]);
+        sys_parts[i] = buf + ((PackHdr *)buf)->offs[i];
+    sys_heap_used -= (buf + ((PackHdr *)buf)->size) - (buf + ((PackHdr *)buf)->offs[1]);
 }
 
 /* Sets up the two display environments, the geometry offset and the two

@@ -162,8 +162,8 @@ IntrEnv *startIntr(void)
     HookEntryInt(intrEnv.jmpbuf);
 
     intrEnv.started = 1;
-    ((int *)intr_callbacks_ptr)[5] = (int)(startIntrVSync());
-    ((int *)intr_callbacks_ptr)[1] = (int)(startIntrDMA());
+    intr_callbacks_ptr[5] = (void (*)(void))startIntrVSync();
+    intr_callbacks_ptr[1] = (void (*)(void))startIntrDMA();
     /* PROTO: _96_remove takes no argument; the library passes one */
     ((void (*)())_96_remove)((void *)intr_callbacks_ptr);
     ExitCriticalSection();

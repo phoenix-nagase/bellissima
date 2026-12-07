@@ -63,6 +63,7 @@ int debrief_points;
 /* ? */ /* debrief_frame steps it from 0xA8 down to 0x18 before the tally; only stepped, never drawn with here. */
 int debrief_slide_pos;
 // name?: debrief_slide_pos2 (set to 0x38 beside debrief_slide_pos; nothing reads it here)
+// name?: (set to 0x38 by rank_init and once more; nothing reads it)
 int D_800B7EB4;
 int *debrief_damage_cost;
 int *debrief_reward;
@@ -72,6 +73,7 @@ int debrief_map_x;
 int debrief_map_y;
 int rank_gauge_value;
 int debrief_branch_count;
+// name?: (cleared once; nothing reads it)
 int D_800B8384;
 int debrief_type48_count;
 int debrief_bonus_ac[2];

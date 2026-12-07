@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq/kernel.h"
 #include "variables.h"
+#include "sdk_variables.h"
 #include "psyq/libgpu.h"
 #include "structs.h"
 

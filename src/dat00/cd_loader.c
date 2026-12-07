@@ -112,7 +112,7 @@ cont1:
             puts("Read Error .. retry");
             continue;
         }
-        v = *(int *)(cp + 4);
+        v = ((FileTabBlock *)cp)->count;
         n = (((unsigned)v << 3) >> 11) + 1;
         if (idx < n) {
             idx = n;
@@ -120,16 +120,19 @@ cont1:
             tA = (intptr_t)filetab_count;
             tB = (intptr_t)filetab_entries;
             *(int *)(i + tA) = v;
-            *(int *)(i + tB) = (intptr_t)(cp + 8);
+            *(int *)(i + tB) = (intptr_t)((FileTabBlock *)cp)->ents;
             i += 4;
-            cp += (*(int *)(cp + 4) << 3) + 8;
+            cp += (((FileTabBlock *)cp)->count << 3) + 8;
         }
     } while (i < 8);
 
     tA = (intptr_t)filetab_count;
     tB = (intptr_t)filetab_entries;
+    /* FAKE(expr): the third count and table through integer copies of
+       filetab_count and filetab_entries; as int pointers the loop above
+       compiles differently */
     *(int *)(tA + 8) = 0;
-    z = *(int *)(cp + 8);
+    z = ((FileTabBlock *)cp)->ents[0][0];
     idx = 0;
     *(int *)(tB + 8) = z;
 

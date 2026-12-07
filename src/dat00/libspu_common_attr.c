@@ -4,6 +4,7 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "sdk_variables.h"
 #include "dat00/functions.h"
 
 #define CAT_(a, b) a##b

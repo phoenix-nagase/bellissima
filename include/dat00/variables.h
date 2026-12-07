@@ -8,27 +8,13 @@
 
 extern u32 sky_high_colors[8][4];
 extern int mission_flags_tbl[];
-#ifdef REGION_EUR
-#endif
-extern int CD_cbsync;
-extern int CD_cbready;
-extern int CD_debug;
-/* Written as a word, read a byte at a time. */
-extern WordByte CD_status;
-extern int CD_nopen;
-extern unsigned char CD_pos;
-extern unsigned char CD_mode;
-extern unsigned char CD_com;
-extern char *CD_comstr[];
-extern char *CD_intstr[];
 extern void (**intr_callbacks_ptr)(void);
-extern int _spu_keystat;
-extern volatile unsigned short *_spu_RXX;
 extern GameState *game_state;
 extern char *keycfg_action_captions[24]; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */
 int replay_rec_total;
 int opt_screen;
 char *flt_fade_tpages;
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B7C70;
 int sys_work_vblanks;
 MuzzleFlash *plr_muzzle_flash;
@@ -46,6 +32,7 @@ int sys_mode;
 int demo_loops;
 char *rank_names;
 int sys_vsync_mode;
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B7D3C;
 int gamecfg_cursor;
 int menu_snd_queue;
@@ -158,8 +145,10 @@ int font_state_count;
 char **mmdl_models;
 int caption_glyph_count;
 int flt_start_locked;
+// name?: menu_x? (set to 0x50, or 0x10 by opt_menu_update, by the title and options screens; nothing reads it)
 short D_800B8178;
 char *death_specs; /* likely: the mission's death records, whose bytes pick the stages of a death */
+// name?: menu_w? (set to 0x140 or 0x160 by the title and options screens beside D_800B8178; nothing reads it)
 short D_800B8180;
 int sys_heap_mark;
 int menu_proj_from;
@@ -184,9 +173,11 @@ char *scratch_save_buf;
 short *debrief_type_points;
 int flt_phase_time;
 char **keycfg_pad4_models;
+// name?: (cleared by demo_reset_vars and flt_main beside the plr_debug_ words; nothing reads it)
 int D_800B8258;
 int *plr_roll_ctl_pitch_tab;
 int obj_wingman_model_lod;
+// name?: (set to -1 by menu_select and 70DCC as a menu screen starts; nothing reads it)
 int D_800B8268;
 int tgt_player_tailing_next;
 char *flt_unused_buf;
@@ -288,6 +279,7 @@ int sys_draw_vblanks;
 int menu_print_only;
 int sys_prim_ofs; /* likely: bytes used of the draw context's primitive buffer */
 int replay_fx_count;
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B85B0;
 extern POLY_FT4 *title_label_prims[];
 char *fx_sprites;
@@ -308,11 +300,13 @@ volatile int menu_load_done; /* set by the load callback menu_load_done_cb */
 int brief_mode_new; /* likely: 1 on the first frame of a briefing mode */
 int msel_tab_new; /* likely: 1 on the first frame of a mission-select tab */
 SaveSys *save_sys_rec;
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B8674;
 extern TILE *menu_tile_prims[];
 int plr_view_target;
 int cam_mode;
 int flt_mission; /* the mission number, byte 3 of the mission's data */
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B8694;
 int flt_options;
 /* Primitive cursor. An array of one: declared as a scalar, its update in
@@ -340,6 +334,7 @@ int sky_star_count;
 int *plr_alt_min_speed_tab;
 unsigned char **map_high_models;
 int hud_msg_strings;
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B874C;
 int hud_map_angle;
 int *plr_shadow;
@@ -347,27 +342,20 @@ Missile *wpn_missiles;
 int sys_frame_total; /* likely: frames drawn since sys_reset_state, paused or not */
 int sys_work_rcnt;
 extern unsigned char shop_offered[];
-extern LandRect land_zone; /* land_rect widened by 0x2710000 on each side (plr_land) */
 extern char *sys_parts[14]; /* the loaded packs' parts, filled by sys_load_pack */
 extern CamObj cam_obj;
 /* ALIAS: cam_obj as an array of words, for the accesses that only match that way */
 PART_ASM_NAME(int, cam_obj_w, "cam_obj", &cam_obj);
-/* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
-   m.rot.pitch, m.vel.vx, m.path.pitch), for the accesses that
-   only match that way: through cam_obj's fields the compiler shares one
-   address register among them, which retail does not */
-PART_NAME(int, cam_obj_pos_y, &cam_obj.m.pos.vy);
-PART_NAME(int, cam_obj_pos_z, &cam_obj.m.pos.vz);
+/* ALIAS: fields of cam_obj under their own symbols (m.rot.pitch,
+   m.path.pitch; the units that alone use m.pos.vy, m.pos.vz and m.vel.vx
+   declare those), for the accesses that only match that way: through
+   cam_obj's fields the compiler shares one address register among them,
+   which retail does not */
 PART_NAME(int, cam_obj_rot, &cam_obj.m.rot.pitch);
-PART_NAME(int, cam_obj_vel_x, &cam_obj.m.vel.vx);
 PART_NAME(int, cam_obj_path_pitch, &cam_obj.m.path.pitch);
 extern DispBuf sys_draw_ctxs[2];
 extern PadCfg pad_cfg_analog;
 extern CamSet menu_cam; /* the menus' camera moves */
-/* ALIAS: menu_cam.c[0].from and c[1].to under their own symbols, for
-   shop_open, which addresses them apart from the rest of menu_cam */
-PART_NAME(V16, menu_cam_eye_from, &menu_cam.c[0].from);
-PART_NAME(V16, menu_cam_at_to, &menu_cam.c[1].to);
 extern PadCfg pad_cfg_joystick;
 
 extern PadCfg pad_cfg_analog;
@@ -389,17 +377,9 @@ extern Actor *obj_table[64]; /* the 64 actors; entry 0 is the player's record */
    conditions that are local tallies not yet understood. */
 extern int hud_msg4_frames[17];
 /* ALIAS: the words of hud_msg4_frames after the first under their own
-   symbols, as the units name them (not tried as members of one record) */
-PART_NAME(int, hud_msg3_frames, &hud_msg4_frames[1]);
-PART_NAME(int, hud_msg1_target, &hud_msg4_frames[2]);
-PART_NAME(int, hud_seek_frames, &hud_msg4_frames[3]);
-PART_NAME(int, hud_seek_msg_target, &hud_msg4_frames[4]);
-PART_NAME(int, hud_call_bits, &hud_msg4_frames[5]);
-PART_NAME(int, hud_call_timer, &hud_msg4_frames[6]);
-PART_NAME(int, hud_msg7_frames, &hud_msg4_frames[7]);
-PART_NAME(int, hud_msg8_frames, &hud_msg4_frames[8]);
-PART_NAME(int, hud_msg9_frames, &hud_msg4_frames[9]);
-PART_NAME(int, hud_wingman_msg_target, &hud_msg4_frames[10]);
+   symbols, as the units name them (not tried as members of one record);
+   words 1 to 10 are declared by the one unit that uses each (hud_msg,
+   hud_targets, tgt) */
 PART_NAME(int, evt_msg_accomplished, &hud_msg4_frames[11]);
 PART_NAME(int, evt_msg_phase10, &hud_msg4_frames[12]);
 PART_NAME(int, evt_radio_msg_id, &hud_msg4_frames[13]);
@@ -414,17 +394,12 @@ extern int tgt_near_cands[];
 extern char title_wipe_area[];
 extern MATRIX gte_color_matrix;
 extern int tgt_tail_cands[];
-extern VECTOR brief_trail_last; /* the camera point at which brief_trail_draw last moved the trail: map x, height, map z */
 extern int hud_alert_counts[20];
 extern CamView cam_view;
-/* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
-   menu_select's accesses only match through these */
-PART_NAME(int, cam_view_eye, &cam_view.eye.vx);
-PART_NAME(int, cam_view_eye_y, &cam_view.eye.vy);
-PART_NAME(int, cam_view_eye_z, &cam_view.eye.vz);
+/* ALIAS: cam_view.at.vx under its own symbol; some of 70DCC's and
+   menu_select's accesses only match through it (70DCC declares the other
+   words it alone names so) */
 PART_NAME(int, cam_view_at, &cam_view.at.vx);
-PART_NAME(int, cam_view_at_y, &cam_view.at.vy);
-PART_NAME(int, cam_view_at_z, &cam_view.at.vz);
 
 extern PadCfg pad_cfg_negcon;
 extern u16 pad_cfg_digital[0x20];

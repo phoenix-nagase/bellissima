@@ -4,6 +4,7 @@
 #include "psyq/libgpu.h"
 #include "dat01/structs.h"
 #include "dat01/variables.h"
+#include "sdk_variables.h"
 #include "dat01/functions.h"
 
 /* libcd_cdrom's .data, 0x80180CB0-0x80180CC0. */

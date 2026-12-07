@@ -4,9 +4,12 @@
 #include "psyq/kernel.h"
 #include "dat01/structs.h"
 #include "dat01/variables.h"
+#include "sdk_variables.h"
+#include "sdk_internal.h"
 #include "dat01/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
+extern unsigned char st_back_loc[];
 extern int st_back_frame;
 extern volatile unsigned short *st_sector_hdr;
 extern int st_frame_no;
@@ -52,7 +55,7 @@ unsigned int st_unused_dma_regs[3] = { 0x1F801090, 0x1F8010A8, 0x1F8010A0 }; /* 
 volatile unsigned int *st_cd_dma_chcr_reg = (volatile unsigned int *)0x1F8010B8;
 unsigned int st_unused_dma_intr_regs[5] = { 0x1F8010B0, 0x1F8010D8, 0x1F8010D0, 0x1F801070, 0x1F801074 }; /* DMA 3 and 5 and interrupt register addresses; nothing refers to these bytes */
 int st_intr_exit_code = 0;
-unsigned int D_80181158 = 0; /* no symbol: nothing refers to these bytes */
+unsigned int st_unused_word = 0; /* nothing refers to these bytes */
 
 int CdRead2(int arg)
 {
@@ -293,7 +296,7 @@ void StCdInterrupt(void)
     while (*st_cd_dma_chcr_reg & 0x1000000)
         ;
 
-    *(CdlLOC *)(st_sector_hdr + 14) = loc;
+    ((StHEADER *)st_sector_hdr)->loc = loc;
     *st_cd_rom_delay_reg = 0x20843;
     *st_com_delay_reg = 0x1325;
 
@@ -458,14 +461,14 @@ unsigned char flag;
     /* FAKE(expr): the DICR byte is read and written without volatile; a
        volatile read stops reorg merging the arms' 1 << ch into one slot insn */
     if (flag == 1) {
-        b = ((unsigned char *)st_dicr_reg)[2];
+        b = ((DmaDicrBytes *)st_dicr_reg)->enable;
         b |= 1 << ch;
-        ((unsigned char *)st_dicr_reg)[2] = b;
+        ((DmaDicrBytes *)st_dicr_reg)->enable = b;
         dummy = *st_dicr_reg;
     } else {
-        b = ((unsigned char *)st_dicr_reg)[2];
+        b = ((DmaDicrBytes *)st_dicr_reg)->enable;
         b &= ~(1 << ch);
-        ((unsigned char *)st_dicr_reg)[2] = b;
+        ((DmaDicrBytes *)st_dicr_reg)->enable = b;
         dummy = *st_dicr_reg;
     }
     /* FAKE(var): sh holds the shift count and then the control register

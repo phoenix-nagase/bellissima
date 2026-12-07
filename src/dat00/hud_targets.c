@@ -7,8 +7,18 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-/* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
-   m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
+/* ALIAS: cam_obj's m.pos.vz under its own symbol, for the accesses that only
+   match that way (variables.h has the fields other units name too) */
+PART_NAME(int, cam_obj_pos_z, &cam_obj.m.pos.vz);
+/* ALIAS: words 3 to 9 of hud_msg4_frames under their own symbols, as
+   hud_update_alerts and hud_update_targets name them */
+PART_NAME(int, hud_seek_frames, &hud_msg4_frames[3]);
+PART_NAME(int, hud_seek_msg_target, &hud_msg4_frames[4]);
+PART_NAME(int, hud_call_bits, &hud_msg4_frames[5]);
+PART_NAME(int, hud_call_timer, &hud_msg4_frames[6]);
+PART_NAME(int, hud_msg7_frames, &hud_msg4_frames[7]);
+PART_NAME(int, hud_msg8_frames, &hud_msg4_frames[8]);
+PART_NAME(int, hud_msg9_frames, &hud_msg4_frames[9]);
 
 /* hud_targets's .data, 0x800AB200-0x800AB3F4. */
 u16 hud_icon_tex_tbl[168] = {

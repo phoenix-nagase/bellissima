@@ -5,6 +5,7 @@
 #include "structs.h"
 #include "psyq/libgpu.h"
 #include "variables.h"
+#include "sdk_variables.h"
 #include "sdk_internal.h"
 
 /* Copies the eight result bytes, if there is somewhere to put them. */
@@ -41,7 +42,7 @@ static CdAlarm cd_alarm;
 unsigned int cd_bios_ps_stamp[2] = { 0x0C047350, 0x003799DA };
 int CD_cbsync = 0;
 int CD_cbready = 0;
-unsigned int D_801DCFC8 = 0; /* no symbol: nothing refers to these bytes */
+unsigned int cd_bios_unused_word = 0; /* nothing refers to these bytes */
 int CD_debug = 0;
 WordByte CD_status = { 0 };
 int CD_status1 = 0;
@@ -90,7 +91,7 @@ int cd_com_parm_num_tbl[25] = {
     0, 0, 1, 0, 1,
 };
 int cd_test_parmnum = 0;
-unsigned int D_801DD26C[6] = { 0 }; /* no symbol: nothing refers to these bytes */
+unsigned int cd_bios_unused_words[6] = { 0 }; /* nothing refers to these bytes */
 /* Hardware register addresses. */
 volatile unsigned char *cd_reg0 = (volatile unsigned char *)0x1F801800;   /* 0x1F801800  CD-ROM index/status */
 volatile unsigned char *cd_reg1 = (volatile unsigned char *)0x1F801801;   /* 0x1F801801  CD-ROM register 1 */

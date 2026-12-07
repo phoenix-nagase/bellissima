@@ -601,7 +601,7 @@ void save_slot_init(SaveSlot *p)
     i = 0x15;
     q1 = (char *)p + 0x54;
     for (; i >= 0; i--) {
-        *(int *)(q1 + 0x1C0) = 0;
+        *(int *)(q1 + 0x1C0) = 0; /* FAKE(expr): stage_time cleared from its end through a byte pointer into the record; the indexed loop compiles differently */
         q1 -= 4;
     }
     p->sum = 0;
@@ -621,7 +621,7 @@ void save_slot_new_game(void)
     save_slot_rec->play_time = 1;
     menu_set_ac_types(game_state->ac_set);
 
-    q = &save_sys_rec->ac_flown[((u8 *)menu_ac_types)[0]];
+    q = &save_sys_rec->ac_flown[(unsigned char)menu_ac_types[0]];
     if (q[0] < 0)
         q[0] = 0;
     q++;
@@ -845,7 +845,7 @@ void save_sys_init(SaveSys *a)
     a->play_time = 0;
     a->best_rank = 0;
     do {
-        *(char *)(p + 0x1B8) = 0;
+        *(char *)(p + 0x1B8) = 0; /* FAKE(expr): bonus_ac cleared from its end through a byte pointer into the record; the indexed loop compiles differently */
         i--;
         p--;
     } while (i >= 0);
@@ -856,7 +856,7 @@ void save_sys_init(SaveSys *a)
     a->kills = 0;
     a->losses = 0;
     do {
-        *(short *)(p + 0x1D0) = v;
+        *(short *)(p + 0x1D0) = v; /* FAKE(expr): ac_flown set from its end through a byte pointer into the record; the indexed loop compiles differently */
         i--;
         p -= 2;
     } while (i >= 0);

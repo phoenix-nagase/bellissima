@@ -4,6 +4,8 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "sdk_variables.h"
+#include "sdk_internal.h"
 #include "dat00/functions.h"
 
 /* libcd_iso9660's .bss, 0x800B9AC0-0x800BBEC0: the file cache (64
@@ -163,7 +165,7 @@ int CD_newmedia(void)
                 break;
 
             off = i * 44;
-            *(B4 *)((unsigned char *)D_800BA0C8 + off) = *(B4 *)(p + 2);
+            *(B4 *)((unsigned char *)D_800BA0C8 + off) = ((IsoPathRec *)p)->extent;
 
             name = (unsigned char *)D_800BA0C8 + off + 4;
             tmp = p[6];
@@ -242,9 +244,9 @@ int CD_cachefile(int dir)
         while (1) {
             if (*p == 0)
                 break;
-            lba = *(B4 *)(p + 2);
+            lba = ((IsoDirRec *)p)->extent;
             CdIntToPos(*(int *)&lba, (CdlLOC *)&cd_iso_files[i].pos);
-            *(B4 *)&cd_iso_files[i].size = *(B4 *)(p + 10);
+            *(B4 *)&cd_iso_files[i].size = ((IsoDirRec *)p)->size;
             switch (i) {
             case 0:
                 __builtin_memcpy(cd_iso_files[0].name, ".", 2);

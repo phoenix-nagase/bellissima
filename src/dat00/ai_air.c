@@ -210,7 +210,7 @@ int death_update(Actor *self)
 {
     int r = 1;
     int i = 0;
-    unsigned char *e = (unsigned char *)death_specs + self->s9C * 8;
+    DeathSpec *e = (DeathSpec *)(death_specs + self->s9C * 8);
     TgtRecord *t;
     int a, b;
 
@@ -264,24 +264,24 @@ int death_update(Actor *self)
         self->a[i] = s; }
         RESETA(i);
     case 1:
-        switch (e[0]) {
+        switch (e->blast) {
         case 1:
-            r = death_blast_quick(self, e[1]);
+            r = death_blast_quick(self, e->blast_size);
             break;
         case 2:
-            r = death_blast_scatter(self, e[1]);
+            r = death_blast_scatter(self, e->blast_size);
             break;
         case 3:
-            r = death_blast_column(self, e[1]);
+            r = death_blast_column(self, e->blast_size);
             break;
         case 4:
-            r = death_blast_spread(self, e[1]);
+            r = death_blast_spread(self, e->blast_size);
             break;
         }
         if (r == 0)
             break;
-        if (e[3] != 0xFF && self->lod_slot != e[3]) {
-            self->lod_slot = e[3];
+        if (e->lod != 0xFF && self->lod_slot != e->lod) {
+            self->lod_slot = e->lod;
             self->flags2 |= 8;
         }
         { int s = 2;
@@ -289,7 +289,7 @@ int death_update(Actor *self)
         self->a[i] = s; }
         RESETA(i);
     case 2:
-        switch (e[2]) {
+        switch (e->fall) {
         case 1:
             switch (self->ai_kind) {
             case 1:
@@ -320,8 +320,8 @@ int death_update(Actor *self)
         self->a[i] = s; }
         RESETA(i);
     case 3:
-        if (e[4] != 0)
-            r = death_burn((char *)self, *(unsigned short *)(e + 6), e[5], e[4]);
+        if (e->burn_fx != 0)
+            r = death_burn((char *)self, e->burn_frames, e->burn_scale, e->burn_fx);
         if (r == 0)
             break;
         { int s = 4;

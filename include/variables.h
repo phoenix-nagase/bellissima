@@ -8,16 +8,7 @@
 
 /* The boot module's globals that more than one file reads. Each object is
    defined in the C file that owns it (the commons in commons.c); a type here
-   is the width of the accesses seen. */
-
-extern int CD_cbsync;
-extern int CD_cbready;
-extern int CD_debug;
-/* The word read a byte at a time; WordByte is in structs.h. */
-extern WordByte CD_status;
-extern unsigned char CD_mode;
-extern unsigned char CD_com;
-extern unsigned char CD_pos;
-extern int CD_nopen;
+   is the width of the accesses seen. None is left: each unit declares what
+   it alone reads, and the SDK libraries' shared state is in sdk_internal.h. */
 
 #endif /* VARIABLES_H */

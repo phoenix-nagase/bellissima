@@ -761,7 +761,7 @@ void viewer_alloc(void) {
    callback, load the image at the offset in word 1 and point viewer_models at the
    remaining entries (their count, word 0 less one, in viewer_model_count). */
 void viewer_load(int arg) {
-    int *p;
+    ViewerFile *p;
     int i;
 
     cdq_set_load_area((intptr_t)viewer_buf, 0, 0x100000, 0);
@@ -771,11 +771,11 @@ void viewer_load(int arg) {
     /* The flag is set by the callback; read it on every pass. */
     while (menu_load_done == 0) {
     }
-    sys_load_tim((int *)(viewer_buf + ((int *)viewer_buf)[1]));
-    p = (int *)viewer_buf;
-    viewer_model_count = p[0] - 1;
+    sys_load_tim((int *)(viewer_buf + ((ViewerFile *)viewer_buf)->tim));
+    p = (ViewerFile *)viewer_buf;
+    viewer_model_count = p->count - 1;
     for (i = 0; i < viewer_model_count; i++) {
-        viewer_models[i] = (int *)(viewer_buf + p[i + 2]);
+        viewer_models[i] = (int *)(viewer_buf + p->models[i]);
     }
     viewer_model = 0;
     viewer_show_model(0);
@@ -973,25 +973,25 @@ void viewer_view_update(void) {
 void viewer_draw_model(void) {
     int v[3];
     POLY_FT4 *p;
-    char *ot;
+    u32 *ot;
     u32 a;
     intptr_t t;
 
     /* FAKE(var): one variable holds the frame index * 4, then the ordering
        table slot's base, then the table pointer; all three share a register */
-    ot = (char *)(intptr_t)(disp_buf << 2);
+    ot = (u32 *)(intptr_t)(disp_buf << 2);
     /* FAKE(var): t holds the quad's byte offset and then disp_cur_slot, which
        keeps that load below the quad's address */
     t = (intptr_t)ot + disp_buf;
     t <<= 3;
     p = (POLY_FT4 *)((char *)viewer_bg + t);
     t = (intptr_t)disp_cur_slot;
-    ot += t;
-    setaddr(p, getaddr(*(u32 **)(ot + 0x178) + 0x7FF));
-    ot = *(char **)(ot + 0x178);
+    ot = (u32 *)((char *)ot + t);
+    setaddr(p, getaddr(((DispSlot *)ot)->ot[0] + 0x7FF));
+    ot = ((DispSlot *)ot)->ot[0];
     a = (uintptr_t)p & 0xFFFFFF;
     do { } while (0); /* FAKE(block): the tag word is read after the pointer and the masked address; purpose unknown */
-    *(u32 *)(ot + 0x1FFC) = (*(u32 *)(ot + 0x1FFC) & 0xFF000000) | a;
+    ot[0x7FF] = (ot[0x7FF] & 0xFF000000) | a;
     do { /* FAKE(block): keeps the store and the call's argument below the link; purpose unknown */
         v[1] = 0;
     } while (0);

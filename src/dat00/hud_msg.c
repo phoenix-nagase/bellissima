@@ -9,6 +9,10 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 /* ALIAS: entry 7 of hud_alert_counts under its own symbol, for hud_update_alerts */
 PART_NAME(int, hud_alert_counts_7, &hud_alert_counts[7]);
+/* ALIAS: words 1 and 2 of hud_msg4_frames under their own symbols, for
+   hud_update_alerts */
+PART_NAME(int, hud_msg3_frames, &hud_msg4_frames[1]);
+PART_NAME(int, hud_msg1_target, &hud_msg4_frames[2]);
 
 /* hud_msg's .data, 0x800AAFB4-0x800AB1BC. */
 Pair2 hud_shake_offsets[5] = {

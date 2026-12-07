@@ -4,6 +4,7 @@
 #include "psyq/kernel.h"
 #include "dat01/structs.h"
 #include "dat01/variables.h"
+#include "sdk_variables.h"
 #include "dat01/functions.h"
 
 /* Sets the common sound attributes (the SDK's SpuSetCommonAttr): writes the

@@ -1441,6 +1441,44 @@ typedef struct {
     unsigned short adsr1, adsr2;
 } SndEntry;
 
+/* A model viewer file (viewer_load, read into viewer_buf): the number of
+   entries, then the offset of each from the file's start: the image first,
+   then the models. */
+typedef struct {
+    int count;
+    int tim;
+    int models[1];
+} ViewerFile;
+
+/* The stages of an actor's death (death_specs, 8 bytes each, picked by
+   Actor.s9C; death_update runs them in turn). */
+typedef struct {
+    unsigned char blast;        /* first stage: the explosion (1 to 4) */
+    unsigned char blast_size;   /* its size */
+    unsigned char fall;         /* second stage: 1 falls, 2 tossed (death_toss) */
+    unsigned char lod;          /* model slot to switch to, 0xFF none */
+    unsigned char burn_fx;      /* last stage: death_burn's smoke and fire bits, 0 none */
+    unsigned char burn_scale;   /* death_burn's scale */
+    unsigned short burn_frames; /* how long it burns */
+} DeathSpec;
+
+/* A file table as filetab_read reads it from the disc: a word, the number
+   of entries, then the entries (8 bytes each: the FileEnt word, then the
+   file's sector offset, which filetab_read turns into a CdlLOC). */
+typedef struct {
+    int f0;
+    int count;
+    int ents[1][2];
+} FileTabBlock;
+
+/* A pack as loaded (sys_load_pack, func_8006E7A0): its size, the number of
+   sections, then each section's offset from the pack's start. */
+typedef struct {
+    int size;   /* ? func_8006E7A0 gives the heap back from its second section to here */
+    int count;
+    int offs[1];
+} PackHdr;
+
 /* A 4-byte block a single function copies whole. */
 struct S4 { char b[4]; };
 
