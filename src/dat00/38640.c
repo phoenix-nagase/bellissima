@@ -3225,7 +3225,7 @@ int ai_guard_point(Actor *p, int i, int *src)
         ((Actor *)p)->state_timer = 0x5A;
 
         *(Copy24 *)work = *(Copy24 *)p;
-        *(Copy16 *)(work + 0x24) = *(Copy16 *)src;
+        ((Actor *)work)->m.pos = *(VECTOR *)src;
 
         if (((Actor *)p)->flags & 0x10000)
         {

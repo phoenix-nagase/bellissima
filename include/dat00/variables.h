@@ -166,7 +166,7 @@ int sys_heap_mark;
 int menu_proj_from;
 int menu_proj_to;
 unsigned char **title_story_models;
-int sys_exec_base;
+struct EXEC *sys_exec_base; /* the loader's records, one per program */
 int ** volatile title_shapes;
 int dbg_error;
 char *menu_line_recs;

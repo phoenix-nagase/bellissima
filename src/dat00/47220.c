@@ -443,9 +443,9 @@ void pad_read(void)
     pad_raw_repeat = 0;
     {
         int old;
-        k = ((u16 *)pad_buttons)[0];
+        k = (u16)pad_buttons[0];
         k = ((k << 8) & 0xFF00) | ((unsigned int)k >> 8);
-        k |= ((((u16 *)pad_buttons)[4] << 8) | (((u16 *)pad_buttons)[4] >> 8)) << 16;
+        k |= (((u16)pad_buttons[4] << 8) | ((u16)pad_buttons[4] >> 8)) << 16;
         old = pad_raw;
         pad_raw = k;
         pad_raw_pressed = (k ^ old) & k;

@@ -21,6 +21,16 @@ struct EXEC {
     u32 sp, fp, gp, ret, base;  /* saved by Exec */
 };
 
+/* The header of a PS-X executable file: the first sector of the file, with
+   the EXEC parameters at 0x10. */
+struct XF_HDR {
+    char key[8];
+    u32 text;
+    u32 data;
+    struct EXEC exec;
+    char title[60];
+};
+
 /* A memory-card directory entry, as the BIOS firstfile/nextfile calls fill it
    in. 40 bytes: the stride of the directory walk, with the size at 0x18. */
 struct DIRENTRY {

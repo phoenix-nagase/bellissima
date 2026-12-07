@@ -1269,7 +1269,7 @@ void sys_reset_state(void)
 
 /* Points the file table at 0x80016804, starts the CD loader and reads the
    first word of the file table area at 0x80016800. */
-void sys_init_files(void) { filetab_set((int *)FIXED_RAM(0x80016804)); cdld_init(); sys_exec_base = *(int *)FIXED_RAM(0x80016800); }
+void sys_init_files(void) { filetab_set((int *)FIXED_RAM(0x80016804)); cdld_init(); sys_exec_base = *(struct EXEC **)FIXED_RAM(0x80016800); }
 
 /* Stops drawing, callbacks, sound, CD and pads, and resets the GPU. */
 void sys_shutdown(void)

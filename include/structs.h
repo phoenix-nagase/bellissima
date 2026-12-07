@@ -58,10 +58,6 @@ typedef struct {
 } B4;
 
 typedef struct {
-    int w[15];
-} Blob;
-
-typedef struct {
     int w0;
     short x, y;
     int pad0[2];

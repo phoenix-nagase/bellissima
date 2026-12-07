@@ -1206,6 +1206,16 @@ typedef struct { int p[4]; } PosCopy4;
    of animation; `kind` indexes the BannerGlyph table hud_banner_glyphs. */
 typedef struct { unsigned char flags, kind; short delay, life, age; unsigned short x, y; } BannerLetter;
 
+/* One string of a banner cue (hud_banner_seqs, indexed by cue): a cue plays
+   `count` entries from its own on. */
+typedef struct {
+    unsigned char text;         /* 16-byte string in hud_banner_strings */
+    unsigned char count;        /* entries the cue starting here plays; 0 in the ones that follow */
+    unsigned char kind;         /* animation, as hud_banner_add_text takes it */
+    unsigned char prio;         /* a cue replaces a running one of lower priority */
+    short x, y;
+} BannerSeq;
+
 /* Texture rectangle of a BannerLetter, 8 bytes each at hud_banner_glyphs. */
 typedef struct { unsigned char u, v; unsigned short w, h, pad; } BannerGlyph;
 
@@ -1430,10 +1440,7 @@ typedef struct {
     unsigned short adsr1, adsr2;
 } SndEntry;
 
-/* 60- and 4-byte blocks single functions copy whole. */
-struct S60 {
-    int data[15];
-};
+/* A 4-byte block a single function copies whole. */
 struct S4 { char b[4]; };
 
 /* The mission's settings block (flt_mission_info, from the mission file). */

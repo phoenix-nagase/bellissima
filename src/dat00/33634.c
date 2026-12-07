@@ -36,7 +36,7 @@ int ai_update(char *obj)
         }
 
         idx = ((Actor *)obj)->tgt;
-        tmp = *(unsigned short *)(obj + 0xA0);
+        tmp = *(unsigned short *)&((Actor *)obj)->flags2;
         time = ((Actor *)obj)->plr_dist;
         ((Actor *)obj)->flags2 = tmp;
         rec = tgt_records + idx;
@@ -1117,7 +1117,7 @@ int mnv_bank_turn_step(char *base, int index, int rate, int speed)
     int a, b;
 
     p = (char *)(index * 2 + (uintptr_t)base);
-    switch (*(short *)(p + 0xE4)) {
+    switch (((Actor *)base)->st[index]) {
     case 0:
         t = ((Actor *)base)->goal.roll - ((Actor *)base)->m.rot.roll;
         ((Actor *)base)->m.rot_rate.pitch = 0;
@@ -1221,7 +1221,7 @@ int mnv_bank_turn_step(char *base, int index, int rate, int speed)
         break;
 
     case 2:
-        *(short *)(p + 0xE4) = 0;
+        ((Actor *)base)->st[index] = 0;
         return 1;
     }
     return 0;
