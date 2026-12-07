@@ -4,6 +4,10 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "dat00/flt.h"
+#include "dat00/map.h"
+#include "dat00/obj.h"
+#include "dat00/plr.h"
 #include "dat00/sys.h"
 #include "dat00/functions.h"
 
