@@ -14,8 +14,7 @@ extern unsigned char *menu_wipe_bars[];
 extern POLY_G3 *menu_arrows[];
 extern POLY_FT4 *msel_marker_quads[];
 extern char *brief_sprite_modes[];
-extern int acsel_gauge_w[];
-extern int acsel_gauge_w_end[];
+extern int acsel_gauge_w[7];
 extern short brief_intro_path[];
 extern Rgb4 brief_terrain_colors[];
 extern char *msel_grid_rows[];
@@ -3972,7 +3971,7 @@ void acsel_init_gauges(void) {
         }
     }
     for (j = 6; j >= 0; j--) {
-        acsel_gauge_w_end[j - 6] = 0;
+        acsel_gauge_w[j] = 0;
     }
 }
 

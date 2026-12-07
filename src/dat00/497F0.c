@@ -9,8 +9,7 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern SpuCommonAttr snd_common_attr;
 extern SPRT sys_unused_sprts[]; /* two 8x8 SPRT sys_init_timer_light fills in; nothing draws them */
-extern unsigned char snd_voice_of[];
-extern unsigned char snd_voice_of_last[];
+extern unsigned char snd_voice_of[0xFF];
 extern S4 snd_voices[];
 
 /* 497F0's .data, 0x800AC528-0x800ACED8. */
@@ -629,7 +628,7 @@ void snd_init(void) {
     snd_set_cd_volume(0);
     snd_upload(0x1010, (intptr_t)sys_parts[0], 0x687C0);
     c = 0x7F;
-    for (i = 0xFE, p = snd_voice_of_last; i >= 0; i--, p--) {
+    for (i = 0xFE, p = &snd_voice_of[0xFE]; i >= 0; i--, p--) {
         *p = c;
     }
     for (i = 0; i < 24; i++) {
@@ -915,7 +914,7 @@ void snd_stop_all_and_stream(void) {
     int c = 0x7F;
     int i;
     unsigned char *p;
-    for (i = 0xFE, p = snd_voice_of_last; i >= 0; i--, p--) {
+    for (i = 0xFE, p = &snd_voice_of[0xFE]; i >= 0; i--, p--) {
         *p = c;
     }
     for (i = 0; i < 0x18; i++) {

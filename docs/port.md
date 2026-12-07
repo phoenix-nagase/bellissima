@@ -15,6 +15,7 @@ A few forms keep both builds possible. All are in `include/common.h` and
 | `SCRATCHPAD_VAL(T, m)`, `SCRATCHPAD_PTR(T, m)`, `MEMBER_VAL(p, T, m)` | member `m` of a layout `T` at its offset (`OFFSET_OF`), as an object of the member's type that the compiler does not take for part of a struct | the same, with the host's offsets |
 | `FIXED_RAM(addr)` | `(char *)addr`, for the few fixed addresses in main memory | may be defined before `common.h` |
 | `PART_NAME(type, name, target)`, `PART_ASM_NAME`, `PART_ASM_NAME_N` | `extern type name[]`: a symbol of its own that the link puts inside another object (`ALIAS_AT` in a program's `commons.c`, or the declaration's assembler name) | `static type *const name = (type *)(target)`, a pointer to that part |
+| `FONT_ALT(src, m)` (`include/dat00/structs.h`) | member `m` of a font's kana sheet, read through `alt_set` though it is null for every font | 0 when `alt_set` is null |
 | `intptr_t`, `uintptr_t` | `int`, `unsigned int` | `<stdint.h>` |
 
 Rules that follow from them:
@@ -48,6 +49,10 @@ Rules that follow from them:
   register, or keep a value across a store), the second name is declared
   with `PART_NAME` and its `ALIAS` tag, never with a bare `extern` or
   `__asm__("name")`: a host build must not get a second object.
+- Variable arguments are read with `va_start`, `va_arg` and `va_end`.
+  `font_printf` (`src/dat00/47220.c`) defines the SDK header's forms of
+  them for the matching build (a pointer stepped along the stack) and
+  includes `<stdarg.h>` for a host.
 - SDK functions are declared in `include/psyq/` with the SDK's own
   prototypes; a call that passes one of the game's own types casts it.
 

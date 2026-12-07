@@ -352,6 +352,18 @@ typedef struct {
     KanjiCache *kanji;          /* 0 for none */
 } FontEntry;
 
+/* FAKE(expr): FONT_ALT(src, m): member m of a font's kana sheet, read
+   whether or not the font has one. No font of this game has (font_init sets
+   every alt_set to 0), so every such read is through a null pointer: on the
+   console it reads low memory and nothing faults. The values only reach
+   code that tests alt_set first (font_put_kana and the text printers) and
+   two functions nothing calls, so a host takes 0 for a font with no sheet. */
+#ifdef PSX_BUILD
+#define FONT_ALT(src, m) ((src)->alt_set->m)
+#else
+#define FONT_ALT(src, m) ((src)->alt_set != 0 ? (src)->alt_set->m : 0)
+#endif
+
 typedef struct {
     u32 unk0;       
     u32 flags;

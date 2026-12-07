@@ -1107,7 +1107,7 @@ void flt_init_mission(int arg)
         }
     }
     for (i = 16; i >= 0; i--) {
-        (evt_radio_cue_last - 16)[i] = 0;
+        hud_msg4_frames[i] = 0;
     }
     switch (s6) {
     case 9:

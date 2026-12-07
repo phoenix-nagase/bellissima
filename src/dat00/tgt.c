@@ -6,9 +6,6 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Used by this file alone; defined in another (a common in commons.c). */
-extern int hud_wingman_msg_target[];
-
 /* tgt's .data, 0x800AB414-0x800AB42C. */
 int ai_missile_kind_tbl[6] = { 0xFF000200, 0xE8000100, 0xD0000000, 0xE0020100, 0xD0010000, 0xC00100FF };
 

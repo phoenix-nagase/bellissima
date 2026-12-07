@@ -10,14 +10,14 @@
         r->clut = r->src->set->clut; \
         r->cell_h = r->src->cell_h; \
         r->glyph_set = r->src->set->page; \
-        r->alt_glyph_set = r->src->alt_set->page; \
+        r->alt_glyph_set = FONT_ALT(r->src, page); \
         r->row_w = r->src->set->row_w; \
-        r->alt_row_w = r->src->alt_set->row_w; \
+        r->alt_row_w = FONT_ALT(r->src, row_w); \
         r->u = r->src->set->u; \
         r->v = r->src->set->v; \
         r->cell_w = r->src->cell_w; \
-        r->alt_u = r->src->alt_set->u; \
-        r->alt_v = r->src->alt_set->v; \
+        r->alt_u = FONT_ALT(r->src, u); \
+        r->alt_v = FONT_ALT(r->src, v); \
         r->wide_w = r->src->wide_w;
 #define TOSCR(r) \
         FONT_VAL(src) = r->src; \
@@ -35,7 +35,18 @@
         FONT_VAL(alt_v) = r->alt_v; \
         FONT_VAL(wide_w) = r->wide_w;
 #define ISDIGIT(x) ((x) >= '0' && (x) <= '9')
+/* font_printf's variable arguments: the console's compiler has no
+   <stdarg.h> of its own here, and these are the SDK header's forms (every
+   argument is one word on the stack after the last named one). A host uses
+   its own. */
+#ifdef PSX_BUILD
+typedef char *va_list;
+#define va_start(ap, last) (ap = (char *)&(last) + sizeof(last))
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
+#define va_end(ap)
+#else
+#include <stdarg.h>
+#endif
 #define FONTS (((DispSlot *)disp_cur_slot)->mode[disp_buf])
 
 #define READ_AXES(tbl) \
@@ -867,7 +878,7 @@ int main(void)
    character codes go to the wide-glyph routines. */
 void font_printf(char *fmt, ...)
 {
-    char *ap;
+    va_list ap;
     u8 *p;
     FontTextList *s7, *s6, *s5;
     int zero;
@@ -890,7 +901,7 @@ void font_printf(char *fmt, ...)
             s6 = base + src->kanji->page;
     }
     p = (u8 *)fmt;
-    ap = (char *)&fmt + sizeof(fmt);
+    va_start(ap, fmt);
     while ((c = *p) != 0) {
         if (c != '%') {
             if ((u8)(c + 0x80) < 0x20) {
@@ -1063,4 +1074,5 @@ void font_printf(char *fmt, ...)
         }
         p++;
     }
+    va_end(ap);
 }

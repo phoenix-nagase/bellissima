@@ -9,10 +9,10 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern POLY_F4 *rank_gauge_polys[];
 extern int debrief_rows[];
-extern int debrief_ground_kills[];
-extern int debrief_gun_kills[];
-extern int debrief_launcher_kills[];
-extern int debrief_nontgt_kills[];
+/* Kills of the four classes the debriefing lists after the aircraft types
+   (rows 8 to 11): ground targets, gun emplacements, launchers, non-targets. */
+extern int debrief_class_kills[4];
+enum { KILLS_GROUND, KILLS_GUN, KILLS_LAUNCHER, KILLS_NONTGT };
 extern int debrief_slot_credit[];
 extern int debrief_kills[16];
 extern int debrief_row_credit[16]; /* seven row credits, then the eight terms of the total, the total last */
@@ -198,7 +198,7 @@ void debrief_init(void)
     for (i = 7; i >= 0; i--)
         debrief_rows[i] = m1;
     for (i = 3; i >= 0; i--)
-        debrief_ground_kills[i] = 0;
+        debrief_class_kills[i] = 0;
 
     for (i = 0; i < 0x10; i++)
         hud_msg_queue_id[0].tag = 0;
@@ -533,7 +533,7 @@ int debrief_replay(void)
         debrief_row_credit[i] = 0;
     }
     for (i = 3; i >= 0; i--)
-        debrief_nontgt_kills[i - 3] = 0;
+        debrief_class_kills[i] = 0;
     debrief_points = 0;
     menu_font_prop = 1;
     if (debrief_wingman_down == 1) {
@@ -663,7 +663,7 @@ void debrief_tally_log(void)
     }
 
     j = 3;
-    q = (int *)debrief_nontgt_kills;
+    q = &debrief_class_kills[KILLS_NONTGT];
     for (; j >= 0; j--)
         *q-- = 0;
 
@@ -739,16 +739,16 @@ void debrief_add_kill(int a0, int a1, int a2)
     if ((unsigned char)(a1 - 0x37) < 0x13) {
         c = a1;
         if (c < 0x3C) {
-            debrief_gun_kills[0]++;
+            debrief_class_kills[KILLS_GUN]++;
             *debrief_gun_credit += a0;
         } else if (c < 0x41) {
-            debrief_launcher_kills[0]++;
+            debrief_class_kills[KILLS_LAUNCHER]++;
             *debrief_launcher_credit += a0;
         } else if (c < 0x47) {
-            debrief_ground_kills[0]++;
+            debrief_class_kills[KILLS_GROUND]++;
             *debrief_ground_credit += a0;
         } else if (c == 0x47) {
-            debrief_nontgt_kills[0]++;
+            debrief_class_kills[KILLS_NONTGT]++;
             *debrief_nontgt_credit += a0;
         } else {
             return;
@@ -1012,7 +1012,7 @@ void debrief_draw_table(int mode)
 
     if (mode <= 0) {
         for (i = 8; i < 12; i++) {
-            if (debrief_ground_kills[i - 8] > 0 || mode == 0) {
+            if (debrief_class_kills[i - 8] > 0 || mode == 0) {
                 if (win_recs[i].state == 0) {
                     win_recs[i].state = 1;
                     win_recs[i].text_mode = 1;
@@ -1051,7 +1051,7 @@ void debrief_draw_table(int mode)
 }
 
 /* Draws a two-digit count after an 'x' at (x + 0x70, y): from debrief_kills[idx]
-   for type < 7, else from debrief_ground_kills[type - 8] (types 8..11), first setting
+   for type < 7, else from debrief_class_kills[type - 8] (types 8..11), first setting
    that entry's shown flag. Declared int: it returns nothing. */
 int debrief_draw_count(int type, int idx, int x, int y)
 {
@@ -1074,7 +1074,7 @@ int debrief_draw_count(int type, int idx, int x, int y)
             win_recs[i + 8].state = 1;
             win_recs[i + 8].text_mode = 1;
         }
-        PUT_NUM2(debrief_ground_kills, i);
+        PUT_NUM2(debrief_class_kills, i);
     }
 }
 
@@ -1312,9 +1312,9 @@ void debrief_commit_campaign(void)
     d = save_slot_rec->stage_kills[c];
     for (; i < 12; i++)
         d[i] = debrief_kills[i];
-    save_slot_rec->f72[c] = debrief_gun_kills[0];
-    save_slot_rec->f88[c] = debrief_launcher_kills[0];
-    save_slot_rec->f9E[c] = debrief_ground_kills[0];
+    save_slot_rec->f72[c] = debrief_class_kills[KILLS_GUN];
+    save_slot_rec->f88[c] = debrief_class_kills[KILLS_LAUNCHER];
+    save_slot_rec->f9E[c] = debrief_class_kills[KILLS_GROUND];
     save_slot_rec->money = save_slot_rec->money + debrief_row_credit[14];
     if (save_slot_rec->money > 0x989676)
         save_slot_rec->money = 0x989676;
@@ -1386,7 +1386,7 @@ void debrief_commit_records(void)
         *q += *p++;
 
     i = 0;
-    p = debrief_ground_kills;
+    p = debrief_class_kills;
     for (; i < 4; i++)
         *q += *p++;
 

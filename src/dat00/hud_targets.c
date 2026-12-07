@@ -10,15 +10,6 @@
 /* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
    m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
 
-extern int hud_seek_frames[];
-extern int hud_seek_msg_target[];
-extern int hud_call_bits[];
-extern int hud_call_timer[];
-/* Named for the radio messages they time in hud_update_targets (7; 8; 9 and 10): frame counts of conditions that are local tallies not yet understood. */
-extern int hud_msg7_frames[];
-extern int hud_msg8_frames[];
-extern int hud_msg9_frames[];
-
 /* hud_targets's .data, 0x800AB200-0x800AB3F4. */
 u16 hud_icon_tex_tbl[168] = {
     0x5F86, 0x000C, 0x418C, 0x000A, 0x6B90, 0x0014, 0x47C0, 0x000C,
@@ -1133,7 +1124,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
                 } else {
                     if (hud_seek_frames[0] == 0x14 && hud_seek_msg_target[0] != hud_target) {
                         hud_msg_post(0xB);
-                        hud_seek_frames[1] = hud_target;
+                        hud_seek_frames[1] = hud_target; /* FAKE(expr): hud_seek_msg_target[0]; only matches as the word after hud_seek_frames */
                     }
                     if (hud_seek_frames[0] == 0x6E && (obj_table[hud_target]->flags & 1))
                         hud_msg_post(0xC);
@@ -1193,7 +1184,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             if (hud_call_timer[0] != 0 && --hud_call_timer[0] == 0 && (hud_call_bits[0] & 0x1F)) {
                 if (hud_call_bits[0] & 0x20)
                     hud_msg_post(0x1C);
-                if (hud_seek_msg_target[1] & 0x40)
+                if (hud_seek_msg_target[1] & 0x40) /* FAKE(expr): hud_call_bits[0]; only matches as the word after hud_seek_msg_target */
                     hud_msg_post(0x1D);
             }
         }
