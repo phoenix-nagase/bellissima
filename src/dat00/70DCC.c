@@ -323,7 +323,7 @@ void msel_load_mission_captions(void)
     int i;
 
     for (i = 0; i < 0x21; i++)
-        caption_glyphs_load(((char **)msel_mission_captions)[i]);
+        caption_glyphs_load(msel_mission_captions[i]);
 }
 #endif
 
@@ -366,8 +366,8 @@ void msel_choice_boxes_init(void)
     }
     win_recs[4].to_y = 0x64;
     win_recs[5].to_y = 0xA0;
-    win_recs[4].text = ((char **)msel_choice_names)[msel_choice_missions[0]];
-    win_recs[5].text = ((char **)msel_choice_names)[msel_choice_missions[1]];
+    win_recs[4].text = msel_choice_names[msel_choice_missions[0]];
+    win_recs[5].text = msel_choice_names[msel_choice_missions[1]];
 }
 
 /* Mission select map, per frame: draws the grid (msel_grid_draw), runs the
@@ -2385,7 +2385,7 @@ void sup_order_layout(void)
     q4 = EN(n);
     q4->text_mode = 0;
     q4->text_pos = 0;
-    q4->text = ((char **)menu_obj_names)[(unsigned char)menu_ac_types[*(unsigned char *)(rec + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x24, 4))]];
+    q4->text = menu_obj_names[(unsigned char)menu_ac_types[*(unsigned char *)(rec + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x24, 4))]];
 
     for (i = 0; i < sup_order_count; i++) {
         win_recs[i].state = 5;
@@ -2729,7 +2729,7 @@ void sup_order_frame(void)
         q->step = 0;
         win_recs[i].text_mode = 0;
         win_recs[i].text_pos = 0;
-        win_recs[i].text = ((char **)menu_obj_names)[val];
+        win_recs[i].text = menu_obj_names[val];
     }
 
     for (i = 0; i < sup_order_count; i++) {
@@ -3130,7 +3130,7 @@ void acsel_layout(void)
             Win *e = EN(i);
             e->text_mode = 1;
             e->text_pos = 0;
-            e->text = ((char **)menu_obj_names)[((unsigned char *)menu_ac_types)[acsel_types[i]]];
+            e->text = menu_obj_names[((unsigned char *)menu_ac_types)[acsel_types[i]]];
         }
     }
 }
@@ -7731,8 +7731,8 @@ void caption_draw_glyph(int c, int x, int y)
    (one of two by word 0x24 of game_state) and further per-type and
    per-mission tables. */
 void menu_init_tables(void) {
-    menu_obj_names = (char *)menu_obj_name_tbl;
-    menu_target_names = (char *)menu_target_name_tbl;
+    menu_obj_names = menu_obj_name_tbl;
+    menu_target_names = menu_target_name_tbl;
     if (game_state->ac_set == 1) {
         menu_ac_types = menu_ac_order_1;
     } else {
@@ -7743,8 +7743,8 @@ void menu_init_tables(void) {
     menu_obj_values = menu_obj_value_tbl;
     debrief_mission_points = debrief_mission_points_tbl;
     msel_mission_rewards = menu_mission_reward_tbl;
-    msel_mission_captions = (char *)msel_mission_caption_tbl;
-    msel_choice_names = (char *)msel_choice_name_tbl;
+    msel_mission_captions = msel_mission_caption_tbl;
+    msel_choice_names = msel_choice_name_tbl;
     msel_mission_names = (char *)msel_mission_name_tbl;
     menu_bonus_ac_names = (char *)bonus_ac_name_tbl;
     rank_names = (char *)rank_name_tbl;

@@ -1430,32 +1430,9 @@ typedef struct {
     unsigned short adsr1, adsr2;
 } SndEntry;
 
-/* Layouts single functions cast to: two primitives, and 60- and 4-byte
-   blocks copied whole. */
-struct LineF2Raw {
-    unsigned long tag;
-    unsigned char r0;
-    unsigned char g0;
-    unsigned char b0;
-    unsigned char code;
-    short x0;
-    short y0;
-    short x1;
-    short y1;
-};
+/* 60- and 4-byte blocks single functions copy whole. */
 struct S60 {
     int data[15];
-};
-struct SprtTagW {
-    u32 tag;
-    u32 rgb_code;
-    short x0;
-    short y0;
-    u8 u0;
-    u8 v0;
-    short clut;
-    short w;
-    short h;
 };
 struct S4 { char b[4]; };
 

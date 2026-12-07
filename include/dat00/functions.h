@@ -520,7 +520,7 @@ extern int keycfg_custom_enter(void);
 extern void keycfg_custom_update(void);
 extern void keycfg_custom_draw(void);
 extern void keycfg_request_calib(void);
-extern void keycfg_record_defaults(u8 *p);
+extern void keycfg_record_defaults(SaveSys *p);
 extern void keycfg_save_record(void);
 extern void keycfg_load_record(void);
 extern void keycfg_exit_enter(void);

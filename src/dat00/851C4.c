@@ -144,7 +144,7 @@ void dmgcost_frame(void)
 #ifdef REGION_JAPAN
         MENU_CAPTION(D_800B1A48[dmgcost_tick >> 6]);
 #endif
-        menu_print(((char **)menu_obj_names)[game_state->aircraft], 0x78, 0x120);
+        menu_print(menu_obj_names[game_state->aircraft], 0x78, 0x120);
         menu_font_clut = 5;
         menu_print((char *)USA_FRA_GER("DAMAGE COSTS:", "Ampleur des dommages :", "Schadenskosten:"), USA_FRA_GER(0x78, 0x58, 0x78), 0x140);
         menu_font_prop = 0;

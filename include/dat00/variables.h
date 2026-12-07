@@ -70,7 +70,7 @@ int msel_cam_mode;
 extern POLY_G3 *opt_stick_fan_red[];
 int demo_replay_view;
 int disp_interlace;
-char *menu_target_names;
+char **menu_target_names;
 PlrAcSpec *plr_ac_specs;
 int replay_capacity;
 int disp_ofs_on;
@@ -222,7 +222,7 @@ int sys_frame_ticks; /* vertical blanks the last frame took */
 char title_cursor;
 extern LINE_F2 *menu_line_prims[];
 char *menu_ac_types;
-char *menu_obj_names;
+char **menu_obj_names;
 RECT title_wipe_rect;
 int flt_level; /* game_state->level, kept within 0..2 */
 int flt_ending; /* likely: set when the flight is to end; flt_check_end tests it */
@@ -239,8 +239,8 @@ unsigned char msel_choice_missions[4]; /* the offered missions; size: to the nex
    and put a nop before it */
 PART_ASM_NAME(unsigned char, msel_choice_missions_v, "msel_choice_missions+0", msel_choice_missions);
 int menu_tile_count;
-char *msel_choice_names;
-char *msel_mission_captions;
+char **msel_choice_names;
+char **msel_mission_captions;
 int sys_frame_vblanks;
 char *prim_f3_next;
 char *prim_f4_next;

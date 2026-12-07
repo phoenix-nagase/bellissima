@@ -794,7 +794,7 @@ int debrief_target_slot(int c)
    blue for 0x80, yellow otherwise; nothing outside the map panel. */
 void debrief_draw_mark(int x, int y, int mode)
 {
-    struct LineF2Raw *p;
+    LINE_F2 *p;
     int i;
 
     if ((unsigned)(x - 0x10) >= 0x81)
@@ -804,7 +804,7 @@ void debrief_draw_mark(int x, int y, int mode)
 
     i = 0;
     while (i < 2) {
-        p = (struct LineF2Raw *)menu_line_prims[disp_buf] + menu_line_count;
+        p = menu_line_prims[disp_buf] + menu_line_count;
 
         if (i == 0) {
             p->x0 = x - 4;
@@ -833,7 +833,7 @@ void debrief_draw_mark(int x, int y, int mode)
         }
 
         i++;
-        addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], (LINE_F2 *)p);
+        addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], p);
         menu_line_count++;
     }
 }
@@ -1000,9 +1000,9 @@ void debrief_draw_table(int mode)
             win_recs[i].text_mode = 1;
             idx = *(unsigned char *)(menu_targets + id);
             if (idx >= 0x4B)
-                win_recs[i].text = ((char **)menu_target_names)[idx - 0x4B];
+                win_recs[i].text = menu_target_names[idx - 0x4B];
             else
-                win_recs[i].text = ((char **)menu_obj_names)[idx];
+                win_recs[i].text = menu_obj_names[idx];
         }
         y = win_recs[i].x;
         x = win_recs[i].y + 4;
@@ -1696,7 +1696,7 @@ void rank_frame(void)
             menu_font_clut = 5;
             menu_font_prop = 1;
             menu_print("New Aircraft Available!", 0x90, 0x50);
-            menu_print(((char **)menu_obj_names)[(unsigned char)menu_ac_types[debrief_new_ac]], 0xA0, 0x68);
+            menu_print(menu_obj_names[(unsigned char)menu_ac_types[debrief_new_ac]], 0xA0, 0x68);
             menu_font_clut = 0;
         }
         rank_gauge_draw(save_slot_rec->points);

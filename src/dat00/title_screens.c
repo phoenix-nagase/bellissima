@@ -380,14 +380,14 @@ int title_game_update(void)
         menu_print("Save", 0x20, 0x168);
         if (title_free_choice == 0) {
             title_free_mission_step();
-            MENU_CAPTION(((char **)msel_mission_captions)[W->mission]);
+            MENU_CAPTION(msel_mission_captions[W->mission]);
             menu_font_clut = 0;
         } else {
             MENU_CAPTION(D_800AF81C[6]);
             menu_font_clut = 7;
         }
         title_draw_mission_pic(W->mission);
-        menu_print(((char **)msel_choice_names)[W->mission], 0x20, 0x60);
+        menu_print(msel_choice_names[W->mission], 0x20, 0x60);
         menu_font = 1;
         k = 0;
         n = 0;
