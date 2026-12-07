@@ -74,7 +74,13 @@ Rules that follow from them:
   `&t[i]`). Where the code only matches as byte arithmetic, the numbers
   are still the type's: `i * sizeof(T)` for the stride, `sizeof(T *)` for
   an index into a pointer table, `OFFSET_OF(T, m)` for the member, and
-  `MEMBER_VAL(p, T, m)` for a store that must not be a member store. Only
+  `MEMBER_VAL(p, T, m)` for a store that must not be a member store. A
+  pointer of the member's type indexed by such a number
+  (`q[(4 * sizeof(Win) + OFFSET_OF(Win, x)) / sizeof(short)]`,
+  `rec_menu_layout` in `src/dat00/menu_select.c`) is still a struct access
+  to GCC 2.7.2, while `MEMBER_VAL`'s cast address is a plain object; a load
+  of a global may be scheduled above the first and not the second, so the
+  form is the one the console's code needs. Only
   a shift that stands for a pointer's size has no such form and is split
   under `PSX_BUILD` (`OBJ_SUM` in `src/dat00/hud_targets.c`,
   `viewer_draw_model` in `src/dat00/62720.c`).
