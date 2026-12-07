@@ -92,7 +92,7 @@ extern void cdq_sort(CdldRequest **v, int left, int right);
 extern int cdq_load_list(int *ids, unsigned int n, intptr_t arg);
 extern void cdq_stop(void);
 extern int cdq_load_entry(int idx, int *src, intptr_t arg);
-extern int cdq_read_exec_header(int idx, Blob *dest);
+extern int cdq_read_exec_header(int idx, struct EXEC *dest);
 extern void cdq_update(void);
 extern void cdld_file_frames(int arg);
 extern int save_init(int pad);
