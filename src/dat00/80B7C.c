@@ -1854,7 +1854,7 @@ void rank_grid_label(void)
     win_recs[0].text_dy = 6;
     win_recs[0].font_on = 0;
     if (rank_owned[rank_cursor] == 1) {
-        char **q = (char **)(rank_cursor * 4 + (intptr_t)menu_bonus_ac_names);
+        char **q = (char **)(rank_cursor * sizeof(char *) + (intptr_t)menu_bonus_ac_names);
         Win *e = win_recs;
         char *w = *q;
 
@@ -2021,7 +2021,7 @@ void rank_grid_frame(void)
 
     if (changed == 1) {
         if (rank_owned[rank_cursor] == 1) {
-            win_recs[0].text = *(char **)(menu_bonus_ac_names + rank_cursor * 4);
+            win_recs[0].text = ((char **)menu_bonus_ac_names)[rank_cursor];
             win_recs[0].text_mode = 1;
             win_recs[0].text_pos = 0;
         } else {

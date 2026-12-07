@@ -1067,21 +1067,19 @@ int msel_draw_route(void)
 void msel_draw_mission_info(void)
 {
     int a, b;
-    int str;
     u32 t;
     char buf[16];
     TILE *sp;
 
     menu_font = 4;
     menu_font_clut = 6;
-    str = *(int *)(msel_mission_names + menu_mission * 4);
     menu_font_prop = 1;
-    a = ((int (*)(int, int, int))menu_print)(str, 0x9C, 0x124);
+    a = menu_print(((char **)msel_mission_names)[menu_mission], 0x9C, 0x124);
     menu_font_prop = 0;
 
     fmt_int_right(*(unsigned char *)(msel_mission_rewards + menu_mission) * 1000, buf, 9);
 
-    b = ((int (*)(int, int, int))menu_print)((intptr_t)buf, 0x9C, 0x148);
+    b = menu_print(buf, 0x9C, 0x148);
     if (a < b)
         a = b;
 
@@ -1095,11 +1093,11 @@ void msel_draw_mission_info(void)
     sp->code = sp->code | 2;
     sp->h = 0x40;
 
-    t = getaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1);
+    t = getaddr(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 1);
     menu_font_clut = 0;
     menu_font = 1;
     setaddr(sp, t);
-    setaddr(*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178) + 1, sp);
+    setaddr(((u32 *)((DispSlot *)disp_cur_slot)->ot[disp_buf]) + 1, sp);
     menu_tile_count = menu_tile_count + 1;
 }
 
@@ -3674,7 +3672,7 @@ void hgr_init_floor(void)
             j++;
         }
         k += 4;
-        base += 4;
+        base += sizeof(void *);
     }
 
     acsel_init_gauges();

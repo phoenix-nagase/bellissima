@@ -438,7 +438,7 @@ int flt_update(void)
         plr_crash(plr_actor);
     }
     if (flt_mission == 0x21) {
-        int *t = (int *)map_models;
+        short **t = map_models;
         if (t[0x374 / 4] != t[0x414 / 4] && (obj_table[2]->flags & 0x100) && (map_objs[1].flags & 0x400))
             t[0x374 / 4] = t[0x414 / 4];
         if (flt_mission == 0x21 && (obj_table[2]->flags & 0x100)) {

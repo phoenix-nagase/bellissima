@@ -806,33 +806,29 @@ void demo_link_data(void)
 {
     char *s;
     u32 **pp;
-    u32 *q;
     u32 *t;
-    u32 *r;
     u32 *w;
     int i;
     int n;
 
-    q = (u32 *)sys_heap_alloc(0x40);
-    map_high_models = (unsigned char **)q;
+    map_high_models = (unsigned char **)sys_heap_alloc(16 * sizeof(unsigned char *));
     for (i = 0, s = (char *)sys_parts[7] + 4, pp = (u32 **)&sys_parts[7]; i < 16; i++, s += 4)
-        q[i] = *(u32 *)s + (uintptr_t)pp[0];
+        map_high_models[i] = (unsigned char *)(*(u32 *)s + (uintptr_t)pp[0]);
 
     wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
     s += 4;
     wpn_missile_model_near = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
 
-    r = (u32 *)sys_heap_alloc(0x460);
-    map_models = (short **)r;
+    map_models = (short **)sys_heap_alloc(0x118 * sizeof(short *));
     t = (u32 *)sys_parts[2];
     s = (char *)t + 4;
     n = (int)t[0] - 1;
     for (i = 0; i < 0x100; i++, s += 4)
-        r[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
+        map_models[i] = (short *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
     map_cells = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
     s += 4;
     for (; i < n; i++, s += 4)
-        ((u32 *)map_models)[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
+        map_models[i] = (short *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
 
     map_objs = (MapObj *)sys_heap_alloc(0x6C0);
     for (i = 0x17, w = (u32 *)((char *)map_objs + 0x678); i >= 0; i--) {

@@ -732,6 +732,15 @@ set:
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
+/* FAKE(expr): obj_table[i] as a shifted integer sum in hud_update_targets, so
+   no table-address register is shared with its obj_table[0] reads (frame
+   size). The shift is a pointer's size only on the console. */
+#ifdef PSX_BUILD
+#define OBJ_SUM(i) (*(int **)((intptr_t)obj_table + ((i) << 2)))
+#else
+#define OBJ_SUM(i) ((int *)obj_table[i])
+#endif
+
 /* Builds the list of on-screen targets sorted by distance, picks or cycles
    the selected target (mode 1 next, 2 previous), fills the HUD marker
    records, runs the lock-on test and the related voice and tone cues.
@@ -1024,8 +1033,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             lim = hud_data->fA8;
         else
             lim = hud_data->fAC;
-        /* FAKE(expr): obj_table[hud_target] as a shifted integer sum, so no table-address register is shared with the [0] read below (frame size) */
-        q = *(int **)((intptr_t)obj_table + (hud_target << 2)) + 9;
+        q = OBJ_SUM(hud_target) + 9;
         vec_bearing(&obj_table[0]->m.pos.vx, q, &a);
         if (cam_mode == 1 || cam_mode == 5)
             b = a;
@@ -1072,8 +1080,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             }
         }
     } else if (best >= 0 && n == 0 && side2 != 0) {
-        /* FAKE(expr): obj_table[best] as a shifted integer sum, as above */
-        int *t = *(int **)((intptr_t)obj_table + (best << 2));
+        int *t = OBJ_SUM(best);
         int *q;
         if (t[3] <= 0xFFFE) {
             q = t + 9;

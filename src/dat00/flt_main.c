@@ -3941,7 +3941,7 @@ int col_test_world(int self, int *pos, int mode) {
 
     c = map_cells[(gz << 8) + gx];
     c4 = c * 4;
-    t = *(short **)(c4 + (intptr_t)map_models);
+    t = map_models[c];
     if (c == 0 || t[3] != 0x5907) {
         if (flt_mission_flags & 0x400)
             return 2;
@@ -4083,7 +4083,7 @@ int map_ground_height(int *p)
 
     tile = map_cells[(z << 8) + x];
     t0 = tile * 4;
-    q = *(short **)(t0 + (intptr_t)map_models);
+    q = map_models[tile];
 
     if ((colorbase = tile) == 0 || q[3] != 0x5907)
         return -0x20000;
@@ -4673,20 +4673,17 @@ void flt_init_light(char *a, char *b)
    allocates the 24-entry table at map_objs, clearing one word of each. */
 void flt_link_data(void)
 {
-    u32 *q;
     char *s;
     u32 **pp;
     char *v;
     u32 *t;
-    u32 *r;
     u32 *w;
     int i;
     int n;
 
-    q = (u32 *)sys_heap_alloc(0x40);
-    map_high_models = (unsigned char **)q;
+    map_high_models = (unsigned char **)sys_heap_alloc(16 * sizeof(unsigned char *));
     for (i = 0, s = (char *)sys_parts[7] + 4, pp = (u32 **)&sys_parts[7]; i < 16; i++, s += 4)
-        q[i] = *(u32 *)s + (uintptr_t)pp[0];
+        map_high_models[i] = (unsigned char *)(*(u32 *)s + (uintptr_t)pp[0]);
 
     wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
     s += 4;
@@ -4705,17 +4702,16 @@ void flt_link_data(void)
     plr_alt_min_speed_tab = (int *)(*(u32 *)(v + 36) + (uintptr_t)v);
     plr_drift_tab = (int *)(*(u32 *)(v + 40) + (uintptr_t)v);
 
-    r = (u32 *)sys_heap_alloc(0x460);
-    map_models = (short **)r;
+    map_models = (short **)sys_heap_alloc(0x118 * sizeof(short *));
     t = (u32 *)sys_parts[2];
     s = (char *)t + 4;
     n = (int)t[0] - 1;
     for (i = 0; i < 0x100; i++, s += 4)
-        r[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
+        map_models[i] = (short *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
     map_cells = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
     s += 4;
     for (; i < n; i++, s += 4)
-        ((u32 *)map_models)[i] = *(u32 *)s + (uintptr_t)sys_parts[2];
+        map_models[i] = (short *)(*(u32 *)s + (uintptr_t)sys_parts[2]);
 
     map_objs = (MapObj *)sys_heap_alloc(0x6C0);
     for (i = 0x17, w = (u32 *)((char *)map_objs + 0x678); i >= 0; i--) {
