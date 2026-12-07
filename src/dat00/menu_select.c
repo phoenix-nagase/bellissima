@@ -2336,7 +2336,7 @@ void save_menu_layout(void)
         ((Win *)(y + b4))->bright = 0xA;
 
         p2 += w;
-        v = *(int *)(p2 + 0x1BC);
+        v = ((SaveSlot *)p2)->play_time;
         if (v == 0) {
             ((Win *)(y + (intptr_t)win_recs))->text = (char *)"NONE";
         } else {
