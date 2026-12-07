@@ -65,11 +65,11 @@ char demo_flight_initials[20] = {
 
 // name?: demo_stream_frames (computes the frame count of file arg of table 1 with cdld_request_count and discards it; not called, purpose unknown)
 void cdld_file_frames(int arg) {
-    int record[4];
+    CdldRequest record;
 
-    record[0] = (intptr_t) filetab_entry(1, arg);
-    record[1] = 1;
-    cdld_request_count((CdldRequest *)record);
+    record.entry = (unsigned int *)filetab_entry(1, arg);
+    record.mode = 1;
+    cdld_request_count(&record);
 }
 
 /* Game state 5, the replay ("DEMONSTRATION" / "BONUS ATTRACT"; state flag

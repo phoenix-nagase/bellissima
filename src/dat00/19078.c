@@ -469,7 +469,7 @@ void fx_debris_update(void) {
    (logging the call to replay_fx_events while replay_recording is set), with a random
    angle, a velocity from angles a1/a2 and a size from bits 8-15 of flags;
    returns the slot, or 0 when the table is full. */
-int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
+FxDebris *fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
 {
     int i;
     int r;
@@ -583,7 +583,7 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
     q->v[1][1].vx = (u16)q->v[0][1].vx * 4;
     q->v[1][2].vx = (u16)q->v[0][2].vx * 4;
     q->v[1][1].vz = q->v[1][2].vz = (u16)q->v[0][1].vz * 4;
-    return (intptr_t)p;
+    return p;
 }
 
 /* Steps the 32 0xCC-byte sprite effects at fx_sprites (smoke, explosions,

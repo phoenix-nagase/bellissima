@@ -84,7 +84,7 @@ extern int plr_crash(PS *p);
 extern void plr_orbit_view(PS *p);
 extern void plr_m21_accomplished(PS *p);
 extern void fx_debris_update(void);
-extern int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags);
+extern FxDebris *fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags);
 extern void fx_sprite_update(void);
 extern void plr_muzzle_flash_init(char *p, int n);
 extern void *fx_spawn_smoke(int *v, int a, int b, int c);

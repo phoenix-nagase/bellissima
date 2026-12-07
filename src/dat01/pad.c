@@ -18,17 +18,16 @@ u16 pad_analog[8][4];
 u8 pad_ids[8];
 u8 pad_multitap;
 
-/* Builds a two-field record on the stack and hands it over. The frame is
-   larger than the two fields need, so the local is wider than it is used.
-   It is cdld_request_count's frame count for entry arg of file table 1,
+/* Builds a request on the stack (its entry and mode) and hands it over:
+   cdld_request_count's frame count for entry arg of file table 1,
    discarded; the same function is in the other two programs. */
 // name?: cdld_file_frames (the result is discarded and nothing calls it; purpose unknown)
 void cdld_file_frames(int arg) {
-    int record[4]; /* FAKE(pad): wider than the two fields used; sizes the frame */
+    CdldRequest record;
 
-    record[0] = (intptr_t)filetab_entry(1, arg);
-    record[1] = 1;
-    cdld_request_count((CdldRequest *)record);
+    record.entry = (unsigned int *)filetab_entry(1, arg);
+    record.mode = 1;
+    cdld_request_count(&record);
 }
 
 /* Pad setup: clears the two 25-byte send buffers, registers the receive
