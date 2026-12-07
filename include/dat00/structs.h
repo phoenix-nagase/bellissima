@@ -1492,14 +1492,14 @@ typedef struct {
 typedef struct {
     u32 sxy[159];               /* 0x000 screen xy per vertex */
     short sz[158];              /* 0x27C depth per vertex */
-    int sz3[3];                 /* 0x3B8 the GTE's three depths */
-    char pad3C4[0x14];
+    int idx[4];                 /* 0x3B8 the face's vertex indices; the GTE's three depths while projecting (textured forms) */
+    char pad3C8[0x10];
     u32 *ot;                    /* 0x3D8 the display slot's ordering table */
     char *prims;                /* 0x3DC the packet buffer */
-    int f3E0;
+    int otz;                    /* 0x3E0 the face's depth */
     int pad3E4;
     int far_z;                  /* 0x3E8 ? set to 30000 before each model */
-    int sz3b[3];                /* 0x3EC the GTE's three depths (untextured forms) */
+    int sz3[3];                 /* 0x3EC the GTE's three depths while projecting (untextured forms) */
 } MenuMdlScratch;
 
 #define MMDL_SCRATCH ((MenuMdlScratch *)SCRATCHPAD(0))
