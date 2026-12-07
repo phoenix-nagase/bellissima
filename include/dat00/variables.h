@@ -14,7 +14,7 @@ extern char *keycfg_action_captions[24]; /* the button actions in the release's 
 int replay_rec_total;
 int opt_screen;
 char *flt_fade_tpages;
-// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B7C70;
 int sys_work_vblanks;
 MuzzleFlash *plr_muzzle_flash;
@@ -32,7 +32,7 @@ int sys_mode;
 int demo_loops;
 char *rank_names;
 int sys_vsync_mode;
-// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B7D3C;
 int gamecfg_cursor;
 int menu_snd_queue;
@@ -279,7 +279,7 @@ int sys_draw_vblanks;
 int menu_print_only;
 int sys_prim_ofs; /* likely: bytes used of the draw context's primitive buffer */
 int replay_fx_count;
-// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B85B0;
 extern POLY_FT4 *title_label_prims[];
 char *fx_sprites;
@@ -300,13 +300,13 @@ volatile int menu_load_done; /* set by the load callback menu_load_done_cb */
 int brief_mode_new; /* likely: 1 on the first frame of a briefing mode */
 int msel_tab_new; /* likely: 1 on the first frame of a mission-select tab */
 SaveSys *save_sys_rec;
-// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B8674;
 extern TILE *menu_tile_prims[];
 int plr_view_target;
 int cam_mode;
 int flt_mission; /* the mission number, byte 3 of the mission's data */
-// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B8694;
 int flt_options;
 /* Primitive cursor. An array of one: declared as a scalar, its update in
@@ -334,7 +334,7 @@ int sky_star_count;
 int *plr_alt_min_speed_tab;
 unsigned char **map_high_models;
 int hud_msg_strings;
-// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
+// name?: (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B874C;
 int hud_map_angle;
 int *plr_shadow;
