@@ -14,9 +14,7 @@ extern int debrief_gun_kills[];
 extern int debrief_launcher_kills[];
 extern int debrief_nontgt_kills[];
 extern int debrief_slot_credit[];
-extern int debrief_kills[];
-extern int debrief_kills_slot4[];
-extern int debrief_kills_last[];
+extern int debrief_kills[16];
 extern int debrief_row_credit[16]; /* seven row credits, then the eight terms of the total, the total last */
 
 /* Only this file reaches these. */
@@ -655,7 +653,7 @@ void debrief_tally_log(void)
     debrief_killers = game_state->killers;
     rank_gauge_value = save_slot_rec->points;
 
-    p = (int *)debrief_kills_last;
+    p = &debrief_kills[15];
     for (; j >= 0; j--)
         *p-- = 0;
 
@@ -1243,7 +1241,7 @@ void debrief_check_branch(void) {
         want = 0;
         break;
     case 23:
-        debrief_branch_count = debrief_kills_slot4[0];
+        debrief_branch_count = debrief_kills[4];
         want = 2;
         break;
     default:
