@@ -111,9 +111,12 @@ $(BUILD)/src/boot.c.o: $(ASSET_INC)
 # its source changed, or an image linked in the second an object did, looks
 # up to date. Before a build that is verified, tools/stale.py removes the
 # linked files and any such object, so the verdict is never a stale image's
-# (the link runs every time, a few seconds).
+# (the link runs every time, a few seconds). Not in a dry run (make -n),
+# which must change nothing.
 ifneq ($(filter all verify,$(or $(MAKECMDGOALS),all)),)
+ifeq ($(findstring n,$(firstword -$(MAKEFLAGS))),)
 STALE := $(shell $(PYTHON) tools/stale.py $(REGION))
+endif
 endif
 
 all: verify
