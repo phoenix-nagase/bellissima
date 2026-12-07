@@ -2643,7 +2643,7 @@ int keycfg_calib_update(void)
     int i, y;
     int v; /* FAKE(var): holds the tile index, then the 1 stored to menu_font; the reuse keeps that store below the tile address */
     TILE *t;
-    int w; /* FAKE(var): one variable for the tile table offset and the calibration table address */
+    intptr_t w; /* FAKE(var): one variable for the tile table offset and the calibration table address */
     char pad[8]; /* FAKE(pad): frame size */
 
     cam_view.eye.vz = -0xAF0;
@@ -2714,9 +2714,9 @@ int keycfg_calib_update(void)
     menu_print((char *)D_800B9908, 0x10E, y);
     w = disp_buf;
     v = menu_tile_count;
-    w <<= 2;
+    w *= sizeof(TILE *);
     v <<= 4;
-    t = (TILE *)(*(int *)((int)menu_tile_prims + w) + v);
+    t = (TILE *)(*(char **)((intptr_t)menu_tile_prims + w) + v);
     v = 1;
     menu_font = v;
     t->x0 = 0xC4;
@@ -2750,11 +2750,11 @@ int keycfg_calib_update(void)
         title_wipe = 2;
         keycfg_calib_needed = 0;
         if (pad_type == 2)
-            w = (int)(pad_cfg_negcon.calib[0]);
+            w = (intptr_t)(pad_cfg_negcon.calib[0]);
         else if (pad_type == 3 || pad_type == 5)
-            w = (int)(pad_cfg_joystick.calib[0]);
+            w = (intptr_t)(pad_cfg_joystick.calib[0]);
         else if (pad_type == 4)
-            w = (int)(pad_cfg_analog.calib[0]);
+            w = (intptr_t)(pad_cfg_analog.calib[0]);
         else
             return;
         for (i = start; i < n; i++) {
@@ -2846,7 +2846,7 @@ int keycfg_calib_update(void)
     menu_print("Button", 0x10E, y);
     w = disp_buf;
     v = menu_tile_count;
-    w <<= 2;
+    w *= sizeof(TILE *);
     v <<= 4;
     t = (TILE *)(*(char **)((intptr_t)menu_tile_prims + w) + v);
     v = 1;

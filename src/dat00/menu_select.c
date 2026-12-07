@@ -2350,7 +2350,7 @@ void save_menu_layout(void)
         }
 
         x += 0x24;
-        y += 0x2C;
+        y += sizeof(Win);
         z += 0xC;
         w += 0x21C;
     }
