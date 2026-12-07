@@ -1020,6 +1020,9 @@ void rec_menu_layout(int a0)
 
     win_recs[4].state = 0;
     win_recs[4].mode = 1;
+#ifdef PSX_BUILD
+    /* entry 4's fields by halfword (0x58 + the field's): the console's
+       0x2C-byte records */
     {
         short *q = (short *)win_recs;
         q[0x68] = q[0x5A] = 0x140;
@@ -1039,6 +1042,24 @@ void rec_menu_layout(int a0)
         q[0x63] = 0;
         win_recs[4].font = 2;
     }
+#else
+    {
+        Win *e = &win_recs[4];
+        e->from_x = e->x = 0x140;
+        e->to_x = 0x70;
+        e->from_y = e->y = e->to_y = 0x90;
+        e->from_w = e->w = e->to_w = 0xC0;
+        e->text_dx = 4;
+        e->from_h = e->h = e->to_h = 0x18;
+        e->step = 0;
+        e->clut = 0;
+        e->text_dy = 6;
+        e->text_mode = 1;
+        e->font_on = 1;
+        e->text_pos = 0;
+        e->font = 2;
+    }
+#endif
     win_recs[4].text = ((char **)rank_names)[rec_rank];
     win_recs->text = (char *)"Exit";
     win_recs[1].text = (char *)str_rec_decoration;
@@ -1113,8 +1134,14 @@ void rec_menu_frame(void)
         else
             *((char *)&win_recs[i] + 1) = 0;
     }
+#ifdef PSX_BUILD
     if (*((unsigned char *)&win_recs[3] + 2) == 1 && *((unsigned char *)&win_recs[3] + 0x2E) == 0)
         *((unsigned char *)&win_recs[3] + 0x2E) = 3;
+#else
+    /* 0x2E is record 4's state on the console, where a Win is 0x2C bytes */
+    if (win_recs[3].state == 1 && win_recs[4].state == 0)
+        win_recs[4].state = 3;
+#endif
     if (menu_boxes->state == 0) {
         menu_font = 0;
         menu_print(rec_rank_labels[rec_kind], 0xE0, 0xCC);
