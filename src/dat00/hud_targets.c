@@ -792,11 +792,11 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
     dy = 0;
     min2 = 0x7FFFFFFF;
     hud_seek_tone = 0;
-    /* FAKE(expr): plain int stores; as member stores they let the hud_seek_tone store sink below them */
-    ((int *)sel)[0] = (intptr_t)sel;
-    ((int *)sel)[1] = (intptr_t)sel;
-    ((int *)sel)[2] = 0;
-    ((int *)sel)[3] = -1;
+    /* FAKE(expr): stores to plain objects (MEMBER_VAL); as member stores they let the hud_seek_tone store sink below them */
+    MEMBER_VAL(sel, HudTargetNode, prev) = sel;
+    MEMBER_VAL(sel, HudTargetNode, next) = sel;
+    MEMBER_VAL(sel, HudTargetNode, key) = 0;
+    MEMBER_VAL(sel, HudTargetNode, idx) = -1;
     ang[2] = -cam_obj.m.rot.roll;
     ang[0] = -cam_obj.m.rot.pitch;
     ang[1] = -cam_obj.m.rot.yaw;

@@ -238,7 +238,7 @@ void hud_init(int arg0)
     int r0, r4, r8, rC;
     int x, t, y;
 
-    hud_data = (HudData *)sys_heap_alloc(0xB38);
+    hud_data = (HudData *)sys_heap_alloc(sizeof(HudData));
     hud_unused_buf = sys_heap_alloc(0x400);
 
     p = (HudBlock *)sys_parts[9];
@@ -468,11 +468,10 @@ void hud_init_state(HudInitArgs *a, int b)
     hud_flags = vv;
     for (i = 0x13; i >= 0; i--)
         hud_alert_counts[i] = 0;
-    t = (intptr_t)sys_heap_alloc(0xFA0);
-    *(int *)&hud_data->text[0] = t;
-    *(int *)&hud_data->banner[0] = (intptr_t)sys_heap_alloc(0x1860);
-    *(int *)&hud_data->text[1] = *(int *)&hud_data->text[0] + 0x7D0;
-    *(int *)&hud_data->banner[1] = *(int *)&hud_data->banner[0] + 0xC30;
+    hud_data->text[0] = (SPRT *)sys_heap_alloc(0xFA0);
+    hud_data->banner[0] = (POLY_GT4 *)sys_heap_alloc(0x1860);
+    hud_data->text[1] = (SPRT *)((char *)hud_data->text[0] + 0x7D0);
+    hud_data->banner[1] = (POLY_GT4 *)((char *)hud_data->banner[0] + 0xC30);
 }
 
 /* Initialises the packets of hud_data: 200 sprites, 120 semi-transparent

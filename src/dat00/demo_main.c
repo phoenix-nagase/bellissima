@@ -235,7 +235,7 @@ void demo_frame(void)
     }
 
     for (k = 0; k < 8; k++) {
-        pp = (u8 *)disp_slots + k * 0x6A8;
+        pp = (u8 *)disp_slots + k * sizeof(DispSlot);
 
         if (((DispSlot *)pp)->flags & 0x102) {
             ClearOTagR((u_long *)((DispSlot *)pp)->ot[disp_buf], ((DispSlot *)pp)->depth);
@@ -263,7 +263,6 @@ void demo_frame(void)
 
         if (((DispSlot *)pp)->flags & 0x200) {
             int flags;
-            u32 *p;
             DispSlot *elem;
             DispSlot *head;
 
@@ -272,12 +271,10 @@ void demo_frame(void)
             ((DispSlot *)pp)->flags = flags | 3;
 
             if (m > 0) {
-                p = (u32 *)(m * 4 + (intptr_t)dbg_win_list);
                 do {
-                    elem = *(DispSlot **)&p[-1];
-                    *p = (uintptr_t)elem;
+                    elem = (DispSlot *)dbg_win_list[m - 1];
+                    dbg_win_list[m] = (char *)elem;
                     elem->order = elem->order + 1;
-                    p--;
                     m--;
                 } while (m > 0);
             }

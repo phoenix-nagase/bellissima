@@ -219,7 +219,7 @@ int dbg_menu_update(void)
                     if (++s->font_no >= 4)
                         s->font_no = 0;
 
-                    REC66A4->src = (FontEntry *)((char *)font_table + REC66A4->font_no * 0x18);
+                    REC66A4->src = font_table + REC66A4->font_no;
                     REC66A4->font_no = REC66A4->font_no;
                     REC66A4->clut = REC66A4->src->set->clut;
                     REC66A4->cell_h = REC66A4->src->cell_h;
@@ -312,7 +312,7 @@ int dbg_menu_update(void)
                     sys_next_mode = 5;
                     break;
                 case 8: {
-                    DispSlot *e = (DispSlot *)(dbg_map_win * 0x6A8 + (intptr_t)disp_slots);
+                    DispSlot *e = (DispSlot *)(dbg_map_win * sizeof(DispSlot) + (intptr_t)disp_slots);
                     int f = e->flags;
                     if (f & 2)
                         disp_slot_close(e);

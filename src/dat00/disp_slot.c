@@ -21,12 +21,12 @@ void disp_slots_setup(void)
     u32 u0, u1, u2, u3;
 
     for (i = 0; i < 8; i++) {
-        disp_slot_set_envs((u8 *)disp_slots + i * 0x6A8);
+        disp_slot_set_envs((u8 *)disp_slots + i * sizeof(DispSlot));
     }
 
     dbg_win_count = 0;
     for (i = 4; i < 8; i++) {
-        p = (T0 *)((u8 *)disp_slots + i * 0x6A8);
+        p = (T0 *)((u8 *)disp_slots + i * sizeof(DispSlot));
         if (p->flags & 2) {
             n = dbg_win_count;
             dbg_win_list[n] = (char *)p;
@@ -102,7 +102,7 @@ void disp_slot_draw(void *arg)
 
     if (p->flags & 4) {
         for (i = 0; i < 1; i++) {
-            rec = (FontTextList *)((intptr_t)p->mode[disp_buf] + i * 0x1C);
+            rec = (FontTextList *)((intptr_t)p->mode[disp_buf] + i * sizeof(FontTextList));
             if (rec->used == 1) {
                 head = p->ot[disp_buf];
                 setaddr(rec->first, getaddr(head + 1));
@@ -379,9 +379,9 @@ void disp_slot_close(DispSlot *p)
 
     if (p->flags & 4) {
         for (i = 0; i < 1; i++) {
-            rec = (int *)((intptr_t)p->mode[disp_buf] + i * 0x1C);
+            rec = (int *)((intptr_t)p->mode[disp_buf] + i * sizeof(FontTextList));
             if (*rec == 1) {
-                ClearOTagR((u_long *)((char *)rec + 0x10), 2);
+                ClearOTagR((u_long *)((FontTextList *)rec)->ot, 2);
                 *rec = 0;
             }
         }
@@ -396,7 +396,7 @@ void disp_slot_close(DispSlot *p)
         n = dbg_win_count - 1;
         if (i < n) {
             end = n;
-            q = (DispSlot **)((i << 2) + (intptr_t)dbg_win_list);
+            q = (DispSlot **)(i * sizeof(DispSlot *) + (intptr_t)dbg_win_list);
             do {
                 r = q[1];
                 q[0] = r;

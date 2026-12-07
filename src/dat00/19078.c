@@ -598,7 +598,7 @@ void fx_sprite_update(void)
     FxSprite *q;
     FxSprite *p;
 
-    for (i = 0, off = 0; i < 0x20; i++, off += 0xCC) {
+    for (i = 0, off = 0; i < 0x20; i++, off += sizeof(FxSprite)) {
         q = (FxSprite *)(off + (uintptr_t)fx_sprites);
         if ((q->flags & 0x100) == 0)
             continue;

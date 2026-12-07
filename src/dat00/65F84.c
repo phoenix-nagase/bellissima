@@ -207,7 +207,7 @@ void menu_alloc_prims(void)
     do {
         ((DispBuf *)p)->buf = sys_heap_alloc(0x6000);
         i++;
-        p += 0x18;
+        p += sizeof(DispBuf);
     } while (i < 2);
 
     c1 = 9;
@@ -248,7 +248,7 @@ void menu_alloc_prims_min(void) {
     int i;
     char *p;
     sys_prim_ofs = 0;
-    for (i = 0, p = (char *)sys_draw_ctxs; i < 2; i++, p += 0x18) {
+    for (i = 0, p = (char *)sys_draw_ctxs; i < 2; i++, p += sizeof(DispBuf)) {
         ((DispBuf *)p)->buf = sys_heap_alloc(0x1000);
     }
     for (i = 0; i < 2; i++) {

@@ -292,8 +292,8 @@ void debrief_rows_init(void)
 
     for (i = 0; i < 15; i++) {
         win_recs[i].style = 1;
-        *(char *)((intptr_t)win_recs + i * 0x2C + 0x2) = 0;
-        *(char *)((intptr_t)win_recs + i * 0x2C + 0x1) = 0;
+        *(char *)((intptr_t)win_recs + i * sizeof(Win) + OFFSET_OF(Win, state)) = 0;
+        *(char *)((intptr_t)win_recs + i * sizeof(Win) + OFFSET_OF(Win, mode)) = 0;
 
         if (i < 12 && i != 7) {
             win_recs[i].from_x = 0xA0;
@@ -320,7 +320,7 @@ void debrief_rows_init(void)
 
         win_recs[i].text_dx = 4;
         win_recs[i].text_dy = 6;
-        p = (char *)(i * 0x2C + (intptr_t)win_recs);
+        p = (char *)(i * sizeof(Win) + (intptr_t)win_recs);
         ((Win *)p)->font_on = 0;
         ((Win *)p)->text_mode = -1;
         win_recs[i].text_pos = 0;
@@ -1470,7 +1470,7 @@ void rank_rows_init(void)
     off = 0;
     q = (int *)shop_offered;
     n = 0x1E;
-    for (; i < 0xF; off += 0x2C, i++, q++) {
+    for (; i < 0xF; off += sizeof(Win), i++, q++) {
         {
             Win *p0 = (Win *)(off + (intptr_t)win_recs);
             unsigned short a = p0->x, b = p0->y, d = p0->w, e = p0->h;

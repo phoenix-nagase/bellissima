@@ -997,9 +997,14 @@ void viewer_draw_model(void) {
     t <<= 3;
     p = (POLY_FT4 *)((char *)viewer_bg + t);
     t = (intptr_t)disp_cur_slot;
+#ifdef PSX_BUILD
     ot = (u32 *)((char *)ot + t);
     setaddr(p, getaddr(((DispSlot *)ot)->ot[0] + 0x7FF));
     ot = ((DispSlot *)ot)->ot[0];
+#else /* ot holds disp_buf * 4, a pointer's size only on the console */
+    ot = ((DispSlot *)t)->ot[disp_buf];
+    setaddr(p, getaddr(ot + 0x7FF));
+#endif
     a = (uintptr_t)p & 0xFFFFFF;
     do { } while (0); /* FAKE(block): the tag word is read after the pointer and the masked address; purpose unknown */
     ot[0x7FF] = (ot[0x7FF] & 0xFF000000) | a;
@@ -1509,7 +1514,7 @@ void menu_frame(void) {
 
     s1 = func_80064000();
     font_kanji_upload((KanjiCache *)font_kanji_cache);
-    font_kanji_upload((KanjiCache *)(font_kanji_cache + 0x41C));
+    font_kanji_upload((KanjiCache *)(font_kanji_cache + sizeof(KanjiCache)));
 
     if (disp_slots[4].flags & 2) {
         dbg_info_draw();
@@ -1605,13 +1610,11 @@ void menu_frame(void) {
             i = dbg_win_count;
             ((DispSlot *)s1)->flags = (v1 & ~0x200) | 3;
             if (i > 0) {
-                p = (u32 *)((i << 2) + (intptr_t)dbg_win_list);
                 do {
-                    t = p[-1];
+                    t = (intptr_t)dbg_win_list[i - 1];
+                    dbg_win_list[i] = (char *)t;
                     i--;
-                    *p = t;
                     ((DispSlot *)t)->order += 1;
-                    p--;
                 } while (i > 0);
             }
             dbg_win_list[0] = (char *)s1;
@@ -1621,7 +1624,7 @@ void menu_frame(void) {
         }
 
         s4++;
-        s3 += 0x6A8;
+        s3 += sizeof(DispSlot);
     } while (s4 < 8);
 
     sys_prim_ofs = 0;
@@ -1769,7 +1772,6 @@ void menu_update_slots(void) {
    once (next state 2); then puts the draw and display environments. */
 void menu_init(void)
 {
-    int off;
 
     menu_init_globals();
     menu_init_gfx();
@@ -1805,8 +1807,7 @@ void menu_init(void)
         menu_init_sync();
     }
 
-    off = disp_buf * 0x5C + 0x40;
-    PutDrawEnv((DRAWENV *)(disp_cur_slot + off));
+    PutDrawEnv(&((DispSlot *)disp_cur_slot)->env[disp_buf]);
     PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }

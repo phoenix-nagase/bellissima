@@ -253,13 +253,11 @@ void title_frame(void) {
             i = dbg_win_count;
             ((DispSlot *)s0)->flags = (v1 & ~0x200) | 3;
             if (i > 0) {
-                p = (u32 *)((i << 2) + (intptr_t)dbg_win_list);
                 do {
-                    t = p[-1];
+                    t = (intptr_t)dbg_win_list[i - 1];
+                    dbg_win_list[i] = (char *)t;
                     i--;
-                    *p = t;
                     ((DispSlot *)t)->order += 1;
-                    p--;
                 } while (i > 0);
             }
             dbg_win_list[0] = (char *)s0;
@@ -269,7 +267,7 @@ void title_frame(void) {
         }
 
         s4++;
-        s3 += 0x6A8;
+        s3 += sizeof(DispSlot);
     } while (s4 < 8);
 
     sys_prim_ofs = 0;
@@ -384,7 +382,6 @@ void pad_repeat_update(void) {
 void title_init(void) {
     int v[8];
     int i;
-    int t;
     int k;
     title_init_vars();
     sys_load_mode();
@@ -402,8 +399,7 @@ void title_init(void) {
     VSyncCallback((void (*)(void))sys_vsync_cb);
     title_start_stream();
     title_init_state();
-    t = disp_buf * 92 + 0x40;
-    PutDrawEnv((DRAWENV *)(disp_cur_slot + t));
+    PutDrawEnv(&((DispSlot *)disp_cur_slot)->env[disp_buf]);
     PutDispEnv((DISPENV *)sys_draw_ctx);
     SetDispMask(1);
 }
@@ -542,8 +538,7 @@ void title_init_slots(void)
     DispSlot *a0;
     FontState *t9;
     DispSlot *p;
-    char *cp;
-    int a1;
+    intptr_t a1;
     FontState *q;
     int *xp;
     intptr_t e1;
@@ -554,7 +549,6 @@ void title_init_slots(void)
     int t0;
     int t1;
     int s1;
-    int s2;
 
     a2 = 7;
     t1 = 3;
@@ -582,7 +576,7 @@ void title_init_slots(void)
 
     /* slot 3 and its text state */
     t9 = a0[3].rec;
-    e1 = a1 + 0x48;
+    e1 = (intptr_t)((FontEntry *)a1 + 3);
     a0[3].flags = a2;
     a0[3].x = 0;
     a0[3].y = 0;
@@ -665,7 +659,6 @@ void title_init_slots(void)
 
     /* slot 4, the dbg_info window */
     fp = &a0[4];
-    s2 = 0x188;
     s1 = 0;
     disp_cur_slot = (char *)fp;
     t9 = a0[4].rec;
@@ -678,19 +671,17 @@ void title_init_slots(void)
     scratch_save_buf = (char *)t9;
     a0[4].flags = a0[4].flags | 0x40;
 
-    cp = (char *)fp;
     for (s1 = 0; s1 < 2; s1++) {
-        cp[s1 * 16 + 0x18C] = 0;
-        cp[s1 * 16 + 0x18D] = 0;
-        cp[s1 * 16 + 0x18E] = 0;
-        SetSemiTrans((char *)fp + s2, 1);
-        s2 += 0x10;
+        fp->tile[s1].r0 = 0;
+        fp->tile[s1].g0 = 0;
+        fp->tile[s1].b0 = 0;
+        SetSemiTrans(&fp->tile[s1], 1);
     }
 
     /* slot 4's text state */
     c1 = (intptr_t)font_table;
     q = (FontState *)scratch_save_buf;
-    q->src = (FontEntry *)(c1 + 0x48);
+    q->src = (FontEntry *)c1 + 3;
     q->font_no = 3;
     q->clut = q->src->set->clut;
     q->cell_h = q->src->cell_h;
@@ -720,7 +711,7 @@ void title_init_slots(void)
     FONT_VAL(wide_w) = q->wide_w;
 
     /* slot 5, the dbg_menu window, and its text state */
-    c1 += 0x18;
+    c1 += sizeof(FontEntry);
     p = disp_slots;
     t9 = p[5].rec;
     p[5].flags = 12;
@@ -764,11 +755,10 @@ void title_init_slots(void)
     p[5].flags = p[5].flags | 0x40;
 
     /* black background tiles */
-    cp = (char *)fp;
     for (s1 = 0; s1 < 2; s1++) {
-        cp[s1 * 16 + 0x18C] = 0;
-        cp[s1 * 16 + 0x18D] = 0;
-        cp[s1 * 16 + 0x18E] = 0;
+        fp->tile[s1].r0 = 0;
+        fp->tile[s1].g0 = 0;
+        fp->tile[s1].b0 = 0;
     }
 }
 

@@ -299,10 +299,12 @@ void title_draw_mission_pic(int a1)
         i++;
 
         {
-            int *b = (int *)(disp_buf * 4 + (intptr_t)disp_cur_slot);
-            setaddr(tp, getaddr((u32 *)(b[94] + 8)));
+            /* FAKE(expr): DispSlot.ot[disp_buf] as a word of the slot moved by
+               disp_buf pointers; the member form (ot[disp_buf]) does not match */
+            intptr_t *b = (intptr_t *)(disp_buf * sizeof(u32 *) + (intptr_t)disp_cur_slot);
+            setaddr(tp, getaddr((u32 *)(b[OFFSET_OF(DispSlot, ot) / sizeof(intptr_t)] + 8)));
             menu_tile_count = menu_tile_count + 1;
-            setaddr((u32 *)(b[94] + 8), tp);
+            setaddr((u32 *)(b[OFFSET_OF(DispSlot, ot) / sizeof(intptr_t)] + 8), tp);
         }
     }
 }

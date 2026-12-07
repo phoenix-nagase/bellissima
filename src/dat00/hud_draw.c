@@ -2476,7 +2476,7 @@ void hud_init_radar(void)
     TILE *tp;
     int y;
 
-    hud_radar_prims[0] = (RadarPrims *)sys_heap_alloc(0x1938);
+    hud_radar_prims[0] = (RadarPrims *)sys_heap_alloc(2 * sizeof(RadarPrims));
     hud_radar_prims[1] = hud_radar_prims[0] + 1;
     hud_radar_cluts[0] = 0x7902;
     hud_radar_cluts[2] = 0x7901;

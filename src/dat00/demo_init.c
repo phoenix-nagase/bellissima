@@ -698,8 +698,7 @@ void demo_init(void)
     demo_replay_frame = replay_start = ((Hdr *)H)->start_frame;
     VSyncCallback((void (*)(void))sys_vsync_cb);
     {
-        int off = disp_buf * 0x5C + 0x40;
-        PutDrawEnv((DRAWENV *)(disp_cur_slot + off));
+        PutDrawEnv(&((DispSlot *)disp_cur_slot)->env[disp_buf]);
     }
     PutDispEnv((DISPENV *)sys_draw_ctx);
     cam_mode = 0;
@@ -725,7 +724,7 @@ void demo_init_gfx(void)
     sys_prim_ofs = 0;
     for (i = 0, p = (char *)sys_draw_ctxs; i < 2; i++) {
         ((DispBuf *)p)->buf = sys_heap_alloc(0x4000);
-        p += 0x18;
+        p += sizeof(DispBuf);
     }
 
     for (i = 0; i < 2; i++) {
@@ -859,7 +858,7 @@ void demo_init_objects(void)
     int *q;
 
     flt_unused_buf = sys_heap_alloc(0x40);
-    plr_actor = (PS *)sys_heap_alloc(0x3F8);
+    plr_actor = (PS *)sys_heap_alloc(sizeof(PS));
     obj_actors = sys_heap_alloc(0x5B8C);
     fx_debris = (FxDebris *)sys_heap_alloc(0x2A00);
     fx_debris_count = 0x40;
@@ -875,7 +874,7 @@ void demo_init_objects(void)
 
     n = *(int *)sys_parts[3] / 3;
     s1 = (int *)sys_parts[3] + 1;
-    obj_model_lods = (ModelLods *)sys_heap_alloc((n + 2) * 0x1C);
+    obj_model_lods = (ModelLods *)sys_heap_alloc((n + 2) * sizeof(ModelLods));
     for (i = 0; i < n + 2; i++) {
         obj_model_lods[i].flags = 7;
         obj_model_lods[i].dist2_far = 0x17D78400;
@@ -922,12 +921,12 @@ void demo_init_objects(void)
     }
     flt_init_player(plr_actor);
 
-    fx_sprites = sys_heap_alloc(0x1980);
+    fx_sprites = sys_heap_alloc(0x20 * sizeof(FxSprite));
     for (i = 0; i < 32; i++) {
         ((FxSprite *)fx_sprites)[i].flags = 0;
         for (m = 0; m < 2; m++) {
             o = m * 40 + 0x38;
-            q = (int *)(fx_sprites + i * 0xCC + o);
+            q = (int *)((char *)fx_sprites + i * sizeof(FxSprite) + o);
             setTagLen((POLY_FT4 *)q, 9);
             *(u_long *)&((POLY_FT4 *)q)->r0 = 0x2C808080;
         }
@@ -945,7 +944,7 @@ void demo_init_objects(void)
         }
     }
 
-    wpn_missiles = (Missile *)sys_heap_alloc(0x600);
+    wpn_missiles = (Missile *)sys_heap_alloc(0x10 * sizeof(Missile));
     for (i = 0xF; i >= 0; i--)
         wpn_missiles[i].flags = 0;
 }

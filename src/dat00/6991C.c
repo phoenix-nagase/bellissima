@@ -13,7 +13,7 @@
 extern char *menu_title_mode[];
 
 /* FAKE(expr): the current slot's ordering table (DispSlot.ot[disp_buf]) by raw offset; the field form allocates win_draw_solid's registers differently */
-#define OT (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))
+#define OT (*(u32 **)(disp_buf * sizeof(u32 *) + disp_cur_slot + OFFSET_OF(DispSlot, ot)))
 
 /* 6991C's .data, 0x800AEECC-0x800AEFC4 in USA. */
 char menu_title_tab_y[224] = {

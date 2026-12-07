@@ -524,7 +524,6 @@ void font_print_ascii(unsigned char *str, int x, int y)
     int cur;
     int x0;
     int c;
-    intptr_t base;
     int k;
     int w;
     int h;
@@ -536,12 +535,9 @@ void font_print_ascii(unsigned char *str, int x, int y)
     cur = x;
     x0 = cur;
     c = *str;
-    base = disp_buf * 4 + (intptr_t)disp_cur_slot;
     k = FONT_CUR->glyph_set;
     step = FONT_CUR->cell_w;
-    /* FAKE(expr): DispSlot.mode[disp_buf] as mode[0] of a slot pointer moved
-       by disp_buf * 4; indexed by disp_buf it loads disp_buf after disp_cur_slot */
-    node = ((DispSlot *)base)->mode[0] + k;
+    node = ((DispSlot *)disp_cur_slot)->mode[disp_buf] + k;
     v1c = FONT_CUR->clut;
     w = v1c + FONT_CUR->color;
 
@@ -1014,8 +1010,8 @@ void sys_init_data_block(void)
    a kanji cache. */
 void font_init(void) {
     FontEntry *p, *q;
-    font_states = sys_heap_alloc(0x260);
-    font_table = (FontEntry *)sys_heap_alloc(0x60);
+    font_states = sys_heap_alloc(8 * sizeof(FontState));
+    font_table = (FontEntry *)sys_heap_alloc(4 * sizeof(FontEntry));
     font_init_glyph_sets();
     font_init_kanji_cache();
     q = font_table;
@@ -1023,7 +1019,7 @@ void font_init(void) {
     font_state_count = 0;
     q->cell_w = 4; q->wide_w = 8; q->cell_h = 6; q->set = font_glyph_sets; q->alt_set = 0; q->kanji = 0;
     q++;
-    q->cell_w = 6; q->wide_w = 0xC; q->cell_h = 0xC; q->set = font_glyph_sets + 1; q->alt_set = 0; q->kanji = (KanjiCache *)(font_kanji_cache + 0x41C);
+    q->cell_w = 6; q->wide_w = 0xC; q->cell_h = 0xC; q->set = font_glyph_sets + 1; q->alt_set = 0; q->kanji = (KanjiCache *)(font_kanji_cache + sizeof(KanjiCache));
     p[2].cell_w = 8; p[2].wide_w = 0x10; p[2].cell_h = 8; p[2].set = font_glyph_sets + 2; p[2].alt_set = 0; p[2].kanji = 0;
     p[3].cell_w = 8; p[3].wide_w = 0x10; p[3].cell_h = 0x10; p[3].set = font_glyph_sets + 3; p[3].alt_set = 0; p[3].kanji = (KanjiCache *)font_kanji_cache;
 }
@@ -1082,7 +1078,7 @@ void font_init_kanji_cache(void) {
     int r;
     int i;
 
-    p = (KanjiCache *)sys_heap_alloc(0x838);
+    p = (KanjiCache *)sys_heap_alloc(2 * sizeof(KanjiCache));
     font_kanji_cache = (char *)p;
     p->h = 0x10;
     p->w = 0x10;
@@ -1194,8 +1190,8 @@ void sys_reset_state(void)
     p[4] = 0xA0;
 
     i = 0xFF;
-    s = (int *)((char *)font_kanji_cache + 0x41C);
-    q = (int *)((char *)font_kanji_cache + 0x818);
+    s = (int *)((char *)font_kanji_cache + sizeof(KanjiCache));
+    q = (int *)((char *)s + 0x3FC);
     do {
         q[5] = 0;
         i--;
