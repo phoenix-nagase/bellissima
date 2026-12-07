@@ -2968,7 +2968,6 @@ sup_order_layout = 0x8008D2CC; // type:func
 win_draw_outlined = 0x80081ADC; // type:func
 gamecfg_draw_volume = 0x80079848; // type:func
 keycfg_draw_label = 0x80074CCC; // type:func
-D_800B97EA = 0x800B97EA; // segment:dat00
 opt_init_prims = 0x800738C0; // type:func
 loadscr_load = 0x8006D664; // type:func
 title_init_bg_prims = 0x8006F3D8; // type:func
