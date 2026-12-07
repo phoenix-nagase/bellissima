@@ -214,9 +214,9 @@ void dbg_info_camera(void)
                               demo_replay_frame / 30, replay_frames / 30);
             }
 
-            font_printf("PIT %d\n", pad_axis_pitch);
-            font_printf("ROL %d\n", pad_axis_roll);
-            font_printf("YAW %d\n", pad_axis_yaw[0]);
+            font_printf("PIT %d\n", pad_axes[1]);
+            font_printf("ROL %d\n", pad_axes[2]);
+            font_printf("YAW %d\n", pad_axes[3]);
             font_printf("THR %d\n", pad_axes[0]);
         }
     }

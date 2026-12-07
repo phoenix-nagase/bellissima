@@ -1603,10 +1603,10 @@ int plr_land(PS *s2)
                 if ((plr_land_flags & 0x20000000) && plr_stage_time < 8) {
                     s4 += 0xC00;
                 }
-                if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axis_roll < 0)) {
+                if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axes[2] < 0)) {
                     s3 = 2;
                     q[5] -= 4;
-                } else if ((pad_held & 8) || ((pad_axis_mask & 4) && pad_axis_roll > 0)) {
+                } else if ((pad_held & 8) || ((pad_axis_mask & 4) && pad_axes[2] > 0)) {
                     s3 = 2;
                     q[5] += 4;
                 }
