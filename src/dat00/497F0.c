@@ -855,8 +855,17 @@ int snd_set_volume(int a, int b, int c)
     SpuSetVoiceAttr(&attr);
 }
 
+/* FAKE(expr): SPU_SET_VOICE_ATTR(a): SpuSetVoiceAttr's result, which this
+   release of the library returns (psyq/libspu.h) and snd_set_note passes on;
+   no caller reads it. A host's SDK declares the function void: 0 there. */
+#ifdef PSX_BUILD
+#define SPU_SET_VOICE_ATTR(a) SpuSetVoiceAttr(a)
+#else
+#define SPU_SET_VOICE_ATTR(a) (SpuSetVoiceAttr(a), 0)
+#endif
+
 /* Sets the note of the voice playing sound a to b; -1 when a has no voice. */
-int snd_set_note(int a, int b) { int t[16]; int s = snd_voice_of[a]; int r; if (s == 0x7F) r = -1; else { t[0] = 1 << s; t[1] = 0x20; *(short *)((char *)t + 0x16) = b; r = SpuSetVoiceAttr((SpuVoiceAttr *)t); } return r; }
+int snd_set_note(int a, int b) { int t[16]; int s = snd_voice_of[a]; int r; if (s == 0x7F) r = -1; else { t[0] = 1 << s; t[1] = 0x20; *(short *)((char *)t + 0x16) = b; r = SPU_SET_VOICE_ATTR((SpuVoiceAttr *)t); } return r; }
 
 /* Frees voice i and unlinks it from its sound. */
 void snd_voice_free(int i) { int v = snd_voices[i].a; snd_voices[i].a = 0xFF; snd_voice_of[v] = 0x7F; snd_voices[i].b = 0; snd_voices[i].c = 0; }

@@ -89,9 +89,7 @@ volatile unsigned char *cd_reg2 = (volatile unsigned char *)0x1F801802;
 volatile unsigned char *cd_reg3 = (volatile unsigned char *)0x1F801803;
 volatile unsigned int *cd_com_delay_reg = (volatile unsigned int *)0x1F801020;
 volatile unsigned short *volatile cd_spu_regs = (volatile unsigned short *)0x1F801C00;
-volatile unsigned char cd_intr_status[1] = { 0 };
-volatile unsigned char D_800B55B9 = 0;
-volatile unsigned char D_800B55BA = 0;
+volatile unsigned char cd_intr_status[3] = { 0 };
 
 /* libcd's timeout alarm, inlined where it is used: armed for 960 VSyncs,
    it reports the stalled command and resets the drive when it expires. */
@@ -364,8 +362,8 @@ void CD_flush(void)
             *cd_reg2 = 7;
         } while ((*cd_reg3 & 7) != 0);
     }
-    D_800B55BA = 0;
-    D_800B55B9 = D_800B55BA;
+    cd_intr_status[2] = 0;
+    cd_intr_status[1] = cd_intr_status[2];
     cd_intr_status[0] = 2;
     *cd_reg0 = 0;
     *cd_reg3 = 0;
@@ -505,7 +503,7 @@ void callback(void)
     int mask;
     int r;
 
-    next = &D_800B55B9;
+    next = &cd_intr_status[1];
     prev = next - 1;
     mask = *cd_reg0 & 3;
 

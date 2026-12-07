@@ -3743,7 +3743,7 @@ void hgr_upload_aircraft_tex(int a0, int a1) {
     r.y = 0x1EA;
     r.w = 0x80;
     r.h = 1;
-    LoadImage(&r, p->clut.data);
+    LoadImage(&r, (u_long *)p->clut.data);
     r2.x = (a1 & 1) ? 0x340 : 0x300;
     r2.y = 0;
     r2.w = 0x40;

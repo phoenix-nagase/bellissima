@@ -6,9 +6,6 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Used by this file alone; defined in another (a common in commons.c). */
-extern int cd_iso_load_buf_end;
-
 /* libcd_iso9660's .bss, 0x800B9AC0-0x800BBEC0: the file cache (64
    CdlFILEs), the directory cache (128 entries of 44 bytes) and the sector
    buffer. */
@@ -16,16 +13,17 @@ static CdlFILE cd_iso_files[64];
 static int cd_iso_dirs[0x580];
 static unsigned char cd_iso_load_buf[0x800];
 /* ALIAS: the first cached file's name, under a name of its own */
-extern unsigned char D_800B9AC8[] __asm__("cd_iso_files+8");
+PART_ASM_NAME(unsigned char, D_800B9AC8, "cd_iso_files+8", (unsigned char *)cd_iso_files + 8);
 /* ALIAS: the directory cache's words 1 to 3, and word 2 of the entry before
    the first (an entry is 11 words; a directory number counts from 1) */
-extern int D_800BA0C4[] __asm__("cd_iso_dirs+4");
-extern int D_800BA0C8[] __asm__("cd_iso_dirs+8");
-extern char D_800BA0CC[] __asm__("cd_iso_dirs+12");
-extern int D_800BA09C[] __asm__("cd_iso_dirs-36");
+PART_ASM_NAME(int, D_800BA0C4, "cd_iso_dirs+4", cd_iso_dirs + 1);
+PART_ASM_NAME(int, D_800BA0C8, "cd_iso_dirs+8", cd_iso_dirs + 2);
+PART_ASM_NAME(char, D_800BA0CC, "cd_iso_dirs+12", (char *)(cd_iso_dirs + 3));
+PART_ASM_NAME(int, D_800BA09C, "cd_iso_dirs-36", cd_iso_dirs - 9);
 /* ALIAS: the sector buffer at 0x8C, where a primary volume descriptor has
-   its path table's sector */
-extern unsigned char D_800BB74C[] __asm__("cd_iso_load_buf+140");
+   its path table's sector, and the buffer's end */
+PART_ASM_NAME(unsigned char, D_800BB74C, "cd_iso_load_buf+140", cd_iso_load_buf + 140);
+PART_ASM_NAME(unsigned char, cd_iso_load_buf_end, "cd_iso_load_buf+2048", cd_iso_load_buf + 0x800);
 
 /* libcd_iso9660's .data, 0x800B55E8-0x800B55F0. */
 int cd_cached_dir = 0;
@@ -191,7 +189,7 @@ int CD_newmedia(void)
             i++;
             if (i >= 0x80)
                 break;
-            if (p >= (unsigned char *)&cd_iso_load_buf_end)
+            if (p >= cd_iso_load_buf_end)
                 break;
         }
     }

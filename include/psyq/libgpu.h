@@ -277,22 +277,6 @@ typedef struct {
     u_long *paddr;
 } TIM_IMAGE;
 
-/* The TIM file itself, which the SDK header does not declare (these two names
-   are this project's). A block is its length in bytes, the frame-buffer
-   rectangle and the data; the file is the id 0x10, the flags (pixel mode in
-   bits 0-2, bit 3 set when a palette block comes first), then the blocks. */
-typedef struct {
-    u_long len;
-    RECT rect;
-    u_long data[1];
-} TimBlock;
-
-typedef struct {
-    u_long id;
-    u_long flags;
-    TimBlock clut;              /* the pixel block follows it, len bytes on */
-} TimHead;
-
 /* A drawing-mode packet: the texture page and window to switch to. */
 typedef struct {
     u_long tag;

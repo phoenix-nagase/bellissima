@@ -738,7 +738,15 @@ GpuQueue gpu_queue[64] BSS ALIGN8;
 char menu_text_static_modes[0x38] BSS ALIGN8; /* size: to the next name */
 LandRect land_rect BSS ALIGN8;
 char menu_text_static_sprts[0xA00] BSS ALIGN8; /* size: to the next name */
-char acsel_saved_cams[0x48] BSS ALIGN8; /* a CamSet, 8 bytes short: the code copies all of menu_cam into it, over the first two words of rec_log_values */
+/* acsel_saved_cams is a CamSet: acsel_draw copies all of menu_cam into it and
+   back. The console's common is 8 bytes short, so the copy's last two words
+   are rec_log_values[0] and [1], which nothing else writes and nothing reads
+   (the record page's rows 0 and 1 have no value). A host gives it its size. */
+#ifdef PSX_BUILD
+char acsel_saved_cams[0x48] BSS ALIGN8;
+#else
+CamSet acsel_saved_cams BSS ALIGN8;
+#endif
 char rec_log_values[0x30] BSS ALIGN8;
 S4 snd_voices[24] BSS ALIGN8;
 char sys_heap[0x138800] BSS ALIGN8; /* size: to the next name */

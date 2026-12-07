@@ -34,6 +34,8 @@ unsigned short _spu_voice_centerNote[536] = {
     0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000,
     0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000,
 };
+/* ALIAS: the last of the 24 voices' centre notes, where _SpuInit's loop starts */
+PART_NAME(unsigned short, D_800B679A, _spu_voice_centerNote + 23);
 int _spu_env = 0;
 int _spu_isCalled = 0;
 volatile unsigned short *_spu_RXX = (volatile unsigned short *)0x1F801C00;
@@ -578,10 +580,9 @@ void SpuSetKey(int on_off, unsigned int voice_bit)
 void SpuSetKeyOnWithAttr(SpuVoiceAttr *arg)
 {
     void *p;
-    int r;
 
     p = arg;
-    r = SpuSetVoiceAttr(p);
+    SpuSetVoiceAttr(p);
     SpuSetKey(1, *(int *)p);
 }
 
