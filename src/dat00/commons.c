@@ -768,7 +768,6 @@ ALIAS_AT(cam_view_at_z, cam_view, 0x38);
 ALIAS_AT(menu_cam_eye_from, menu_cam, 8);
 ALIAS_AT(menu_cam_at_to, menu_cam, 0x3C);
 ALIAS_AT(hud_alert_counts_7, hud_alert_counts, 0x1C);
-ALIAS_AT(rec_log_values_13, rec_log_values, 0x34);
 ALIAS_AT(hud_msg3_frames, hud_msg4_frames, 0x4);
 ALIAS_AT(hud_msg1_target, hud_msg4_frames, 0x8);
 ALIAS_AT(hud_seek_frames, hud_msg4_frames, 0xc);
