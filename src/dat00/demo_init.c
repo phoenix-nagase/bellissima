@@ -666,13 +666,13 @@ void demo_init(void)
     plr_stage_time = 0;
     plr_stage = 0;
     flt_phase_time = 0;
-    cam_circle_angle = H[2] * 2;
+    cam_circle_angle = ((Hdr *)H)->f2 * 2;
     {
-        int t = *(short *)(H + 6);
+        int t = *(short *)(H + 6); /* FAKE(expr): Hdr.f6 by offset; as a member the loads around it are scheduled differently */
         replay_fx_per_frame = (t & 0x3F) % 49;
     }
     demo_flight_no = H[7];
-    replay_capacity = *(unsigned short *)H;
+    replay_capacity = *(unsigned short *)H; /* FAKE(expr): Hdr.f0 through a cast, here and below; as a member the loads are scheduled differently */
     replay_fx_events = (Rec24 *)(H + 8);
     replay_fx_buf = (char *)(H + 8);
     replay_frames = *(unsigned short *)H;

@@ -509,11 +509,11 @@ void hud_init_prims(void)
         int flag;
 
         rot[0] = 0;
-        ((short *)rot)[2] = (i << 8) / 3;
+        ((SVECTOR *)rot)->vz = (i << 8) / 3;
         RotMatrix((SVECTOR *)rot, (MATRIX *)mat);
         SetRotMatrix((MATRIX *)mat);
         rot[0] = -hud_data->circle_r << 16;
-        ((short *)rot)[2] = 0;
+        ((SVECTOR *)rot)->vz = 0;
         RotTrans((SVECTOR *)rot, (VECTOR *)out, (long *)&flag);
         hud_circle[i].x = out[0];
         hud_circle[i].y = out[1];
@@ -532,8 +532,6 @@ void hud_init_prims(void)
     }
 }
 
-#define GS(o) (*(short *)((char *)hud_data + (o)))
-#define W(p, o) (*(int *)((char *)(p) + (o)))
 #define LINK(t, p) setaddr(t, getaddr(hud_ot)), setaddr(hud_ot, p)
 
 /* The four line ends of a rung whose value is 0, -18 or 18, as one
@@ -589,11 +587,11 @@ void hud_draw_main(void)
     }
     t5 &= 0x7FFF;
     s4 = b;
-    t7 = b + 0x1D4;
-    t6 = b + 0x1A4;
-    s5 = b + 0x1F4;
+    t7 = (char *)((HudPrims *)b)->spd.mark;
+    t6 = (char *)((HudPrims *)b)->spd.frame;
+    s5 = (char *)&((HudPrims *)b)->spd.area;
     cy = hud_center_y;
-    cx = hud_center_x + GS(0x48);
+    cx = hud_center_x + hud_data->f48;
     LINK(s5, s5);
     s5 += 0xC;
     if (t5 >= 60) {
@@ -611,7 +609,7 @@ void hud_draw_main(void)
             n = 20;
         }
     }
-    W(s4, 8) = (y << 16) | cx;
+    *(u_long *)&((SPRT *)s4)->x0 = (y << 16) | cx;
     ((SPRT *)s4)->clut = hud_clut;
     LINK(s4, s4);
     s4 += 0x14;
@@ -710,33 +708,33 @@ void hud_draw_main(void)
             ya = cy - 4;
             p1 = cx + 0x22 - i;
             yb = cy + 5;
-            W(t6, 4) = hud_color | 0x4A000000;
-            W(t6, 8) = xa | (ya << 16);
-            W(t6, 0xC) = p1 | (ya << 16);
-            W(t6, 0x10) = p1 | (yb << 16);
+            *(u_long *)&((LINE_F3 *)t6)->r0 = hud_color | 0x4A000000;
+            *(u_long *)&((LINE_F3 *)t6)->x0 = xa | (ya << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x1 = p1 | (ya << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x2 = p1 | (yb << 16);
             t6 += 0x18;
-            W(t6, 4) = hud_color | 0x4A000000;
-            W(t6, 8) = p1 | (yb << 16);
-            W(t6, 0xC) = xa | (yb << 16);
-            W(t6, 0x10) = xa | (ya << 16);
+            *(u_long *)&((LINE_F3 *)t6)->r0 = hud_color | 0x4A000000;
+            *(u_long *)&((LINE_F3 *)t6)->x0 = p1 | (yb << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x1 = xa | (yb << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x2 = xa | (ya << 16);
             LINK(t6, t6 - 0x18);
         }
     }
     {
         col = hud_color | 0x42000000;
-        W(t7, 4) = col;
-        W(t7, 8) = (cx - 5) | (cy << 16);
-        W(t7, 0xC) = (cx - 1) | (cy << 16);
+        *(u_long *)&((LINE_F2 *)t7)->r0 = col;
+        *(u_long *)&((LINE_F2 *)t7)->x0 = (cx - 5) | (cy << 16);
+        *(u_long *)&((LINE_F2 *)t7)->x1 = (cx - 1) | (cy << 16);
         LINK(t7, t7);
         t7 += 0x10;
     }
     if (!(hud_flags & 4)) {
-        W(t7, 8) = cx | ((cy - 0x37) << 16);
-        W(t7, 4) = col;
+        *(u_long *)&((LINE_F2 *)t7)->x0 = cx | ((cy - 0x37) << 16);
+        *(u_long *)&((LINE_F2 *)t7)->r0 = col;
         if (t5 < 0x38) {
-            W(t7, 0xC) = cx | ((cy + t5) << 16);
+            *(u_long *)&((LINE_F2 *)t7)->x1 = cx | ((cy + t5) << 16);
         } else {
-            W(t7, 0xC) = cx | ((cy + 0x37) << 16);
+            *(u_long *)&((LINE_F2 *)t7)->x1 = cx | ((cy + 0x37) << 16);
         }
         LINK(t7, t7);
     }
@@ -755,12 +753,12 @@ void hud_draw_main(void)
         }
         t5 &= 0x7FFF;
     }
-    s4 = b + 0x224;
-    t7 = b + 0x448;
-    t6 = b + 0x418;
-    s5 = b + 0x468;
+    s4 = (char *)&((HudPrims *)b)->alt.strip;
+    t7 = (char *)((HudPrims *)b)->alt.mark;
+    t6 = (char *)((HudPrims *)b)->alt.frame;
+    s5 = (char *)&((HudPrims *)b)->alt.area;
     cy = hud_center_y;
-    cx = hud_center_x + GS(0x46);
+    cx = hud_center_x + hud_data->f46;
     LINK(s5, s5);
     s5 += 0xC;
     if (t5 >= 60) {
@@ -779,7 +777,7 @@ void hud_draw_main(void)
         }
     }
     ((SPRT *)s4)->clut = hud_clut;
-    W(s4, 8) = (cx - 5) | (y << 16);
+    *(u_long *)&((SPRT *)s4)->x0 = (cx - 5) | (y << 16);
     LINK(s4, s4);
     s4 += 0x14;
     top4 = cy - 0x37;
@@ -859,33 +857,33 @@ void hud_draw_main(void)
             ya = cy - 4;
             p1 = cx - 0x1D;
             yb = cy + 5;
-            W(t6, 4) = hud_color | 0x4A000000;
-            W(t6, 8) = xa | (ya << 16);
-            W(t6, 0xC) = p1 | (ya << 16);
-            W(t6, 0x10) = p1 | (yb << 16);
+            *(u_long *)&((LINE_F3 *)t6)->r0 = hud_color | 0x4A000000;
+            *(u_long *)&((LINE_F3 *)t6)->x0 = xa | (ya << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x1 = p1 | (ya << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x2 = p1 | (yb << 16);
             t6 += 0x18;
-            W(t6, 4) = hud_color | 0x4A000000;
-            W(t6, 8) = p1 | (yb << 16);
-            W(t6, 0xC) = xa | (yb << 16);
-            W(t6, 0x10) = xa | (ya << 16);
+            *(u_long *)&((LINE_F3 *)t6)->r0 = hud_color | 0x4A000000;
+            *(u_long *)&((LINE_F3 *)t6)->x0 = p1 | (yb << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x1 = xa | (yb << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x2 = xa | (ya << 16);
             LINK(t6, t6 - 0x18);
         }
     }
     {
         col = hud_color | 0x42000000;
-        W(t7, 4) = col;
-        W(t7, 8) = (cx + 5) | (cy << 16);
-        W(t7, 0xC) = (cx + 1) | (cy << 16);
+        *(u_long *)&((LINE_F2 *)t7)->r0 = col;
+        *(u_long *)&((LINE_F2 *)t7)->x0 = (cx + 5) | (cy << 16);
+        *(u_long *)&((LINE_F2 *)t7)->x1 = (cx + 1) | (cy << 16);
         LINK(t7, t7);
         t7 += 0x10;
     }
     if (!(hud_flags & 4)) {
-        W(t7, 8) = cx | ((cy - 0x37) << 16);
-        W(t7, 4) = col;
+        *(u_long *)&((LINE_F2 *)t7)->x0 = cx | ((cy - 0x37) << 16);
+        *(u_long *)&((LINE_F2 *)t7)->r0 = col;
         if (t5 < 0x38) {
-            W(t7, 0xC) = cx | ((cy + t5) << 16);
+            *(u_long *)&((LINE_F2 *)t7)->x1 = cx | ((cy + t5) << 16);
         } else {
-            W(t7, 0xC) = cx | ((cy + 0x37) << 16);
+            *(u_long *)&((LINE_F2 *)t7)->x1 = cx | ((cy + 0x37) << 16);
         }
         LINK(t7, t7);
     }
@@ -895,19 +893,19 @@ void hud_draw_main(void)
     hud_data->f18 = hdg;
     t8 = hdg * 360 / 4096;
     t5 = ((hud_flags & 0x40000000) ? hdg * 640 : hdg * 1440) / 4096;
-    s4 = b + 0x498;
-    t7 = b + 0x644;
-    t6 = b + 0x614;
-    s5 = b + 0x664;
+    s4 = (char *)&((HudPrims *)b)->hdg.strip;
+    t7 = (char *)((HudPrims *)b)->hdg.mark;
+    t6 = (char *)((HudPrims *)b)->hdg.frame;
+    s5 = (char *)&((HudPrims *)b)->hdg.area;
     cx = hud_center_x;
-    cy = hud_center_y + GS(0x44);
+    cy = hud_center_y + hud_data->f44;
     LINK(s5, s5);
     s5 += 0xC;
     ((SPRT *)s4)->clut = hud_clut;
     {
         int r = t5 % 40 + 0x50;
         xx = cx - r;
-        W(s4, 8) = xx | ((cy - 5) << 16);
+        *(u_long *)&((SPRT *)s4)->x0 = xx | ((cy - 5) << 16);
         top7 = cy - 0x18;
         LINK(s4, s4);
         s4 += 0x14;
@@ -918,7 +916,7 @@ void hud_draw_main(void)
         ((DR_AREA *)s5)->code[0] = 0xE3000000 | (top7 << 10) | (cx - 0x42);
         ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top7 + 0x18) << 10) | (cx + 0x42);
         LINK(s5, s5);
-        s5 = b + 0x67C;
+        s5 = (char *)&((HudPrims *)b)->hdg.clip[1];
         if (hud_flags & 0x40000000) {
             n = t5 / 40 + 0xE;
         }
@@ -934,12 +932,12 @@ void hud_draw_main(void)
                     int c2 = hud_clut << 16;
                     if ((m & 0xF) < 8) {
                         int uv = c2 | 0x3300;
-                        W(q, 0xC) = u | uv;
+                        *(u_long *)&((SPRT *)q)->u0 = u | uv;
                     } else {
                         int uv = c2 | 0x3A00;
-                        W(q, 0xC) = u | uv;
+                        *(u_long *)&((SPRT *)q)->u0 = u | uv;
                     }
-                    W(q, 8) = (xx + dx7) | ((cy - 0xE) << 16);
+                    *(u_long *)&((SPRT *)q)->x0 = (xx + dx7) | ((cy - 0xE) << 16);
                 } else {
                     hud_fill_readout((SPRT *)(q), (hud_clut << 16) | 3, (xx + dx7) | ((cy - 0xD) << 16),
                                   ((t8 + 360) / 10 + i - 2) % 36 * 10);
@@ -1001,36 +999,36 @@ void hud_draw_main(void)
             ya = cy - 0xF;
             p1 = cx + 0xC;
             yb = cy - 6;
-            W(t6, 4) = hud_color | 0x4A000000;
-            W(t6, 8) = xa | (ya << 16);
-            W(t6, 0xC) = p1 | (ya << 16);
-            W(t6, 0x10) = p1 | (yb << 16);
+            *(u_long *)&((LINE_F3 *)t6)->r0 = hud_color | 0x4A000000;
+            *(u_long *)&((LINE_F3 *)t6)->x0 = xa | (ya << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x1 = p1 | (ya << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x2 = p1 | (yb << 16);
             t6 += 0x18;
-            W(t6, 4) = hud_color | 0x4A000000;
-            W(t6, 8) = p1 | (yb << 16);
-            W(t6, 0xC) = xa | (yb << 16);
-            W(t6, 0x10) = xa | (ya << 16);
+            *(u_long *)&((LINE_F3 *)t6)->r0 = hud_color | 0x4A000000;
+            *(u_long *)&((LINE_F3 *)t6)->x0 = p1 | (yb << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x1 = xa | (yb << 16);
+            *(u_long *)&((LINE_F3 *)t6)->x2 = xa | (ya << 16);
             LINK(t6, t6 - 0x18);
         }
     }
     col = hud_color | 0x42000000;
-    W(t7, 8) = cx | ((cy + 1) << 16);
-    W(t7, 0xC) = cx | ((cy + 5) << 16);
-    W(t7, 4) = col;
+    *(u_long *)&((LINE_F2 *)t7)->x0 = cx | ((cy + 1) << 16);
+    *(u_long *)&((LINE_F2 *)t7)->x1 = cx | ((cy + 5) << 16);
+    *(u_long *)&((LINE_F2 *)t7)->r0 = col;
     LINK(t7, t7);
     t7 += 0x10;
     if (!(hud_flags & 0x800)) {
-        W(t7, 8) = (cx - 0x42) | (cy << 16);
-        W(t7, 4) = col;
-        W(t7, 0xC) = (cx + 0x42) | (cy << 16);
+        *(u_long *)&((LINE_F2 *)t7)->x0 = (cx - 0x42) | (cy << 16);
+        *(u_long *)&((LINE_F2 *)t7)->r0 = col;
+        *(u_long *)&((LINE_F2 *)t7)->x1 = (cx + 0x42) | (cy << 16);
         LINK(t7, t7);
     }
 
     /* pitch ladder */
-    s4 = b + 0x694;
-    t7 = b + 0x7AC;
-    t6 = b + 0x7CC;
-    s5 = b + 0xA6C;
+    s4 = (char *)((HudPrims *)b)->ladder_num;
+    t7 = (char *)((HudPrims *)b)->f7AC;
+    t6 = (char *)((HudPrims *)b)->ladder;
+    s5 = (char *)&((HudPrims *)b)->area;
     cx = hud_center_x;
     LINK(s5, s5);
     n = hud_data->f1C;
@@ -1101,10 +1099,10 @@ void hud_draw_main(void)
         pt = sc;
         ps2 = (short *)((char *)sc + 0x38);
         for (i = 0; i < 14; i++) {
-            x = ((short *)pt)[0];
-            yv = ((short *)pt)[1];
-            ((short *)pt)[0] = cx + ((x * q - yv * s) >> 12);
-            ((short *)pt)[1] = cy + ((x * s + yv * q) >> 12);
+            x = ((DVECTOR *)pt)->vx;
+            yv = ((DVECTOR *)pt)->vy;
+            ((DVECTOR *)pt)->vx = cx + ((x * q - yv * s) >> 12);
+            ((DVECTOR *)pt)->vy = cy + ((x * s + yv * q) >> 12);
             pt++;
         }
         for (i = 0; i < 42; i++) {
@@ -1127,80 +1125,80 @@ void hud_draw_main(void)
         for (i = 0; i < 7; i++) {
             if (sc[i + 0x3F] == 0 || sc[i + 0x3F] == -18 || sc[i + 0x3F] == 18) {
                 c = hud_color | 0x42000000;
-                W(t7, 4) = c;
-                W(t7, 8) = sc[i * 6 + 14];
-                W(t7, 0xC) = sc[i * 6 + 15];
+                *(u_long *)&((LINE_F2 *)t7)->r0 = c;
+                *(u_long *)&((LINE_F2 *)t7)->x0 = sc[i * 6 + 14];
+                *(u_long *)&((LINE_F2 *)t7)->x1 = sc[i * 6 + 15];
                 t7 += 0x10;
-                W(t7, 4) = c;
-                W(t7, 8) = sc[i * 6 + 16];
-                W(t7, 0xC) = sc[i * 6 + 17];
+                *(u_long *)&((LINE_F2 *)t7)->r0 = c;
+                *(u_long *)&((LINE_F2 *)t7)->x0 = sc[i * 6 + 16];
+                *(u_long *)&((LINE_F2 *)t7)->x1 = sc[i * 6 + 17];
                 LINK(t7, t7 - 0x10);
                 t7 += 0x10;
             } else {
                 c = hud_color | 0x4A000000;
-                W(t6, 4) = c;
-                W(t6, 8) = sc[i * 6 + 14];
-                W(t6, 0xC) = sc[i * 6 + 15];
-                W(t6, 0x10) = sc[i * 6 + 16];
+                *(u_long *)&((LINE_F3 *)t6)->r0 = c;
+                *(u_long *)&((LINE_F3 *)t6)->x0 = sc[i * 6 + 14];
+                *(u_long *)&((LINE_F3 *)t6)->x1 = sc[i * 6 + 15];
+                *(u_long *)&((LINE_F3 *)t6)->x2 = sc[i * 6 + 16];
                 t6 += 0x18;
-                W(t6, 4) = c;
-                W(t6, 8) = sc[i * 6 + 17];
-                W(t6, 0xC) = sc[i * 6 + 18];
-                W(t6, 0x10) = sc[i * 6 + 19];
+                *(u_long *)&((LINE_F3 *)t6)->r0 = c;
+                *(u_long *)&((LINE_F3 *)t6)->x0 = sc[i * 6 + 17];
+                *(u_long *)&((LINE_F3 *)t6)->x1 = sc[i * 6 + 18];
+                *(u_long *)&((LINE_F3 *)t6)->x2 = sc[i * 6 + 19];
                 LINK(t6, t6 - 0x18);
                 t6 += 0x18;
             }
         }
     }
-    top10 = cy - GS(0x4E) / 2;
+    top10 = cy - hud_data->f4E / 2;
     {
-        int x0 = cx - GS(0x4C) / 2;
+        int x0 = cx - hud_data->f4C / 2;
         if (disp_buf != 0) {
             top10 += 0xF0;
         }
         setlen(s5, 2);
         ((DR_AREA *)s5)->code[0] = 0xE3000000 | (top10 << 10) | x0;
-        ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top10 + GS(0x4E)) << 10) | ((x0 + GS(0x4C) - 1));
+        ((DR_AREA *)s5)->code[1] = 0xE4000000 | ((top10 + hud_data->f4E) << 10) | ((x0 + hud_data->f4C - 1));
         LINK(s5, s5);
         cx = hud_center_x;
         cy = hud_center_y;
     }
     if (!(hud_flags & 0x8000)) {
-        char *q = b + 0xAA4;
+        char *q = (char *)((HudPrims *)b)->fAA4;
         Pair2 *p = hud_circle;
         for (i = 0; i < 16; i++, q += 0x1C) {
-            W(q, 4) = hud_color | 0x4E000000;
-            W(q, 8) = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
+            *(u_long *)&((LINE_F4 *)q)->r0 = hud_color | 0x4E000000;
+            *(u_long *)&((LINE_F4 *)q)->x0 = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
             p++;
-            W(q, 0xC) = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
+            *(u_long *)&((LINE_F4 *)q)->x1 = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
             p++;
-            W(q, 0x10) = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
+            *(u_long *)&((LINE_F4 *)q)->x2 = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
             p++;
-            W(q, 0x14) = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
+            *(u_long *)&((LINE_F4 *)q)->x3 = ((p->x + cx) & 0xFFFF) | ((p->y + cy) << 16);
         }
         LINK(q - 0x1C, q - 0x1C0);
     }
     if (!(hud_flags & 0x4000)) {
-        W(b, 0xA88) = hud_color | 0x42000000;
-        W(b, 0xA8C) = (cx - GS(0x52) / 2 - GS(0x54)) | (cy << 16);
-        W(b, 0xA90) = (cx - GS(0x52) / 2) | (cy << 16);
-        W(b, 0xA98) = hud_color | 0x42000000;
-        W(b, 0xA9C) = (cx + GS(0x52) / 2) | (cy << 16);
-        W(b, 0xAA0) = (cx + GS(0x52) / 2 + GS(0x54)) | (cy << 16);
-        LINK(b + 0xA94, b + 0xA84);
+        *(u_long *)&((HudPrims *)b)->fA84[0].r0 = hud_color | 0x42000000;
+        *(u_long *)&((HudPrims *)b)->fA84[0].x0 = (cx - hud_data->f52 / 2 - hud_data->f54) | (cy << 16);
+        *(u_long *)&((HudPrims *)b)->fA84[0].x1 = (cx - hud_data->f52 / 2) | (cy << 16);
+        *(u_long *)&((HudPrims *)b)->fA84[1].r0 = hud_color | 0x42000000;
+        *(u_long *)&((HudPrims *)b)->fA84[1].x0 = (cx + hud_data->f52 / 2) | (cy << 16);
+        *(u_long *)&((HudPrims *)b)->fA84[1].x1 = (cx + hud_data->f52 / 2 + hud_data->f54) | (cy << 16);
+        LINK(&((HudPrims *)b)->fA84[1], &((HudPrims *)b)->fA84[0]);
     }
-    cx = hud_center_x + GS(0x48);
+    cx = hud_center_x + hud_data->f48;
     cy = hud_center_y;
     if (hud_flags & 0x20000000) {
-        s4 = b + 0xE0C;
+        s4 = (char *)&((HudPrims *)b)->fDE4[2];
     } else {
-        s4 = b + 0xDE4;
+        s4 = (char *)((HudPrims *)b)->fDE4;
     }
     ((SPRT *)s4)->y0 = cy - 0x40;
     ((SPRT *)s4)->x0 = cx;
     ((SPRT *)s4)->clut = hud_clut;
     s4 += 0x14;
-    cx = hud_center_x + GS(0x46);
+    cx = hud_center_x + hud_data->f46;
     cy = hud_center_y;
     ((SPRT *)s4)->clut = hud_clut;
     ((SPRT *)s4)->x0 = cx - 0x1D;
@@ -1215,33 +1213,33 @@ void hud_draw_main(void)
             { 0, -6 }, { -6, 0 }, { 0, 6 }, { 0, -6 }, { 6, 0 }, { 0, 6 },
         };
         {
-            char *tl = b + 0xE34;
+            char *tl = (char *)((HudPrims *)b)->fE34;
             for (i = 0; i < 10; i++) {
-                W(tl, 4) = hud_color | 0x62000000;
+                *(u_long *)&((TILE *)tl)->r0 = hud_color | 0x62000000;
                 tl += 0x10;
             }
         }
         g = hud_data;
         cx = hud_center_x;
         cy = hud_center_y;
-        xx = GS(0x50) - 0x14;
+        xx = hud_data->circle_r - 0x14;
         y = xx >> 1;
         y0 = cy - xx;
         j = y0 << 16;
         x0 = cx - xx;
         x1 = cx + xx;
         y1 = (cy + xx) << 16;
-        W(b, 0xE3C) = j | x0;
-        W(b, 0xE4C) = ((y0 - 2) << 16) | x0;
-        W(b, 0xE5C) = ((y0 - 2) << 16) | cx;
-        W(b, 0xE6C) = ((y0 - 1) << 16) | (x0 + y);
-        W(b, 0xE7C) = ((y0 - 1) << 16) | (cx + y);
-        W(b, 0xE8C) = ((y0 - 2) << 16) | x1;
-        W(b, 0xE9C) = (cy << 16) | (x1 - 2);
-        W(b, 0xEAC) = y1 | (x1 - 2);
-        W(b, 0xEBC) = ((cy - y) << 16) | (x1 - 1);
-        W(b, 0xECC) = ((cy + y) << 16) | (x1 - 1);
-        LINK(b + 0xEC4, b + 0xE34);
+        *(u_long *)&((HudPrims *)b)->fE34[0].x0 = j | x0;
+        *(u_long *)&((HudPrims *)b)->fE34[1].x0 = ((y0 - 2) << 16) | x0;
+        *(u_long *)&((HudPrims *)b)->fE34[2].x0 = ((y0 - 2) << 16) | cx;
+        *(u_long *)&((HudPrims *)b)->fE34[3].x0 = ((y0 - 1) << 16) | (x0 + y);
+        *(u_long *)&((HudPrims *)b)->fE34[4].x0 = ((y0 - 1) << 16) | (cx + y);
+        *(u_long *)&((HudPrims *)b)->fE34[5].x0 = ((y0 - 2) << 16) | x1;
+        *(u_long *)&((HudPrims *)b)->fE34[6].x0 = (cy << 16) | (x1 - 2);
+        *(u_long *)&((HudPrims *)b)->fE34[7].x0 = y1 | (x1 - 2);
+        *(u_long *)&((HudPrims *)b)->fE34[8].x0 = ((cy - y) << 16) | (x1 - 1);
+        *(u_long *)&((HudPrims *)b)->fE34[9].x0 = ((cy + y) << 16) | (x1 - 1);
+        LINK(&((HudPrims *)b)->fE34[9], ((HudPrims *)b)->fE34);
         dx = -g->ils_lateral * 2;
         dy = -g->ils_vertical * 2;
         if (dx < -0x1000) {
@@ -1260,22 +1258,22 @@ void hud_draw_main(void)
         int xa, ya;
         dx = dx * xx;
         dy = dy * xx;
-        ((POLY_FT4 *)(b + 0xED4))->clut = hud_clut;
-        ((POLY_FT4 *)(b + 0xEFC))->clut = hud_clut;
+        ((HudPrims *)b)->fED4[0].clut = hud_clut;
+        ((HudPrims *)b)->fED4[1].clut = hud_clut;
         dx >>= 12;
         xa = dx + cx;
-        W(b, 0xEDC) = j | xa;
-        W(b, 0xEE4) = j | (xa + 1);
-        W(b, 0xEEC) = y1 | xa;
-        W(b, 0xEF4) = y1 | (xa + 1);
+        *(u_long *)&((HudPrims *)b)->fED4[0].x0 = j | xa;
+        *(u_long *)&((HudPrims *)b)->fED4[0].x1 = j | (xa + 1);
+        *(u_long *)&((HudPrims *)b)->fED4[0].x2 = y1 | xa;
+        *(u_long *)&((HudPrims *)b)->fED4[0].x3 = y1 | (xa + 1);
         dy >>= 12;
         ya = dy + cy;
-        W(b, 0xF04) = (ya << 16) | x0;
-        W(b, 0xF0C) = (ya << 16) | x1;
-        W(b, 0xF14) = ((ya + 1) << 16) | x0;
-        W(b, 0xF1C) = ((ya + 1) << 16) | x1;
+        *(u_long *)&((HudPrims *)b)->fED4[1].x0 = (ya << 16) | x0;
+        *(u_long *)&((HudPrims *)b)->fED4[1].x1 = (ya << 16) | x1;
+        *(u_long *)&((HudPrims *)b)->fED4[1].x2 = ((ya + 1) << 16) | x0;
+        *(u_long *)&((HudPrims *)b)->fED4[1].x3 = ((ya + 1) << 16) | x1;
         }
-        LINK(b + 0xEFC, b + 0xED4);
+        LINK(&((HudPrims *)b)->fED4[1], &((HudPrims *)b)->fED4[0]);
         if (sys_frame_count & 8) {
             if (g->ils_vertical > 0x190) {
                 i = 1;
@@ -1294,11 +1292,11 @@ void hud_draw_main(void)
                 int j;
                 i--;
                 j = i * 3;
-                q = b + 0xF24;
-                W(q, 0x4) = hud_color | 0x22000000;
-                W(q, 0x8) = ((cy + t[j].y + dy) << 16) | (cx + t[j].x + dx);
-                W(q, 0xC) = ((cy + t[j + 1].y + dy) << 16) | (cx + t[j + 1].x + dx);
-                W(q, 0x10) = ((cy + t[j + 2].y + dy) << 16) | (cx + t[j + 2].x + dx);
+                q = (char *)&((HudPrims *)b)->fF24[0];
+                *(u_long *)&((POLY_F3 *)q)->r0 = hud_color | 0x22000000;
+                *(u_long *)&((POLY_F3 *)q)->x0 = ((cy + t[j].y + dy) << 16) | (cx + t[j].x + dx);
+                *(u_long *)&((POLY_F3 *)q)->x1 = ((cy + t[j + 1].y + dy) << 16) | (cx + t[j + 1].x + dx);
+                *(u_long *)&((POLY_F3 *)q)->x2 = ((cy + t[j + 2].y + dy) << 16) | (cx + t[j + 2].x + dx);
                 LINK(q, q);
             }
             if (hud_data->ils_lateral > 0x190) {
@@ -1318,11 +1316,11 @@ void hud_draw_main(void)
                 int j;
                 i++;
                 j = i * 3;
-                q = b + 0xF38;
-                W(q, 0x4) = hud_color | 0x22000000;
-                W(q, 0x8) = ((cy + t[j].y + dy) << 16) | (cx + t[j].x + dx);
-                W(q, 0xC) = ((cy + t[j + 1].y + dy) << 16) | (cx + t[j + 1].x + dx);
-                W(q, 0x10) = ((cy + t[j + 2].y + dy) << 16) | (cx + t[j + 2].x + dx);
+                q = (char *)&((HudPrims *)b)->fF24[1];
+                *(u_long *)&((POLY_F3 *)q)->r0 = hud_color | 0x22000000;
+                *(u_long *)&((POLY_F3 *)q)->x0 = ((cy + t[j].y + dy) << 16) | (cx + t[j].x + dx);
+                *(u_long *)&((POLY_F3 *)q)->x1 = ((cy + t[j + 1].y + dy) << 16) | (cx + t[j + 1].x + dx);
+                *(u_long *)&((POLY_F3 *)q)->x2 = ((cy + t[j + 2].y + dy) << 16) | (cx + t[j + 2].x + dx);
                 LINK(q, q);
             }
         }

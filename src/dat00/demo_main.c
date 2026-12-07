@@ -23,7 +23,7 @@
     if ((c) > 0) { \
         POLY_F4 *q = &flt_fade_quads[disp_buf]; \
         u32 *ot = OT; \
-        ((int *)q)[1] = (c) | 0x2A000000; \
+        *(u_long *)&q->r0 = (c) | 0x2A000000; \
         addPrim(ot, q); \
         addPrim(ot, (DR_TPAGE *)(flt_fade_tpages + disp_buf * 8)); \
     }
