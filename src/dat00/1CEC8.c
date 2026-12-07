@@ -174,7 +174,8 @@ void hud_init(int arg0)
     HudBlock *p;
     HudBlock *rec;
     HudInitArgs args;
-    int base, g4, g8, gC, idx;
+    int base, g4, idx;
+    intptr_t g8, gC;
     int r0, r4, r8, rC;
     int x, t, y;
 
@@ -229,7 +230,8 @@ void hud_init(int arg0)
     HudBlock *p;
     HudBlock *rec;
     HudInitArgs args;
-    int g8, gC, idx;
+    int idx;
+    intptr_t g8, gC;
     intptr_t g4;
     intptr_t g14;
     intptr_t base;

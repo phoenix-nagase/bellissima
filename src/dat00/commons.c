@@ -11,9 +11,10 @@
    put each on its size rounded up to a power of two, at most 8, and a
    definition here says so by its type and ALIGN8: a common the units
    declare as a pointer is void * (an array of them void *[n]), one they
-   declare as a record is its struct, so that a host with wider pointers
-   gives each its room; the others are char, short and int for 1, 2 and 4
-   bytes and a char array (which cc1 puts on a multiple of 4) otherwise.
+   declare as a record is its struct, one that keeps an address as an
+   integer intptr_t, so that a host with wider pointers gives each its
+   room; the others are char, short and int for 1, 2 and 4 bytes and a
+   char array (which cc1 puts on a multiple of 4) otherwise.
    ALIGN8 marks each one longer than 4. A size marked "to the next name" is the
    distance to the next name code uses (the declarations give none); a
    common "named by no code" fills a hole that the alignment does not
@@ -260,7 +261,7 @@ int flt_map_obj_place_count SBSS;
 int D_800B8054 SBSS; /* named by no code */
 int disp_h SBSS;
 int flt_map_obj_kind_count SBSS;
-int hud_msg_table SBSS;
+intptr_t hud_msg_table SBSS;
 int D_800B8064 SBSS; /* named by no code */
 int menu_proj_dist SBSS;
 int menu_page_switching SBSS;
@@ -665,7 +666,7 @@ void *msel_choice_pics SBSS;
 void *plr_alt_min_speed_tab SBSS;
 void *map_high_models SBSS;
 int sup_last_entity SBSS;
-int hud_msg_strings SBSS;
+intptr_t hud_msg_strings SBSS;
 int sky_flash_timer SBSS;
 int D_800B874C SBSS;
 int viewer_mode SBSS;

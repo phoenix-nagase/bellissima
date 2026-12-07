@@ -27,10 +27,10 @@ extern int st_mem_sector;
 extern volatile int st_ring_idx_put;
 extern int st_ring_idx_frame;
 extern int st_ring_idx_get;
-extern int st_mem_src;
+extern intptr_t st_mem_src;
 extern int st_end_frame;
 extern int st_mask;
-extern int st_sector_data;
+extern intptr_t st_sector_data;
 
 /* libcd_stream's .data, 0x8018108C-0x8018115C. */
 unsigned int st_cd_reg_tbl[4] = { 0x1F801800, 0x1F801801, 0x1F801802, 0x1F801803 }; /* no symbol: nothing refers to these bytes */

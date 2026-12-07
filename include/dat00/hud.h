@@ -7,7 +7,7 @@
 
 P_TAG *hud_ot;
 int hud_blend_mode;
-int hud_msg_table;
+intptr_t hud_msg_table;
 HudData *hud_data;
 int hud_color;
 unsigned short hud_clut;
@@ -19,7 +19,7 @@ int hud_alert_mask;
 char *hud_banner_strings;
 short hud_center_x;
 short hud_center_y;
-int hud_msg_strings;
+intptr_t hud_msg_strings;
 int hud_map_angle;
 /* The flight's 17 radio-message words: frame counts, the targets and bits
    the messages were last posted for, and the mission's message numbers.
