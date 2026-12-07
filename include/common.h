@@ -130,7 +130,7 @@
    both in one store of the packet's first word; where a packet's link is a
    host pointer the two are separate fields. */
 #ifdef PSX_BUILD
-#define setTagLen(p, n) (*(u_long *)&(p)->tag = (u_long)(n) << 24)
+#define setTagLen(p, n) ((p)->tag = (u_long)(n) << 24)
 #else
 #define setTagLen(p, n) (setlen(p, n), setaddr(p, 0))
 #endif

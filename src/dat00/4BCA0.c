@@ -471,6 +471,6 @@ int sys_load_tim_block(u32 *block, int mode) {
     rect.y = ((TimBlock *)block)->rect.y;
     rect.w = ((TimBlock *)block)->rect.w;
     rect.h = ((TimBlock *)block)->rect.h;
-    LoadImage(&rect, ((TimBlock *)block)->data);
+    LoadImage(&rect, (u_long *)((TimBlock *)block)->data);
     return len;
 }

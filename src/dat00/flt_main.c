@@ -4739,10 +4739,10 @@ void flt_init_objects(void)
     fx_debris_count = 0x40;
     for (i = 0; i < fx_debris_count; i++) {
         fx_debris[i].flags = 0;
-        fx_debris[i].tri[1].tag = 0x04000000;
-        fx_debris[i].tri[0].tag = 0x04000000;
-        fx_debris[i].dot[1].tag = 0x02000000;
-        fx_debris[i].dot[0].tag = 0x02000000;
+        setTagLen(&fx_debris[i].tri[1], 4);
+        setTagLen(&fx_debris[i].tri[0], 4);
+        setTagLen(&fx_debris[i].dot[1], 2);
+        setTagLen(&fx_debris[i].dot[0], 2);
     }
     if (flt_mission_flags & 0x10000) {
         sky_flash_timer = 0x97;

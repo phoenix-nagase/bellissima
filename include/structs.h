@@ -228,6 +228,24 @@ typedef struct {
 
 #include <psyq/libgpu.h>
 
+/* The TIM file itself, which the SDK header does not declare: these two
+   names are this project's, so they are here and not in psyq/libgpu.h. A
+   block is its length in bytes, the frame-buffer rectangle and the data;
+   the file is the id 0x10, the flags (pixel mode in bits 0-2, bit 3 set when
+   a palette block comes first), then the blocks. Words of the file: u32,
+   which a host's u_long may not be. */
+typedef struct {
+    u32 len;
+    RECT rect;
+    u32 data[1];
+} TimBlock;
+
+typedef struct {
+    u32 id;
+    u32 flags;
+    TimBlock clut;              /* the pixel block follows it, len bytes on */
+} TimHead;
+
 /* A drawing and a display environment: the boot module allocates two, so
    that one can be drawn into while the other is displayed. */
 typedef struct {

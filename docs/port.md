@@ -49,6 +49,16 @@ Rules that follow from them:
   register, or keep a value across a store), the second name is declared
   with `PART_NAME` and its `ALIAS` tag, never with a bare `extern` or
   `__asm__("name")`: a host build must not get a second object.
+- An object has its full size on a host, and a read outside an object
+  reads what the console reads there. Where the console's layout differs
+  (a common shorter than what the code copies into it, an index one before
+  or past an array that the code tests before its bound), the matching build
+  keeps the console's form under `PSX_BUILD` and the host's is the full
+  object or the value read: `acsel_saved_cams` (`src/dat00/commons.c`),
+  `TITLE_GAME_AVAIL` (`src/dat00/title_screens.c`), and
+  `SPU_SET_VOICE_ATTR` (`src/dat00/497F0.c`) for the result of a library
+  function this release returns a value from and later SDK headers declare
+  `void`.
 - Variable arguments are read with `va_start`, `va_arg` and `va_end`.
   `font_printf` (`src/dat00/47220.c`) defines the SDK header's forms of
   them for the matching build (a pointer stepped along the stack) and
