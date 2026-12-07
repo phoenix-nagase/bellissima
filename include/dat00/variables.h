@@ -378,12 +378,35 @@ extern short pad_buttons[8];
 extern int tgt_near_cand_keys[];
 extern unsigned char acsel_types[];
 extern Actor *obj_table[64]; /* the 64 actors; entry 0 is the player's record */
-extern int evt_msg_accomplished[];
-extern int evt_msg_phase10[];
-extern int evt_radio_msg_id[];
-extern int evt_radio_msg_count[];
-extern int evt_radio_cue[];
-extern int evt_radio_cue_last[];
+/* The flight's 17 radio-message words: frame counts, the targets and bits
+   the messages were last posted for, and the mission's message numbers.
+   flt_init_mission clears them as one array.
+   hud_msg4_frames, hud_msg3_frames and hud_msg1_target are named for the
+   radio messages they time in hud_update_alerts: two frame counts (message
+   4 after 0x5A frames at alert level 2, message 3 after 10 frames with a
+   grade-0 target near the heading) and the target message 1 was last
+   posted for. hud_msg7_frames to hud_msg9_frames are named for the messages
+   they time in hud_update_targets (7; 8; 9 and 10): frame counts of
+   conditions that are local tallies not yet understood. */
+extern int hud_msg4_frames[17];
+/* ALIAS: the words of hud_msg4_frames after the first under their own
+   symbols, as the units name them (not tried as members of one record) */
+PART_NAME(int, hud_msg3_frames, &hud_msg4_frames[1]);
+PART_NAME(int, hud_msg1_target, &hud_msg4_frames[2]);
+PART_NAME(int, hud_seek_frames, &hud_msg4_frames[3]);
+PART_NAME(int, hud_seek_msg_target, &hud_msg4_frames[4]);
+PART_NAME(int, hud_call_bits, &hud_msg4_frames[5]);
+PART_NAME(int, hud_call_timer, &hud_msg4_frames[6]);
+PART_NAME(int, hud_msg7_frames, &hud_msg4_frames[7]);
+PART_NAME(int, hud_msg8_frames, &hud_msg4_frames[8]);
+PART_NAME(int, hud_msg9_frames, &hud_msg4_frames[9]);
+PART_NAME(int, hud_wingman_msg_target, &hud_msg4_frames[10]);
+PART_NAME(int, evt_msg_accomplished, &hud_msg4_frames[11]);
+PART_NAME(int, evt_msg_phase10, &hud_msg4_frames[12]);
+PART_NAME(int, evt_radio_msg_id, &hud_msg4_frames[13]);
+PART_NAME(int, evt_radio_msg_count, &hud_msg4_frames[14]);
+PART_NAME(int, evt_radio_cue, &hud_msg4_frames[15]);
+PART_NAME(int, evt_radio_cue_last, &hud_msg4_frames[16]);
 extern int tgt_tail_cand_keys[];
 extern int pad_axes[4]; /* throttle, pitch, roll, yaw */
 extern short pad_analog[8][4];

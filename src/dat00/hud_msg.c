@@ -7,10 +7,6 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-/* Named for the radio messages they time in hud_update_alerts: two frame counts (message 4 after 0x5A frames at alert level 2, message 3 after 10 frames with a grade-0 target near the heading) and the target message 1 was last posted for. */
-extern int hud_msg4_frames[];
-extern int hud_msg3_frames[];
-extern int hud_msg1_target[];
 /* ALIAS: entry 7 of hud_alert_counts under its own symbol, for hud_update_alerts */
 PART_NAME(int, hud_alert_counts_7, &hud_alert_counts[7]);
 

@@ -687,10 +687,7 @@ void *viewer_models[8] BSS ALIGN8; /* size: to the next name */
 RecSortie rec_sorties_list[24] BSS ALIGN8;
 char shop_offered[0x10] BSS ALIGN8; /* size: to the next name */
 LandRect land_zone BSS ALIGN8;
-int debrief_ground_kills BSS; /* size: to the next name */
-int debrief_gun_kills BSS; /* size: to the next name */
-int debrief_launcher_kills BSS; /* size: to the next name */
-int debrief_nontgt_kills BSS; /* size: to the next name */
+char debrief_class_kills[0x10] BSS ALIGN8;
 void *sys_parts[14] BSS ALIGN8;
 char D_800BC128[8] BSS ALIGN8; /* named by no code; not part of sys_parts, whose last entry the code fills is [13] (the packs read at slot 2 hold at most 11 parts, [2]-[12]; sys_load_demo sets [13]) */
 CamObj cam_obj BSS ALIGN8;
@@ -698,8 +695,7 @@ CamObj cam_obj BSS ALIGN8;
 char caption_glyph_codes[0x400] BSS ALIGN8; /* size: to the next name */
 #endif
 char pad_buttons_new[0x10] BSS ALIGN8;
-char acsel_gauge_w[0x18] BSS ALIGN8; /* size: to the next name */
-char acsel_gauge_w_end[8] BSS ALIGN8; /* size: to the next name */
+char acsel_gauge_w[0x1C] BSS ALIGN8;
 DispBuf sys_draw_ctxs[2] BSS ALIGN8;
 char brief_intro_path[0x20] BSS ALIGN8; /* size: to the next name */
 SpuCommonAttr snd_common_attr BSS ALIGN8;
@@ -707,31 +703,14 @@ struct DIRENTRY card_dir[15] BSS ALIGN8;
 PadCfg pad_cfg_analog BSS ALIGN8;
 SPRT sys_unused_sprts[2] BSS ALIGN8;
 CamSet menu_cam BSS ALIGN8;
-char snd_voice_of[0xFE] BSS ALIGN8; /* size: to the next name */
-short snd_voice_of_last BSS; /* size: to the next name */
+char snd_voice_of[0xFF] BSS ALIGN8;
 char disp_ofs_env[0x18] BSS ALIGN8; /* size: to the next name */
 PadCfg pad_cfg_joystick BSS ALIGN8;
 char pad_buttons[0x10] BSS ALIGN8;
 char tgt_near_cand_keys[0x10] BSS ALIGN8; /* size: to the next name */
 char acsel_types[0x10] BSS ALIGN8; /* size: to the next name */
 void *obj_table[64] BSS ALIGN8;
-int hud_msg4_frames BSS; /* size: to the next name */
-int hud_msg3_frames BSS; /* size: to the next name */
-int hud_msg1_target BSS; /* size: to the next name */
-int hud_seek_frames BSS; /* size: to the next name */
-int hud_seek_msg_target BSS; /* size: to the next name */
-int hud_call_bits BSS; /* size: to the next name */
-int hud_call_timer BSS; /* size: to the next name */
-int hud_msg7_frames BSS; /* size: to the next name */
-int hud_msg8_frames BSS; /* size: to the next name */
-int hud_msg9_frames BSS; /* size: to the next name */
-int hud_wingman_msg_target BSS; /* size: to the next name */
-int evt_msg_accomplished BSS; /* size: to the next name */
-int evt_msg_phase10 BSS; /* size: to the next name */
-int evt_radio_msg_id BSS; /* size: to the next name */
-int evt_radio_msg_count BSS; /* size: to the next name */
-int evt_radio_cue BSS; /* size: to the next name */
-char evt_radio_cue_last[8] BSS ALIGN8; /* size: to the next name */
+char hud_msg4_frames[0x44] BSS ALIGN8;
 char _spu_RQ[0x18] BSS ALIGN8; /* size: to the next name */
 char tgt_tail_cand_keys[0x10] BSS ALIGN8; /* size: to the next name */
 LoadScreen loadscr_bufs[2] BSS ALIGN8;
@@ -784,3 +763,19 @@ ALIAS_AT(menu_cam_eye_from, menu_cam, 8);
 ALIAS_AT(menu_cam_at_to, menu_cam, 0x3C);
 ALIAS_AT(hud_alert_counts_7, hud_alert_counts, 0x1C);
 ALIAS_AT(rec_log_values_13, rec_log_values, 0x34);
+ALIAS_AT(hud_msg3_frames, hud_msg4_frames, 0x4);
+ALIAS_AT(hud_msg1_target, hud_msg4_frames, 0x8);
+ALIAS_AT(hud_seek_frames, hud_msg4_frames, 0xc);
+ALIAS_AT(hud_seek_msg_target, hud_msg4_frames, 0x10);
+ALIAS_AT(hud_call_bits, hud_msg4_frames, 0x14);
+ALIAS_AT(hud_call_timer, hud_msg4_frames, 0x18);
+ALIAS_AT(hud_msg7_frames, hud_msg4_frames, 0x1c);
+ALIAS_AT(hud_msg8_frames, hud_msg4_frames, 0x20);
+ALIAS_AT(hud_msg9_frames, hud_msg4_frames, 0x24);
+ALIAS_AT(hud_wingman_msg_target, hud_msg4_frames, 0x28);
+ALIAS_AT(evt_msg_accomplished, hud_msg4_frames, 0x2c);
+ALIAS_AT(evt_msg_phase10, hud_msg4_frames, 0x30);
+ALIAS_AT(evt_radio_msg_id, hud_msg4_frames, 0x34);
+ALIAS_AT(evt_radio_msg_count, hud_msg4_frames, 0x38);
+ALIAS_AT(evt_radio_cue, hud_msg4_frames, 0x3c);
+ALIAS_AT(evt_radio_cue_last, hud_msg4_frames, 0x40);
