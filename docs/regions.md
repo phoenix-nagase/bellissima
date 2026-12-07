@@ -591,9 +591,8 @@ crt0's four in the first release (`_start`, `__main`, `func_800AA418`,
 `cdvol_mute` and `cdld_ready_cb` are `dat00`'s C (`src/dat00/cd_loader.c`)
 rather than the boot module's, under `#ifdef REGION_JPN1` (`cdld_ready_cb`
 twice, once where Rev 1 links it); both Japanese releases'
-`cdld_request_count` is the boot module's C without the 50/60 scaling. Own
-functions still assembly (`make progress`): 1 in Rev 1, 5 in the first
-release; France and Germany 1 (`write`), Europe 1.
+`cdld_request_count` is the boot module's C without the 50/60 scaling. No
+release has a function of its own still assembly (`make progress`).
 
 What changed for Japan, as far as the shapes show: the HUD message box
 (three USA functions replaced by one, `hud_msg_draw_box` and `hud_msg_post`
