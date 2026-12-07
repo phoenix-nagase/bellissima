@@ -73,11 +73,13 @@
 #endif
 
 /* OFFSET_OF(T, m) is the offset of member m in T (a member, or a path of
-   members and indices). */
+   members and indices). A host has the standard offsetof (MSVC's C compiler
+   has no __builtin_offsetof). */
 #ifdef PSX_BUILD
 #define OFFSET_OF(T, m) ((int)&((T *)0)->m)
 #else
-#define OFFSET_OF(T, m) __builtin_offsetof(T, m)
+#include <stddef.h>
+#define OFFSET_OF(T, m) ((int)offsetof(T, m))
 #endif
 
 /* MEMBER_VAL(p, T, m): member m of the T that p points to, as an object of
