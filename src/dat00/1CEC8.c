@@ -8,6 +8,7 @@
 #include "dat00/demo.h"
 #include "dat00/disp.h"
 #include "dat00/flt.h"
+#include "dat00/hud.h"
 #include "dat00/map.h"
 #include "dat00/obj.h"
 #include "dat00/pad.h"

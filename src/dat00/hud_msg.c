@@ -7,10 +7,12 @@
 #include "dat00/cam.h"
 #include "dat00/disp.h"
 #include "dat00/flt.h"
+#include "dat00/hud.h"
 #include "dat00/obj.h"
 #include "dat00/pad.h"
 #include "dat00/plr.h"
 #include "dat00/sys.h"
+#include "dat00/tgt.h"
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */

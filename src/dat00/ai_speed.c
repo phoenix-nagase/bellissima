@@ -4,7 +4,9 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "dat00/ai.h"
 #include "dat00/obj.h"
+#include "dat00/tgt.h"
 #include "dat00/functions.h"
 
 /* Steps p->unk10C towards a1 by a2, the step scaled by the band of

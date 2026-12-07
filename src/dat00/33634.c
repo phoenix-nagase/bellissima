@@ -6,6 +6,7 @@
 #include "dat00/variables.h"
 #include "dat00/obj.h"
 #include "dat00/sys.h"
+#include "dat00/tgt.h"
 #include "dat00/functions.h"
 
 /* This file's .data, 0x800AB3F4-0x800AB414. */
