@@ -2956,7 +2956,7 @@ int ai_attack_obj(Actor *p, int n, int arg)
 
 /* Behaviour op 8: approaches the point v with ai_approach_point, then makes
    a 300-frame ai_carpet_bomb run; returns 1 after. */
-int ai_bomb_point(char *p, int i, int v) {
+int ai_bomb_point(char *p, int i, intptr_t v) {
     switch (((Actor *)p)->a[i]) {
     case 0:
         if (ai_approach_point(p, v)) {
@@ -3291,7 +3291,7 @@ int ai_guard_point(Actor *p, int i, int *src)
 
 /* Behaviour op 15: loiters at the point v with ai_loiter_at; the caller ends
    it by time. */
-int ai_loiter(char *p, int i, int v) {
+int ai_loiter(char *p, int i, intptr_t v) {
     switch (((Actor *)p)->a[i]) {
     case 0:
         ((Actor *)p)->c8A = 1;
@@ -3307,7 +3307,7 @@ int ai_loiter(char *p, int i, int v) {
 
 /* Behaviour op 4: flies to the point v with ai_track_point; returns 1 once
    there. */
-int ai_goto_point(char *p, int i, int v) {
+int ai_goto_point(char *p, int i, intptr_t v) {
     switch (((Actor *)p)->a[i]) {
     case 0:
         ((Actor *)p)->speed_scale_fx = 0x1000;
@@ -3326,7 +3326,7 @@ int ai_goto_point(char *p, int i, int v) {
 
 /* Behaviour op 5: flies to the point arg with ai_approach_point, then flies
    level for 30 frames; returns 1 from then on. */
-int ai_goto_point_level(char *p, int i, int arg) {
+int ai_goto_point_level(char *p, int i, intptr_t arg) {
     switch (((Actor *)p)->a[i]) {
     case 0:
         ((Actor *)p)->speed_scale_fx = 0x1000;
