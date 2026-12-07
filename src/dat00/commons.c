@@ -227,7 +227,7 @@ int brief_view_setup SBSS;
 int brief_caption_count SBSS;
 int brief_map_cx SBSS;
 #ifdef REGION_FRA_GER
-char caption_modes[8] SBSS ALIGN8; /* size: to the next name */
+void *caption_modes[2] SBSS ALIGN8;
 #endif
 int brief_text_state SBSS;
 int brief_map_ox SBSS;

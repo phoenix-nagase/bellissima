@@ -1018,7 +1018,7 @@ extern int _spu_pitch2note(unsigned short note, unsigned short fine, unsigned sh
 #ifdef REGION_FRA_GER
 /* France and Germany only. */
 extern int caption_accent_glyph(int c);
-extern int caption_queue_text(int a0, int x, int y);
+extern int caption_queue_text(char *a0, int x, int y);
 extern void caption_print_boxed(char *s);
 #endif
 #ifdef REGION_JAPAN

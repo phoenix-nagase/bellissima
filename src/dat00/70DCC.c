@@ -658,7 +658,7 @@ void caption_print_boxed(char *s)
 {
     TILE *t;
 
-    caption_queue_text((int)s, 0x28, 0x1A0);
+    caption_queue_text(s, 0x28, 0x1A0);
     t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 0x21;
     t->y0 = 0x19A;

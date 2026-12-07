@@ -85,7 +85,7 @@ unsigned char disp_clear_b = 0x78;
 short lzss_stream_calls = 0;
 
 /* boot's uninitialised data: commons, which the linker places. */
-volatile int boot_spu_data;
+volatile intptr_t boot_spu_data;
 u32 *volatile boot_tim_pack0;
 u32 *volatile boot_tim_pack1;
 u32 *boot_hdr_cursor;
@@ -795,14 +795,14 @@ int boot_load_step(void) {
             boot_hdr_cursor = boot_data_file + 2;
             x1 = *boot_hdr_cursor;
             boot_hdr_cursor++;
-            boot_spu_data = x1 + (int)boot_data_file;
+            boot_spu_data = x1 + (intptr_t)boot_data_file;
             x2 = *boot_hdr_cursor;
             boot_hdr_cursor++;
-            boot_tim_pack0 = (u32 *)(x2 + (int)boot_data_file);
+            boot_tim_pack0 = (u32 *)(x2 + (intptr_t)boot_data_file);
             x3 = *boot_hdr_cursor;
             boot_hdr_cursor++;
             boot_load_state = 4;
-            boot_tim_pack1 = (u32 *)(x3 + (int)boot_data_file);
+            boot_tim_pack1 = (u32 *)(x3 + (intptr_t)boot_data_file);
         }
         break;
     case 4:
@@ -865,7 +865,7 @@ void sys_load_tim_pack(u32 *pack) {
     offset = pack + 1;
     count = *pack;
     for (i = 0; i < count; i++, offset++) {
-        sys_load_tim((int *)(*offset + (u32)pack));
+        sys_load_tim((int *)(*offset + (uintptr_t)pack));
     }
 }
 

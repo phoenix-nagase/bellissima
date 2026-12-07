@@ -40,7 +40,7 @@ void *filetab_entries SBSS;
 /* .bss, from 0x801E3950. */
 char boot_image_buf[0x14000] BSS ALIGN8;
 DR_MODE boot_black_mode[2] BSS ALIGN8;
-int boot_spu_data BSS;
+intptr_t boot_spu_data BSS;
 void *boot_tim_pack0 BSS;
 void *boot_tim_pack1 BSS;
 void *boot_hdr_cursor BSS;
