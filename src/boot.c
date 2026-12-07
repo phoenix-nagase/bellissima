@@ -24,12 +24,7 @@ static int lzss_st_copied;      /* bytes copied so far */
 static unsigned char lzss_st_flags;    /* flag byte */
 
 /* The two buffers are allocated as a pair so that one can be drawn into while
-   the other is displayed. */
-typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-} GpuBuffer;
-
+   the other is displayed (GpuBuffer, structs.h). */
 GpuBuffer disp_env[2];
 /* Which of the two buffers is currently being drawn into, and pointers to the
    selected buffer and its ordering table. */
@@ -61,19 +56,7 @@ extern void sys_load_tim_at(u8 *tim, int px, int py, int cx, u16 cy);
 /* The fade: a full-screen tile per buffer and the drawing mode it needs. */
 TILE boot_black_tile[2];
 DR_MODE boot_black_mode[2];
-/* The title, per buffer: three sprites each with a texture-page packet (USA
-   links only the first pair), two sprites each with a texture-page packet,
-   two full-screen tiles, then six more sprites each with a texture-page
-   packet. */
-typedef struct {
-    SPRT sprt[3];
-    DR_TPAGE mode[3];
-    SPRT b[2];
-    DR_TPAGE c[2];
-    TILE d[2];
-    SPRT fade[6];
-    DR_TPAGE fmode[6];
-} Title;
+/* The title's packets, per buffer (Title, structs.h). */
 Title boot_prims[2];
 
 /* boot's .data, 0x801DCB38-0x801DCB74. */

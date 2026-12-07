@@ -58,16 +58,6 @@ typedef struct {
 } B4;
 
 typedef struct {
-    int w0;
-    short x, y;
-    int pad0[2];
-    short a;
-    short b;
-    int pad1;
-    int c;
-} Dev2A0;
-
-typedef struct {
     unsigned int len : 28;
     unsigned int type : 3;
 } FileEnt;
@@ -132,13 +122,13 @@ typedef struct {
     int pad_opts;                   /* 0x21C pad_opt_flags */
     unsigned short keys_digital[0x20];  /* 0x220 pad_cfg_digital */
     unsigned short keys_negcon[0x20];   /* 0x260 pad_cfg_negcon */
-    unsigned char axes_negcon[4];      /* 0x2A0 pad_cfg_negcon_axes */
+    unsigned char axes_negcon[4];      /* 0x2A0 pad_cfg_negcon.axes */
     unsigned char calib_negcon[16];    /* 0x2A4 four rows of four */
     unsigned short keys_joystick[0x20]; /* 0x2B4 pad_cfg_joystick */
-    unsigned char axes_joystick[4];    /* 0x2F4 pad_cfg_joystick_axes */
+    unsigned char axes_joystick[4];    /* 0x2F4 pad_cfg_joystick.axes */
     unsigned char calib_joystick[16];
     unsigned short keys_analog[0x20];   /* 0x308 pad_cfg_analog */
-    unsigned char axes_analog[4];      /* 0x348 pad_cfg_analog_axes */
+    unsigned char axes_analog[4];      /* 0x348 pad_cfg_analog.axes */
     unsigned char calib_analog[16];
     int sum;                        /* 0x35C sum of the bytes before it */
 } SaveSys;
@@ -233,5 +223,30 @@ typedef struct {
     SaveSlot slot;                  /* 0xC14 */
     SaveFile file;                  /* 0xE30 */
 } GameState;
+
+/* The boot module's own records. */
+
+#include <psyq/libgpu.h>
+
+/* A drawing and a display environment: the boot module allocates two, so
+   that one can be drawn into while the other is displayed. */
+typedef struct {
+    DRAWENV draw;
+    DISPENV disp;
+} GpuBuffer;
+
+/* The title, per buffer: three sprites each with a texture-page packet (USA
+   links only the first pair), two sprites each with a texture-page packet,
+   two full-screen tiles, then six more sprites each with a texture-page
+   packet. */
+typedef struct {
+    SPRT sprt[3];
+    DR_TPAGE mode[3];
+    SPRT b[2];
+    DR_TPAGE c[2];
+    TILE d[2];
+    SPRT fade[6];
+    DR_TPAGE fmode[6];
+} Title;
 
 #endif /* STRUCTS_H */

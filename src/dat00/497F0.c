@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
-extern Dev2A0 snd_common_attr;
+extern SpuCommonAttr snd_common_attr;
 extern SPRT sys_unused_sprts[]; /* two 8x8 SPRT sys_init_timer_light fills in; nothing draws them */
 extern unsigned char snd_voice_of[];
 extern unsigned char snd_voice_of_last[];
@@ -643,37 +643,37 @@ void snd_init(void) {
 /* Sets the master volume to full and CD audio on at snd_cd_volume (a = 1)
    or off (a = 0) through SpuSetCommonAttr; called when the option changes. */
 void snd_set_cd_volume(int a) {
-    snd_common_attr.w0 = 0x2C3;
-    snd_common_attr.x = 0x3FFF;
-    snd_common_attr.y = 0x3FFF;
+    snd_common_attr.mask = 0x2C3;
+    snd_common_attr.mvol.left = 0x3FFF;
+    snd_common_attr.mvol.right = 0x3FFF;
     if (a == 1) {
         int v = snd_cd_volume;
-        snd_common_attr.c = a;
-        snd_common_attr.a = v;
-        snd_common_attr.b = v;
+        snd_common_attr.cd.mix = a;
+        snd_common_attr.cd.volume.left = v;
+        snd_common_attr.cd.volume.right = v;
     } else if (a == 0) {
-        snd_common_attr.a = 0;
-        snd_common_attr.b = 0;
-        snd_common_attr.c = 0;
+        snd_common_attr.cd.volume.left = 0;
+        snd_common_attr.cd.volume.right = 0;
+        snd_common_attr.cd.mix = 0;
     }
-    SpuSetCommonAttr((SpuCommonAttr *)&snd_common_attr);
+    SpuSetCommonAttr(&snd_common_attr);
 }
 
 /* Turns CD audio mixing off (a = 0) or on at snd_cd_volume, leaving the
    master volume as it is. */
 void snd_cd_enable(int a) {
-    snd_common_attr.w0 = 0x2C0;
+    snd_common_attr.mask = 0x2C0;
     if (a == 0) {
-        snd_common_attr.a = 0;
-        snd_common_attr.b = 0;
-        snd_common_attr.c = 0;
+        snd_common_attr.cd.volume.left = 0;
+        snd_common_attr.cd.volume.right = 0;
+        snd_common_attr.cd.mix = 0;
     } else {
         int v = snd_cd_volume;
-        snd_common_attr.c = 1;
-        snd_common_attr.a = v;
-        snd_common_attr.b = v;
+        snd_common_attr.cd.mix = 1;
+        snd_common_attr.cd.volume.left = v;
+        snd_common_attr.cd.volume.right = v;
     }
-    SpuSetCommonAttr((SpuCommonAttr *)&snd_common_attr);
+    SpuSetCommonAttr(&snd_common_attr);
 }
 
 /* Uploads b bytes from a to SPU address 0x697D0, the end of the bank
@@ -699,18 +699,18 @@ void snd_update(void)
     mask = 0;
 
     if (sys_paused == 1) {
-        if (snd_common_attr.x != 0x7FF) {
-            snd_common_attr.w0 = 3;
-            snd_common_attr.x = 0x7FF;
-            snd_common_attr.y = 0x7FF;
-            SpuSetCommonAttr((SpuCommonAttr *)&snd_common_attr);
+        if (snd_common_attr.mvol.left != 0x7FF) {
+            snd_common_attr.mask = 3;
+            snd_common_attr.mvol.left = 0x7FF;
+            snd_common_attr.mvol.right = 0x7FF;
+            SpuSetCommonAttr(&snd_common_attr);
         }
     } else {
-        if (snd_common_attr.x != 0x3FFF) {
-            snd_common_attr.w0 = 3;
-            snd_common_attr.x = 0x3FFF;
-            snd_common_attr.y = 0x3FFF;
-            SpuSetCommonAttr((SpuCommonAttr *)&snd_common_attr);
+        if (snd_common_attr.mvol.left != 0x3FFF) {
+            snd_common_attr.mask = 3;
+            snd_common_attr.mvol.left = 0x3FFF;
+            snd_common_attr.mvol.right = 0x3FFF;
+            SpuSetCommonAttr(&snd_common_attr);
         }
     }
 

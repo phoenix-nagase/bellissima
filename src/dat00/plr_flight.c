@@ -834,7 +834,7 @@ void plr_update_attitude(PS *p)
 }
 
 /* Moves the control values at 0x120 and 0x124 toward the current input
-   (the bits of pad_held, or the analog values pad_axis_pitch and pad_axis_roll
+   (the bits of pad_held, or the analog values pad_axes[1] and pad_axes[2]
    when pad_axis_mask selects them) at rates from the plr_ac_specs entry o[2],
    then decays the word at 0x70 and keeps bit 1 of the flags at 0x110. */
 void plr_steer_2axis(PS *o)
@@ -859,16 +859,16 @@ void plr_steer_2axis(PS *o)
         b = plr_ac_specs[idx].pitch_acc;
     }
 
-    if ((pad_held & 2) || ((pad_axis_mask & 2) && pad_axis_pitch < 0)) {
+    if ((pad_held & 2) || ((pad_axis_mask & 2) && pad_axes[1] < 0)) {
         if (pad_axis_mask & 2) {
-            plr_approach(&o->ctl_pitch, a * pad_axis_pitch >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret);
+            plr_approach(&o->ctl_pitch, a * pad_axes[1] >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret);
         } else {
             { int t = o->ctl_pitch;
             o->ctl_pitch = t - ((t <= 0) ? (b >> 3) : plr_ac_specs[idx].pitch_ret);
             if (o->ctl_pitch < -a)
                 o->ctl_pitch = -a; }
         }
-    } else if ((pad_held & 1) || ((pad_axis_mask & 2) && pad_axis_pitch > 0)) {
+    } else if ((pad_held & 1) || ((pad_axis_mask & 2) && pad_axes[1] > 0)) {
         int w = o->throttle;
         a = 0;
         if (w > 0x3000000 && w < 0x6000000) {
@@ -877,7 +877,7 @@ void plr_steer_2axis(PS *o)
                 a = 0;
         }
         if (pad_axis_mask & 2) {
-            plr_approach(&o->ctl_pitch, (b + a) * pad_axis_pitch >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret);
+            plr_approach(&o->ctl_pitch, (b + a) * pad_axes[1] >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret);
         } else {
             { int t = o->ctl_pitch;
             o->ctl_pitch = t + ((t > 0) ? (b >> 3) : plr_ac_specs[idx].pitch_ret);
@@ -903,18 +903,18 @@ void plr_steer_2axis(PS *o)
             e = plr_ac_specs[idx].roll_max * (hud_target_screen_dist + 0x300) >> 10;
         else
             e = plr_ac_specs[idx].roll_max;
-        if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axis_roll < 0)) {
+        if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axes[2] < 0)) {
             if (pad_axis_mask & 4) {
-                plr_approach(&o->ctl_yaw, e * pad_axis_roll >> 14, plr_ac_specs[idx].roll_max >> 7, k >> 3);
+                plr_approach(&o->ctl_yaw, e * pad_axes[2] >> 14, plr_ac_specs[idx].roll_max >> 7, k >> 3);
             } else {
                 { int t = o->ctl_yaw;
                 o->ctl_yaw = t - ((t <= 0) ? (e >> 7) : (k >> 3));
                 if (o->ctl_yaw < -(e >> 2))
                     o->ctl_yaw = -(e >> 2); }
             }
-        } else if ((pad_held & 8) || ((pad_axis_mask & 4) && pad_axis_roll > 0)) {
+        } else if ((pad_held & 8) || ((pad_axis_mask & 4) && pad_axes[2] > 0)) {
             if (pad_axis_mask & 4) {
-                plr_approach(&o->ctl_yaw, e * pad_axis_roll >> 14, plr_ac_specs[idx].roll_max >> 7, k >> 3);
+                plr_approach(&o->ctl_yaw, e * pad_axes[2] >> 14, plr_ac_specs[idx].roll_max >> 7, k >> 3);
             } else {
                 { int t = o->ctl_yaw;
                 o->ctl_yaw = t + ((t > 0) ? (e >> 7) : (k >> 3));
@@ -936,14 +936,14 @@ void plr_steer_2axis(PS *o)
         if (abs(q->path.pitch) < 0x200) {
             int in;
             if (pad_axis_mask & 2)
-                in = pad_axis_pitch;
+                in = pad_axes[1];
             else
                 in = pad_held & 3;
             if (in == 0)
                 o->plr_flags |= 2;
         }
     }
-    if ((o->plr_flags & 2) || (!(pad_axis_mask & 2) && !(pad_held & 3)) || ((pad_axis_mask & 2) && pad_axis_pitch == 0)) {
+    if ((o->plr_flags & 2) || (!(pad_axis_mask & 2) && !(pad_held & 3)) || ((pad_axis_mask & 2) && pad_axes[1] == 0)) {
         int v = q->path.roll;
         if (v > 0) {
             if (abs(v) < 0x21)
@@ -992,8 +992,8 @@ void plr_approach(int *a, int lim, int up, int down) {
     else if (_l < _v) { if (_v <= 0) *_p = _v - _u; else *_p = _v - _d; if (*_p < _l) *_p = _l; } }
 
 /* Moves the values at 0x120, 0x11C and 0x124 toward the current input (the
-   bits of pad_held, or the analog values pad_axis_pitch, pad_axis_roll and
-   pad_axis_yaw[0] when pad_axis_mask selects them) at rates from the plr_ac_specs
+   bits of pad_held, or the analog values pad_axes[1], pad_axes[2] and
+   pad_axes[3] when pad_axis_mask selects them) at rates from the plr_ac_specs
    entry o[2]. Each frame 0x124 is at its limit (within 0x1C2 of it for
    analog input) advances the count at 0x128; once that reaches 0x10 with
    o[15] in range it returns -0x100 or 0x100, otherwise 0. */
@@ -1010,16 +1010,16 @@ int plr_steer_3axis(PS *o)
     else
         k = o->roll_ret[1];
 
-    if ((pad_held & 2) || ((pad_axis_mask & 2) && pad_axis_pitch < 0)) {
+    if ((pad_held & 2) || ((pad_axis_mask & 2) && pad_axes[1] < 0)) {
         if (pad_axis_mask & 2) {
-            APPROACH(&o->ctl_pitch, plr_ac_specs[idx].pitch_max * pad_axis_pitch >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret)
+            APPROACH(&o->ctl_pitch, plr_ac_specs[idx].pitch_max * pad_axes[1] >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret)
         } else {
             { int t = o->ctl_pitch;
             o->ctl_pitch = t - ((t <= 0) ? (plr_ac_specs[idx].pitch_acc >> 3) : plr_ac_specs[idx].pitch_ret);
             if (o->ctl_pitch < -plr_ac_specs[idx].pitch_max)
                 o->ctl_pitch = -plr_ac_specs[idx].pitch_max; }
         }
-    } else if ((pad_held & 1) || ((pad_axis_mask & 2) && pad_axis_pitch > 0)) {
+    } else if ((pad_held & 1) || ((pad_axis_mask & 2) && pad_axes[1] > 0)) {
         int w = o->throttle;
         int a = 0;
         if (w > 0x3000000 && w < 0x6000000) {
@@ -1028,7 +1028,7 @@ int plr_steer_3axis(PS *o)
                 a = 0;
         }
         if (pad_axis_mask & 2) {
-            APPROACH(&o->ctl_pitch, (plr_ac_specs[idx].pitch_acc + a) * pad_axis_pitch >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret)
+            APPROACH(&o->ctl_pitch, (plr_ac_specs[idx].pitch_acc + a) * pad_axes[1] >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret)
         } else {
             { int t = o->ctl_pitch;
             o->ctl_pitch = t + ((t > 0) ? (plr_ac_specs[idx].pitch_acc >> 3) : plr_ac_specs[idx].pitch_ret);
@@ -1048,18 +1048,18 @@ int plr_steer_3axis(PS *o)
         }
     }
 
-    if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axis_roll < 0)) {
+    if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axes[2] < 0)) {
         if (pad_axis_mask & 4) {
-            APPROACH(&o->ctl_roll, plr_ac_specs[idx].roll_max * pad_axis_roll >> 12, plr_ac_specs[idx].roll_max >> 3, k)
+            APPROACH(&o->ctl_roll, plr_ac_specs[idx].roll_max * pad_axes[2] >> 12, plr_ac_specs[idx].roll_max >> 3, k)
         } else {
             { int t = o->ctl_roll;
             o->ctl_roll = t - ((t <= 0) ? (plr_ac_specs[idx].roll_max >> 3) : k);
             if (o->ctl_roll < -plr_ac_specs[idx].roll_max)
                 o->ctl_roll = -plr_ac_specs[idx].roll_max; }
         }
-    } else if ((pad_held & 8) || ((pad_axis_mask & 4) && pad_axis_roll > 0)) {
+    } else if ((pad_held & 8) || ((pad_axis_mask & 4) && pad_axes[2] > 0)) {
         if (pad_axis_mask & 4) {
-            APPROACH(&o->ctl_roll, plr_ac_specs[idx].roll_max * pad_axis_roll >> 12, plr_ac_specs[idx].roll_max >> 3, k)
+            APPROACH(&o->ctl_roll, plr_ac_specs[idx].roll_max * pad_axes[2] >> 12, plr_ac_specs[idx].roll_max >> 3, k)
         } else {
             { int t = o->ctl_roll;
             o->ctl_roll = t + ((t > 0) ? (plr_ac_specs[idx].roll_max >> 3) : k);
@@ -1079,9 +1079,9 @@ int plr_steer_3axis(PS *o)
         }
     }
 
-    if ((pad_held & 0x80) || ((pad_axis_mask & 8) && pad_axis_yaw[0] < 0)) {
+    if ((pad_held & 0x80) || ((pad_axis_mask & 8) && pad_axes[3] < 0)) {
         if (pad_axis_mask & 8) {
-            int lim = plr_ac_specs[idx].yaw_max * pad_axis_yaw[0] >> 12;
+            int lim = plr_ac_specs[idx].yaw_max * pad_axes[3] >> 12;
             if (o->ctl_yaw < lim) {
                 o->ctl_yaw += plr_ac_specs[idx].yaw_step;
                 if (lim < o->ctl_yaw)
@@ -1106,9 +1106,9 @@ int plr_steer_3axis(PS *o)
                     r = -0x100;
             }
         }
-    } else if ((pad_held & 0x40) || ((pad_axis_mask & 8) && pad_axis_yaw[0] > 0)) {
+    } else if ((pad_held & 0x40) || ((pad_axis_mask & 8) && pad_axes[3] > 0)) {
         if (pad_axis_mask & 8) {
-            int lim = plr_ac_specs[idx].yaw_max * pad_axis_yaw[0] >> 12;
+            int lim = plr_ac_specs[idx].yaw_max * pad_axes[3] >> 12;
             if (lim < o->ctl_yaw) {
                 o->ctl_yaw -= plr_ac_specs[idx].yaw_step;
                 if (o->ctl_yaw < lim)

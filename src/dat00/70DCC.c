@@ -39,8 +39,8 @@ extern POLY_FT4 *msel_grid_quads[];
 extern POLY_F4 *acsel_gauge_prims[];
 extern SPRT *brief_sprites[];
 extern void *hgr_floor_quads[];
-extern POLY_F3 *brief_marker_polys[8];
-extern POLY_F4 *brief_trail_polys[8];
+extern POLY_F3 *brief_marker_polys[2];
+extern POLY_F4 *brief_trail_polys[2];
 
 
 #define OTP (*(u32 **)(disp_buf * 4 + disp_cur_slot + 0x178))

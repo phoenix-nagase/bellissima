@@ -237,7 +237,7 @@ void pad_vib_set_motor(int a) {
 }
 
 /* Clears the pad type, buttons, axes, option flags and vibration state. */
-void pad_reset(void) { int i = 3; int *p = pad_axis_yaw; pad_type = 0; pad_mode_flags = 0; pad_held = 0; pad_pressed = 0; pad_axis_mask = 0; for (; i >= 0; i--) *p-- = 0; pad_opt_flags = 0; pad_vib_on = 0; pad_vib_motor = 0; pad_vib_pattern = 0; pad_vib_len = 0; pad_vib_tick = 0; }
+void pad_reset(void) { int i = 3; int *p = &pad_axes[3]; pad_type = 0; pad_mode_flags = 0; pad_held = 0; pad_pressed = 0; pad_axis_mask = 0; for (; i >= 0; i--) *p-- = 0; pad_opt_flags = 0; pad_vib_on = 0; pad_vib_motor = 0; pad_vib_pattern = 0; pad_vib_len = 0; pad_vib_tick = 0; }
 
 /* RESPONSE QUICK curve (bit 1 of pad_opt_flags): adds a sine of half the axis
    value a, scaled by 7/24, clamped to -0x1000..0xFFF. */
@@ -319,7 +319,7 @@ void pad_read(void)
         {
             int *d;
             k = 3;
-            d = pad_axis_yaw;
+            d = &pad_axes[3];
             for (; k >= 0; k--) *d-- = 0;
         }
         s5 = pad_cfg_digital;
@@ -338,7 +338,7 @@ void pad_read(void)
         break;
     case '#':
         pad_type = 2;
-        s5 = pad_cfg_negcon;
+        s5 = pad_cfg_negcon.keys;
         READ_AXES(s5);
         if (buf[0] > 0x400) s3 |= 0x4000;
         if (buf[3] > 0x400) s3 |= 0x8000;
@@ -356,7 +356,7 @@ void pad_read(void)
         break;
     case 'S':
         {
-            u16 *t = pad_cfg_joystick;
+            u16 *t = pad_cfg_joystick.keys;
             if (pad_mode_flags & 8) { pad_type = 5; s5 = t; } else { pad_type = 3; s5 = t; }
         }
         READ_AXES(s5);
@@ -374,7 +374,7 @@ void pad_read(void)
         break;
     case 's':
         pad_type = 4;
-        s5 = pad_cfg_analog;
+        s5 = pad_cfg_analog.keys;
         READ_AXES(s5);
         th = 0xEAA;
         if ((s3 & 0x10) || buf[0] < -th || buf[2] < -th) s0 |= 0x200000;
@@ -405,7 +405,7 @@ void pad_read(void)
         {
             int *d;
             k = 3;
-            d = pad_axis_yaw;
+            d = &pad_axes[3];
             pad_held_prev = 0;
             pad_type = 0;
             pad_held = 0;
@@ -434,10 +434,10 @@ void pad_read(void)
     }
     if (pad_opt_flags & 1) {
         if (pad_held & 0x100000) {
-            pad_axis_yaw[0] = pad_axis_roll;
-            pad_axis_roll = 0;
+            pad_axes[3] = pad_axes[2];
+            pad_axes[2] = 0;
         } else {
-            pad_axis_yaw[0] = 0;
+            pad_axes[3] = 0;
         }
     }
     pad_raw_repeat = 0;

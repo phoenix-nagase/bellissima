@@ -1513,5 +1513,15 @@ typedef struct {
 #define MMDL_SCRATCH ((MenuMdlScratch *)SCRATCHPAD(0))
 #define MMDL_VAL(m) SCRATCHPAD_VAL(MenuMdlScratch, m)
 #define MMDL_PTR(m) SCRATCHPAD_PTR(MenuMdlScratch, m)
+/* A controller type's setup (pad_cfg_negcon, pad_cfg_joystick,
+   pad_cfg_analog): the action of each key slot, the axis each of the four
+   analog inputs drives (0xFF none) and, per input, its calibration
+   (minimum, centre, maximum and a flag); the save record keeps the same
+   three parts. */
+typedef struct {
+    u16 keys[0x20];
+    u8 axes[4];
+    u8 calib[4][4];
+} PadCfg; /* 0x54 */
 
 #endif /* DAT00_STRUCTS_H */

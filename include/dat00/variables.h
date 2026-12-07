@@ -362,16 +362,16 @@ PART_NAME(int, cam_obj_rot, &cam_obj.m.rot.pitch);
 PART_NAME(int, cam_obj_vel_x, &cam_obj.m.vel.vx);
 PART_NAME(int, cam_obj_path_pitch, &cam_obj.m.path.pitch);
 extern DispBuf sys_draw_ctxs[2];
-extern u16 pad_cfg_analog[];
+extern PadCfg pad_cfg_analog;
 extern CamSet menu_cam; /* the menus' camera moves */
 /* ALIAS: menu_cam.c[0].from and c[1].to under their own symbols, for
    shop_open, which addresses them apart from the rest of menu_cam */
 PART_NAME(V16, menu_cam_eye_from, &menu_cam.c[0].from);
 PART_NAME(V16, menu_cam_at_to, &menu_cam.c[1].to);
-extern u16 pad_cfg_joystick[];
+extern PadCfg pad_cfg_joystick;
 
-extern u16 pad_cfg_analog[];
-extern u16 pad_cfg_joystick[];
+extern PadCfg pad_cfg_analog;
+extern PadCfg pad_cfg_joystick;
 extern char disp_ofs_env[];
 extern short pad_buttons[8];
 extern int tgt_near_cand_keys[];
@@ -384,10 +384,7 @@ extern int evt_radio_msg_count[];
 extern int evt_radio_cue[];
 extern int evt_radio_cue_last[];
 extern int tgt_tail_cand_keys[];
-extern int pad_axes[];
-extern int pad_axis_pitch;
-extern int pad_axis_roll;
-extern int pad_axis_yaw[];
+extern int pad_axes[4]; /* throttle, pitch, roll, yaw */
 extern short pad_analog[8][4];
 extern short gte_light_matrix[];
 extern int tgt_near_cands[];
@@ -405,13 +402,13 @@ PART_NAME(int, cam_view_at, &cam_view.at.vx);
 PART_NAME(int, cam_view_at_y, &cam_view.at.vy);
 PART_NAME(int, cam_view_at_z, &cam_view.at.vz);
 
-extern u16 pad_cfg_negcon[];
-extern u16 pad_cfg_digital[];
+extern PadCfg pad_cfg_negcon;
+extern u16 pad_cfg_digital[0x20];
 extern Ent8 hud_msg_queue_id[];
 extern LandRect land_rect; /* the runway plr_land lands on */
 /* ALIAS: the address of rec_log_values[13], the second word past its end (the second
    entry of snd_voices), for rec_log_layout's clearing loop */
-extern u16 pad_cfg_digital[];
+extern u16 pad_cfg_digital[0x20];
 extern Ent8 hud_msg_queue_id[];
 extern char sys_heap[];
 extern DemoText *demo_texts[];
