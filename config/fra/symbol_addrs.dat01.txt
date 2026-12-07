@@ -745,7 +745,6 @@ cdq_sector = 0x801E8610; // segment:dat01
 cdq_list = 0x801E8E10; // segment:dat01
 pad_buttons_prev = 0x801E90E0; // segment:dat01
 pad_recv_buf = 0x801E90F0; // segment:dat01
-pad_recv_buf2 = 0x801E9112; // segment:dat01
 pad_send_buf = 0x801E9134; // segment:dat01
 pad_send_buf2 = 0x801E914D; // segment:dat01
 pad_patch_chain = 0x801E9168; // segment:dat01

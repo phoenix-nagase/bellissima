@@ -154,7 +154,7 @@ char save_icon_1[128] = {
 char save_icon_2[128] = SAVE_ICON_THIRD;
 /* Points at 0x80010000, the start of overlay RAM; the resident code reaches
    overlay data through it at offsets such as 0x8AC and 0xE30. */
-GameState *sys_data = (GameState *)0x80010000;
+GameState *sys_data = (GameState *)FIXED_RAM(0x80010000);
 
 /* save_card's uninitialised data: commons, which the linker places. */
 int card_ev_sw_ioe;
