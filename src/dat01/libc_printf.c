@@ -544,7 +544,7 @@ void MDEC_reset(int option)
 }
 
 void MDEC_in(u32 *p, u32 x) {
-    MDEC_in_sync(p, x);
+    MDEC_in_sync();
     *mdec_dpcr_reg |= 0x88;
     *mdec_dma0_madr_reg = (u32)p + 4;
     *mdec_dma0_bcr_reg = (x >> 5 << 16) | 0x20;
