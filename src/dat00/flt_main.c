@@ -4922,12 +4922,12 @@ void flt_init_objects(void)
     }
     plr_shadow = fx_spawn_shadow(&plr_actor->m.pos.vx, 0x32, 0x80);
 
-    wpn_bullets = sys_heap_alloc(0x1800);
+    wpn_bullets = sys_heap_alloc(64 * sizeof(Bullet));
     for (i = 0; i < 64; i++) {
         ((Bullet *)wpn_bullets)[i].flags = 0;
         for (k = 0; k < 2; k++) {
-            o = k * 16 + 0x40;
-            w = (int *)(wpn_bullets + i * 0x60 + o);
+            o = k * sizeof(LINE_F2) + OFFSET_OF(Bullet, prims);
+            w = (int *)(wpn_bullets + i * sizeof(Bullet) + o);
             setTagLen((LINE_F2 *)w, 3);
             *(u_long *)&((LINE_F2 *)w)->r0 = 0x4060F0FF;
         }
@@ -5395,7 +5395,7 @@ void flt_frame(void)
             if (w->flags & 4) {
                 for (i = 0; i < 1; i++) {
                     /* FAKE(expr): the index goes first; &w->mode[disp_buf][i] swaps the operands of the add */
-                    FontTextList *rec = (FontTextList *)(i * 0x1C + (intptr_t)w->mode[disp_buf]);
+                    FontTextList *rec = (FontTextList *)(i * sizeof(FontTextList) + (intptr_t)w->mode[disp_buf]);
 
                     if (rec->used == 1) {
                         ClearOTagR((u_long *)rec->ot, 2);

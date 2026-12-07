@@ -929,12 +929,12 @@ void demo_init_objects(void)
     }
     plr_shadow = fx_spawn_shadow(&plr_actor->m.pos.vx, 0x32, 0x80);
 
-    wpn_bullets = sys_heap_alloc(0x1800);
+    wpn_bullets = sys_heap_alloc(64 * sizeof(Bullet));
     for (i = 0; i < 64; i++) {
         ((Bullet *)wpn_bullets)[i].flags = 0;
         for (m = 0; m < 2; m++) {
-            o = m * 16 + 0x40;
-            q = (int *)(wpn_bullets + i * 0x60 + o);
+            o = m * sizeof(LINE_F2) + OFFSET_OF(Bullet, prims);
+            q = (int *)(wpn_bullets + i * sizeof(Bullet) + o);
             setTagLen((LINE_F2 *)q, 3);
             *(u_long *)&((LINE_F2 *)q)->r0 = 0x4060F0FF;
         }

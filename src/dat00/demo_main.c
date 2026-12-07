@@ -248,9 +248,9 @@ void demo_frame(void)
             ClearOTagR((u_long *)((DispSlot *)pp)->ot[disp_buf], ((DispSlot *)pp)->depth);
 
             if (((DispSlot *)pp)->flags & 4) {
-                for (z = 0, i = 0; z < 1; z++, i += 0x1C) {
+                for (z = 0, i = 0; z < 1; z++, i += sizeof(FontTextList)) {
                     if (*(int *)(i + (intptr_t)((DispSlot *)pp)->mode[disp_buf]) == 1) {
-                        ClearOTagR((u_long *)((char *)(i + (intptr_t)((DispSlot *)pp)->mode[disp_buf]) + 0x10), 2);
+                        ClearOTagR((u_long *)((FontTextList *)(i + (intptr_t)((DispSlot *)pp)->mode[disp_buf]))->ot, 2);
                         *(int *)(i + (intptr_t)((DispSlot *)pp)->mode[disp_buf]) = 0;
                     }
                 }
