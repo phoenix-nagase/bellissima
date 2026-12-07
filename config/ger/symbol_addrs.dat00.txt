@@ -3520,6 +3520,7 @@ debrief_gun_kills = 0x800BE514; // segment:dat00
 debrief_launcher_kills = 0x800BE518; // segment:dat00
 debrief_nontgt_kills = 0x800BE51C; // segment:dat00
 sys_parts = 0x800BE520; // segment:dat00
+D_800BE574 = 0x800BE524; // segment:dat00 fra's name
 D_800BE57C = 0x800BE52C; // segment:dat00 fra's name
 D_800BE580 = 0x800BE530; // segment:dat00 fra's name
 D_800BE584 = 0x800BE534; // segment:dat00 fra's name
