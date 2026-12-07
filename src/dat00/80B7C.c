@@ -2205,6 +2205,18 @@ void rank_gauge_init(void) {
     }
 }
 
+/* The threshold below rank k. For rank 0 the console reads the word before
+   rank_thresholds, the last four bytes of debrief_ace_ac_tbl (0x000F0F0E), so
+   the gauge's divisor is negative and its bar stays at the start. A host reads
+   the same bytes without reading outside the array. */
+#ifdef PSX_BUILD
+#define RANK_THRESHOLD_BELOW(k) rank_thresholds[(k) - 1]
+#else
+#define RANK_THRESHOLD_BELOW(k) ((k) != 0 ? rank_thresholds[(k) - 1] \
+    : (int)(debrief_ace_ac_tbl[16] | debrief_ace_ac_tbl[17] << 8 \
+            | debrief_ace_ac_tbl[18] << 16 | (unsigned)debrief_ace_ac_tbl[19] << 24))
+#endif
+
 /* Draws the two gauge bars (blue at y 400, green at y 360), each a quad plus a
    4-pixel bevel quad, from the value v; rank_gauge_value steps toward v by v/128 per
    call. Returns rank_gauge_value. */
@@ -2246,7 +2258,7 @@ int rank_gauge_draw(int v)
     k = rank_from_points(v);
     if (k != 0)
         v -= rank_thresholds[k - 1];
-    h = v * 172 / (rank_thresholds[k] - rank_thresholds[k - 1]) + 8;
+    h = v * 172 / (rank_thresholds[k] - RANK_THRESHOLD_BELOW(k)) + 8;
 
     y = 360;
     p = rank_gauge_polys[disp_buf] + 2;
