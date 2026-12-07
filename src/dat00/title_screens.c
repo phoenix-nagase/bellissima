@@ -279,6 +279,20 @@ void title_game_init(void) {
     cdq_stream_ctl(2, 0, 0);
 }
 
+/* FAKE(expr): TITLE_GAME_AVAIL(i): title_game_avail[i] where the Game menu's
+   cursor tests the entry past an end (i is -1 or 3) before it tests the
+   cursor's bound, so the value never decides. On the console [-1] is the top
+   byte of menu_snd_queue, the common before it, and [3] the byte that pads
+   the array to a word: both 0 (the queue holds bits 0 and 1; nothing writes
+   the pad). A host reads the same values without reading outside the
+   array. */
+#ifdef PSX_BUILD
+#define TITLE_GAME_AVAIL(i) title_game_avail[i]
+#else
+#define TITLE_GAME_AVAIL(i) ((unsigned)(i) < 3 ? title_game_avail[i] \
+                             : (i) < 0 ? (unsigned char)((unsigned)menu_snd_queue >> 24) : 0)
+#endif
+
 /* Game-start menu ("Game"), stepped once a frame: title_game_state selects the
    screen (0 the CONTINUE / NEW GAME / FREE MISSION choice, 1 the free mission
    list, 2 "Play Level", 3 "Aircrafts", 4 start, 5 the save prompt), whose text is drawn through menu_print; the pad bits in pad_pressed move
@@ -336,11 +350,11 @@ int title_game_update(void)
             }
         }
         if (pad_pressed & 0x400000) {
-            if (title_game_avail[title_game_choice + 1] != 0 && title_game_choice < 2) {
+            if (TITLE_GAME_AVAIL(title_game_choice + 1) != 0 && title_game_choice < 2) {
                 title_game_choice = title_game_choice + 1;
                 snd_play(0, 0x54, 0x54);
             }
-        } else if ((pad_pressed & 0x200000) && title_game_avail[title_game_choice - 1] != 0 && title_game_choice > 0) {
+        } else if ((pad_pressed & 0x200000) && TITLE_GAME_AVAIL(title_game_choice - 1) != 0 && title_game_choice > 0) {
             title_game_choice = title_game_choice - 1;
             snd_play(0, 0x54, 0x54);
         }
