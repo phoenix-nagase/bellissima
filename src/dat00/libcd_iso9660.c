@@ -11,20 +11,8 @@
    CdlFILEs), the directory cache (128 entries of 44 bytes) and the sector
    buffer. */
 static CdlFILE cd_iso_files[64];
-static int cd_iso_dirs[0x580];
+static CdIsoDir cd_iso_dirs[128];
 static unsigned char cd_iso_load_buf[0x800];
-/* ALIAS: the first cached file's name, under a name of its own */
-PART_ASM_NAME(unsigned char, D_800B9AC8, "cd_iso_files+8", (unsigned char *)cd_iso_files + 8);
-/* ALIAS: the directory cache's words 1 to 3, and word 2 of the entry before
-   the first (an entry is 11 words; a directory number counts from 1) */
-PART_ASM_NAME(int, D_800BA0C4, "cd_iso_dirs+4", cd_iso_dirs + 1);
-PART_ASM_NAME(int, D_800BA0C8, "cd_iso_dirs+8", cd_iso_dirs + 2);
-PART_ASM_NAME(char, D_800BA0CC, "cd_iso_dirs+12", (char *)(cd_iso_dirs + 3));
-PART_ASM_NAME(int, D_800BA09C, "cd_iso_dirs-36", cd_iso_dirs - 9);
-/* ALIAS: the sector buffer at 0x8C, where a primary volume descriptor has
-   its path table's sector, and the buffer's end */
-PART_ASM_NAME(unsigned char, D_800BB74C, "cd_iso_load_buf+140", cd_iso_load_buf + 140);
-PART_ASM_NAME(unsigned char, cd_iso_load_buf_end, "cd_iso_load_buf+2048", cd_iso_load_buf + 0x800);
 
 /* libcd_iso9660's .data, 0x800B55E8-0x800B55F0. */
 int cd_cached_dir = 0;
@@ -35,12 +23,8 @@ CdlFILE *CdSearchFile(CdlFILE *fpp, char *name)
     unsigned char dir[32];
     unsigned char *p;
     unsigned char *q;
-    unsigned char *np;
-    unsigned char *base;
-    CdlFILE *dp;
     int i;
     int lv;
-    int off;
 
     if (cd_search_nopen != CD_nopen) {
         if (CD_newmedia() == 0)
@@ -92,23 +76,15 @@ CdlFILE *CdSearchFile(CdlFILE *fpp, char *name)
     if (CD_debug >= 2)
         printf("CdSearchFile: searching %s...\n", dir);
 
-    i = 0;
-    base = D_800B9AC8;
-    dp = (CdlFILE *)(base - 8);
-    np = base;
-    off = 0;
-
-    for (; i < 0x40; i++, off += 0x18) {
-        if (D_800B9AC8[off] == 0)
+    for (i = 0; i < 64; i++) {
+        if (cd_iso_files[i].name[0] == 0)
             break;
-        if (_cmp((int)np, (int)dir) != 0) {
+        if (_cmp((int)cd_iso_files[i].name, (int)dir) != 0) {
             if (CD_debug >= 2)
                 printf("%s:  found\n", dir);
-            *(CdlFILE *)fpp = *dp;
-            return dp;
+            *fpp = cd_iso_files[i];
+            return &cd_iso_files[i];
         }
-        dp++;
-        np += 0x18;
     }
 
     if (CD_debug > 0)
@@ -125,12 +101,7 @@ int CD_newmedia(void)
 {
     int ret;
     int i;
-    int off;
-    int tmp;
-    int c;
-    int step;
     unsigned char *p;
-    unsigned char *name;
     B4 lba;
 
     ret = cd_read(1, 0x10, (int)cd_iso_load_buf);
@@ -146,7 +117,7 @@ int CD_newmedia(void)
         return 0;
     }
 
-    lba = *(B4 *)D_800BB74C;
+    lba = *(B4 *)&cd_iso_load_buf[140];
     if (cd_read(1, *(int *)&lba, (int)cd_iso_load_buf) != ret) {
         if (CD_debug > 0)
             printf("CD_newmedia: Read error (PT:%08x)\n", *(int *)&lba);
@@ -158,45 +129,25 @@ int CD_newmedia(void)
 
     p = cd_iso_load_buf;
     i = 0;
-    if (p < cd_iso_load_buf + 0x800) {
-        while (1) {
-            if (*p == 0)
-                break;
-
-            off = i * 44;
-            *(B4 *)((unsigned char *)D_800BA0C8 + off) = ((IsoPathRec *)p)->extent;
-
-            name = (unsigned char *)D_800BA0C8 + off + 4;
-            tmp = p[6];
-
-            *(int *)((unsigned char *)cd_iso_dirs + off) = i + 1;
-            *(int *)((unsigned char *)D_800BA0C4 + off) = tmp;
-
-            cd_iso_memcpy(name, p + 8, *p);
-            name[*p] = 0;
-
-            c = *p;
-            step = c & 1;
-            step += 8;
-            p += c + step;
-
-            if (CD_debug >= 2)
-                printf("\t%08x,%04x,%04x,%s\n",
-                    *(int *)((unsigned char *)D_800BA0C8 + off),
-                    *(int *)((unsigned char *)cd_iso_dirs + off),
-                    *(int *)((unsigned char *)D_800BA0C4 + off),
-                    name);
-
-            i++;
-            if (i >= 0x80)
-                break;
-            if (p >= cd_iso_load_buf_end)
-                break;
-        }
+    while (p < cd_iso_load_buf + 0x800) {
+        if (*p == 0)
+            break;
+        *(B4 *)&cd_iso_dirs[i].extent = ((IsoPathRec *)p)->extent;
+        cd_iso_dirs[i].parent = p[6];
+        cd_iso_dirs[i].id = i + 1;
+        cd_iso_memcpy((unsigned char *)cd_iso_dirs[i].name, p + 8, *p);
+        cd_iso_dirs[i].name[*p] = 0;
+        p += *p + 8 + (*p & 1);
+        if (CD_debug >= 2)
+            printf("\t%08x,%04x,%04x,%s\n", cd_iso_dirs[i].extent, cd_iso_dirs[i].id,
+                   cd_iso_dirs[i].parent, cd_iso_dirs[i].name);
+        i++;
+        if (i >= 0x80)
+            break;
     }
 
     if (i < 0x80)
-        *(int *)((unsigned char *)D_800BA0C4 + i * 44) = 0;
+        cd_iso_dirs[i].parent = 0;
 
     cd_cached_dir = 0;
     if (CD_debug >= 2)
@@ -204,16 +155,15 @@ int CD_newmedia(void)
     return 1;
 }
 
-/* Searches the 0x80-entry table (0x2C bytes each) for an entry whose first word is id and whose name at +8 compares equal; returns its index plus 1, or -1. */
+/* Searches the directory cache for the entry whose parent is directory id
+   and whose name is name; returns its number (its index plus 1), or -1. */
 int CD_searchdir(int id, int name) {
     int i;
-    int off;
-    char *p;
-    for (i = 0, p = D_800BA0CC, off = 0; i < 0x80; i++, off += 0x2C) {
-        int v = *(int *)((char *)D_800BA0C4 + off);
-        if (v == 0) break;
-        if (v == id && strcmp(name, (int) p) == 0) return i + 1;
-        p += 0x2C;
+    for (i = 0; i < 128; i++) {
+        if (cd_iso_dirs[i].parent == 0)
+            break;
+        if (cd_iso_dirs[i].parent == id && strcmp(name, (int)cd_iso_dirs[i].name) == 0)
+            return i + 1;
     }
     return -1;
 }
@@ -230,7 +180,7 @@ int CD_cachefile(int dir)
 
     if (dir == cd_cached_dir)
         return 1;
-    if (cd_read(1, D_800BA09C[dir * 11], (int)cd_iso_load_buf) != 1) {
+    if (cd_read(1, (cd_iso_dirs + dir - 1)->extent, (int)cd_iso_load_buf) != 1) {
         if (CD_debug > 0)
             printf("CD_cachefile: dir not found\n");
         return -1;

@@ -225,6 +225,16 @@ typedef struct {
     char name[1];
 } IsoDirRec;
 
+/* An entry of libcd's directory cache, one per path table record, as
+   CD_newmedia fills it: the directory's number (counting from 1), its
+   parent's number, its first sector and its name. */
+typedef struct {
+    int id;
+    int parent;
+    int extent;
+    char name[32];
+} CdIsoDir;
+
 /* libcd's timeout alarm (BIOS.OBJ): the VSync count to give up at, a
    polling count, and the name of the waiting function. */
 typedef struct CdAlarm {
