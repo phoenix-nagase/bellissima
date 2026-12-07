@@ -88,7 +88,7 @@ void pad_stop(void) {
    it, and the command fills the slot's four halfwords (analog types 0x23,
    0x53, 0x73 store the sticks; the mouse, 0x12, adds its signed deltas to a
    position; digital, 0x41, clears them). */
-void pad_decode(char *p, int idx)
+void pad_decode(unsigned short *p, int idx)
 {
     unsigned short *q;
     unsigned short *dst;
@@ -100,15 +100,15 @@ void pad_decode(char *p, int idx)
     unsigned short fourth;
     unsigned char c[2];
 
-    first = *(unsigned short *)p;
-    p += 2;
+    first = *p;
+    p++;
     dst = (unsigned short *)pad_analog[idx];
 
     if ((first & 0xFF) == 0) {
         first >>= 8;
         pad_ids[idx] = first;
-        second = *(unsigned short *)p;
-        p += 2;
+        second = *p;
+        p++;
         m = ~second;
         n = m;
         pad_buttons[idx] = n;
@@ -120,15 +120,15 @@ void pad_decode(char *p, int idx)
         case 0x23:
         case 0x53:
         case 0x73:
-            n = *(unsigned short *)p;
-            fourth = ((unsigned short *)p)[1];
+            n = *p;
+            fourth = p[1];
             dst[0] = n >> 8;
             dst[1] = n & 0xFF;
             dst[2] = fourth >> 8;
             dst[3] = fourth & 0xFF;
             break;
         case 0x12:
-            n = *(unsigned short *)p;
+            n = *p;
             c[0] = n >> 8;
             c[1] = n;
             dst[0] = (signed char)c[0];
@@ -171,15 +171,15 @@ void pad_decode_all(void) {
         pad_multitap = 1;
         p += 2;
         do {
-            pad_decode(p, i++);
+            pad_decode((unsigned short *)p, i++);
             p += 8;
         } while (i < 4);
     } else {
-        pad_decode(p, i++);
+        pad_decode((unsigned short *)p, i++);
         while (i < 4) {
             p += 8;
             *(unsigned short *)p = 0xFFFF;
-            pad_decode(p, i++);
+            pad_decode((unsigned short *)p, i++);
         }
     }
 
@@ -191,17 +191,17 @@ void pad_decode_all(void) {
         if (i < 8) {
             p += 2;
             do {
-                pad_decode(p, i++);
+                pad_decode((unsigned short *)p, i++);
                 p += 8;
             } while (i < 8);
         }
     } else {
-        pad_decode(p, i++);
+        pad_decode((unsigned short *)p, i++);
         if (i < 8) {
             p += 8;
             do {
                 *(unsigned short *)p = 0xFFFF;
-                pad_decode(p, i++);
+                pad_decode((unsigned short *)p, i++);
                 p += 8;
             } while (i < 8);
         }

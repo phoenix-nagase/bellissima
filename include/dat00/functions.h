@@ -286,7 +286,7 @@ extern void func_8005ED0C(void);
 extern void func_8005ED58(void);
 extern void pad_init(void);
 extern void pad_stop(void);
-extern void pad_decode(char *p, int i);
+extern void pad_decode(unsigned short *p, int i);
 extern void pad_decode_all(void);
 extern void pad_set_act(int, unsigned);
 extern void pad_vib_start(int, int);
