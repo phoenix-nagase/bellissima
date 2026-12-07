@@ -69,7 +69,7 @@ POLY_F4 *sky_flash_f4;
 POLY_G4 *sky_flash_g4;
 POLY_G4 *sky_flash_g4_fog;
 char *plr_exhaust_tpages;
-char *sky_stars;
+SkyStar *sky_stars;
 int flt_clear_b;
 int flt_clear_g;
 int flt_clear_r;
@@ -1785,11 +1785,11 @@ void obj_draw_all(void)
     i = 0;
     lim = 0xF423F;
     for (; i < 0x10; i++) {
-        if (((Obj8760 *)wpn_missiles)[i].flags & 0x100) {
-            Obj8760 *b = &((Obj8760 *)wpn_missiles)[i];
-            x = (b->pos[0] - w->top.pos[0]) >> 12;
-            y = (b->pos[1] - w->top.pos[1]) >> 12;
-            z = (b->pos[2] - w->top.pos[2]) >> 12;
+        if (wpn_missiles[i].flags & 0x100) {
+            Missile *b = &wpn_missiles[i];
+            x = (b->pos.vx - w->top.pos[0]) >> 12;
+            y = (b->pos.vy - w->top.pos[1]) >> 12;
+            z = (b->pos.vz - w->top.pos[2]) >> 12;
             if (abs(x) + abs(y) + abs(z) <= 0xAFFF) {
                 w->dist = x * x + y * y + z * z;
                 if (w->dist <= 0x120F7800) {
@@ -1807,9 +1807,9 @@ void obj_draw_all(void)
                     gte_rtv0();
                     gte_stlvnl(&w->view.m[5]);
                     gte_SetTransMatrix(w->view.m);
-                    w->sv[0] = b->ang[0];
-                    w->sv[1] = b->ang[1];
-                    w->sv[2] = b->ang[2];
+                    w->sv[0] = b->rot.pitch;
+                    w->sv[1] = b->rot.yaw;
+                    w->sv[2] = b->rot.roll;
                     RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
                     SetMulMatrix((MATRIX *)w->view.m, (MATRIX *)m);
                     if (w->dist <= lim)
@@ -2090,13 +2090,13 @@ void obj_draw_all(void)
         TransposeMatrix((MATRIX *)&cam_obj.mat, (MATRIX *)w->view.m);
         gte_SetRotMatrix(w->view.m);
         for (i = 0; i < sky_rain_count; i++) {
-            Obj804C *a = &((Obj804C *)sky_rain)[i];
+            RainDrop *a = &sky_rain[i];
             LINE_F2 *l = a->l[disp_buf];
-            gte_ldv3c(a->v[0]);
+            gte_ldv3c(&a->v[0]);
             gte_rtpt();
             gte_stsxy3(&l[0].x0, &l[0].x1, &l[1].x0);
             gte_stsz3c(&sz[0]);
-            gte_ldv3c(a->v[3]);
+            gte_ldv3c(&a->v[3]);
             gte_rtpt();
             gte_stsxy3(&l[1].x1, &l[2].x0, &l[2].x1);
             gte_stsz3c(&sz[3]);
@@ -2120,10 +2120,10 @@ void obj_draw_all(void)
         else
             cnt = sky_star_count >> 2;
         for (i = 0; i < cnt; i++) {
-            Obj80B8 *a = &((Obj80B8 *)sky_stars)[i];
+            SkyStar *a = &sky_stars[i];
             if ((sys_frame_count + i) & a->mask) {
                 TILE_1 *l = a->t[disp_buf];
-                gte_ldv3c(a->v[0]);
+                gte_ldv3c(&a->v[0]);
                 gte_rtpt();
                 gte_stsxy3(&l[0].x0, &l[1].x0, &l[2].x0);
                 gte_stsz3c(sz2);
@@ -2137,25 +2137,25 @@ void obj_draw_all(void)
     }
     for (i = 0; i < fx_debris_count; i++) {
         short *v;
-        Obj8564 *b;
-        if (!(((Obj8564 *)fx_debris)[i].flags & 0x100))
+        FxDebris *b;
+        if (!(fx_debris[i].flags & 0x100))
             continue;
-        b = &((Obj8564 *)fx_debris)[i];
-        x = (b->pos[0] - w->top.pos[0]) >> 12;
-        y = (b->pos[1] - w->top.pos[1]) >> 12;
-        z = (b->pos[2] - w->top.pos[2]) >> 12;
+        b = &fx_debris[i];
+        x = (b->x - w->top.pos[0]) >> 12;
+        y = (b->y - w->top.pos[1]) >> 12;
+        z = (b->z - w->top.pos[2]) >> 12;
         if (abs(x) + abs(y) + abs(z) > 0xAFFF)
             continue;
         w->dist = x * x + y * y + z * z;
         if (w->dist > 0x120F7800)
             continue;
         if (w->dist <= 0xEFFFF) {
-            v = b->v[1][0];
+            v = &b->v[1][0].vx;
             w->sv[0] = x << 2;
             w->sv[1] = y << 2;
             w->sv[2] = z << 2;
         } else {
-            v = b->v[0][0];
+            v = &b->v[0][0].vx;
             w->sv[0] = x;
             w->sv[1] = y;
             w->sv[2] = z;
@@ -2165,9 +2165,9 @@ void obj_draw_all(void)
         gte_rtv0();
         gte_stlvnl(&w->view.m[5]);
         gte_SetTransMatrix(w->view.m);
-        w->sv[0] = b->ang[0];
-        w->sv[1] = b->ang[1];
-        w->sv[2] = b->ang[2];
+        w->sv[0] = b->angle1;
+        w->sv[1] = b->angle2;
+        w->sv[2] = b->f64;
         RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
         SetMulMatrix((MATRIX *)w->view.m, (MATRIX *)m);
         gte_ldv3c(v);
@@ -2185,7 +2185,7 @@ void obj_draw_all(void)
             d >>= 4;
         if (d != 0 && d < 0x880) {
             int *p = (int *)&b->tri[disp_buf];
-            int *q = (int *)&b->t1[disp_buf];
+            int *q = (int *)&b->dot[disp_buf];
             q[2] = p[2] = w->s.mdl.sxy[0];
             p[3] = w->s.mdl.sxy[1];
             p[4] = w->s.mdl.sxy[2];
@@ -4740,10 +4740,10 @@ void flt_init_objects(void)
     int i, j, k;
     int t;
     char *p;
-    Spk *r;
-    StarLine *l;
-    Tl1 *m;
-    StarRec *q;
+    SkyStar *r;
+    LINE_F2 *l;
+    TILE_1 *m;
+    RainDrop *q;
     ModelLods *r2;
     int o;
     int *w;
@@ -4755,29 +4755,29 @@ void flt_init_objects(void)
     flt_unused_buf = sys_heap_alloc(0x40);
     plr_actor = (PS *)sys_heap_alloc(0x3F8);
     obj_actors = sys_heap_alloc(0x5B8C);
-    fx_debris = (char *)sys_heap_alloc(0x2A00);
+    fx_debris = (FxDebris *)sys_heap_alloc(0x2A00);
     fx_debris_count = 0x40;
     for (i = 0; i < fx_debris_count; i++) {
-        ((FxDebris *)fx_debris)[i].flags = 0;
-        ((FxDebris *)fx_debris)[i].poly1_tag = 0x04000000;
-        ((FxDebris *)fx_debris)[i].poly0_tag = 0x04000000;
-        ((FxDebris *)fx_debris)[i].dot1_tag = 0x02000000;
-        ((FxDebris *)fx_debris)[i].dot0_tag = 0x02000000;
+        fx_debris[i].flags = 0;
+        fx_debris[i].tri[1].tag = 0x04000000;
+        fx_debris[i].tri[0].tag = 0x04000000;
+        fx_debris[i].dot[1].tag = 0x02000000;
+        fx_debris[i].dot[0].tag = 0x02000000;
     }
     if (flt_mission_flags & 0x10000) {
         sky_flash_timer = 0x97;
         sky_thunder_timer = 0xB5;
-        sky_rain = (u8 *)sys_heap_alloc(0x4E00);
+        sky_rain = (RainDrop *)sys_heap_alloc(0x4E00);
         sky_rain_count = 0x80;
         for (i = 0; i < sky_rain_count; i++) {
-            q = &((StarRec *)sky_rain)[i];
+            q = &sky_rain[i];
             for (j = 0; j < 3; j++) {
                 l = &q->l[0][j];
                 setTagLen(l, 3);
-                l->c = 0x42505050;
+                *(u_long *)&l->r0 = 0x42505050;
                 l = &q->l[1][j];
                 setTagLen(l, 3);
-                l->c = 0x42505050;
+                *(u_long *)&l->r0 = 0x42505050;
                 k = j * 2;
                 q->v[k].vx = rand() / 2 % 512 * 32 - 0x2000;
                 q->v[k].vy = rand() / 2 % 512 * 32 - 0x2000;
@@ -4796,9 +4796,9 @@ void flt_init_objects(void)
             sky_star_count = 0x200;
         else
             sky_star_count = 0x80;
-        sky_stars = sys_heap_alloc(sky_star_count * 100);
+        sky_stars = (SkyStar *)sys_heap_alloc(sky_star_count * 100);
         for (i = 0; i < sky_star_count; i++) {
-            r = &((Spk *)sky_stars)[i];
+            r = &sky_stars[i];
             for (j = 0; j < 3; j++, t++) {
                 c0 = rand() / 170 % 192;
                 c1 = rand() / 170 % 192;
@@ -4835,10 +4835,10 @@ void flt_init_objects(void)
                 col = c0 | (c1 << 8) | (c2 << 16) | 0x68000000;
                 m = &r->t[0][j];
                 setTagLen(m, 2);
-                m->c = col;
+                *(u_long *)&m->r0 = col;
                 m = &r->t[1][j];
                 setTagLen(m, 2);
-                m->c = col;
+                *(u_long *)&m->r0 = col;
             }
             r->mask = (1 << (rand() / 8192 % 4 + 3)) - 1;
         }
@@ -4947,9 +4947,9 @@ void flt_init_objects(void)
         }
     }
 
-    wpn_missiles = sys_heap_alloc(0x600);
+    wpn_missiles = (Missile *)sys_heap_alloc(0x600);
     for (i = 0xF; i >= 0; i--)
-        ((Missile *)wpn_missiles)[i].w48 = 0;
+        wpn_missiles[i].flags = 0;
 }
 
 /* Sets up the player object: position and matrices, the aircraft's

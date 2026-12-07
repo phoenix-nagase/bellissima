@@ -317,7 +317,7 @@ void msel_mission_frame(void)
     if (msel_cam_mode == 0) {
         msel_choice_input();
         brief_data = msel_choice_data[msel_choice];
-        MENU_CAPTION(((char **)msel_mission_captions)[menu_mission]);
+        MENU_CAPTION(msel_mission_captions[menu_mission]);
         if (pad_pressed & 0x4000000) {
             menu_page_new = 1;
             menu_page_step = 1;
@@ -713,7 +713,7 @@ void shop_layout(void)
             Win *e = EN(i);
             e->text_mode = 1;
             e->text_pos = 0;
-            e->text = ((char **)menu_obj_names)[((unsigned char *)menu_ac_types)[acsel_types[i]]];
+            e->text = menu_obj_names[((unsigned char *)menu_ac_types)[acsel_types[i]]];
         }
     }
 }
@@ -1464,9 +1464,9 @@ void rec_sorties_layout(void)
             p->text_pos = 0;
         }
         if (rec_kind == 0)
-            win_recs[i].text = ((char **)menu_obj_names)[((unsigned char *)menu_ac_types)[rec_sorties_list[i].idx]];
+            win_recs[i].text = menu_obj_names[((unsigned char *)menu_ac_types)[rec_sorties_list[i].idx]];
         else
-            win_recs[i].text = ((char **)menu_obj_names)[rec_sorties_list[i].idx];
+            win_recs[i].text = menu_obj_names[rec_sorties_list[i].idx];
     }
     win_recs[0].mode = 1;
     win_count = rec_sorties_count;
@@ -1712,7 +1712,7 @@ void rec_log_layout(void)
             z->h = 0x28;
             r = &win_recs[0];
             *((char *)r + 0x12) = 1;
-            win_recs[0].text = ((char **)msel_choice_names)[rec_log_mission];
+            win_recs[0].text = msel_choice_names[rec_log_mission];
             win_recs[0].text_dx = 4;
         } else if (i == 1) {
             *((char *)&win_recs[1] + 1) = 1;
@@ -1784,11 +1784,11 @@ void rec_log_layout(void)
                     do { *out = y; } while (0);
                     c = *s;
                     if ((unsigned)(c - 0x4B) < 0x11) {
-                        r->text = ((char **)menu_target_names)[c - 0x4B];
+                        r->text = menu_target_names[c - 0x4B];
                     } else if (c < 0x37) {
-                        r->text = ((char **)menu_obj_names)[c];
+                        r->text = menu_obj_names[c];
                     } else if ((unsigned)(c - 0x5D) < 3) {
-                        r->text = ((char **)menu_target_names)[0x12];
+                        r->text = menu_target_names[0x12];
                     } else {
                         r->text_mode = -1;
                     }
@@ -1926,7 +1926,7 @@ void rec_log_frame(void)
                 win_recs[i].state = 1;
             menu_boxes->state = 0;
         }
-        MENU_CAPTION(((char **)msel_mission_captions)[rec_log_mission]);
+        MENU_CAPTION(msel_mission_captions[rec_log_mission]);
     } else if (state == 3) {
         menu_snd_queue |= 4;
 #ifdef REGION_JAPAN
@@ -2105,7 +2105,7 @@ void rec_times_frame(void)
 #ifdef HAS_CAPTION
         c = order.c[rec_times_top];
         if (save_sys_rec->best_time[0][c] > 0 || save_sys_rec->best_time[1][c] > 0 || save_sys_rec->best_time[2][c] > 0)
-            MENU_CAPTION(((char **)msel_mission_captions)[c]);
+            MENU_CAPTION(msel_mission_captions[c]);
 #endif
     } else if (rec_times_leave == 3) {
         menu_snd_queue |= 4;
@@ -3081,18 +3081,18 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
         if (idx != 0) {
             unsigned char c = s->stage_mission[idx - 1];
             if (c != 0xFF) {
-                strcpy(buf, ((char **)msel_mission_captions)[c]);
+                strcpy(buf, msel_mission_captions[c]);
                 strcat(buf, USA_FRA_GER_JPN("", "\n@@termin\351e.", "\n@@erfolgreich abgeschlossen.",
                                             "\201@\202\360\203N\203\212\203A"));
                 str = buf;
             } else {
-                str = ((char **)msel_mission_captions)[msel_choice_missions[0]];
+                str = msel_mission_captions[msel_choice_missions[0]];
             }
         } else {
             if (s->play_time == 0)
                 str = save_captions[0];
             else
-                str = ((char **)msel_mission_captions)[0];
+                str = msel_mission_captions[0];
         }
         MENU_CAPTION(str);
     }
@@ -3130,15 +3130,15 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
             unsigned char c = s->stage_mission[idx - 1];
             if (c != 0xFF) {
                 menu_print("CLEARED :", 0x10, 0x1A0);
-                menu_print(((char **)msel_choice_names)[c], 0x20, 0x1B8);
+                menu_print(msel_choice_names[c], 0x20, 0x1B8);
             } else {
-                menu_print(((char **)msel_choice_names)[msel_choice_missions[0]], 0x10, 0x1A0);
+                menu_print(msel_choice_names[msel_choice_missions[0]], 0x10, 0x1A0);
             }
         } else {
             if (s->play_time == 0)
                 menu_print("No Data", 0x10, 0x1A0);
             else
-                menu_print(((char **)msel_choice_names)[0], 0x10, 0x1A0);
+                menu_print(msel_choice_names[0], 0x10, 0x1A0);
         }
     }
 

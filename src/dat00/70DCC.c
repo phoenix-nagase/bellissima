@@ -323,7 +323,7 @@ void msel_load_mission_captions(void)
     int i;
 
     for (i = 0; i < 0x21; i++)
-        caption_glyphs_load(((char **)msel_mission_captions)[i]);
+        caption_glyphs_load(msel_mission_captions[i]);
 }
 #endif
 
@@ -366,8 +366,8 @@ void msel_choice_boxes_init(void)
     }
     win_recs[4].to_y = 0x64;
     win_recs[5].to_y = 0xA0;
-    win_recs[4].text = ((char **)msel_choice_names)[msel_choice_missions[0]];
-    win_recs[5].text = ((char **)msel_choice_names)[msel_choice_missions[1]];
+    win_recs[4].text = msel_choice_names[msel_choice_missions[0]];
+    win_recs[5].text = msel_choice_names[msel_choice_missions[1]];
 }
 
 /* Mission select map, per frame: draws the grid (msel_grid_draw), runs the
@@ -2385,7 +2385,7 @@ void sup_order_layout(void)
     q4 = EN(n);
     q4->text_mode = 0;
     q4->text_pos = 0;
-    q4->text = ((char **)menu_obj_names)[(unsigned char)menu_ac_types[*(unsigned char *)(rec + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x24, 4))]];
+    q4->text = menu_obj_names[(unsigned char)menu_ac_types[*(unsigned char *)(rec + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x24, 4))]];
 
     for (i = 0; i < sup_order_count; i++) {
         win_recs[i].state = 5;
@@ -2729,7 +2729,7 @@ void sup_order_frame(void)
         q->step = 0;
         win_recs[i].text_mode = 0;
         win_recs[i].text_pos = 0;
-        win_recs[i].text = ((char **)menu_obj_names)[val];
+        win_recs[i].text = menu_obj_names[val];
     }
 
     for (i = 0; i < sup_order_count; i++) {
@@ -3130,7 +3130,7 @@ void acsel_layout(void)
             Win *e = EN(i);
             e->text_mode = 1;
             e->text_pos = 0;
-            e->text = ((char **)menu_obj_names)[((unsigned char *)menu_ac_types)[acsel_types[i]]];
+            e->text = menu_obj_names[((unsigned char *)menu_ac_types)[acsel_types[i]]];
         }
     }
 }
@@ -3744,18 +3744,19 @@ void hgr_load_aircraft(int a, int b) { hgr_unpack_aircraft(a, b); hgr_upload_air
    palette row and a 64x256 texture, at one of two places by the parity of
    slot a1. */
 void hgr_upload_aircraft_tex(int a0, int a1) {
-    u8 *p = hgr_unpack_buf;
+    TimHead *p = (TimHead *)hgr_unpack_buf;
     RECT r, r2;
     r.x = (a1 & 1) ? 0x180 : 0x100;
     r.y = 0x1EA;
     r.w = 0x80;
     r.h = 1;
-    LoadImage(&r, (u_long *)(p + 0x14));
+    LoadImage(&r, p->clut.data);
     r2.x = (a1 & 1) ? 0x340 : 0x300;
     r2.y = 0;
     r2.w = 0x40;
     r2.h = 0x100;
-    LoadImage(&r2, (u_long *)((p + ((*(unsigned *)(p + 8) >> 2) << 2) + 0x14)));
+    /* FAKE(expr): the pixel block's data, 0x14 being the file head and that block's own; as the data member of a TimBlock after the palette the two addends swap */
+    LoadImage(&r2, (u_long *)((u8 *)p + ((p->clut.len >> 2) << 2) + 0x14));
     DrawSync(0);
 }
 
@@ -4558,16 +4559,16 @@ void mmdl_init_tables(void)
         }
     }
 
-    p = ((int **)mmdl_models)[12];
+    p = (int *)mmdl_models[12];
     n = *p;
     for (i = 0; i < n; i++) {
-        mmdl_badge_models[i] = (char *)((int **)mmdl_models)[12] + p[i + 1];
+        mmdl_badge_models[i] = mmdl_models[12] + p[i + 1];
     }
 
-    p = ((int **)mmdl_models)[13];
+    p = (int *)mmdl_models[13];
     n = *p;
     for (i = 0; i < n; i++) {
-        mmdl_bonus_ac_models[i] = (char *)((int **)mmdl_models)[13] + p[i + 1];
+        mmdl_bonus_ac_models[i] = mmdl_models[13] + p[i + 1];
     }
 }
 
@@ -6311,10 +6312,10 @@ void brief_trail_draw(void)
     }
     for (i = 0; i < 0x3F; i++) {
         pr = &brief_trail_polys[disp_buf][i];
-        *(int *)&pr->x0 = sc->xy[0][i];
-        *(int *)&pr->x1 = sc->xy[1][i];
-        *(int *)&pr->x2 = sc->xy[0][i + 1];
-        *(int *)&pr->x3 = sc->xy[1][i + 1];
+        *(int *)&pr->x0 = *(int *)&sc->xy[0][i];
+        *(int *)&pr->x1 = *(int *)&sc->xy[1][i];
+        *(int *)&pr->x2 = *(int *)&sc->xy[0][i + 1];
+        *(int *)&pr->x3 = *(int *)&sc->xy[1][i + 1];
         addPrim(ot + ((sc->z[0][i] + sc->z[1][i + 1]) >> 1), pr);
     }
     q[0].vy = h;
@@ -6333,20 +6334,20 @@ void brief_trail_draw(void)
         sc->z[0][i] = RotTransPers((SVECTOR *)&q[i], (int *)&sc->xy[0][i], (long *)&p, (long *)&f);
     }
     tr = brief_marker_polys[disp_buf];
-    tr->x0 = ((short *)sc)[0];
-    tr->y0 = ((short *)sc)[1];
-    tr->x1 = ((short *)sc)[2];
-    tr->y1 = ((short *)sc)[3];
-    tr->x2 = ((short *)sc)[4];
-    tr->y2 = ((short *)sc)[5];
+    tr->x0 = sc->xy[0][0].vx;
+    tr->y0 = sc->xy[0][0].vy;
+    tr->x1 = sc->xy[0][1].vx;
+    tr->y1 = sc->xy[0][1].vy;
+    tr->x2 = sc->xy[0][2].vx;
+    tr->y2 = sc->xy[0][2].vy;
     addPrim(ot + sc->z[0][i], tr);
     t2 = brief_marker_polys[disp_buf];
-    t2[1].x0 = ((short *)sc)[2];
-    t2[1].y0 = ((short *)sc)[3];
-    t2[1].x1 = ((short *)sc)[0];
-    t2[1].y1 = ((short *)sc)[1];
-    t2[1].x2 = ((short *)sc)[6];
-    t2[1].y2 = ((short *)sc)[7];
+    t2[1].x0 = sc->xy[0][1].vx;
+    t2[1].y0 = sc->xy[0][1].vy;
+    t2[1].x1 = sc->xy[0][0].vx;
+    t2[1].y1 = sc->xy[0][0].vy;
+    t2[1].x2 = sc->xy[0][3].vx;
+    t2[1].y2 = sc->xy[0][3].vy;
     tr = &t2[1];
     addPrim(ot + sc->z[0][i], tr);
     rs = (void *)scratch_save_buf;
@@ -6816,7 +6817,7 @@ void brief_terrain_draw(void)
     u8 us;
     LINE_F4 *prim;
     POLY_F3 *tri;
-    int *a, *bb, *cc, *dd;
+    DVECTOR *a, *bb, *cc, *dd;
     u32 *ot;
     u32 *ote;
     int tz;
@@ -6878,20 +6879,20 @@ void brief_terrain_draw(void)
                 us = -0x80 - (menu_tick + (z >> 2)) * 2 % 128;
             prim->g0 = (us >> 1) + 0x60;
             if (h0 == h1 && h0 == h3 && h0 == h2) {
-                *(int *)&prim->x0 = *cc;
-                *(int *)&prim->x1 = *a;
-                *(int *)&prim->x2 = *bb;
-                *(int *)&prim->x3 = *bb;
+                *(int *)&prim->x0 = *(int *)cc;
+                *(int *)&prim->x1 = *(int *)a;
+                *(int *)&prim->x2 = *(int *)bb;
+                *(int *)&prim->x3 = *(int *)bb;
             } else {
-                *(int *)&prim->x0 = *a;
-                *(int *)&prim->x1 = *bb;
-                *(int *)&prim->x2 = *cc;
-                *(int *)&prim->x3 = *a;
+                *(int *)&prim->x0 = *(int *)a;
+                *(int *)&prim->x1 = *(int *)bb;
+                *(int *)&prim->x2 = *(int *)cc;
+                *(int *)&prim->x3 = *(int *)a;
             }
-            if (((u16 *)dd)[0] > 0x140 && ((u16 *)bb)[0] > 0x140 &&
-                ((u16 *)cc)[0] > 0x140 && ((u16 *)a)[0] > 0x140 &&
-                ((u16 *)a)[1] > 0x1E0 && ((u16 *)dd)[1] > 0x1E0 &&
-                ((u16 *)bb)[1] > 0x1E0 && ((u16 *)cc)[1] > 0x1E0) {
+            if ((u16)dd->vx > 0x140 && (u16)bb->vx > 0x140 &&
+                (u16)cc->vx > 0x140 && (u16)a->vx > 0x140 &&
+                (u16)a->vy > 0x1E0 && (u16)dd->vy > 0x1E0 &&
+                (u16)bb->vy > 0x1E0 && (u16)cc->vy > 0x1E0) {
                 i++;
             } else {
                 s = 0;
@@ -6923,17 +6924,17 @@ void brief_terrain_draw(void)
                         if (b < 0) b = 0;
                         tri = brief_terrain_tris[disp_buf] + (i + m * 32);
                         if (s == 0) {
-                            *(int *)&tri->x0 = *a;
-                            *(int *)&tri->x1 = *bb;
-                            *(int *)&tri->x2 = *cc;
+                            *(int *)&tri->x0 = *(int *)a;
+                            *(int *)&tri->x1 = *(int *)bb;
+                            *(int *)&tri->x2 = *(int *)cc;
                             i++;
                         } else {
-                            *(int *)&tri->x0 = *bb;
+                            *(int *)&tri->x0 = *(int *)bb;
                             /* FAKE(block): loop-depth weight for dd; purpose unknown */
                             do {
-                                *(int *)&tri->x1 = *dd;
+                                *(int *)&tri->x1 = *(int *)dd;
                             } while (0);
-                            *(int *)&tri->x2 = *cc;
+                            *(int *)&tri->x2 = *(int *)cc;
                         }
                         tri->r0 = r;
                         tri->g0 = gg;
@@ -7730,8 +7731,8 @@ void caption_draw_glyph(int c, int x, int y)
    (one of two by word 0x24 of game_state) and further per-type and
    per-mission tables. */
 void menu_init_tables(void) {
-    menu_obj_names = (char *)menu_obj_name_tbl;
-    menu_target_names = (char *)menu_target_name_tbl;
+    menu_obj_names = menu_obj_name_tbl;
+    menu_target_names = menu_target_name_tbl;
     if (game_state->ac_set == 1) {
         menu_ac_types = menu_ac_order_1;
     } else {
@@ -7742,8 +7743,8 @@ void menu_init_tables(void) {
     menu_obj_values = menu_obj_value_tbl;
     debrief_mission_points = debrief_mission_points_tbl;
     msel_mission_rewards = menu_mission_reward_tbl;
-    msel_mission_captions = (char *)msel_mission_caption_tbl;
-    msel_choice_names = (char *)msel_choice_name_tbl;
+    msel_mission_captions = msel_mission_caption_tbl;
+    msel_choice_names = msel_choice_name_tbl;
     msel_mission_names = (char *)msel_mission_name_tbl;
     menu_bonus_ac_names = (char *)bonus_ac_name_tbl;
     rank_names = (char *)rank_name_tbl;

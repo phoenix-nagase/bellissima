@@ -20,16 +20,16 @@ void sys_exec_load_done_cb(void) { sys_exec_load_done = 1; }
 
 void sys_exec_load_and_run(void)
 {
-    intptr_t base;
-    int *s0;
+    struct EXEC *base;
+    struct EXEC *s0;
     RECT rect;
     DISPENV env;
     DISPENV *envp;
     int retry;
 
     base = sys_exec_base;
-    s0 = (int *)(base + 0x78);
-    *(struct S60 *)s0 = *(struct S60 *)(base + 0x3C);
+    s0 = &base[2];
+    *s0 = base[1];
     sys_exec_state = 0;
     envp = &env;
     retry = 4;
@@ -54,7 +54,7 @@ void sys_exec_load_and_run(void)
             ClearImage(&rect, 1, 1, 1);
             DrawSync(0);
             sys_exec_load_done = 0;
-            if (cdq_load_entry(1, s0, (intptr_t)sys_exec_load_done_cb) == 0) {
+            if (cdq_load_entry(1, (int *)s0, (intptr_t)sys_exec_load_done_cb) == 0) {
                 printf("FAIL REQCOMP\n");
                 sys_exec_state = retry;
             } else {
@@ -67,11 +67,11 @@ void sys_exec_load_and_run(void)
             break;
         case 4:
             sys_shutdown();
-            s0[8] = 0x801FFFF0;
-            s0[9] = 0;
+            s0->s_addr = 0x801FFFF0;
+            s0->s_size = 0;
             FlushCache();
             EnterCriticalSection();
-            Exec((struct EXEC *)s0, 1, 0);
+            Exec(s0, 1, 0);
             break;
         }
     }

@@ -854,7 +854,7 @@ void win_update_all(void) {
 /* Steps window record p by its state (byte 2): draws it (1) or runs one of
    the four open/close animations. */
 int win_update(intptr_t p) {
-    switch (((unsigned char *)p)[2]) {
+    switch (((Win *)p)->state) {
     case 1:
         win_draw((char *)p);
         break;

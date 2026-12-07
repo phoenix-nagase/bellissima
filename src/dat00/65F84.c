@@ -881,7 +881,7 @@ void save_sys_init(SaveSys *a)
     a->opt_units = USA_JPN(USA_FRG(1, 0), 0);
     a->opt_hud_dir = 0;
 
-    keycfg_record_defaults((u8 *)a);
+    keycfg_record_defaults(a);
     a->sum = 0;
     save_sys_set_sum(a);
 }

@@ -58,10 +58,6 @@ typedef struct {
 } B4;
 
 typedef struct {
-    int w[15];
-} Blob;
-
-typedef struct {
     int w0;
     short x, y;
     int pad0[2];
@@ -136,14 +132,14 @@ typedef struct {
     int pad_opts;                   /* 0x21C pad_opt_flags */
     unsigned short keys_digital[0x20];  /* 0x220 pad_cfg_digital */
     unsigned short keys_negcon[0x20];   /* 0x260 pad_cfg_negcon */
-    unsigned char a2A0[4];
-    unsigned char a2A4[16];
+    unsigned char axes_negcon[4];      /* 0x2A0 pad_cfg_negcon_axes */
+    unsigned char calib_negcon[16];    /* 0x2A4 four rows of four */
     unsigned short keys_joystick[0x20]; /* 0x2B4 pad_cfg_joystick */
-    unsigned char a2F4[4];
-    unsigned char a2F8[16];
+    unsigned char axes_joystick[4];    /* 0x2F4 pad_cfg_joystick_axes */
+    unsigned char calib_joystick[16];
     unsigned short keys_analog[0x20];   /* 0x308 pad_cfg_analog */
-    unsigned char a348[4];
-    unsigned char a34C[16];
+    unsigned char axes_analog[4];      /* 0x348 pad_cfg_analog_axes */
+    unsigned char calib_analog[16];
     int sum;                        /* 0x35C sum of the bytes before it */
 } SaveSys;
 

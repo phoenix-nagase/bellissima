@@ -267,8 +267,8 @@ void debrief_init(void)
     }
 
     sh = 0x40 >> debrief_zoom;
-    debrief_map_x = ((u8 *)debrief_log)[0] - sh;
-    debrief_map_y = ((u8 *)debrief_log)[1] - sh;
+    debrief_map_x = ((DebriefLogEntry *)debrief_log)->x - sh;
+    debrief_map_y = ((DebriefLogEntry *)debrief_log)->z - sh;
 
     debrief_window_map();
     debrief_rows_init();
@@ -526,8 +526,8 @@ int debrief_replay(void)
     setUVWH(p, x0, y0, mask, mask);
     addPrim(((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 2, p);
     idx = 1;
-    px = ((((u8 *)debrief_log)[0] - x0) << debrief_zoom) + 0x10;
-    py = (((((u8 *)debrief_log)[1] - y0) * 2) << debrief_zoom) + 0xB0;
+    px = ((((DebriefLogEntry *)debrief_log)->x - x0) << debrief_zoom) + 0x10;
+    py = (((((DebriefLogEntry *)debrief_log)->z - y0) * 2) << debrief_zoom) + 0xB0;
     for (i = 15; i >= 0; i--)
         debrief_kills[i] = 0;
     for (i = 0; i < 16; i++) {
@@ -556,7 +556,7 @@ int debrief_replay(void)
     for (i = 0;; i++) {
         debrief_map_x = ((px - 0x10) >> debrief_zoom) - half + x0;
         debrief_map_y = (((py - 0xB0) / 2) >> debrief_zoom) - half + y0;
-        while ((((u32 *)debrief_log)[idx] >> 17 & 1) == one) {
+        while (((DebriefLogEntry *)debrief_log)[idx].kill == one) {
             c = (((u32 *)debrief_log)[idx] >> 18) & 0x7F;
             k = c;
             if (k == 0x5B)
@@ -578,8 +578,8 @@ int debrief_replay(void)
             s7 = debrief_killers[cnt];
             if ((u8)(k - 0x47) < 3)
                 s7 = 1;
-            sx = ((((u8 *)debrief_log)[idx * 4] - x0) << debrief_zoom) + 0x10;
-            sy = (((((u8 *)debrief_log)[idx * 4 + 1] - y0) * 2) << debrief_zoom) + 0xB0;
+            sx = ((((DebriefLogEntry *)debrief_log)[idx].x - x0) << debrief_zoom) + 0x10;
+            sy = (((((DebriefLogEntry *)debrief_log)[idx].z - y0) * 2) << debrief_zoom) + 0xB0;
             g = debrief_target_slot((((u32 *)debrief_log)[idx] >> 18) & 0x1FF);
             debrief_points += debrief_kill_points((((u32 *)debrief_log)[idx] >> 18) & 0x1FF);
             debrief_add_kill(((int *)menu_obj_values)[k], k, g);
@@ -593,8 +593,8 @@ int debrief_replay(void)
         }
         if (i > q)
             break;
-        sx = ((((u8 *)debrief_log)[idx * 4] - x0) << debrief_zoom) + 0x10;
-        sy = (((((u8 *)debrief_log)[idx * 4 + 1] - y0) * 2) << debrief_zoom) + 0xB0;
+        sx = ((((DebriefLogEntry *)debrief_log)[idx].x - x0) << debrief_zoom) + 0x10;
+        sy = (((((DebriefLogEntry *)debrief_log)[idx].z - y0) * 2) << debrief_zoom) + 0xB0;
         if (i == q) {
             sx = (sx - px) * r / 10 + px;
             sy = (sy - py) * r / 10 + py;
@@ -616,7 +616,7 @@ int debrief_replay(void)
 
 /* Returns 1 unless log word a carries the end bit (bit 16); at the end plays
    sound 0x69, lists the targets hit and returns 0. */
-int debrief_log_more(intptr_t a) { int v; a = a * 4 + (intptr_t)debrief_log; v = *(unsigned short *)(a + 2) & 1; if (v == 1) { snd_stop(0x69); debrief_list_targets(); return 0; } return 1; }
+int debrief_log_more(intptr_t a) { int v; a = a * 4 + (intptr_t)debrief_log; v = ((DebriefLogEntry *)a)->last; if (v == 1) { snd_stop(0x69); debrief_list_targets(); return 0; } return 1; }
 
 /* Walks the command words at debrief_log: resets the list state, then for
    each run marked by bit 17 dispatches every entry by its type (0x5B, 0x60
@@ -692,7 +692,7 @@ void debrief_tally_log(void)
                     s0 = debrief_target_slot((((unsigned *)debrief_log)[i] >> 18) & 0x1FF);
                     debrief_points = debrief_points + debrief_kill_points((((unsigned *)debrief_log)[i] >> 18) & 0x1FF);
                     debrief_add_kill(((int *)menu_obj_values)[idx & 0xFF], idx & 0xFF, s0);
-                    stop = ((unsigned short *)&((unsigned *)debrief_log)[i])[1] & 1;
+                    stop = ((DebriefLogEntry *)debrief_log)[i].last;
                 }
                 if (stop == 1)
                     goto done;
@@ -794,7 +794,7 @@ int debrief_target_slot(int c)
    blue for 0x80, yellow otherwise; nothing outside the map panel. */
 void debrief_draw_mark(int x, int y, int mode)
 {
-    struct LineF2Raw *p;
+    LINE_F2 *p;
     int i;
 
     if ((unsigned)(x - 0x10) >= 0x81)
@@ -804,7 +804,7 @@ void debrief_draw_mark(int x, int y, int mode)
 
     i = 0;
     while (i < 2) {
-        p = (struct LineF2Raw *)menu_line_prims[disp_buf] + menu_line_count;
+        p = menu_line_prims[disp_buf] + menu_line_count;
 
         if (i == 0) {
             p->x0 = x - 4;
@@ -833,7 +833,7 @@ void debrief_draw_mark(int x, int y, int mode)
         }
 
         i++;
-        addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], (LINE_F2 *)p);
+        addPrim(((DispSlot *)disp_cur_slot)->ot[disp_buf], p);
         menu_line_count++;
     }
 }
@@ -1000,9 +1000,9 @@ void debrief_draw_table(int mode)
             win_recs[i].text_mode = 1;
             idx = *(unsigned char *)(menu_targets + id);
             if (idx >= 0x4B)
-                win_recs[i].text = ((char **)menu_target_names)[idx - 0x4B];
+                win_recs[i].text = menu_target_names[idx - 0x4B];
             else
-                win_recs[i].text = ((char **)menu_obj_names)[idx];
+                win_recs[i].text = menu_obj_names[idx];
         }
         y = win_recs[i].x;
         x = win_recs[i].y + 4;
@@ -1696,7 +1696,7 @@ void rank_frame(void)
             menu_font_clut = 5;
             menu_font_prop = 1;
             menu_print("New Aircraft Available!", 0x90, 0x50);
-            menu_print(((char **)menu_obj_names)[(unsigned char)menu_ac_types[debrief_new_ac]], 0xA0, 0x68);
+            menu_print(menu_obj_names[(unsigned char)menu_ac_types[debrief_new_ac]], 0xA0, 0x68);
             menu_font_clut = 0;
         }
         rank_gauge_draw(save_slot_rec->points);

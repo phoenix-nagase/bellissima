@@ -129,10 +129,10 @@ void demo_replay_clear(void)
         p2--;
     }
 
-    p3 = (Missile *)wpn_missiles;
+    p3 = wpn_missiles;
     p3 += 15;
     for (i = 0xF; i >= 0; i--) {
-        p3->w48 = 0;
+        p3->flags = 0;
         p3--;
     }
 
@@ -152,7 +152,7 @@ void demo_replay_clear(void)
         } while (i < n);
     }
 
-    p6 = (FxDebris *)fx_debris;
+    p6 = fx_debris;
     p6 += 63;
     for (i = 0x3F; i >= 0; i--) {
         p6->flags = 0;

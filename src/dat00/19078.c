@@ -480,7 +480,7 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
 
     i = 0;
     for (i = 0; i < fx_debris_count; i++) {
-        if ((*(u32 *)((char *)fx_debris + i * 0xA8) & 0x100) == 0)
+        if ((fx_debris[i].flags & 0x100) == 0)
             break;
     }
     if (i == 0x40)
@@ -500,7 +500,7 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
         }
     }
 
-    p = (FxDebris *)((char *)fx_debris + i * 0xA8);
+    p = &fx_debris[i];
 
     p->flags = (flags & 0xFFF00000) | 0x500;
     p->life = flags & 0xFF;
@@ -547,37 +547,38 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
     }
 
     if ((flags & 0x0F000000) == 0x03000000) {
-        p->poly1_rgbc = 0x20DDDDDD;
-        p->poly0_rgbc = 0x20DDDDDD;
-        p->dot1_rgbc = 0x68DDDDDD;
-        p->dot0_rgbc = 0x68DDDDDD;
+        *(u_long *)&p->tri[1].r0 = 0x20DDDDDD;
+        *(u_long *)&p->tri[0].r0 = 0x20DDDDDD;
+        *(u_long *)&p->dot[1].r0 = 0x68DDDDDD;
+        *(u_long *)&p->dot[0].r0 = 0x68DDDDDD;
     } else {
         cc = 0x111111;
         if (flt_mission_flags & 0x800)
             cc = 0x444444;
-        p->poly1_rgbc = cc | 0x20000000;
-        p->poly0_rgbc = cc | 0x20000000;
-        p->dot1_rgbc = cc | 0x68000000;
-        p->dot0_rgbc = cc | 0x68000000;
+        *(u_long *)&p->tri[1].r0 = cc | 0x20000000;
+        *(u_long *)&p->tri[0].r0 = cc | 0x20000000;
+        *(u_long *)&p->dot[1].r0 = cc | 0x68000000;
+        *(u_long *)&p->dot[0].r0 = cc | 0x68000000;
     }
 
     q = p;
     i = ((int)flags >> 8) & 0xFF;
-    q->v0_z = q->v1_x = i * 2;
-    q->v2_x = -i;
-    q->v1_z = q->v2_z = -i;
-    q->big_v2_y = 0;
-    q->big_v1_y = 0;
-    q->big_v0_y = 0;
-    q->big_v0_x = 0;
-    q->v2_y = 0;
-    q->v1_y = 0;
-    q->v0_y = 0;
-    q->v0_x = 0;
-    q->big_v0_z = q->v0_z * 4;
-    q->big_v1_x = q->v1_x * 4;
-    q->big_v2_x = q->v2_x * 4;
-    q->big_v1_z = q->big_v2_z = q->v1_z * 4;
+    q->v[0][0].vz = q->v[0][1].vx = i * 2;
+    q->v[0][2].vx = -i;
+    q->v[0][1].vz = q->v[0][2].vz = -i;
+    q->v[1][2].vy = 0;
+    q->v[1][1].vy = 0;
+    q->v[1][0].vy = 0;
+    q->v[1][0].vx = 0;
+    q->v[0][2].vy = 0;
+    q->v[0][1].vy = 0;
+    q->v[0][0].vy = 0;
+    q->v[0][0].vx = 0;
+    /* FAKE(expr): the four corners are read unsigned; as plain shorts the loads sign-extend */
+    q->v[1][0].vz = (u16)q->v[0][0].vz * 4;
+    q->v[1][1].vx = (u16)q->v[0][1].vx * 4;
+    q->v[1][2].vx = (u16)q->v[0][2].vx * 4;
+    q->v[1][1].vz = q->v[1][2].vz = (u16)q->v[0][1].vz * 4;
     return (intptr_t)p;
 }
 
@@ -1011,9 +1012,9 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
 
     bp = (unsigned *)((char *)b + 0x10);
 
-    base = (Missile *)wpn_missiles;
+    base = wpn_missiles;
     for (idx = 0; idx < 0x10; idx++) {
-        if (!(base[idx].w48 & 0x100))
+        if (!(base[idx].flags & 0x100))
             break;
     }
 
@@ -1021,11 +1022,11 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
         return 0;
 
     p = &base[idx];
-    p->p44 = a;
+    p->owner = (Actor *)a;
     ((Actor *)a)->missiles_out = ((Actor *)a)->missiles_out + 1;
 
     sd = (signed char)d;
-    p->w54 = sd;
+    p->target = sd;
     if (sd < 0) {
         S.v[0] = bp[0];
         S.v[1] = bp[1];
@@ -1039,52 +1040,52 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
         S.v[1] = 0;
         S.v[0] = 0;
         S.v[2] = 0x1000;
-        RotTrans((SVECTOR *)S.v, (VECTOR *)((char *)p + 0x34), (long *)&idx);
-        p->w34 = p->w34 * 4;
-        p->w38 = p->w38 * 4;
-        p->w3C = p->w3C * 4;
-        p->w34 = p->w34 + ((Motion *)b)->vel.vx;
-        p->w38 = p->w38 + ((Motion *)b)->vel.vy;
-        p->w3C = p->w3C + ((Motion *)b)->vel.vz;
+        RotTrans((SVECTOR *)S.v, &p->vel, (long *)&idx);
+        p->vel.vx = p->vel.vx * 4;
+        p->vel.vy = p->vel.vy * 4;
+        p->vel.vz = p->vel.vz * 4;
+        p->vel.vx = p->vel.vx + ((Motion *)b)->vel.vx;
+        p->vel.vy = p->vel.vy + ((Motion *)b)->vel.vy;
+        p->vel.vz = p->vel.vz + ((Motion *)b)->vel.vz;
     }
 
     switch (((unsigned)d >> 8) & 0xF) {
-    case 1: p->w4C = 0x64; break;
-    case 2: p->w4C = 0x6E; break;
-    case 3: p->w4C = 0x3C; break;
-    default: p->w4C = 0x50; break;
+    case 1: p->damage = 0x64; break;
+    case 2: p->damage = 0x6E; break;
+    case 3: p->damage = 0x3C; break;
+    default: p->damage = 0x50; break;
     }
 
     switch (((unsigned)d >> 16) & 0xF) {
     case 1:
-        p->s5C = 0x1E;
-        p->s5E = 0x3C;
+        p->guide_from = 0x1E;
+        p->guide_until = 0x3C;
         break;
     case 2:
-        p->s5C = 0x1E;
-        p->s5E = 0xFF;
+        p->guide_from = 0x1E;
+        p->guide_until = 0xFF;
         break;
     default:
-        p->s5C = 0x5;
-        p->s5E = 0xFF;
+        p->guide_from = 0x5;
+        p->guide_until = 0xFF;
         break;
     }
 
-    p->w48 = (((Actor *)a)->flags & 0xF0000) | 0x500 | (((Actor *)a)->slot & 0x3F);
+    p->flags = (((Actor *)a)->flags & 0xF0000) | 0x500 | (((Actor *)a)->slot & 0x3F);
 
     p->pos = *(VECTOR *)c;
 
-    p->w10 = ((Motion *)b)->rot.pitch;
-    p->w14 = ((Motion *)b)->rot.yaw;
-    p->w18 = 0;
-    p->s50 = 0;
-    p->s52 = 0x5A;
+    p->rot.pitch = ((Motion *)b)->rot.pitch;
+    p->rot.yaw = ((Motion *)b)->rot.yaw;
+    p->rot.roll = 0;
+    p->age = 0;
+    p->life = 0x5A;
 
-    p->w30 = ((Actor *)a)->m.speed + 0x2000;
+    p->speed = ((Actor *)a)->m.speed + 0x2000;
     idx = (unsigned)d >> 24;
     if (idx < 4)
         idx = 0x11C;
-    p->w58 = ((Actor *)a)->m.speed + (idx << 11);
+    p->max_speed = ((Actor *)a)->m.speed + (idx << 11);
 }
 
 /* Fires a bullet from `a` into the first free one of the 64 0x60-byte
@@ -1256,9 +1257,6 @@ void cam_mode_next(void) {
    (kill camera) behind the player, turned towards the target. */
 void cam_follow(void)
 {
-    typedef struct { int a[25]; } Blk25;
-    typedef struct { int a[9]; } Blk9;
-    typedef struct { int a[8]; } Blk8;
     int *p;
     int *srcp;
     int *sp2;
@@ -1274,13 +1272,13 @@ void cam_follow(void)
 
     p = &cam_obj.m.speed;
     srcp = p + 13;
-    p[0] = ((int *)obj_table[0])[21];
+    p[0] = obj_table[0]->m.speed;
     mat_from_angles(p - 8, srcp, (short *)(p + 31));
 
-    *(Blk9 *)(p + 22) = *(Blk9 *)srcp;
+    cam_obj.path_imat = *(S36 *)srcp;
 
     base = (int *)&cam_obj.path_mat;
-    *(Blk8 *)base = *(Blk8 *)(base - 8);
+    cam_obj.path_mat = cam_obj.mat;
     end4 = base - 8;
 
     if (cam_mode == 2) {
@@ -1406,7 +1404,7 @@ int plr_land(PS *s2)
         mat_from_angles(q + 4, s2->imat.f, (short *)&s2->mat);
         s2->path_imat = s2->imat;
         s2->path_mat = s2->mat;
-        *(Blk16 *)(q + 17) = *(Blk16 *)(q + 4);
+        ((Motion *)q)->path = ((Motion *)q)->rot;
         q[23] = 0;
         q[22] = 0;
         q[21] = 0;
@@ -1426,7 +1424,7 @@ int plr_land(PS *s2)
         cam_obj.m.rot.yaw = 0;
         cam_obj.m.rot.roll = 0;
         mat_from_angles(q + 4, q + 25, (short *)(q + 43));
-        *(Blk36 *)(q + 34) = *(Blk36 *)(q + 25);
+        cam_obj.path_imat = cam_obj.imat;
         plr_stage = 1;
     case 1:
         if (plr_stage_time < 0x78) {
@@ -1516,7 +1514,7 @@ int plr_land(PS *s2)
             mat_from_angles(q + 4, s2->imat.f, (short *)&s2->mat);
             s2->path_imat = s2->imat;
             s2->path_mat = s2->mat;
-            *(Blk16 *)(q + 17) = *(Blk16 *)(q + 4);
+            ((Motion *)q)->path = ((Motion *)q)->rot;
             q[23] = 0;
             q[22] = 0;
             q[21] = 0;

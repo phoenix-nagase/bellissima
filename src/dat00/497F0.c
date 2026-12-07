@@ -8,7 +8,7 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern Dev2A0 snd_common_attr;
-extern char sys_unused_sprts[]; /* two 8x8 SPRT sys_init_timer_light fills in; nothing draws them */
+extern SPRT sys_unused_sprts[]; /* two 8x8 SPRT sys_init_timer_light fills in; nothing draws them */
 extern unsigned char snd_voice_of[];
 extern unsigned char snd_voice_of_last[];
 extern S4 snd_voices[];
@@ -1098,7 +1098,7 @@ void font_init_kanji_cache(void) {
 /* Sets up the root-counter event, the two sprite primitives at sys_unused_sprts and the default colour and light matrices. */
 void sys_init_timer_light(void)
 {
-    struct SprtTagW *p;
+    SPRT *p;
     int i;
 
     EnterCriticalSection();
@@ -1107,9 +1107,9 @@ void sys_init_timer_light(void)
     SetRCnt(0xF2000001, 0x7FFF, 0x1000);
     ExitCriticalSection();
     for (i = 0; i < 2; i++) {
-        p = (struct SprtTagW *)sys_unused_sprts + i;
+        p = sys_unused_sprts + i;
         setTagLen(p, 4);
-        p->rgb_code = 0x64808080;
+        *(u_long *)&p->r0 = 0x64808080;
         p->x0 = 0xA0;
         p->y0 = 0x78;
         p->u0 = 0;
@@ -1269,7 +1269,7 @@ void sys_reset_state(void)
 
 /* Points the file table at 0x80016804, starts the CD loader and reads the
    first word of the file table area at 0x80016800. */
-void sys_init_files(void) { filetab_set((int *)FIXED_RAM(0x80016804)); cdld_init(); sys_exec_base = *(int *)FIXED_RAM(0x80016800); }
+void sys_init_files(void) { filetab_set((int *)FIXED_RAM(0x80016804)); cdld_init(); sys_exec_base = *(struct EXEC **)FIXED_RAM(0x80016800); }
 
 /* Stops drawing, callbacks, sound, CD and pads, and resets the GPU. */
 void sys_shutdown(void)
