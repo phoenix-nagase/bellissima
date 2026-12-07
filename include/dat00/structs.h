@@ -1471,6 +1471,14 @@ typedef struct {
     int ents[1][2];
 } FileTabBlock;
 
+/* A pack as loaded (sys_load_pack): a word, the number of sections, then
+   each section's offset from the pack's start. */
+typedef struct {
+    int f0;
+    int count;
+    int offs[1];
+} PackHdr;
+
 /* A 4-byte block a single function copies whole. */
 struct S4 { char b[4]; };
 

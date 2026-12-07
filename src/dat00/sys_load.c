@@ -333,8 +333,8 @@ int sys_load_pack(void *a, int b, int c, int d)
 
     for (i = 0; i < b; i++) {
         elem = ((char **)a)[i];
-        count = *(int *)(elem + 4);
-        offsets = (int *)(elem + 8);
+        count = ((PackHdr *)elem)->count;
+        offsets = ((PackHdr *)elem)->offs;
         for (j = 0; j < count; j++)
             sys_parts[d++] = (char *)(*offsets++ + (intptr_t)elem);
     }
