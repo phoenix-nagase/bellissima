@@ -55,7 +55,7 @@ unsigned int st_unused_dma_regs[3] = { 0x1F801090, 0x1F8010A8, 0x1F8010A0 }; /* 
 volatile unsigned int *st_cd_dma_chcr_reg = (volatile unsigned int *)0x1F8010B8;
 unsigned int st_unused_dma_intr_regs[5] = { 0x1F8010B0, 0x1F8010D8, 0x1F8010D0, 0x1F801070, 0x1F801074 }; /* DMA 3 and 5 and interrupt register addresses; nothing refers to these bytes */
 int st_intr_exit_code = 0;
-unsigned int D_80181158 = 0; /* no symbol: nothing refers to these bytes */
+unsigned int st_unused_word = 0; /* nothing refers to these bytes */
 
 int CdRead2(int arg)
 {

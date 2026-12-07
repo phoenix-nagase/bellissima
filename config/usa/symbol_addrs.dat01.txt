@@ -366,6 +366,12 @@ mdec_unused_dma_regs = 0x8016FB1C;
 mdec_cmd_reg = 0x8016FB34;
 mdec_ctrl_reg = 0x8016FB38;
 mdec_dpcr_reg = 0x8016FB3C;
+gpu_unused_word = 0x80180C90;
+cd_bios_unused_word = 0x80180D50;
+cd_bios_unused_words = 0x80180FF4;
+st_unused_word = 0x80181158;
+pad_enable_fn = 0x80182AD8;
+pad_disable_fn = 0x80182ADC;
 // DecDCTvlc's two lookup tables: 8-byte entries indexed by the next 13 bits of the stream, 4-byte entries by the next 9.
 dec_dct_vlc_tbl13 = 0x80170340;
 dec_dct_vlc_tbl9 = 0x80180340;

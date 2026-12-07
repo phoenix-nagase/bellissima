@@ -800,6 +800,12 @@ gpu_env_que = 0x800AFDCD;
 gpu_env_debug = 0x800AFDCE;
 gpu_env_reverse = 0x800AFDCF;
 gpu_env_h = 0x800AFDD2;
+gpu_unused_word = 0x800AFECC;
+cd_bios_unused_word = 0x800B52E4;
+cd_bios_unused_words = 0x800B5588;
+pad_enable_fn = 0x800B7C10;
+pad_disable_fn = 0x800B7C14;
+patch_card_resume = 0x800B7C2C;
 // crt0's first data word: _start subtracts it, with the end of the program, from the stack top for InitHeap's size (PsyQ's _stacksize; the word after it is not read).
 _stacksize = 0x800B6728;
 _spu_rev_attr_depth_right = 0x800B675A;
