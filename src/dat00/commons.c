@@ -695,7 +695,7 @@ int debrief_gun_kills BSS; /* size: to the next name */
 int debrief_launcher_kills BSS; /* size: to the next name */
 int debrief_nontgt_kills BSS; /* size: to the next name */
 void *sys_parts[14] BSS ALIGN8;
-char D_800BC128[8] BSS ALIGN8; /* named by no code */
+char D_800BC128[8] BSS ALIGN8; /* named by no code; not part of sys_parts, whose last entry the code fills is [13] (the packs read at slot 2 hold at most 11 parts, [2]-[12]; sys_load_demo sets [13]) */
 CamObj cam_obj BSS ALIGN8;
 #ifdef REGION_JAPAN
 char caption_glyph_codes[0x400] BSS ALIGN8; /* size: to the next name */
