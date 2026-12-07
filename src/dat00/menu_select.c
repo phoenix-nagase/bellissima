@@ -76,6 +76,7 @@ static char save_menu_times[0x60];
 
 /* menu_select's uninitialised data: commons, which the linker places. */
 int rec_sorties_grow;
+// name?: (written only, by save_menu_init; nothing reads it)
 int D_800B7D50;
 int rec_setup;
 int rec_menu_sel;

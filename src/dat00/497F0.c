@@ -168,6 +168,7 @@ SndEntry snd_table[139] = {
 };
 
 /* 497F0's uninitialised data: commons, which the linker places. */
+// name?: (the D_ commons here are written only, by sys_reset_state and font_put_kanji; nothing in this program reads them, so the code gives no name)
 int D_800B7C5C;
 int D_800B7C60;
 int D_800B7C88;

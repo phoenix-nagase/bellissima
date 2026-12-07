@@ -16,6 +16,7 @@ extern LINE_F2 *title_line_prims[];
 int title_strip_scroll;
 int title_line_count;
 int title_intro_phase;
+// name?: (set to 0x140 by title_reset; nothing reads it)
 short D_800B810C;
 int pad_repeat_count;
 int title_phase;
@@ -23,6 +24,7 @@ int title_tile_scroll;
 int title_intro_hold;
 POLY_FT4 *title_upper_quad; /* ? */ /* one POLY_FT4 per buffer, 80x20 at y 0x198 of the title screen; what it shows is not pinned */
 int title_intro_timer;
+// name?: disp_prim_mode? (disp_init sizes the 0x20-byte list 0x600 when it equals 4, else 0x9E8; nothing writes it, so it stays 0)
 int D_800B8558;
 int title_fade;
 POLY_FT4 *title_lower_quad; /* ? */ /* one POLY_FT4 per buffer, 16 high at y 0x1B8 of the title screen; what it shows is not pinned */

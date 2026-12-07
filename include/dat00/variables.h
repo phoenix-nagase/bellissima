@@ -14,6 +14,7 @@ extern char *keycfg_action_captions[24]; /* the button actions in the release's 
 int replay_rec_total;
 int opt_screen;
 char *flt_fade_tpages;
+// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B7C70;
 int sys_work_vblanks;
 MuzzleFlash *plr_muzzle_flash;
@@ -31,6 +32,7 @@ int sys_mode;
 int demo_loops;
 char *rank_names;
 int sys_vsync_mode;
+// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B7D3C;
 int gamecfg_cursor;
 int menu_snd_queue;
@@ -143,8 +145,10 @@ int font_state_count;
 char **mmdl_models;
 int caption_glyph_count;
 int flt_start_locked;
+// name?: menu_x? (set to 0x50, or 0x10 by opt_menu_update, by the title and options screens; nothing reads it)
 short D_800B8178;
 char *death_specs; /* likely: the mission's death records, whose bytes pick the stages of a death */
+// name?: menu_w? (set to 0x140 or 0x160 by the title and options screens beside D_800B8178; nothing reads it)
 short D_800B8180;
 int sys_heap_mark;
 int menu_proj_from;
@@ -169,9 +173,11 @@ char *scratch_save_buf;
 short *debrief_type_points;
 int flt_phase_time;
 char **keycfg_pad4_models;
+// name?: (cleared by demo_reset_vars and flt_main beside the plr_debug_ words; nothing reads it)
 int D_800B8258;
 int *plr_roll_ctl_pitch_tab;
 int obj_wingman_model_lod;
+// name?: (set to -1 by menu_select and 70DCC as a menu screen starts; nothing reads it)
 int D_800B8268;
 int tgt_player_tailing_next;
 char *flt_unused_buf;
@@ -273,6 +279,7 @@ int sys_draw_vblanks;
 int menu_print_only;
 int sys_prim_ofs; /* likely: bytes used of the draw context's primitive buffer */
 int replay_fx_count;
+// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B85B0;
 extern POLY_FT4 *title_label_prims[];
 char *fx_sprites;
@@ -293,11 +300,13 @@ volatile int menu_load_done; /* set by the load callback menu_load_done_cb */
 int brief_mode_new; /* likely: 1 on the first frame of a briefing mode */
 int msel_tab_new; /* likely: 1 on the first frame of a mission-select tab */
 SaveSys *save_sys_rec;
+// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B8674;
 extern TILE *menu_tile_prims[];
 int plr_view_target;
 int cam_mode;
 int flt_mission; /* the mission number, byte 3 of the mission's data */
+// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B8694;
 int flt_options;
 /* Primitive cursor. An array of one: declared as a scalar, its update in
@@ -325,6 +334,7 @@ int sky_star_count;
 int *plr_alt_min_speed_tab;
 unsigned char **map_high_models;
 int hud_msg_strings;
+// name?: frame_count_? (cleared with sys_prim_ofs and dbg_sp_count at each frame start by 497F0, title_main and 62720; nothing reads it, so the code gives no name)
 int D_800B874C;
 int hud_map_angle;
 int *plr_shadow;

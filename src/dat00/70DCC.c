@@ -126,6 +126,7 @@ int brief_mode;
 int brief_path_tick;
 TILE *menu_bg_tiles;
 int brief_labels_on;
+// name?: (cleared once; nothing reads it)
 int D_800B7E28;
 int brief_view_tick;
 int acsel_cursor;
@@ -181,6 +182,7 @@ POLY_FT4 *sup_label_quads[2];
 int acsel_path_index;
 unsigned char brief_menu_count;
 int acsel_slide_timer;
+// name?: (set to 2 once; nothing reads it)
 int D_800B8618;
 char *acsel_stats;
 char *msel_place_names;
