@@ -220,14 +220,14 @@ int dbg_menu_update(void)
                     REC66A4->clut = REC66A4->src->set->clut;
                     REC66A4->cell_h = REC66A4->src->cell_h;
                     REC66A4->glyph_set = REC66A4->src->set->page;
-                    REC66A4->alt_glyph_set = REC66A4->src->alt_set->page;
+                    REC66A4->alt_glyph_set = FONT_ALT(REC66A4->src, page);
                     REC66A4->row_w = REC66A4->src->set->row_w;
-                    REC66A4->alt_row_w = REC66A4->src->alt_set->row_w;
+                    REC66A4->alt_row_w = FONT_ALT(REC66A4->src, row_w);
                     REC66A4->u = REC66A4->src->set->u;
                     REC66A4->v = REC66A4->src->set->v;
                     REC66A4->cell_w = REC66A4->src->cell_w;
-                    REC66A4->alt_u = REC66A4->src->alt_set->u;
-                    REC66A4->alt_v = REC66A4->src->alt_set->v;
+                    REC66A4->alt_u = FONT_ALT(REC66A4->src, u);
+                    REC66A4->alt_v = FONT_ALT(REC66A4->src, v);
                     REC66A4->wide_w = REC66A4->src->wide_w;
 
                     {

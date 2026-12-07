@@ -16,14 +16,14 @@ extern int menu_entry_mission[];
         r->clut = r->src->set->clut; \
         r->cell_h = r->src->cell_h; \
         r->glyph_set = r->src->set->page; \
-        r->alt_glyph_set = r->src->alt_set->page; \
+        r->alt_glyph_set = FONT_ALT(r->src, page); \
         r->row_w = r->src->set->row_w; \
-        r->alt_row_w = r->src->alt_set->row_w; \
+        r->alt_row_w = FONT_ALT(r->src, row_w); \
         r->u = r->src->set->u; \
         r->v = r->src->set->v; \
         r->cell_w = r->src->cell_w; \
-        r->alt_u = r->src->alt_set->u; \
-        r->alt_v = r->src->alt_set->v; \
+        r->alt_u = FONT_ALT(r->src, u); \
+        r->alt_v = FONT_ALT(r->src, v); \
         r->wide_w = r->src->wide_w;
 #define TOSCR(r) \
         FONT_VAL(src) = r->src; \

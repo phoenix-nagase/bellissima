@@ -4532,11 +4532,11 @@ int flt_init_slots(void)
 #define INIT() \
     REC->src = font_table + 2; REC->font_no = 2; \
     REC->clut = REC->src->set->clut; REC->cell_h = REC->src->cell_h; \
-    REC->glyph_set = REC->src->set->page; REC->alt_glyph_set = REC->src->alt_set->page; \
-    REC->row_w = REC->src->set->row_w; REC->alt_row_w = REC->src->alt_set->row_w; \
+    REC->glyph_set = REC->src->set->page; REC->alt_glyph_set = FONT_ALT(REC->src, page); \
+    REC->row_w = REC->src->set->row_w; REC->alt_row_w = FONT_ALT(REC->src, row_w); \
     REC->u = REC->src->set->u; REC->v = REC->src->set->v; \
-    REC->cell_w = REC->src->cell_w; REC->alt_u = REC->src->alt_set->u; \
-    REC->alt_v = REC->src->alt_set->v; REC->wide_w = REC->src->wide_w
+    REC->cell_w = REC->src->cell_w; REC->alt_u = FONT_ALT(REC->src, u); \
+    REC->alt_v = FONT_ALT(REC->src, v); REC->wide_w = REC->src->wide_w
 
 /* Makes its font the one in use, with colour n. */
 #define PART(n) \
