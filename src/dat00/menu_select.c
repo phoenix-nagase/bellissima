@@ -19,9 +19,6 @@ extern RecSortie rec_sorties_list[];
 extern int rec_log_values[12];
 extern int D_800BF644[];
 
-/* ALIAS: the address of rec_log_values[13], the second word past its end (the second
-   entry of snd_voices), for rec_log_layout's clearing loop */
-PART_NAME(int, rec_log_values_13, rec_log_values + 13);
 /* ALIAS: menu_cam.c[0].from and c[1].to under their own symbols, for
    shop_open, which addresses them apart from the rest of menu_cam */
 PART_NAME(V16, menu_cam_eye_from, &menu_cam.c[0].from);
@@ -1695,12 +1692,12 @@ void rec_log_layout(void)
     Win *z;
 
     k = 0;
-    tbl = rec_log_values;
     str = menu_mission_targets(rec_log_mission);
-    for (i = 11; i >= 0; i--) {
-        /* FAKE(expr): rec_log_values[i + 2] through the symbol of entry 13, where the loop starts; through rec_log_values it shares tbl's register and is two instructions longer. The twelve words cleared from entry 2 run two past the end, into snd_voices. */
-        rec_log_values_13[i - 11] = 0;
-    }
+    /* The twelve words cleared from entry 2 run two past the end, into
+       snd_voices. */
+    for (i = 11; i >= 0; i--)
+        rec_log_values[i + 2] = 0;
+    tbl = rec_log_values;
     for (i = 0; i < 12; i++) {
         *((char *)&win_recs[i] + 2) = 3;
         win_recs[i].text_mode = 1;

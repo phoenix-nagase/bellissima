@@ -605,12 +605,8 @@ void save_slot_init(SaveSlot *p)
     }
 
     p->play_time = 0;
-    i = 0x15;
-    q1 = (char *)p + 0x54;
-    for (; i >= 0; i--) {
-        *(int *)(q1 + 0x1C0) = 0; /* FAKE(expr): stage_time cleared from its end through a byte pointer into the record; the indexed loop compiles differently */
-        q1 -= 4;
-    }
+    for (i = 0x15; i >= 0; i--)
+        p->stage_time[i] = 0;
     p->sum = 0;
     save_slot_set_sum(p);
 }

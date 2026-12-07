@@ -68,7 +68,7 @@ extern void exit(int a) __attribute__((noreturn));
 extern void MDEC_reset(int arg);
 extern void MDEC_in(u32 *p, u32 x);
 extern void MDEC_out(int pad, u32 val);
-extern int MDEC_in_sync();  /* PROTO: defined with no parameters; one caller passes 2 arguments */
+extern int MDEC_in_sync(void);
 extern int MDEC_out_sync(void);
 extern int MDEC_status(void);
 extern int timeout(char *name);
@@ -106,7 +106,6 @@ extern int CD_initvol(void);
 extern void CD_initintr(void);
 extern int CD_init(void);
 extern int CD_datasync(int mode);
-/* PROTO: defined with 2 arguments; callers pass 0. */
 extern int CD_getsector(int a0, int a1);
 extern void callback(void);
 extern int _cmp(int a, int b);

@@ -225,6 +225,34 @@ typedef struct {
     char name[1];
 } IsoDirRec;
 
+/* libgpu's state (SYS.OBJ), one record that ResetGraph clears: the GPU
+   type _reset reports, whether the command queue is used, the debug level,
+   the reverse flag, the frame buffer's size, the draw-sync callback's
+   pending flag and the callback, and the current drawing and display
+   environments. */
+typedef struct {
+    unsigned char type;
+    unsigned char que;
+    unsigned char debug;
+    unsigned char reverse;
+    short w;
+    short h;
+    volatile int drawsync_pending;
+    int drawsync_cb;
+    DRAWENV drawenv;
+    volatile DISPENV dispenv;
+} GpuEnv;
+
+/* An entry of libcd's directory cache, one per path table record, as
+   CD_newmedia fills it: the directory's number (counting from 1), its
+   parent's number, its first sector and its name. */
+typedef struct {
+    int id;
+    int parent;
+    int extent;
+    char name[32];
+} CdIsoDir;
+
 /* libcd's timeout alarm (BIOS.OBJ): the VSync count to give up at, a
    polling count, and the name of the waiting function. */
 typedef struct CdAlarm {

@@ -965,7 +965,6 @@ extern int CD_initvol(void);
 extern void CD_initintr(void);
 extern int CD_init(void);
 extern int CD_datasync(int mode);
-/* PROTO: defined with 2 arguments; callers pass 0. */
 extern int CD_getsector(int a0, int a1);
 extern void callback(void);
 extern int _cmp(int a, int b);

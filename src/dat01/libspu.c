@@ -30,12 +30,11 @@ int _spu_rev_attr_delay = 0;
 int _spu_rev_attr_feedback = 0;
 int _spu_RQvoice = 0;
 int _spu_RQmask = 0;
-unsigned int _spu_voice_centerNote[268] = {
-    0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000,
-    0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000,
+unsigned short _spu_voice_centerNote[536] = {
+    0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000,
+    0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000,
+    0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000,
 };
-/* ALIAS: the last of the 24 voices' centre notes, where _SpuInit's loop starts */
-PART_NAME(unsigned short, D_801822D6, (unsigned short *)_spu_voice_centerNote + 23);
 int _spu_env = 0;
 int _spu_isCalled = 0;
 volatile unsigned short *_spu_RXX = (volatile unsigned short *)0x1F801C00;
@@ -100,14 +99,12 @@ void SpuInit(void) {
 /* Resets the SPU voice state: optionally sets the 24 voice words to 0xC000, restarts SpuStart and clears the transfer state. */
 void _SpuInit(int arg) {
     int i;
-    unsigned short *p;
     ResetCallback();
     _spu_init(arg);
     if (arg == 0) {
         unsigned short c = 0xC000;
-        for (i = 0x17, p = D_801822D6; i >= 0; i--, p--) {
-            *p = c;
-        }
+        for (i = 23; i >= 0; i--)
+            _spu_voice_centerNote[i] = c;
     }
     SpuStart();
     _spu_rev_flag = 0;
