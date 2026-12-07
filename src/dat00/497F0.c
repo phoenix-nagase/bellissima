@@ -201,6 +201,10 @@ FontGlyphSet *font_glyph_sets;
 int D_800B856C;
 int D_800B8764;
 
+/* the word index in a KanjiCache, which font_put_kanji reads as words: 261 and
+   262 on the console, where its pointer is 4 bytes */
+#define KANJI_WORD(m) (OFFSET_OF(KanjiCache, m) / sizeof(int))
+
 /* Finds or claims a cache slot for id a0 in the scratch_save_buf table (loading it through the scratchpad-selected loader when new) and adds a sprite for it to the list in a1. */
 void font_put_kanji(int a0, FontTextList *a1) {
     SPRT *pr;
@@ -232,7 +236,7 @@ void font_put_kanji(int a0, FontTextList *a1) {
         i = 0;
         for (; i < 0x100; i++) {
             if (arr[i + 5] == 0) {
-                fn(*(u8 **)&arr[261] + i * arr[262], a0);
+                fn(*(u8 **)&arr[KANJI_WORD(pixels)] + i * arr[KANJI_WORD(glyph_size)], a0);
                 arr[i + 5] = a0 | 0xC0000000;
                 pr->u0 = (i >> 2) * FONT_VAL(cell_h);
                 pr->v0 = (i & 3) * FONT_CUR->wide_w;
@@ -244,7 +248,7 @@ void font_put_kanji(int a0, FontTextList *a1) {
             i = 0;
             for (; i < 0x100; i++) {
                 if (!(arr[i + 5] & 0x40000000)) {
-                    fn(*(u8 **)&arr[261] + i * arr[262], a0);
+                    fn(*(u8 **)&arr[KANJI_WORD(pixels)] + i * arr[KANJI_WORD(glyph_size)], a0);
                     arr[i + 5] = a0 | 0xC0000000;
                     pr->u0 = (i >> 2) * FONT_VAL(cell_h);
                     pr->v0 = (i & 3) * FONT_VAL(wide_w);
@@ -281,19 +285,19 @@ void font_put_kanji(int a0, FontTextList *a1) {
 }
 
 /* Text output, one two-byte character: codes 0x829F.. and 0x8340.. pick a
-   glyph cell (when the font record's field 0x10 is set), then a sprite at the
+   glyph cell (when the font record's alt_set is set), then a sprite at the
    scratchpad cursor is added to the list in ot and the cursor x advances. */
 void font_put_kana(unsigned id, FontTextList *ot)
 {
     int *base;
     int *ptr;
-    int cond;
+    intptr_t cond;
     SPRT *p;
     unsigned k;
 
     base = (int *)((DispBuf *)sys_draw_ctx)->buf;
     ptr = (int *)((FontState *)scratch_save_buf)->src;
-    cond = *(int *)((char *)ptr + 0x10);
+    cond = *(intptr_t *)((char *)ptr + OFFSET_OF(FontEntry, alt_set));
     p = (SPRT *)((u8 *)base + sys_prim_ofs);
 
     if (cond != 0) {
