@@ -117,6 +117,36 @@ unsigned char D_800B1234[128] = {
 };
 #endif
 
+/* A glyph's width. menu_print lets in 0x7D and 0x7E, one and two past a
+   table's 92 widths, and the console then reads the next table's first bytes:
+   in every region the tables lie one after another (font0, font1, font3,
+   font4, font2), then menu_title_tab_y, or the caption font's widths
+   (D_800B1234) in France and Germany. A host reads the same bytes without
+   reading outside the table. */
+#ifdef PSX_BUILD
+#define FONT_WIDTH(font, i) (font)[i]
+#else
+extern char menu_title_tab_y[];
+static unsigned char font_width(unsigned char *font, int i)
+{
+    if (i < 92 || font == menu_font1_widths)
+        return font[i];
+    i -= 92;
+    if (font == menu_font0_widths)
+        return menu_font1_widths[i];
+    if (font == menu_font3_widths)
+        return menu_font4_widths[i];
+    if (font == menu_font4_widths)
+        return menu_font2_widths[i];
+#ifdef REGION_FRA_GER
+    return D_800B1234[i];
+#else
+    return (unsigned char)menu_title_tab_y[i];
+#endif
+}
+#define FONT_WIDTH(font, i) font_width(font, i)
+#endif
+
 /* Menu text: queues string a0 as sprites of menu_text_sprts at (x, y) in
    the font chosen by menu_font (clut offset menu_font_clut, proportional
    widths when menu_font_prop is 1)
@@ -191,7 +221,7 @@ int menu_print(char *a0, int x, int y)
                 x = (x / 8 + 1) * 8;
                 continue;
             }
-            w = font[c - 0x21];
+            w = FONT_WIDTH(font, c - 0x21);
             c = (c - 0x21) * 8;
             p = (SPRT *)(menu_text_sprts[disp_buf] + menu_text_count * 20);
             p->u0 = FONT_VAL(u) + c;
