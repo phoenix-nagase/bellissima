@@ -27,7 +27,7 @@ extern void _SpuInit(int arg);
    drawing environment (92) and a display environment (20). */
 extern void memcpy(int arg, void *src, int size);
 
-extern int filetab_entry(int, int);
+extern int *filetab_entry(unsigned int type, unsigned int idx);
 extern int cdld_request_count(CdldRequest *r);
 
 /* sprintf-shaped: a buffer, a format, then the values. */
