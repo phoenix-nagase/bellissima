@@ -1134,8 +1134,14 @@ void rec_menu_frame(void)
         else
             *((char *)&win_recs[i] + 1) = 0;
     }
+#ifdef PSX_BUILD
     if (*((unsigned char *)&win_recs[3] + 2) == 1 && *((unsigned char *)&win_recs[3] + 0x2E) == 0)
         *((unsigned char *)&win_recs[3] + 0x2E) = 3;
+#else
+    /* 0x2E is record 4's state on the console, where a Win is 0x2C bytes */
+    if (win_recs[3].state == 1 && win_recs[4].state == 0)
+        win_recs[4].state = 3;
+#endif
     if (menu_boxes->state == 0) {
         menu_font = 0;
         menu_print(rec_rank_labels[rec_kind], 0xE0, 0xCC);
