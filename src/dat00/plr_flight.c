@@ -3,12 +3,22 @@
 #include "psyq/libgpu.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
+#include "dat00/cam.h"
+#include "dat00/demo.h"
+#include "dat00/flt.h"
+#include "dat00/hud.h"
+#include "dat00/map.h"
+#include "dat00/obj.h"
+#include "dat00/pad.h"
+#include "dat00/plr.h"
+#include "dat00/prim.h"
+#include "dat00/sys.h"
+#include "dat00/tgt.h"
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 /* ALIAS: cam_obj's m.vel.vx under its own symbol, for the accesses that only
-   match that way (variables.h has the fields other units name too) */
+   match that way (cam.h has the fields other units name too) */
 PART_NAME(int, cam_obj_vel_x, &cam_obj.m.vel.vx);
 
 

@@ -3,7 +3,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
+#include "dat00/obj.h"
 #include "dat00/functions.h"
 
 /* Range class of a distance for hud_data radar_mode (hud_draw_radar's

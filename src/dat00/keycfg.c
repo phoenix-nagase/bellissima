@@ -3,7 +3,14 @@
 #include "structs.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
+#include "dat00/disp.h"
+#include "dat00/menu.h"
+#include "dat00/opt.h"
+#include "dat00/pad.h"
+#include "dat00/save.h"
+#include "dat00/snd.h"
+#include "dat00/sys.h"
+#include "dat00/title.h"
 #include "dat00/functions.h"
 
 /* keycfg's .data, 0x800AD9E8-0x800AE958 in USA. */

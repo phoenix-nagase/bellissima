@@ -3,7 +3,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
+#include "dat00/sys.h"
 #include "dat00/functions.h"
 
 /* sys_exec's .sbss, 0x800B7A28-0x800B7A30: its statics, in this order. */

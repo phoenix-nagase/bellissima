@@ -2,18 +2,19 @@
    linker gave them. No source file of the game's was like this one.
 
    A common is a variable declared without `static`, `extern` or an
-   initialiser (`int x;`); the units and the program's variables.h declare
-   them so, with their types. The original linker allocated them after every
-   object's own cleared data: the small ones (reached through $gp) at the
-   end of .sbss, the others at the end of .bss, in an order of its own that
-   GNU ld does not repeat. Each is defined here instead, by name and size,
+   initialiser (`int x;`); the units and the program's subsystem headers
+   (include/dat00/*.h) declare them so, with their types. The original
+   linker allocated them after every object's own cleared data: the small
+   ones (reached through $gp) at the end of .sbss, the others at the end of
+   .bss, in an order of its own that GNU ld does not repeat. Each is defined here instead, by name and size,
    and the declarations elsewhere resolve to these definitions. That linker
    put each on its size rounded up to a power of two, at most 8, and a
    definition here says so by its type and ALIGN8: a common the units
    declare as a pointer is void * (an array of them void *[n]), one they
-   declare as a record is its struct, so that a host with wider pointers
-   gives each its room; the others are char, short and int for 1, 2 and 4
-   bytes and a char array (which cc1 puts on a multiple of 4) otherwise.
+   declare as a record is its struct, one that keeps an address as an
+   integer intptr_t, so that a host with wider pointers gives each its
+   room; the others are char, short and int for 1, 2 and 4 bytes and a
+   char array (which cc1 puts on a multiple of 4) otherwise.
    ALIGN8 marks each one longer than 4. A size marked "to the next name" is the
    distance to the next name code uses (the declarations give none); a
    common "named by no code" fills a hole that the alignment does not
@@ -260,7 +261,7 @@ int flt_map_obj_place_count SBSS;
 int D_800B8054 SBSS; /* named by no code */
 int disp_h SBSS;
 int flt_map_obj_kind_count SBSS;
-int hud_msg_table SBSS;
+intptr_t hud_msg_table SBSS;
 int D_800B8064 SBSS; /* named by no code */
 int menu_proj_dist SBSS;
 int menu_page_switching SBSS;
@@ -665,7 +666,7 @@ void *msel_choice_pics SBSS;
 void *plr_alt_min_speed_tab SBSS;
 void *map_high_models SBSS;
 int sup_last_entity SBSS;
-int hud_msg_strings SBSS;
+intptr_t hud_msg_strings SBSS;
 int sky_flash_timer SBSS;
 int D_800B874C SBSS;
 int viewer_mode SBSS;
@@ -753,7 +754,7 @@ char sys_heap[0x138800] BSS ALIGN8; /* size: to the next name */
 void *demo_texts[66] BSS ALIGN8; /* size: to the next name */
 char tgt_player_attackers[0x10] BSS ALIGN8; /* size: to the next name */
 /* ALIAS: names inside a common that units reach where the code only matches so (PART_NAME in the
-   units and variables.h): each a symbol at its offset in the common,
+   units and the subsystem headers): each a symbol at its offset in the common,
    defined after the commons. */
 ALIAS_AT(cam_obj_pos_y, cam_obj, 4);
 ALIAS_AT(cam_obj_pos_z, cam_obj, 8);

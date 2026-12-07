@@ -3,7 +3,13 @@
 #include "psyq/libgpu.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
+#include "dat00/dbg.h"
+#include "dat00/disp.h"
+#include "dat00/font.h"
+#include "dat00/pad.h"
+#include "dat00/prim.h"
+#include "dat00/snd.h"
+#include "dat00/sys.h"
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */

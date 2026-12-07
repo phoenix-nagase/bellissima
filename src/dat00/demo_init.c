@@ -3,11 +3,20 @@
 #include "structs.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
+#include "dat00/cam.h"
+#include "dat00/dbg.h"
+#include "dat00/demo.h"
+#include "dat00/disp.h"
+#include "dat00/flt.h"
+#include "dat00/map.h"
+#include "dat00/obj.h"
+#include "dat00/plr.h"
+#include "dat00/prim.h"
+#include "dat00/sys.h"
 #include "dat00/functions.h"
 
 /* Commons of this file: demo_init reaches them through $gp, while
-   demo_main.c, which only declares them extern (dat00/variables.h), reaches them
+   demo_main.c, which only declares them extern (dat00/demo.h), reaches them
    with lui (docs/toolchain.md). */
 int demo_input_seq;
 int demo_flight_no;

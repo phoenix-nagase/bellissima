@@ -24,7 +24,7 @@ extern char *CD_comstr[];
 extern char *CD_intstr[];
 
 /* libcd's streaming ring buffer (dat01: CdRead2's stream and StSetRing). */
-extern int st_ring_addr;
+extern intptr_t st_ring_addr;
 extern int st_ring_size;
 
 /* libspu's register base and key state. */

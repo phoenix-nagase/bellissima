@@ -3,7 +3,12 @@
 #include "psyq/libgpu.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
+#include "dat00/ai.h"
+#include "dat00/flt.h"
+#include "dat00/hud.h"
+#include "dat00/obj.h"
+#include "dat00/sys.h"
+#include "dat00/tgt.h"
 #include "dat00/functions.h"
 
 /* ALIAS: word 10 of hud_msg4_frames under its own symbol, as the wingman's

@@ -2,7 +2,6 @@
 #include "structs.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
 #include "dat00/functions.h"
 
 /* cd_queue's .bss, 0x800B8C98-0x800B9768: a sector buffer, which

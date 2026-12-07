@@ -3,7 +3,16 @@
 #include "psyq/libgpu.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
+#include "dat00/cam.h"
+#include "dat00/demo.h"
+#include "dat00/disp.h"
+#include "dat00/flt.h"
+#include "dat00/hud.h"
+#include "dat00/map.h"
+#include "dat00/obj.h"
+#include "dat00/pad.h"
+#include "dat00/plr.h"
+#include "dat00/sys.h"
 #include "dat00/functions.h"
 
 /* 1CEC8's uninitialised data: commons, which the linker places. */
@@ -165,7 +174,8 @@ void hud_init(int arg0)
     HudBlock *p;
     HudBlock *rec;
     HudInitArgs args;
-    int base, g4, g8, gC, idx;
+    int base, g4, idx;
+    intptr_t g8, gC;
     int r0, r4, r8, rC;
     int x, t, y;
 
@@ -220,7 +230,8 @@ void hud_init(int arg0)
     HudBlock *p;
     HudBlock *rec;
     HudInitArgs args;
-    int g8, gC, idx;
+    int idx;
+    intptr_t g8, gC;
     intptr_t g4;
     intptr_t g14;
     intptr_t base;

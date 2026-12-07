@@ -3,7 +3,10 @@
 #include "psyq/libgpu.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
+#include "dat00/menu.h"
+#include "dat00/pad.h"
+#include "dat00/save.h"
+#include "dat00/sys.h"
 #include "dat00/functions.h"
 
 /* 851C4's .sbss, 0x800B7C00-0x800B7C08: its statics, in this order. */
