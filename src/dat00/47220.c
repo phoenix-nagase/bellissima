@@ -20,7 +20,7 @@
         r->alt_v = r->src->alt_set->v; \
         r->wide_w = r->src->wide_w;
 #define TOSCR(r) \
-        *(FontEntry **)SCRATCHPAD(0x14) = r->src; \
+        FONT_VAL(src) = r->src; \
         FONT_VAL(font_no) = r->font_no; \
         FONT_VAL(clut) = r->clut; \
         FONT_VAL(glyph_set) = r->glyph_set; \
@@ -604,19 +604,19 @@ int obj_turn(int *p, int *q)
    object's velocity from its angles and speed (obj_move adds it). */
 void obj_velocity_from_angles(void *va) {
     int *a = va;
-    short *sv = (short *)&SCRATCH->sv;
-    sv[0] = a[4];
-    sv[1] = a[5];
-    sv[2] = a[6];
+    SVECTOR *sv = &SCRATCH->sv;
+    sv->vx = a[4];
+    sv->vy = a[5];
+    sv->vz = a[6];
     RotMatrixYXZ(&SCRATCH->sv, &SCRATCH->mat);
     SetRotMatrix(&SCRATCH->mat);
     SCRATCH->mat.t[2] = 0;
     SCRATCH->mat.t[1] = 0;
     SCRATCH->mat.t[0] = 0;
     SetTransMatrix(&SCRATCH->mat);
-    sv[1] = 0;
-    sv[0] = 0;
-    sv[2] = a[12] >> 5;
+    sv->vy = 0;
+    sv->vx = 0;
+    sv->vz = a[12] >> 5;
     RotTrans(&SCRATCH->sv, (VECTOR *)(a + 13), &SCRATCH->flag);
     a[13] <<= 6;
     a[14] <<= 6;
@@ -803,7 +803,7 @@ void mat_rot_z(int a, intptr_t b) {
 void mat_mul(int *m, intptr_t bb) {
     int (*a)[3] = (int (*)[3])m;
     int (*b)[3] = (int (*)[3])bb;
-    int (*t)[3] = (int (*)[3])SCRATCHPAD(0xE0);
+    int (*t)[3] = SCRATCH->prod;
     int i, j, k;
     for (i = 0; i < 3; i++) {
         for (j = 2; j >= 0; j--) {
@@ -879,7 +879,7 @@ void font_printf(char *fmt, ...)
     s7 = 0;
     s6 = 0;
     zero = 0;
-    buf = (char *)SCRATCHPAD(0x180);
+    buf = SCRATCH->text;
     {
         FontEntry *src = ((FontState *)scratch_save_buf)->src;
         FontTextList *base = FONTS;

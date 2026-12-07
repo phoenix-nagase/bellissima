@@ -76,8 +76,8 @@ static int hud_seek_tone_prev;
 static int hud_seek_tone_timer;
 
 /* hud_targets's .sdata, 0x800B70F8-0x800B7100. */
-HudTargetNode *hud_target_nodes = (HudTargetNode *)SCRATCHPAD(0x200);
-HudMarker *hud_markers = (HudMarker *)SCRATCHPAD(0x32C);
+HudTargetNode *hud_target_nodes = SCRATCH->hud.nodes;
+HudMarker *hud_markers = SCRATCH->markers;
 
 /* Allocates the two 0x5F0-byte display blocks (hud_marker_prims) and
    initialises their primitives: 52 sprites in six groups, three triangles

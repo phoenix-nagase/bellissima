@@ -6,11 +6,6 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* ALIAS: the scratchpad from 0x80 as halfwords under a symbol, for hud_frame's
-   stores to the vector at 0x90: by number they share an address register
-   with the function's other scratchpad accesses */
-PART_NAME(short, D_1F800080, SCRATCHPAD(0x80));
-
 /* 1CEC8's uninitialised data: commons, which the linker places. */
 /* 0x400 bytes hud_init allocates after hud_data; no reader found. */
 char *hud_unused_buf;
@@ -61,9 +56,9 @@ void demo_replay_camera(void)
         }
     } else {
         cam_obj.m.pos = s1->m.pos;
-        D_1F800080[8] = s1->m.rot.pitch;
-        D_1F800080[9] = s1->m.rot.yaw;
-        D_1F800080[10] = s1->m.rot.roll;
+        SCRATCH->sv.vx = s1->m.rot.pitch;
+        SCRATCH->sv.vy = s1->m.rot.yaw;
+        SCRATCH->sv.vz = s1->m.rot.roll;
         RotMatrixYXZ(&SCRATCH->sv, &SCRATCH->mat);
         SetRotMatrix(&SCRATCH->mat);
         SCRATCH->mat.t[2] = 0;
@@ -74,14 +69,14 @@ void demo_replay_camera(void)
             cam_obj.m.rot.pitch = -s1->m.rot.pitch;
             cam_obj.m.rot.yaw = s1->m.rot.yaw + 0x800;
             cam_obj.m.rot.roll = -s1->m.rot.roll;
-            D_1F800080[9] = 0x30;
-            D_1F800080[10] = -0x17C;
+            SCRATCH->sv.vy = 0x30;
+            SCRATCH->sv.vz = -0x17C;
         } else {
             cam_obj.m.rot = s1->m.rot;
-            D_1F800080[9] = 0x20;
-            D_1F800080[10] = 0xA0;
+            SCRATCH->sv.vy = 0x20;
+            SCRATCH->sv.vz = 0xA0;
         }
-        D_1F800080[8] = 0x20;
+        SCRATCH->sv.vx = 0x20;
         RotTrans(&SCRATCH->sv, (VECTOR *)&cam_obj.m.vel.vx, &SCRATCH->flag);
         cam_obj.m.pos.vx -= cam_obj.m.vel.vx << 11;
         cam_obj.m.pos.vy -= cam_obj.m.vel.vy << 11;

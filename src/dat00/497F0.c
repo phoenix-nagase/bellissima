@@ -418,7 +418,7 @@ void font_put_kana_alt(int a0, unsigned int a1)
             p->u0 = FONT_CUR->alt_u + a1;
             p->v0 = FONT_CUR->alt_v + (a1 >> 8) * FONT_CUR->cell_h + 0xA0;
         } else {
-            q = (int *)SCRATCHPAD(0);
+            q = &FONT_CUR->x;
             *q = *q + FONT_CUR->wide_w;
             return;
         }

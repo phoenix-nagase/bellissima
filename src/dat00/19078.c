@@ -1283,11 +1283,11 @@ void cam_follow(void)
 
     if (cam_mode == 2) {
         {
-            short *s = (short *)SCRATCHPAD(0);
+            SVECTOR *s = &SCRATCH->sv;
             int *q = (int *)obj_table[cam_target];
-            s[0x48] = q[13];
-            s[0x49] = q[14];
-            s[0x4A] = q[15];
+            s->vx = q[13];
+            s->vy = q[14];
+            s->vz = q[15];
         }
         RotMatrixYXZ(&SCRATCH->sv, &SCRATCH->mat);
         SetRotMatrix(&SCRATCH->mat);
@@ -1298,18 +1298,17 @@ void cam_follow(void)
 
         sp2 = base - 51;
         if (cam_target == 0) {
-            short *sv = (short *)&SCRATCH->sv;
+            SVECTOR *sv = &SCRATCH->sv;
             PS *m = plr_actor;
-            sv[1] = m->part_ofs[0][1] >> 1;
-            sv[2] = m->part_ofs[0][2] >> 1;
+            sv->vy = m->part_ofs[0][1] >> 1;
+            sv->vz = m->part_ofs[0][2] >> 1;
         } else {
-            short *sv = (short *)&SCRATCH->sv;
-            sv[1] = 0x20;
-            sv[2] = 0x12C;
+            SVECTOR *sv = &SCRATCH->sv;
+            sv->vy = 0x20;
+            sv->vz = 0x12C;
         }
         {
-            short *s = (short *)SCRATCHPAD(0);
-            s[0x48] = 0;
+            SCRATCH->sv.vx = 0;
         }
         RotTrans(&SCRATCH->sv, (VECTOR *)(sp2 + 13), &SCRATCH->flag);
 
@@ -1326,10 +1325,10 @@ void cam_follow(void)
         vec_local_angles(sp2, &m->m.pos.vx, &obj_table[cam_target]->m.pos.vx, v);
 
         {
-            short *sv = (short *)&SCRATCH->sv;
-            sv[2] = 0;
-            sv[0] = v[0];
-            sv[1] = v[1];
+            SVECTOR *sv = &SCRATCH->sv;
+            sv->vz = 0;
+            sv->vx = v[0];
+            sv->vy = v[1];
         }
 
         RotMatrixYXZ(&SCRATCH->sv, &SCRATCH->mat);
@@ -1340,10 +1339,10 @@ void cam_follow(void)
         SetTransMatrix(&SCRATCH->mat);
 
         {
-            short *sv = (short *)&SCRATCH->sv;
-            sv[1] = 0;
-            sv[0] = 0;
-            sv[2] = 0x180;
+            SVECTOR *sv = &SCRATCH->sv;
+            sv->vy = 0;
+            sv->vx = 0;
+            sv->vz = 0x180;
         }
         RotTrans(&SCRATCH->sv, &SCRATCH->vec, &SCRATCH->flag);
 

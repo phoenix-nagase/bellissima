@@ -80,7 +80,7 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
         r->alt_u = r->src->alt_set->u;
         r->alt_v = r->src->alt_set->v;
         r->wide_w = r->src->wide_w;
-        *(FontEntry **)SCRATCHPAD(0x14) = r->src;
+        FONT_VAL(src) = r->src;
         FONT_VAL(font_no) = r->font_no;
         FONT_VAL(clut) = r->clut;
         FONT_VAL(glyph_set) = r->glyph_set;

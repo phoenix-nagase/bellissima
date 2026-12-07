@@ -26,7 +26,7 @@ extern int menu_entry_mission[];
         r->alt_v = r->src->alt_set->v; \
         r->wide_w = r->src->wide_w;
 #define TOSCR(r) \
-        *(FontEntry **)SCRATCHPAD(0x14) = r->src; \
+        FONT_VAL(src) = r->src; \
         FONT_VAL(font_no) = r->font_no; \
         FONT_VAL(clut) = r->clut; \
         FONT_VAL(glyph_set) = r->glyph_set; \
