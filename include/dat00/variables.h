@@ -23,7 +23,6 @@ extern char *CD_comstr[];
 extern char *CD_intstr[];
 extern void (**intr_callbacks_ptr)(void);
 extern int _spu_keystat;
-extern unsigned short D_800B679A[];
 extern volatile unsigned short *_spu_RXX;
 extern GameState *game_state;
 extern char *keycfg_action_captions[24]; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */

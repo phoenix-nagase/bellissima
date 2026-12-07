@@ -16,7 +16,6 @@ void _spu_FsetDelayR(void);
 void _spu_FsetDelayW(void);
 extern int _spu_writeByIO(unsigned short *src, unsigned int size);
 extern void _SpuInit(int arg);
-extern unsigned short D_801DE48A[];
 extern void _spu_FsetRXX(int i, unsigned int v, int shr);
 extern int _spu_init(int);
 /* Volatile: the loop that clears it keeps its counter and counts up. */
@@ -47,6 +46,8 @@ unsigned int _spu_voice_centerNote[268] = {
     0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000,
     0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000,
 };
+/* ALIAS: the last of the 24 voices' centre notes, where _SpuInit's loop starts */
+PART_NAME(unsigned short, D_801DE48A, (unsigned short *)_spu_voice_centerNote + 23);
 int _spu_env = 0;
 int _spu_isCalled = 0;
 volatile unsigned short *_spu_RXX = (volatile unsigned short *)0x1F801C00;  /* 0x1F801C00  SPU register base */

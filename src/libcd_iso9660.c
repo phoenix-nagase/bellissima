@@ -27,18 +27,18 @@ static CdlFILE cd_iso_files[64];
 static int cd_iso_dirs[0x580];
 static unsigned char cd_iso_load_buf[0x800];
 /* ALIAS: the first cached file's name, under a name of its own */
-extern unsigned char D_801E1540[] __asm__("cd_iso_files+8");
+PART_ASM_NAME(unsigned char, D_801E1540, "cd_iso_files+8", (unsigned char *)cd_iso_files + 8);
 /* ALIAS: the directory cache's words 1 to 3, and word 2 of the entry before
    the first (an entry is 11 words; a directory number counts from 1) */
-extern int D_801E1B3C[] __asm__("cd_iso_dirs+4");
-extern int D_801E1B40[] __asm__("cd_iso_dirs+8");
-extern char D_801E1B44[] __asm__("cd_iso_dirs+12");
-extern int D_801E1B14[] __asm__("cd_iso_dirs-36");
+PART_ASM_NAME(int, D_801E1B3C, "cd_iso_dirs+4", cd_iso_dirs + 1);
+PART_ASM_NAME(int, D_801E1B40, "cd_iso_dirs+8", cd_iso_dirs + 2);
+PART_ASM_NAME(char, D_801E1B44, "cd_iso_dirs+12", (char *)(cd_iso_dirs + 3));
+PART_ASM_NAME(int, D_801E1B14, "cd_iso_dirs-36", cd_iso_dirs - 9);
 /* ALIAS: the sector buffer at 0x8C, where a primary volume descriptor has
    its path table's sector, and the buffer's end */
-extern unsigned char D_801E31C4[] __asm__("cd_iso_load_buf+140");
+PART_ASM_NAME(unsigned char, D_801E31C4, "cd_iso_load_buf+140", cd_iso_load_buf + 140);
 /* ALIAS: the end of cd_iso_load_buf (where libetc's pad_buf follows it) */
-extern int cd_iso_load_buf_end __asm__("cd_iso_load_buf+2048");
+PART_ASM_NAME(unsigned char, cd_iso_load_buf_end, "cd_iso_load_buf+2048", cd_iso_load_buf + 0x800);
 
 /* libcd_iso9660's .data, 0x801DD2CC-0x801DD2D4. */
 int cd_cached_dir = 0;
@@ -204,7 +204,7 @@ int CD_newmedia(void)
             i++;
             if (i >= 0x80)
                 break;
-            if (p >= (unsigned char *)&cd_iso_load_buf_end)
+            if (p >= cd_iso_load_buf_end)
                 break;
         }
     }

@@ -33,6 +33,8 @@ unsigned int _spu_voice_centerNote[268] = {
     0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000,
     0xC000C000, 0xC000C000, 0xC000C000, 0xC000C000,
 };
+/* ALIAS: the last of the 24 voices' centre notes, where _SpuInit's loop starts */
+PART_NAME(unsigned short, D_801822D6, (unsigned short *)_spu_voice_centerNote + 23);
 int _spu_env = 0;
 int _spu_isCalled = 0;
 volatile unsigned short *_spu_RXX = (volatile unsigned short *)0x1F801C00;
