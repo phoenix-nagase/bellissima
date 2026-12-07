@@ -179,6 +179,20 @@ typedef struct {
     unsigned char flags;
 } DmaDicrBytes;
 
+/* One voice's registers in the SPU (16 bytes each from 0x1F801C00, libspu's
+   _spu_RXX): volumes, pitch, start address, envelope settings, the
+   envelope's current volume and the loop address. */
+typedef struct {
+    unsigned short vol_left;
+    unsigned short vol_right;
+    unsigned short pitch;
+    unsigned short addr;
+    unsigned short adsr1;
+    unsigned short adsr2;
+    unsigned short envx;
+    unsigned short loop_addr;
+} SpuVoiceRegs;
+
 /* An ISO 9660 path table record, as libcd's CD_newmedia walks the path
    table: the name's length, the extended attribute length, the directory's
    first sector (little-endian, unaligned), its parent's number and the

@@ -5,6 +5,7 @@
 #include "dat00/structs.h"
 #include "dat00/variables.h"
 #include "sdk_variables.h"
+#include "sdk_internal.h"
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
@@ -99,17 +100,17 @@ void SpuGetAllKeysStatus(char *out)
     int three = 3;
     int two = 2;
     u8 *p = out;
-    u8 *q;
+    SpuVoiceRegs *q;
     int test;
     int h;
 
     for (; i < n; i++, p++) {
-        q = (u8 *)((i << 4) + (u32)_spu_RXX);
+        q = (SpuVoiceRegs *)((i << 4) + (uintptr_t)_spu_RXX);
         test = _spu_keystat & (one << i);
-        /* FAKE(expr): the voice's current envelope volume, reached by byte
-           offset from a non-volatile copy of _spu_RXX; indexed as halfwords
+        /* FAKE(expr): the voice's current envelope volume, through a
+           non-volatile copy of _spu_RXX; indexed as halfwords of _spu_RXX
            the registers come out differently */
-        h = *(unsigned short *)(q + 0xC);
+        h = q->envx;
 
         if (test) {
             if (h)
