@@ -23,6 +23,9 @@
    Built with -fno-common (Makefile), without which cc1 ignores a section
    attribute on a variable that has no initialiser. */
 
+#include "common.h"
+#include "sdk_internal.h"
+
 /* FAKE(link): the commons placed as the original linker placed them */
 #define SBSS __attribute__((section(".sbss")))
 #define BSS __attribute__((section(".bss")))
@@ -61,7 +64,7 @@ int mov_frame_no BSS;
 char pad_ids[8] BSS ALIGN8;
 void *sys_exec BSS;
 char pad_multitap BSS;
-char gpu_queue[0x1800] BSS ALIGN8; /* size: to the next name */
+GpuQueue gpu_queue[64] BSS ALIGN8;
 int st_ring_idx_put BSS;
 int st_ring_idx_frame BSS;
 int D_801ECF18 BSS; /* named by no code */
