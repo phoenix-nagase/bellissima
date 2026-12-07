@@ -661,13 +661,21 @@ typedef struct {
                 } box;
                 int rot[8];         /* 0x308 sprite rotation matrix */
             } area;
-            int cell_m[8];          /* 0x374 matrix with the cell's translation */
-            int zero_m[8];          /* 0x394 matrix with no translation */
+            MATRIX cell_m;          /* 0x374 matrix with the cell's translation */
+            MATRIX zero_m;          /* 0x394 matrix with no translation */
         } map;
         struct {
             int sxy[158];           /* 0x000 screen xy per vertex */
             short sz[158];          /* 0x278 screen z per vertex */
         } mdl;
+        struct {
+            int px[8];              /* 0x000 where the view's corner rays meet the two planes: x */
+            int pz[8];              /* 0x020 and z (0x200: not met) */
+            int ox[8];              /* 0x040 the five points of the visible area's outline: x */
+            int oz[8];              /* 0x060 and z */
+            int dx, dz;             /* 0x080 the outline edge being marked: its absolute deltas */
+            int step_x, step_z;     /* 0x088 and steps (map_mark_line) */
+        } find;                     /* map_find_rows, before the map pass; shares area and the matrices with it */
         struct {
             SVECTOR v[9];           /* 0x000 points to project */
             int sxy[9];             /* 0x048 */
@@ -701,6 +709,10 @@ typedef struct {
     } view;
 } Scratch3F24;
 
+#define FLT_SCRATCH ((Scratch3F24 *)SCRATCHPAD(0))
+/* A member of the scene scratchpad w points to, as a plain object (MEMBER_VAL). */
+#define FLT_AT(w, m) MEMBER_VAL(w, Scratch3F24, m)
+
 typedef struct {
     int v[4];
 } Four;
@@ -729,9 +741,6 @@ typedef struct {
 
 
 typedef struct { u32 w[10]; } PrimWords;
-
-/* Saved copy of the first 19 scratchpad words. */
-typedef struct { int w[19]; } ScratchSave;
 
 /* A text state (0x4C bytes, one of font_states per display slot, DispSlot.rec):
    the cursor, the colour and the font with its glyph cell and texture
@@ -1129,7 +1138,6 @@ typedef struct {
     int dist2_near;
 } ModelLods;
 
-typedef struct { int f[19]; } Ctx;
 
 typedef struct { int f[12]; } Obj803C;
 

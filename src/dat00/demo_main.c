@@ -8,12 +8,10 @@
 
 #define O803C ((Obj803C *)plr_actor)
 #define CUR ((FontState *)scratch_save_buf)
-#define P(i, j) (((int **)q->src)[i][j])
-#define F(i) (((int *)q->src)[i])
 #define SET(o, k) \
-    q->src = (FontEntry *)(o); q->font_no = k; q->clut = P(3, 6); q->cell_h = F(2); q->glyph_set = P(3, 5); q->alt_glyph_set = P(4, 5); \
-    q->row_w = P(3, 2); q->alt_row_w = P(4, 2); q->u = P(3, 3); q->v = P(3, 4); q->cell_w = F(0); \
-    q->alt_u = P(4, 3); q->alt_v = P(4, 4); q->wide_w = F(1); \
+    q->src = (o); q->font_no = k; q->clut = q->src->set->clut; q->cell_h = q->src->cell_h; q->glyph_set = q->src->set->page; q->alt_glyph_set = q->src->alt_set->page; \
+    q->row_w = q->src->set->row_w; q->alt_row_w = q->src->alt_set->row_w; q->u = q->src->set->u; q->v = q->src->set->v; q->cell_w = q->src->cell_w; \
+    q->alt_u = q->src->alt_set->u; q->alt_v = q->src->alt_set->v; q->wide_w = q->src->wide_w; \
     FONT_VAL(src) = q->src; FONT_VAL(font_no) = q->font_no; FONT_VAL(clut) = q->clut; FONT_VAL(glyph_set) = q->glyph_set; FONT_VAL(row_w) = q->row_w; \
     FONT_VAL(cell_h) = q->cell_h; FONT_VAL(u) = q->u; FONT_VAL(v) = q->v; FONT_VAL(cell_w) = q->cell_w; FONT_VAL(alt_glyph_set) = q->alt_glyph_set; \
     FONT_VAL(alt_row_w) = q->alt_row_w; FONT_VAL(alt_u) = q->alt_u; FONT_VAL(alt_v) = q->alt_v; FONT_VAL(wide_w) = q->wide_w;
