@@ -5269,7 +5269,7 @@
 }
 },
 {
-"name": "func_8005DE3C",
+"name": "evt_obj_ai_off",
 "size": 24,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -5435,7 +5435,7 @@
 }
 },
 {
-"name": "func_8005ED0C",
+"name": "obj_ai_off_2_3",
 "size": 76,
 "fuzzy_match_percent": 100.0,
 "metadata": {
@@ -5443,7 +5443,7 @@
 }
 },
 {
-"name": "func_8005ED58",
+"name": "obj_wake_all",
 "size": 92,
 "fuzzy_match_percent": 100.0,
 "metadata": {
