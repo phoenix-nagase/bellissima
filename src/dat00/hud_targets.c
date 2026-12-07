@@ -747,12 +747,12 @@ set:
    Returns the selected object index. */
 int hud_update_targets(int mode, int *outIdx, int *outFlag)
 {
-    short ang[3];
+    short ang[4];
     int pad20[4];  /* FAKE(pad): frame size; retail leaves sp+0x20..0x2F unused */
     int mat[8];
     HudTargetProj a;
     HudTargetProj b;
-    short sv[3];
+    short sv[4];
     short sxy[2];
     int pf[2];
     short r[2];

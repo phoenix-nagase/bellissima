@@ -7,7 +7,7 @@
 #include "dat00/functions.h"
 
 void obj_shed_debris(u8 *obj) {
-    int coords[3];
+    int coords[4]; /* fx_spawn_debris copies a V16 */
     int t;
     unsigned int flags;
     int r;

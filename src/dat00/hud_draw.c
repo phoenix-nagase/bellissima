@@ -1593,11 +1593,11 @@ SPRT *hud_fill_readout(SPRT *p, u32 mode, u32 pos, int v)
 int hud_gun_lead(int idx, unsigned short *v)
 {
     int pad0[4]; /* FAKE(pad): frame size */
-    short pos[3];
+    short pos[4];
     int mat[8];
     int out[2];
     int pad1[8]; /* FAKE(pad): frame size */
-    short rot[3];
+    short rot[4];
     int out3;
     Actor **arr;
     PS *obj;

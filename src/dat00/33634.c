@@ -107,7 +107,7 @@ void vec_angles_to(void *va, int *b, int *out) {
 void vec_bearing_noroll(Motion *a, VECTOR *b, Bearing *o)
 {
     int m[4];
-    short rot[3];
+    short rot[4];
     Blk32 mat;
     int mag;
     int dx, dy, dz;
@@ -192,7 +192,7 @@ void vec_bearing(void *pa, void *pb, void *po)
     VECTOR *b = (VECTOR *)pb;
     Bearing *o = (Bearing *)po;
     int m[4];
-    short rot[3];
+    short rot[4];
     Blk32 mat;
     int pad[8]; /* FAKE(pad): frame size */
     int mag;

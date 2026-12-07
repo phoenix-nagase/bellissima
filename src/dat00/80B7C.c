@@ -2119,7 +2119,7 @@ void rank_draw_new_ac(void)
     int *p;
     int *q;
     S32 m;
-    short rot[3];
+    short rot[4];
 
     s2 = debrief_new_ac;
     if (menu_ac_loaded != s2) {

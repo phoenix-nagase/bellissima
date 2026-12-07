@@ -1593,7 +1593,7 @@ int plr_crash(PS *p)
     int x;
     int y;
     short ang[2];
-    int v[3];
+    int v[4]; /* fx_spawn_explosion copies a VECTOR */
 
     if (plr_stage == 0) {
         snd_stop_all();

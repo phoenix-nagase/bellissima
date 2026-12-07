@@ -572,8 +572,8 @@ void flt_init_map_objs(void)
 {
     V16 tmp = { 0, 0, 0, 0 };
     int arg[4];
-    int res[4];
-    int pad[22]; /* FAKE(pad): frame size */
+    int res[8]; /* obj_place_relative writes eight words */
+    int pad[18]; /* FAKE(pad): frame size */
     unsigned int i;
     int ctrl;
     int t1;

@@ -4118,7 +4118,7 @@ int map_ground_height(int *p)
 int vec_local_angles(int *p0, int *p1, int *p2, short *p3)
 {
     int m[4];
-    short v[3];
+    short v[4];
     int k1[8];
     int k2[8];
     int tmp[2];

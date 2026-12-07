@@ -1098,7 +1098,7 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
    not positive). */
 int wpn_spawn_bullet(char *a, char *b, char *c, int d)
 {
-    short vec[3];
+    short vec[4];
     MATRIX m;
     int i;
     Bullet *p;
@@ -1199,7 +1199,7 @@ void cam_circle(intptr_t a0, intptr_t a1)
     int a;
     int b;
     int c;
-    short h;
+    short h[2]; /* vec_local_angles writes two angles */
     char *p;
 
     a = (rcos((cam_circle_angle << 3) & 0xFF8) * cam_circle_radius >> 12) << 11;
@@ -1223,8 +1223,8 @@ void cam_circle(intptr_t a0, intptr_t a1)
     cam_obj.m.rot.yaw = 0xC00 - c;
 
     if (a1 != 0) {
-        vec_local_angles((int *)(p + 0x44), (int *)p, (int *)a1, &h);
-        cam_obj.m.rot.pitch = h;
+        vec_local_angles((int *)(p + 0x44), (int *)p, (int *)a1, h);
+        cam_obj.m.rot.pitch = h[0];
     }
 
     cam_obj.m.rot.roll = 0;
