@@ -282,7 +282,7 @@ int caption_accent_glyph(int c)
 /* Queues string a0 at (x, y) as caption sprites in the caption font,
    accented letters through caption_accent_glyph; returns the widest line's
    width. */
-int caption_queue_text(int a0, int x, int y)
+int caption_queue_text(char *a0, int x, int y)
 {
     unsigned char *font;
     unsigned char *str = (unsigned char *)a0;

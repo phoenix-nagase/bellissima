@@ -409,13 +409,13 @@ void font_put_kana_alt(int a0, unsigned int a1)
     if (x < 0x53) {
         flag = 1;
         a1 = x * FONT_CUR->wide_w;
-        p = (SPRT *)(*(char **)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
+        p = (SPRT *)((char *)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
         p->u0 = FONT_CUR->alt_u + a1;
         p->v0 = FONT_CUR->alt_v + (a1 >> 8) * FONT_CUR->cell_h + 0x40;
     } else {
         y = a1 - 0x8340;
         if (y < 0x54) {
-            p = (SPRT *)(*(char **)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
+            p = (SPRT *)((char *)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
             flag = 1;
             if (a1 <= 0x837E)
                 a1 = y * FONT_CUR->wide_w;

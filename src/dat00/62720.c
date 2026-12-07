@@ -139,7 +139,7 @@ static int sndtest_line_count;
 static int sndtest_view;
 
 /* 62720's uninitialised data: commons, which the linker places. */
-int viewer_entry;
+intptr_t viewer_entry;
 char *viewer_text;
 char *viewer_mdl;
 POLY_FT4 *viewer_bg;
@@ -1582,11 +1582,11 @@ void menu_frame(void) {
                 do {
                     p = (u32 *)(s0 + (intptr_t)((DispSlot *)s1)->mode[disp_buf]);
                     if (*p == s5) {
-                        ClearOTagR((void *)(p + 4), 2);
+                        ClearOTagR((void *)((FontTextList *)p)->ot, 2);
                         *(int *)(s0 + (intptr_t)((DispSlot *)s1)->mode[disp_buf]) = 0;
                     }
                     s2++;
-                    s0 += 0x1C;
+                    s0 += sizeof(FontTextList);
                 } while (s2 <= 0);
             }
 

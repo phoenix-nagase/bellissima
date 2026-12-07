@@ -225,11 +225,11 @@ void title_frame(void) {
                 do {
                     p = (u32 *)(off + (intptr_t)((DispSlot *)s0)->mode[disp_buf]);
                     if (*p == s5) {
-                        ClearOTagR((void *)(p + 4), 2);
+                        ClearOTagR((void *)((FontTextList *)p)->ot, 2);
                         *(int *)(off + (intptr_t)((DispSlot *)s0)->mode[disp_buf]) = 0;
                     }
                     s2++;
-                    off += 0x1C;
+                    off += sizeof(FontTextList);
                 } while (s2 <= 0);
             }
 

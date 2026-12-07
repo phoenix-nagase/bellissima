@@ -84,7 +84,7 @@ extern int plr_crash(PS *p);
 extern void plr_orbit_view(PS *p);
 extern void plr_m21_accomplished(PS *p);
 extern void fx_debris_update(void);
-extern int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags);
+extern FxDebris *fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags);
 extern void fx_sprite_update(void);
 extern void plr_muzzle_flash_init(char *p, int n);
 extern void *fx_spawn_smoke(int *v, int a, int b, int c);
@@ -398,7 +398,7 @@ extern int cdq_set_stream_list(void *, int);
 extern int cdq_get_stream_index(void);
 extern void cdq_set_load_area(intptr_t x, int y, unsigned int w, unsigned int h);
 extern void cdq_sort(CdldRequest **v, int lo, int hi);
-extern int cdq_load_list(int *ids, unsigned int n, intptr_t arg);
+extern int cdq_load_list(intptr_t *ids, unsigned int n, intptr_t arg);
 extern void cdq_stop(void);
 extern int cdq_load_entry(int idx, int *src, intptr_t arg);
 extern void cdq_update(void);
@@ -1018,7 +1018,7 @@ extern int _spu_pitch2note(unsigned short note, unsigned short fine, unsigned sh
 #ifdef REGION_FRA_GER
 /* France and Germany only. */
 extern int caption_accent_glyph(int c);
-extern int caption_queue_text(int a0, int x, int y);
+extern int caption_queue_text(char *a0, int x, int y);
 extern void caption_print_boxed(char *s);
 #endif
 #ifdef REGION_JAPAN

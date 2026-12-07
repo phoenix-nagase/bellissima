@@ -27,7 +27,7 @@ extern void _SpuInit(int arg);
    drawing environment (92) and a display environment (20). */
 extern void memcpy(int arg, void *src, int size);
 
-extern int filetab_entry(int, int);
+extern int *filetab_entry(unsigned int type, unsigned int idx);
 extern int cdld_request_count(CdldRequest *r);
 
 /* sprintf-shaped: a buffer, a format, then the values. */
@@ -168,17 +168,16 @@ int card_ev_hw_timeout;
 int card_ev_hw_new;
 struct DIRENTRY card_dir[15];
 
-/* Builds a two-field record on the stack and hands it over. The frame is
-   larger than the two fields need, so the local is wider than it is used.
-   It is cdld_request_count's frame count for entry arg of file table 1,
+/* Builds a request on the stack (its entry and mode) and hands it over:
+   cdld_request_count's frame count for entry arg of file table 1,
    discarded; the same function is in the other two programs. */
 // name?: cdld_file_frames (the result is discarded and nothing calls it; purpose unknown)
 void cdld_file_frames(int arg) {
-    int record[4]; /* FAKE(pad): wider than the two fields used; sizes the frame */
+    CdldRequest record;
 
-    record[0] = filetab_entry(1, arg);
-    record[1] = 1;
-    cdld_request_count((CdldRequest *)record);
+    record.entry = (unsigned int *)filetab_entry(1, arg);
+    record.mode = 1;
+    cdld_request_count(&record);
 }
 
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
