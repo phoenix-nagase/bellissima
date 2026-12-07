@@ -515,11 +515,9 @@ int fog_r SBSS;
 int rec_rank SBSS;
 void *wpn_bullets SBSS;
 int rec_sorties_count SBSS;
-#ifndef REGION_JAPAN /* no hole here in the Japanese releases */
-int D_800B849C SBSS; /* named by no code */
-#endif
-int menu_entry_ac SBSS;
-int menu_entry_mission SBSS; /* size: to the next name */
+/* 8 bytes, so on 8: the hole before it outside the Japanese releases is
+   that alignment's */
+int menu_entries[2] SBSS ALIGN8;
 char msel_branch SBSS;
 int tgt_flyby_obj SBSS;
 void *sky_high_f4 SBSS;

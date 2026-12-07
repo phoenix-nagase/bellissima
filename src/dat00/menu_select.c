@@ -553,7 +553,7 @@ int shop_frame(void)
         shop_pending = 0;
     }
     shop_input();
-    ((void (*)(int, int))shop_draw_aircraft)(shop_sel, 0);
+    shop_draw_aircraft(shop_sel, 0);
     if (shop_left < 0) {
         score = 0;
     } else if (shop_mode == 1 && shop_left == shop_mode) {
@@ -772,8 +772,8 @@ void shop_input(void)
     win_count = shop_count;
 }
 
-/* Draws entry `id` of a row of models spaced 3000 units apart: on a change of entry sets up a 16-step move of the two view vectors towards it, advances that move, then draws the model nearest the view position with its own matrix. */
-void shop_draw_aircraft(int id)
+/* Draws entry `id` of a row of models spaced 3000 units apart: on a change of entry sets up a 16-step move of the two view vectors towards it, advances that move, then draws the model nearest the view position with its own matrix. The second argument (0 at the one call) is not read. */
+void shop_draw_aircraft(int id, int unused)
 {
     int t;
     int step;
@@ -2369,7 +2369,7 @@ int save_menu_load(int a) {
     if (a == 1) {
         save_menu_restart = a;
     }
-    save_menu_run(0);
+    return save_menu_run(0);
 }
 
 /* Save or load screen (mode 1 or 0), stepped once per frame (state in

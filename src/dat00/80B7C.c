@@ -2096,7 +2096,7 @@ void rank_draw_ac_model(int idx, int x, int y, int d)
     u.at.vy = 0;
     u.at.vz = 0;
     u.roll = 0;
-    ((void (*)(S32 *))cam_look_at)((S32 *)&u);
+    CAM_LOOK_AT1(&u);
     cam_set_eye((int *)&u, &u.eye.vx);
     SetTransMatrix((MATRIX *)&u);
     r[1] = mat_sin(0x400 - ((menu_tick << 4) & 0xFFF)) >> 6;
@@ -2137,7 +2137,7 @@ void rank_draw_new_ac(void)
     cam_view.at.vy = 0;
     cam_view.at.vz = 0;
 
-    ((void (*)(S32 *))cam_look_at)((S32 *)q);
+    CAM_LOOK_AT1(q);
     cam_set_eye(q, p);
     SetTransMatrix((MATRIX *)q);
 
@@ -2175,7 +2175,7 @@ void rank_draw_badge(int x, int y, int idx, int d)
     u.at.vy = 0;
     u.at.vz = 0;
     u.roll = 0;
-    ((void (*)(S32 *))cam_look_at)((S32 *)&u);
+    CAM_LOOK_AT1(&u);
     cam_set_eye((int *)&u, &u.eye.vx);
     SetTransMatrix((MATRIX *)&u);
     r[1] = mat_sin(0x400 - ((frame_counter << 4) & 0xFFF)) >> 5;

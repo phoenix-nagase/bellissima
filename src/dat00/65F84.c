@@ -13,9 +13,6 @@
 #include "dat00/sys.h"
 #include "dat00/functions.h"
 
-/* Used by this file alone; defined in another (a common in commons.c). */
-extern int menu_entry_mission[];
-
 
 /* Fill a 0x4C-byte record from its source entry, then copy it to the
    scratchpad at 0x14. */
@@ -50,7 +47,10 @@ extern int menu_entry_mission[];
 
 /* 65F84's uninitialised data: commons, which the linker places. */
 int menu_heap_mark;
-int menu_entry_ac;
+/* The menus' two CD entries, the list cdq_load_list loads: [0] the aircraft
+   set's, [1] the mission's; entry numbers, which the load turns into the
+   addresses the entries are loaded to. */
+int menu_entries[2];
 
 /* Loads the scene's two CD entries behind the loading screen
    (sys_load_mode), then sets up the slots, the menu state and the music. */
@@ -88,9 +88,9 @@ void menu_init_async(void) {
     } else {
         menu_entry_ids(&o1, &o2, 1);
     }
-    menu_entry_ac = o2;
-    menu_entry_mission[0] = o1;
-    cdq_load_list(&menu_entry_ac, 2, (intptr_t)menu_load_done_cb);
+    menu_entries[0] = o2;
+    menu_entries[1] = o1;
+    cdq_load_list(menu_entries, 2, (intptr_t)menu_load_done_cb);
     sys_heap_alloc(0x100000);
     menu_alloc_prims_min();
     menu_init_result_state();
@@ -134,15 +134,15 @@ void menu_link_parts_by_ids(void)
    sys_heap_used to the mission's part 5 (sys_parts[7]). */
 void menu_link_parts(void) {
     int i;
-    intptr_t b = menu_entry_ac;
+    intptr_t b = menu_entries[0];
     for (i = 0; i < 2; i++) {
         sys_parts[i] = (char *)(b + ((int *)b)[2 + i]);
     }
-    b = menu_entry_mission[0];
+    b = menu_entries[1];
     for (i = 2; i < 9; i++) {
         sys_parts[i] = (char *)(b + ((int *)b)[i]);
     }
-    sys_heap_used += (intptr_t)sys_parts[7] - menu_entry_ac;
+    sys_heap_used += (intptr_t)sys_parts[7] - menu_entries[0];
 }
 
 /* Display globals of state 3: 320x480, interlaced (disp_interlace), and the heap
@@ -372,7 +372,7 @@ void menu_init_slots(void)
 /* Picks the scene's two CD entries from the slot record save_slot_rec: o2 the
    aircraft set (record[1] + 4), o1 the mission's (record[2] + n + 6, or + 13
    for missions 14-16 when word 1 is 1). */
-void menu_entry_ids(int *o1, int *o2, int n, int unused) {
+void menu_entry_ids(int *o1, int *o2, int n) {
     int m = save_slot_rec->stage;
     int t = m + n;
     *o1 = t + 6;

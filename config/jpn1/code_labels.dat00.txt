@@ -84,5 +84,4 @@ hud_msg_timer = 0x800B9738;
 hud_msg_queued = 0x800B9744;
 hud_msg_text = 0x800B9758;
 hud_msg_glyphs = 0x800BA248;
-D_800B849C = 0x800BA260;
 func_8025CD40 = 0x8025CD40;

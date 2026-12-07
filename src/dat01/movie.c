@@ -288,7 +288,7 @@ void mov_play(intptr_t a, unsigned int end, short mask) {
         DecDCTin((u32 *)mov_dec.vlcbuf[mov_dec.vlcid], 3);
         DecDCTout((u_int *)mov_dec.imgbuf[mov_dec.imgid], mov_dec.slice.w * mov_dec.slice.h / 2);
         mov_next_vlc(&mov_dec);
-        ((void (*)(DecEnv *, int))mov_sync)(&mov_dec, 0);
+        mov_sync(&mov_dec, 0);
         if (mov_end == 1) {
             break;
         }
@@ -465,8 +465,8 @@ int mov_next(DecEnv *s1)
 
 /* Waits, with a timeout, for the MDEC callback to finish the frame, then
    switches to the other rectangle; prints a message on timeout. The shape of
-   the library sample's strSync. */
-void mov_sync(DecEnv *self)
+   the library sample's strSync, whose mode (0 at the one call) is not read. */
+void mov_sync(DecEnv *self, int mode)
 {
     volatile int timeout;
 

@@ -987,7 +987,7 @@ void title_draw_tiles(void)
     SetGeomOffset(0xA0, 0x15C);
     SetGeomScreen(0x180);
 
-    ((void (*)(int *))cam_look_at)(q - 8);
+    CAM_LOOK_AT1(q - 8);
     cam_set_eye(q - 8, q);
     SetTransMatrix((MATRIX *)(q - 8));
     SetRotMatrix((MATRIX *)(q - 8));
@@ -1256,10 +1256,9 @@ void title_init_once(void) { title_init_state_block(); func_8007EE0C(); }
 
 // name?: title_check_state (wrapper of sys_init_state_block; its role beyond that is unknown)
 /* A wrapper that adds nothing but a frame. The compiler of this era does not
-   turn the tail call into a jump, so it saves $ra, calls, and restores. Its
-   argument reaches sys_init_state_block untouched, in the same register. */
-void title_init_state_block(int pad) {
-    sys_init_state_block(pad);
+   turn the tail call into a jump, so it saves $ra, calls, and restores. */
+void title_init_state_block(void) {
+    sys_init_state_block();
 }
 
 /* Points save_slot_rec into the game_state block, runs save_slot_apply, clears

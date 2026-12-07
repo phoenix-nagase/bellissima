@@ -105,7 +105,8 @@ inline void obj_velocity_from_heading(int *p) {
 /* Picks and runs a falling death: death_spin_dive, death_glide, death_spiral
    or death_blowup. When state a[a] of p is 0, picks
    1..4 from flt_phase_time (2 when f18 is 0) and clears the later states; then
-   runs the handler of that state. Returns 1 for a state without one. */
+   runs the handler of that state. Returns the handler's result, or 1 for a
+   state without one. */
 int death_pick_fall(Actor *p, int a)
 {
     int i;
@@ -129,17 +130,13 @@ int death_pick_fall(Actor *p, int a)
 
     switch (p->a[a]) {
     case 1:
-        death_spin_dive(p);
-        break;
+        return death_spin_dive(p);
     case 2:
-        death_glide(p);
-        break;
+        return death_glide(p);
     case 3:
-        death_spiral(p);
-        break;
+        return death_spiral(p);
     case 4:
-        death_blowup(p, 0);
-        break;
+        return death_blowup(p, 0);
     default:
         return 1;
     }
@@ -147,8 +144,9 @@ int death_pick_fall(Actor *p, int a)
 
 /* Like death_pick_fall: when state a[a] of p is 0, picks death_blowup,
    death_roll or (flag 0x2000, or by model 0x26-0x2F) death_chain_blasts
-   from flt_phase_time, then runs it. Returns 1 for a state without one.
-   The first Japanese release tests hp 0 instead of the flag. */
+   from flt_phase_time, then runs it. Returns the handler's result, or 1
+   for a state without one. The first Japanese release tests hp 0 instead
+   of the flag. */
 int death_pick_blast(Actor *p, int a) {
     int i;
 
@@ -194,14 +192,11 @@ int death_pick_blast(Actor *p, int a) {
 
     switch (p->a[a]) {
     case 1:
-        death_blowup(p, 1);
-        break;
+        return death_blowup(p, 1);
     case 2:
-        death_roll(p);
-        break;
+        return death_roll(p);
     case 3:
-        death_chain_blasts(p, p->a[a + 1]);
-        break;
+        return death_chain_blasts(p, p->a[a + 1]);
     default:
         return 1;
     }
@@ -916,7 +911,12 @@ dec:
 /* Mode 3 update by class (+0x8B): class 1 ranks itself as a target candidate
    and classes 3 and 4 fire their mounted guns, then all run ai_scripted_step;
    returns its result. */
-int ai_scripted_update(Actor *p, int r) {
+int ai_scripted_update(Actor *p) {
+    /* FAKE(asm): r is kept in $a1, the register of a second parameter that
+       the original most likely had and no caller passes; for a class with no
+       step it is returned unset, as on the console */
+    register int r HARD_REG("$5");
+
     switch (((Actor *)p)->ai_kind) {
     case 1:
         if (p->flags & 0x20000) {
@@ -1034,8 +1034,7 @@ void ai_air_update(void *arg)
         break;
     case 3:
         s = 2;
-        /* PROTO: called with the actor alone; its second parameter is unset. */
-        if (((int (*)(Actor *))ai_scripted_update)(self) != 0) {
+        if (ai_scripted_update(self) != 0) {
             self->mode = s;
             RESETA(-1);
         }
