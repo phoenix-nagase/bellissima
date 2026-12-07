@@ -81,19 +81,14 @@
 #endif
 
 /* MEMBER_VAL(p, T, m): member m of the T that p points to, as an object of
-   the member's own type at its offset from p. FAKE(expr): unlike p->m this
-   is not a member access to the compiler, which orders and hoists loads and
-   stores differently for the two; used where the code only matches that
-   way. */
+   the member's own type at its offset from p. */
+/* FAKE(expr): unlike p->m it is not a member access to the compiler, which orders loads and stores differently for the two; used where the code only matches that way */
 #define MEMBER_VAL(p, T, m) (*(__typeof__(((T *)0)->m) *)((char *)(p) + OFFSET_OF(T, m)))
 
 /* SCRATCHPAD_PTR(T, m): the address of member m of T, a struct that lays out
    the scratchpad from its start, as a pointer to the member's type;
-   SCRATCHPAD_VAL(T, m) is the member itself, reached through that pointer.
-   FAKE(expr): unlike ((T *)SCRATCHPAD(0))->m neither is a member access of
-   T to the compiler: it then moves loads of other records' members across a
-   store to the scratchpad, and addresses the member from its own address;
-   they are used where the code only matches that way. */
+   SCRATCHPAD_VAL(T, m) is the member itself, reached through that pointer. */
+/* FAKE(expr): unlike ((T *)SCRATCHPAD(0))->m neither is a member access of T to the compiler, which then moves loads of other records' members across a store to the scratchpad and addresses the member from its own address; used where the code only matches that way */
 #define SCRATCHPAD_PTR(T, m) ((__typeof__(((T *)0)->m) *)SCRATCHPAD(OFFSET_OF(T, m)))
 #define SCRATCHPAD_VAL(T, m) (*SCRATCHPAD_PTR(T, m))
 
