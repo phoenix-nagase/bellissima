@@ -852,14 +852,14 @@ void demo_init_objects(void)
     flt_unused_buf = sys_heap_alloc(0x40);
     plr_actor = (PS *)sys_heap_alloc(0x3F8);
     obj_actors = sys_heap_alloc(0x5B8C);
-    fx_debris = (char *)sys_heap_alloc(0x2A00);
+    fx_debris = (FxDebris *)sys_heap_alloc(0x2A00);
     fx_debris_count = 0x40;
     for (i = 0; i < fx_debris_count; i++) {
-        ((FxDebris *)fx_debris)[i].flags = 0;
-        ((FxDebris *)fx_debris)[i].poly1_tag = 0x04000000;
-        ((FxDebris *)fx_debris)[i].poly0_tag = 0x04000000;
-        ((FxDebris *)fx_debris)[i].dot1_tag = 0x02000000;
-        ((FxDebris *)fx_debris)[i].dot0_tag = 0x02000000;
+        fx_debris[i].flags = 0;
+        fx_debris[i].tri[1].tag = 0x04000000;
+        fx_debris[i].tri[0].tag = 0x04000000;
+        fx_debris[i].dot[1].tag = 0x02000000;
+        fx_debris[i].dot[0].tag = 0x02000000;
     }
     sky_rain_count = 0;
     sky_star_count = 0;

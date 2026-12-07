@@ -2137,25 +2137,25 @@ void obj_draw_all(void)
     }
     for (i = 0; i < fx_debris_count; i++) {
         short *v;
-        Obj8564 *b;
-        if (!(((Obj8564 *)fx_debris)[i].flags & 0x100))
+        FxDebris *b;
+        if (!(fx_debris[i].flags & 0x100))
             continue;
-        b = &((Obj8564 *)fx_debris)[i];
-        x = (b->pos[0] - w->top.pos[0]) >> 12;
-        y = (b->pos[1] - w->top.pos[1]) >> 12;
-        z = (b->pos[2] - w->top.pos[2]) >> 12;
+        b = &fx_debris[i];
+        x = (b->x - w->top.pos[0]) >> 12;
+        y = (b->y - w->top.pos[1]) >> 12;
+        z = (b->z - w->top.pos[2]) >> 12;
         if (abs(x) + abs(y) + abs(z) > 0xAFFF)
             continue;
         w->dist = x * x + y * y + z * z;
         if (w->dist > 0x120F7800)
             continue;
         if (w->dist <= 0xEFFFF) {
-            v = b->v[1][0];
+            v = &b->v[1][0].vx;
             w->sv[0] = x << 2;
             w->sv[1] = y << 2;
             w->sv[2] = z << 2;
         } else {
-            v = b->v[0][0];
+            v = &b->v[0][0].vx;
             w->sv[0] = x;
             w->sv[1] = y;
             w->sv[2] = z;
@@ -2165,9 +2165,9 @@ void obj_draw_all(void)
         gte_rtv0();
         gte_stlvnl(&w->view.m[5]);
         gte_SetTransMatrix(w->view.m);
-        w->sv[0] = b->ang[0];
-        w->sv[1] = b->ang[1];
-        w->sv[2] = b->ang[2];
+        w->sv[0] = b->angle1;
+        w->sv[1] = b->angle2;
+        w->sv[2] = b->f64;
         RotMatrixYXZ((SVECTOR *)w->sv, (MATRIX *)m);
         SetMulMatrix((MATRIX *)w->view.m, (MATRIX *)m);
         gte_ldv3c(v);
@@ -2185,7 +2185,7 @@ void obj_draw_all(void)
             d >>= 4;
         if (d != 0 && d < 0x880) {
             int *p = (int *)&b->tri[disp_buf];
-            int *q = (int *)&b->t1[disp_buf];
+            int *q = (int *)&b->dot[disp_buf];
             q[2] = p[2] = w->s.mdl.sxy[0];
             p[3] = w->s.mdl.sxy[1];
             p[4] = w->s.mdl.sxy[2];
@@ -4755,14 +4755,14 @@ void flt_init_objects(void)
     flt_unused_buf = sys_heap_alloc(0x40);
     plr_actor = (PS *)sys_heap_alloc(0x3F8);
     obj_actors = sys_heap_alloc(0x5B8C);
-    fx_debris = (char *)sys_heap_alloc(0x2A00);
+    fx_debris = (FxDebris *)sys_heap_alloc(0x2A00);
     fx_debris_count = 0x40;
     for (i = 0; i < fx_debris_count; i++) {
-        ((FxDebris *)fx_debris)[i].flags = 0;
-        ((FxDebris *)fx_debris)[i].poly1_tag = 0x04000000;
-        ((FxDebris *)fx_debris)[i].poly0_tag = 0x04000000;
-        ((FxDebris *)fx_debris)[i].dot1_tag = 0x02000000;
-        ((FxDebris *)fx_debris)[i].dot0_tag = 0x02000000;
+        fx_debris[i].flags = 0;
+        fx_debris[i].tri[1].tag = 0x04000000;
+        fx_debris[i].tri[0].tag = 0x04000000;
+        fx_debris[i].dot[1].tag = 0x02000000;
+        fx_debris[i].dot[0].tag = 0x02000000;
     }
     if (flt_mission_flags & 0x10000) {
         sky_flash_timer = 0x97;

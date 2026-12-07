@@ -152,7 +152,7 @@ void demo_replay_clear(void)
         } while (i < n);
     }
 
-    p6 = (FxDebris *)fx_debris;
+    p6 = fx_debris;
     p6 += 63;
     for (i = 0x3F; i >= 0; i--) {
         p6->flags = 0;

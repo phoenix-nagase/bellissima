@@ -937,7 +937,8 @@ typedef struct {
 typedef V16 Rec4;
 
 /* A debris piece (fx_debris, 0xA8 bytes each), spawned by fx_spawn_debris
-   and moved by fx_debris_update; from 0x2C on, the polygon it is drawn with. */
+   and moved by fx_debris_update; from 0x30 on, the triangle it is drawn as
+   (flt_draw_objects) and a dot at its first corner. */
 typedef struct FxDebris {
     u32 flags;
     int life;                   /* ? counts down by rate; the piece ends at 0 */
@@ -946,24 +947,12 @@ typedef struct FxDebris {
     int x, y, z, f1C;
     int vx, vy, vz;
     u16 f2C, f2E;
-    s16 v0_x, v0_y;
-    u16 v0_z;
-    s16 f36;
-    u16 v1_x;
-    s16 v1_y;
-    u16 v1_z;
-    s16 f3E;
-    u16 v2_x;
-    s16 v2_y, v2_z, f46;
-    s16 big_v0_x, big_v0_y, big_v0_z, f4E;
-    s16 big_v1_x, big_v1_y, big_v1_z, f56;
-    s16 big_v2_x, big_v2_y, big_v2_z, f5E;
-    s16 angle1;
+    SVECTOR v[2][3];            /* 0x30 the triangle's corners, then the same four times larger */
+    s16 angle1;                 /* 0x60 */
     s16 angle2;
     s16 f64, f66;
-    u32 poly0_tag, poly0_rgbc, f70, f74, f78, poly1_tag;
-    u32 poly1_rgbc, f84, f88, f8C, dot0_tag;
-    u32 dot0_rgbc, f98, dot1_tag, dot1_rgbc, fA4;
+    POLY_F3 tri[2];             /* 0x68 per frame buffer */
+    TILE_1 dot[2];              /* 0x90 per frame buffer */
 } FxDebris;
 
 typedef struct {
@@ -1079,18 +1068,6 @@ typedef struct {
     SVECTOR v[3];
     TILE_1 t[2][3];             /* per frame buffer */
 } SkyStar;
-
-typedef struct {
-    int flags;
-    int pad04[3];
-    int pos[3];
-    int pad1C[5];
-    short v[2][3][4];
-    short ang[3];
-    short pad66;
-    POLY_F3 tri[2];
-    TILE_1 t1[2];
-} Obj8564;
 
 /* Six words pad_read initialises to zero and does not read; named by shape,
    its purpose is unknown. */

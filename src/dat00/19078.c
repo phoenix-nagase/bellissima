@@ -480,7 +480,7 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
 
     i = 0;
     for (i = 0; i < fx_debris_count; i++) {
-        if ((*(u32 *)((char *)fx_debris + i * 0xA8) & 0x100) == 0)
+        if ((fx_debris[i].flags & 0x100) == 0)
             break;
     }
     if (i == 0x40)
@@ -500,7 +500,7 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
         }
     }
 
-    p = (FxDebris *)((char *)fx_debris + i * 0xA8);
+    p = &fx_debris[i];
 
     p->flags = (flags & 0xFFF00000) | 0x500;
     p->life = flags & 0xFF;
@@ -547,37 +547,38 @@ int fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
     }
 
     if ((flags & 0x0F000000) == 0x03000000) {
-        p->poly1_rgbc = 0x20DDDDDD;
-        p->poly0_rgbc = 0x20DDDDDD;
-        p->dot1_rgbc = 0x68DDDDDD;
-        p->dot0_rgbc = 0x68DDDDDD;
+        *(u_long *)&p->tri[1].r0 = 0x20DDDDDD;
+        *(u_long *)&p->tri[0].r0 = 0x20DDDDDD;
+        *(u_long *)&p->dot[1].r0 = 0x68DDDDDD;
+        *(u_long *)&p->dot[0].r0 = 0x68DDDDDD;
     } else {
         cc = 0x111111;
         if (flt_mission_flags & 0x800)
             cc = 0x444444;
-        p->poly1_rgbc = cc | 0x20000000;
-        p->poly0_rgbc = cc | 0x20000000;
-        p->dot1_rgbc = cc | 0x68000000;
-        p->dot0_rgbc = cc | 0x68000000;
+        *(u_long *)&p->tri[1].r0 = cc | 0x20000000;
+        *(u_long *)&p->tri[0].r0 = cc | 0x20000000;
+        *(u_long *)&p->dot[1].r0 = cc | 0x68000000;
+        *(u_long *)&p->dot[0].r0 = cc | 0x68000000;
     }
 
     q = p;
     i = ((int)flags >> 8) & 0xFF;
-    q->v0_z = q->v1_x = i * 2;
-    q->v2_x = -i;
-    q->v1_z = q->v2_z = -i;
-    q->big_v2_y = 0;
-    q->big_v1_y = 0;
-    q->big_v0_y = 0;
-    q->big_v0_x = 0;
-    q->v2_y = 0;
-    q->v1_y = 0;
-    q->v0_y = 0;
-    q->v0_x = 0;
-    q->big_v0_z = q->v0_z * 4;
-    q->big_v1_x = q->v1_x * 4;
-    q->big_v2_x = q->v2_x * 4;
-    q->big_v1_z = q->big_v2_z = q->v1_z * 4;
+    q->v[0][0].vz = q->v[0][1].vx = i * 2;
+    q->v[0][2].vx = -i;
+    q->v[0][1].vz = q->v[0][2].vz = -i;
+    q->v[1][2].vy = 0;
+    q->v[1][1].vy = 0;
+    q->v[1][0].vy = 0;
+    q->v[1][0].vx = 0;
+    q->v[0][2].vy = 0;
+    q->v[0][1].vy = 0;
+    q->v[0][0].vy = 0;
+    q->v[0][0].vx = 0;
+    /* FAKE(expr): the four corners are read unsigned; as plain shorts the loads sign-extend */
+    q->v[1][0].vz = (u16)q->v[0][0].vz * 4;
+    q->v[1][1].vx = (u16)q->v[0][1].vx * 4;
+    q->v[1][2].vx = (u16)q->v[0][2].vx * 4;
+    q->v[1][1].vz = q->v[1][2].vz = (u16)q->v[0][1].vz * 4;
     return (intptr_t)p;
 }
 

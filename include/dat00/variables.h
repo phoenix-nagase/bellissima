@@ -275,7 +275,7 @@ int opt_screen_new;
 int flt_end_phase;
 int snd_mono;
 short *debrief_mission_points;
-char *fx_debris;
+FxDebris *fx_debris;
 int *hud_map_center;
 extern char *prim_f3_buf[];
 extern int demo_flight_no;
