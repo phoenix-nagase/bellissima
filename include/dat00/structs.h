@@ -661,13 +661,21 @@ typedef struct {
                 } box;
                 int rot[8];         /* 0x308 sprite rotation matrix */
             } area;
-            int cell_m[8];          /* 0x374 matrix with the cell's translation */
-            int zero_m[8];          /* 0x394 matrix with no translation */
+            MATRIX cell_m;          /* 0x374 matrix with the cell's translation */
+            MATRIX zero_m;          /* 0x394 matrix with no translation */
         } map;
         struct {
             int sxy[158];           /* 0x000 screen xy per vertex */
             short sz[158];          /* 0x278 screen z per vertex */
         } mdl;
+        struct {
+            int px[8];              /* 0x000 where the view's corner rays meet the two planes: x */
+            int pz[8];              /* 0x020 and z (0x200: not met) */
+            int ox[8];              /* 0x040 the five points of the visible area's outline: x */
+            int oz[8];              /* 0x060 and z */
+            int dx, dz;             /* 0x080 the outline edge being marked: its absolute deltas */
+            int step_x, step_z;     /* 0x088 and steps (map_mark_line) */
+        } find;                     /* map_find_rows, before the map pass; shares area and the matrices with it */
         struct {
             SVECTOR v[9];           /* 0x000 points to project */
             int sxy[9];             /* 0x048 */
@@ -701,6 +709,10 @@ typedef struct {
     } view;
 } Scratch3F24;
 
+#define FLT_SCRATCH ((Scratch3F24 *)SCRATCHPAD(0))
+/* A member of the scene scratchpad w points to, as a plain object (MEMBER_VAL). */
+#define FLT_AT(w, m) MEMBER_VAL(w, Scratch3F24, m)
+
 typedef struct {
     int v[4];
 } Four;
@@ -730,9 +742,6 @@ typedef struct {
 
 typedef struct { u32 w[10]; } PrimWords;
 
-/* Saved copy of the first 19 scratchpad words. */
-typedef struct { int w[19]; } ScratchSave;
-
 /* A text state (0x4C bytes, one of font_states per display slot, DispSlot.rec):
    the cursor, the colour and the font with its glyph cell and texture
    origins copied out of its FontEntry. The first 0x4C bytes of the scratchpad
@@ -757,6 +766,10 @@ typedef struct {
 
 /* The text state in use, at the start of the scratchpad. */
 #define FONT_CUR ((FontState *)SCRATCHPAD(0))
+/* A member of it as a plain object (SCRATCHPAD_VAL). */
+#define FONT_VAL(m) SCRATCHPAD_VAL(FontState, m)
+/* A member of the text state p points to, as a plain object (MEMBER_VAL). */
+#define FONT_AT(p, m) MEMBER_VAL(p, FontState, m)
 
 /* One text layer of a display slot (DispSlot.mode holds an array per draw
    buffer, indexed by the font's page): its sprites are chained on ot[0]
@@ -1125,7 +1138,6 @@ typedef struct {
     int dist2_near;
 } ModelLods;
 
-typedef struct { int f[19]; } Ctx;
 
 typedef struct { int f[12]; } Obj803C;
 
@@ -1453,6 +1465,54 @@ typedef struct {
     /* 0x208 */ TILE tiles[2];
 } LoadScreen; /* 0x228 */
 
+/* The scratchpad outside the 3D passes (Scratch3F24, MenuMdlScratch and the
+   briefing's layouts overlay it while they run): the text state in use, the
+   working vector, angles and matrices of the flight code, and the HUD's
+   per-frame lists. */
+typedef struct {
+    FontState font;             /* 0x000 the text state in use (FONT_CUR) */
+    char pad4C[0x34];
+    VECTOR vec;                 /* 0x080 a position, or RotTrans's result */
+    SVECTOR sv;                 /* 0x090 angles for RotMatrixYXZ, then the vector to rotate */
+    MATRIX mat;                 /* 0x098 */
+    MATRIX inv;                 /* 0x0B8 its transpose */
+    long flag;                  /* 0x0D8 RotTrans's flag */
+    int padDC;
+    int prod[3][3];             /* 0x0E0 mat_mul's product */
+    char pad104[0x7C];
+    char text[0x80];            /* 0x180 ? characters of the string being laid out */
+    union {
+        HudTargetNode nodes[15]; /* 0x200 hud_target_nodes */
+        RadarBlip blips[25];
+        HudMapScr map;
+        int w[75];
+    } hud;
+    HudMarker markers[14];      /* 0x32C hud_markers */
+} GameScratch;
+
+#define SCRATCH ((GameScratch *)SCRATCHPAD(0))
+#define SCRATCH_VAL(m) SCRATCHPAD_VAL(GameScratch, m)
+#define SCRATCH_PTR(m) SCRATCHPAD_PTR(GameScratch, m)
+
+/* The scratchpad while a menu model is drawn (mmdl_draw_*): the projected
+   vertices and their depths, over the text state, which mmdl_render_* save
+   and restore around it. */
+typedef struct {
+    u32 sxy[159];               /* 0x000 screen xy per vertex */
+    short sz[158];              /* 0x27C depth per vertex */
+    int idx[4];                 /* 0x3B8 the face's vertex indices; the GTE's three depths while projecting (textured forms) */
+    char pad3C8[0x10];
+    u32 *ot;                    /* 0x3D8 the display slot's ordering table */
+    char *prims;                /* 0x3DC the packet buffer */
+    int otz;                    /* 0x3E0 the face's depth */
+    int pad3E4;
+    int far_z;                  /* 0x3E8 ? set to 30000 before each model */
+    int sz3[3];                 /* 0x3EC the GTE's three depths while projecting (untextured forms) */
+} MenuMdlScratch;
+
+#define MMDL_SCRATCH ((MenuMdlScratch *)SCRATCHPAD(0))
+#define MMDL_VAL(m) SCRATCHPAD_VAL(MenuMdlScratch, m)
+#define MMDL_PTR(m) SCRATCHPAD_PTR(MenuMdlScratch, m)
 /* A controller type's setup (pad_cfg_negcon, pad_cfg_joystick,
    pad_cfg_analog): the action of each key slot, the axis each of the four
    analog inputs drives (0xFF none) and, per input, its calibration

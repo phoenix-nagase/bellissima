@@ -11,9 +11,10 @@ void disp_slots_setup(void)
     int i;
     int n;
     u8 *base;
-    u32 *q;
+    FontState *q;
     T0 *p;
-    u32 t0, t1, t2, t3, t4, t5, t6, t7, t8;
+    u32 t0, t1, t2, t3, t4, t6, t7, t8;
+    FontEntry *t5;
     u32 t9, t10, t11, t12, t13, t14;
     u32 u0, u1, u2, u3;
 
@@ -33,52 +34,52 @@ void disp_slots_setup(void)
     }
 
     base = (u8 *)disp_slots;
-    q = (u32 *)((DispSlot *)base)->rec;
+    q = ((DispSlot *)base)->rec;
 
-    t0 = q[0];
-    t1 = q[1];
-    t2 = q[2];
-    t3 = q[3];
-    t4 = q[4];
-    t5 = q[5];
-    t6 = q[6];
-    t7 = q[7];
-    t8 = q[8];
-    t9 = q[9];
-    t10 = q[10];
-    t11 = q[11];
-    t12 = q[12];
-    t13 = q[13];
-    t14 = q[14];
+    t0 = q->x;
+    t1 = q->y;
+    t2 = q->home_x;
+    t3 = q->home_y;
+    t4 = q->color;
+    t5 = q->src;
+    t6 = q->font_no;
+    t7 = q->clut;
+    t8 = q->cell_h;
+    t9 = q->glyph_set;
+    t10 = q->row_w;
+    t11 = q->u;
+    t12 = q->v;
+    t13 = q->cell_w;
+    t14 = q->alt_glyph_set;
 
     disp_cur_slot = (char *)base;
     scratch_save_buf = (char *)q;
 
-    *(u32 *)SCRATCHPAD(0) = t0;
-    *(u32 *)SCRATCHPAD(0x4) = t1;
-    *(u32 *)SCRATCHPAD(0x8) = t2;
-    *(u32 *)SCRATCHPAD(0xC) = t3;
-    *(u32 *)SCRATCHPAD(0x10) = t4;
-    *(u32 *)SCRATCHPAD(0x14) = t5;
-    *(u32 *)SCRATCHPAD(0x18) = t6;
-    *(u32 *)SCRATCHPAD(0x1C) = t7;
-    *(u32 *)SCRATCHPAD(0x20) = t8;
-    *(u32 *)SCRATCHPAD(0x24) = t9;
-    *(u32 *)SCRATCHPAD(0x28) = t10;
-    *(u32 *)SCRATCHPAD(0x2C) = t11;
-    *(u32 *)SCRATCHPAD(0x30) = t12;
-    *(u32 *)SCRATCHPAD(0x34) = t13;
-    *(u32 *)SCRATCHPAD(0x38) = t14;
+    FONT_CUR->x = t0;
+    FONT_CUR->y = t1;
+    FONT_CUR->home_x = t2;
+    FONT_CUR->home_y = t3;
+    FONT_CUR->color = t4;
+    FONT_CUR->src = t5;
+    FONT_CUR->font_no = t6;
+    FONT_CUR->clut = t7;
+    FONT_CUR->cell_h = t8;
+    FONT_CUR->glyph_set = t9;
+    FONT_CUR->row_w = t10;
+    FONT_CUR->u = t11;
+    FONT_CUR->v = t12;
+    FONT_CUR->cell_w = t13;
+    FONT_CUR->alt_glyph_set = t14;
 
-    u0 = q[15];
-    u1 = q[16];
-    u2 = q[17];
-    u3 = q[18];
+    u0 = q->alt_row_w;
+    u1 = q->alt_u;
+    u2 = q->alt_v;
+    u3 = q->wide_w;
 
-    *(u32 *)SCRATCHPAD(0x3C) = u0;
-    *(u32 *)SCRATCHPAD(0x40) = u1;
-    *(u32 *)SCRATCHPAD(0x44) = u2;
-    *(u32 *)SCRATCHPAD(0x48) = u3;
+    FONT_CUR->alt_row_w = u0;
+    FONT_CUR->alt_u = u1;
+    FONT_CUR->alt_v = u2;
+    FONT_CUR->wide_w = u3;
 }
 
 /* Links the display's primitives into its ordering table (the optional record

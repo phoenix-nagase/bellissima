@@ -193,16 +193,16 @@ int menu_print(char *a0, int x, int y)
             w = font[c - 0x21];
             c = (c - 0x21) * 8;
             p = (SPRT *)(menu_text_sprts[disp_buf] + menu_text_count * 20);
-            p->u0 = FONT_CUR->u + c;
-            /* FAKE(expr): FONT_CUR->cell_h and cell_w by raw offset in these three lines; the field form allocates the registers differently */
-            p->v0 = FONT_CUR->v + (c >> 8) * *(int *)(SCRATCHPAD(0) + 0x20);
+            p->u0 = FONT_VAL(u) + c;
+            /* FAKE(expr): FONT_VAL(cell_h) and cell_w by raw offset in these three lines; the field form allocates the registers differently */
+            p->v0 = FONT_VAL(v) + (c >> 8) * FONT_VAL(cell_h);
             p->x0 = x;
             p->y0 = y;
-            p->w = *(int *)(SCRATCHPAD(0) + 0x34);
-            p->h = *(int *)(SCRATCHPAD(0) + 0x20);
+            p->w = FONT_VAL(cell_w);
+            p->h = FONT_VAL(cell_h);
             if (menu_print_reveal > 0) {
                 if (str[i + 1] == 0) {
-                    y -= FONT_CUR->cell_h / 2;
+                    y -= FONT_VAL(cell_h) / 2;
                     p->clut = 0x7A8A;
                 } else if (str[i + 2] == 0) {
                     p->clut = 0x7A89;
@@ -309,13 +309,13 @@ int caption_queue_text(int a0, int x, int y)
             w = font[c - 0x21];
             c = (c - 0x21) * 8;
             p = (SPRT *)(caption_sprts[disp_buf] + caption_count * 20);
-            p->u0 = FONT_CUR->u + c;
-            /* FAKE(expr): FONT_CUR->cell_h and cell_w by raw offset in two of these lines; the field form allocates the registers differently in the French and German releases */
-            p->v0 = FONT_CUR->v + (c >> 8) * *(int *)(SCRATCHPAD(0) + 0x20);
+            p->u0 = FONT_VAL(u) + c;
+            /* FAKE(expr): FONT_VAL(cell_h) and cell_w by raw offset in two of these lines; the field form allocates the registers differently in the French and German releases */
+            p->v0 = FONT_VAL(v) + (c >> 8) * FONT_VAL(cell_h);
             p->x0 = x;
             p->y0 = y;
-            p->w = *(int *)(SCRATCHPAD(0) + 0x34);
-            p->h = FONT_CUR->cell_h;
+            p->w = FONT_VAL(cell_w);
+            p->h = FONT_VAL(cell_h);
             p->clut = clut;
             x += w;
             if (caption_count != 0)

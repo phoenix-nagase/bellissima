@@ -577,7 +577,7 @@ void hud_draw_main(void)
     int col;
     int dx, dy;
 
-    sc = (int *)SCRATCHPAD(0x200);
+    sc = SCRATCH->hud.w;
     t8 = hud_data->alt_readout / 1000;
     b = (char *)hud_prims[disp_buf];
     if (hud_flags < 0) {
@@ -2226,7 +2226,7 @@ void hud_draw_map(void)
     XY16 *w;
     DR_TPAGE *m;
 
-    s = (HudMapScr *)SCRATCHPAD(0x200);
+    s = &SCRATCH->hud.map;
     pxy = xy;
     hud_map_blip_count = 0;
     p = hud_map_prims[disp_buf];
@@ -2763,7 +2763,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     int X, Y;
 
     n = 0;
-    b = (RadarBlip *)SCRATCHPAD(0x200);
+    b = SCRATCH->hud.blips;
     p = hud_radar_prims[disp_buf];
     T = &p->tpage[0];
     setlen(T, 1);
@@ -2959,7 +2959,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
         LINE_F4 *r = p->arc[mode];
         setaddr(r + 1, getaddr(hud_ot)), setaddr(hud_ot, r);
     }
-    b = (RadarBlip *)SCRATCHPAD(0x200);
+    b = SCRATCH->hud.blips;
     spr = p->blip;
     s16 = p->mark;
     tile = p->dot;

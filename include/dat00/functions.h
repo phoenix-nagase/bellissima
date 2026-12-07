@@ -16,7 +16,7 @@ extern void map_subdiv_quad(void *, void *, void *, void *, u32, u32, u32, u32, 
 extern void map_draw_tris_near(MapFaceT *a, unsigned char *u, int n, Scratch3F24 *w);
 extern void map_subdiv_tri(void *a, void *b, void *c, u32 ta, u32 tb, u32 tc, u32 lvl, void *mv);
 extern void map_draw(int arg0);
-extern void map_find_rows(unsigned char *w);
+extern void map_find_rows(Scratch3F24 *w);
 extern void map_mark_line(int x0, int z0, int x1, int z1);
 extern void map_mark_line_x(int x, int z, int x1, int z1);
 extern void map_mark_line_z(int x, int z, int x1, int z1);
@@ -36,7 +36,7 @@ extern void obj_draw_sprites(FxSprite *a0, void *a1, Scratch3F24 *w);
 extern int obj_draw_lines(Scratch3F24 *w);
 extern int map_draw_objs(int *pos, Scratch3F24 *w);
 extern void map_draw_rows_high(Scratch3F24 *w, int y, int idx, int h);
-extern void map_find_rows_high(unsigned char *w);
+extern void map_find_rows_high(Scratch3F24 *w);
 extern void sky_init(void);
 extern void sky_draw(void);
 extern int flt_check_end(int a0);

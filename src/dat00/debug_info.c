@@ -15,64 +15,64 @@ void dbg_info_toggle_format(void) { dbg_info_format ^= 0xE; }
    flips the page. */
 void dbg_info_draw(void)
 {
-    int *save;
-    int *src;
+    FontState *save;
+    FontState *src;
     DispSlot *base;
     int v2, v3, v7, v8, v13, v18;
 
-    save = (int *)scratch_save_buf;
+    save = (FontState *)scratch_save_buf;
 
-    save[0] = *(int *)SCRATCHPAD(0);
-    save[1] = *(int *)SCRATCHPAD(0x4);
-    save[2] = *(int *)SCRATCHPAD(0x8);
-    save[3] = *(int *)SCRATCHPAD(0xC);
-    save[4] = *(int *)SCRATCHPAD(0x10);
-    save[5] = *(int *)SCRATCHPAD(0x14);
-    save[6] = *(int *)SCRATCHPAD(0x18);
-    save[8] = *(int *)SCRATCHPAD(0x20);
-    save[9] = *(int *)SCRATCHPAD(0x24);
-    save[10] = *(int *)SCRATCHPAD(0x28);
-    save[11] = *(int *)SCRATCHPAD(0x2C);
-    save[12] = *(int *)SCRATCHPAD(0x30);
-    save[13] = *(int *)SCRATCHPAD(0x34);
-    save[14] = *(int *)SCRATCHPAD(0x38);
-    save[15] = *(int *)SCRATCHPAD(0x3C);
-    save[16] = *(int *)SCRATCHPAD(0x40);
-    save[17] = *(int *)SCRATCHPAD(0x44);
-    save[18] = *(int *)SCRATCHPAD(0x48);
+    save->x = FONT_VAL(x);
+    save->y = FONT_VAL(y);
+    save->home_x = FONT_VAL(home_x);
+    save->home_y = FONT_VAL(home_y);
+    save->color = FONT_VAL(color);
+    save->src = FONT_VAL(src);
+    save->font_no = FONT_VAL(font_no);
+    save->cell_h = FONT_VAL(cell_h);
+    save->glyph_set = FONT_VAL(glyph_set);
+    save->row_w = FONT_VAL(row_w);
+    save->u = FONT_VAL(u);
+    save->v = FONT_VAL(v);
+    save->cell_w = FONT_VAL(cell_w);
+    save->alt_glyph_set = FONT_VAL(alt_glyph_set);
+    save->alt_row_w = FONT_VAL(alt_row_w);
+    save->alt_u = FONT_VAL(alt_u);
+    save->alt_v = FONT_VAL(alt_v);
+    save->wide_w = FONT_VAL(wide_w);
 
     base = disp_slots;
-    src = (int *)base[4].rec;
+    src = (FontState *)base[4].rec;
 
-    *(int *)SCRATCHPAD(0) = src[0];
-    *(int *)SCRATCHPAD(0x4) = src[1];
-    v2 = src[2];
-    *(int *)SCRATCHPAD(0x8) = v2;
-    v3 = src[3];
-    *(int *)SCRATCHPAD(0xC) = v3;
-    *(int *)SCRATCHPAD(0x10) = src[4];
-    *(int *)SCRATCHPAD(0x14) = src[5];
-    *(int *)SCRATCHPAD(0x18) = src[6];
-    v8 = src[8];
-    v7 = src[7];
-    *(int *)SCRATCHPAD(0x20) = v8;
-    *(int *)SCRATCHPAD(0x24) = src[9];
-    *(int *)SCRATCHPAD(0x28) = src[10];
-    *(int *)SCRATCHPAD(0x2C) = src[11];
-    *(int *)SCRATCHPAD(0x30) = src[12];
-    v13 = src[13];
+    FONT_CUR->x = src->x;
+    FONT_CUR->y = src->y;
+    v2 = src->home_x;
+    FONT_CUR->home_x = v2;
+    v3 = src->home_y;
+    FONT_CUR->home_y = v3;
+    FONT_CUR->color = src->color;
+    FONT_CUR->src = src->src;
+    FONT_CUR->font_no = src->font_no;
+    v8 = src->cell_h;
+    v7 = src->clut;
+    FONT_VAL(cell_h) = v8;
+    FONT_VAL(glyph_set) = src->glyph_set;
+    FONT_VAL(row_w) = src->row_w;
+    FONT_VAL(u) = src->u;
+    FONT_VAL(v) = src->v;
+    v13 = src->cell_w;
     disp_cur_slot = (char *)&base[4];
     scratch_save_buf = (char *)src;
-    *(int *)SCRATCHPAD(0x1C) = v7;
-    *(int *)SCRATCHPAD(0x34) = v13;
-    *(int *)SCRATCHPAD(0x38) = src[14];
-    *(int *)SCRATCHPAD(0x3C) = src[15];
-    *(int *)SCRATCHPAD(0x40) = src[16];
-    *(int *)SCRATCHPAD(0x44) = src[17];
-    v18 = src[18];
-    *(int *)SCRATCHPAD(0) = v2;
-    *(int *)SCRATCHPAD(0x4) = v3;
-    *(int *)SCRATCHPAD(0x48) = v18;
+    FONT_CUR->clut = v7;
+    FONT_CUR->cell_w = v13;
+    FONT_CUR->alt_glyph_set = src->alt_glyph_set;
+    FONT_CUR->alt_row_w = src->alt_row_w;
+    FONT_CUR->alt_u = src->alt_u;
+    FONT_CUR->alt_v = src->alt_v;
+    v18 = src->wide_w;
+    FONT_CUR->x = v2;
+    FONT_CUR->y = v3;
+    FONT_VAL(wide_w) = v18;
 
     if (dbg_win_hover == base[4].id) {
         if (dbg_win_hit_part == 0) {

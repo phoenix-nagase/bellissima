@@ -6,8 +6,6 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-/* Scratchpad word i, and the record scratch_save_buf points to. */
-#define SPW(i) (*(int *)(SCRATCHPAD(0) + (i) * 4))
 #define REC66A4 ((FontState *)scratch_save_buf)
 
 /* debug_menu's .bss, 0x800B8C48-0x800B8C88: the menu's entries, by index
@@ -90,65 +88,65 @@ int dbg_menu_update(void)
     int i;
 
     if (fl & 2) {
-        int *save = (int *)scratch_save_buf;
-        int *src;
+        FontState *save = (FontState *)scratch_save_buf;
+        FontState *src;
         int v2, v3, v7, v8, v14, v18;
 
-        save[0] = SPW(0);
-        save[1] = SPW(1);
-        save[2] = SPW(2);
-        save[3] = SPW(3);
-        save[4] = SPW(4);
-        save[5] = SPW(5);
-        save[6] = SPW(6);
-        save[8] = SPW(8);
-        save[9] = SPW(9);
-        save[10] = SPW(10);
-        save[11] = SPW(11);
-        save[12] = SPW(12);
-        save[13] = SPW(13);
-        save[14] = SPW(14);
-        save[15] = SPW(15);
-        save[16] = SPW(16);
-        save[17] = SPW(17);
-        save[18] = SPW(18);
+        save->x = FONT_VAL(x);
+        save->y = FONT_VAL(y);
+        save->home_x = FONT_VAL(home_x);
+        save->home_y = FONT_VAL(home_y);
+        save->color = FONT_VAL(color);
+        save->src = FONT_VAL(src);
+        save->font_no = FONT_VAL(font_no);
+        save->cell_h = FONT_VAL(cell_h);
+        save->glyph_set = FONT_VAL(glyph_set);
+        save->row_w = FONT_VAL(row_w);
+        save->u = FONT_VAL(u);
+        save->v = FONT_VAL(v);
+        save->cell_w = FONT_VAL(cell_w);
+        save->alt_glyph_set = FONT_VAL(alt_glyph_set);
+        save->alt_row_w = FONT_VAL(alt_row_w);
+        save->alt_u = FONT_VAL(alt_u);
+        save->alt_v = FONT_VAL(alt_v);
+        save->wide_w = FONT_VAL(wide_w);
 
-        src = (int *)b[5].rec;
-        SPW(0) = src[0];
-        SPW(1) = src[1];
-        v2 = src[2];
-        SPW(2) = v2;
-        v3 = src[3];
-        SPW(3) = v3;
-        SPW(4) = src[4];
-        SPW(5) = src[5];
-        SPW(6) = src[6];
-        v8 = src[8];
-        v7 = src[7];
-        SPW(8) = v8;
-        SPW(9) = src[9];
-        SPW(10) = src[10];
-        SPW(11) = src[11];
-        SPW(12) = src[12];
-        SPW(13) = src[13];
-        v14 = src[14];
+        src = (FontState *)b[5].rec;
+        FONT_CUR->x = src->x;
+        FONT_CUR->y = src->y;
+        v2 = src->home_x;
+        FONT_CUR->home_x = v2;
+        v3 = src->home_y;
+        FONT_CUR->home_y = v3;
+        FONT_CUR->color = src->color;
+        FONT_CUR->src = src->src;
+        FONT_CUR->font_no = src->font_no;
+        v8 = src->cell_h;
+        v7 = src->clut;
+        FONT_CUR->cell_h = v8;
+        FONT_CUR->glyph_set = src->glyph_set;
+        FONT_CUR->row_w = src->row_w;
+        FONT_CUR->u = src->u;
+        FONT_CUR->v = src->v;
+        FONT_CUR->cell_w = src->cell_w;
+        v14 = src->alt_glyph_set;
         disp_cur_slot = (char *)rec;
         scratch_save_buf = (char *)src;
-        SPW(7) = v7;
-        SPW(14) = v14;
-        SPW(15) = src[15];
-        SPW(16) = src[16];
-        SPW(17) = src[17];
-        v18 = src[18];
-        SPW(0) = v2;
-        SPW(1) = v3;
-        SPW(18) = v18;
+        FONT_CUR->clut = v7;
+        FONT_CUR->alt_glyph_set = v14;
+        FONT_CUR->alt_row_w = src->alt_row_w;
+        FONT_CUR->alt_u = src->alt_u;
+        FONT_CUR->alt_v = src->alt_v;
+        v18 = src->wide_w;
+        FONT_CUR->x = v2;
+        FONT_CUR->y = v3;
+        FONT_VAL(wide_w) = v18;
 
         sel = -1;
         if (dbg_win_hover == b[5].id && dbg_win_hit_part == 0) {
             int j;
             for (j = 0; j < dbg_menu_count; j++) {
-                if (dbg_cursor_rel_y >= SPW(3) + j * SPW(8) && dbg_cursor_rel_y < SPW(3) + j * SPW(8) + SPW(8)) {
+                if (dbg_cursor_rel_y >= FONT_VAL(home_y) + j * FONT_VAL(cell_h) && dbg_cursor_rel_y < FONT_VAL(home_y) + j * FONT_VAL(cell_h) + FONT_VAL(cell_h)) {
                     sel = j;
                     break;
                 }
@@ -169,53 +167,53 @@ int dbg_menu_update(void)
                         dbg_info_page = 0;
                     break;
                 case 4: {
-                    int *s;
+                    FontState *s;
 
                     {
-                        int *save = (int *)scratch_save_buf;
-                        save[0] = SPW(0);
-                        save[1] = SPW(1);
-                        save[2] = SPW(2);
-                        save[3] = SPW(3);
-                        save[4] = SPW(4);
-                        save[5] = SPW(5);
-                        save[6] = SPW(6);
-                        save[8] = SPW(8);
-                        save[9] = SPW(9);
-                        save[10] = SPW(10);
-                        save[11] = SPW(11);
-                        save[12] = SPW(12);
-                        save[13] = SPW(13);
-                        save[14] = SPW(14);
-                        save[15] = SPW(15);
-                        save[16] = SPW(16);
-                        save[17] = SPW(17);
-                        save[18] = SPW(18);
+                        FontState *save = (FontState *)scratch_save_buf;
+                        save->x = FONT_VAL(x);
+                        save->y = FONT_VAL(y);
+                        save->home_x = FONT_VAL(home_x);
+                        save->home_y = FONT_VAL(home_y);
+                        save->color = FONT_VAL(color);
+                        save->src = FONT_VAL(src);
+                        save->font_no = FONT_VAL(font_no);
+                        save->cell_h = FONT_VAL(cell_h);
+                        save->glyph_set = FONT_VAL(glyph_set);
+                        save->row_w = FONT_VAL(row_w);
+                        save->u = FONT_VAL(u);
+                        save->v = FONT_VAL(v);
+                        save->cell_w = FONT_VAL(cell_w);
+                        save->alt_glyph_set = FONT_VAL(alt_glyph_set);
+                        save->alt_row_w = FONT_VAL(alt_row_w);
+                        save->alt_u = FONT_VAL(alt_u);
+                        save->alt_v = FONT_VAL(alt_v);
+                        save->wide_w = FONT_VAL(wide_w);
                     }
-                    s = (int *)disp_slots[4].rec;
-                    SPW(0) = s[0];
-                    SPW(1) = s[1];
-                    SPW(2) = s[2];
-                    SPW(3) = s[3];
-                    SPW(4) = s[4];
-                    SPW(5) = s[5];
-                    SPW(6) = s[6];
-                    SPW(7) = s[7];
-                    SPW(8) = s[8];
-                    SPW(9) = s[9];
-                    SPW(10) = s[10];
-                    SPW(11) = s[11];
-                    SPW(12) = s[12];
+                    s = (FontState *)disp_slots[4].rec;
+                    FONT_VAL(x) = s->x;
+                    FONT_VAL(y) = s->y;
+                    FONT_VAL(home_x) = s->home_x;
+                    FONT_VAL(home_y) = s->home_y;
+                    FONT_VAL(color) = s->color;
+                    FONT_VAL(src) = s->src;
+                    FONT_VAL(font_no) = s->font_no;
+                    FONT_VAL(clut) = s->clut;
+                    FONT_VAL(cell_h) = s->cell_h;
+                    FONT_VAL(glyph_set) = s->glyph_set;
+                    FONT_VAL(row_w) = s->row_w;
+                    FONT_VAL(u) = s->u;
+                    FONT_VAL(v) = s->v;
                     disp_cur_slot = (char *)&disp_slots[4];
                     scratch_save_buf = (char *)s;
-                    SPW(13) = s[13];
-                    SPW(14) = s[14];
-                    SPW(15) = s[15];
-                    SPW(16) = s[16];
-                    SPW(17) = s[17];
-                    SPW(18) = s[18];
-                    if (++s[6] >= 4)
-                        s[6] = 0;
+                    FONT_CUR->cell_w = s->cell_w;
+                    FONT_CUR->alt_glyph_set = s->alt_glyph_set;
+                    FONT_CUR->alt_row_w = s->alt_row_w;
+                    FONT_CUR->alt_u = s->alt_u;
+                    FONT_CUR->alt_v = s->alt_v;
+                    FONT_CUR->wide_w = s->wide_w;
+                    if (++s->font_no >= 4)
+                        s->font_no = 0;
 
                     REC66A4->src = (FontEntry *)((char *)font_table + REC66A4->font_no * 0x18);
                     REC66A4->font_no = REC66A4->font_no;
@@ -234,62 +232,62 @@ int dbg_menu_update(void)
 
                     {
                         FontState *r = REC66A4;
-                        SPW(5) = (intptr_t)r->src;
-                        SPW(6) = r->font_no;
-                        SPW(7) = r->clut;
-                        SPW(9) = r->glyph_set;
-                        SPW(10) = r->row_w;
-                        SPW(8) = r->cell_h;
-                        SPW(11) = r->u;
-                        SPW(12) = r->v;
-                        SPW(13) = r->cell_w;
-                        SPW(14) = r->alt_glyph_set;
-                        SPW(15) = r->alt_row_w;
-                        SPW(16) = r->alt_u;
-                        SPW(17) = r->alt_v;
-                        SPW(18) = r->wide_w;
-                        r->x = SPW(0);
-                        r->y = SPW(1);
-                        r->home_x = SPW(2);
-                        r->home_y = SPW(3);
-                        r->color = SPW(4);
-                        r->src = (FontEntry *)SPW(5);
-                        r->font_no = SPW(6);
-                        r->cell_h = SPW(8);
-                        r->glyph_set = SPW(9);
-                        r->row_w = SPW(10);
-                        r->u = SPW(11);
-                        r->v = SPW(12);
-                        r->cell_w = SPW(13);
-                        r->alt_glyph_set = SPW(14);
-                        r->alt_row_w = SPW(15);
-                        r->alt_u = SPW(16);
-                        r->alt_v = SPW(17);
-                        r->wide_w = SPW(18);
+                        FONT_VAL(src) = r->src;
+                        FONT_VAL(font_no) = r->font_no;
+                        FONT_VAL(clut) = r->clut;
+                        FONT_VAL(glyph_set) = r->glyph_set;
+                        FONT_VAL(row_w) = r->row_w;
+                        FONT_VAL(cell_h) = r->cell_h;
+                        FONT_VAL(u) = r->u;
+                        FONT_VAL(v) = r->v;
+                        FONT_VAL(cell_w) = r->cell_w;
+                        FONT_VAL(alt_glyph_set) = r->alt_glyph_set;
+                        FONT_VAL(alt_row_w) = r->alt_row_w;
+                        FONT_VAL(alt_u) = r->alt_u;
+                        FONT_VAL(alt_v) = r->alt_v;
+                        FONT_VAL(wide_w) = r->wide_w;
+                        r->x = FONT_VAL(x);
+                        r->y = FONT_VAL(y);
+                        r->home_x = FONT_VAL(home_x);
+                        r->home_y = FONT_VAL(home_y);
+                        r->color = FONT_VAL(color);
+                        r->src = (FontEntry *)FONT_VAL(src);
+                        r->font_no = FONT_VAL(font_no);
+                        r->cell_h = FONT_VAL(cell_h);
+                        r->glyph_set = FONT_VAL(glyph_set);
+                        r->row_w = FONT_VAL(row_w);
+                        r->u = FONT_VAL(u);
+                        r->v = FONT_VAL(v);
+                        r->cell_w = FONT_VAL(cell_w);
+                        r->alt_glyph_set = FONT_VAL(alt_glyph_set);
+                        r->alt_row_w = FONT_VAL(alt_row_w);
+                        r->alt_u = FONT_VAL(alt_u);
+                        r->alt_v = FONT_VAL(alt_v);
+                        r->wide_w = FONT_VAL(wide_w);
                     }
 {
-                    int *t = (int *)disp_slots[5].rec;
+                    FontState *t = (FontState *)disp_slots[5].rec;
                     disp_cur_slot = (char *)&disp_slots[5];
                     scratch_save_buf = (char *)t;
-                    SPW(0) = t[0];
-                    SPW(1) = t[1];
-                    SPW(2) = t[2];
-                    SPW(3) = t[3];
-                    SPW(4) = t[4];
-                    SPW(5) = t[5];
-                    SPW(6) = t[6];
-                    SPW(7) = t[7];
-                    SPW(8) = t[8];
-                    SPW(9) = t[9];
-                    SPW(10) = t[10];
-                    SPW(11) = t[11];
-                    SPW(12) = t[12];
-                    SPW(13) = t[13];
-                    SPW(14) = t[14];
-                    SPW(15) = t[15];
-                    SPW(16) = t[16];
-                    SPW(17) = t[17];
-                    SPW(18) = t[18];
+                    FONT_CUR->x = FONT_AT(t, x);
+                    FONT_CUR->y = FONT_AT(t, y);
+                    FONT_CUR->home_x = FONT_AT(t, home_x);
+                    FONT_CUR->home_y = FONT_AT(t, home_y);
+                    FONT_CUR->color = FONT_AT(t, color);
+                    FONT_CUR->src = FONT_AT(t, src);
+                    FONT_CUR->font_no = FONT_AT(t, font_no);
+                    FONT_CUR->clut = FONT_AT(t, clut);
+                    FONT_CUR->cell_h = FONT_AT(t, cell_h);
+                    FONT_CUR->glyph_set = FONT_AT(t, glyph_set);
+                    FONT_CUR->row_w = FONT_AT(t, row_w);
+                    FONT_CUR->u = FONT_AT(t, u);
+                    FONT_CUR->v = FONT_AT(t, v);
+                    FONT_CUR->cell_w = FONT_AT(t, cell_w);
+                    FONT_CUR->alt_glyph_set = FONT_AT(t, alt_glyph_set);
+                    FONT_CUR->alt_row_w = FONT_AT(t, alt_row_w);
+                    FONT_CUR->alt_u = FONT_AT(t, alt_u);
+                    FONT_CUR->alt_v = FONT_AT(t, alt_v);
+                    FONT_CUR->wide_w = FONT_AT(t, wide_w);
                     }
                     break;
                 }

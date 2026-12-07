@@ -208,16 +208,16 @@ void font_put_kanji(int a0, FontTextList *a1) {
     arr = (int *)((FontState *)scratch_save_buf)->src->kanji;
 
     fn = font_kanji_glyph16;
-    if (*(int *)SCRATCHPAD(0x20) == 0xC)
+    if (FONT_CUR->cell_h == 0xC)
         fn = font_kanji_glyph12;
 
     for (i = 0; i < 0x100; i++) {
         v = arr[i + 5];
         if (a0 == (v & 0xFFFF)) {
             arr[i + 5] = v | 0x40000000;
-            pr->u0 = (i >> 2) * *(int *)SCRATCHPAD(0x20);
+            pr->u0 = (i >> 2) * FONT_VAL(cell_h);
             w = i;
-            pr->v0 = (w & 3) * *(int *)SCRATCHPAD(0x48);
+            pr->v0 = (w & 3) * FONT_VAL(wide_w);
             break;
         }
     }
@@ -228,8 +228,8 @@ void font_put_kanji(int a0, FontTextList *a1) {
             if (arr[i + 5] == 0) {
                 fn(*(u8 **)&arr[261] + i * arr[262], a0);
                 arr[i + 5] = a0 | 0xC0000000;
-                pr->u0 = (i >> 2) * *(int *)SCRATCHPAD(0x20);
-                pr->v0 = (i & 3) * *(int *)SCRATCHPAD(0x48);
+                pr->u0 = (i >> 2) * FONT_VAL(cell_h);
+                pr->v0 = (i & 3) * FONT_CUR->wide_w;
                 break;
             }
         }
@@ -240,8 +240,8 @@ void font_put_kanji(int a0, FontTextList *a1) {
                 if (!(arr[i + 5] & 0x40000000)) {
                     fn(*(u8 **)&arr[261] + i * arr[262], a0);
                     arr[i + 5] = a0 | 0xC0000000;
-                    pr->u0 = (i >> 2) * *(int *)SCRATCHPAD(0x20);
-                    pr->v0 = (i & 3) * *(int *)SCRATCHPAD(0x48);
+                    pr->u0 = (i >> 2) * FONT_VAL(cell_h);
+                    pr->v0 = (i & 3) * FONT_VAL(wide_w);
                     break;
                 }
             }
@@ -249,13 +249,13 @@ void font_put_kanji(int a0, FontTextList *a1) {
     }
 
     if (i < 0x100) {
-        x = *(int *)SCRATCHPAD(0);
-        y = *(int *)SCRATCHPAD(0x4);
-        z = *(int *)SCRATCHPAD(0x20);
+        x = FONT_CUR->x;
+        y = FONT_CUR->y;
+        z = FONT_CUR->cell_h;
         pr->x0 = x;
         *(short *)((u8 *)pr + 0xA) = y; /* FAKE(expr): y0 by raw offset; as a field store it is scheduled after the load of the width */
-        w = *(int *)SCRATCHPAD(0x48);
-        pr->clut = *(int *)SCRATCHPAD(0x1C) + *(int *)SCRATCHPAD(0x10);
+        w = FONT_VAL(wide_w);
+        pr->clut = FONT_CUR->clut + FONT_CUR->color;
         pr->h = z;
         pr->w = w;
         if (a1->used == 0) {
@@ -270,7 +270,7 @@ void font_put_kanji(int a0, FontTextList *a1) {
             pr->v0 = pr->v0 + arr[4];
         addPrim(a1->ot, pr);
         sys_prim_ofs = sys_prim_ofs + 0x14;
-        *(int *)SCRATCHPAD(0) = *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x48);
+        FONT_CUR->x = FONT_CUR->x + FONT_CUR->wide_w;
     }
 }
 
@@ -293,27 +293,27 @@ void font_put_kana(unsigned id, FontTextList *ot)
     if (cond != 0) {
         k = id - 0x829F;
         if (k < 0x53) {
-            id = k * *(unsigned *)SCRATCHPAD(0x48);
-            p->u0 = *(int *)SCRATCHPAD(0x40) + id;
-            p->v0 = *(int *)SCRATCHPAD(0x44) + (id >> 8) * *(int *)SCRATCHPAD(0x20);
+            id = k * (unsigned)FONT_CUR->wide_w;
+            p->u0 = FONT_CUR->alt_u + id;
+            p->v0 = FONT_CUR->alt_v + (id >> 8) * FONT_CUR->cell_h;
         } else {
             k = id - 0x8340;
             if (k < 0x55) {
                 if (id <= 0x837E)
-                    id = *(unsigned *)SCRATCHPAD(0x48) * k;
+                    id = (unsigned)FONT_CUR->wide_w * k;
                 else
-                    id = (id - 0x8341) * *(unsigned *)SCRATCHPAD(0x48);
-                p->u0 = *(int *)SCRATCHPAD(0x40) + id;
-                p->v0 = *(int *)SCRATCHPAD(0x44) + (id >> 8) * *(int *)SCRATCHPAD(0x20) + 0x60;
+                    id = (id - 0x8341) * (unsigned)FONT_CUR->wide_w;
+                p->u0 = FONT_CUR->alt_u + id;
+                p->v0 = FONT_CUR->alt_v + (id >> 8) * FONT_CUR->cell_h + 0x60;
             }
         }
     }
 
-    p->x0 = *(int *)SCRATCHPAD(0);
-    p->y0 = *(int *)SCRATCHPAD(0x4);
-    p->w = *(int *)SCRATCHPAD(0x48);
-    p->h = *(int *)SCRATCHPAD(0x20);
-    p->clut = *(int *)SCRATCHPAD(0x1C) + *(int *)SCRATCHPAD(0x10);
+    p->x0 = FONT_VAL(x);
+    p->y0 = FONT_VAL(y);
+    p->w = FONT_VAL(wide_w);
+    p->h = FONT_VAL(cell_h);
+    p->clut = FONT_VAL(clut) + FONT_VAL(color);
 
     if (ot->used == 0) {
         ot->used = 1;
@@ -325,7 +325,7 @@ void font_put_kana(unsigned id, FontTextList *ot)
     addPrim(ot->ot, p);
 
     sys_prim_ofs = sys_prim_ofs + 0x14;
-    *(int *)SCRATCHPAD(0) = *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x48);
+    FONT_CUR->x = FONT_CUR->x + FONT_CUR->wide_w;
 }
 
 /* Text output, one character: codes 0x21..0x7E add a sprite for the glyph
@@ -339,24 +339,24 @@ void font_put_char(int id, FontTextList *arg)
     FontTextList *node;
 
     if ((unsigned int)(id - 0x21) < 0x5E) {
-        id = (id - 0x21) * *(int *)SCRATCHPAD(0x34);
+        id = (id - 0x21) * FONT_VAL(cell_w);
 
         p = (SPRT *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
 
-        p->u0 = *(int *)SCRATCHPAD(0x2C) + id % *(int *)SCRATCHPAD(0x28);
-        p->v0 = *(int *)SCRATCHPAD(0x30) +
-                 (id / *(int *)SCRATCHPAD(0x28)) * *(int *)SCRATCHPAD(0x20);
+        p->u0 = FONT_VAL(u) + id % FONT_VAL(row_w);
+        p->v0 = FONT_CUR->v +
+                 (id / FONT_VAL(row_w)) * FONT_VAL(cell_h);
 
-        a = *(int *)SCRATCHPAD(0);
-        b = *(int *)SCRATCHPAD(0x4);
+        a = FONT_CUR->x;
+        b = FONT_CUR->y;
         p->x0 = a;
         p->y0 = b;
 
-        c = *(int *)SCRATCHPAD(0x34);
+        c = FONT_CUR->cell_w;
         p->w = c;
-        d = *(int *)SCRATCHPAD(0x10);
-        f = *(int *)SCRATCHPAD(0x20);
-        e = *(int *)SCRATCHPAD(0x1C) + d;
+        d = FONT_VAL(color);
+        f = FONT_CUR->cell_h;
+        e = FONT_CUR->clut + d;
         p->clut = e;
         p->h = f;
 
@@ -369,15 +369,15 @@ void font_put_char(int id, FontTextList *arg)
         *(u_long *)&p->r0 = 0x64808080;
         addPrim(node->ot, p);
         sys_prim_ofs = sys_prim_ofs + 0x14;
-        *(int *)SCRATCHPAD(0) =
-            *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x34);
+        FONT_CUR->x =
+            FONT_CUR->x + FONT_CUR->cell_w;
     } else if (id == 10) {
-        *(int *)SCRATCHPAD(0) = *(int *)SCRATCHPAD(0x8);
-        *(int *)SCRATCHPAD(0x4) =
-            *(int *)SCRATCHPAD(0x4) + *(int *)SCRATCHPAD(0x20);
+        FONT_CUR->x = FONT_CUR->home_x;
+        FONT_CUR->y =
+            FONT_VAL(y) + FONT_VAL(cell_h);
     } else {
-        *(int *)SCRATCHPAD(0) =
-            *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x34);
+        FONT_CUR->x =
+            FONT_CUR->x + FONT_CUR->cell_w;
     }
 }
 
@@ -402,24 +402,24 @@ void font_put_kana_alt(int a0, unsigned int a1)
     x = a1 - 0x829F;
     if (x < 0x53) {
         flag = 1;
-        a1 = x * *(int *)SCRATCHPAD(0x48);
+        a1 = x * FONT_CUR->wide_w;
         p = (SPRT *)(*(char **)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
-        p->u0 = *(int *)SCRATCHPAD(0x40) + a1;
-        p->v0 = *(int *)SCRATCHPAD(0x44) + (a1 >> 8) * *(int *)SCRATCHPAD(0x20) + 0x40;
+        p->u0 = FONT_CUR->alt_u + a1;
+        p->v0 = FONT_CUR->alt_v + (a1 >> 8) * FONT_CUR->cell_h + 0x40;
     } else {
         y = a1 - 0x8340;
         if (y < 0x54) {
             p = (SPRT *)(*(char **)((char *)sys_draw_ctx + 0x14) + sys_prim_ofs);
             flag = 1;
             if (a1 <= 0x837E)
-                a1 = y * *(int *)SCRATCHPAD(0x48);
+                a1 = y * FONT_CUR->wide_w;
             else
-                a1 = (a1 - 0x8341) * *(int *)SCRATCHPAD(0x48);
-            p->u0 = *(int *)SCRATCHPAD(0x40) + a1;
-            p->v0 = *(int *)SCRATCHPAD(0x44) + (a1 >> 8) * *(int *)SCRATCHPAD(0x20) + 0xA0;
+                a1 = (a1 - 0x8341) * FONT_CUR->wide_w;
+            p->u0 = FONT_CUR->alt_u + a1;
+            p->v0 = FONT_CUR->alt_v + (a1 >> 8) * FONT_CUR->cell_h + 0xA0;
         } else {
-            q = (int *)SCRATCHPAD(0);
-            *q = *q + *(int *)SCRATCHPAD(0x48);
+            q = &FONT_CUR->x;
+            *q = *q + FONT_CUR->wide_w;
             return;
         }
     }
@@ -427,15 +427,15 @@ void font_put_kana_alt(int a0, unsigned int a1)
     if (flag != 1)
         return;
 
-    k = *(int *)SCRATCHPAD(0x38);
+    k = FONT_VAL(alt_glyph_set);
     node0 = ((DispSlot *)disp_cur_slot)->mode[disp_buf];
 
-    p->x0 = *(int *)SCRATCHPAD(0);
-    p->y0 = *(int *)SCRATCHPAD(0x4);
-    p->w = *(int *)SCRATCHPAD(0x48);
-    p->h = *(int *)SCRATCHPAD(0x20);
+    p->x0 = FONT_VAL(x);
+    p->y0 = FONT_VAL(y);
+    p->w = FONT_VAL(wide_w);
+    p->h = FONT_VAL(cell_h);
 
-    p->clut = *(int *)SCRATCHPAD(0x1C) + *(int *)SCRATCHPAD(0x10);
+    p->clut = FONT_VAL(clut) + FONT_VAL(color);
 
     node = node0 + k;
 
@@ -451,7 +451,7 @@ void font_put_kana_alt(int a0, unsigned int a1)
 
 
     sys_prim_ofs = sys_prim_ofs + 0x14;
-    *(int *)SCRATCHPAD(0) = *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x48);
+    FONT_CUR->x = FONT_CUR->x + FONT_CUR->wide_w;
 }
 
 /* Queues the SPRT for character code id (0x21..0x7E) from the
@@ -466,25 +466,25 @@ void font_put_char_alt(int id)
     FontTextList *base;
 
     if ((unsigned int)(id - 0x21) < 0x5E) {
-        id = (id - 0x21) * *(int *)SCRATCHPAD(0x34);
+        id = (id - 0x21) * FONT_VAL(cell_w);
 
-        n = *(int *)SCRATCHPAD(0x38);
+        n = FONT_CUR->alt_glyph_set;
         base = ((DispSlot *)disp_cur_slot)->mode[disp_buf];
         p = (SPRT *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
 
-        p->u0 = *(int *)SCRATCHPAD(0x2C) + id;
-        p->v0 = *(int *)SCRATCHPAD(0x30) + (id >> 8) * *(int *)SCRATCHPAD(0x20);
+        p->u0 = FONT_CUR->u + id;
+        p->v0 = FONT_VAL(v) + (id >> 8) * FONT_VAL(cell_h);
 
-        a = *(int *)SCRATCHPAD(0);
-        b = *(int *)SCRATCHPAD(0x4);
+        a = FONT_CUR->x;
+        b = FONT_CUR->y;
         p->x0 = a;
         p->y0 = b;
 
-        c = *(int *)SCRATCHPAD(0x34);
+        c = FONT_CUR->cell_w;
         p->w = c;
-        d = *(int *)SCRATCHPAD(0x10);
-        f = *(int *)SCRATCHPAD(0x20);
-        e = *(int *)SCRATCHPAD(0x1C) + d;
+        d = FONT_VAL(color);
+        f = FONT_CUR->cell_h;
+        e = FONT_CUR->clut + d;
         p->clut = e;
         node = base + n;
         p->h = f;
@@ -497,15 +497,15 @@ void font_put_char_alt(int id)
         *(u_long *)&p->r0 = 0x64808080;
         addPrim(node->ot, p);
         sys_prim_ofs = sys_prim_ofs + 0x14;
-        *(int *)SCRATCHPAD(0) =
-            *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x34);
+        FONT_CUR->x =
+            FONT_CUR->x + FONT_CUR->cell_w;
     } else if (id == 10) {
-        *(int *)SCRATCHPAD(0) = *(int *)SCRATCHPAD(0x8);
-        *(int *)SCRATCHPAD(0x4) =
-            *(int *)SCRATCHPAD(0x4) + *(int *)SCRATCHPAD(0x20);
+        FONT_CUR->x = FONT_CUR->home_x;
+        FONT_CUR->y =
+            FONT_VAL(y) + FONT_VAL(cell_h);
     } else {
-        *(int *)SCRATCHPAD(0) =
-            *(int *)SCRATCHPAD(0) + *(int *)SCRATCHPAD(0x34);
+        FONT_CUR->x =
+            FONT_CUR->x + FONT_CUR->cell_w;
     }
 }
 
@@ -531,24 +531,24 @@ void font_print_ascii(unsigned char *str, int x, int y)
     x0 = cur;
     c = *str;
     base = disp_buf * 4 + (intptr_t)disp_cur_slot;
-    k = *(int *)SCRATCHPAD(0x24);
-    step = *(int *)SCRATCHPAD(0x34);
+    k = FONT_CUR->glyph_set;
+    step = FONT_CUR->cell_w;
     /* FAKE(expr): DispSlot.mode[disp_buf] by raw offset from base; the field form loads disp_buf after disp_cur_slot */
     node = *(FontTextList **)(base + 0x180) + k;
-    v1c = *(int *)SCRATCHPAD(0x1C);
-    w = v1c + *(int *)SCRATCHPAD(0x10);
+    v1c = FONT_CUR->clut;
+    w = v1c + FONT_CUR->color;
 
     i = 0;
     while (c != 0) {
         if (c >= 0x21) {
             c = (c - 0x21) * step;
             p = (SPRT *)((intptr_t)((DispBuf *)sys_draw_ctx)->buf + sys_prim_ofs);
-            p->u0 = *(int *)SCRATCHPAD(0x2C) + c;
-            p->v0 = *(int *)SCRATCHPAD(0x30) + (c >> 8) * *(int *)SCRATCHPAD(0x20);
+            p->u0 = FONT_CUR->u + c;
+            p->v0 = FONT_VAL(v) + (c >> 8) * FONT_VAL(cell_h);
             p->x0 = cur;
             p->y0 = y;
             p->w = step;
-            h = *(int *)SCRATCHPAD(0x20);
+            h = FONT_CUR->cell_h;
             p->clut = w;
             p->h = h;
             if (node->used == 0) {
@@ -564,15 +564,15 @@ void font_print_ascii(unsigned char *str, int x, int y)
             cur += step;
             if (c == 0x0A) {
                 cur = x0;
-                y += *(int *)SCRATCHPAD(0x20);
+                y += FONT_VAL(cell_h);
             }
         }
         i++;
         c = str[i];
     }
 
-    *(int *)SCRATCHPAD(0) = cur;
-    *(int *)SCRATCHPAD(0x4) = y;
+    FONT_CUR->x = cur;
+    FONT_CUR->y = y;
 }
 
 /* Draws a string at the position (a1, a2) stored in the scratchpad: a lead byte
@@ -589,21 +589,21 @@ int font_print(u8 *str, int a1, int a2) {
     int idx;
     u8 c;
 
-    idx = *(int *)SCRATCHPAD(0x24);
+    idx = FONT_CUR->glyph_set;
     base = ((DispSlot *)disp_cur_slot)->mode[disp_buf];
     a3 = (intptr_t)((FontState *)scratch_save_buf)->src;
     s3 = base + idx;
 
     if (((FontEntry *)a3)->alt_set != 0)
-        s2 = base + *(int *)SCRATCHPAD(0x38);
+        s2 = base + FONT_CUR->alt_glyph_set;
 
     s0 = str;
 
     if (((FontEntry *)a3)->kanji != 0)
         s1 = base + ((FontEntry *)a3)->kanji->page;
 
-    *(int *)SCRATCHPAD(0) = a1;
-    *(int *)SCRATCHPAD(0x4) = a2;
+    FONT_CUR->x = a1;
+    FONT_CUR->y = a2;
 
     while ((c = *s0) != 0) {
         if ((u8)(c + 0x80) < 0x20) {

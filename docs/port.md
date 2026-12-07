@@ -12,6 +12,7 @@ A few forms keep both builds possible. All are in `include/common.h` and
 | `HARD_REG("$2")` | pins a local to a register of the console | nothing |
 | `setTagLen(p, n)` | one store of a packet's first word: length `n`, link cleared | `setlen` and `setaddr` |
 | `SCRATCHPAD(off)` | `(char *)(0x1F800000 + off)` | may be defined before `common.h` as a buffer |
+| `SCRATCHPAD_VAL(T, m)`, `SCRATCHPAD_PTR(T, m)`, `MEMBER_VAL(p, T, m)` | member `m` of a layout `T` at its offset (`OFFSET_OF`), as an object of the member's type that the compiler does not take for part of a struct | the same, with the host's offsets |
 | `FIXED_RAM(addr)` | `(char *)addr`, for the few fixed addresses in main memory | may be defined before `common.h` |
 | `PART_NAME(type, name, target)`, `PART_ASM_NAME`, `PART_ASM_NAME_N` | `extern type name[]`: a symbol of its own that the link puts inside another object (`ALIAS_AT` in a program's `commons.c`, or the declaration's assembler name) | `static type *const name = (type *)(target)`, a pointer to that part |
 | `intptr_t`, `uintptr_t` | `int`, `unsigned int` | `<stdint.h>` |
@@ -25,7 +26,22 @@ Rules that follow from them:
   index times a constant plus the pointer is the usual case), the integer
   is `intptr_t` and the cast is `(intptr_t)`, never `(int)`.
 - The scratchpad and the fixed addresses are reached only through
-  `SCRATCHPAD` and `FIXED_RAM`, never by number.
+  `SCRATCHPAD` and `FIXED_RAM`, never by number. What lies in the scratchpad
+  is a type, one per phase that overlays it, each reached from
+  `SCRATCHPAD(0)` through its own macro (`include/dat00/structs.h`):
+  `GameScratch` (`SCRATCH`: the text state `FONT_CUR`, the flight code's
+  working vector, angles and matrices, the HUD's lists), `Scratch3F24`
+  (`FLT_SCRATCH`: the 3D scene passes), `MenuMdlScratch` (`MMDL_SCRATCH`:
+  the menu models) and the briefing's `BriefTrailScratch` and
+  `BriefMapScratch`. An access is a member (`SCRATCH->sv.vx`). Where the
+  code only matches when the compiler does not see a member access (GCC
+  2.7.2 lets a load from one struct pass a store to a plain object, not a
+  store to another struct's member), the same member is named through
+  `SCRATCH_VAL(m)`, `FONT_VAL(m)`, `MMDL_VAL(m)` or, for a record reached
+  by pointer, `FONT_AT(p, m)`: still the member's type at the member's
+  offset, so a host's layout holds. Layouts with pointer members are
+  larger on a 64-bit host (`Scratch3F24` is exactly 1024 bytes on the
+  console), so its buffer has to be larger than the console's.
 - An object has one name. Part of it is reached as a member or as the
   object and an offset. Where the code only matches when the compiler cannot
   tell that two accesses are to one object (it would share an address
@@ -38,9 +54,7 @@ Rules that follow from them:
 - A table of pointers is allocated as a count times `sizeof(T *)`, and a
   common that holds a pointer is `void *` in the program's `commons.c`.
 
-What a 64-bit host still needs: the scratchpad words that hold pointers
-(the menu models' ordering table and packet buffer at 0x3D8 and 0x3DC, the
-text state's font entry), the file table at 0x80016804 (counts and entry
+What a 64-bit host still needs: the file table at 0x80016804 (counts and entry
 addresses in one `int` array), records read from files whose offsets are
 turned into addresses in place (the HUD's message tables among them), and
 `Krom2RawAdd`'s result. The port's own documentation lists what it does
