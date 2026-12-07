@@ -69,7 +69,7 @@ POLY_F4 *sky_flash_f4;
 POLY_G4 *sky_flash_g4;
 POLY_G4 *sky_flash_g4_fog;
 char *plr_exhaust_tpages;
-char *sky_stars;
+SkyStar *sky_stars;
 int flt_clear_b;
 int flt_clear_g;
 int flt_clear_r;
@@ -2090,13 +2090,13 @@ void obj_draw_all(void)
         TransposeMatrix((MATRIX *)&cam_obj.mat, (MATRIX *)w->view.m);
         gte_SetRotMatrix(w->view.m);
         for (i = 0; i < sky_rain_count; i++) {
-            Obj804C *a = &((Obj804C *)sky_rain)[i];
+            RainDrop *a = &sky_rain[i];
             LINE_F2 *l = a->l[disp_buf];
-            gte_ldv3c(a->v[0]);
+            gte_ldv3c(&a->v[0]);
             gte_rtpt();
             gte_stsxy3(&l[0].x0, &l[0].x1, &l[1].x0);
             gte_stsz3c(&sz[0]);
-            gte_ldv3c(a->v[3]);
+            gte_ldv3c(&a->v[3]);
             gte_rtpt();
             gte_stsxy3(&l[1].x1, &l[2].x0, &l[2].x1);
             gte_stsz3c(&sz[3]);
@@ -2120,10 +2120,10 @@ void obj_draw_all(void)
         else
             cnt = sky_star_count >> 2;
         for (i = 0; i < cnt; i++) {
-            Obj80B8 *a = &((Obj80B8 *)sky_stars)[i];
+            SkyStar *a = &sky_stars[i];
             if ((sys_frame_count + i) & a->mask) {
                 TILE_1 *l = a->t[disp_buf];
-                gte_ldv3c(a->v[0]);
+                gte_ldv3c(&a->v[0]);
                 gte_rtpt();
                 gte_stsxy3(&l[0].x0, &l[1].x0, &l[2].x0);
                 gte_stsz3c(sz2);
@@ -4740,10 +4740,10 @@ void flt_init_objects(void)
     int i, j, k;
     int t;
     char *p;
-    Spk *r;
-    StarLine *l;
-    Tl1 *m;
-    StarRec *q;
+    SkyStar *r;
+    LINE_F2 *l;
+    TILE_1 *m;
+    RainDrop *q;
     ModelLods *r2;
     int o;
     int *w;
@@ -4767,17 +4767,17 @@ void flt_init_objects(void)
     if (flt_mission_flags & 0x10000) {
         sky_flash_timer = 0x97;
         sky_thunder_timer = 0xB5;
-        sky_rain = (u8 *)sys_heap_alloc(0x4E00);
+        sky_rain = (RainDrop *)sys_heap_alloc(0x4E00);
         sky_rain_count = 0x80;
         for (i = 0; i < sky_rain_count; i++) {
-            q = &((StarRec *)sky_rain)[i];
+            q = &sky_rain[i];
             for (j = 0; j < 3; j++) {
                 l = &q->l[0][j];
                 setTagLen(l, 3);
-                l->c = 0x42505050;
+                *(u_long *)&l->r0 = 0x42505050;
                 l = &q->l[1][j];
                 setTagLen(l, 3);
-                l->c = 0x42505050;
+                *(u_long *)&l->r0 = 0x42505050;
                 k = j * 2;
                 q->v[k].vx = rand() / 2 % 512 * 32 - 0x2000;
                 q->v[k].vy = rand() / 2 % 512 * 32 - 0x2000;
@@ -4796,9 +4796,9 @@ void flt_init_objects(void)
             sky_star_count = 0x200;
         else
             sky_star_count = 0x80;
-        sky_stars = sys_heap_alloc(sky_star_count * 100);
+        sky_stars = (SkyStar *)sys_heap_alloc(sky_star_count * 100);
         for (i = 0; i < sky_star_count; i++) {
-            r = &((Spk *)sky_stars)[i];
+            r = &sky_stars[i];
             for (j = 0; j < 3; j++, t++) {
                 c0 = rand() / 170 % 192;
                 c1 = rand() / 170 % 192;
@@ -4835,10 +4835,10 @@ void flt_init_objects(void)
                 col = c0 | (c1 << 8) | (c2 << 16) | 0x68000000;
                 m = &r->t[0][j];
                 setTagLen(m, 2);
-                m->c = col;
+                *(u_long *)&m->r0 = col;
                 m = &r->t[1][j];
                 setTagLen(m, 2);
-                m->c = col;
+                *(u_long *)&m->r0 = col;
             }
             r->mask = (1 << (rand() / 8192 % 4 + 3)) - 1;
         }

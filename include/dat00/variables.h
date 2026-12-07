@@ -122,7 +122,7 @@ int *plr_accel_tab;
 PS *plr_actor;
 char *msel_choice_data[2];
 int tgt_player_tailing_key;
-u8 *sky_rain;
+RainDrop *sky_rain;
 int disp_h;
 int hud_msg_table;
 int menu_proj_dist;

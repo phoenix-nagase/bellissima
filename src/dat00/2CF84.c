@@ -47,7 +47,7 @@ void hud_init_gauges(void) {
     int x, y;
     int pad[2]; /* FAKE(pad): unused; the frame is 8 bytes larger than the locals need */
     HudGaugePrims *h;
-    SprtW *s;
+    SPRT *s;
 
     hud_gauge_prims[0] = (HudGaugePrims *)sys_heap_alloc(0x780);
     hud_gauge_prims[1] = hud_gauge_prims[0] + 1;
@@ -55,99 +55,99 @@ void hud_init_gauges(void) {
     c1 = *((u8 *)obj_table[0] + 0x2A6);
     for (i = 0; i < 2; i++) {
         h = hud_gauge_prims[i];
-        SetLineF3((LINE_F3 *)&h->l0);
-        h->l0.rgbc = 0x4A10FF10;
-        SetLineF3((LINE_F3 *)&h->l1);
-        h->l1.rgbc = 0x4A10FF10;
+        SetLineF3(&h->l0);
+        *(u_long *)&h->l0.r0 = 0x4A10FF10;
+        SetLineF3(&h->l1);
+        *(u_long *)&h->l1.r0 = 0x4A10FF10;
         CatPrim((int *)&h->l0, (void *)&h->l1);
-        SetLineF4((LINE_F4 *)&h->l2);
-        h->l2.xy0 = 0x1A0019;
-        h->l2.xy1 = 0x1C0019;
-        h->l2.xy2 = 0x1C0052;
-        h->l2.xy3 = 0x1A0052;
+        SetLineF4(&h->l2);
         c = hud_color;
+        *(u_long *)&h->l2.x0 = 0x1A0019;
+        *(u_long *)&h->l2.x1 = 0x1C0019;
+        *(u_long *)&h->l2.x2 = 0x1C0052;
+        *(u_long *)&h->l2.x3 = 0x1A0052;
         c |= 0x4E000000;
-        h->l2.rgbc = c;
-        SetLineF2((LINE_F2 *)&h->l3);
-        h->l3.xy0 = 0x1A0035;
-        h->l3.xy1 = 0x1C0035;
+        *(u_long *)&h->l2.r0 = c;
+        SetLineF2(&h->l3);
         c2 = hud_color;
+        *(u_long *)&h->l3.x0 = 0x1A0035;
+        *(u_long *)&h->l3.x1 = 0x1C0035;
         c2 |= 0x42000000;
-        h->l3.rgbc = c2;
+        *(u_long *)&h->l3.r0 = c2;
 
         s = &h->s[0];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
         s->r0 = 0x40;
         s->g0 = 0x40;
         s->b0 = 0x40;
-        s->xy = 0xE0019;
-        s->uv = 0x4FD0;
-        s->wh = 0x60020;
+        *(u_long *)&s->x0 = 0xE0019;
+        *(u_long *)&s->u0 = 0x4FD0;
+        *(u_long *)&s->w = 0x60020;
         s = &h->s[1];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
         s->r0 = 0x40;
         s->g0 = 0x40;
         s->b0 = 0x40;
-        s->xy = 0xE0019;
-        s->uv = 0x49D0;
-        s->wh = 0x60020;
+        *(u_long *)&s->x0 = 0xE0019;
+        *(u_long *)&s->u0 = 0x49D0;
+        *(u_long *)&s->w = 0x60020;
         s = &h->s[2];
         for (j = 0; j < 4; j++, s++) {
-            SetSprt((SPRT *)s);
+            SetSprt(s);
             SetSemiTrans(s, 1);
             s->r0 = 0x50;
             s->g0 = 0x50;
             s->b0 = 0x50;
-            s->wh = 0x60004;
+            *(u_long *)&s->w = 0x60004;
             if (j != 0) {
                 CatPrim((int *)(s - 1), (void *)s);
             }
         }
 
         s = &h->s[6];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
         s->r0 = 0x40;
         s->g0 = 0x40;
         s->b0 = 0x40;
-        s->xy = 0xB100E8;
-        s->uv = 0x1862;
-        s->wh = 0x60020;
+        *(u_long *)&s->x0 = 0xB100E8;
+        *(u_long *)&s->u0 = 0x1862;
+        *(u_long *)&s->w = 0x60020;
         s = &h->s[7];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
         s->r0 = 0x40;
         s->g0 = 0x40;
         s->b0 = 0x40;
-        s->xy = 0xB100E8;
-        s->uv = 0x3DD0;
-        s->wh = 0x60020;
+        *(u_long *)&s->x0 = 0xB100E8;
+        *(u_long *)&s->u0 = 0x3DD0;
+        *(u_long *)&s->w = 0x60020;
         s = &h->s[8];
         for (j = 0; j < 4; j++, s++) {
-            SetSprt((SPRT *)s);
+            SetSprt(s);
             SetSemiTrans(s, 1);
             s->r0 = 0x50;
             s->g0 = 0x50;
             s->b0 = 0x50;
-            s->wh = 0x60004;
+            *(u_long *)&s->w = 0x60004;
             if (j != 0) {
                 CatPrim((int *)(s - 1), (void *)s);
             }
         }
 
         s = &h->s[25];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
-        s->xy = 0xB800F1;
+        *(u_long *)&s->x0 = 0xB800F1;
         c3 = c1 << 8;
         c4 = c0 | 0x79040000;
-        s->uv = c3 | c4;
-        s->wh = 0x2E002E;
+        *(u_long *)&s->u0 = c3 | c4;
+        *(u_long *)&s->w = 0x2E002E;
         s = &h->s[21];
         for (j = 0; j < 4; j++, s++) {
-            SetSprt((SPRT *)s);
+            SetSprt(s);
             SetSemiTrans(s, 1);
             x = hud_gauge_marker_offsets[j].x;
             y = hud_gauge_marker_offsets[j].y;
@@ -156,132 +156,132 @@ void hud_init_gauges(void) {
             s->b0 = 0xFF;
             x += 0x108;
             y += 0xC0;
-            s->xy = (y << 16) | x;
-            s->uv = 0x79017D00;
-            s->wh = 0x140007;
+            *(u_long *)&s->x0 = (y << 16) | x;
+            *(u_long *)&s->u0 = 0x79017D00;
+            *(u_long *)&s->w = 0x140007;
         }
 
         s = &h->s[12];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
         s->r0 = 0x40;
         s->g0 = 0x40;
         s->b0 = 0x40;
-        s->xy = 0x1100FC;
-        s->uv = 0x9278;
-        s->wh = 0xC000C;
+        *(u_long *)&s->x0 = 0x1100FC;
+        *(u_long *)&s->u0 = 0x9278;
+        *(u_long *)&s->w = 0xC000C;
         s = &h->s[13];
         for (j = 0; j < 4; j++, s++) {
-            SetSprt((SPRT *)s);
+            SetSprt(s);
             SetSemiTrans(s, 1);
             s->r0 = 0x50;
             s->g0 = 0x50;
             s->b0 = 0x50;
-            s->wh = 0xC000C;
+            *(u_long *)&s->w = 0xC000C;
             CatPrim((int *)(s - 1), (void *)s);
         }
 
         s = &h->s[17];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
         s->r0 = 0x40;
         s->g0 = 0x40;
         s->b0 = 0x40;
-        s->xy = 0xC900CD;
-        s->uv = 0xA4AE;
-        s->wh = 0x7001E;
+        *(u_long *)&s->x0 = 0xC900CD;
+        *(u_long *)&s->u0 = 0xA4AE;
+        *(u_long *)&s->w = 0x7001E;
         s = &h->s[18];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
         s->r0 = 0x40;
         s->g0 = 0x40;
         s->b0 = 0x40;
-        s->xy = 0xC900CD;
-        s->uv = 0x90AE;
-        s->wh = 0x7001E;
+        *(u_long *)&s->x0 = 0xC900CD;
+        *(u_long *)&s->u0 = 0x90AE;
+        *(u_long *)&s->w = 0x7001E;
         s = &h->s[19];
         for (j = 0; j < 2; j++, s++) {
-            SetSprt((SPRT *)s);
+            SetSprt(s);
             SetSemiTrans(s, 1);
             s->r0 = 0x50;
             s->g0 = 0x50;
             s->b0 = 0x50;
-            s->wh = 0xC000C;
+            *(u_long *)&s->w = 0xC000C;
             CatPrim((int *)(s - 1), (void *)s);
         }
 
         setlen(&h->tp[0], 1);
-        h->tp[0].code = 0xE1000439;
+        h->tp[0].code[0] = 0xE1000439;
         setlen(&h->tp[1], 1);
-        h->tp[1].code = 0xE1000419;
+        h->tp[1].code[0] = 0xE1000419;
         setlen(&h->tp[2], 1);
-        h->tp[2].code = 0xE100041B;
+        h->tp[2].code[0] = 0xE100041B;
 
-        SetPolyG4((POLY_G4 *)(&h->g));
-        h->g.rgbc0 = 0x3A081008;
-        h->g.rgbc2 = 0x81008;
-        h->g.xy0 = 0x150019;
-        h->g.xy1 = 0x150052;
-        h->g.xy2 = 0x190019;
-        h->g.xy3 = 0x190052;
+        SetPolyG4(&h->g);
+        *(u_long *)&h->g.r0 = 0x3A081008;
+        *(u_long *)&h->g.r2 = 0x81008;
+        *(u_long *)&h->g.x0 = 0x150019;
+        *(u_long *)&h->g.x1 = 0x150052;
+        *(u_long *)&h->g.x2 = 0x190019;
+        *(u_long *)&h->g.x3 = 0x190052;
 
         s = &h->t[0];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
         s->r0 = 0x40;
         s->g0 = 0x40;
         s->b0 = 0x40;
-        s->xy = 0x6E00F8;
-        s->uv = 0xAA50;
-        s->wh = 0x60020;
+        *(u_long *)&s->x0 = 0x6E00F8;
+        *(u_long *)&s->u0 = 0xAA50;
+        *(u_long *)&s->w = 0x60020;
         s = &h->t[1];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
         s->r0 = 0x40;
         s->g0 = 0x40;
         s->b0 = 0x40;
-        s->xy = 0x6E00F8;
-        s->uv = 0xA450;
-        s->wh = 0x60020;
+        *(u_long *)&s->x0 = 0x6E00F8;
+        *(u_long *)&s->u0 = 0xA450;
+        *(u_long *)&s->w = 0x60020;
         s = &h->t[2];
         for (j = 0; j < 5; j++, s++) {
-            SetSprt((SPRT *)s);
+            SetSprt(s);
             SetSemiTrans(s, 1);
             s->r0 = 0x40;
             s->g0 = 0x40;
             s->b0 = 0x40;
-            s->wh = 0x60004;
+            *(u_long *)&s->w = 0x60004;
             if (j != 0) {
                 CatPrim((int *)(s - 1), (void *)s);
             }
         }
 
         s = &h->t[7];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
         s->r0 = 0x40;
         s->g0 = 0x40;
         s->b0 = 0x40;
-        s->xy = 0x6E0028;
-        s->uv = 0xAA70;
-        s->wh = 0x60020;
+        *(u_long *)&s->x0 = 0x6E0028;
+        *(u_long *)&s->u0 = 0xAA70;
+        *(u_long *)&s->w = 0x60020;
         s = &h->t[8];
-        SetSprt((SPRT *)s);
+        SetSprt(s);
         SetSemiTrans(s, 1);
         s->r0 = 0x40;
         s->g0 = 0x40;
         s->b0 = 0x40;
-        s->xy = 0x6E0028;
-        s->uv = 0xA470;
-        s->wh = 0x60020;
+        *(u_long *)&s->x0 = 0x6E0028;
+        *(u_long *)&s->u0 = 0xA470;
+        *(u_long *)&s->w = 0x60020;
         s = &h->t[9];
         for (j = 0; j < 5; j++, s++) {
-            SetSprt((SPRT *)s);
+            SetSprt(s);
             SetSemiTrans(s, 1);
             s->r0 = 0x40;
             s->g0 = 0x40;
             s->b0 = 0x40;
-            s->wh = 0x60004;
+            *(u_long *)&s->w = 0x60004;
             if (j != 0) {
                 CatPrim((int *)(s - 1), (void *)s);
             }
@@ -318,9 +318,9 @@ void hud_draw_gauges(void)
 {
     int *e = (int *)obj_table[0];
     HudGaugePrims *base = hud_gauge_prims[disp_buf];
-    SprtW *p;
-    PolyG4W *q;
-    TpageW *d;
+    SPRT *p;
+    POLY_G4 *q;
+    DR_TPAGE *d;
     int i;
     int v;
     short h;
@@ -330,53 +330,53 @@ void hud_draw_gauges(void)
         p = &base->s[17];
         if (hud_flags & 0x20000000)
             p = &base->s[18];
-        ((SPRT *)p)->clut = hud_clut;
+        p->clut = hud_clut;
         addPrim(hud_ot, p);
     }
     p = &base->s[0];
     if (hud_flags & 0x20000000)
         p = &base->s[1];
-    ((SPRT *)p)->clut = hud_clut;
+    p->clut = hud_clut;
     addPrim(hud_ot, p);
     p = &base->s[2];
-    hud_fill_readout((NumSprt *)p, hud_clut << 16 | 7, 0xE0041, hud_data->fuel * 100 / 4096);
+    hud_fill_readout(p, hud_clut << 16 | 7, 0xE0041, hud_data->fuel * 100 / 4096);
     LINK2(p, &base->s[5]);
 
     if (cam_mode == 2) {
         p = &base->t[0];
         if (hud_flags & 0x20000000)
             p = &base->t[1];
-        ((SPRT *)p)->clut = hud_clut;
+        p->clut = hud_clut;
         addPrim(hud_ot, p);
         p = &base->t[2];
-        hud_fill_readout((NumSprt *)p, hud_clut << 16 | 1, 0x780100, hud_data->alt_readout / 1000);
+        hud_fill_readout(p, hud_clut << 16 | 1, 0x780100, hud_data->alt_readout / 1000);
         LINK2(p, &base->t[6]);
         p = &base->t[7];
         if (hud_flags & 0x20000000)
             p = &base->t[8];
-        ((SPRT *)p)->clut = hud_clut;
+        p->clut = hud_clut;
         addPrim(hud_ot, p);
         p = &base->t[9];
-        hud_fill_readout((NumSprt *)p, hud_clut << 16 | 1, 0x780030, hud_data->speed_readout / 1000);
+        hud_fill_readout(p, hud_clut << 16 | 1, 0x780030, hud_data->speed_readout / 1000);
         LINK2(p, &base->t[13]);
     }
 
     p = &base->s[6];
     if (hud_flags & 0x20000000)
         p = &base->s[7];
-    ((SPRT *)p)->clut = hud_clut;
+    p->clut = hud_clut;
     addPrim(hud_ot, p);
     p = &base->s[8];
 #ifdef REGION_JPN
-    hud_fill_readout((NumSprt *)p, hud_clut << 16 | 7, 0xB1010C, 100 - hud_data->hp * 100 / 4096);
+    hud_fill_readout(p, hud_clut << 16 | 7, 0xB1010C, 100 - hud_data->hp * 100 / 4096);
 #else
-    hud_fill_readout((NumSprt *)p, hud_clut << 16 | 7, 0xB1010C, (0x64000 - hud_data->hp * 100) / 4096);
+    hud_fill_readout(p, hud_clut << 16 | 7, 0xB1010C, (0x64000 - hud_data->hp * 100) / 4096);
 #endif
     LINK2(p, &base->s[11]);
 
     if (!(hud_flags & 0x80000)) {
         p = &base->s[19];
-        hud_fill_readout((NumSprt *)p, hud_clut << 16 | 8, 0xD400D1, e[0x138 / 4]);
+        hud_fill_readout(p, hud_clut << 16 | 8, 0xD400D1, e[0x138 / 4]);
         LINK2(p, &base->s[20]);
     }
 
@@ -385,11 +385,11 @@ void hud_draw_gauges(void)
         p = &base->s[12];
         if (hud_flags & 0x20000) {
             if (sys_frame_count % 30 < 15) {
-                ((SPRT *)&base->s[12])->clut = clut;
+                base->s[12].clut = clut;
                 addPrim(hud_ot, p);
             }
             p = &base->s[13];
-            hud_fill_readout((NumSprt *)p, clut << 16 | 6, 0x1100E5, hud_data->clock_min);
+            hud_fill_readout(p, clut << 16 | 6, 0x1100E5, hud_data->clock_min);
             LINK2(p, &base->s[16]);
         } else {
             v = hud_data->time_left_sec;
@@ -404,9 +404,9 @@ void hud_draw_gauges(void)
                 else
                     clut = 0x7900;
             }
-            ((SPRT *)p)->clut = clut;
+            p->clut = clut;
             p++;
-            hud_fill_readout((NumSprt *)p, clut << 16 | 6, 0x1100E5, abs(hud_data->time_left_sec));
+            hud_fill_readout(p, clut << 16 | 6, 0x1100E5, abs(hud_data->time_left_sec));
             if (!((((u32)(hud_data->time_left_sec - 1) < 20 && !(sys_frame_count & 4)) || (hud_flags & 0x40000))
                   && (hud_flags & 0x200000))) {
                 addPrim(hud_ot, p - 1);
@@ -415,13 +415,13 @@ void hud_draw_gauges(void)
         }
     }
 
-    *(int *)&base->l2.rgbc = hud_color | 0x4E000000; /* FAKE(expr): through an int pointer; a member store is scheduled differently */
+    *(u_long *)&base->l2.r0 = hud_color | 0x4E000000;
     addPrim(hud_ot, &base->l2);
-    *(int *)&base->l3.rgbc = hud_color | 0x42000000; /* FAKE(expr): as above */
+    *(u_long *)&base->l3.r0 = hud_color | 0x42000000;
     addPrim(hud_ot, &base->l3);
     d = base->tp;
     setlen(d, 1);
-    d->code = hud_blend_mode << 5 | 0xE1000419;
+    d->code[0] = hud_blend_mode << 5 | 0xE1000419;
     addPrim(hud_ot, d);
     d++;
     p = &base->s[21];
@@ -436,13 +436,13 @@ void hud_draw_gauges(void)
     if (i < 0)
         i = 0;
     h = i * 57 / 4096 + 0x19;
-    *(short *)&base->g.xy1 = h;
-    *(short *)&base->g.xy3 = h;
+    base->g.x1 = h;
+    base->g.x3 = h;
 
     q = &base->g;
     i = Fade(hud_data->fuel, 0xFF, 0x800);
-    *(int *)&q->rgbc1 = i; /* FAKE(expr): through an int pointer; a member store compiles shorter */
-    *(int *)&q->rgbc3 = i; /* FAKE(expr): as above */
+    *(u_long *)&q->r1 = i;
+    *(u_long *)&q->r3 = i;
     if (hud_data->fuel >= 0x334 || (sys_frame_count & 1))
         addPrim(hud_ot, q);
     addPrim(hud_ot, d);

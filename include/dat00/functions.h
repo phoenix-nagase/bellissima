@@ -123,7 +123,7 @@ extern void hud_update_readouts(int *arg);
 extern void hud_init_prims(void);
 extern void hud_draw_main(void);
 extern void hud_draw_alerts(void);
-extern NumSprt *hud_fill_readout(NumSprt *p, u32 mode, u32 pos, int v);
+extern SPRT *hud_fill_readout(SPRT *p, u32 mode, u32 pos, int v);
 extern void hud_init_gunsight(void);
 void hud_draw_range_bar(int, int, int);
 extern void hud_draw_gunsight(int a0, int a1);

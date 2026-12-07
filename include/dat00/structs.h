@@ -213,10 +213,6 @@ typedef struct {
 /* One 8-byte entry of the font table: texture coordinates, size and a vertical offset. */
 typedef struct { unsigned char u, v; unsigned short w, h, yo; } Glyph;
 
-typedef struct { int w[4]; } Blk16;
-
-typedef struct { int w[9]; } Blk36;
-
 typedef struct { int w[25]; } Blk100;
 
 /* The player's record (plr_actor, obj_table[0]; 0x3F8 bytes): the first
@@ -1069,17 +1065,20 @@ typedef struct {
     int *uv;                    /* its row of plr_muzzle_flash_tbl: four texture words per frame */
 } MuzzleFlash;
 
+/* A rain streak (sky_rain, 0x9C bytes each): three lines, each from where
+   its point was last frame to where it is now, relative to the camera. */
 typedef struct {
-    int vis[3];
-    short v[6][4];
-    LINE_F2 l[2][3];
-} Obj804C;
+    int vis[3];                 /* per line: 0 when the point wrapped round this frame */
+    SVECTOR v[6];               /* per line: the point now, then last frame */
+    LINE_F2 l[2][3];            /* per frame buffer */
+} RainDrop;
 
+/* Three stars (sky_stars, 100 bytes each) drawn as dots. */
 typedef struct {
-    int mask;
-    short v[3][4];
-    TILE_1 t[2][3];
-} Obj80B8;
+    int mask;                   /* twinkle: skipped when the frame count plus its index has none of these bits */
+    SVECTOR v[3];
+    TILE_1 t[2][3];             /* per frame buffer */
+} SkyStar;
 
 typedef struct {
     int flags;
@@ -1096,15 +1095,6 @@ typedef struct {
 /* Six words pad_read initialises to zero and does not read; named by shape,
    its purpose is unknown. */
 typedef struct { int w[6]; } Words6;
-
-/* The sprite hud_fill_readout fills for one readout digit. */
-typedef struct {
-    u32 tag;
-    u32 rgbc;
-    u32 xy;
-    u32 uvclut;
-    u32 wh;
-} NumSprt;
 
 
 typedef struct {
@@ -1219,28 +1209,16 @@ typedef struct { unsigned char flags, kind; short delay, life, age; unsigned sho
 /* Texture rectangle of a BannerLetter, 8 bytes each at hud_banner_glyphs. */
 typedef struct { unsigned char u, v; unsigned short w, h, pad; } BannerGlyph;
 
-typedef struct { u32 tag; u8 r0, g0, b0, code; u32 xy; u32 uv; u32 wh; } SprtW;
-
-typedef struct { u32 tag; u32 rgbc; u32 xy0, xy1, xy2; u32 pad; } LineF3W;
-
-typedef struct { u32 tag; u32 rgbc; u32 xy0, xy1, xy2, xy3; u32 pad; } LineF4W;
-
-typedef struct { u32 tag; u32 rgbc; u32 xy0, xy1; } LineF2W;
-
-typedef struct { u32 tag; u32 rgbc0; u32 xy0; u32 rgbc1; u32 xy1; u32 rgbc2; u32 xy2; u32 rgbc3; u32 xy3; } PolyG4W;
-
-typedef struct { u8 pad[3]; u8 len; u32 code; } TpageW;
-
 /* One frame's half of the gauge packets (hud_gauge_prims, 0x3C0 apart),
-   drawn by hud_draw_gauges, in word views of the SDK packets. */
+   drawn by hud_draw_gauges. */
 typedef struct {
-    LineF3W l0, l1;
-    LineF4W l2;
-    LineF2W l3;
-    SprtW s[26];
-    PolyG4W g;
-    SprtW t[14];
-    TpageW tp[3];
+    LINE_F3 l0, l1;
+    LINE_F4 l2;
+    LINE_F2 l3;
+    SPRT s[26];
+    POLY_G4 g;
+    SPRT t[14];
+    DR_TPAGE tp[3];
     char pad3B8[8];
 } HudGaugePrims;
 
@@ -1293,14 +1271,6 @@ typedef struct { short v[4]; } Short4;
 typedef struct { int f0; int dist; CamMove c[2]; } CamSet;
 
 typedef struct { short s[96]; } S96;
-
-typedef struct { u32 tag; u32 c; int xy0; int xy1; } StarLine;
-
-typedef struct { int h[3]; SVECTOR v[6]; StarLine l[2][3]; } StarRec;
-
-typedef struct { u32 tag; u32 c; int xy0; } Tl1;
-
-typedef struct { int mask; SVECTOR v[3]; Tl1 t[2][3]; } Spk;
 
 
 typedef struct { DVECTOR xy[9][17]; short z[9][17]; } BriefMapScratch;
@@ -1451,10 +1421,6 @@ typedef struct {
     short x, y, z;
     short parent;               /* actor index, or 0 */
 } MapObjPlace;
-
-typedef struct { u32 tag; int col, xy0, xy1; } LnF2;
-
-typedef struct { u32 tag; int col, xy0, xy1, xy2, term; } LnF3;
 
 /* A sound effect (snd_table, 16 bytes each), read by snd_play. */
 typedef struct {

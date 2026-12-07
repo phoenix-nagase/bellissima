@@ -22,9 +22,9 @@ void sky_rain_update(void)
     int i;
     int j;
     int *pp;
-    u8 *rec;
-    s16 *src;
-    s16 *dst;
+    RainDrop *rec;
+    SVECTOR *src;
+    SVECTOR *dst;
     int *flag;
     int cv;
     int cv3;
@@ -38,7 +38,7 @@ void sky_rain_update(void)
         pos[0] = 0;
         pos[1] = 0xFFFE0000;
     } else if (cam_mode == 1 || cam_mode == 2) {
-        pp = (int *)((u8 *)obj_table[cam_target] + 0x58);
+        pp = &obj_table[cam_target]->m.vel.vx;
     } else {
         pos[2] = 0;
         pos[0] = 0;
@@ -46,26 +46,26 @@ void sky_rain_update(void)
     }
 
     for (i = 0; i < sky_rain_count; i++) {
-        rec = sky_rain + i * 0x9C;
+        rec = &sky_rain[i];
         for (j = 0; j < 3; j++) {
-            src = (s16 *)(rec + 0xC + j * 0x10);
-            dst = (s16 *)(rec + 0x14 + j * 0x10);
-            flag = (int *)(rec + j * 4);
+            src = &rec->v[j * 2];
+            dst = &rec->v[j * 2 + 1];
+            flag = &rec->vis[j];
 
-            dst[0] = src[0];
-            dst[1] = src[1];
-            dst[2] = src[2];
+            dst->vx = src->vx;
+            dst->vy = src->vy;
+            dst->vz = src->vz;
 
             cv = (pp[0] >> 9) - 0x2000;
-            src[0] = ((src[0] - cv) & 0x3FFF) - 0x2000;
+            src->vx = ((src->vx - cv) & 0x3FFF) - 0x2000;
             cv = (pp[1] >> 9) - 0x2000;
-            src[1] = ((src[1] - cv) & 0x3FFF) - 0x2000;
+            src->vy = ((src->vy - cv) & 0x3FFF) - 0x2000;
             cv3 = (pp[2] >> 9) - 0x2000;
-            src[2] = ((src[2] - cv3) & 0x3FFF) - 0x2000;
+            src->vz = ((src->vz - cv3) & 0x3FFF) - 0x2000;
 
-            if (abs(src[0] - dst[0]) >= 0xFA1 ||
-                abs(src[1] - dst[1]) >= 0xFA1 ||
-                abs(src[2] - dst[2]) >= 0xFA1)
+            if (abs(src->vx - dst->vx) >= 0xFA1 ||
+                abs(src->vy - dst->vy) >= 0xFA1 ||
+                abs(src->vz - dst->vz) >= 0xFA1)
                 *flag = 0;
             else
                 *flag = 1;
@@ -441,7 +441,7 @@ int flt_update(void)
                 flt_stage_model_y_ofs = -0x40;
             c = a + 8;
             flt_ending = 1;
-            c += *(u8 *)(a + 4) * 4;
+            c += ((MapModel *)a)->nvert * 4;
             v = flt_stage_model_y_ofs;
             a[0x19] = a[0x1D] = a[0x21] = a[0x25] = v;
             c[0x11] = c[0x15] = c[0x19] = c[0x1D] = v * 4;
@@ -471,7 +471,7 @@ int flt_update(void)
             v = flt_stage_model_y_ofs >> 1;
             v = -v;
             c[4].vy = c[5].vy = c[6].vy = c[7].vy = v;
-            c += *(u8 *)(a + 4);
+            c += ((MapModel *)a)->nvert;
             c[4].vy = c[5].vy = c[6].vy = c[7].vy = v * 4;
             for (i = 0; i < map_obj_count; i++) {
                 MapObj *e = map_objs + i;
@@ -1670,7 +1670,7 @@ int plr_crash(PS *p)
                 cam_obj.m.rot.roll = 0;
                 cam_obj.m.rot.yaw = ang[1];
                 mat_from_angles(q + 4, q + 0x19, (short *)(q + 0x2B));
-                *(Blk36 *)(q + 0x22) = *(Blk36 *)(q + 0x19);
+                cam_obj.path_imat = cam_obj.imat;
                 cam_obj.path_mat = cam_obj.mat;
             } else {
                 if (p->m.rot.pitch > 0x100) {

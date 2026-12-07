@@ -647,14 +647,14 @@ void hud_draw_main(void)
             xx += 5;
         }
         a3++;
-        ((NumSprt *)a3)->xy = xx | yy;
-        xx += 5;
         d = val / 10 % 10;
-        ((NumSprt *)a3)->uvclut = (d * 4) | (hud_clut << 16);
+        *(u32 *)&a3->u0 = (d * 4) | (hud_clut << 16);
+        *(u32 *)&a3->x0 = xx | yy;
+        xx += 5;
         a3++;
         d = val % 10;
-        ((NumSprt *)a3)->uvclut = (d * 4 + d * 2) | 0x1200 | (hud_clut << 16);
-        ((NumSprt *)a3)->xy = xx | yy;
+        *(u32 *)&a3->u0 = (d * 4 + d * 2) | 0x1200 | (hud_clut << 16);
+        *(u32 *)&a3->x0 = xx | yy;
         a3++;
     }
     n = 4 - t5 / 30;
@@ -702,7 +702,7 @@ void hud_draw_main(void)
     i = (hud_flags & 0x80000000) ? 0 : 5;
     LINK(s5, s5);
     if (!(hud_flags & 1)) {
-        hud_fill_readout((NumSprt *)(s4), (hud_clut << 16) | 1, (cx + 8 - i) | ((cy - 2) << 16), t8);
+        hud_fill_readout((SPRT *)(s4), (hud_clut << 16) | 1, (cx + 8 - i) | ((cy - 2) << 16), t8);
         LINK(s4 + 0x50, s4);
         if (!(hud_flags & 1)) {
             int p0, p1, p2, xa, ya, yb;
@@ -794,7 +794,7 @@ void hud_draw_main(void)
         LINK(s5, s5);
         s5 += 0xC;
         for (i = 0; i < 5; i++) {
-            NumSprt *p = (NumSprt *)(s4 + i * 0x50);
+            SPRT *p = (SPRT *)(s4 + i * 0x50);
             int val;
             if (hud_flags < 0) {
                 val = n - i * 50;
@@ -851,7 +851,7 @@ void hud_draw_main(void)
     }
     LINK(s5, s5);
     if (!(hud_flags & 1)) {
-        hud_fill_readout((NumSprt *)(s4), (hud_clut << 16) | 2, (cx - 0x1A) | ((cy - 2) << 16), t8);
+        hud_fill_readout((SPRT *)(s4), (hud_clut << 16) | 2, (cx - 0x1A) | ((cy - 2) << 16), t8);
         LINK(s4 + 0x3C, s4);
         if (!(hud_flags & 1)) {
             int p0, p1, p2, xa, ya, yb;
@@ -941,7 +941,7 @@ void hud_draw_main(void)
                     }
                     W(q, 8) = (xx + dx7) | ((cy - 0xE) << 16);
                 } else {
-                    hud_fill_readout((NumSprt *)(q), (hud_clut << 16) | 3, (xx + dx7) | ((cy - 0xD) << 16),
+                    hud_fill_readout((SPRT *)(q), (hud_clut << 16) | 3, (xx + dx7) | ((cy - 0xD) << 16),
                                   ((t8 + 360) / 10 + i - 2) % 36 * 10);
                 }
             }
@@ -993,7 +993,7 @@ void hud_draw_main(void)
         LINK(s5, s5);
     }
     if (!(hud_flags & 0x100)) {
-        hud_fill_readout((NumSprt *)(s4), (hud_clut << 16) | 3, (cx - 7) | ((cy - 0xD) << 16), t8);
+        hud_fill_readout((SPRT *)(s4), (hud_clut << 16) | 3, (cx - 7) | ((cy - 0xD) << 16), t8);
         LINK(s4 + 0x28, s4);
         if (!(hud_flags & 0x100)) {
             int p0, p1, p2, xa, ya, yb;
@@ -1117,8 +1117,8 @@ void hud_draw_main(void)
     }
     {
         for (i = 0; i < 7; i++) {
-            hud_fill_readout((NumSprt *)(s4 + i * 0x28), (hud_clut << 16) | 4, sc[i * 2], sc[i + 0x3F]);
-            hud_fill_readout((NumSprt *)(s4 + i * 0x28 + 0x14), (hud_clut << 16) | 4, sc[i * 2 + 1], sc[i + 0x3F]);
+            hud_fill_readout((SPRT *)(s4 + i * 0x28), (hud_clut << 16) | 4, sc[i * 2], sc[i + 0x3F]);
+            hud_fill_readout((SPRT *)(s4 + i * 0x28 + 0x14), (hud_clut << 16) | 4, sc[i * 2 + 1], sc[i + 0x3F]);
         }
     }
     LINK(s4 + 0x104, s4);
@@ -1409,7 +1409,7 @@ void hud_draw_alerts(void)
    5: three digits or a fixed three-glyph text above 100; 6: minutes and
    seconds; 7: 0..100 and a unit glyph; 8: two digits, 0..99), its high half
    is the CLUT. pos holds x in its low half and y in its high half. */
-NumSprt *hud_fill_readout(NumSprt *p, u32 mode, u32 pos, int v)
+SPRT *hud_fill_readout(SPRT *p, u32 mode, u32 pos, int v)
 {
     int x = pos & 0xFFFF;
     u32 clut;
@@ -1423,10 +1423,10 @@ NumSprt *hud_fill_readout(NumSprt *p, u32 mode, u32 pos, int v)
         for (i = 0; i < 5; i++, x += 5, p++) {
             n = (v / d) % 10;
             if (n != 0 || i >= 4 || d < v)
-                p->uvclut = (n << 2) | (clut << 16);
+                *(u_long *)&p->u0 = (n << 2) | (clut << 16);
             else
-                p->uvclut = (clut << 16) | 0x30;
-            p->xy = x | pos;
+                *(u_long *)&p->u0 = (clut << 16) | 0x30;
+            *(u_long *)&p->x0 = x | pos;
             d /= 10;
         }
         break;
@@ -1435,10 +1435,10 @@ NumSprt *hud_fill_readout(NumSprt *p, u32 mode, u32 pos, int v)
         for (i = 0; i < 4; i++, x += 5, p++) {
             n = (v / d) % 10;
             if (n != 0 || i >= 3 || d < v)
-                p->uvclut = (n << 2) | (clut << 16);
+                *(u_long *)&p->u0 = (n << 2) | (clut << 16);
             else
-                p->uvclut = (clut << 16) | 0x30;
-            p->xy = x | pos;
+                *(u_long *)&p->u0 = (clut << 16) | 0x30;
+            *(u_long *)&p->x0 = x | pos;
             d /= 10;
         }
         break;
@@ -1448,16 +1448,16 @@ NumSprt *hud_fill_readout(NumSprt *p, u32 mode, u32 pos, int v)
         for (i = 0; i < 3; i++, p++) {
             n = (v / d) % 10;
             if (n == 0 && i < 2 && d >= v) {
-                p->uvclut = (clut << 16) | 0x30;
+                *(u_long *)&p->u0 = (clut << 16) | 0x30;
                 if (i != 0)
                     x += 2;
                 else
                     x += 3;
             } else {
-                p->uvclut = (n << 2) | (clut << 16);
+                *(u_long *)&p->u0 = (n << 2) | (clut << 16);
                 x += 5;
             }
-            p->xy = x | pos;
+            *(u_long *)&p->x0 = x | pos;
             d /= 10;
         }
         break;
@@ -1468,11 +1468,11 @@ NumSprt *hud_fill_readout(NumSprt *p, u32 mode, u32 pos, int v)
         pos += 0xFFFD0000;
         if (v < 0) {
             v = -v;
-            p->wh = 0x6000D;
+            *(u_long *)&p->w = 0x6000D;
             x -= 4;
         } else {
             d = 0xB4;
-            p->wh = 0x60009;
+            *(u_long *)&p->w = 0x60009;
         }
         if (v < 2)
             i += 0x3C;
@@ -1481,8 +1481,8 @@ NumSprt *hud_fill_readout(NumSprt *p, u32 mode, u32 pos, int v)
             v -= 10;
         }
         i += v * 6;
-        p->uvclut = d | (i << 8) | (clut << 16);
-        p->xy = x | pos;
+        *(u_long *)&p->u0 = d | (i << 8) | (clut << 16);
+        *(u_long *)&p->x0 = x | pos;
         break;
     case 5:
         if (v < 101) {
@@ -1491,50 +1491,50 @@ NumSprt *hud_fill_readout(NumSprt *p, u32 mode, u32 pos, int v)
             for (i = 0; i < 3; i++, p++) {
                 n = (v / d) % 10;
                 if (n == 0 && i < 2 && d >= v) {
-                    p->uvclut = (clut << 16) | 0x30;
+                    *(u_long *)&p->u0 = (clut << 16) | 0x30;
                 } else {
-                    p->uvclut = (n << 2) | (clut << 16);
+                    *(u_long *)&p->u0 = (n << 2) | (clut << 16);
                     x += 5;
                 }
-                p->xy = x | pos;
+                *(u_long *)&p->x0 = x | pos;
                 d /= 10;
             }
         } else {
-            p->uvclut = (clut << 16) | 0x600;
-            p->xy = x | pos;
+            *(u_long *)&p->u0 = (clut << 16) | 0x600;
+            *(u_long *)&p->x0 = x | pos;
             x += 5;
             p++;
-            p->uvclut = (clut << 16) | 0x614;
-            p->xy = x | pos;
+            *(u_long *)&p->u0 = (clut << 16) | 0x614;
+            *(u_long *)&p->x0 = x | pos;
             x += 5;
             p++;
-            p->uvclut = (clut << 16) | 0xC18;
-            p->xy = x | pos;
+            *(u_long *)&p->u0 = (clut << 16) | 0xC18;
+            *(u_long *)&p->x0 = x | pos;
             p++;
         }
         break;
     case 6: {
         u32 c;
         d = (v / 60) % 60;
-        p->xy = x | pos;
+        *(u_long *)&p->x0 = x | pos;
         x += 0xD;
         i = d / 10;
-        p->uvclut = (i * 12) | (c = (clut << 16) | 0x9200); /* FAKE(expr): c is assigned inside the expression; kept from the matched draft */
+        *(u_long *)&p->u0 = (i * 12) | (c = (clut << 16) | 0x9200); /* FAKE(expr): c is assigned inside the expression; kept from the matched draft */
         p++;
         i = d % 10;
-        p->uvclut = (i * 12) | c;
-        p->xy = x | pos;
+        *(u_long *)&p->u0 = (i * 12) | c;
+        *(u_long *)&p->x0 = x | pos;
         x += 0x15;
         p++;
         d = v % 60;
-        p->xy = x | pos;
+        *(u_long *)&p->x0 = x | pos;
         x += 0xD;
         i = d / 10;
-        p->uvclut = (i * 12) | c;
+        *(u_long *)&p->u0 = (i * 12) | c;
         p++;
         i = d % 10;
-        p->uvclut = (i * 12) | c;
-        p->xy = x | pos;
+        *(u_long *)&p->u0 = (i * 12) | c;
+        *(u_long *)&p->x0 = x | pos;
         p++;
         break;
     }
@@ -1548,16 +1548,16 @@ NumSprt *hud_fill_readout(NumSprt *p, u32 mode, u32 pos, int v)
         for (i = 0; i < 3; i++, p++) {
             n = (v / d) % 10;
             if (n == 0 && i < 2 && d >= v)
-                p->uvclut = (clut << 16) | 0x30;
+                *(u_long *)&p->u0 = (clut << 16) | 0x30;
             else
-                p->uvclut = (n << 2) | (clut << 16);
+                *(u_long *)&p->u0 = (n << 2) | (clut << 16);
             x += 5;
-            p->xy = x | pos;
+            *(u_long *)&p->x0 = x | pos;
             d /= 10;
         }
         x += 5;
-        p->uvclut = (clut << 16) | 0x123C;
-        p->xy = x | pos;
+        *(u_long *)&p->u0 = (clut << 16) | 0x123C;
+        *(u_long *)&p->x0 = x | pos;
         break;
     case 8: {
         u32 c;
@@ -1565,14 +1565,14 @@ NumSprt *hud_fill_readout(NumSprt *p, u32 mode, u32 pos, int v)
             v = 99;
         if (v < 0)
             v = 0;
-        p->xy = x | pos;
+        *(u_long *)&p->x0 = x | pos;
         x += 0xD;
         i = v / 10;
-        p->uvclut = (i * 12) | (c = (clut << 16) | 0x9200); /* FAKE(expr): c is assigned inside the expression; kept from the matched draft */
+        *(u_long *)&p->u0 = (i * 12) | (c = (clut << 16) | 0x9200); /* FAKE(expr): c is assigned inside the expression; kept from the matched draft */
         p++;
         i = v % 10;
-        p->uvclut = (i * 12) | c;
-        p->xy = x | pos;
+        *(u_long *)&p->u0 = (i * 12) | c;
+        *(u_long *)&p->x0 = x | pos;
         p++;
         break;
     }
