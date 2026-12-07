@@ -7,17 +7,16 @@
 #include "dat00/functions.h"
 
 #define O803C ((Obj803C *)plr_actor)
-#define SP(o) (*(int *)(SCRATCHPAD(0) + (o)))
-#define CUR ((Ctx *)scratch_save_buf)
-#define P(i, j) (((int **)q->f[5])[i][j])
-#define F(i) (((int *)q->f[5])[i])
+#define CUR ((FontState *)scratch_save_buf)
+#define P(i, j) (((int **)q->src)[i][j])
+#define F(i) (((int *)q->src)[i])
 #define SET(o, k) \
-    q->f[5] = (int)(o); q->f[6] = k; q->f[7] = P(3, 6); q->f[8] = F(2); q->f[9] = P(3, 5); q->f[14] = P(4, 5); \
-    q->f[10] = P(3, 2); q->f[15] = P(4, 2); q->f[11] = P(3, 3); q->f[12] = P(3, 4); q->f[13] = F(0); \
-    q->f[16] = P(4, 3); q->f[17] = P(4, 4); q->f[18] = F(1); \
-    SP(0x14) = q->f[5]; SP(0x18) = q->f[6]; SP(0x1C) = q->f[7]; SP(0x24) = q->f[9]; SP(0x28) = q->f[10]; \
-    SP(0x20) = q->f[8]; SP(0x2C) = q->f[11]; SP(0x30) = q->f[12]; SP(0x34) = q->f[13]; SP(0x38) = q->f[14]; \
-    SP(0x3C) = q->f[15]; SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
+    q->src = (FontEntry *)(o); q->font_no = k; q->clut = P(3, 6); q->cell_h = F(2); q->glyph_set = P(3, 5); q->alt_glyph_set = P(4, 5); \
+    q->row_w = P(3, 2); q->alt_row_w = P(4, 2); q->u = P(3, 3); q->v = P(3, 4); q->cell_w = F(0); \
+    q->alt_u = P(4, 3); q->alt_v = P(4, 4); q->wide_w = F(1); \
+    FONT_VAL(src) = q->src; FONT_VAL(font_no) = q->font_no; FONT_VAL(clut) = q->clut; FONT_VAL(glyph_set) = q->glyph_set; FONT_VAL(row_w) = q->row_w; \
+    FONT_VAL(cell_h) = q->cell_h; FONT_VAL(u) = q->u; FONT_VAL(v) = q->v; FONT_VAL(cell_w) = q->cell_w; FONT_VAL(alt_glyph_set) = q->alt_glyph_set; \
+    FONT_VAL(alt_row_w) = q->alt_row_w; FONT_VAL(alt_u) = q->alt_u; FONT_VAL(alt_v) = q->alt_v; FONT_VAL(wide_w) = q->wide_w;
 #define OT (((DispSlot *)disp_cur_slot)->ot[disp_buf])
 #define DRAW(c) \
     if ((c) > 0) { \
@@ -28,17 +27,17 @@
         addPrim(ot, (DR_TPAGE *)(flt_fade_tpages + disp_buf * 8)); \
     }
 #define SAVE() \
-    CUR->f[0] = SP(0x00); CUR->f[1] = SP(0x04); CUR->f[2] = SP(0x08); CUR->f[3] = SP(0x0C); \
-    CUR->f[4] = SP(0x10); CUR->f[5] = SP(0x14); CUR->f[6] = SP(0x18); \
-    CUR->f[8] = SP(0x20); CUR->f[9] = SP(0x24); CUR->f[10] = SP(0x28); CUR->f[11] = SP(0x2C); \
-    CUR->f[12] = SP(0x30); CUR->f[13] = SP(0x34); CUR->f[14] = SP(0x38); CUR->f[15] = SP(0x3C); \
-    CUR->f[16] = SP(0x40); CUR->f[17] = SP(0x44); CUR->f[18] = SP(0x48);
+    CUR->x = FONT_VAL(x); CUR->y = FONT_VAL(y); CUR->home_x = FONT_VAL(home_x); CUR->home_y = FONT_VAL(home_y); \
+    CUR->color = FONT_VAL(color); CUR->src = FONT_VAL(src); CUR->font_no = FONT_VAL(font_no); \
+    CUR->cell_h = FONT_VAL(cell_h); CUR->glyph_set = FONT_VAL(glyph_set); CUR->row_w = FONT_VAL(row_w); CUR->u = FONT_VAL(u); \
+    CUR->v = FONT_VAL(v); CUR->cell_w = FONT_VAL(cell_w); CUR->alt_glyph_set = FONT_VAL(alt_glyph_set); CUR->alt_row_w = FONT_VAL(alt_row_w); \
+    CUR->alt_u = FONT_VAL(alt_u); CUR->alt_v = FONT_VAL(alt_v); CUR->wide_w = FONT_VAL(wide_w);
 #define LOAD(q) \
-    SP(0x00) = q->f[0]; SP(0x04) = q->f[1]; SP(0x08) = q->f[2]; SP(0x0C) = q->f[3]; \
-    SP(0x10) = q->f[4]; SP(0x14) = q->f[5]; SP(0x18) = q->f[6]; SP(0x1C) = q->f[7]; \
-    SP(0x20) = q->f[8]; SP(0x24) = q->f[9]; SP(0x28) = q->f[10]; SP(0x2C) = q->f[11]; \
-    SP(0x30) = q->f[12]; SP(0x34) = q->f[13]; SP(0x38) = q->f[14]; SP(0x3C) = q->f[15]; \
-    SP(0x40) = q->f[16]; SP(0x44) = q->f[17]; SP(0x48) = q->f[18];
+    FONT_VAL(x) = q->x; FONT_VAL(y) = q->y; FONT_VAL(home_x) = q->home_x; FONT_VAL(home_y) = q->home_y; \
+    FONT_VAL(color) = q->color; FONT_VAL(src) = q->src; FONT_VAL(font_no) = q->font_no; FONT_VAL(clut) = q->clut; \
+    FONT_VAL(cell_h) = q->cell_h; FONT_VAL(glyph_set) = q->glyph_set; FONT_VAL(row_w) = q->row_w; FONT_VAL(u) = q->u; \
+    FONT_VAL(v) = q->v; FONT_VAL(cell_w) = q->cell_w; FONT_VAL(alt_glyph_set) = q->alt_glyph_set; FONT_VAL(alt_row_w) = q->alt_row_w; \
+    FONT_VAL(alt_u) = q->alt_u; FONT_VAL(alt_v) = q->alt_v; FONT_VAL(wide_w) = q->wide_w;
 
 /* demo_main's .data, 0x800ACF48-0x800ACF60. */
 /* ? */ /* Custom glyphs 0x9C-0x9F printed blinking during a replay; the glyphs are not identified. */
@@ -143,14 +142,14 @@ void demo_frame(void)
             z = 0x40;
         }
 
-        v = (SVECTOR *)SCRATCHPAD(0x90);
+        v = &SCRATCH->sv;
         v->vy = 0;
         v->vx = 0;
         v->vz = z << 3;
-        ApplyRotMatrix(v, (VECTOR *)SCRATCHPAD(0x80));
+        ApplyRotMatrix(v, &SCRATCH->vec);
 
-        map_scroll_x = (map_scroll_x - (*(int *)SCRATCHPAD(0x80) >> 3)) % 0x8000;
-        map_scroll_z = (map_scroll_z - (*(int *)SCRATCHPAD(0x88) >> 3)) % 0x8000;
+        map_scroll_x = (map_scroll_x - (SCRATCH->vec.vx >> 3)) % 0x8000;
+        map_scroll_z = (map_scroll_z - (SCRATCH->vec.vz >> 3)) % 0x8000;
 
         sys_frame_count = sys_frame_count + 1;
         flt_phase_time = flt_phase_time + 1;
@@ -304,7 +303,7 @@ void demo_frame(void)
  * cam_obj.m.pos.vy or sys_frame_count, then the overlay text and the input-sequence
  * counter demo_input_seq. */
 void demo_draw(void) {
-    Ctx *q;
+    FontState *q;
     int v;
     int t;
     int *c;
@@ -320,7 +319,7 @@ void demo_draw(void) {
     }
     SAVE();
     {
-        Ctx *np = (Ctx *)disp_slots[1].rec;
+        FontState *np = (FontState *)disp_slots[1].rec;
         disp_cur_slot = (char *)&disp_slots[1];
         scratch_save_buf = (char *)np;
         LOAD(np);
@@ -328,7 +327,7 @@ void demo_draw(void) {
     ((void (*)(char *))sky_draw)(disp_cur_slot);
     SAVE();
     {
-        Ctx *np = (Ctx *)disp_slots[3].rec;
+        FontState *np = (FontState *)disp_slots[3].rec;
         disp_cur_slot = (char *)&disp_slots[3];
         scratch_save_buf = (char *)np;
         LOAD(np);
@@ -381,7 +380,7 @@ void demo_draw(void) {
     }
     SAVE();
     {
-        Ctx *np = (Ctx *)disp_slots[2].rec;
+        FontState *np = (FontState *)disp_slots[2].rec;
         disp_cur_slot = (char *)&disp_slots[2];
         scratch_save_buf = (char *)np;
         LOAD(np);
@@ -389,7 +388,7 @@ void demo_draw(void) {
     if (game_state->flags & 0x1000) {
         demo_texts_draw();
     } else if (sys_frame_count & 0xC) {
-        SP(0x10) = 0xB;
+        FONT_CUR->color = 0xB;
         font_print_ascii(demo_replay_label, 0xFC, 0x10);
     }
     if (pad_raw_pressed == 0x40) {
@@ -403,20 +402,20 @@ void demo_draw(void) {
     }
     if ((pad_raw & 0xF) == 0xF && demo_input_seq == 7) {
         if ((unsigned)(demo_flight_no - 1) < 4) {
-            SP(0x10) = 0xC;
+            FONT_VAL(color) = 0xC;
             {
-                Ctx *q = CUR;
+                FontState *q = CUR;
                 SET(font_table, 0);
             }
             font_print_ascii("FLIGHT ", 0x108, 0xD8);
-            font_print_ascii(demo_flight_initials + demo_flight_no * 4, SP(0), 0xD8);
+            font_print_ascii(demo_flight_initials + demo_flight_no * 4, FONT_CUR->x, 0xD8);
             {
-                Ctx *q = CUR;
+                FontState *q = CUR;
                 SET(font_table + 2, 2);
             }
         }
     }
-    SP(0x10) = 7;
+    FONT_CUR->color = 7;
     func_80067D98();
     dbg_menu_update();
 }

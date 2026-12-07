@@ -3226,7 +3226,7 @@ void sky_draw(void)
     lim = 0x148 - abs((h >> 11) / 160);
     if ((unsigned int)(cam_obj.m.rot.pitch + 0x4BF) < 0x17F)
         return;
-    m = (int *)SCRATCHPAD(0x98);
+    m = (int *)&SCRATCH->mat;
     c = -(h >> 19);
     b = cam_obj.m.rot.pitch * 0x9B9 >> 12;
     if (abs(c) > 200) {
@@ -3314,62 +3314,62 @@ void sky_draw(void)
             q->x3 = o[0] + 0xBF;
             q->y3 = o[1] + 0x97;
             addPrim(OT, q);
-            ((SVECTOR *)SCRATCHPAD(0x90))->vz = 0;
-            ((SVECTOR *)SCRATCHPAD(0x90))->vx = 0;
+            SCRATCH_PTR(sv)->vz = 0;
+            SCRATCH_PTR(sv)->vx = 0;
             if (!(flt_mission_flags & 0x800)) {
                 for (i = 0; i < 6; i++) {
                     int s = sky_body_offsets[i];
                     int d = (cam_obj.m.rot.pitch << 8) / (0x40000 / s);
                     s -= d;
                     if (abs(cam_obj.m.rot.pitch) <= 0x400)
-                        ((SVECTOR *)SCRATCHPAD(0x90))->vy = s - 0x26E;
+                        SCRATCH_PTR(sv)->vy = s - 0x26E;
                     else
-                        ((SVECTOR *)SCRATCHPAD(0x90))->vy = 0x26E - s;
-                    ((SVECTOR *)SCRATCHPAD(0x90))->vy += b;
-                    ApplyRotMatrix((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80));
+                        SCRATCH_PTR(sv)->vy = 0x26E - s;
+                    SCRATCH_PTR(sv)->vy += b;
+                    ApplyRotMatrix(&SCRATCH->sv, &SCRATCH->vec);
                     q = sky_body_quads[disp_buf] + i;
                     {
                         int d = (sky_body_sizes[i] >> 1) - 0xA0;
-                        q->x0 = ((VECTOR *)SCRATCHPAD(0x80))->vx - d;
+                        q->x0 = SCRATCH_PTR(vec)->vx - d;
                     }
                     {
                         int d = (sky_body_sizes[i] >> 1) - 0x78;
-                        q->y0 = ((VECTOR *)SCRATCHPAD(0x80))->vy - d;
+                        q->y0 = SCRATCH_PTR(vec)->vy - d;
                     }
                     {
                         int t = sky_body_sizes[i];
                         int d = (t >> 1) - 0xA0;
                         int e;
-                        e = ((VECTOR *)SCRATCHPAD(0x80))->vx - d - 1;
+                        e = SCRATCH_PTR(vec)->vx - d - 1;
                         q->x1 = e + t;
                     }
                     {
                         int d = (sky_body_sizes[i] >> 1) - 0x78;
-                        q->y1 = ((VECTOR *)SCRATCHPAD(0x80))->vy - d;
+                        q->y1 = SCRATCH_PTR(vec)->vy - d;
                     }
                     {
                         int d = (sky_body_sizes[i] >> 1) - 0xA0;
-                        q->x2 = ((VECTOR *)SCRATCHPAD(0x80))->vx - d;
+                        q->x2 = SCRATCH_PTR(vec)->vx - d;
                     }
                     {
                         int t = sky_body_sizes[i];
                         int d = (t >> 1) - 0x78;
                         int e;
-                        e = ((VECTOR *)SCRATCHPAD(0x80))->vy - d - 1;
+                        e = SCRATCH_PTR(vec)->vy - d - 1;
                         q->y2 = e + t;
                     }
                     {
                         int t = sky_body_sizes[i];
                         int d = (t >> 1) - 0xA0;
                         int e;
-                        e = ((VECTOR *)SCRATCHPAD(0x80))->vx - d - 1;
+                        e = SCRATCH_PTR(vec)->vx - d - 1;
                         q->x3 = e + t;
                     }
                     {
                         int t = sky_body_sizes[i];
                         int d = (t >> 1) - 0x78;
                         int e;
-                        e = ((VECTOR *)SCRATCHPAD(0x80))->vy - d - 1;
+                        e = SCRATCH_PTR(vec)->vy - d - 1;
                         q->y3 = e + t;
                     }
                     addPrim(OT, q);
@@ -3907,19 +3907,19 @@ int col_test_world(int self, int *pos, int mode) {
             dz = (o->z - pos[2]) >> 11;
             } while (0);
             if (f & 0x40000000) {
-                RotMatrixYXZ((SVECTOR *)&o->rot_x, (MATRIX *)SCRATCHPAD(0x98));
-                TransposeMatrix((MATRIX *)SCRATCHPAD(0x98), (MATRIX *)SCRATCHPAD(0xB8));
-                SetRotMatrix((void *)SCRATCHPAD(0xB8));
-                *(int *)SCRATCHPAD(0xD4) = 0;
-                *(int *)SCRATCHPAD(0xD0) = 0;
-                *(int *)SCRATCHPAD(0xCC) = 0;
-                SetTransMatrix((void *)SCRATCHPAD(0xB8));
-                *(short *)SCRATCHPAD(0x90) = dx;
-                *(short *)SCRATCHPAD(0x92) = 0;
-                *(short *)SCRATCHPAD(0x94) = dz;
-                RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80), (long *)SCRATCHPAD(0xD8));
-                dx = *(int *)SCRATCHPAD(0x80);
-                dz = *(int *)SCRATCHPAD(0x88);
+                RotMatrixYXZ((SVECTOR *)&o->rot_x, &SCRATCH->mat);
+                TransposeMatrix(&SCRATCH->mat, &SCRATCH->inv);
+                SetRotMatrix(&SCRATCH->inv);
+                SCRATCH->inv.t[2] = 0;
+                SCRATCH->inv.t[1] = 0;
+                SCRATCH->inv.t[0] = 0;
+                SetTransMatrix(&SCRATCH->inv);
+                SCRATCH->sv.vx = dx;
+                SCRATCH->sv.vy = 0;
+                SCRATCH->sv.vz = dz;
+                RotTrans(&SCRATCH->sv, &SCRATCH->vec, &SCRATCH->flag);
+                dx = SCRATCH->vec.vx;
+                dz = SCRATCH->vec.vz;
             }
             if ((u32)(dx < 0 ? -dx : dx) < (u32)o->half_x && (u32)(dz < 0 ? -dz : dz) < (u32)o->half_z)
                 return 3;
@@ -5333,12 +5333,12 @@ void flt_frame(void)
             i = 0x200 - (abs(cam_obj.m.pos.vy + 0x03A98000) >> 16);
             if (i < 0x40)
                 i = 0x40;
-            *(short *)SCRATCHPAD(0x92) = 0;
-            *(short *)SCRATCHPAD(0x90) = 0;
-            *(short *)SCRATCHPAD(0x94) = i * 8;
-            ApplyRotMatrix((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80));
-            map_scroll_x = (map_scroll_x - (*(int *)SCRATCHPAD(0x80) >> 3)) % 0x8000;
-            map_scroll_z = (map_scroll_z - (*(int *)SCRATCHPAD(0x88) >> 3)) % 0x8000;
+            SCRATCH->sv.vy = 0;
+            SCRATCH->sv.vx = 0;
+            SCRATCH->sv.vz = i * 8;
+            ApplyRotMatrix(&SCRATCH->sv, &SCRATCH->vec);
+            map_scroll_x = (map_scroll_x - (SCRATCH->vec.vx >> 3)) % 0x8000;
+            map_scroll_z = (map_scroll_z - (SCRATCH->vec.vz >> 3)) % 0x8000;
         }
         sys_frame_count++;
         flt_phase_time++;

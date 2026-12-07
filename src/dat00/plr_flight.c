@@ -98,12 +98,12 @@ int flt_update(void)
             o[0] &= ~0x3000;
         if (flt_phase == 1 && (o[0] & 0x200100) == 0x200000 && sys_frame_count - o[0xB4 / 4] > 0x64) {
             if ((rand() / 0x4000) & 1)
-                *(int *)SCRATCHPAD(0x80) = 0xF9A01000;
+                SCRATCH->vec.vx = 0xF9A01000;
             else
-                *(int *)SCRATCHPAD(0x80) = 0xFAE1B000;
-            *(int *)SCRATCHPAD(0x84) = 0xFFBBE000;
-            *(int *)SCRATCHPAD(0x88) = 0x6665000;
-            obj_respawn((Actor *)o, (char *)SCRATCHPAD(0x80), -0x800);
+                SCRATCH->vec.vx = 0xFAE1B000;
+            SCRATCH->vec.vy = 0xFFBBE000;
+            SCRATCH->vec.vz = 0x6665000;
+            obj_respawn((Actor *)o, (char *)&SCRATCH->vec, -0x800);
         }
     }
 
@@ -142,7 +142,7 @@ int flt_update(void)
             m->y += m->vel_y;
             m->z += m->vel_z;
             m->age++;
-            if (m->age < m->hit_steps && (k = col_find_obj_swept((int *)m, (int *)SCRATCHPAD(0x80))) >= 0) {
+            if (m->age < m->hit_steps && (k = col_find_obj_swept((int *)m, (int *)&SCRATCH->vec)) >= 0) {
                 int dead;
                 int *t = (int *)obj_table[k];
                 t[0] |= 0x2000;
@@ -161,12 +161,12 @@ int flt_update(void)
                 snd_play_at(0x21, 0x40, &m->x);
                 if (k == 0) {
                     int t;
-                    *(int *)SCRATCHPAD(0x80) = obj_table[k]->m.pos.vx + ((rand() / 512 % 64 - 0x20) << 11);
+                    SCRATCH_VAL(vec.vx) = obj_table[k]->m.pos.vx + ((rand() / 512 % 64 - 0x20) << 11);
                     t = obj_table[k]->m.pos.vy + ((rand() / 512 % 64 - 0x20) << 11);
-                    *(int *)SCRATCHPAD(0x84) = t;
+                    SCRATCH->vec.vy = t;
                     t = obj_table[k]->m.pos.vz + ((rand() / 512 % 64 - 0x20) << 11);
-                    *(int *)SCRATCHPAD(0x88) = t;
-                    fx_spawn_debris((int *)SCRATCHPAD(0x80), 0, 0, 0x10000118);
+                    SCRATCH->vec.vz = t;
+                    fx_spawn_debris((int *)&SCRATCH->vec, 0, 0, 0x10000118);
                 }
             } else {
                 int *v = &m->x;
@@ -328,46 +328,46 @@ int flt_update(void)
             p->gun_accum = 0xFF;
         }
         if (p->gun_accum >= 0x100 || ((pad_pressed & 0x800) && p->f14 < 4)) {
-            *(short *)SCRATCHPAD(0x90) = S32((char *)q + 0x10);
-            *(short *)SCRATCHPAD(0x92) = S32((char *)q + 0x14);
-            *(short *)SCRATCHPAD(0x94) = S32((char *)q + 0x18);
-            RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
-            SetRotMatrix((void *)SCRATCHPAD(0x98));
-            *(int *)SCRATCHPAD(0xB4) = 0;
-            *(int *)SCRATCHPAD(0xB0) = 0;
-            *(int *)SCRATCHPAD(0xAC) = 0;
-            SetTransMatrix((void *)SCRATCHPAD(0x98));
+            SCRATCH->sv.vx = S32((char *)q + 0x10);
+            SCRATCH->sv.vy = S32((char *)q + 0x14);
+            SCRATCH->sv.vz = S32((char *)q + 0x18);
+            RotMatrixYXZ(&SCRATCH->sv, &SCRATCH->mat);
+            SetRotMatrix(&SCRATCH->mat);
+            SCRATCH->mat.t[2] = 0;
+            SCRATCH->mat.t[1] = 0;
+            SCRATCH->mat.t[0] = 0;
+            SetTransMatrix(&SCRATCH->mat);
         }
         if (p->gun_accum >= 0x100) {
             if (cam_mode == 1) {
-                *(short *)SCRATCHPAD(0x90) = -0x3C;
-                *(short *)SCRATCHPAD(0x92) = 0x3C;
+                SCRATCH->sv.vx = -0x3C;
+                SCRATCH->sv.vy = 0x3C;
             } else {
-                *(short *)SCRATCHPAD(0x90) = -0xA;
-                *(short *)SCRATCHPAD(0x92) = 0xA;
+                SCRATCH->sv.vx = -0xA;
+                SCRATCH->sv.vy = 0xA;
             }
-            *(short *)SCRATCHPAD(0x94) = (p->m.speed >> 11) + 0x180;
+            SCRATCH->sv.vz = (p->m.speed >> 11) + 0x180;
             switch (p->ac_flags & 0x30000000) {
             case 0x10000000:
-                *(short *)SCRATCHPAD(0x90) = -*(short *)SCRATCHPAD(0x90);
+                SCRATCH_VAL(sv.vx) = -SCRATCH_VAL(sv.vx);
                 break;
             case 0x20000000:
                 if (p->plr_flags & 8)
-                    *(short *)SCRATCHPAD(0x90) = -*(short *)SCRATCHPAD(0x90);
+                    SCRATCH_VAL(sv.vx) = -SCRATCH_VAL(sv.vx);
                 p->plr_flags = (p->plr_flags | 0x10) ^ 8;
                 break;
             case 0x30000000:
-                *(short *)SCRATCHPAD(0x90) = 0;
+                SCRATCH->sv.vx = 0;
                 break;
             }
-            RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80), (long *)SCRATCHPAD(0xD8));
+            RotTrans(&SCRATCH->sv, &SCRATCH->vec, &SCRATCH->flag);
             {
-                int *o = (int *)SCRATCHPAD(0x80);
+                int *o = (int *)&SCRATCH->vec;
                 o[0] = q[0] + (o[0] << 11);
                 o[1] = q[1] + (o[1] << 11);
                 o[2] = q[2] + (o[2] << 11);
             }
-            wpn_spawn_bullet((char *)p, (char *)q, (char *)SCRATCHPAD(0x80), 0);
+            wpn_spawn_bullet((char *)p, (char *)q, (char *)&SCRATCH->vec, 0);
             p->gun_accum &= 0xFF;
         }
         plr_update_ground((Actor *)p, (Motion *)q);
@@ -378,28 +378,28 @@ int flt_update(void)
                 snd_play(0x1F, 0x60, 0x60);
                 switch ((p->missiles + 3) & (p->missile_rails - 1)) {
                 case 0:
-                    *(short *)SCRATCHPAD(0x90) = 0x1E;
+                    SCRATCH->sv.vx = 0x1E;
                     break;
                 case 1:
-                    *(short *)SCRATCHPAD(0x90) = -0x1E;
+                    SCRATCH->sv.vx = -0x1E;
                     break;
                 case 2:
-                    *(short *)SCRATCHPAD(0x90) = 0x3C;
+                    SCRATCH->sv.vx = 0x3C;
                     break;
                 case 3:
-                    *(short *)SCRATCHPAD(0x90) = -0x3C;
+                    SCRATCH->sv.vx = -0x3C;
                     break;
                 }
-                *(short *)SCRATCHPAD(0x92) = 0x14;
-                *(short *)SCRATCHPAD(0x94) = 0;
-                RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)SCRATCHPAD(0x80), (long *)SCRATCHPAD(0xD8));
+                SCRATCH->sv.vy = 0x14;
+                SCRATCH->sv.vz = 0;
+                RotTrans(&SCRATCH->sv, &SCRATCH->vec, &SCRATCH->flag);
                 {
-                    int *o = (int *)SCRATCHPAD(0x80);
+                    int *o = (int *)&SCRATCH->vec;
                     o[0] = q[0] + (o[0] << 11);
                     o[1] = q[1] + (o[1] << 11);
                     o[2] = q[2] + (o[2] << 11);
                 }
-                wpn_spawn_missile((char *)p, q, (void *)SCRATCHPAD(0x80), (p->ac_flags & 0xF0F00) | *(u8 *)&p->target);
+                wpn_spawn_missile((char *)p, q, &SCRATCH->vec, (p->ac_flags & 0xF0F00) | *(u8 *)&p->target);
                 p->missiles--;
             }
         }

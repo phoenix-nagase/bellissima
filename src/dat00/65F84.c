@@ -27,19 +27,19 @@ extern int menu_entry_mission[];
         r->wide_w = r->src->wide_w;
 #define TOSCR(r) \
         *(FontEntry **)SCRATCHPAD(0x14) = r->src; \
-        *(int *)SCRATCHPAD(0x18) = r->font_no; \
-        *(int *)SCRATCHPAD(0x1C) = r->clut; \
-        *(int *)SCRATCHPAD(0x24) = r->glyph_set; \
-        *(int *)SCRATCHPAD(0x28) = r->row_w; \
-        *(int *)SCRATCHPAD(0x20) = r->cell_h; \
-        *(int *)SCRATCHPAD(0x2C) = r->u; \
-        *(int *)SCRATCHPAD(0x30) = r->v; \
-        *(int *)SCRATCHPAD(0x34) = r->cell_w; \
-        *(int *)SCRATCHPAD(0x38) = r->alt_glyph_set; \
-        *(int *)SCRATCHPAD(0x3C) = r->alt_row_w; \
-        *(int *)SCRATCHPAD(0x40) = r->alt_u; \
-        *(int *)SCRATCHPAD(0x44) = r->alt_v; \
-        *(int *)SCRATCHPAD(0x48) = r->wide_w;
+        FONT_VAL(font_no) = r->font_no; \
+        FONT_VAL(clut) = r->clut; \
+        FONT_VAL(glyph_set) = r->glyph_set; \
+        FONT_VAL(row_w) = r->row_w; \
+        FONT_VAL(cell_h) = r->cell_h; \
+        FONT_VAL(u) = r->u; \
+        FONT_VAL(v) = r->v; \
+        FONT_VAL(cell_w) = r->cell_w; \
+        FONT_VAL(alt_glyph_set) = r->alt_glyph_set; \
+        FONT_VAL(alt_row_w) = r->alt_row_w; \
+        FONT_VAL(alt_u) = r->alt_u; \
+        FONT_VAL(alt_v) = r->alt_v; \
+        FONT_VAL(wide_w) = r->wide_w;
 
 /* 65F84's uninitialised data: commons, which the linker places. */
 int menu_heap_mark;
@@ -288,7 +288,7 @@ void menu_init_slots(void)
     s->h = disp_h;
     r = s->rec;
     scratch_save_buf = (char *)r;
-    *(int *)SCRATCHPAD(0x1C) = 0x7A88;
+    FONT_VAL(clut) = 0x7A88;
 
     s = disp_slots + 3;
     disp_cur_slot = (char *)s;
@@ -303,8 +303,8 @@ void menu_init_slots(void)
     r->font_no = 3;
     FILLREC(r)
     TOSCR(r)
-    *(int *)SCRATCHPAD(0x10) = 0;
-    *(int *)SCRATCHPAD(0x1C) = 0x7A88;
+    FONT_VAL(color) = 0;
+    FONT_CUR->clut = 0x7A88;
 
     s = disp_slots + 2;
     disp_cur_slot = (char *)s;
@@ -321,8 +321,8 @@ void menu_init_slots(void)
     TOSCR(r)
     s = disp_slots + 4;
     disp_cur_slot = (char *)s;
-    *(int *)SCRATCHPAD(0x1C) = 0x7A88;
-    *(int *)SCRATCHPAD(0x10) = 1;
+    FONT_CUR->clut = 0x7A88;
+    FONT_CUR->color = 1;
 
     r = s->rec;
     scratch_save_buf = (char *)r;
@@ -353,7 +353,7 @@ void menu_init_slots(void)
     r->font_no = 1;
     FILLREC(r)
     TOSCR(r)
-    *(int *)SCRATCHPAD(0x1C) = 0x7A88;
+    FONT_CUR->clut = 0x7A88;
     s->flags |= 0x40;
     for (i = 0; i < 2; i++) {
         s->tile[i].r0 = 0;

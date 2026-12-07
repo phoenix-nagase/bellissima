@@ -757,6 +757,10 @@ typedef struct {
 
 /* The text state in use, at the start of the scratchpad. */
 #define FONT_CUR ((FontState *)SCRATCHPAD(0))
+/* A member of it as a plain object (SCRATCHPAD_VAL). */
+#define FONT_VAL(m) SCRATCHPAD_VAL(FontState, m)
+/* A member of the text state p points to, as a plain object (MEMBER_VAL). */
+#define FONT_AT(p, m) MEMBER_VAL(p, FontState, m)
 
 /* One text layer of a display slot (DispSlot.mode holds an array per draw
    buffer, indexed by the font's page): its sprites are chained on ot[0]
@@ -1452,5 +1456,54 @@ typedef struct {
     /* 0x1C8 */ u_long ot[16];
     /* 0x208 */ TILE tiles[2];
 } LoadScreen; /* 0x228 */
+
+/* The scratchpad outside the 3D passes (Scratch3F24, MenuMdlScratch and the
+   briefing's layouts overlay it while they run): the text state in use, the
+   working vector, angles and matrices of the flight code, and the HUD's
+   per-frame lists. */
+typedef struct {
+    FontState font;             /* 0x000 the text state in use (FONT_CUR) */
+    char pad4C[0x34];
+    VECTOR vec;                 /* 0x080 a position, or RotTrans's result */
+    SVECTOR sv;                 /* 0x090 angles for RotMatrixYXZ, then the vector to rotate */
+    MATRIX mat;                 /* 0x098 */
+    MATRIX inv;                 /* 0x0B8 its transpose */
+    long flag;                  /* 0x0D8 RotTrans's flag */
+    int padDC;
+    int prod[3][3];             /* 0x0E0 mat_mul's product */
+    char pad104[0x7C];
+    char text[0x80];            /* 0x180 ? characters of the string being laid out */
+    union {
+        HudTargetNode nodes[15]; /* 0x200 hud_target_nodes */
+        RadarBlip blips[25];
+        HudMapScr map;
+        int w[75];
+    } hud;
+    HudMarker markers[14];      /* 0x32C hud_markers */
+} GameScratch;
+
+#define SCRATCH ((GameScratch *)SCRATCHPAD(0))
+#define SCRATCH_VAL(m) SCRATCHPAD_VAL(GameScratch, m)
+#define SCRATCH_PTR(m) SCRATCHPAD_PTR(GameScratch, m)
+
+/* The scratchpad while a menu model is drawn (mmdl_draw_*): the projected
+   vertices and their depths, over the text state, which mmdl_render_* save
+   and restore around it. */
+typedef struct {
+    u32 sxy[159];               /* 0x000 screen xy per vertex */
+    short sz[158];              /* 0x27C depth per vertex */
+    int sz3[3];                 /* 0x3B8 the GTE's three depths */
+    char pad3C4[0x14];
+    u32 *ot;                    /* 0x3D8 the display slot's ordering table */
+    char *prims;                /* 0x3DC the packet buffer */
+    int f3E0;
+    int pad3E4;
+    int far_z;                  /* 0x3E8 ? set to 30000 before each model */
+    int sz3b[3];                /* 0x3EC the GTE's three depths (untextured forms) */
+} MenuMdlScratch;
+
+#define MMDL_SCRATCH ((MenuMdlScratch *)SCRATCHPAD(0))
+#define MMDL_VAL(m) SCRATCHPAD_VAL(MenuMdlScratch, m)
+#define MMDL_PTR(m) SCRATCHPAD_PTR(MenuMdlScratch, m)
 
 #endif /* DAT00_STRUCTS_H */

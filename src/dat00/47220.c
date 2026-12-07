@@ -21,19 +21,19 @@
         r->wide_w = r->src->wide_w;
 #define TOSCR(r) \
         *(FontEntry **)SCRATCHPAD(0x14) = r->src; \
-        *(int *)SCRATCHPAD(0x18) = r->font_no; \
-        *(int *)SCRATCHPAD(0x1C) = r->clut; \
-        *(int *)SCRATCHPAD(0x24) = r->glyph_set; \
-        *(int *)SCRATCHPAD(0x28) = r->row_w; \
-        *(int *)SCRATCHPAD(0x20) = r->cell_h; \
-        *(int *)SCRATCHPAD(0x2C) = r->u; \
-        *(int *)SCRATCHPAD(0x30) = r->v; \
-        *(int *)SCRATCHPAD(0x34) = r->cell_w; \
-        *(int *)SCRATCHPAD(0x38) = r->alt_glyph_set; \
-        *(int *)SCRATCHPAD(0x3C) = r->alt_row_w; \
-        *(int *)SCRATCHPAD(0x40) = r->alt_u; \
-        *(int *)SCRATCHPAD(0x44) = r->alt_v; \
-        *(int *)SCRATCHPAD(0x48) = r->wide_w;
+        FONT_VAL(font_no) = r->font_no; \
+        FONT_VAL(clut) = r->clut; \
+        FONT_VAL(glyph_set) = r->glyph_set; \
+        FONT_VAL(row_w) = r->row_w; \
+        FONT_VAL(cell_h) = r->cell_h; \
+        FONT_VAL(u) = r->u; \
+        FONT_VAL(v) = r->v; \
+        FONT_VAL(cell_w) = r->cell_w; \
+        FONT_VAL(alt_glyph_set) = r->alt_glyph_set; \
+        FONT_VAL(alt_row_w) = r->alt_row_w; \
+        FONT_VAL(alt_u) = r->alt_u; \
+        FONT_VAL(alt_v) = r->alt_v; \
+        FONT_VAL(wide_w) = r->wide_w;
 #define ISDIGIT(x) ((x) >= '0' && (x) <= '9')
 #define va_arg(ap, T) (ap += sizeof(T), *(T *)(ap - sizeof(T)))
 #define FONTS (((DispSlot *)disp_cur_slot)->mode[disp_buf])
@@ -469,22 +469,22 @@ void mat_to_angles(short *a, int *b)
     int v8;
     int v5;
 
-    ((Mat *)SCRATCHPAD(0x98))->s[0] = 0x1000;
-    ((Mat *)SCRATCHPAD(0x98))->s[1] = 0;
-    ((Mat *)SCRATCHPAD(0x98))->s[2] = 0;
-    ((Mat *)SCRATCHPAD(0x98))->s[3] = 0;
-    ((Mat *)SCRATCHPAD(0x98))->s[4] = 0x1000;
-    ((Mat *)SCRATCHPAD(0x98))->s[5] = 0;
-    ((Mat *)SCRATCHPAD(0x98))->s[6] = 0;
-    ((Mat *)SCRATCHPAD(0x98))->s[7] = 0;
-    ((Mat *)SCRATCHPAD(0x98))->s[8] = 0x1000;
+    ((Mat *)&SCRATCH->mat)->s[0] = 0x1000;
+    ((Mat *)&SCRATCH->mat)->s[1] = 0;
+    ((Mat *)&SCRATCH->mat)->s[2] = 0;
+    ((Mat *)&SCRATCH->mat)->s[3] = 0;
+    ((Mat *)&SCRATCH->mat)->s[4] = 0x1000;
+    ((Mat *)&SCRATCH->mat)->s[5] = 0;
+    ((Mat *)&SCRATCH->mat)->s[6] = 0;
+    ((Mat *)&SCRATCH->mat)->s[7] = 0;
+    ((Mat *)&SCRATCH->mat)->s[8] = 0x1000;
     v2 = ((Mat *)a)->s[2];
     v8 = ((Mat *)a)->s[8];
     v5 = ((Mat *)a)->s[5];
-    RotMatrixY(b[1] = ratan2(v2, v8), (MATRIX *)SCRATCHPAD(0x98));
-    ApplyMatrixLV((MATRIX *)SCRATCHPAD(0x98), (VECTOR *)&bufHigh, (VECTOR *)&bufLow);
-    TransposeMatrix((MATRIX *)a, (MATRIX *)SCRATCHPAD(0x98));
-    ApplyMatrixLV((MATRIX *)SCRATCHPAD(0x98), (VECTOR *)&bufLow, (VECTOR *)&bufHigh);
+    RotMatrixY(b[1] = ratan2(v2, v8), &SCRATCH->mat);
+    ApplyMatrixLV(&SCRATCH->mat, (VECTOR *)&bufHigh, (VECTOR *)&bufLow);
+    TransposeMatrix((MATRIX *)a, &SCRATCH->mat);
+    ApplyMatrixLV(&SCRATCH->mat, (VECTOR *)&bufLow, (VECTOR *)&bufHigh);
     b[2] = -ratan2(bufHigh.w[1], bufHigh.w[0]);
     b[0] = -ratan2(v5, SquareRoot0(v8 * v8 + v2 * v2));
 }
@@ -538,14 +538,14 @@ void mat_rotate_local(int *a, int *out, short *o, intptr_t c) {
    the matrix's Z axis (as obj_velocity_from_angles). */
 void obj_velocity_from_matrix(void *a, int *m, int r) {
     SetRotMatrix(a);
-    *(int *)SCRATCHPAD(0xB4) = 0;
-    *(int *)SCRATCHPAD(0xB0) = 0;
-    *(int *)SCRATCHPAD(0xAC) = 0;
-    SetTransMatrix((MATRIX *)SCRATCHPAD(0x98));
-    *(short *)SCRATCHPAD(0x92) = 0;
-    *(short *)SCRATCHPAD(0x90) = 0;
-    *(short *)SCRATCHPAD(0x94) = r >> 5;
-    RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)m, (long *)SCRATCHPAD(0xD8));
+    SCRATCH->mat.t[2] = 0;
+    SCRATCH->mat.t[1] = 0;
+    SCRATCH->mat.t[0] = 0;
+    SetTransMatrix(&SCRATCH->mat);
+    SCRATCH->sv.vy = 0;
+    SCRATCH->sv.vx = 0;
+    SCRATCH->sv.vz = r >> 5;
+    RotTrans(&SCRATCH->sv, (VECTOR *)m, &SCRATCH->flag);
     m[0] <<= 6;
     m[1] <<= 6;
     m[2] <<= 6;
@@ -604,20 +604,20 @@ int obj_turn(int *p, int *q)
    object's velocity from its angles and speed (obj_move adds it). */
 void obj_velocity_from_angles(void *va) {
     int *a = va;
-    short *sv = (short *)SCRATCHPAD(0x90);
+    short *sv = (short *)&SCRATCH->sv;
     sv[0] = a[4];
     sv[1] = a[5];
     sv[2] = a[6];
-    RotMatrixYXZ((SVECTOR *)SCRATCHPAD(0x90), (MATRIX *)SCRATCHPAD(0x98));
-    SetRotMatrix((void *)SCRATCHPAD(0x98));
-    *(int *)SCRATCHPAD(0xB4) = 0;
-    *(int *)SCRATCHPAD(0xB0) = 0;
-    *(int *)SCRATCHPAD(0xAC) = 0;
-    SetTransMatrix((void *)SCRATCHPAD(0x98));
+    RotMatrixYXZ(&SCRATCH->sv, &SCRATCH->mat);
+    SetRotMatrix(&SCRATCH->mat);
+    SCRATCH->mat.t[2] = 0;
+    SCRATCH->mat.t[1] = 0;
+    SCRATCH->mat.t[0] = 0;
+    SetTransMatrix(&SCRATCH->mat);
     sv[1] = 0;
     sv[0] = 0;
     sv[2] = a[12] >> 5;
-    RotTrans((SVECTOR *)SCRATCHPAD(0x90), (VECTOR *)(a + 13), (long *)SCRATCHPAD(0xD8));
+    RotTrans(&SCRATCH->sv, (VECTOR *)(a + 13), &SCRATCH->flag);
     a[13] <<= 6;
     a[14] <<= 6;
     a[15] <<= 6;

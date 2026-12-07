@@ -581,7 +581,7 @@ void caption_print(char *s)
 {
     TILE *t;
 
-    *(int *)SCRATCHPAD(0x10) = 0;
+    FONT_CUR->color = 0;
     caption_draw_str(s, 0x10, 0x1A0);
     t = menu_tile_prims[disp_buf] + menu_tile_count;
     t->x0 = 8;
@@ -4575,31 +4575,31 @@ void mmdl_init_tables(void)
 /* Like mmdl_render_ft, for mmdl_draw_f; also clears mmdl_flat_at_back before the call. */
 void mmdl_render_f(unsigned char *arg)
 {
-    int *p;
-    int *q;
+    FontState *p;
+    FontState *q;
     int t;
     int u;
 
-    p = (int *)scratch_save_buf;
+    p = (FontState *)scratch_save_buf;
 
-    p[0] = *(int *)SCRATCHPAD(0);
-    p[1] = *(int *)SCRATCHPAD(0x4);
-    p[2] = *(int *)SCRATCHPAD(0x8);
-    p[3] = *(int *)SCRATCHPAD(0xC);
-    p[4] = *(int *)SCRATCHPAD(0x10);
-    p[5] = *(int *)SCRATCHPAD(0x14);
-    p[6] = *(int *)SCRATCHPAD(0x18);
-    p[8] = *(int *)SCRATCHPAD(0x20);
-    p[9] = *(int *)SCRATCHPAD(0x24);
-    p[10] = *(int *)SCRATCHPAD(0x28);
-    p[11] = *(int *)SCRATCHPAD(0x2C);
-    p[12] = *(int *)SCRATCHPAD(0x30);
-    p[13] = *(int *)SCRATCHPAD(0x34);
-    p[14] = *(int *)SCRATCHPAD(0x38);
-    p[15] = *(int *)SCRATCHPAD(0x3C);
-    p[16] = *(int *)SCRATCHPAD(0x40);
-    p[17] = *(int *)SCRATCHPAD(0x44);
-    p[18] = *(int *)SCRATCHPAD(0x48);
+    p->x = FONT_VAL(x);
+    p->y = FONT_VAL(y);
+    p->home_x = FONT_VAL(home_x);
+    p->home_y = FONT_VAL(home_y);
+    p->color = FONT_VAL(color);
+    p->src = FONT_VAL(src);
+    p->font_no = FONT_VAL(font_no);
+    p->cell_h = FONT_VAL(cell_h);
+    p->glyph_set = FONT_VAL(glyph_set);
+    p->row_w = FONT_VAL(row_w);
+    p->u = FONT_VAL(u);
+    p->v = FONT_VAL(v);
+    p->cell_w = FONT_VAL(cell_w);
+    p->alt_glyph_set = FONT_VAL(alt_glyph_set);
+    p->alt_row_w = FONT_VAL(alt_row_w);
+    p->alt_u = FONT_VAL(alt_u);
+    p->alt_v = FONT_VAL(alt_v);
+    p->wide_w = FONT_VAL(wide_w);
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
     u = (intptr_t)((DispBuf *)sys_draw_ctx)->buf;
@@ -4610,57 +4610,57 @@ void mmdl_render_f(unsigned char *arg)
 
     mmdl_draw_f(arg);
 
-    q = (int *)scratch_save_buf;
-    *(int *)SCRATCHPAD(0) = q[0];
-    *(int *)SCRATCHPAD(0x4) = q[1];
-    *(int *)SCRATCHPAD(0x8) = q[2];
-    *(int *)SCRATCHPAD(0xC) = q[3];
-    *(int *)SCRATCHPAD(0x10) = q[4];
-    *(int *)SCRATCHPAD(0x14) = q[5];
-    *(int *)SCRATCHPAD(0x18) = q[6];
-    *(int *)SCRATCHPAD(0x1C) = q[7];
-    *(int *)SCRATCHPAD(0x20) = q[8];
-    *(int *)SCRATCHPAD(0x24) = q[9];
-    *(int *)SCRATCHPAD(0x28) = q[10];
-    *(int *)SCRATCHPAD(0x2C) = q[11];
-    *(int *)SCRATCHPAD(0x30) = q[12];
-    *(int *)SCRATCHPAD(0x34) = q[13];
-    *(int *)SCRATCHPAD(0x38) = q[14];
-    *(int *)SCRATCHPAD(0x3C) = q[15];
-    *(int *)SCRATCHPAD(0x40) = q[16];
-    *(int *)SCRATCHPAD(0x44) = q[17];
-    *(int *)SCRATCHPAD(0x48) = q[18];
+    q = (FontState *)scratch_save_buf;
+    FONT_VAL(x) = q->x;
+    FONT_VAL(y) = q->y;
+    FONT_VAL(home_x) = q->home_x;
+    FONT_VAL(home_y) = q->home_y;
+    FONT_VAL(color) = q->color;
+    FONT_VAL(src) = q->src;
+    FONT_VAL(font_no) = q->font_no;
+    FONT_VAL(clut) = q->clut;
+    FONT_VAL(cell_h) = q->cell_h;
+    FONT_VAL(glyph_set) = q->glyph_set;
+    FONT_VAL(row_w) = q->row_w;
+    FONT_VAL(u) = q->u;
+    FONT_VAL(v) = q->v;
+    FONT_VAL(cell_w) = q->cell_w;
+    FONT_VAL(alt_glyph_set) = q->alt_glyph_set;
+    FONT_VAL(alt_row_w) = q->alt_row_w;
+    FONT_VAL(alt_u) = q->alt_u;
+    FONT_VAL(alt_v) = q->alt_v;
+    FONT_VAL(wide_w) = q->wide_w;
 }
 
 /* Saves the scratchpad words 0..0x48 (except 0x1C) into scratch_save_buf, sets up
    the camera slots at 0x1F8003D8..E8, runs mmdl_draw_ft and restores them. */
 void mmdl_render_ft(unsigned char *arg)
 {
-    int *p;
-    int *q;
+    FontState *p;
+    FontState *q;
     int t;
     int u;
 
-    p = (int *)scratch_save_buf;
+    p = (FontState *)scratch_save_buf;
 
-    p[0] = *(int *)SCRATCHPAD(0);
-    p[1] = *(int *)SCRATCHPAD(0x4);
-    p[2] = *(int *)SCRATCHPAD(0x8);
-    p[3] = *(int *)SCRATCHPAD(0xC);
-    p[4] = *(int *)SCRATCHPAD(0x10);
-    p[5] = *(int *)SCRATCHPAD(0x14);
-    p[6] = *(int *)SCRATCHPAD(0x18);
-    p[8] = *(int *)SCRATCHPAD(0x20);
-    p[9] = *(int *)SCRATCHPAD(0x24);
-    p[10] = *(int *)SCRATCHPAD(0x28);
-    p[11] = *(int *)SCRATCHPAD(0x2C);
-    p[12] = *(int *)SCRATCHPAD(0x30);
-    p[13] = *(int *)SCRATCHPAD(0x34);
-    p[14] = *(int *)SCRATCHPAD(0x38);
-    p[15] = *(int *)SCRATCHPAD(0x3C);
-    p[16] = *(int *)SCRATCHPAD(0x40);
-    p[17] = *(int *)SCRATCHPAD(0x44);
-    p[18] = *(int *)SCRATCHPAD(0x48);
+    p->x = FONT_VAL(x);
+    p->y = FONT_VAL(y);
+    p->home_x = FONT_VAL(home_x);
+    p->home_y = FONT_VAL(home_y);
+    p->color = FONT_VAL(color);
+    p->src = FONT_VAL(src);
+    p->font_no = FONT_VAL(font_no);
+    p->cell_h = FONT_VAL(cell_h);
+    p->glyph_set = FONT_VAL(glyph_set);
+    p->row_w = FONT_VAL(row_w);
+    p->u = FONT_VAL(u);
+    p->v = FONT_VAL(v);
+    p->cell_w = FONT_VAL(cell_w);
+    p->alt_glyph_set = FONT_VAL(alt_glyph_set);
+    p->alt_row_w = FONT_VAL(alt_row_w);
+    p->alt_u = FONT_VAL(alt_u);
+    p->alt_v = FONT_VAL(alt_v);
+    p->wide_w = FONT_VAL(wide_w);
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
     u = (intptr_t)((DispBuf *)sys_draw_ctx)->buf;
@@ -4670,57 +4670,57 @@ void mmdl_render_ft(unsigned char *arg)
 
     mmdl_draw_ft(arg);
 
-    q = (int *)scratch_save_buf;
-    *(int *)SCRATCHPAD(0) = q[0];
-    *(int *)SCRATCHPAD(0x4) = q[1];
-    *(int *)SCRATCHPAD(0x8) = q[2];
-    *(int *)SCRATCHPAD(0xC) = q[3];
-    *(int *)SCRATCHPAD(0x10) = q[4];
-    *(int *)SCRATCHPAD(0x14) = q[5];
-    *(int *)SCRATCHPAD(0x18) = q[6];
-    *(int *)SCRATCHPAD(0x1C) = q[7];
-    *(int *)SCRATCHPAD(0x20) = q[8];
-    *(int *)SCRATCHPAD(0x24) = q[9];
-    *(int *)SCRATCHPAD(0x28) = q[10];
-    *(int *)SCRATCHPAD(0x2C) = q[11];
-    *(int *)SCRATCHPAD(0x30) = q[12];
-    *(int *)SCRATCHPAD(0x34) = q[13];
-    *(int *)SCRATCHPAD(0x38) = q[14];
-    *(int *)SCRATCHPAD(0x3C) = q[15];
-    *(int *)SCRATCHPAD(0x40) = q[16];
-    *(int *)SCRATCHPAD(0x44) = q[17];
-    *(int *)SCRATCHPAD(0x48) = q[18];
+    q = (FontState *)scratch_save_buf;
+    FONT_VAL(x) = q->x;
+    FONT_VAL(y) = q->y;
+    FONT_VAL(home_x) = q->home_x;
+    FONT_VAL(home_y) = q->home_y;
+    FONT_VAL(color) = q->color;
+    FONT_VAL(src) = q->src;
+    FONT_VAL(font_no) = q->font_no;
+    FONT_VAL(clut) = q->clut;
+    FONT_VAL(cell_h) = q->cell_h;
+    FONT_VAL(glyph_set) = q->glyph_set;
+    FONT_VAL(row_w) = q->row_w;
+    FONT_VAL(u) = q->u;
+    FONT_VAL(v) = q->v;
+    FONT_VAL(cell_w) = q->cell_w;
+    FONT_VAL(alt_glyph_set) = q->alt_glyph_set;
+    FONT_VAL(alt_row_w) = q->alt_row_w;
+    FONT_VAL(alt_u) = q->alt_u;
+    FONT_VAL(alt_v) = q->alt_v;
+    FONT_VAL(wide_w) = q->wide_w;
 }
 
 /* Saves the scratchpad words to scratch_save_buf, sets the OT and primitive buffer
    pointers, draws model a with mmdl_draw_gt and restores the scratchpad. */
 void mmdl_render_gt(char *a)
 {
-    int *p;
-    int *q;
+    FontState *p;
+    FontState *q;
     int t;
     int u;
 
-    p = (int *)scratch_save_buf;
+    p = (FontState *)scratch_save_buf;
 
-    p[0] = *(int *)SCRATCHPAD(0);
-    p[1] = *(int *)SCRATCHPAD(0x4);
-    p[2] = *(int *)SCRATCHPAD(0x8);
-    p[3] = *(int *)SCRATCHPAD(0xC);
-    p[4] = *(int *)SCRATCHPAD(0x10);
-    p[5] = *(int *)SCRATCHPAD(0x14);
-    p[6] = *(int *)SCRATCHPAD(0x18);
-    p[8] = *(int *)SCRATCHPAD(0x20);
-    p[9] = *(int *)SCRATCHPAD(0x24);
-    p[10] = *(int *)SCRATCHPAD(0x28);
-    p[11] = *(int *)SCRATCHPAD(0x2C);
-    p[12] = *(int *)SCRATCHPAD(0x30);
-    p[13] = *(int *)SCRATCHPAD(0x34);
-    p[14] = *(int *)SCRATCHPAD(0x38);
-    p[15] = *(int *)SCRATCHPAD(0x3C);
-    p[16] = *(int *)SCRATCHPAD(0x40);
-    p[17] = *(int *)SCRATCHPAD(0x44);
-    p[18] = *(int *)SCRATCHPAD(0x48);
+    p->x = FONT_VAL(x);
+    p->y = FONT_VAL(y);
+    p->home_x = FONT_VAL(home_x);
+    p->home_y = FONT_VAL(home_y);
+    p->color = FONT_VAL(color);
+    p->src = FONT_VAL(src);
+    p->font_no = FONT_VAL(font_no);
+    p->cell_h = FONT_VAL(cell_h);
+    p->glyph_set = FONT_VAL(glyph_set);
+    p->row_w = FONT_VAL(row_w);
+    p->u = FONT_VAL(u);
+    p->v = FONT_VAL(v);
+    p->cell_w = FONT_VAL(cell_w);
+    p->alt_glyph_set = FONT_VAL(alt_glyph_set);
+    p->alt_row_w = FONT_VAL(alt_row_w);
+    p->alt_u = FONT_VAL(alt_u);
+    p->alt_v = FONT_VAL(alt_v);
+    p->wide_w = FONT_VAL(wide_w);
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
     u = (intptr_t)((DispBuf *)sys_draw_ctx)->buf;
@@ -4730,26 +4730,26 @@ void mmdl_render_gt(char *a)
 
     mmdl_draw_gt(a, -1, 0);
 
-    q = (int *)scratch_save_buf;
-    *(int *)SCRATCHPAD(0) = q[0];
-    *(int *)SCRATCHPAD(0x4) = q[1];
-    *(int *)SCRATCHPAD(0x8) = q[2];
-    *(int *)SCRATCHPAD(0xC) = q[3];
-    *(int *)SCRATCHPAD(0x10) = q[4];
-    *(int *)SCRATCHPAD(0x14) = q[5];
-    *(int *)SCRATCHPAD(0x18) = q[6];
-    *(int *)SCRATCHPAD(0x1C) = q[7];
-    *(int *)SCRATCHPAD(0x20) = q[8];
-    *(int *)SCRATCHPAD(0x24) = q[9];
-    *(int *)SCRATCHPAD(0x28) = q[10];
-    *(int *)SCRATCHPAD(0x2C) = q[11];
-    *(int *)SCRATCHPAD(0x30) = q[12];
-    *(int *)SCRATCHPAD(0x34) = q[13];
-    *(int *)SCRATCHPAD(0x38) = q[14];
-    *(int *)SCRATCHPAD(0x3C) = q[15];
-    *(int *)SCRATCHPAD(0x40) = q[16];
-    *(int *)SCRATCHPAD(0x44) = q[17];
-    *(int *)SCRATCHPAD(0x48) = q[18];
+    q = (FontState *)scratch_save_buf;
+    FONT_VAL(x) = q->x;
+    FONT_VAL(y) = q->y;
+    FONT_VAL(home_x) = q->home_x;
+    FONT_VAL(home_y) = q->home_y;
+    FONT_VAL(color) = q->color;
+    FONT_VAL(src) = q->src;
+    FONT_VAL(font_no) = q->font_no;
+    FONT_VAL(clut) = q->clut;
+    FONT_VAL(cell_h) = q->cell_h;
+    FONT_VAL(glyph_set) = q->glyph_set;
+    FONT_VAL(row_w) = q->row_w;
+    FONT_VAL(u) = q->u;
+    FONT_VAL(v) = q->v;
+    FONT_VAL(cell_w) = q->cell_w;
+    FONT_VAL(alt_glyph_set) = q->alt_glyph_set;
+    FONT_VAL(alt_row_w) = q->alt_row_w;
+    FONT_VAL(alt_u) = q->alt_u;
+    FONT_VAL(alt_v) = q->alt_v;
+    FONT_VAL(wide_w) = q->wide_w;
 }
 
 /* Allocates the mmdl_aircraft (32) and mmdl_aircraft_flat (16) pointer tables and
@@ -4779,31 +4779,31 @@ void mmdl_init_aircraft_tables(void)
    mmdl_aircraft_flat entry a - 0x20 with mmdl_draw_f) and restores the scratchpad. */
 void mmdl_render_aircraft(int a, int b, int c)
 {
-    int *p;
-    int *q;
+    FontState *p;
+    FontState *q;
     int t;
     int u;
 
-    p = (int *)scratch_save_buf;
+    p = (FontState *)scratch_save_buf;
 
-    ((ScratchSave *)p)->w[0] = *(int *)SCRATCHPAD(0);
-    ((ScratchSave *)p)->w[1] = *(int *)SCRATCHPAD(0x4);
-    ((ScratchSave *)p)->w[2] = *(int *)SCRATCHPAD(0x8);
-    ((ScratchSave *)p)->w[3] = *(int *)SCRATCHPAD(0xC);
-    ((ScratchSave *)p)->w[4] = *(int *)SCRATCHPAD(0x10);
-    ((ScratchSave *)p)->w[5] = *(int *)SCRATCHPAD(0x14);
-    ((ScratchSave *)p)->w[6] = *(int *)SCRATCHPAD(0x18);
-    ((ScratchSave *)p)->w[8] = *(int *)SCRATCHPAD(0x20);
-    ((ScratchSave *)p)->w[9] = *(int *)SCRATCHPAD(0x24);
-    ((ScratchSave *)p)->w[10] = *(int *)SCRATCHPAD(0x28);
-    ((ScratchSave *)p)->w[11] = *(int *)SCRATCHPAD(0x2C);
-    ((ScratchSave *)p)->w[12] = *(int *)SCRATCHPAD(0x30);
-    ((ScratchSave *)p)->w[13] = *(int *)SCRATCHPAD(0x34);
-    ((ScratchSave *)p)->w[14] = *(int *)SCRATCHPAD(0x38);
-    ((ScratchSave *)p)->w[15] = *(int *)SCRATCHPAD(0x3C);
-    ((ScratchSave *)p)->w[16] = *(int *)SCRATCHPAD(0x40);
-    ((ScratchSave *)p)->w[17] = *(int *)SCRATCHPAD(0x44);
-    ((ScratchSave *)p)->w[18] = *(int *)SCRATCHPAD(0x48);
+    p->x = FONT_VAL(x);
+    p->y = FONT_VAL(y);
+    p->home_x = FONT_VAL(home_x);
+    p->home_y = FONT_VAL(home_y);
+    p->color = FONT_VAL(color);
+    p->src = FONT_VAL(src);
+    p->font_no = FONT_VAL(font_no);
+    p->cell_h = FONT_VAL(cell_h);
+    p->glyph_set = FONT_VAL(glyph_set);
+    p->row_w = FONT_VAL(row_w);
+    p->u = FONT_VAL(u);
+    p->v = FONT_VAL(v);
+    p->cell_w = FONT_VAL(cell_w);
+    p->alt_glyph_set = FONT_VAL(alt_glyph_set);
+    p->alt_row_w = FONT_VAL(alt_row_w);
+    p->alt_u = FONT_VAL(alt_u);
+    p->alt_v = FONT_VAL(alt_v);
+    p->wide_w = FONT_VAL(wide_w);
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
     u = (intptr_t)((DispBuf *)sys_draw_ctx)->buf;
@@ -4818,56 +4818,56 @@ void mmdl_render_aircraft(int a, int b, int c)
         mmdl_draw_f((unsigned char *)mmdl_aircraft_flat[a - 0x20]);
     }
 
-    q = (int *)scratch_save_buf;
-    *(int *)SCRATCHPAD(0) = q[0];
-    *(int *)SCRATCHPAD(0x4) = q[1];
-    *(int *)SCRATCHPAD(0x8) = q[2];
-    *(int *)SCRATCHPAD(0xC) = q[3];
-    *(int *)SCRATCHPAD(0x10) = q[4];
-    *(int *)SCRATCHPAD(0x14) = q[5];
-    *(int *)SCRATCHPAD(0x18) = q[6];
-    *(int *)SCRATCHPAD(0x1C) = q[7];
-    *(int *)SCRATCHPAD(0x20) = q[8];
-    *(int *)SCRATCHPAD(0x24) = q[9];
-    *(int *)SCRATCHPAD(0x28) = q[10];
-    *(int *)SCRATCHPAD(0x2C) = q[11];
-    *(int *)SCRATCHPAD(0x30) = q[12];
-    *(int *)SCRATCHPAD(0x34) = q[13];
-    *(int *)SCRATCHPAD(0x38) = q[14];
-    *(int *)SCRATCHPAD(0x3C) = q[15];
-    *(int *)SCRATCHPAD(0x40) = q[16];
-    *(int *)SCRATCHPAD(0x44) = q[17];
-    *(int *)SCRATCHPAD(0x48) = q[18];
+    q = (FontState *)scratch_save_buf;
+    FONT_VAL(x) = q->x;
+    FONT_VAL(y) = q->y;
+    FONT_VAL(home_x) = q->home_x;
+    FONT_VAL(home_y) = q->home_y;
+    FONT_VAL(color) = q->color;
+    FONT_VAL(src) = q->src;
+    FONT_VAL(font_no) = q->font_no;
+    FONT_VAL(clut) = q->clut;
+    FONT_VAL(cell_h) = q->cell_h;
+    FONT_VAL(glyph_set) = q->glyph_set;
+    FONT_VAL(row_w) = q->row_w;
+    FONT_VAL(u) = q->u;
+    FONT_VAL(v) = q->v;
+    FONT_VAL(cell_w) = q->cell_w;
+    FONT_VAL(alt_glyph_set) = q->alt_glyph_set;
+    FONT_VAL(alt_row_w) = q->alt_row_w;
+    FONT_VAL(alt_u) = q->alt_u;
+    FONT_VAL(alt_v) = q->alt_v;
+    FONT_VAL(wide_w) = q->wide_w;
 }
 
 /* Like mmdl_render_ft, for mmdl_draw_dark on the mmdl_aircraft entry a. */
 void mmdl_render_dark(int a, int b, int c)
 {
-    int *p;
-    int *q;
+    FontState *p;
+    FontState *q;
     int t;
     int u;
 
-    p = (int *)scratch_save_buf;
+    p = (FontState *)scratch_save_buf;
 
-    p[0] = *(int *)SCRATCHPAD(0);
-    p[1] = *(int *)SCRATCHPAD(0x4);
-    p[2] = *(int *)SCRATCHPAD(0x8);
-    p[3] = *(int *)SCRATCHPAD(0xC);
-    p[4] = *(int *)SCRATCHPAD(0x10);
-    p[5] = *(int *)SCRATCHPAD(0x14);
-    p[6] = *(int *)SCRATCHPAD(0x18);
-    p[8] = *(int *)SCRATCHPAD(0x20);
-    p[9] = *(int *)SCRATCHPAD(0x24);
-    p[10] = *(int *)SCRATCHPAD(0x28);
-    p[11] = *(int *)SCRATCHPAD(0x2C);
-    p[12] = *(int *)SCRATCHPAD(0x30);
-    p[13] = *(int *)SCRATCHPAD(0x34);
-    p[14] = *(int *)SCRATCHPAD(0x38);
-    p[15] = *(int *)SCRATCHPAD(0x3C);
-    p[16] = *(int *)SCRATCHPAD(0x40);
-    p[17] = *(int *)SCRATCHPAD(0x44);
-    p[18] = *(int *)SCRATCHPAD(0x48);
+    p->x = FONT_VAL(x);
+    p->y = FONT_VAL(y);
+    p->home_x = FONT_VAL(home_x);
+    p->home_y = FONT_VAL(home_y);
+    p->color = FONT_VAL(color);
+    p->src = FONT_VAL(src);
+    p->font_no = FONT_VAL(font_no);
+    p->cell_h = FONT_VAL(cell_h);
+    p->glyph_set = FONT_VAL(glyph_set);
+    p->row_w = FONT_VAL(row_w);
+    p->u = FONT_VAL(u);
+    p->v = FONT_VAL(v);
+    p->cell_w = FONT_VAL(cell_w);
+    p->alt_glyph_set = FONT_VAL(alt_glyph_set);
+    p->alt_row_w = FONT_VAL(alt_row_w);
+    p->alt_u = FONT_VAL(alt_u);
+    p->alt_v = FONT_VAL(alt_v);
+    p->wide_w = FONT_VAL(wide_w);
 
     t = *(int *)(disp_cur_slot + disp_buf * 4 + 0x178);
     u = (intptr_t)((DispBuf *)sys_draw_ctx)->buf;
@@ -4877,26 +4877,26 @@ void mmdl_render_dark(int a, int b, int c)
 
     mmdl_draw_dark((unsigned char *)mmdl_aircraft[a], b, c);
 
-    q = (int *)scratch_save_buf;
-    *(int *)SCRATCHPAD(0) = q[0];
-    *(int *)SCRATCHPAD(0x4) = q[1];
-    *(int *)SCRATCHPAD(0x8) = q[2];
-    *(int *)SCRATCHPAD(0xC) = q[3];
-    *(int *)SCRATCHPAD(0x10) = q[4];
-    *(int *)SCRATCHPAD(0x14) = q[5];
-    *(int *)SCRATCHPAD(0x18) = q[6];
-    *(int *)SCRATCHPAD(0x1C) = q[7];
-    *(int *)SCRATCHPAD(0x20) = q[8];
-    *(int *)SCRATCHPAD(0x24) = q[9];
-    *(int *)SCRATCHPAD(0x28) = q[10];
-    *(int *)SCRATCHPAD(0x2C) = q[11];
-    *(int *)SCRATCHPAD(0x30) = q[12];
-    *(int *)SCRATCHPAD(0x34) = q[13];
-    *(int *)SCRATCHPAD(0x38) = q[14];
-    *(int *)SCRATCHPAD(0x3C) = q[15];
-    *(int *)SCRATCHPAD(0x40) = q[16];
-    *(int *)SCRATCHPAD(0x44) = q[17];
-    *(int *)SCRATCHPAD(0x48) = q[18];
+    q = (FontState *)scratch_save_buf;
+    FONT_VAL(x) = q->x;
+    FONT_VAL(y) = q->y;
+    FONT_VAL(home_x) = q->home_x;
+    FONT_VAL(home_y) = q->home_y;
+    FONT_VAL(color) = q->color;
+    FONT_VAL(src) = q->src;
+    FONT_VAL(font_no) = q->font_no;
+    FONT_VAL(clut) = q->clut;
+    FONT_VAL(cell_h) = q->cell_h;
+    FONT_VAL(glyph_set) = q->glyph_set;
+    FONT_VAL(row_w) = q->row_w;
+    FONT_VAL(u) = q->u;
+    FONT_VAL(v) = q->v;
+    FONT_VAL(cell_w) = q->cell_w;
+    FONT_VAL(alt_glyph_set) = q->alt_glyph_set;
+    FONT_VAL(alt_row_w) = q->alt_row_w;
+    FONT_VAL(alt_u) = q->alt_u;
+    FONT_VAL(alt_v) = q->alt_v;
+    FONT_VAL(wide_w) = q->wide_w;
 }
 
 /* Transforms a model's vertices three at a time with the GTE, writing the
@@ -6245,8 +6245,8 @@ void brief_trail_draw(void)
     int i, j;
     int dx, dz;
     BriefTrailScratch *sc;
-    struct { int w[19]; } *sv;
-    struct { int w[19]; } *rs;
+    FontState *sv;
+    FontState *rs;
     POLY_F3 *t2;
     POLY_F4 *pr;
     POLY_F3 *tr;
@@ -6255,25 +6255,25 @@ void brief_trail_draw(void)
     if (h > 0) {
         h = 0;
     }
-    sv = (void *)scratch_save_buf;
-    sv->w[0] = *(int *)SCRATCHPAD(0);
-    sv->w[1] = *(int *)SCRATCHPAD(0x4);
-    sv->w[2] = *(int *)SCRATCHPAD(0x8);
-    sv->w[3] = *(int *)SCRATCHPAD(0xC);
-    sv->w[4] = *(int *)SCRATCHPAD(0x10);
-    sv->w[5] = *(int *)SCRATCHPAD(0x14);
-    sv->w[6] = *(int *)SCRATCHPAD(0x18);
-    sv->w[8] = *(int *)SCRATCHPAD(0x20);
-    sv->w[9] = *(int *)SCRATCHPAD(0x24);
-    sv->w[10] = *(int *)SCRATCHPAD(0x28);
-    sv->w[11] = *(int *)SCRATCHPAD(0x2C);
-    sv->w[12] = *(int *)SCRATCHPAD(0x30);
-    sv->w[13] = *(int *)SCRATCHPAD(0x34);
-    sv->w[14] = *(int *)SCRATCHPAD(0x38);
-    sv->w[15] = *(int *)SCRATCHPAD(0x3C);
-    sv->w[16] = *(int *)SCRATCHPAD(0x40);
-    sv->w[17] = *(int *)SCRATCHPAD(0x44);
-    sv->w[18] = *(int *)SCRATCHPAD(0x48);
+    sv = (FontState *)scratch_save_buf;
+    sv->x = FONT_VAL(x);
+    sv->y = FONT_VAL(y);
+    sv->home_x = FONT_VAL(home_x);
+    sv->home_y = FONT_VAL(home_y);
+    sv->color = FONT_VAL(color);
+    sv->src = FONT_VAL(src);
+    sv->font_no = FONT_VAL(font_no);
+    sv->cell_h = FONT_VAL(cell_h);
+    sv->glyph_set = FONT_VAL(glyph_set);
+    sv->row_w = FONT_VAL(row_w);
+    sv->u = FONT_VAL(u);
+    sv->v = FONT_VAL(v);
+    sv->cell_w = FONT_VAL(cell_w);
+    sv->alt_glyph_set = FONT_VAL(alt_glyph_set);
+    sv->alt_row_w = FONT_VAL(alt_row_w);
+    sv->alt_u = FONT_VAL(alt_u);
+    sv->alt_v = FONT_VAL(alt_v);
+    sv->wide_w = FONT_VAL(wide_w);
     ot = *(int **)(disp_cur_slot + disp_buf * 4 + 0x178) + 3;
     sc = (BriefTrailScratch *)SCRATCHPAD(0);
     if (brief_trail_reset_req == 1) {
@@ -6350,26 +6350,26 @@ void brief_trail_draw(void)
     t2[1].y2 = sc->xy[0][3].vy;
     tr = &t2[1];
     addPrim(ot + sc->z[0][i], tr);
-    rs = (void *)scratch_save_buf;
-    *(int *)SCRATCHPAD(0) = rs->w[0];
-    *(int *)SCRATCHPAD(0x4) = rs->w[1];
-    *(int *)SCRATCHPAD(0x8) = rs->w[2];
-    *(int *)SCRATCHPAD(0xC) = rs->w[3];
-    *(int *)SCRATCHPAD(0x10) = rs->w[4];
-    *(int *)SCRATCHPAD(0x14) = rs->w[5];
-    *(int *)SCRATCHPAD(0x18) = rs->w[6];
-    *(int *)SCRATCHPAD(0x1C) = rs->w[7];
-    *(int *)SCRATCHPAD(0x20) = rs->w[8];
-    *(int *)SCRATCHPAD(0x24) = rs->w[9];
-    *(int *)SCRATCHPAD(0x28) = rs->w[10];
-    *(int *)SCRATCHPAD(0x2C) = rs->w[11];
-    *(int *)SCRATCHPAD(0x30) = rs->w[12];
-    *(int *)SCRATCHPAD(0x34) = rs->w[13];
-    *(int *)SCRATCHPAD(0x38) = rs->w[14];
-    *(int *)SCRATCHPAD(0x3C) = rs->w[15];
-    *(int *)SCRATCHPAD(0x40) = rs->w[16];
-    *(int *)SCRATCHPAD(0x44) = rs->w[17];
-    *(int *)SCRATCHPAD(0x48) = rs->w[18];
+    rs = (FontState *)scratch_save_buf;
+    FONT_VAL(x) = rs->x;
+    FONT_VAL(y) = rs->y;
+    FONT_VAL(home_x) = rs->home_x;
+    FONT_VAL(home_y) = rs->home_y;
+    FONT_VAL(color) = rs->color;
+    FONT_VAL(src) = rs->src;
+    FONT_VAL(font_no) = rs->font_no;
+    FONT_VAL(clut) = rs->clut;
+    FONT_VAL(cell_h) = rs->cell_h;
+    FONT_VAL(glyph_set) = rs->glyph_set;
+    FONT_VAL(row_w) = rs->row_w;
+    FONT_VAL(u) = rs->u;
+    FONT_VAL(v) = rs->v;
+    FONT_VAL(cell_w) = rs->cell_w;
+    FONT_VAL(alt_glyph_set) = rs->alt_glyph_set;
+    FONT_VAL(alt_row_w) = rs->alt_row_w;
+    FONT_VAL(alt_u) = rs->alt_u;
+    FONT_VAL(alt_v) = rs->alt_v;
+    FONT_VAL(wide_w) = rs->wide_w;
 }
 
 /* Restarts path playback at key 1, frame 0. */
@@ -6805,7 +6805,7 @@ void brief_terrain_draw(void)
 {
     short v[4];
     int p, flag;
-    int *save;
+    FontState *save;
     int map;
     int m, i, k, s;
     int off, t, z3;
@@ -6823,27 +6823,27 @@ void brief_terrain_draw(void)
     int tz;
 
     ot = (u32 *)((intptr_t)((Disp8008 *)disp_cur_slot)->ot[disp_buf] + 0x1000);
-    ((ScratchSave *)scratch_save_buf)->w[0] = *(int *)SCRATCHPAD(0);
-    ((ScratchSave *)scratch_save_buf)->w[1] = *(int *)SCRATCHPAD(0x4);
-    ((ScratchSave *)scratch_save_buf)->w[2] = *(int *)SCRATCHPAD(0x8);
-    ((ScratchSave *)scratch_save_buf)->w[3] = *(int *)SCRATCHPAD(0xC);
-    ((ScratchSave *)scratch_save_buf)->w[4] = *(int *)SCRATCHPAD(0x10);
-    ((ScratchSave *)scratch_save_buf)->w[5] = *(int *)SCRATCHPAD(0x14);
-    ((ScratchSave *)scratch_save_buf)->w[6] = *(int *)SCRATCHPAD(0x18);
-    ((ScratchSave *)scratch_save_buf)->w[8] = *(int *)SCRATCHPAD(0x20);
-    ((ScratchSave *)scratch_save_buf)->w[9] = *(int *)SCRATCHPAD(0x24);
-    ((ScratchSave *)scratch_save_buf)->w[10] = *(int *)SCRATCHPAD(0x28);
-    ((ScratchSave *)scratch_save_buf)->w[11] = *(int *)SCRATCHPAD(0x2C);
-    ((ScratchSave *)scratch_save_buf)->w[12] = *(int *)SCRATCHPAD(0x30);
-    ((ScratchSave *)scratch_save_buf)->w[13] = *(int *)SCRATCHPAD(0x34);
-    ((ScratchSave *)scratch_save_buf)->w[14] = *(int *)SCRATCHPAD(0x38);
-    ((ScratchSave *)scratch_save_buf)->w[15] = *(int *)SCRATCHPAD(0x3C);
+    ((FontState *)scratch_save_buf)->x = FONT_VAL(x);
+    ((FontState *)scratch_save_buf)->y = FONT_VAL(y);
+    ((FontState *)scratch_save_buf)->home_x = FONT_VAL(home_x);
+    ((FontState *)scratch_save_buf)->home_y = FONT_VAL(home_y);
+    ((FontState *)scratch_save_buf)->color = FONT_VAL(color);
+    ((FontState *)scratch_save_buf)->src = FONT_VAL(src);
+    ((FontState *)scratch_save_buf)->font_no = FONT_VAL(font_no);
+    ((FontState *)scratch_save_buf)->cell_h = FONT_VAL(cell_h);
+    ((FontState *)scratch_save_buf)->glyph_set = FONT_VAL(glyph_set);
+    ((FontState *)scratch_save_buf)->row_w = FONT_VAL(row_w);
+    ((FontState *)scratch_save_buf)->u = FONT_VAL(u);
+    ((FontState *)scratch_save_buf)->v = FONT_VAL(v);
+    ((FontState *)scratch_save_buf)->cell_w = FONT_VAL(cell_w);
+    ((FontState *)scratch_save_buf)->alt_glyph_set = FONT_VAL(alt_glyph_set);
+    ((FontState *)scratch_save_buf)->alt_row_w = FONT_VAL(alt_row_w);
     brief_map_scratch = SCRATCHPAD(0);
     tz = brief_map_cz;  /* FAKE(var): brief_map_cz read here and brief_map_cx two saves later; retail loads brief_map_cx between the 0x44 and 0x48 words */
-    ((ScratchSave *)scratch_save_buf)->w[16] = *(int *)SCRATCHPAD(0x40);
-    ((ScratchSave *)scratch_save_buf)->w[17] = *(int *)SCRATCHPAD(0x44);
+    ((FontState *)scratch_save_buf)->alt_u = FONT_CUR->alt_u;
+    ((FontState *)scratch_save_buf)->alt_v = FONT_VAL(alt_v);
     map = (tz << 7) + brief_map_cx;
-    ((ScratchSave *)scratch_save_buf)->w[18] = *(int *)SCRATCHPAD(0x48);
+    ((FontState *)scratch_save_buf)->wide_w = FONT_VAL(wide_w);
 
     for (m = 0; m < 9; m += 8) {
         for (i = 0; i < 9; i++) {
@@ -6956,26 +6956,26 @@ void brief_terrain_draw(void)
         }
     }
 
-    save = (int *)scratch_save_buf;
-    *(int *)SCRATCHPAD(0) = save[0];
-    *(int *)SCRATCHPAD(0x4) = save[1];
-    *(int *)SCRATCHPAD(0x8) = save[2];
-    *(int *)SCRATCHPAD(0xC) = save[3];
-    *(int *)SCRATCHPAD(0x10) = save[4];
-    *(int *)SCRATCHPAD(0x14) = save[5];
-    *(int *)SCRATCHPAD(0x18) = save[6];
-    *(int *)SCRATCHPAD(0x1C) = save[7];
-    *(int *)SCRATCHPAD(0x20) = save[8];
-    *(int *)SCRATCHPAD(0x24) = save[9];
-    *(int *)SCRATCHPAD(0x28) = save[10];
-    *(int *)SCRATCHPAD(0x2C) = save[11];
-    *(int *)SCRATCHPAD(0x30) = save[12];
-    *(int *)SCRATCHPAD(0x34) = save[13];
-    *(int *)SCRATCHPAD(0x38) = save[14];
-    *(int *)SCRATCHPAD(0x3C) = save[15];
-    *(int *)SCRATCHPAD(0x40) = save[16];
-    *(int *)SCRATCHPAD(0x44) = save[17];
-    *(int *)SCRATCHPAD(0x48) = save[18];
+    save = (FontState *)scratch_save_buf;
+    FONT_VAL(x) = save->x;
+    FONT_VAL(y) = save->y;
+    FONT_VAL(home_x) = save->home_x;
+    FONT_VAL(home_y) = save->home_y;
+    FONT_VAL(color) = save->color;
+    FONT_VAL(src) = save->src;
+    FONT_VAL(font_no) = save->font_no;
+    FONT_VAL(clut) = save->clut;
+    FONT_VAL(cell_h) = save->cell_h;
+    FONT_VAL(glyph_set) = save->glyph_set;
+    FONT_VAL(row_w) = save->row_w;
+    FONT_VAL(u) = save->u;
+    FONT_VAL(v) = save->v;
+    FONT_VAL(cell_w) = save->cell_w;
+    FONT_VAL(alt_glyph_set) = save->alt_glyph_set;
+    FONT_VAL(alt_row_w) = save->alt_row_w;
+    FONT_VAL(alt_u) = save->alt_u;
+    FONT_VAL(alt_v) = save->alt_v;
+    FONT_VAL(wide_w) = save->wide_w;
     AddPrims((P_TAG *)(ot + 1), (P_TAG *)brief_terrain_lines[disp_buf], (P_TAG *)(brief_terrain_lines[disp_buf] + 0xFF));
 }
 
