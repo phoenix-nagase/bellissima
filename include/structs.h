@@ -234,4 +234,29 @@ typedef struct {
     SaveFile file;                  /* 0xE30 */
 } GameState;
 
+/* The boot module's own records. */
+
+#include <psyq/libgpu.h>
+
+/* A drawing and a display environment: the boot module allocates two, so
+   that one can be drawn into while the other is displayed. */
+typedef struct {
+    DRAWENV draw;
+    DISPENV disp;
+} GpuBuffer;
+
+/* The title, per buffer: three sprites each with a texture-page packet (USA
+   links only the first pair), two sprites each with a texture-page packet,
+   two full-screen tiles, then six more sprites each with a texture-page
+   packet. */
+typedef struct {
+    SPRT sprt[3];
+    DR_TPAGE mode[3];
+    SPRT b[2];
+    DR_TPAGE c[2];
+    TILE d[2];
+    SPRT fade[6];
+    DR_TPAGE fmode[6];
+} Title;
+
 #endif /* STRUCTS_H */

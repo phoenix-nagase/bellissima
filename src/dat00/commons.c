@@ -9,10 +9,12 @@
    GNU ld does not repeat. Each is defined here instead, by name and size,
    and the declarations elsewhere resolve to these definitions. That linker
    put each on its size rounded up to a power of two, at most 8, and a
-   definition here says so by its type: char, short and int for 1, 2 and 4
-   bytes (void * for a word the units declare as a pointer, so that a host
-   with wider pointers gives it room), a char array (which cc1 puts on a
-   multiple of 4) otherwise, with ALIGN8 when it is longer than 4. A size marked "to the next name" is the
+   definition here says so by its type and ALIGN8: a common the units
+   declare as a pointer is void * (an array of them void *[n]), one they
+   declare as a record is its struct, so that a host with wider pointers
+   gives each its room; the others are char, short and int for 1, 2 and 4
+   bytes and a char array (which cc1 puts on a multiple of 4) otherwise.
+   ALIGN8 marks each one longer than 4. A size marked "to the next name" is the
    distance to the next name code uses (the declarations give none); a
    common "named by no code" fills a hole that the alignment does not
    explain (the linker allocated every common an object declared, used or
