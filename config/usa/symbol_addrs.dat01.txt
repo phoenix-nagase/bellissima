@@ -370,6 +370,8 @@ gpu_unused_word = 0x80180C90;
 cd_bios_unused_word = 0x80180D50;
 cd_bios_unused_words = 0x80180FF4;
 st_unused_word = 0x80181158;
+// _start keeps its return address here across InitHeap.
+start_saved_ra = 0x80182A60;
 pad_enable_fn = 0x80182AD8;
 pad_disable_fn = 0x80182ADC;
 // DecDCTvlc's two lookup tables: 8-byte entries indexed by the next 13 bits of the stream, 4-byte entries by the next 9.
