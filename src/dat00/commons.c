@@ -69,7 +69,7 @@ int D_800B7CEC SBSS;
 int D_800B7CF0 SBSS;
 int acsel_saved_proj_to SBSS;
 int rec_sorties_grow SBSS;
-int viewer_entry SBSS;
+intptr_t viewer_entry SBSS;
 int D_800B7D00 SBSS;
 void *sup_marker_quads[2] SBSS ALIGN8;
 int flt_stage_model_y_ofs SBSS;
@@ -517,7 +517,7 @@ void *wpn_bullets SBSS;
 int rec_sorties_count SBSS;
 /* 8 bytes, so on 8: the hole before it outside the Japanese releases is
    that alignment's */
-int menu_entries[2] SBSS ALIGN8;
+intptr_t menu_entries[2] SBSS ALIGN8;
 char msel_branch SBSS;
 int tgt_flyby_obj SBSS;
 void *sky_high_f4 SBSS;

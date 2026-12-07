@@ -50,7 +50,7 @@ int menu_heap_mark;
 /* The menus' two CD entries, the list cdq_load_list loads: [0] the aircraft
    set's, [1] the mission's; entry numbers, which the load turns into the
    addresses the entries are loaded to. */
-int menu_entries[2];
+intptr_t menu_entries[2];
 
 /* Loads the scene's two CD entries behind the loading screen
    (sys_load_mode), then sets up the slots, the menu state and the music. */

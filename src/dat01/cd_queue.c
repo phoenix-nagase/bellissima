@@ -179,8 +179,8 @@ void cdq_sort(CdldRequest **v, int left, int right) {
    replaced by its position. The record pointers go to cdq_sort with
    the range 0 to count - 1, and the records are then copied through them to
    cdq_list. Returns 0 if busy or given more than 60 ids, else 1. */
-int cdq_load_list(int *ids, unsigned int n, intptr_t arg) {
-    int *p;
+int cdq_load_list(intptr_t *ids, unsigned int n, intptr_t arg) {
+    intptr_t *p;
     CdldRequest rec[60];
     CdldRequest *ptrs[60];
     unsigned int i;

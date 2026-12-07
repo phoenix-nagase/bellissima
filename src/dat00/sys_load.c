@@ -52,7 +52,7 @@ void sys_load_mode(void) {
 /* Files for state 1 and any other: pack 2, the sound set-up and two TIM
    packs. */
 void sys_load_boot(void) {
-    int v[2];
+    intptr_t v[2];
     v[0] = 2;
     sys_load_pack(v, 1, 3, 0);
     snd_init();
@@ -61,12 +61,12 @@ void sys_load_boot(void) {
 }
 
 /* Files for the title (state 2): pack 3 and its TIMs. */
-void sys_load_title(void) { int v[2]; v[0] = 3; sys_load_pack(v, 1, 1, 0); sys_load_tim_pack((u32 *)sys_parts[1]); }
+void sys_load_title(void) { intptr_t v[2]; v[0] = 3; sys_load_pack(v, 1, 1, 0); sys_load_tim_pack((u32 *)sys_parts[1]); }
 
 /* Files for the mission menu (state 3): the two packs menu_entry_ids picks
    and their TIMs. */
 void sys_load_menu(void) {
-    int a[2];
+    intptr_t a[2];
     int o1;
     int o2;
 #ifdef PSX_BUILD
@@ -85,7 +85,7 @@ void sys_load_menu(void) {
 
 /* Files for the flight (state 4): one file picked by the work block's field 0x34, one by 0x3C and one by 0x30; sys_heap_used is moved back by the part of each of the first two buffers left unused. */
 void sys_load_flight(void) {
-    int v[2];
+    intptr_t v[2];
     int *p;
     int x;
 
@@ -217,7 +217,7 @@ void sys_load_flight(void) {
    five at random), and pack 0x43. */
 void sys_load_demo(void)
 {
-    int code;
+    intptr_t code;
     int id;
     int flags;
     int size;
@@ -536,7 +536,7 @@ void loadscr_load(void *a0, int a1, char *a2)
         cdq_set_load_area((intptr_t)a2, 0, 0x120000, 0);
     else
         cdq_set_load_area((intptr_t)a2, 0, 0x100000, 0);
-    cdq_load_list((int *)a0, a1, (intptr_t)sys_load_done_cb);
+    cdq_load_list((intptr_t *)a0, a1, (intptr_t)sys_load_done_cb);
 
     while (sys_load_done == 0) {
         mode = sys_mode;

@@ -89,7 +89,7 @@ extern int cdq_set_stream_list(int *ids, unsigned int n);
 extern int cdq_get_stream_index(void);
 extern void cdq_set_load_area(intptr_t x, int y, unsigned int w, unsigned int h);
 extern void cdq_sort(CdldRequest **v, int left, int right);
-extern int cdq_load_list(int *ids, unsigned int n, intptr_t arg);
+extern int cdq_load_list(intptr_t *ids, unsigned int n, intptr_t arg);
 extern void cdq_stop(void);
 extern int cdq_load_entry(int idx, int *src, intptr_t arg);
 extern int cdq_read_exec_header(int idx, struct EXEC *dest);

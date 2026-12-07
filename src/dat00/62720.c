@@ -139,7 +139,7 @@ static int sndtest_line_count;
 static int sndtest_view;
 
 /* 62720's uninitialised data: commons, which the linker places. */
-int viewer_entry;
+intptr_t viewer_entry;
 char *viewer_text;
 char *viewer_mdl;
 POLY_FT4 *viewer_bg;
