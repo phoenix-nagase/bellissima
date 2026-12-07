@@ -1441,6 +1441,15 @@ typedef struct {
     unsigned short adsr1, adsr2;
 } SndEntry;
 
+/* A model viewer file (viewer_load, read into viewer_buf): the number of
+   entries, then the offset of each from the file's start: the image first,
+   then the models. */
+typedef struct {
+    int count;
+    int tim;
+    int models[1];
+} ViewerFile;
+
 /* A 4-byte block a single function copies whole. */
 struct S4 { char b[4]; };
 
