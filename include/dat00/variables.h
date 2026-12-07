@@ -347,27 +347,20 @@ Missile *wpn_missiles;
 int sys_frame_total; /* likely: frames drawn since sys_reset_state, paused or not */
 int sys_work_rcnt;
 extern unsigned char shop_offered[];
-extern LandRect land_zone; /* land_rect widened by 0x2710000 on each side (plr_land) */
 extern char *sys_parts[14]; /* the loaded packs' parts, filled by sys_load_pack */
 extern CamObj cam_obj;
 /* ALIAS: cam_obj as an array of words, for the accesses that only match that way */
 PART_ASM_NAME(int, cam_obj_w, "cam_obj", &cam_obj);
-/* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
-   m.rot.pitch, m.vel.vx, m.path.pitch), for the accesses that
-   only match that way: through cam_obj's fields the compiler shares one
-   address register among them, which retail does not */
-PART_NAME(int, cam_obj_pos_y, &cam_obj.m.pos.vy);
-PART_NAME(int, cam_obj_pos_z, &cam_obj.m.pos.vz);
+/* ALIAS: fields of cam_obj under their own symbols (m.rot.pitch,
+   m.path.pitch; the units that alone use m.pos.vy, m.pos.vz and m.vel.vx
+   declare those), for the accesses that only match that way: through
+   cam_obj's fields the compiler shares one address register among them,
+   which retail does not */
 PART_NAME(int, cam_obj_rot, &cam_obj.m.rot.pitch);
-PART_NAME(int, cam_obj_vel_x, &cam_obj.m.vel.vx);
 PART_NAME(int, cam_obj_path_pitch, &cam_obj.m.path.pitch);
 extern DispBuf sys_draw_ctxs[2];
 extern PadCfg pad_cfg_analog;
 extern CamSet menu_cam; /* the menus' camera moves */
-/* ALIAS: menu_cam.c[0].from and c[1].to under their own symbols, for
-   shop_open, which addresses them apart from the rest of menu_cam */
-PART_NAME(V16, menu_cam_eye_from, &menu_cam.c[0].from);
-PART_NAME(V16, menu_cam_at_to, &menu_cam.c[1].to);
 extern PadCfg pad_cfg_joystick;
 
 extern PadCfg pad_cfg_analog;
@@ -389,17 +382,9 @@ extern Actor *obj_table[64]; /* the 64 actors; entry 0 is the player's record */
    conditions that are local tallies not yet understood. */
 extern int hud_msg4_frames[17];
 /* ALIAS: the words of hud_msg4_frames after the first under their own
-   symbols, as the units name them (not tried as members of one record) */
-PART_NAME(int, hud_msg3_frames, &hud_msg4_frames[1]);
-PART_NAME(int, hud_msg1_target, &hud_msg4_frames[2]);
-PART_NAME(int, hud_seek_frames, &hud_msg4_frames[3]);
-PART_NAME(int, hud_seek_msg_target, &hud_msg4_frames[4]);
-PART_NAME(int, hud_call_bits, &hud_msg4_frames[5]);
-PART_NAME(int, hud_call_timer, &hud_msg4_frames[6]);
-PART_NAME(int, hud_msg7_frames, &hud_msg4_frames[7]);
-PART_NAME(int, hud_msg8_frames, &hud_msg4_frames[8]);
-PART_NAME(int, hud_msg9_frames, &hud_msg4_frames[9]);
-PART_NAME(int, hud_wingman_msg_target, &hud_msg4_frames[10]);
+   symbols, as the units name them (not tried as members of one record);
+   words 1 to 10 are declared by the one unit that uses each (hud_msg,
+   hud_targets, tgt) */
 PART_NAME(int, evt_msg_accomplished, &hud_msg4_frames[11]);
 PART_NAME(int, evt_msg_phase10, &hud_msg4_frames[12]);
 PART_NAME(int, evt_radio_msg_id, &hud_msg4_frames[13]);
@@ -414,17 +399,12 @@ extern int tgt_near_cands[];
 extern char title_wipe_area[];
 extern MATRIX gte_color_matrix;
 extern int tgt_tail_cands[];
-extern VECTOR brief_trail_last; /* the camera point at which brief_trail_draw last moved the trail: map x, height, map z */
 extern int hud_alert_counts[20];
 extern CamView cam_view;
-/* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
-   menu_select's accesses only match through these */
-PART_NAME(int, cam_view_eye, &cam_view.eye.vx);
-PART_NAME(int, cam_view_eye_y, &cam_view.eye.vy);
-PART_NAME(int, cam_view_eye_z, &cam_view.eye.vz);
+/* ALIAS: cam_view.at.vx under its own symbol; some of 70DCC's and
+   menu_select's accesses only match through it (70DCC declares the other
+   words it alone names so) */
 PART_NAME(int, cam_view_at, &cam_view.at.vx);
-PART_NAME(int, cam_view_at_y, &cam_view.at.vy);
-PART_NAME(int, cam_view_at_z, &cam_view.at.vz);
 
 extern PadCfg pad_cfg_negcon;
 extern u16 pad_cfg_digital[0x20];

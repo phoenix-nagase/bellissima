@@ -13,8 +13,9 @@ extern POLY_FT4 *sky_body_quads[];
 /* ? */ /* Two DR_TPAGE set up in sky_init beside the fade and exhaust ones; no reader found. */
 extern POLY_FT4 *sky_horizon_quads[];
 
-/* ALIAS: fields of cam_obj under their own symbols (m.pos.vy, m.pos.vz,
-   m.rot, m.vel.vx, m.path.pitch), for the accesses that only match that way */
+/* ALIAS: cam_obj's m.pos.vy under its own symbol, for the accesses that only
+   match that way (variables.h has the fields other units name too) */
+PART_NAME(int, cam_obj_pos_y, &cam_obj.m.pos.vy);
 
 #define MID(k, p, q) \
     m->v[k].vx = (((SVECTOR *)(p))->vx + ((SVECTOR *)(q))->vx) >> 1; \

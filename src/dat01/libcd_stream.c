@@ -7,6 +7,7 @@
 #include "dat01/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */
+extern unsigned char st_back_loc[];
 extern int st_back_frame;
 extern volatile unsigned short *st_sector_hdr;
 extern int st_frame_no;

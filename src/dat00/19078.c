@@ -194,6 +194,9 @@ static int plr_m21_cam_height;
    ground shadow (fx_spawn_shadow). */
 static UvQuad fx_shadow_quad[1];
 
+/* Used by this file alone; defined in another (a common in commons.c). */
+extern LandRect land_zone; /* land_rect widened by 0x2710000 on each side (plr_land) */
+
 /* 19078's uninitialised data: commons, which the linker places. */
 int plr_land_off_runway_frames;
 int plr_land_speed;

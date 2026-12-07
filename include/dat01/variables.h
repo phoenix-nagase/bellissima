@@ -17,7 +17,6 @@ extern unsigned char CD_com;
 extern char *CD_comstr[];
 extern char *CD_intstr[];
 extern volatile unsigned short *_spu_RXX;
-extern unsigned char st_back_loc[];
 unsigned short pad_buttons_new[8];
 int StCdIntrFlag;
 unsigned short pad_buttons[8];

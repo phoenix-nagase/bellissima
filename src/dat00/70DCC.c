@@ -25,8 +25,15 @@ extern int caption_glyph_codes[]; /* the caption glyph cache: the character code
 #endif
 SVECTOR brief_path_dir;
 
-/* ALIAS: fields of cam_view under their own symbols; some of 70DCC's and
-   menu_select's accesses only match through these */
+/* ALIAS: fields of cam_view under their own symbols; some of 70DCC's
+   accesses only match through these (cam_view_at, which menu_select
+   uses too, is in variables.h) */
+PART_NAME(int, cam_view_eye, &cam_view.eye.vx);
+PART_NAME(int, cam_view_eye_y, &cam_view.eye.vy);
+PART_NAME(int, cam_view_eye_z, &cam_view.eye.vz);
+PART_NAME(int, cam_view_at_y, &cam_view.at.vy);
+PART_NAME(int, cam_view_at_z, &cam_view.at.vz);
+extern VECTOR brief_trail_last; /* the camera point at which brief_trail_draw last moved the trail: map x, height, map z */
 
 extern CamSet acsel_saved_cams;
 
