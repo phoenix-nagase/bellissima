@@ -1471,10 +1471,10 @@ typedef struct {
     int ents[1][2];
 } FileTabBlock;
 
-/* A pack as loaded (sys_load_pack): a word, the number of sections, then
-   each section's offset from the pack's start. */
+/* A pack as loaded (sys_load_pack, func_8006E7A0): its size, the number of
+   sections, then each section's offset from the pack's start. */
 typedef struct {
-    int f0;
+    int size;   /* ? func_8006E7A0 gives the heap back from its second section to here */
     int count;
     int offs[1];
 } PackHdr;

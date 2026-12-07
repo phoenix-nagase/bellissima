@@ -411,7 +411,7 @@ void title_init_vars(void) { disp_interlace = 1; disp_w = 0x140; dbg_count_5 = 0
 /* Allocates a buffer of the size at offset sys_heap_used of sys_heap (rounded
    down to a word), stores the two section pointers its header gives in
    sys_parts and moves sys_heap_used back by the distance from the second
-   section (the header's fourth word) to the address its first word gives. */
+   section (offs[1]) to the end its size gives. */
 void func_8006E7A0(void)
 {
     char *buf;
@@ -419,8 +419,8 @@ void func_8006E7A0(void)
 
     buf = sys_heap_alloc(*(unsigned int *)(sys_heap + sys_heap_used) >> 2 << 2);
     for (i = 0; i < 2; i++)
-        sys_parts[i] = buf + ((int *)buf)[i + 2];
-    sys_heap_used -= (buf + ((int *)buf)[0]) - (buf + ((int *)buf)[3]);
+        sys_parts[i] = buf + ((PackHdr *)buf)->offs[i];
+    sys_heap_used -= (buf + ((PackHdr *)buf)->size) - (buf + ((PackHdr *)buf)->offs[1]);
 }
 
 /* Sets up the two display environments, the geometry offset and the two
