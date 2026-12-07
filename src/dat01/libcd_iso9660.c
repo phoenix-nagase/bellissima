@@ -5,6 +5,7 @@
 #include "dat01/structs.h"
 #include "dat01/variables.h"
 #include "sdk_variables.h"
+#include "sdk_internal.h"
 #include "dat01/functions.h"
 
 /* libcd_iso9660's .bss, 0x801E9230-0x801EB630: the file cache (64
@@ -164,7 +165,7 @@ int CD_newmedia(void)
                 break;
 
             off = i * 44;
-            *(B4 *)((unsigned char *)D_801E9838 + off) = *(B4 *)(p + 2);
+            *(B4 *)((unsigned char *)D_801E9838 + off) = ((IsoPathRec *)p)->extent;
 
             name = (unsigned char *)D_801E9838 + off + 4;
             tmp = p[6];
@@ -243,9 +244,9 @@ int CD_cachefile(int dir)
         while (1) {
             if (*p == 0)
                 break;
-            lba = *(B4 *)(p + 2);
+            lba = ((IsoDirRec *)p)->extent;
             CdIntToPos(*(int *)&lba, (CdlLOC *)&cd_iso_files[i].pos);
-            *(B4 *)&cd_iso_files[i].size = *(B4 *)(p + 10);
+            *(B4 *)&cd_iso_files[i].size = ((IsoDirRec *)p)->size;
             switch (i) {
             case 0:
                 __builtin_memcpy(cd_iso_files[0].name, ".", 2);

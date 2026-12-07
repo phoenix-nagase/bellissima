@@ -6,6 +6,7 @@
 #include "psyq/libgpu.h"
 #include "variables.h"
 #include "sdk_variables.h"
+#include "sdk_internal.h"
 
 extern int strncmp(unsigned char *a, unsigned char *b, int n);
 extern int strcmp(int a0, int a1);
@@ -179,7 +180,7 @@ int CD_newmedia(void)
                 break;
 
             off = i * 44;
-            *(B4 *)((unsigned char *)D_801E1B40 + off) = *(B4 *)(p + 2);
+            *(B4 *)((unsigned char *)D_801E1B40 + off) = ((IsoPathRec *)p)->extent;
 
             name = (unsigned char *)D_801E1B40 + off + 4;
             tmp = p[6];
@@ -258,9 +259,9 @@ int CD_cachefile(int dir)
         while (1) {
             if (*p == 0)
                 break;
-            lba = *(B4 *)(p + 2);
+            lba = ((IsoDirRec *)p)->extent;
             CdIntToPos(*(int *)&lba, &cd_iso_files[i].pos);
-            *(B4 *)&cd_iso_files[i].size = *(B4 *)(p + 10);
+            *(B4 *)&cd_iso_files[i].size = ((IsoDirRec *)p)->size;
             switch (i) {
             case 0:
                 __builtin_memcpy(cd_iso_files[0].name, ".", 2);
