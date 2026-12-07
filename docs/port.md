@@ -102,6 +102,11 @@ Rules that follow from them:
   each use: `HUD_SECTION` (`src/dat00/1CEC8.c`) for the HUD block's
   sections.
 
+`tools/hostlint.py`, run on a host build's `compile_commands.json` with
+`extern/bellissima/src` (the port's checkout) as the filter, lists the C that
+still reaches into records by the console's numbers; what it reports in the
+USA release's units is read and fixed or found harmless.
+
 What a 64-bit host still needs: the file table at 0x80016804 (counts and entry
 addresses in one `int` array), the other records read from files whose
 offsets are turned into addresses in place, `Krom2RawAdd`'s result, and
