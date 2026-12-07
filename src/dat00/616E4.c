@@ -3,11 +3,13 @@
 #include "structs.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
 #include "dat00/disp.h"
+#include "dat00/menu.h"
+#include "dat00/opt.h"
 #include "dat00/pad.h"
 #include "dat00/prim.h"
 #include "dat00/save.h"
+#include "dat00/title.h"
 #include "dat00/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */

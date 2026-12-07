@@ -3,7 +3,6 @@
 #include "psyq/libgpu.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
 #include "dat00/functions.h"
 
 /* Resets the drive, retrying up to five times, and installs the default

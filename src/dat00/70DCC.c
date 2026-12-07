@@ -4,9 +4,11 @@
 #include "psyq/kernel.h"
 #include "psyq/inline_c.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
 #include "dat00/dbg.h"
+#include "dat00/debrief.h"
 #include "dat00/disp.h"
+#include "dat00/menu.h"
+#include "dat00/msel.h"
 #include "dat00/pad.h"
 #include "dat00/prim.h"
 #include "dat00/save.h"
@@ -33,7 +35,7 @@ SVECTOR brief_path_dir;
 
 /* ALIAS: fields of cam_view under their own symbols; some of 70DCC's
    accesses only match through these (cam_view_at, which menu_select
-   uses too, is in variables.h) */
+   uses too, is in menu.h) */
 PART_NAME(int, cam_view_eye, &cam_view.eye.vx);
 PART_NAME(int, cam_view_eye_y, &cam_view.eye.vy);
 PART_NAME(int, cam_view_eye_z, &cam_view.eye.vz);

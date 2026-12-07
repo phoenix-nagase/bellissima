@@ -403,13 +403,26 @@ static (its crt0 names that static's address as where it clears from).
 
 ## Declarations
 
-The units share three headers: `include/dat00/structs.h` (typedefs; it
-includes the shared `include/structs.h` and the SDK's `include/psyq/*.h`),
-`include/dat00/variables.h` (the globals more than one unit uses) and
-`include/dat00/functions.h` (prototypes, by address). Each unit includes them
-after `common.h`, and declares the globals it alone uses itself, at its top
-(`tools/decls.py` lists the header's declarations by how many units use
-them; bellissima#9).
+The units share `include/dat00/structs.h` (typedefs; it includes the shared
+`include/structs.h` and the SDK's `include/psyq/*.h`) and
+`include/dat00/functions.h` (prototypes, by address), and the globals more
+than one unit uses are declared in a header per subsystem beside them, each
+named for the prefix of what it holds and saying what it is in its first
+comment: `ai.h`, `cam.h` (the flight camera), `dbg.h`, `debrief.h` (with the
+records screens and ranks), `demo.h` (with the replay), `disp.h`, `flt.h`,
+`font.h`, `hud.h`, `map.h` (with the sky), `menu.h` (what the menu screens
+share, the menu scene's camera among it), `msel.h` (with aircraft select and
+the briefing), `obj.h` (with weapons and effects), `opt.h` (the key and game
+configuration), `pad.h`, `plr.h`, `prim.h` (the draw contexts and primitive
+buffers), `save.h`, `snd.h`, `sys.h`, `tgt.h` and `title.h`. Where a name's
+prefix and its users disagree, the users decide (`cam_view` is the menus',
+in `menu.h`; the frame-start words cleared with `sys_prim_ofs` are in
+`prim.h`). Each unit includes, after `common.h`, the ones whose declarations
+it uses or defines, and declares the globals it alone uses itself, at its
+top (`tools/decls.py` lists each header's declarations by how many units use
+them; bellissima#9). Nothing is read by every unit, so
+`include/dat00/variables.h` declares nothing: it includes all of them, for a
+tool's probe or a new unit, and no unit includes it.
 
 The SDK's functions are declared once, in `include/psyq/<library>.h`, with
 the SDK's signatures and types (`u_long *`, `RECT *`, `MATRIX *`, `CdlLOC *`);

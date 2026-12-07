@@ -3,7 +3,6 @@
 #include "psyq/libgpu.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
 #include "dat00/cam.h"
 #include "dat00/demo.h"
 #include "dat00/disp.h"

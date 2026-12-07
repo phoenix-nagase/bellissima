@@ -3,7 +3,6 @@
 #include "structs.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
 #include "dat00/cam.h"
 #include "dat00/dbg.h"
 #include "dat00/demo.h"

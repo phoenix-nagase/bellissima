@@ -4,7 +4,6 @@
 #include "psyq/kernel.h"
 #include "psyq/inline_c.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
 #include "dat00/cam.h"
 #include "dat00/dbg.h"
 #include "dat00/demo.h"
@@ -26,7 +25,7 @@ extern POLY_FT4 *sky_body_quads[];
 extern POLY_FT4 *sky_horizon_quads[];
 
 /* ALIAS: cam_obj's m.pos.vy under its own symbol, for the accesses that only
-   match that way (variables.h has the fields other units name too) */
+   match that way (cam.h has the fields other units name too) */
 PART_NAME(int, cam_obj_pos_y, &cam_obj.m.pos.vy);
 
 #define MID(k, p, q) \

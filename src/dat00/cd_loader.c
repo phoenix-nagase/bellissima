@@ -2,7 +2,6 @@
 #include "structs.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
 #include "dat00/functions.h"
 
 /* cd_loader's .sbss, 0x800B7A30-0x800B7A6C: its statics, in this order, as

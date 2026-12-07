@@ -3,7 +3,6 @@
 #include "psyq/libgpu.h"
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
-#include "dat00/variables.h"
 #include "dat00/cam.h"
 #include "dat00/disp.h"
 #include "dat00/flt.h"
@@ -16,7 +15,7 @@
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 /* ALIAS: cam_obj's m.pos.vz under its own symbol, for the accesses that only
-   match that way (variables.h has the fields other units name too) */
+   match that way (cam.h has the fields other units name too) */
 PART_NAME(int, cam_obj_pos_z, &cam_obj.m.pos.vz);
 /* ALIAS: words 3 to 9 of hud_msg4_frames under their own symbols, as
    hud_update_alerts and hud_update_targets name them */

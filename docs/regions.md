@@ -430,8 +430,9 @@ HUD message queue's delays, and the key-configuration types.
   `caption_queue_text`, which maps accented characters through
   `caption_accent_glyph`); `MENU_CAPTION(s)` in `dat00/functions.h` is that call
   there (Japan's printer in Japan, "Building the Japanese releases"). Their
-  captions are tables of their own (`D_800B0A98` and on, in
-  `dat00/variables.h`, which Japan shares).
+  captions are tables of their own (`keycfg_captions`,
+  `keycfg_calib_captions` and `msel_captions`, declared in `dat00/opt.h` and
+  `dat00/msel.h`, which Japan shares).
 - **The briefing block** (`brief_data`) is laid out differently, its texts
   being longer: its offsets are `USA_FRG(...)` in the C, and the `pad` of
   `Blk7EFC_C28` and `N12F8`.
