@@ -405,16 +405,22 @@ static (its crt0 names that static's address as where it clears from).
 
 The units share three headers: `include/dat00/structs.h` (typedefs; it
 includes the shared `include/structs.h` and the SDK's `include/psyq/*.h`),
-`include/dat00/variables.h` (every global, one per line, by address) and
+`include/dat00/variables.h` (the globals more than one unit uses) and
 `include/dat00/functions.h` (prototypes, by address). Each unit includes them
-after `common.h`; its own file declares nothing. New work adds to the headers.
+after `common.h`, and declares the globals it alone uses itself, at its top
+(`tools/decls.py` lists the header's declarations by how many units use
+them; bellissima#9).
 
 The SDK's functions are declared once, in `include/psyq/<library>.h`, with
 the SDK's signatures and types (`u_long *`, `RECT *`, `MATRIX *`, `CdlLOC *`);
 a call that passes something else casts at the call. Headers and units reach
 them as `psyq/<library>.h` through the include path, so a port can put the
 SDK's own headers first. Types of the libraries' own objects, which the SDK
-does not declare, are in `include/sdk_internal.h`, for the library units only.
+does not declare, are in `include/sdk_internal.h`, and the libraries' own
+globals that more than one of their objects reads (libcd's `CD_*` state,
+libspu's `_spu_RXX`) in `include/sdk_variables.h`, for the library units
+only (not `commons.c`, where a declaration before a definition changes the
+order cc1 emits the definitions in).
 
 One declaration per symbol is enough because a declaration's form only matters
 for the small-data units: a small common (`int X;`) is reached with `$gp`, an

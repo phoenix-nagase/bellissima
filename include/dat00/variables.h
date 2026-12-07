@@ -8,22 +8,7 @@
 
 extern u32 sky_high_colors[8][4];
 extern int mission_flags_tbl[];
-#ifdef REGION_EUR
-#endif
-extern int CD_cbsync;
-extern int CD_cbready;
-extern int CD_debug;
-/* Written as a word, read a byte at a time. */
-extern WordByte CD_status;
-extern int CD_nopen;
-extern unsigned char CD_pos;
-extern unsigned char CD_mode;
-extern unsigned char CD_com;
-extern char *CD_comstr[];
-extern char *CD_intstr[];
 extern void (**intr_callbacks_ptr)(void);
-extern int _spu_keystat;
-extern volatile unsigned short *_spu_RXX;
 extern GameState *game_state;
 extern char *keycfg_action_captions[24]; /* the button actions in the release's language (Japanese in USA and Europe), the caption per action */
 int replay_rec_total;

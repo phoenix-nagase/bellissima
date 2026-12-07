@@ -5,6 +5,7 @@
 #include "structs.h"
 #include "psyq/libgpu.h"
 #include "variables.h"
+#include "sdk_variables.h"
 
 extern int strncmp(unsigned char *a, unsigned char *b, int n);
 extern int strcmp(int a0, int a1);

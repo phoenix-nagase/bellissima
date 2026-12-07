@@ -185,9 +185,10 @@ src/dat01/libspu_common_attr.c`). The program's other two switch functions are i
 assembly segments.
 
 The four units share three headers, as dat00's do: `include/dat01/structs.h`
-(typedefs, after the shared and SDK headers it includes), `variables.h` (every global, one per line, by address) and
-`functions.h` (prototypes, by address). The files declare nothing themselves;
-new work adds to the headers. One declaration per symbol is enough here too
+(typedefs, after the shared and SDK headers it includes), `variables.h` (the
+globals more than one unit uses; the libraries' shared ones are in
+`include/sdk_variables.h`) and `functions.h` (prototypes, by address). A file
+declares the globals it alone uses itself. One declaration per symbol is enough here too
 (`docs/dat00.md` explains why, for the `-G8` units). Where the units disagreed,
 the header follows the definition: `CdPosToInt` takes `unsigned char *`
 (its callers cast), `filetab_entry` takes unsigned arguments, and

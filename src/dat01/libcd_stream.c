@@ -4,6 +4,7 @@
 #include "psyq/kernel.h"
 #include "dat01/structs.h"
 #include "dat01/variables.h"
+#include "sdk_variables.h"
 #include "dat01/functions.h"
 
 /* Used by this file alone; defined in another (a common in commons.c). */

@@ -4,6 +4,7 @@
 #include "psyq/kernel.h"
 #include "dat00/structs.h"
 #include "dat00/variables.h"
+#include "sdk_variables.h"
 #include "dat00/functions.h"
 
 /* libcd_iso9660's .bss, 0x800B9AC0-0x800BBEC0: the file cache (64

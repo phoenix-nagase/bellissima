@@ -5,6 +5,7 @@
 #include "structs.h"
 #include "psyq/libgpu.h"
 #include "variables.h"
+#include "sdk_variables.h"
 #include "sdk_internal.h"
 
 /* Copies the eight result bytes, if there is somewhere to put them. */
