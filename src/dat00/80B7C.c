@@ -1528,6 +1528,17 @@ void rank_rows_init(void)
     win_recs[15].text = ((char **)rank_names)[v];
 }
 
+/* A bonus aircraft's name. With no bonus aircraft the index is -1, and the
+   console reads the word before bonus_ac_name_tbl: the last of rank_name_tbl
+   (21 words, just before it in every region). A host reads the same word
+   without reading outside the table. */
+#ifdef PSX_BUILD
+#define BONUS_AC_NAME(k) ((char **)menu_bonus_ac_names)[k]
+#else
+#define BONUS_AC_NAME(k) ((k) >= 0 ? ((char **)menu_bonus_ac_names)[k] \
+    : ((char **)rank_names)[20])
+#endif
+
 /* Initialises entries 0-15 of the win_recs table: the first 14 get their
    rectangle copied to the second set, the last two are filled with constants. */
 void rank_rows_leave(void)
@@ -1569,7 +1580,7 @@ void rank_rows_leave(void)
     e->text_mode = 1;
     e->text_pos = 0;
     e->font_on = 0;
-    x = ((char **)menu_bonus_ac_names)[debrief_bonus_ac[0]];
+    x = BONUS_AC_NAME(debrief_bonus_ac[0]);
     e = &win_recs[14];
     e[1].mode = 0;
     e->text = x;
@@ -1678,14 +1689,14 @@ void rank_frame(void)
     if (rank_state == 2 || rank_state == 3) {
         if (rank_state == 2) {
             s1 = debrief_bonus_ac[0];
-            win_recs[14].text = ((char **)menu_bonus_ac_names)[s1];
+            win_recs[14].text = BONUS_AC_NAME(s1);
         }
         if (rank_state == 3) {
             s1 = debrief_bonus_ac[1];
             menu_title = 0xD;
             if (s1 < 0)
                 rank_state = 4;
-            win_recs[14].text = ((char **)menu_bonus_ac_names)[s1];
+            win_recs[14].text = BONUS_AC_NAME(s1);
         }
         win_count = 0x10;
         if (s1 >= 0) {
