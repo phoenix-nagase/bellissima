@@ -469,16 +469,11 @@ arguments the definitions do not name or omit one.
 ## Twins
 
 `tools/twins.py dat00` finds 355 strict twins of boot-module functions, 158
-of them twins of functions in C. 151 of those are carried over. Kept as
-assembly:
-
-- `cdld_file_frames`, `card_write_file`: use string literals, which are in their
-  units' read-only data, still assembly.
-- `card_dir_count`, `card_read_file`, `card_format`, `save_read_file`: from the
-  `-G0` `save_card.c` and reach data, so need checking at `-G8`.
-
-Seven more memory-card functions at `0x8007A31C`-`0x8007A6D8` are `gp` twins
-of `save_card.c`: the same C at `-G8`, not yet carried over.
+of them twins of functions in C when it was first run; every one of them is
+C now, as is every function of dat00 but the hand-written ones
+(`make progress`). The seven memory-card functions at
+`0x8007A31C`-`0x8007A6D8` are `gp` twins of `save_card.c`: the same code at
+`-G8`.
 
 ## Loading the archive
 
@@ -649,12 +644,7 @@ None of this is code. The parts are reached only as data through
 - The game units are still several objects each. Further boundaries are
   listed by `tools/analysis/units.py` (duplicated strings, mostly), each
   known only to a range.
-- A unit's strings as C literals: its slice then has to take in the strings
-  before its tables, which needs every function that uses them in C.
 - The SDK's libraries as separate units, where their data tables and the
   boot module's order place them. `libgpu.c` still holds several (libc2,
   libcard, libgpu, libgte); libcd, libetc and libspu are cut at their
   objects.
-- The two formatters, `prnt` and `sprintf` (twins of the boot
-  module's `prnt` and `sprintf`): their units own their slices
-  and they are listed by `tools/batch.py`, but they are not yet in C.

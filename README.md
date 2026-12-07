@@ -81,6 +81,12 @@ tools/          the toolkit (Stagecoach), as a submodule
   an object; see `tools/decls.py` and `make progress`)
 - [ ] Every function, global and record named and typed *(current focus)*
 
+## Used by
+
+[Alphaville](https://github.com/phoenix-nagase/alphaville), a native port
+for Windows, Linux, macOS and the web, compiles this C for the host
+([`docs/port.md`](docs/port.md) has the forms that make that possible).
+
 ## Contributing
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md).
