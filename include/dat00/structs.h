@@ -1462,6 +1462,15 @@ typedef struct {
     unsigned short burn_frames; /* how long it burns */
 } DeathSpec;
 
+/* A file table as filetab_read reads it from the disc: a word, the number
+   of entries, then the entries (8 bytes each: the FileEnt word, then the
+   file's sector offset, which filetab_read turns into a CdlLOC). */
+typedef struct {
+    int f0;
+    int count;
+    int ents[1][2];
+} FileTabBlock;
+
 /* A 4-byte block a single function copies whole. */
 struct S4 { char b[4]; };
 
