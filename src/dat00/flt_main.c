@@ -1075,9 +1075,9 @@ void map_find_rows(Scratch3F24 *w)
         w->s.find.pz[i] = 0x200;
         w->s.find.px[i] = 0x200;
     }
-    w->sv[0] = -0x311F;
-    w->sv[1] = -0x24D7;
-    w->sv[2] = 0x75E5;
+    w->sv[0] = -MAP_VIEW_X;
+    w->sv[1] = -MAP_VIEW_Y;
+    w->sv[2] = MAP_VIEW_Z;
     QUAD(0, 0x1000000, 0x2000000, 0x4000000)
     NEG(0)
     QUAD(1, 0x10000, 0x20000, 0x40000)
@@ -1106,7 +1106,7 @@ void map_find_rows(Scratch3F24 *w)
         gte_ldv0(w->sv);
         gte_rtv0tr();
         gte_stlvnl(&w->view);
-        w->sv[1] = 0x138;
+        w->sv[1] = MAP_VIEW_YAW;
         w->sv[2] = 0;
         w->s.find.ox[0] = w->view.c.v[0] >> 10;
         w->s.find.oz[0] = -(w->view.c.v[2] >> 10);
@@ -1117,7 +1117,7 @@ void map_find_rows(Scratch3F24 *w)
         gte_ldv0(w->sv);
         gte_rtv0tr();
         gte_stlvnl(&w->view);
-        w->sv[1] = -0x138;
+        w->sv[1] = -MAP_VIEW_YAW;
         w->sv[2] = 0;
         w->s.find.ox[1] = w->view.c.v[0] >> 10;
         w->s.find.oz[1] = -(w->view.c.v[2] >> 10);
@@ -2828,9 +2828,9 @@ void map_find_rows_high(Scratch3F24 *w)
         w->s.find.pz[i] = 0x200;
         w->s.find.px[i] = 0x200;
     }
-    w->sv[0] = -0x311F;
-    w->sv[1] = -0x24D7;
-    w->sv[2] = 0x75E5;
+    w->sv[0] = -MAP_VIEW_X;
+    w->sv[1] = -MAP_VIEW_Y;
+    w->sv[2] = MAP_VIEW_Z;
     QUAD(0, 0x2000000, 0x4000000)
     NEG(0)
     QUAD(1, 0x20000, 0x40000)
@@ -2859,7 +2859,7 @@ void map_find_rows_high(Scratch3F24 *w)
         gte_ldv0(w->sv);
         gte_rtv0tr();
         gte_stlvnl(&w->view);
-        w->sv[1] = 0x180;
+        w->sv[1] = MAP_VIEW_YAW_HIGH;
         w->sv[2] = 0;
         w->s.find.ox[0] = w->view.c.v[0] >> 10;
         w->s.find.oz[0] = -(w->view.c.v[2] >> 10);
@@ -2870,7 +2870,7 @@ void map_find_rows_high(Scratch3F24 *w)
         gte_ldv0(w->sv);
         gte_rtv0tr();
         gte_stlvnl(&w->view);
-        w->sv[1] = -0x180;
+        w->sv[1] = -MAP_VIEW_YAW_HIGH;
         w->sv[2] = 0;
         w->s.find.ox[1] = w->view.c.v[0] >> 10;
         w->s.find.oz[1] = -(w->view.c.v[2] >> 10);
@@ -3038,7 +3038,7 @@ void sky_init(void)
     for (j = 0; j < 2; j++)
         sky_body_quads[j] = (POLY_FT4 *)sys_heap_alloc(0xF0);
     for (j = 0; j < 2; j++)
-        sky_horizon_quads[j] = (POLY_FT4 *)sys_heap_alloc(0x140);
+        sky_horizon_quads[j] = (POLY_FT4 *)sys_heap_alloc(SKY_BAND_PRIMS * sizeof(POLY_FT4));
 
     for (i = 0; i < 2; i++) {
         f = &flt_fade_quads[i];
@@ -3151,7 +3151,7 @@ void sky_init(void)
             *(u32 *)&t->u3 = 0x7F3F;
         }
 
-        for (j = 0; j < 8; j++) {
+        for (j = 0; j < SKY_BAND_PRIMS; j++) {
             t = &sky_horizon_quads[i][j];
             *(u_long *)&t->r0 = 0x2E808080;
             PRIM_W(t, 0) = 0x09000000;
@@ -3413,7 +3413,7 @@ void sky_draw(void)
     pf->y0 = p4->y2;
     pf->x1 = p4->x3;
     pf->y1 = p4->y3;
-    v.vy = h / 0xB8000 - 4;
+    v.vy = SKY_FOG_DEPTH(h / 0xB8000 - 4);
     if (abs(cam_obj.m.rot.pitch) < 0x400)
         v.vy = -v.vy;
     v.vx = -0xCD;
@@ -3447,9 +3447,9 @@ void sky_draw(void)
     k = ((cam_obj_w[5] + 0x800) * 0x9C >> 8) % 0x9C;
     if (k >= 0x4E)
         k -= 0x9C;
-    k = -0x138 - k;
-    for (n = 0, u = 0; n < 4; u += 0x9C, n++) {
-        q = sky_horizon_quads[disp_buf] + (j & 3);
+    k = SKY_BAND_START - k;
+    for (n = 0, u = 0; n < SKY_BAND_QUADS; u += 0x9C, n++) {
+        q = sky_horizon_quads[disp_buf] + SKY_BAND_PRIM(j, n);
         if (abs(cam_obj.m.rot.pitch) < 0x400) {
             v.vx = k + u;
             v.vy = -0x40;
