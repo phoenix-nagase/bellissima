@@ -16,4 +16,15 @@ int disp_ofs_x;
 int disp_ofs_y;
 extern char disp_ofs_env[];
 
+/* The screen's left and right edges for the flight's clip masks (a vertex
+   projected left of DISP_CLIP_LEFT or at DISP_CLIP_RIGHT and past is off
+   the screen): the console's 0 and 320. A port that draws a wider view
+   defines them before this header (docs/port.md). */
+#ifndef DISP_CLIP_LEFT
+#define DISP_CLIP_LEFT 0
+#endif
+#ifndef DISP_CLIP_RIGHT
+#define DISP_CLIP_RIGHT 0x140
+#endif
+
 #endif /* DAT00_DISP_H */

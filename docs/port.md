@@ -15,6 +15,7 @@ A few forms keep both builds possible. All are in `include/common.h` and
 | `SCRATCHPAD_VAL(T, m)`, `SCRATCHPAD_PTR(T, m)`, `MEMBER_VAL(p, T, m)` | member `m` of a layout `T` at its offset (`OFFSET_OF`), as an object of the member's type that the compiler does not take for part of a struct | the same, with the host's offsets |
 | `FIXED_RAM(addr)` | `(char *)addr`, for the few fixed addresses in main memory | may be defined before `common.h` |
 | `PART_NAME(type, name, target)`, `PART_ASM_NAME`, `PART_ASM_NAME_N` | `extern type name[]`: a symbol of its own that the link puts inside another object (`ALIAS_AT` in a program's `commons.c`, or the declaration's assembler name) | `static type *const name = (type *)(target)`, a pointer to that part |
+| `DISP_CLIP_LEFT`, `DISP_CLIP_RIGHT` (`include/dat00/disp.h`) | 0 and `0x140`: the screen's sides for the flight's clip masks | may be defined before, for a view wider than the console's 320 columns |
 | `FONT_ALT(src, m)` (`include/dat00/structs.h`) | member `m` of a font's kana sheet, read through `alt_set` though it is null for every font | 0 when `alt_set` is null |
 | `intptr_t`, `uintptr_t` | `int`, `unsigned int` | `<stdint.h>` |
 

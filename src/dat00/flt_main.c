@@ -308,9 +308,9 @@ void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
                 if (s >= 0x20)
                     break;
                 x = (short)w->s.map.sxy[s];
-                if (x < 0)
+                if (x < DISP_CLIP_LEFT)
                     w->clip_l |= 1 << s;
-                else if (x >= 0x140)
+                else if (x >= DISP_CLIP_RIGHT)
                     w->clip_r |= 1 << s;
                 z = w->s.map.sxy[s] & 0xFFFF0000;
                 if (z < 0)
@@ -669,9 +669,9 @@ void map_subdiv_quad(void *a, void *b, void *c, void *d, u32 ta, u32 tb, u32 tc,
     gte_stsxy3c(&s->s.map.sub[6]);
 
     for (i = 8; i >= 0; i--) {
-        if ((short)s->s.map.sub[i] < 0)
+        if ((short)s->s.map.sub[i] < DISP_CLIP_LEFT)
             s1 |= 1 << i;
-        else if ((short)s->s.map.sub[i] >= 0x140)
+        else if ((short)s->s.map.sub[i] >= DISP_CLIP_RIGHT)
             s1 |= 1 << (i + 16);
         if ((int)(s->s.map.sub[i] & 0xFFFF0000) < 0)
             s2 |= 1 << i;
@@ -890,9 +890,9 @@ void map_subdiv_tri(void *a, void *b, void *c, u32 ta, u32 tb, u32 tc, u32 lvl, 
     gte_stsxy3c(&s->s.map.sub[3]);
 
     for (i = 5; i >= 0; i--) {
-        if ((short)s->s.map.sub[i] < 0)
+        if ((short)s->s.map.sub[i] < DISP_CLIP_LEFT)
             s1 |= 1 << i;
-        else if ((short)s->s.map.sub[i] >= 0x140)
+        else if ((short)s->s.map.sub[i] >= DISP_CLIP_RIGHT)
             s1 |= 1 << (i + 16);
         if ((int)(s->s.map.sub[i] & 0xFFFF0000) < 0)
             s2 |= 1 << i;
@@ -2574,9 +2574,9 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
         for (s = 0; s < n; s++) {
             int x = (short)w->s.map.sxy[s];
             int z;
-            if (x < 0)
+            if (x < DISP_CLIP_LEFT)
                 w->clip_l |= 1 << s;
-            else if (x >= 0x140)
+            else if (x >= DISP_CLIP_RIGHT)
                 w->clip_r |= 1 << s;
             z = w->s.map.sxy[s] & 0xFFFF0000;
             if (z < 0)
@@ -2716,9 +2716,9 @@ void map_draw_rows_high(Scratch3F24 *w, int y, int idx, int h)
             for (s = 0; s < n; s++) {
                 int x = (short)w->s.map.sxy[s];
                 int z;
-                if (x < 0)
+                if (x < DISP_CLIP_LEFT)
                     w->clip_l |= 1 << s;
-                else if (x >= 0x140)
+                else if (x >= DISP_CLIP_RIGHT)
                     w->clip_r |= 1 << s;
                 z = w->s.map.sxy[s] & 0xFFFF0000;
                 if (z < 0)
