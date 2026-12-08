@@ -6,13 +6,16 @@
 #include "structs.h"
 
 /* A host's HUD anchors (docs/port.md): the packets in [start, end) kept to
-   a side of a view wider than the console's 320 columns, slot (0 to 7)
-   naming the range. Nothing on the console. */
+   the edges side names (HUD_ANCHOR_*, one of left and right and one of top
+   and bottom) of a view wider or taller than the console's 320 by 240, slot
+   (0 to 7) naming the range. Nothing on the console. */
 #ifndef HUD_ANCHOR
 #define HUD_ANCHOR(slot, start, end, side)
 #endif
-#define HUD_ANCHOR_LEFT (-1)
-#define HUD_ANCHOR_RIGHT 1
+#define HUD_ANCHOR_LEFT 1
+#define HUD_ANCHOR_RIGHT 2
+#define HUD_ANCHOR_TOP 4
+#define HUD_ANCHOR_BOTTOM 8
 
 P_TAG *hud_ot;
 int hud_blend_mode;
