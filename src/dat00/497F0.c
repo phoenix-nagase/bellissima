@@ -15,7 +15,7 @@
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern SpuCommonAttr snd_common_attr;
 extern SPRT sys_unused_sprts[]; /* two 8x8 SPRT sys_init_timer_light fills in; nothing draws them */
-extern unsigned char snd_voice_of[0xFF];
+extern unsigned char snd_voice_of[0x100]; /* commons.c */
 extern S4 snd_voices[];
 
 /* 497F0's .data, 0x800AC528-0x800ACED8. */

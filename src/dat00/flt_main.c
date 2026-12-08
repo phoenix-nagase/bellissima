@@ -1413,7 +1413,7 @@ unsigned char *mdl_draw_ft4(MdlFaceFT4 *a, int n, Scratch3F24 *w)
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
         i3 = m >> 24;
-        gte_ldsxy3(w->s.map.sxy[i0], w->s.map.sxy[i1], w->s.map.sxy[i2]);
+        gte_ldsxy3(w->s.mdl.sxy[i0], w->s.mdl.sxy[i1], w->s.mdl.sxy[i2]);
         gte_nclip();
         if (w->s.mdl.sz[i0] > w->s.mdl.sz[i1])
             m = w->s.mdl.sz[i0];
@@ -1438,10 +1438,10 @@ unsigned char *mdl_draw_ft4(MdlFaceFT4 *a, int n, Scratch3F24 *w)
         *(int *)&prim->u1 = a->uv[1];
         *(int *)&prim->u2 = a->uv[2];
         *(int *)&prim->u3 = a->uv[3];
-        *(int *)&prim->x0 = w->s.map.sxy[i0];
-        *(int *)&prim->x1 = w->s.map.sxy[i1];
-        *(int *)&prim->x2 = w->s.map.sxy[i2];
-        *(int *)&prim->x3 = w->s.map.sxy[i3];
+        *(int *)&prim->x0 = w->s.mdl.sxy[i0];
+        *(int *)&prim->x1 = w->s.mdl.sxy[i1];
+        *(int *)&prim->x2 = w->s.mdl.sxy[i2];
+        *(int *)&prim->x3 = w->s.mdl.sxy[i3];
         addPrim(w->ot + m, prim);
     }
     return (unsigned char *)a;
@@ -1550,7 +1550,7 @@ unsigned char *mdl_draw_gt4(MdlFaceGT4 *a, int n, Scratch3F24 *w)
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
         i3 = m >> 24;
-        gte_ldsxy3(w->s.map.sxy[i0], w->s.map.sxy[i1], w->s.map.sxy[i2]);
+        gte_ldsxy3(w->s.mdl.sxy[i0], w->s.mdl.sxy[i1], w->s.mdl.sxy[i2]);
         gte_nclip();
         if (w->s.mdl.sz[i0] > w->s.mdl.sz[i1])
             m = w->s.mdl.sz[i0];
@@ -1578,10 +1578,10 @@ unsigned char *mdl_draw_gt4(MdlFaceGT4 *a, int n, Scratch3F24 *w)
         *(int *)&prim->u1 = a->uv[1];
         *(int *)&prim->u2 = a->uv[2];
         *(int *)&prim->u3 = a->uv[3];
-        *(int *)&prim->x0 = w->s.map.sxy[i0];
-        *(int *)&prim->x1 = w->s.map.sxy[i1];
-        *(int *)&prim->x2 = w->s.map.sxy[i2];
-        *(int *)&prim->x3 = w->s.map.sxy[i3];
+        *(int *)&prim->x0 = w->s.mdl.sxy[i0];
+        *(int *)&prim->x1 = w->s.mdl.sxy[i1];
+        *(int *)&prim->x2 = w->s.mdl.sxy[i2];
+        *(int *)&prim->x3 = w->s.mdl.sxy[i3];
         addPrim(w->ot + m, prim);
     }
     return (unsigned char *)a;
@@ -1697,7 +1697,7 @@ unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u, Scratc
         i1 = (m >> 8) & 0xFF;
         i2 = (m >> 16) & 0xFF;
         i3 = m >> 24;
-        gte_ldsxy3(w->s.map.sxy[i0], w->s.map.sxy[i1], w->s.map.sxy[i2]);
+        gte_ldsxy3(w->s.mdl.sxy[i0], w->s.mdl.sxy[i1], w->s.mdl.sxy[i2]);
         gte_nclip();
         if (w->s.mdl.sz[i0] > w->s.mdl.sz[i1])
             m = w->s.mdl.sz[i0];
@@ -1735,10 +1735,10 @@ unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u, Scratc
             *(int *)&prim->u2 = a->uv[2];
             *(int *)&prim->u3 = a->uv[3];
             gte_strgb(&prim->r3);
-            *(int *)&prim->x0 = w->s.map.sxy[i0];
-            *(int *)&prim->x1 = w->s.map.sxy[i1];
-            *(int *)&prim->x2 = w->s.map.sxy[i2];
-            *(int *)&prim->x3 = w->s.map.sxy[i3];
+            *(int *)&prim->x0 = w->s.mdl.sxy[i0];
+            *(int *)&prim->x1 = w->s.mdl.sxy[i1];
+            *(int *)&prim->x2 = w->s.mdl.sxy[i2];
+            *(int *)&prim->x3 = w->s.mdl.sxy[i3];
             addPrim(w->ot + m, prim);
         } else {
             POLY_F4 *prim;
@@ -1746,10 +1746,10 @@ unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u, Scratc
             prim = (POLY_F4 *)prim_f4_next;
             prim_f4_next = (char *)(prim + 1);
             *(u_long *)&prim->r0 = a->nv;
-            *(int *)&prim->x0 = w->s.map.sxy[i0];
-            *(int *)&prim->x1 = w->s.map.sxy[i1];
-            *(int *)&prim->x2 = w->s.map.sxy[i2];
-            *(int *)&prim->x3 = w->s.map.sxy[i3];
+            *(int *)&prim->x0 = w->s.mdl.sxy[i0];
+            *(int *)&prim->x1 = w->s.mdl.sxy[i1];
+            *(int *)&prim->x2 = w->s.mdl.sxy[i2];
+            *(int *)&prim->x3 = w->s.mdl.sxy[i3];
             addPrim(w->ot + m, prim);
         }
     }

@@ -701,7 +701,10 @@ struct DIRENTRY card_dir[15] BSS ALIGN8;
 PadCfg pad_cfg_analog BSS ALIGN8;
 SPRT sys_unused_sprts[2] BSS ALIGN8;
 CamSet menu_cam BSS ALIGN8;
-char snd_voice_of[0xFF] BSS ALIGN8;
+/* 0x100, one more than the game's sounds: snd_voice_free on a free voice
+   (its sound 0xFF) writes entry 0xFF, which on the console was the
+   alignment padding after the table. */
+char snd_voice_of[0x100] BSS ALIGN8;
 char disp_ofs_env[0x18] BSS ALIGN8; /* size: to the next name */
 PadCfg pad_cfg_joystick BSS ALIGN8;
 char pad_buttons[0x10] BSS ALIGN8;
