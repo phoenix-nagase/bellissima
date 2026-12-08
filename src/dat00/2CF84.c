@@ -60,8 +60,10 @@ void hud_init_gauges(void) {
 
     hud_gauge_prims[0] = (HudGaugePrims *)sys_heap_alloc(0x780);
     hud_gauge_prims[1] = hud_gauge_prims[0] + 1;
-    c0 = *((u8 *)obj_table[0] + 0x2A4);
-    c1 = *((u8 *)obj_table[0] + 0x2A6);
+    /* The aircraft's silhouette (the damage display, s[25]) is its ground
+       shadow's texture: the low bytes of shadow_u and shadow_v. */
+    c0 = *(u8 *)&((PS *)obj_table[0])->shadow_u;
+    c1 = *(u8 *)&((PS *)obj_table[0])->shadow_v;
     for (i = 0; i < 2; i++) {
         h = hud_gauge_prims[i];
         SetLineF3(&h->l0);
