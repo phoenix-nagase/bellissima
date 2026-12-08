@@ -66,6 +66,12 @@ void hud_init_gauges(void) {
     c1 = *(u8 *)&((PS *)obj_table[0])->shadow_v;
     for (i = 0; i < 2; i++) {
         h = hud_gauge_prims[i];
+        /* The fuel at the top left; the damage display, the missiles and
+           the time at the right; the cockpit's speed and altitude (t) in
+           the middle. */
+        HUD_ANCHOR(i * 3, &h->l0, &h->s[6], HUD_ANCHOR_LEFT);
+        HUD_ANCHOR(i * 3 + 1, &h->s[6], &h->g, HUD_ANCHOR_RIGHT);
+        HUD_ANCHOR(i * 3 + 2, &h->g, &h->t[0], HUD_ANCHOR_LEFT);
         SetLineF3(&h->l0);
         *(u_long *)&h->l0.r0 = 0x4A10FF10;
         SetLineF3(&h->l1);
