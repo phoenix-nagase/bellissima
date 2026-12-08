@@ -16,16 +16,27 @@ int disp_ofs_x;
 int disp_ofs_y;
 extern char disp_ofs_env[];
 
-/* The screen's left and right edges for the flight's clip masks (a vertex
-   projected left of DISP_CLIP_LEFT or at DISP_CLIP_RIGHT and past is off
-   the screen): the console's 0 and 320. A port that draws a wider view
-   defines them before this header (docs/port.md). */
+/* The screen's edges for the flight's clip masks (a vertex projected left
+   of DISP_CLIP_LEFT, at DISP_CLIP_RIGHT and past, above DISP_CLIP_TOP, or at
+   DISP_CLIP_BOTTOM and past is off the screen): the console's 0, 320, 0 and
+   240. A port that draws a wider or taller view defines them before this
+   header (docs/port.md). The masks test the top and bottom on the packed
+   screen position, its y in the high half: DISP_CLIP_ABOVE and
+   DISP_CLIP_BELOW take that word with its low half cleared. */
 #ifndef DISP_CLIP_LEFT
 #define DISP_CLIP_LEFT 0
 #endif
 #ifndef DISP_CLIP_RIGHT
 #define DISP_CLIP_RIGHT 0x140
 #endif
+#ifndef DISP_CLIP_TOP
+#define DISP_CLIP_TOP 0
+#endif
+#ifndef DISP_CLIP_BOTTOM
+#define DISP_CLIP_BOTTOM 0xF0
+#endif
+#define DISP_CLIP_ABOVE(yhi) ((int)(yhi) < DISP_CLIP_TOP * 0x10000)
+#define DISP_CLIP_BELOW(yhi) ((int)(yhi) > DISP_CLIP_BOTTOM * 0x10000 - 1)
 
 /* The view the flight's world is chosen for, which a port that draws a
    wider view defines before this header as it does the clip edges

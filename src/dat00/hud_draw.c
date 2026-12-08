@@ -2057,7 +2057,7 @@ void hud_init_map(void)
     base = (u8 *)sys_heap_alloc(0x7B8);
     hud_map_prims[0] = (HudMapPrims *)base;
     hud_map_prims[1] = (HudMapPrims *)base + 1;
-    HUD_ANCHOR(7, base, (HudMapPrims *)base + 2, HUD_ANCHOR_LEFT); /* over the radar */
+    HUD_ANCHOR(7, base, (HudMapPrims *)base + 2, HUD_ANCHOR_BOTTOM | HUD_ANCHOR_LEFT); /* over the radar */
 
     for (i = 0; i < 2; i++) {
         p = hud_map_prims[i];
@@ -2479,7 +2479,7 @@ void hud_init_radar(void)
 
     hud_radar_prims[0] = (RadarPrims *)sys_heap_alloc(2 * sizeof(RadarPrims));
     hud_radar_prims[1] = hud_radar_prims[0] + 1;
-    HUD_ANCHOR(6, hud_radar_prims[0], hud_radar_prims[0] + 2, HUD_ANCHOR_LEFT); /* at the bottom left */
+    HUD_ANCHOR(6, hud_radar_prims[0], hud_radar_prims[0] + 2, HUD_ANCHOR_BOTTOM | HUD_ANCHOR_LEFT); /* at the bottom left */
     hud_radar_cluts[0] = 0x7902;
     hud_radar_cluts[2] = 0x7901;
     hud_radar_cluts[1] = 0x7903;
