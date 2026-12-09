@@ -104,6 +104,8 @@ POLY_F4 *pause_box;
 int sky_top_r;
 POLY_G4 *sky_low_g4_fog;
 POLY_G4 *sky_high_g4_fog;
+/* The storms' timers (sky_draw): they count the frames sky_draw draws, not
+   the game's updates. */
 int sky_thunder_timer;
 int sky_flash_timer;
 
@@ -199,7 +201,17 @@ void map_draw_tris(MapFaceT *a, int n, Scratch3F24 *w)
    row and column are folded into 0..0xFF, the byte at map_cells[row << 8
    | column] picks model map_models[byte] (0 is an empty cell), and models
    may have up to 64 vertices, the first 32 clip-tested. Bit 0x400 of
-   flt_mission_flags turns off the small offset applied to the cell position. */
+   flt_mission_flags turns off the small offset applied to the cell position.
+   That offset is the earth's curve: the cell's middle, less the camera's
+   place, (dx, h, dz), is drawn at (dx - dx/128, h + dist/128, dz - dz/128),
+   dist its distance, four times that for a near cell (dist up to 0x1000),
+   whose model's vertices are at four times the scale. Each cell is bent as
+   a whole, by its middle's distance, so two cells place a corner they
+   share a fraction of a pixel apart. The cells' offsets are whole: dx
+   and dz count from the camera's place rounded to 4 * 2048 of the
+   world's across, h from it rounded to 8192 in height (map_draw), so the
+   ground steps by up to a pixel as the camera moves. The vertices are in half the middle's units (the
+   translation is twice the rotated middle). */
 void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
 {
     int i, j, k, b;
@@ -2486,7 +2498,9 @@ int obj_draw_lines(Scratch3F24 *w)
    w[0x308..0x314]: places each relative to pos, skips far ones, optionally
    applies the record's rotation (flag 0x10000000), then transforms,
    clip-tests and draws model map_models[word 5] like map_draw_rows_high.
-   Declared int with no return value. */
+   The places less pos are each rounded to 8192 of the world's, and bent by
+   the earth's curve as map_draw_rows bends a cell (in height only with
+   flag 0x1000000). Declared int with no return value. */
 int map_draw_objs(int *pos, Scratch3F24 *w)
 {
     int i;
@@ -3197,7 +3211,11 @@ void sky_init(void)
    starts sounds 0x82 and 0x83 or 0x84), plus the six POLY_FT4 of sky_body_quads and the
    POLY_FT4 of sky_high_quad in one mode or the four POLY_FT4 of sky_horizon_quads,
    placed by cam_obj.m.rot.yaw, in the other; links them into the ordering
-   table. */
+   table. All of it flat, on the screen, not projected: the pitch moves it
+   by pitch * 0x9B9 >> 12 rows (about 0.6 of a pixel for each of the 4096
+   to a turn), the height by -(vy >> 19), the yaw the horizon's band by
+   (yaw + 0x800) * 0x9C >> 8 columns, each rounded to whole pixels, and the
+   roll turns the corners by the GTE's rotation, also to whole pixels. */
 void sky_draw(void)
 {
     int x[4];
