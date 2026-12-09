@@ -2739,7 +2739,10 @@ void hud_init_radar(void)
    collects up to 42 blips (12-byte records at 0x1F800200) from the
    obj_table actors and the wpn_missiles entries flagged 0x100, rotated by
    -hud_map_angle, and links a sprite or tile per blip by its type. The blips
-   of actors `tgt`, `lock` and `sel` are marked. */
+   of actors `tgt`, `lock` and `sel` are marked. Jammed, it scatters noise
+   tiles by rand; paused, it seeds rand from sys_frame_count first, so a
+   paused frame's noise holds still, and the game's random numbers start
+   again from that seed when it goes on. */
 void hud_draw_radar(int mode, int tgt, int lock, int sel)
 {
     RadarPt pt[2];

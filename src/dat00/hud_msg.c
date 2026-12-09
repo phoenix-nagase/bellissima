@@ -1470,7 +1470,9 @@ void hud_phase_events(void)
    with its range class in hud_data radar_mode..radar_sel, scans the D_800B8790 entries
    for the lock state hud_missile_result and its cue, runs the warning tone states
    hud_tone_mode..hud_tone_timer and the random f84 countdown, and handles the
-   events of stages 0x18, 0x19 and 0x21. */
+   events of stages 0x18, 0x19 and 0x21. It runs as the frame is drawn
+   (hud_frame), paused too, and clears and sets the player's target each time
+   (tgt_clear_player_target, tgt_set_player_target, tgt_update_player). */
 void hud_update(void)
 {
     int sp10;
@@ -1793,7 +1795,10 @@ void hud_update(void)
    time left, fills fields of hud_data from the object p (scaled p[1] and p[12],
    counters from sys_frame_count), updates the hud_flags bits, and when
    plr_stage is 3 or 4 sets a point (f64) between land_rect and the
-   results of vec_distance/vec_local_angles for it (f58-f60). */
+   results of vec_distance/vec_local_angles for it (f58-f60). Of what it
+   works out, the game reads hud_alt_agl, the height above the ground
+   (hud_update_alerts' ground warning); the angles f18, f1C, f20 and
+   hud_map_angle are only drawn (the ladder, the tapes, the radar). */
 void hud_update_readouts(int *arg) {
     short sv[2];
     int *o = (int *)obj_table[0];

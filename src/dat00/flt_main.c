@@ -5463,7 +5463,14 @@ void flt_frame(void)
 /* Draws a flight frame: swaps the scratchpad state in and out of three
    buffers around sky_draw, map_draw and obj_draw_all, draws a fade quad,
    prints the HUD text lines and, while sys_paused is 1, the pause menu (pad
-   type and the flt_options toggles). */
+   type and the flt_options toggles).
+   Not only a drawing: it moves the camera first (cam_follow, unless
+   cam_mode is 0), and the HUD (hud_frame) does some of the game's work, paused
+   too: hud_update picks and sets the player's target, hud_update_targets
+   measures it from the sight (hud_target_screen_dist, which plr_steer_2axis
+   reads), hud_update_readouts the height above the ground for the warning,
+   and the jammed radar's noise draws from rand. Drawn twice, a frame changes
+   the game. */
 void flt_draw(int a)
 {
     int *r;

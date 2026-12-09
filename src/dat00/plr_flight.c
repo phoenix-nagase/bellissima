@@ -847,7 +847,10 @@ void plr_update_attitude(PS *p)
 /* Moves the control values at 0x120 and 0x124 toward the current input
    (the bits of pad_held, or the analog values pad_axes[1] and pad_axes[2]
    when pad_axis_mask selects them) at rates from the plr_ac_specs entry o[2],
-   then decays the word at 0x70 and keeps bit 1 of the flags at 0x110. */
+   then decays the word at 0x70 and keeps bit 1 of the flags at 0x110. The
+   pitch's limit and rate are lower while the target is within 0x100 of the
+   sight on the screen (hud_target_screen_dist, which the HUD works out as it
+   draws): an aim assist. */
 void plr_steer_2axis(PS *o)
 {
     int idx = o->model;
