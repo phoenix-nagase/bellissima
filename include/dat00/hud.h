@@ -24,7 +24,7 @@ HudData *hud_data;
 int hud_color;
 unsigned short hud_clut;
 int hud_flags;
-int hud_target_screen_dist;
+int hud_target_screen_dist; /* from the sight to the target's box, on the screen (0x400: none); hud_update_targets, read by plr_steer_2axis */
 Glyph *hud_msg_glyphs;
 int *hud_map_center;
 int hud_alert_mask;
