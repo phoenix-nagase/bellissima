@@ -532,7 +532,11 @@ int hud_draw_seeker(int a0, int *a1, intptr_t a2, int a3, int arg5)
     /* PERFRAME(step): the seeker moves toward the target by a3 (the
        weapon's f78, in 16ths of a pixel) each frame drawn while not paused,
        and locks when it arrives: the time a lock takes. It runs from the
-       HUD, so per frame drawn. */
+       HUD, so per frame drawn, not per game step (the same on the console).
+       The lock it ends in is the player's target (plr_actor->target, set
+       at the end of the HUD's target pass), which the other aircraft read
+       in the game's step: a port that draws more often than it steps
+       locks faster in real time unless this is counted in steps. */
     if (sys_paused != 1) {
         hud_seeker.x = (unsigned short)hud_seeker.x + (unsigned short)v[4];
         hud_seeker.y = (unsigned short)hud_seeker.y + (unsigned short)v[5];
