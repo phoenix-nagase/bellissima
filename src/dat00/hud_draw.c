@@ -560,7 +560,9 @@ void hud_init_prims(void)
    draw-area clips, the heading tape from ->f18, the pitch ladder rotated by
    -f20 through the 0x1F800200 scratch, the hud_circle polylines, the
    reticle lines and sprites, and the attitude box with arrow triangles
-   copied from a table. hud_flags bits select the variants. */
+   copied from a table. hud_flags bits select the variants. The HUD is
+   drawn additive, so bright things under it (mission 16's water lines low
+   over the river) show through it. */
 void hud_draw_main(void)
 {
     int *sc;
