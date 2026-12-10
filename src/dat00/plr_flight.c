@@ -63,6 +63,9 @@ void sky_rain_update(void)
             dst = &rec->v[j * 2 + 1];
             flag = &rec->vis[j];
 
+            /* PERFRAME(step): a streak is drawn from the point's last place
+               to this one, so its length is how far the view moved in one
+               step, and the 0xFA1 below is a jump in one step. */
             dst->vx = src->vx;
             dst->vy = src->vy;
             dst->vz = src->vz;
@@ -107,6 +110,8 @@ int flt_update(void)
         o = (int *)obj_table[i];
         if (o[0] & 0x3000)
             o[0] &= ~0x3000;
+        /* PERFRAME(timer): an actor of this kind comes back 0x64 steps (3.3
+           s) after the count kept at its 0xB4. */
         if (flt_phase == 1 && (o[0] & 0x200100) == 0x200000 && sys_frame_count - o[0xB4 / 4] > 0x64) {
             if ((rand() / 0x4000) & 1)
                 SCRATCH->vec.vx = 0xF9A01000;
@@ -122,6 +127,8 @@ int flt_update(void)
     {
         MuzzleFlash *c = plr_muzzle_flash;
         if (c->flags & 0x100) {
+            /* PERFRAME(step): the muzzle flash's time, t_step a step, until
+               t_end. */
             c->t += c->t_step;
             if (c->t_end != 0 && c->t >= c->t_end)
                 c->flags = 0;
@@ -148,6 +155,9 @@ int flt_update(void)
                 replay_fx_count = n + 1;
             }
         }
+        /* PERFRAME(timer): a round lives life steps and can hit for its
+           first hit_steps; it moves by its velocity each step (linear), and
+           the swept test covers one step's path. */
         if (m->age < m->life) {
             m->x += m->vel_x;
             m->y += m->vel_y;
@@ -219,13 +229,19 @@ int flt_update(void)
                     replay_fx_count = n + 1;
                 }
             }
+            /* PERFRAME(emit): one puff of smoke per missile per step: the
+               trail's spacing is the missile's speed. */
             fx_spawn_smoke((int *)b, 0x1E, 0x2B, 1);
             kk = b->target;
+            /* PERFRAME(timer): the missile homes from its guide_from to its
+               guide_until step of age. */
             if (kk >= 0 && obj_table[kk]->hp > 0 && b->age >= b->guide_from && b->age < b->guide_until) {
                 int v;
                 r = vec_local_angles(&b->rot.pitch, (int *)b, &obj_table[kk]->m.pos.vx, sp);
                 v = sp[0];
                 b->rot_rate.pitch = v;
+                /* PERFRAME(step): the missile turns at most 7 angle units a
+                   step on each axis (18 degrees a second). */
                 if (v > 7)
                     b->rot_rate.pitch = 7;
                 else if (v < -7)
@@ -238,16 +254,23 @@ int flt_update(void)
                     b->rot_rate.yaw = -7;
                 b->rot_rate.roll = 0;
                 obj_turn(&b->rot.pitch, &b->rot_rate.pitch);
+                /* PERFRAME(step): it is taken to hit when the target is
+                   nearer than it flies in one step (speed >> 11) and dead
+                   ahead. */
                 if (r < (b->speed >> 11) && abs(b->rot_rate.pitch) < 0x24 && abs(b->rot_rate.yaw) < 0x24)
                     s = b->target;
                 obj_velocity_from_angles(b);
                 obj_move((int *)b);
             } else {
                 obj_velocity_from_angles(b);
+                /* PERFRAME(step): unguided, it moves by its velocity each
+                   step. */
                 b->pos.vx += b->vel.vx;
                 b->pos.vy += b->vel.vy;
                 b->pos.vz += b->vel.vz;
             }
+            /* PERFRAME(step): it gains 0xB2A of speed a step, up to
+               max_speed; its age counts steps (timer), up to life. */
             b->speed += 0xB2A;
             if (b->max_speed < b->speed)
                 b->speed = b->max_speed;
@@ -297,6 +320,7 @@ int flt_update(void)
             flt_ending = 1;
             flt_start_locked = 1;
         }
+        /* PERFRAME(timer): the first 0x3C steps (2 s) of the phase. */
         if ((flt_phase & 4) && !(flt_mission_flags & 0x400) && flt_phase_time < 0x3C) {
             plr_update_attitude(plr_actor);
             plr_update_matrices(plr_actor);
@@ -318,10 +342,16 @@ int flt_update(void)
         if (pad_held & 0x400) {
             if ((pad_pressed & 0x400) || (flt_phase == 1 && flt_phase_time == 0))
                 snd_play(0x1D, 0x60, 0x60);
+            /* PERFRAME(emit): the gun's rate of fire: 0x50 a step (0x6E for
+               the aircraft that alternate barrels, once they have), a round
+               at each 0x100, so 9.4 (12.9) rounds a second. Already a
+               fraction kept between steps; scales linearly. */
             if (p->plr_flags & 0x10)
                 p->gun_accum += 0x6E;
             else
                 p->gun_accum += 0x50;
+            /* PERFRAME(step): the gun's ammunition goes down by 0x180 for
+               each step the trigger is held, whatever the rounds fired. */
             p->gun_ammo -= 0x180;
             if (p->gun_ammo < 0) {
                 p->gun_ammo = 0;
@@ -417,6 +447,8 @@ int flt_update(void)
     }
 
     if (cam_mode == 3) {
+        /* PERFRAME(timer): the kill view ends 0x5A steps (3 s) after its
+           target stopped being alive and drawn, counted in cam_kill_time. */
         if ((obj_table[cam_target]->flags & 0x4000100) != 0x100)
             cam_kill_time++;
         if ((pad_pressed & 0x1F00) || cam_kill_time > 0x5A) {
@@ -446,6 +478,8 @@ int flt_update(void)
             short *c;
             /* FAKE(asm): a hard-register v keeps its load below the count shift; as a pseudo the load is scheduled first and the flt_ending constant lands above c */
             register int v HARD_REG("$2");
+            /* PERFRAME(step): mission 0x21's model rises one unit a step
+               until -0x40. */
             if (flt_stage_model_y_ofs < -0x40)
                 flt_stage_model_y_ofs++;
             else
@@ -465,6 +499,10 @@ int flt_update(void)
             MapObj *d = map_objs;
             d[0].flags &= ~0x100;
             d[1].flags &= ~0x100;
+        /* PERFRAME(timer): mission 0x19: a stretch of the mission's time,
+           in steps since its start; the PAL releases have their own counts,
+           so these are times (180 s to 270 s), and the height below moves
+           16 a step at its start and end. */
         } else if ((u32)(sys_frame_count - NTSC_PAL(0x1518, 0x1194)) < NTSC_PAL(0xA8D, 0x8CB)) {
             short *a;
             SVECTOR *c;
@@ -646,6 +684,10 @@ void plr_update_attitude(PS *p)
         {
             int t = p->m.path.pitch;
 
+            /* PERFRAME(step): stalled: the nose drops 0x20 angle units a
+               step while above level; below level by (pitch + 0x400) >> 5 a
+               step, between 1 and 0x20 (ease: a 32nd of what is left to
+               straight down). */
             if (t >= -0x3C9) {
                 if (t >= 0)
                     p->m.path.pitch = t - 0x20;
@@ -664,6 +706,9 @@ void plr_update_attitude(PS *p)
             int t = p->ctl_roll;
 
             if (t > 0) {
+                /* PERFRAME(step): stalled: each control rate returns to
+                   zero by its aircraft's roll_ret, pitch_ret, yaw_step a
+                   step. */
                 p->ctl_roll = t - plr_ac_specs[k].roll_ret;
                 if (p->ctl_roll < 0)
                     p->ctl_roll = 0;
@@ -731,10 +776,17 @@ void plr_update_attitude(PS *p)
             n = 4;
             break;
         }
+        /* PERFRAME(pulse): a hit's kick: actor flag 0x1000 is set by a
+           missile's hit and cleared at the next step's start (flt_update),
+           so this adds to the control rates once per hit. Must stay once,
+           whatever the step. */
         p->ctl_yaw += plr_roll_ctl_yaw_tab[idx] * n;
         p->ctl_pitch += plr_roll_ctl_pitch_tab[idx] * n;
     }
     if (((GameState *)FIXED_RAM(0x80010000))->expert_ctrl == 1) {
+        /* PERFRAME(step): with expert_ctrl 1: each angle of the path turns by
+           its control rate >> 8 a step. The rate's low 8 bits are dropped
+           at each step, so a shorter step must add them up, not shift. */
         if (abs(q->path.roll) > 0x400) {
             q->path.pitch -= p->ctl_pitch >> 8;
             q->path.roll -= p->ctl_roll >> 8;
@@ -785,6 +837,10 @@ void plr_update_attitude(PS *p)
         p->pitch_defl = p->ctl_pitch / 64;
         p->roll_defl = p->ctl_roll / 64;
         p->yaw_defl = p->ctl_yaw / 32;
+        /* PERFRAME(step): the path's turn of this step (mat_rotate_local
+           turns the matrix by it in plr_update_matrices): the control rates
+           >> 8, plus what the roll adds to yaw and pitch from the tables.
+           Angle units a step. */
         q->path_rate.pitch = p->ctl_pitch >> 8;
         q->path_rate.roll = (p->ctl_roll + extra) >> 8;
         t = p->ctl_yaw / 256;
@@ -807,6 +863,8 @@ void plr_update_attitude(PS *p)
         } else {
             INTERP8(-q->rot.pitch + 0xC00);
         }
+        /* PERFRAME(step): the speed word gains lim << 5 a step from the
+           pitch (plr_pitch_speed_tab: diving speeds up, climbing slows). */
         p->throttle += lim << 5;
         q->speed = p->throttle >> 9;
         if (q->pos.vy < (int)0xF8AD0000)
@@ -875,6 +933,10 @@ void plr_steer_2axis(PS *o)
 
     if ((pad_held & 2) || ((pad_axis_mask & 2) && pad_axes[1] < 0)) {
         if (pad_axis_mask & 2) {
+            /* PERFRAME(step): the pitch control rate moves toward the
+               stick's value by pitch_acc >> 3 a step, and back by pitch_ret
+               a step: the same for every step of a control rate below, by
+               the aircraft's plr_ac_specs entry. */
             plr_approach(&o->ctl_pitch, a * pad_axes[1] >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret);
         } else {
             { int t = o->ctl_pitch;
@@ -960,6 +1022,8 @@ void plr_steer_2axis(PS *o)
     if ((o->plr_flags & 2) || (!(pad_axis_mask & 2) && !(pad_held & 3)) || ((pad_axis_mask & 2) && pad_axes[1] == 0)) {
         int v = q->path.roll;
         if (v > 0) {
+            /* PERFRAME(step): levelling off: the roll returns to zero by
+               0x21 angle units a step (87 degrees a second). */
             if (abs(v) < 0x21)
                 q->path.roll = 0;
             else
@@ -979,6 +1043,8 @@ void plr_steer_2axis(PS *o)
    other way round when moving down), without passing lim. */
 void plr_approach(int *a, int lim, int up, int down) {
     int v = *a;
+    /* PERFRAME(step): one step of a control rate, up or down an amount per
+       step. */
     if (v < lim) {
         if (v > 0) {
             *a = v + up;
@@ -1026,6 +1092,9 @@ int plr_steer_3axis(PS *o)
 
     if ((pad_held & 2) || ((pad_axis_mask & 2) && pad_axes[1] < 0)) {
         if (pad_axis_mask & 2) {
+            /* PERFRAME(step): the control rates move toward the stick's
+               values by the aircraft's amounts per step, as in
+               plr_steer_2axis. */
             APPROACH(&o->ctl_pitch, plr_ac_specs[idx].pitch_max * pad_axes[1] >> 12, plr_ac_specs[idx].pitch_acc >> 3, plr_ac_specs[idx].pitch_ret)
         } else {
             { int t = o->ctl_pitch;
@@ -1107,6 +1176,10 @@ int plr_steer_3axis(PS *o)
                     o->ctl_yaw = lim;
             }
             if (o->ctl_yaw <= 0x1C2 - plr_ac_specs[idx].yaw_max) {
+                /* PERFRAME(timer): yaw_hold counts the steps the yaw
+                   control is held at its limit; from 0x10 steps (0.53 s)
+                   the aircraft rolls with it (the other three counts below
+                   are the same). */
                 o->yaw_hold = (o->yaw_hold + 1) | 0x10000000;
                 if (o->yaw_hold > 0x1000000F && o->m.rot.roll >= -0x2A)
                     r = -0x100;
@@ -1198,6 +1271,8 @@ void plr_speed_up(PS *a0) {
     else if (result > 0x1B2B50)
         result = 0x1B2B50;
 
+    /* PERFRAME(step): the speed word's gain for this step, 0x191B0 to
+       0x1B2B50: an acceleration. */
     v = a0->throttle + result;
     a0->throttle = v;
     if (v > 0x12000000)
@@ -1219,6 +1294,7 @@ inline void plr_speed_down(PS *o) {
     } else {
         d = plr_brake_tab[a];
     }
+    /* PERFRAME(step): the speed word's loss for this step while braking. */
     o->throttle += d;
     if (o->throttle < 0) {
         o->throttle = 0;
@@ -1240,6 +1316,8 @@ inline void plr_speed_drift(PS *o) {
     } else {
         d = plr_drift_tab[a];
     }
+    /* PERFRAME(step): the speed word's drift for this step with no throttle
+       input, toward the speed where plr_drift_tab is zero. */
     o->throttle += d;
 }
 
@@ -1307,6 +1385,9 @@ void plr_thrust_accel(PS *p) {
     int *a = &p->brake;
     int *b = &p->burner;
     int *c = &p->f140;
+    /* PERFRAME(step): the three levels move 0x10 or 0x40 a step between 0
+       and 0x200 (drawn: the nozzles and the airbrake), here and in the two
+       functions below. */
     *a -= 0x10;
     if (*a < 0) {
         *a = 0;
@@ -1392,6 +1473,8 @@ void plr_update_ground(Actor *arg0, Motion *arg1)
     int d2;
     int k;
 
+    /* PERFRAME(step): the actor moves by its velocity (obj_move): velocity
+       is distance per step everywhere. */
     obj_move(&arg1->pos.vx);
 
     r = map_ground_height(&arg0->m.pos.vx);
@@ -1470,6 +1553,8 @@ void plr_debug_fly(Motion *s, int *m, short *o)
 
     if (pad_raw & 0x80) {
         if (pad_raw & 0x1000) {
+            /* PERFRAME(step): the one place the game scales by the time a
+               frame took (sys_frame_ticks, in vertical blanks; no caller). */
             temp = s->speed * sys_frame_ticks;
             s->pos.vz += temp;
         }
@@ -1626,6 +1711,8 @@ int plr_crash(PS *p)
                 fx_spawn_smoke(&plr_actor->m.pos.vx, 0xC8, 3, 0x700);
             }
             if (flt_mission_flags & 0x400) {
+                /* PERFRAME(timer): the crash view looks from where the
+                   player was 4 to 0x3C recorded steps ago. */
                 n = 0x40 - (p->m.speed >> 12);
                 if (n <= 0)
                     n = 1;
@@ -1715,9 +1802,12 @@ int plr_crash(PS *p)
             RETURN_UNSET;
         }
         obj_move(&p->m.pos.vx);
+        /* PERFRAME(every): smoke on every other step. */
         if (sys_frame_count & 1)
             fx_spawn_smoke(&plr_actor->m.pos.vx, 0x50, 0x20, 0x200);
         if (flt_mission_flags & 0x400) {
+            /* PERFRAME(step): the falling aircraft rolls 0x10 angle units a
+               step. */
             p->m.rot.roll += 0x10;
             mat_from_angles(&p->m.rot.pitch, p->imat.f, (short *)&p->mat);
             cam_obj.m.pos.vx = p->m.pos.vx + 0x1F4000;
@@ -1726,6 +1816,9 @@ int plr_crash(PS *p)
             RETURN_UNSET;
         }
         q = &cam_obj.m.pos.vx;
+        /* PERFRAME(step): gravity on the falling aircraft: 0xD11 of
+           downward velocity a step (velocity is per step, so this is per
+           step squared). */
         p->m.vel.vy += 0xD11;
         cam_obj.m.rot.roll = 0;
         cam_obj.m.rot.yaw = 0;
@@ -1742,6 +1835,8 @@ int plr_crash(PS *p)
         break;
     case 3:
         flt_check_end(1);
+        /* PERFRAME(every): an explosion every 9th step of the phase and
+           smoke every 8th. */
         if (flt_phase_time % 9 == 0)
             fx_spawn_explosion(&plr_actor->m.pos.vx, 0x64, 0x80, 1);
         if (!(flt_phase_time & 7))
@@ -1758,6 +1853,8 @@ int plr_crash(PS *p)
             obj_move_back(&cam_obj.m.pos.vx);
         else
             cam_circle((intptr_t)&cam_obj, 0);
+        /* PERFRAME(emit): eight pieces of debris a step for steps 2 to 5 of
+           the stage, drawn with the BIOS's rand. */
         if (plr_stage_time >= 2 && plr_stage_time < 6) {
             for (i = 8; i > 0; i--) {
                 x = rand() / 128 % 256 + 0x300;
@@ -1765,6 +1862,8 @@ int plr_crash(PS *p)
                 fx_spawn_debris(&p->m.pos.vx, x, y, ((rand() / 10922 % 3 + 2) << 8) | 0x3000078);
             }
         }
+        /* PERFRAME(timer): from step 0xC of the stage, an explosion every
+           3rd step and another every 9th (every), placed with rand. */
         if (plr_stage_time >= 0xC) {
             v[1] = p->m.pos.vy;
             if (flt_phase_time % 3 == 0) {
@@ -1802,6 +1901,7 @@ void plr_orbit_view(PS *p)
     flt_check_end(1);
     a = p->m.speed;
     q = &p->m;
+    /* PERFRAME(step): the speed moves toward 0x18000 by 0x800 a step. */
     if (a < 0x18000) {
         if (abs(0x18000 - a) < 0x800)
             p->m.speed = 0x18000;
@@ -1823,6 +1923,8 @@ void plr_orbit_view(PS *p)
             int t, d;
 
             t = q->rot.roll;
+            /* PERFRAME(step): the roll returns to level by 0x21 angle units
+               a step (here and three times below). */
             if (t != 0) {
                 d = 0x21;
                 if (abs(t) < 0x21)
@@ -1848,6 +1950,7 @@ void plr_orbit_view(PS *p)
             p->plr_flags &= 0xF0FFFFFF;
             return;
         }
+        /* PERFRAME(timer): 0x3C steps (2 s) into the phase. */
         if ((flt_phase & 0x10) || flt_phase_time > 0x3C) {
             {
                 int t, d;
@@ -1864,6 +1967,11 @@ void plr_orbit_view(PS *p)
                     }
                 } else if (q->pos.vy < -0x1388000) {
                     if (q->rot.pitch != 0) {
+                        /* PERFRAME(ease): the pitch moves toward level (or
+                           0x40 below -0x1388000) by a 64th of what is left
+                           a step, at least 8 and at most 16 angle units (so
+                           linear except at the very end); the same for the
+                           path's pitch below. */
                         s = abs(q->rot.pitch) * 16 >> 10;
                         if (s < 8)
                             s = 8;
@@ -1944,6 +2052,8 @@ void plr_orbit_view(PS *p)
         }
     }
     if (!(flt_mission_flags & 0x400)) {
+        /* PERFRAME(timer): the aircraft stands still for the first 0x3C
+           steps (2 s) of phase 4. */
         if (!(flt_phase & 4) || flt_phase_time >= 0x3C) {
             obj_velocity_from_matrix((void *)&p->path_mat, &q->vel.vx, q->speed);
             obj_move(&p->m.pos.vx);
@@ -1978,6 +2088,9 @@ void plr_orbit_view(PS *p)
 
         cam_target = 0;
         q = (Motion *)&cam_obj.m.pos.vx;
+        /* PERFRAME(step): the view circles the aircraft 8 angle units a
+           step, from the phase's step count: once round in 512 steps (17
+           s). */
         ang = flt_phase_time;
         ang <<= 3;
         ang &= 0xFFF;
@@ -1993,6 +2106,9 @@ void plr_orbit_view(PS *p)
         cam_obj.m.path.roll = 0;
         cam_obj.m.path.yaw = 0;
         cam_obj_path_pitch[0] = 0;
+        /* PERFRAME(timer): the view looks at the last target for the first
+           4 s of the phase (0x78 steps; 0x64 in the PAL releases, at 25 a
+           second). */
         if ((flt_phase & 4) && flt_phase_time < NTSC_PAL(0x78, 0x64) && plr_view_target != 0
             && ((e = (int *)obj_table[plr_view_target])[0] & 0x100)) {
             vec_local_angles(&q->path.pitch, &q->pos.vx, e + 9, r);
