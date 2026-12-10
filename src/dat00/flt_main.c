@@ -175,6 +175,19 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/flt_main", _start); /* HASM: hand-writte
    offset over 0x120F7800, which is 17407 steps, so 34814 units for the
    ground and the map objects and 17407 for the rest.
 
+   Cuts. A near quad is cut by map_subdiv_quad, and its middle is the
+   midpoint of corners 0 and 3, not of the whole quad. Cut again and
+   again the pieces so converge on the triangles 0-1-3 and 0-3-2, where
+   drawn uncut the GPU takes 0-1-2 and 1-2-3. A quad that is not flat
+   changes shape where cutting begins, and one whose texture is not one
+   even mapping shifts its picture; this is the largest visible jump
+   there, more than the halved and rounded texture places. Measured on
+   the USA disc: in mission 12 12% of the quads drawn have corner 3 more
+   than 4 units off the plane of corners 0 1 2 (at most 22); in the
+   demo's mission 4%, at most 90, with the fourth corner's texture place
+   up to 36.6 texels off an even mapping; mission 5's are flat but up to
+   7 texels off; mission 1's are all level 4, flat and evenly textured.
+
    Colour, light and fog. A face's colour word modulates its texture, 0x80
    leaving a texel as it is; the data's are shades baked in, most of
    them grey, one a face, or one a corner in the near models of the actors (mdl_draw_gt).
@@ -318,13 +331,18 @@ void map_draw_tris(MapFaceT *a, int n, Scratch3F24 *w)
    vertex list, in units, and the translation twice the rotated middle
    (the middle is in two-unit steps). A cell within 0x1000 is near: the
    middle times four and the model's second vertex list, the same shape
-   four times as large, in quarter units.
+   four times as large, in quarter units. The far list is the near one / 4,
+   rounded: at most 0.5 units apart over every cell drawn in missions 1,
+   5, 12 and the demo's.
 
    The vertices are projected three at a time into w (sxy, sz), up to 64;
    the first 32 are tested against the screen's edges into the four masks
    (DISP_CLIP_*: x below 0 or from 320, y below 0 or from 240), and a
    model of fewer than 32 vertices that are all off one edge is skipped
-   whole. Then the faces, the triangles' records first and the quads'
+   whole. The tests read the projected places, and a vertex behind the
+   camera cannot be projected by the GTE (its place is not meaningful), so
+   a cell or face can be dropped wrongly: low over the ground a cell under
+   the aircraft can vanish. Then the faces, the triangles' records first and the quads'
    after them: far by map_draw_tris and map_draw_quads, near by
    map_draw_tris_near and map_draw_quads_near, which also cut them up.
    A model without the tag 0x5907 or with more than 64 vertices is not
@@ -568,7 +586,8 @@ void map_draw_quads(MapFaceQ *a, int n, Scratch3F24 *w)
    by index) as four POLY_FT3 about its middle, so that each fades by its
    own depth: a-b-m, m-b-d, m-d-c and m-c-a. The middle m is half-way
    between b and c on the screen, its texture place half-way between a's
-   and d's (the other diagonal; the same point of a parallelogram), from
+   and d's (the other diagonal: the same point only for a parallelogram,
+   otherwise the picture sits a little off the geometry), from
    the first set of texture words whichever the face uses. A piece's
    depth is the largest of its two corners' and the four corners' mean;
    its fog step is (depth / 16 - 0x780) / 16, none up to depth 0x7800, and
@@ -698,7 +717,11 @@ void map_draw_quad_fan(int a, int b, int c, int d)
    of the last cut (lv[cuts - 1]), where map_subdiv_quad stops. A face
    with any of the low byte of flags set is kept through the facing test
    to be cut, each piece then tested for itself; one not cut is drawn as
-   one POLY_FT4 if it faces the camera. The first set of texture words
+   one POLY_FT4 if it faces the camera. Of the flags in the data: no quad
+   has the low byte's edge bits without a level; bit 30 (the second set
+   of texture words) is only in the demo's mission; a low byte of exactly
+   4 (fanned in the far cell) is in the demo's mission and mission 5,
+   not in 1 or 12. The first set of texture words
    always; no fog, a near cell being far from entry 0x780. */
 void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F24 *w)
 {
@@ -785,6 +808,10 @@ void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F24 *w)
    colour (sub_code), CLUT and texture page (sub_clut, sub_tpage), at the
    face's entry (sub_ot); at a cut before the last, each piece left is cut
    again, with the next buffer. The pieces are not given depths of their own.
+   The middle is the midpoint of a and d, so cut over and over a quad
+   converges on the triangles a-b-d and a-d-c, where uncut the GPU takes
+   a-b-c and b-c-d: a quad not flat changes shape, and one not evenly
+   textured shifts its picture, from the first cut (see the overview).
    obj_draw_sprites cuts the player's shadow once with this too. */
 void map_subdiv_quad(void *a, void *b, void *c, void *d, u32 ta, u32 tb, u32 tc, u32 td, void *mv)
 {
