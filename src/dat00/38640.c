@@ -67,6 +67,8 @@ void death_blast_puff(Actor *p, int a, int idx)
             flags = x | v;
         }
     } else {
+        /* PERFRAME(every): a puff on every other step, by the mode's step
+           count and the actor's number. */
         if (((p->tgt + sys_frame_count) & 1) != 0)
             return;
         {
@@ -216,12 +218,17 @@ void death_fall_init(Actor *p, int b, int unused, int d)
         p->m.path.pad = p->m.rot.pad;
     }
 
+    /* PERFRAME(timer): step_timer: the steps the fall lasts. Each death_
+       function counts it down one a step and bursts in its last 7
+       (death_final_puffs). */
     p->step_timer = b;
 
     q = &p->m.pos.vx;
     fx_spawn_explosion(q, 0x50, 0xF0, 0x20);
     snd_play_at(0x26, 0x41, q);
 
+    /* PERFRAME(chance): the fall's amounts are picked from rand and from
+       the mode's and the phase's step counts as random numbers. */
     p->step_flags = (rand() / 0x4000) % 2;
     a = sys_frame_count & 3;
     w = (flt_phase_time & 3) + 1;
@@ -275,6 +282,7 @@ int death_blowup(Actor *p, int a)
         p->st[0] = 1;
         break;
     case 1:
+        /* PERFRAME(timer): the fall's count, down one a step. */
         if (p->step_timer < 7)
             death_final_puffs(p, (p->step_timer << 12) >> 3, a);
         p->m.rot_rate.pitch = 0;
@@ -289,6 +297,8 @@ int death_blowup(Actor *p, int a)
             p->st[0] = 0;
             return 1;
         }
+        /* PERFRAME(every): the smoke changes kind every 8 steps of the
+           mode's count, and alternates on the count's odd steps. */
         if (sys_frame_count & 8)
             snd_play_at(0x25, 0x35, &p->m.pos.vx);
         if (a) {
@@ -344,6 +354,9 @@ int death_spin_dive(Actor *p)
     case 1:
         obj_shed_debris((u8 *)p);
         p->m.rot_rate.pitch = 0;
+        /* PERFRAME(step): the nose drops goal.pitch a step (the attitude
+           twice that and fF4) and the spin gains goal.roll * 2 a step, up
+           to 200 a step. */
         if (p->m.path.pitch >= -0x31B)
             p->m.path.pitch -= p->goal.pitch;
         if (p->m.rot.pitch >= -0x31B)
@@ -353,6 +366,7 @@ int death_spin_dive(Actor *p)
             p->m.rot_rate.roll = 200;
         if (p->m.rot_rate.roll < -200)
             p->m.rot_rate.roll = -200;
+        /* PERFRAME(timer): the fall's count, down one a step. */
         if (p->step_timer < 7)
             death_final_puffs(p, (p->step_timer << 12) >> 3, 0);
         if (--p->step_timer < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
@@ -362,6 +376,8 @@ int death_spin_dive(Actor *p)
             p->st[0] = 0;
             return 1;
         }
+        /* PERFRAME(every): smoke or fire on every 4th step of the count,
+           its kind changing every 8 steps of the mode's. */
         if ((p->step_timer & 3) != 0)
             return 0;
         if (sys_frame_count & 8)
@@ -407,6 +423,9 @@ int death_glide(Actor *p)
     case 1:
         obj_shed_debris((u8 *)p);
         p->m.rot_rate.pitch = 0;
+        /* PERFRAME(step): the nose drops (goal.pitch + fF4) * 2 a step, the
+           roll's rate gains goal.roll a step up to 0x10 and loses 1 a step
+           once banked, and the path's pitch drops 4 a step. */
         if (p->m.rot.pitch >= -0x5A)
             p->m.rot.pitch -= (p->goal.pitch + p->fF4) * 2;
         if (abs(p->m.rot.roll) < 0x182) {
@@ -428,6 +447,7 @@ int death_glide(Actor *p)
             p->m.path_rate.yaw = 2;
         if (p->m.rot_rate.roll < 0)
             p->m.path_rate.yaw = -2;
+        /* PERFRAME(timer): the fall's count, down one a step. */
         if (p->step_timer < 7)
             death_final_puffs(p, (p->step_timer << 12) >> 3, 0);
         if (--p->step_timer < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
@@ -437,6 +457,9 @@ int death_glide(Actor *p)
             p->st[i] = 0;
             return 1;
         }
+        /* PERFRAME(every): smoke on every 4th step of the count: its kind
+           by the count's thresholds 0x50 and 0x28 and every 8 steps of the
+           mode's. */
         if ((p->step_timer & 3) != 0)
             return 0;
         if (p->step_timer > 0x50) {
@@ -508,6 +531,7 @@ int death_spiral(Actor *p)
                 p->m.rot_rate.roll = p->m.rot_rate.roll - 1;
         }
 
+        /* PERFRAME(step): the path's pitch drops 2 a step. */
         a = p->m.path.pitch;
         if (a >= -0x154)
             p->m.path.pitch = a - 2;
@@ -517,6 +541,7 @@ int death_spiral(Actor *p)
         if (p->m.rot_rate.roll < 0)
             p->m.path_rate.yaw = -2;
 
+        /* PERFRAME(timer): the fall's count, down one a step. */
         if (p->step_timer < 7)
             death_final_puffs(p, (p->step_timer << 12) >> 3, 0);
 
@@ -529,6 +554,7 @@ int death_spiral(Actor *p)
             return 1;
         }
 
+        /* PERFRAME(every): smoke on every 4th step of the count. */
         if (p->step_timer & 3)
             return 0;
 
@@ -584,6 +610,7 @@ int death_roll(Actor *p)
                 p->fF4 = 1;
         }
         pos = &p->m.pos.vx;
+        /* PERFRAME(timer): the roll lasts 0x96 steps (5 s). */
         p->step_timer = 0x96;
         p->step_flags = 0;
         p->goal.pitch = -0x155 - p->m.rot.pitch;
@@ -597,6 +624,10 @@ int death_roll(Actor *p)
         obj_shed_debris((u8 *)p);
         e = p->step_timer;
         t = (e < 0x4B) ? 7 : 0xF;
+        /* PERFRAME(chance): smoke on every 8th or 16th step of the count;
+           on the others one chance in 10 a step of smoke and a blast's
+           sound, from rand: the one true chance per step of the flight (p
+           per step 0.1; 1 - 0.9^(30 dt) for a step of dt). */
         if ((e & t) == 0 && e < 100) {
             fx_spawn_smoke(&p->m.pos.vx, (0x96 - e) >> 1, 4, 0);
         } else if (rand() / 3276 % 10 == 0) {
@@ -608,6 +639,8 @@ int death_roll(Actor *p)
             if (mnv_pitch_by(p, 1, 0x38E, 1))
                 p->step_flags |= 1;
         }
+        /* PERFRAME(every): on every 4th step of the count the roll's rate
+           gains fF4, up to 4 a step. */
         if ((p->step_timer & 3) == 0) {
             p->m.rot_rate.roll += p->fF4;
             if (p->m.rot_rate.roll > 4)
@@ -621,6 +654,7 @@ int death_roll(Actor *p)
             p->m.rot.roll = t + 0x1000;
         else if (t >= 0x800)
             p->m.rot.roll = t - 0x1000;
+        /* PERFRAME(timer): the fall's count, down one a step. */
         if (p->step_timer < 7)
             death_final_puffs(p, (p->step_timer << 12) >> 3, 1);
         if (--p->step_timer < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
@@ -631,6 +665,8 @@ int death_roll(Actor *p)
             p->st[lv] = 0;
             return 1;
         }
+        /* PERFRAME(every): an explosion on every other step of the count,
+           placed with rand. */
         if (p->step_timer & 1) {
             v = p->m.pos;
             v.vx += (rand() / 218 % 150 - 75) << 11;
@@ -702,8 +738,11 @@ int death_chain_blasts(Actor *p, int x)
         } else {
             if (p->m.rot.roll < 0) p->fF4 = -1; else p->fF4 = 1;
         }
+        /* PERFRAME(timer): the chain of blasts lasts 0xD2 steps (7 s). */
         p->step_timer = 0xD2;
         p->goal.pitch = -0xAA - p->m.rot.pitch;
+        /* PERFRAME(chance): its pattern is picked from the phase's step
+           count. */
         p->step_flags = (flt_phase_time & 0xF) << 4;
         fx_spawn_explosion(&p->m.pos.vx, 0x50, 0xF0, 0x20);
         fx_spawn_smoke(&p->m.pos.vx, 0x78, 0x15, 0x100);
@@ -715,6 +754,8 @@ int death_chain_blasts(Actor *p, int x)
         int old, step;
         V16 *base;
 
+        /* PERFRAME(timer): the count, down one a step; the blasts below go
+           by 0xB8 - count. */
         if (p->step_timer < 7)
             death_final_puffs(p, (p->step_timer << 12) >> 3, 1);
         if (--p->step_timer < 0 || map_ground_height(&p->m.pos.vx) < p->m.pos.vy) {
@@ -750,6 +791,9 @@ int death_chain_blasts(Actor *p, int x)
                 }
             }
         }
+        /* PERFRAME(every): smoke or an explosion on steps picked by the
+           count and the mode's step count, one in five an explosion by
+           rand; from every 4th step the roll's rate gains fF4. */
         i = (sys_frame_count & 1) * 2;
         old = (cnt.n[x] - 2) + i;
         for (; i < old; i++) {
@@ -815,6 +859,7 @@ int death_spin_drop(Actor *p)
         } while (j < 4);
         pv = &p->m.pos.vx;
         p->climbed = 0;
+        /* PERFRAME(timer): the drop lasts 0x96 steps (5 s). */
         p->step_timer = 0x96;
         p->step_flags = 0;
         fx_spawn_explosion(pv, 0x50, 0xF0, 0x20);
@@ -822,11 +867,15 @@ int death_spin_drop(Actor *p)
         snd_play_at(0x26, 0x41, pv);
         p->m.rot_rate.yaw = 8;
         p->goal_dy = 0x5000;
+        /* PERFRAME(chance): the spin's top rate is picked from the mode's
+           step count. */
         p->goal.yaw = ((sys_frame_count & 7) + 1) << 4;
         p->st[i] = 1;
         break;
     }
     case 1:
+    /* PERFRAME(step): the heading turns by its rate a step, the rate gains
+       8 a step up to goal.yaw, and the actor falls goal_dy (0x5000) a step. */
     p->m.rot.yaw += p->m.rot_rate.yaw;
     if (p->m.rot.yaw < -0x800)
         p->m.rot.yaw += 0x1000;
@@ -843,6 +892,7 @@ int death_spin_drop(Actor *p)
         p->st[i] = 0;
         return 1;
     }
+    /* PERFRAME(every): an explosion on every 8th step of the count. */
     if (p->step_timer & 7)
         return 0;
     v = *(V16 *)&p->m.pos;
@@ -882,6 +932,7 @@ int death_toss(Actor *a0)
 
             ((Actor *)self)->climbed = 0;
             ((Actor *)self)->m.rot_rate.yaw = 0;
+            /* PERFRAME(timer): the toss lasts 0x1E steps (1 s). */
             ((Actor *)self)->step_timer = 0x1E;
             ((Actor *)self)->step_flags = 0;
 
@@ -904,6 +955,9 @@ int death_toss(Actor *a0)
         else if (v >= 0x800)
             ((Actor *)self)->m.rot.yaw = v - 0x1000;
 
+        /* PERFRAME(step): the spin gains 8 a step; the height and the tilt
+           are worked out from the count itself (a parabola in the steps
+           from the middle, 0xF), not added up. */
         v = ((Actor *)self)->m.rot_rate.yaw;
         if (v < ((Actor *)self)->goal.yaw)
             ((Actor *)self)->m.rot_rate.yaw = v + 8;
@@ -935,6 +989,7 @@ int death_toss(Actor *a0)
             return 1;
         }
 
+        /* PERFRAME(every): an explosion on every 4th step of the count. */
         if ((newEC & 3) != 0)
             return 0;
 
@@ -967,6 +1022,7 @@ int death_burn(char *p, int arg1, int arg2, int arg3)
             for (i = 1; i < 4; i++)
                 ((Actor *)p)->st[i] = 0;
         }
+        /* PERFRAME(timer): the fire burns arg1 steps. */
         ((Actor *)p)->step_timer = arg1;
         ((Actor *)p)->st[k] = 1;
         break;
@@ -993,6 +1049,8 @@ int death_burn(char *p, int arg1, int arg2, int arg3)
             }
 
             if (arg3 & 2) {
+                /* PERFRAME(every): smoke on every 0x30th step of the count
+                   (halved by shift), fire on every 9th to 13th. */
                 if (((Actor *)p)->step_timer % (0x30 >> shift) == 0) {
                     fx_spawn_smoke((int *)(p + 0x24), 0xF0 >> shift,
                                   1 << shift, 0x301);
@@ -1046,6 +1104,8 @@ int death_blast_spread(Actor *p, int a)
     case 0:
         for (i = 1; i < 4; i++)
             p->st[i] = 0;
+        /* PERFRAME(timer): the blast lasts 0x1E steps (1 s), a puff sized
+           by the count on each. */
         p->step_timer = 0x1E;
         fx_spawn_explosion(&p->m.pos.vx, (a + 1) * 40, 0xF0, 0x20);
         fx_spawn_smoke(&p->m.pos.vx, (a + 1) * 50, 5, 0x300);
@@ -1073,6 +1133,8 @@ int death_blast_spread(Actor *p, int a)
         rem1 -= span;
         rem2 -= span;
 
+        /* PERFRAME(every): the explosions alternate by the mode's step
+           count. */
         if (sys_frame_count & 1) {
             scale = 0x20;
         } else if (a < 3 || p->step_timer < 15) {
@@ -1116,6 +1178,7 @@ int death_blast_column(Actor *p, int idx)
         } while (j < 4);
 
         pv = &p->m.pos.vx;
+        /* PERFRAME(timer): the blast lasts 0x11 steps. */
         p->step_timer = 0x11;
         fx_spawn_explosion(pv, 45 * (idx + 1), 0xF0, 0x20);
         fx_spawn_smoke(pv, 55 * (idx + 1), 5, 0x300);
@@ -1142,6 +1205,7 @@ int death_blast_column(Actor *p, int idx)
         v.w[0] += x1 << 11;
         v.w[2] += ((t / k) % period - half) << 11;
 
+        /* PERFRAME(every): alternate steps of the mode's count. */
         if ((sys_frame_count & 1) || idx >= 3)
             flag = 16;
         else
@@ -1180,9 +1244,11 @@ int death_blast_scatter(Actor *p, int idx)
         } while (j < 4);
         pv = &p->m.pos.vx;
         n = idx + 1;
+        /* PERFRAME(timer): the blast lasts 10 steps. */
         p->step_timer = 10;
         fx_spawn_explosion(pv, 55 * n, 0xF0, 0x20);
         fx_spawn_smoke(pv, 45 * n, 5, 0x100);
+        /* PERFRAME(timer): no sound in the first 0x15 steps of the mode. */
         if (sys_frame_count >= 0x15)
             snd_play_at(0x26, 0x41, pv);
         p->st[i] = 1;
@@ -1198,6 +1264,8 @@ int death_blast_scatter(Actor *p, int idx)
             p->st[0] = 0;
             return 1;
         }
+        /* PERFRAME(every): an explosion on odd steps of the mode's count,
+           its kind by the count's next bit. */
         if (sys_frame_count & 1) {
             d = 100 * idx + 0x78;
             t = rand();
@@ -1239,6 +1307,7 @@ int death_blast_quick(Actor *p, int a)
             p->st[i] = 0;
         v = &p->m.pos.vx;
         k = (a + 1) * 25;
+        /* PERFRAME(timer): the blast lasts 7 steps. */
         p->step_timer = 7;
         fx_spawn_explosion(v, k, 0xF0, 0x20);
         fx_spawn_smoke(v, k, 5, 0x100);
@@ -1315,6 +1384,8 @@ int ai_loiter_at(char *p, intptr_t v)
         break;
     case 1:
         ((Actor *)p)->step_flags = 0;
+        /* PERFRAME(timer): the loiter's leg lasts 0x78 steps (4 s), counted
+           down below. */
         ((Actor *)p)->step_timer = 0x78;
         if (abs(((Actor *)p)->m.pos.vy - t0) <= 0x63FFF) {
             if (vec_distance((int *)(p + 0x24), (int *)v) < 0x2710) {
@@ -1403,6 +1474,8 @@ int ai_face_target(intptr_t pad)
         for (i = 1; i < 4; i++)
             p->st[i] = 0;
         p->step_flags = 0;
+        /* PERFRAME(timer): step_timer: 0x78 steps (4 s), counted down
+           below. */
         p->step_timer = 0x78;
         i = q->target;
         if (i < 0)
@@ -1482,6 +1555,7 @@ short ai_fly_to_obj(char *p, int k)
         A->goal_dx = w.a - A->m.pos.vx;
         A->goal_dy = w.b - A->m.pos.vy;
         ((Actor *)p)->goal_dz = w.c - A->m.pos.vz;
+        /* PERFRAME(timer): step_timer: 2 steps, counted down below. */
         A->step_timer = 2;
 
         if (abs(A->goal_dy) > 0x64000) {
@@ -1635,6 +1709,8 @@ int mnv_level(Actor *p, int v)
     case 0:
         for (i = 1; i < 4; i++)
             p->st[i] = 0;
+        /* PERFRAME(timer): step_timer: the steps to fly level, counted down
+           below. */
         p->step_timer = v;
         p->m.rot_rate.pitch = 0;
         p->m.rot_rate.roll = 0;
@@ -1700,6 +1776,8 @@ int mnv_bank_turn(Actor *p, int a, int b, int c, int d, int e)
         }
         p->goal.roll = a;
         p->goal.pitch = b;
+        /* PERFRAME(timer): hold_count: the steps the turn's bank is held
+           (mnv_bank_turn_step counts it). */
         p->hold_count = e;
         break;
     case 1:
@@ -1765,6 +1843,8 @@ int mnv_roll(u8 *s0, int a1, int a2)
             ((Actor *)s0)->st[i] = 0;
             i++;
         } while (i < 4);
+        /* PERFRAME(timer): step_timer: 0x1E steps (1 s), counted down
+           below. */
         ((Actor *)s0)->step_timer = 0x1E;
         ((Actor *)s0)->m.rot_rate.pitch = 0;
         ((Actor *)s0)->st[z] = 1;
@@ -1815,6 +1895,8 @@ int mnv_match_player_alt(Actor *p, int a1)
     case 0:
         for (i = 1; i < 4; i++)
             p->st[i] = 0;
+        /* PERFRAME(timer): step_timer: 0x2D steps (1.5 s), counted down
+           below. */
         p->step_timer = 0x2D;
         p->m.rot_rate.pitch = 0;
         p->m.rot_rate.roll = 0;
@@ -1896,6 +1978,8 @@ int mnv_loop(Actor *p, int flag, int timer)
         break;
     case 1:
         if (mnv_level_attitude((intptr_t)p, s2->pitch_rate, s2->roll_rate)) {
+            /* PERFRAME(timer): the loop's hold in steps, 0xF when none is
+               given. */
             if (timer == 0)
                 timer = 0xF;
             p->goal.roll = 0;
@@ -1988,6 +2072,8 @@ int mnv_op6(Actor *p, int a1)
             case 0:
                 p->goal.pitch = 0x4E3;
                 p->goal.roll = -0x38E;
+                /* PERFRAME(timer): the holds of this maneuver, 0xA, 0x14 or
+                   0x1E steps. */
                 p->hold_count = 0xA;
                 break;
             case 1:
@@ -2453,6 +2539,8 @@ int ai_track_point(char *p, intptr_t v)
     if (s5 < 8) s5 = 8;
     if (s7 < 0x200) s7 = 0x200;
 
+    /* PERFRAME(every): the bearing to the point is worked out on one step
+       in 16 of the mode's count, each actor on its own. */
     i = (sys_frame_count + c8C) & 0xF;
     if (i == 0 || A->st[0] == 0)
         vec_bearing_noroll((Motion *)(p + 0x24), (VECTOR *)v, &s2->to_tgt);
@@ -2549,6 +2637,8 @@ int ai_approach_point(char *p, intptr_t v)
         hi = 8;
     if (sp < 0x200)
         sp = 0x200;
+    /* PERFRAME(every): the bearing to the point is worked out on one step
+       in 16 of the mode's count, each actor on its own. */
     j = (sys_frame_count + ((Actor *)p)->tgt) & 0xF;
     if (j == 0 || ST(i) == 0) {
         vec_bearing_noroll((Motion *)(p + 0x24), (VECTOR *)t, &e->to_point);
@@ -2659,11 +2749,15 @@ int ai_carpet_bomb(char *arg, int v)
             AP->st[j] = 0;
         }
         AP->c8A = 2;
+        /* PERFRAME(timer): the bombing run lasts v steps. */
         AP->step_timer = v;
         AP->st[i] = 1;
         break;
     case 1:
         if (AP->step_timer != 0) {
+        /* PERFRAME(every): a bomb's explosion on every 4th step (a larger
+           one every 16th), placed and sized with rand, each actor on its
+           own steps. */
         if (((AP->tgt + sys_frame_count) & 3) == 0) {
             pos[0] = AP->m.pos.vx - (AP->m.vel.vx << 4);
             pos[2] = AP->m.pos.vz - (AP->m.vel.vz << 4);
@@ -2726,6 +2820,8 @@ int ai_engage(void *arg, int idx, int mode)
         }
         tgt_set_target((char *)arg, mode);
         if (flag == 0) {
+            /* PERFRAME(timer): the state's time from the pilot's
+               attack_time or support_time, in steps. */
             AP->state_timer = s5->attack_time;
             ai_set_state(arg, idx, 1);
         } else {
@@ -2735,6 +2831,8 @@ int ai_engage(void *arg, int idx, int mode)
         break;
     case 1:
         flag = ai_fire_gun((char *)arg);
+        /* PERFRAME(every): a missile is tried when the gun did not fire,
+           and on every 16th step of the mode's count. */
         if (flag == 0 || (sys_frame_count & 0xF) == 0)
             flag = ai_fire_missile(arg, 1);
         if (flag != 0) {
@@ -2742,6 +2840,8 @@ int ai_engage(void *arg, int idx, int mode)
                 AP->missiles_left -= 1;
         }
         ai_attack_maneuvers((char *)arg, idx + 1, s2);
+        /* PERFRAME(every): the target is looked at again on every 10th step
+           of the state's time (every 20th when supporting, below). */
         if (AP->state_timer % 10 == 0)
             tgt_update((char *)arg, 10, 1);
         if (AP->state_timer != 0) {
@@ -2825,6 +2925,8 @@ int ai_attack_pass(Actor *p, int a1, int a2)
 {
     TgtRecord *q2;
 
+    /* PERFRAME(every): the pass is aimed again on every 12th step, each
+       actor on its own. */
     if ((((Actor *)p)->tgt + sys_frame_count) % 12 == 0) {
         tgt_update((char *)p, 0xC, 0);
     }
@@ -2992,6 +3094,8 @@ int ai_follow_obj(Actor *p, int a)
     int pos[4];
     Bearing out;
 
+    /* PERFRAME(every): the place to hold is worked out on every 4th step,
+       each actor on its own. */
     if (p->st[0] == 0 || (p->st[0] == 1 && ((sys_frame_count + p->tgt) & 3) == 0)) {
         vec_bearing_noroll((Motion *)(t + 9), (VECTOR *)&p->m.pos.vx, &e->to_tgt);
         if (e->to_tgt.dist < 0xBB8 && abs(e->to_tgt.pitch) < 0x7D && abs(e->to_tgt.yaw) < 0x7D) {
@@ -3103,6 +3207,7 @@ int ai_follow_obj(Actor *p, int a)
         }
         }
         mnv_bank_steer(p, 1, &e->to_tgt, dd, r->climb_max, r->pitch_rate, r->yaw_rate, r->bank_max, r->roll_rate);
+        /* PERFRAME(every): skipped on three steps in four. */
         if ((sys_frame_count + p->tgt) & 3)
             return 0;
         {
@@ -3152,6 +3257,8 @@ int ai_escort(Actor *s0, int s4, int s2)
         }
     }
 
+    /* PERFRAME(every): the escort looks for threats on one step in 32 of
+       the mode's count (here and twice below), each actor on its own. */
     if (s0->a[s4] != 2 && ((sys_frame_count + s0->tgt) & 0x1F) == 0 &&
         tgt_alive(s2) == 0)
         ai_set_state((Actor *)s0, s4, 2);
@@ -3215,6 +3322,7 @@ int ai_guard_point(Actor *p, int i, int *src)
     case 0:
         *(unsigned char *)((char *)p + 0x8A) = 1;
         ((Actor *)p)->speed_scale_fx = 0x1000;
+        /* PERFRAME(timer): 0x5A steps (3 s) per state. */
         ((Actor *)p)->state_timer = 0x5A;
         ai_set_state(p, i, 1);
         break;
@@ -3267,6 +3375,7 @@ int ai_guard_point(Actor *p, int i, int *src)
     case 2:
         found = ai_engage(p, i + 1, ((Actor *)p)->engage_target);
 
+        /* PERFRAME(every): one step in 32, each actor on its own. */
         if (((sys_frame_count + ((Actor *)p)->tgt) & 0x1F) == 0)
         {
             if (vec_distance(src,
@@ -3380,6 +3489,8 @@ int ai_head_to_step(Actor *p, int *q, int arg2, int arg3) {
         }
         break;
     case 3:
+        /* PERFRAME(every): the heading to the point is worked out on one
+           step in 16, each actor on its own. */
         if (((p->tgt + sys_frame_count) & 0xF) == 0) {
             if (p->goal.roll < 1000) {
                 p->st[i] = 4;
@@ -3417,6 +3528,8 @@ int ai_sink_step(intptr_t pad) {
         p->st[i] = 1;
         return 0;
     case 1:
+        /* PERFRAME(step): the sinking actor turns 2 angle units a step,
+           sinks 0x1000 a step, and near the ground tips 0xB a step. */
         x = p->m.rot.yaw;
         y = x + 2;
         p->m.rot.yaw = y;
@@ -3517,6 +3630,8 @@ int ai_lift_off_step(intptr_t pad)
         for (i = 1; i < 4; i++)
             ((Actor *)s)->st[i] = 0;
         ((Actor *)s)->c8A = 9;
+        /* PERFRAME(step): speeds gained per step (ai_step_speed): 0x800
+           here, 0x140 while a VTOL turns, 0x400 for a vertical launch. */
         ((Actor *)s)->accel = 0x800;
         ((Actor *)s)->m.vel.vx = 0;
         ((Actor *)s)->m.vel.vy = 0;
@@ -3590,6 +3705,7 @@ int ai_vtol_takeoff_step(intptr_t arg)
         AP->st[i] = 1;
         break;
     case 1:
+        /* PERFRAME(every): two puffs under the VTOL on every other step. */
         if (((AP->tgt + sys_frame_count) & 1) == 0) {
             V16 m0 = { { -0xF000, 0x14000, 0, 0 } };
             V16 m1 = { { 0xF000, 0x14000, 0, 0 } };
@@ -3710,6 +3826,7 @@ int ai_vertical_launch_step(int *p)
         a->st[k] = 1;
         break;
     case 1:
+        /* PERFRAME(every): a puff behind the launch on every other step. */
         if (!((a->tgt + sys_frame_count) & 1)) {
             V16 va = { { 0, 0, -0xC8000, 0 } };
             V16 vb = { { 0, 0, 0, 0 } };
@@ -3771,6 +3888,7 @@ int mnv_fire_missile(Actor *act, int arg1)
         ((Actor *)s0)->m.rot_rate.pitch = 0;
         ((Actor *)s0)->m.rot_rate.roll = 0;
         ((Actor *)s0)->target = p->pursuer;
+        /* PERFRAME(timer): step_timer: arg1 steps, counted down below. */
         ((Actor *)s0)->step_timer = arg1;
         ((Actor *)s0)->st[i] = 1;
         break;
@@ -3841,6 +3959,7 @@ int mnv_level_fire(Actor *obj, int arg1)
         break;
     case 1:
         if (mnv_level_attitude((intptr_t)obj, rec->pitch_rate, rec->roll_rate)) {
+            /* PERFRAME(timer): the steps flown level before firing. */
             obj->step_timer = arg1;
             obj->st[0] = 2;
         }

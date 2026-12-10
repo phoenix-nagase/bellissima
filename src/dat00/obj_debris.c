@@ -13,6 +13,9 @@ void obj_shed_debris(u8 *obj) {
     int r;
 
     if (((Actor *)obj)->ai_kind < 5) {
+        /* PERFRAME(every): a piece of debris on one step in 8 of the mode's
+           count, each actor on its own step (its number added), placed with
+           rand. */
         t = ((Actor *)obj)->tgt + sys_frame_count;
         if ((t & 7) == 0) {
             flags = 0x100;

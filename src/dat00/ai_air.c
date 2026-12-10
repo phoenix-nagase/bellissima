@@ -37,6 +37,8 @@ inline void ai_set_state(Actor *p, int i, int v) {
    flag is set, and slows the speed at p[0x30 / 4] by 0x80. No caller: it is
    expanded in ai_surface_update. */
 inline void obj_move_xz(int *p, int flag) {
+    /* PERFRAME(step): a surface actor moves by its x and z velocity each
+       step and loses 0x80 of speed a step. */
     p[0] += p[0x34 / 4];
     p[2] += p[0x3C / 4];
     if (flag != 0) {
@@ -112,6 +114,9 @@ int death_pick_fall(Actor *p, int a)
     int i;
 
     if (p->a[a] == 0) {
+        /* PERFRAME(chance): the way it falls is picked from the phase's
+           step count, as a random number: at another rate the same moment
+           has another count. */
         p->a[a] = (flt_phase_time & 3) + 1;
 
         for (i = a + 1; i < 6; i++)
@@ -151,6 +156,8 @@ int death_pick_blast(Actor *p, int a) {
     int i;
 
     if (p->a[a] == 0) {
+        /* PERFRAME(chance): the way it blows up is picked from the phase's
+           step count (here and at the & 1 below). */
         p->a[a] = flt_phase_time % 3 + 1;
 
         for (i = a + 1; i < 6; i++)
@@ -256,6 +263,8 @@ int death_update(Actor *self)
                 evt_msg_accomplished[0] = 0;
         }
 #ifdef REGION_JAPAN
+        /* PERFRAME(timer): Japan holds the actor 45 steps (1.5 s), counted
+           down at the end of this function. */
         self->hold_count = 45;
 #endif
         if (self->evt >= 0)
@@ -334,6 +343,8 @@ int death_update(Actor *self)
         if (self->flags2 & 8)
             break;
         if (self->flags & 0x200000)
+            /* PERFRAME(timer): the mode's step count at the end of the
+               sequence: flt_update brings the actor back 0x64 steps later. */
             self->state_timer = sys_frame_count;
         else
             self->state_timer = 0x7FFFFFFF;
@@ -473,6 +484,10 @@ int ai_pick_attack_state(Actor *self)
     switch (st) {
     case 0: {
         int s;
+        /* PERFRAME(timer): state_timer, the steps a state lasts: from the
+           pilot's ai_pilot_specs entry (attack_time, support_time,
+           evade_time, break_time, all in steps) or 0x5A (3 s) for
+           loitering. The steps count it down. */
         self->state_timer = tbl->attack_time;
         tgt_set_target((char *)self, r);
         s = 3;
@@ -546,6 +561,8 @@ void ai_fighter_step(Actor *self)
                     break;
                 if (!(self->flags & 0x20000))
                     break;
+                /* PERFRAME(timer): the steps the pursuer has been behind,
+                   against the pilot's pursued_max. */
                 if (tgt_pursuer_time((char *)self) > tbl->pursued_max) {
                     int v;
                     if ((unsigned short)(self->a[0] - 2) < 2)
@@ -574,6 +591,8 @@ void ai_fighter_step(Actor *self)
             unsigned short st = self->a[i];
             if ((unsigned short)(st - 4) >= 2 && st != 0 && !(self->flags2 & 0x40000000)) {
                 if (tgt_tailer(self) >= 0) {
+                    /* PERFRAME(timer): tailed_time counts the steps with
+                       someone on the tail, against the pilot's tailed_max. */
                     if (++self->tailed_time > tbl->tailed_max) {
                         if ((unsigned short)(self->a[i] - 2) < 2)
                             tgt_clear_target((char *)self);
@@ -588,6 +607,7 @@ void ai_fighter_step(Actor *self)
             }
         }
     }
+    /* PERFRAME(timer): the state's time, down one a step. */
     if (self->state_timer != 0)
         self->state_timer--;
     switch (self->a[i]) {
@@ -600,11 +620,16 @@ void ai_fighter_step(Actor *self)
         break;
     case 3:
         r = ai_fire_gun((char *)self);
+        /* PERFRAME(every): a missile is tried when the gun did not fire,
+           and on every 16th step of the mode's count. */
         if (r == 0 || (sys_frame_count & 0xF) == 0)
             r = ai_fire_missile(self, 1);
         if (r != 0 && self->missiles_left != 0)
             self->missiles_left--;
         ai_attack_maneuvers((char *)self, i + 1, f);
+        /* PERFRAME(every): the target is looked at again on every 10th step
+           of the state's time (every 20th when supporting, below): how
+           often the pilot decides. */
         if (self->state_timer % 10 == 0)
             tgt_update((char *)self, 10, 1);
         if (self->flags2 & 1)
@@ -711,6 +736,7 @@ state6:
         }
     }
 
+    /* PERFRAME(timer): the state's time, down one a step. */
     if (self->state_timer != 0)
         self->state_timer = self->state_timer - 1;
 
@@ -830,6 +856,7 @@ state3:
         unsigned short st = self->a[i];
         if ((unsigned short)(st - 1) >= 2 && st != 0 && !(self->flags2 & 0x40000000)) {
             if (tgt_tailer(self) >= 0) {
+                /* PERFRAME(timer): tailed_time, as in ai_fighter_step. */
                 if (++self->tailed_time > tbl->tailed_max) {
                 if (f >= 0)
                     tgt_clear_target((char *)self);
@@ -846,6 +873,7 @@ state3:
         }
     }
 dec:
+    /* PERFRAME(timer): the state's time, down one a step. */
     if (self->state_timer != 0)
         self->state_timer--;
     switch (self->a[i]) {
@@ -902,6 +930,8 @@ dec:
         break;
     }
     case 4:
+        /* PERFRAME(timer): script_time counts the steps in the script's
+           node. */
         self->script_time++;
         return ai_script_step((Actor *)self, 1);
     }
@@ -933,6 +963,9 @@ int ai_scripted_update(Actor *p) {
     case 4:
         if (((Actor *)p)->ai_kind == 4) {
             V16 v = { 0, 0, -150, 0 };
+            /* PERFRAME(every): the mounted gun aims 0x96 to one side for 3
+               steps and to the other for 3, by the mode's step count and
+               the actor's number. */
             v.w[0] += (sys_frame_count + ((Actor *)p)->tgt) % 6 < 3 ? 0x96 : -0x96;
             ai_fire_mounted_gun(p, &v);
         } else {
@@ -962,6 +995,7 @@ void ai_air_update(void *arg)
     Actor *self = arg;
     int x, y, z, w, s, k;
 
+    /* PERFRAME(step): the aircraft moves by its velocity each step. */
     obj_move(&self->m.pos.vx);
     x = self->m.pos.vx >> 11;
     z = self->m.pos.vz >> 11;
@@ -988,6 +1022,10 @@ void ai_air_update(void *arg)
 #else
             int pos[4];
 #endif
+            /* PERFRAME(pulse): flags 0x2000 (a round's hit) and 0x1000 (a
+               missile's) last one step (flt_update sets them and clears
+               them at the next step's start): one piece of debris or one
+               set of puffs per hit, whatever the step. */
             pos[0] = self->m.pos.vx + ((rand() / 512 % 64 - 32) << 11);
             pos[1] = self->m.pos.vy + ((rand() / 512 % 64 - 32) << 11);
             pos[2] = self->m.pos.vz + ((rand() / 512 % 64 - 32) << 11);
@@ -1023,6 +1061,8 @@ void ai_air_update(void *arg)
         case 4:
             if (self->ai_kind == 4) {
                 V16 v = { 0, 0, -150, 0 };
+                /* PERFRAME(every): the mounted gun's side, as in
+                   ai_scripted_update. */
                 v.w[0] += (sys_frame_count + self->tgt) % 6 < 3 ? 0x96 : -0x96;
                 ai_fire_mounted_gun(self, &v);
             } else {
@@ -1050,6 +1090,9 @@ void ai_air_update(void *arg)
     ai_update_speed(self);
     if (self->flags2 & 0x80000) {
         Angles save;
+        /* PERFRAME(step): the path and the attitude each turn by their
+           rates, angle units a step (obj_turn), and the velocity is built
+           again from the speed. */
         obj_turn(&self->m.path.pitch, &self->m.path_rate.pitch);
         save = self->m.rot;
         self->m.rot = self->m.path;
@@ -1063,6 +1106,10 @@ void ai_air_update(void *arg)
     }
 
     if (self->flags2 & 0x40000) {
+        /* PERFRAME(step): the heading turns by bank_yaw_rate a step while
+           banking; afterwards, on odd steps of the mode's count only, the
+           rate falls by 1 and is added: half a unit a step, in whole
+           numbers. */
         self->m.rot.yaw += self->bank_yaw_rate;
         if (self->m.rot.yaw < -0x800)
             self->m.rot.yaw += 0x1000;
@@ -1238,6 +1285,9 @@ void ai_surface_fire(char *p)
         if (s4 < 2) {
             int v;
 
+            /* PERFRAME(timer): the gun's cycle of 0x2E steps (1.5 s): it
+               fires on the counts that divide by period + 1 and are below
+               burst. */
             v = ((Actor *)p)->gun_timer - 1;
             ((Actor *)p)->gun_timer = v;
             if (v < 0)
@@ -1250,6 +1300,9 @@ void ai_surface_fire(char *p)
             ((Actor *)p)->target = a1;
 
             if (((Actor *)p)->missiles_out < 2) {
+                /* PERFRAME(timer): the wait between missiles, period steps,
+                   counted down while the target is in the limits; a new
+                   target waits burst steps first (below). */
                 if (((Actor *)p)->reload != 0) {
                     ((Actor *)p)->reload = ((Actor *)p)->reload - 1;
                 } else {
@@ -1330,6 +1383,8 @@ void ai_fire_ahead(Actor *p) {
     }
     if (a1 >= 0) {
         if (s3->to_tgt.dist < 0x1A00) {
+            /* PERFRAME(timer): the gun's cycle of 0x2E steps: a round on
+               each even count below 0xA, five rounds each 1.5 s. */
             if (--((Actor *)s0)->gun_timer < 0)
                 ((Actor *)s0)->gun_timer = 0x2D;
             if ((((Actor *)s0)->gun_timer & 1) == 0 && ((Actor *)s0)->gun_timer < 0xA)
@@ -1343,6 +1398,9 @@ void ai_fire_ahead(Actor *p) {
                         ((Actor *)s0)->missiles_left = ((Actor *)s0)->missiles_left - 1;
                         ((Actor *)s0)->reload = s4->reload;
                     } else {
+                        /* PERFRAME(timer): the wait between missiles: the
+                           pilot's reload steps, reload_idle after losing
+                           the target. */
                         ((Actor *)s0)->reload = ((Actor *)s0)->reload - 1;
                     }
                 }
@@ -1368,6 +1426,8 @@ static inline int step(Actor *p) {
         ai_set_state(p, 0, 4);
         break;
     case 4:
+        /* PERFRAME(timer): script_time counts the steps in the script's
+           node. */
         p->script_time++;
         return ai_script_step(p, 1);
     }
@@ -1411,6 +1471,7 @@ void ai_surface_update(void *arg) {
         break;
     case 3:
         ai_surface_fire((char *)p);
+        /* PERFRAME(timer): the state's time, down one a step. */
         if (p->state_timer != 0)
             p->state_timer = p->state_timer - 1;
 
