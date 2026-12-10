@@ -250,7 +250,7 @@ typedef struct {
     int f140;           /* ? */
     unsigned char *parts[12]; /* model parts, drawn by obj_draw_all */
     int part_ofs[12][3];      /* their offsets */
-    int part_rot[4][3];       /* ? */
+    int part_rot[4][3];       /* rest angles of parts 3, 4, 5 and 6 (obj_draw_all) */
     int roll_defl, pitch_defl, yaw_defl; /* drawing angles, from the control rates */
     int burner;         /* ? up while accelerating; shortens the exhaust */
     int nozzle[2][2];   /* exhaust centre of each engine */
@@ -775,7 +775,8 @@ typedef struct { int w0; int x, y, z; short a, b, c, d; } Rec24;
 /* A map object (map_objs, 0x48 bytes each), set up by map_obj_init and
    flt_init_map_objs. */
 typedef struct {
-    int flags;                  /* 0x100 in use, 0x400 drawn, low byte the parent actor's slot */
+    int flags;                  /* 0x100 in use, 0x400 drawn, low byte the parent actor's slot;
+                                   0x1000000 raised by the earth's curve, 0x10000000 turned by rot_* (map_draw_objs) */
     int x, y, z;
     int f10;
     int model;                  /* index in map_models */
@@ -1042,7 +1043,8 @@ typedef struct {
    fx_spawn_smoke and its siblings, stepped by fx_sprite_update and drawn by
    obj_draw_sprites: v holds the quad's corner offsets, far and near. */
 typedef struct {
-    /* 0x00 */ int flags;
+    /* 0x00 */ int flags;       /* 0x100 in use, 0x400 drawn; low bits the kind: 1 smoke, 2 explosion,
+                                   3 the shadow; 0x10000000 faces the screen (obj_draw_sprites) */
     /* 0x04 */ int x, y, z;     /* world position */
     /* 0x10 */ int grow;        /* added to radius each step */
     /* 0x14 */ int age;
