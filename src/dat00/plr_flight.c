@@ -1548,6 +1548,12 @@ void plr_update_ground(Actor *arg0, Motion *arg1)
         }
     }
 
+    /* Mission 0x19 only: while the player's y is above 0xFFDDA000 (as a
+       signed number), the colour matrix's second and third columns for red
+       and green (the light from straight above and below, see mdl_draw_lit)
+       are 0x800 - |(z >> 11) + 0xD7D4| / 2, if that is above 0, else 0: a
+       tint of the aircraft towards yellow that peaks at z = -0x6BEA000 and
+       is gone 0x800000 either side. */
     if (flt_mission == 0x19) {
         k = 0xD7D4;
         t = (arg0->m.pos.vz >> 11) + k;

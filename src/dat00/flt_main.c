@@ -212,7 +212,11 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/flt_main", _start); /* HASM: hand-writte
    cue: from entry 0x780 a face is drawn with the neutral colour and one
    of 16 copies of its CLUT faded step by step to the fog's colour
    (flt_init_fog_cluts, map_draw_tris). An actor's model just ends at
-   entry 0x880.
+   entry 0x880. The swap from the face's own colour to 0x808080 is a
+   visible jump; the own colours of far faces, measured on the USA disc:
+   mission 1 sea 0x88; mission 2 0x77 to 0x90; mission 16 0x5A to 0x7B;
+   mission 5 0x60 to 0x90. A face is faded one step for the whole face,
+   by its farthest corner, and a face past the end is dropped whole.
 
    The rest that is projected and drawn in the scene: the gun rounds
    (obj_draw_lines), the smoke, the explosions and the player's shadow
@@ -1917,12 +1921,21 @@ unsigned char *mdl_draw_lit_gt3(MdlFaceLT3 *a, int n, unsigned char *u, Scratch3
 
    The light. For a normal n the GTE computes d = L n, clamped at 0, and
    the colour = back colour + C d, the same for red, green and blue here:
-   L is the light matrix, whose first row alone counts, the direction
+   L is the light matrix, whose first row is the direction
    (1, -1, 1) of the world's x, y, z (so from above, y being down), not
    made a unit (flt_init_light),
    turned into the aircraft's axes by obj_draw_all; C is the colour
    matrix's first column, 0x44C, or 0xC8 with bit 0x800 of
    flt_mission_flags; the back colour is 0x40 (sys_init_timer_light).
+   The other two rows of L are (0, -1, 0) and (0, 1, 0) (also
+   sys_init_timer_light, in 0x1000 units), the light from straight above
+   and from straight below, but C's second and third columns are 0 and
+   they count for nothing, except in mission 0x19, where plr_update_ground
+   sets those two columns for red and green (see there): a normal
+   pointing up or down then adds red and green alone, and the aircraft
+   goes yellow. The normals are never turned by a part's deflection or
+   its own turn: the one light matrix, gte_light_matrix times the
+   aircraft's matrix (obj_draw_all), serves every part.
    With n in units of 1: shade = 64 + 68.75 * max(0, nx - ny + nz), or
    64 + 12.5 * that, up to 183 (or 85) for a normal along the light. The
    shade modulates the texture as any colour word does, 128 leaving it
