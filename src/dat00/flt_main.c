@@ -4008,22 +4008,23 @@ void map_obj_init(char *out0, int ctrl, int a2, int a3,
 int pause_cursor = 0;
 
 /* Returns the first of the 64 entries of obj_table in use (flags 0x100
-   set, 0x100000 clear) of another group (bits 0xF0000) than a[18] whose
-   position b[9..11] lies within a size-dependent distance of a[0..2] on each
-   axis, or -1. */
-int col_find_obj(int *a)
+   set, 0x100000 clear) of another group (bits 0xF0000) than the missile's
+   flags, whose position lies within a size-dependent distance of the
+   missile's position on each axis, or -1. The fields are read by name, so
+   it stays right on hosts where Missile.owner is wider than a word. */
+int col_find_obj(Missile *a)
 {
     int i;
     int thr;
-    int *p = a;
+    VECTOR *p = &a->pos;
 
     for (i = 0; i < 64; i++) {
-        int *b;
+        Actor *b;
         int w = obj_table[i]->flags;
 
         if ((w & 0x100100) != 0x100)
             continue;
-        if ((w & 0xF0000) == (a[18] & 0xF0000))
+        if ((w & 0xF0000) == (a->flags & 0xF0000))
             continue;
         switch ((w & 0xC000) >> 14) {
         case 1:
@@ -4039,12 +4040,12 @@ int col_find_obj(int *a)
             thr = 0x20000;
             break;
         }
-        b = (int *)obj_table[i];
-        if (abs(p[0] - b[9]) > thr)
+        b = obj_table[i];
+        if (abs(p->vx - b->m.pos.vx) > thr)
             continue;
-        if (abs(p[1] - b[10]) > thr)
+        if (abs(p->vy - b->m.pos.vy) > thr)
             continue;
-        if (abs(p[2] - b[11]) > thr)
+        if (abs(p->vz - b->m.pos.vz) > thr)
             continue;
         return i;
     }
