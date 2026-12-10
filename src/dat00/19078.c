@@ -1437,7 +1437,10 @@ void cam_follow(void)
    with cam_circle around it: stage 2 sets up the approach to the runway
    rectangle land_rect; stage 4 steers it, a touchdown inside the
    rectangle starts the roll-out (stages 5, 6, tyre smoke and braking) and
-   anything else crashes (flt_phase 8); stage 7 ends the flight. Stage 2 picks the rectangle of plr_land_runways whose id in plr_land_mission_ids equals flt_mission. */
+   anything else crashes (flt_phase 8); stage 7 ends the flight. Each step
+   it calls plr_update_attitude (stage 4 only), then at the end
+   plr_update_matrices and plr_update_ground, the same three functions as
+   flt_update's normal step but with other code between them. Stage 2 picks the rectangle of plr_land_runways whose id in plr_land_mission_ids equals flt_mission. */
 int plr_land(PS *s2)
 {
     short h[2];
