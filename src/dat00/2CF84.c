@@ -1057,7 +1057,7 @@ void flt_init_mission(int arg)
     mat_identity(s4->imat.f, (short *)&s4->mat);
     s4->flags = 0x10741;
     s4->plr_dist = 0;
-    s4->f14 = 0;
+    s4->missiles_out = 0;
     s4->target = -1;
     flt_get_point(s3->point, &s4->m.pos.vx, &s4->m.rot.pitch);
     tgt_clear_record(0);

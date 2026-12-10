@@ -110,8 +110,9 @@ int flt_update(void)
         o = (int *)obj_table[i];
         if (o[0] & 0x3000)
             o[0] &= ~0x3000;
-        /* PERFRAME(timer): an actor of this kind comes back 0x64 steps (3.3
-           s) after the count kept at its 0xB4. */
+        /* PERFRAME(timer): an actor of this kind comes back 0x64 steps
+           (3.3 s) after its death sequence ended (death_update keeps the
+           mode's step count of that in state_timer, the word at 0xB4). */
         if (flt_phase == 1 && (o[0] & 0x200100) == 0x200000 && sys_frame_count - o[0xB4 / 4] > 0x64) {
             if ((rand() / 0x4000) & 1)
                 SCRATCH->vec.vx = 0xF9A01000;
@@ -368,7 +369,7 @@ int flt_update(void)
             snd_stop(0x1D);
             p->gun_accum = 0xFF;
         }
-        if (p->gun_accum >= 0x100 || ((pad_pressed & 0x800) && p->f14 < 4)) {
+        if (p->gun_accum >= 0x100 || ((pad_pressed & 0x800) && p->missiles_out < 4)) {
             SCRATCH->sv.vx = S32((char *)q + 0x10);
             SCRATCH->sv.vy = S32((char *)q + 0x14);
             SCRATCH->sv.vz = S32((char *)q + 0x18);
@@ -415,7 +416,7 @@ int flt_update(void)
         if (p->missile_rails >= 5)
             p->missile_rails = 2;
         if (pad_pressed & 0x800) {
-            if (cam_mode != 3 && p->missiles > 0 && p->f14 < p->missile_rails) {
+            if (cam_mode != 3 && p->missiles > 0 && p->missiles_out < p->missile_rails) {
                 snd_play(0x1F, 0x60, 0x60);
                 switch ((p->missiles + 3) & (p->missile_rails - 1)) {
                 case 0:

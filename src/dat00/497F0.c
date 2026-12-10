@@ -731,6 +731,9 @@ void snd_update(void)
         p = &snd_voices[0].c + off;
         c = buf[i];
 
+        /* PERFRAME(timer): a voice whose key is still on is given 0x10
+           calls (one per step, paused or not) before it is freed once the
+           SPU reports its envelope off. */
         if (c == one) {
             p[0] = 0x10;
         } else if (c == 2) {

@@ -226,7 +226,8 @@ typedef struct {
     int model;          /* aircraft, index in plr_ac_specs */
     int plr_dist;
     int slot;
-    int f14;
+    int missiles_out;   /* its missiles in flight, as Actor's: wpn_spawn_missile counts one up
+                           through the Actor layout, flt_update down when it ends */
     int hp;
     int ground_y;
     int target;
