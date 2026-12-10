@@ -26,7 +26,12 @@ int demo_flight_no;
    builds the floating texts for the 21 missions ("1ST MISSION" .. "FINAL
    MISSION", the title flown at each step and its time) and the three closing
    lines ("CONGRATULATIONS!" ...), then copies fields of the header at
-   sys_parts[13] into globals and sets up the display. */
+   sys_parts[13] into globals and sets up the display.
+
+   The title's demo flies flt_mission 3 (from sys_parts[8][3]): the player
+   starts at (50000, -3500, -115000) units and the city it flies through is
+   around x 8000..19000, y -300..-1700, z -13000..1700 (measured on the USA
+   disc). */
 #define H ((u8 *)sys_parts[13])
 /* demo_init's .data, 0x800ACF60-0x800AD53C. */
 MisRow demo_text_layout[21] = {
