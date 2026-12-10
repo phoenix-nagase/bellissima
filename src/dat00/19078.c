@@ -1315,7 +1315,16 @@ void cam_mode_next(void) {
    (flt_draw, when cam_mode is not 0): in mode 2 offset behind it, in mode 3
    (kill camera) behind the player, turned towards the target. The view is
    rigid: placed again from the object's pose each time, with nothing kept
-   or eased from one step to the next. */
+   or eased from one step to the next.
+   Rebuilt from rounded angles: with the matrix controls the angles come
+   from the attitude matrix via mat_to_angles (ratan2), so the camera
+   differs from the attitude by up to an angle step per angle (about 0.6 px
+   at H 384).
+   The camera and the aircraft use different offsets: the camera sits at
+   part_ofs[0] >> 1 turned by RotMatrixYXZ of the whole angles and rounded
+   to half a unit, while the aircraft is drawn at the unhalved part_ofs
+   constant, not from its world place, so the world shifts against it by
+   that rounding (and by a quarter unit when part_ofs is odd). */
 void cam_follow(void)
 {
     int *p;
