@@ -320,6 +320,8 @@ int flt_update(void)
         b->flags = 0;
     }
 
+    /* In phase 2 (the mission's first seconds) the player's step is
+       plr_update_ground alone: no attitude or matrices. */
     if (flt_phase == 2) {
         plr_update_ground((Actor *)plr_actor, &plr_actor->m);
     } else if (flt_phase & 0x100) {
@@ -637,7 +639,11 @@ int flt_update(void)
    Note: expert_ctrl is 1 by default (bit 0 of pad_mode_flags is set), so
    the angle branch is the usual one (whole angles, the novice behaviour)
    and the mat_rotate_local branch is the 0 case; the name looks reversed
-   (unverified; compare the key config's CONTROL TYPE). */
+   (unverified; compare the key config's CONTROL TYPE).
+   Like plr_update_attitude, a pure function of the player's record, the pad
+   globals, hud_target_screen_dist, flt_phase and game_state (apart from
+   snd_set_note, which is in the attitude only): run again on a restored
+   record it gives identical results. */
 void plr_update_matrices(PS *p)
 {
     Motion *q = &p->m;
@@ -681,7 +687,10 @@ void plr_update_matrices(PS *p)
    three angular rates (0x11C, 0x120, 0x124), applies them to the angles at
    0x68..0x70 with wrap-around, updates the speed word 0x118 from the pitch
    table plr_pitch_speed_tab and sets or clears bit 0 of 0x110 when the speed falls
-   under a limit taken from the height table plr_alt_min_speed_tab. */
+   under a limit taken from the height table plr_alt_min_speed_tab.
+   A pure function of the player's record, the pad globals,
+   hud_target_screen_dist, flt_phase and game_state, apart from snd_set_note:
+   run again on a restored record it gives identical results. */
 void plr_update_attitude(PS *p)
 {
     Motion *q;
@@ -760,6 +769,8 @@ void plr_update_attitude(PS *p)
         }
         p->yaw_hold = 0;
     } else if (((GameState *)FIXED_RAM(0x80010000))->expert_ctrl == 1)
+        /* expert_ctrl == 1 selects plr_steer_2axis (and, below, the
+           angle-kept attitude). */
         plr_steer_2axis(p);
     else
         extra = plr_steer_3axis(p);
@@ -791,8 +802,9 @@ void plr_update_attitude(PS *p)
             break;
         }
         /* PERFRAME(pulse): a hit's kick: actor flag 0x1000 is set by a
-           missile's hit and cleared at the next step's start (flt_update),
-           so this adds to the control rates once per hit. Must stay once,
+           missile's hit (in flt_update's missile loop, before the player's
+           step of the same game step) and cleared at the next step's start
+           (flt_update), so this adds to the control rates once per hit. Must stay once,
            whatever the step. */
         p->ctl_yaw += plr_roll_ctl_yaw_tab[idx] * n;
         p->ctl_pitch += plr_roll_ctl_pitch_tab[idx] * n;
@@ -923,7 +935,8 @@ void plr_update_attitude(PS *p)
    then decays the word at 0x70 and keeps bit 1 of the flags at 0x110. The
    pitch's limit and rate are lower while the target is within 0x100 of the
    sight on the screen (hud_target_screen_dist, which the HUD works out as it
-   draws): an aim assist. */
+   draws in the frame after a step, so it feeds the next step's steering one
+   frame late): an aim assist. */
 void plr_steer_2axis(PS *o)
 {
     int idx = o->model;
