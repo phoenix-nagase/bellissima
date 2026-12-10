@@ -311,6 +311,9 @@ void ai_fire_gun_lead(char *s1, int idx, int flag)
     if (n >= 6)
         n = 5;
 
+    /* PERFRAME(step): the lead: the target's velocity for 1 << n steps (n
+       from the range, at most 5), since a velocity is the distance of one
+       step. */
     b[0] += ((Actor *)t0)->m.vel.vx << n;
     b[1] += ((Actor *)t0)->m.vel.vy << n;
     b[2] += ((Actor *)t0)->m.vel.vz << n;
@@ -400,6 +403,9 @@ static inline void FireAt(Actor *a, V16 *v, int *target)
     P.loc58 = -a->m.speed * 2;
     obj_velocity_from_angles(P.pos);
 
+    /* PERFRAME(every): five rounds in six can hit (for 0x1A steps); the
+       sixth, by the mode's step count and the actor's number, only on its
+       first step. */
     temp = sys_frame_count + a->tgt;
     if (temp % 6 != 0)
         wpn_spawn_bullet((char *)a, (char *)P.pos, (char *)P.pos, 0x1A);
@@ -461,6 +467,9 @@ int ai_fire_mounted_gun(void *arg, V16 *v)
         int cc, t;
         int temp;
 
+        /* PERFRAME(timer): the mounted gun's cycle, 0xA0 >> flt_level
+           steps: it fires on every 3rd step of the mode's count for the
+           last 0x1A of them. */
         t = 0xA0 >> flt_level;
         cc = ((Actor *)arg)->gun_timer;
         if (cc != 0)
@@ -489,6 +498,8 @@ int ai_fire_gun(char *p) {
     e = tgt_records + ((Actor *)p)->tgt;
     if (e->target < 0) return 0;
     if (e->grade != 0) return 0;
+    /* PERFRAME(timer): the gun's cycle of 16 steps: a round on each odd
+       step (of the mode's count plus the actor's number) of the first 10. */
     c = ((Actor *)p)->gun_timer;
     ((Actor *)p)->gun_timer = c ? c - 1 : 15;
     if (((Actor *)p)->gun_timer < 6) return 1;
@@ -518,6 +529,9 @@ int ai_fire_missile(Actor *s, int a1)
     if (s1->target < 0)
         return 0;
 
+    /* PERFRAME(timer): reload, the wait between missiles in steps: the
+       pilot's reload or reload_idle (ai_pilot_specs), or 0x2D (1.5 s);
+       counted down one a step below. */
     if (s1->grade >= 2) {
         if (s->missiles_out == 0) {
             if (a1)
@@ -695,6 +709,9 @@ int tgt_update(char *p, int a1, int a2)
 
     e = tgt_records + ((Actor *)p)->tgt;
     e->flags |= 1;
+    /* PERFRAME(timer): lock_time adds the steps since the last call (the
+       callers pass 10 or 20, their own interval): steps the target has been
+       held. */
     e->lock_time += a1;
     q = (int *)obj_table[e->target];
 

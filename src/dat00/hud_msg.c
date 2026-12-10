@@ -338,6 +338,8 @@ void hud_msg_post(int arg)
         }
         hud_msg_sprite_h = hud_msg_kanji_rect.h = n * 8;
         LoadImage(&hud_msg_kanji_rect, (u_long *)hud_msg_kanji_pixels);
+        /* PERFRAME(timer): the message shows for 0x18 steps and 2 for each
+           byte of its text. */
         hud_msg_timer = n * 2 + 0x18;
         hud_msg_style = a3 | 0x7800;
     }
@@ -357,6 +359,10 @@ void hud_msg_post(int arg)
 
     hud_msg_queue_id[tidx].tag = a2;
     hud_msg_queued = tidx + 1;
+    /* PERFRAME(timer): the follow-up message is due a1 steps on (0x2C, 0x1E
+       or 0x4B), kept as the phase's step count it is due at;
+       hud_phase_events posts it on the step the count equals that. A test
+       of equality: with a finer step, when the time passes it. */
     hud_msg_queue_id[tidx].w = flt_phase_time + a1;
 }
 #else
@@ -438,6 +444,8 @@ void hud_msg_post(int arg)
         }
         hud_msg_style = a3 | 0x7800;
         hud_msg_width = total;
+        /* PERFRAME(timer): the message shows for 0xC steps and 2 for each
+           letter. */
         hud_msg_timer = i * 2 + 0xC;
     }
 
@@ -460,6 +468,8 @@ void hud_msg_post(int arg)
 
     hud_msg_queue_id[tidx].tag = a2;
     hud_msg_queued = tidx + 1;
+    /* PERFRAME(timer): the follow-up message, due at this count of the
+       phase's steps (posted when the count equals it, hud_phase_events). */
     hud_msg_queue_id[tidx].w = flt_phase_time + a1;
 }
 #endif
@@ -481,6 +491,9 @@ inline void hud_alarm(int n) {
     }
     if ((flt_phase & ~1) == 0 && hud_alarm_prio < e[0]) {
         snd_play(e[1], 0x7F, 0x7F);
+        /* PERFRAME(timer): an alarm holds its priority 0x1E steps (1 s),
+           and its second sound comes 0x12 steps after the first;
+           hud_phase_events counts both down. */
         hud_alarm_hold = 0x1E;
         hud_alarm_prio = e[0];
         v = e[2];
@@ -524,6 +537,9 @@ void hud_banner_add_text(int a, int b, int c, char *d)
         switch (a) {
         case 0:
             r->flags = r->flags;
+            /* PERFRAME(timer): each letter of a banner waits delay frames
+               and lasts life, set from its place in the line
+               (hud_banner_draw counts them). */
             r->delay = 0;
             r->life = 0x1E;
             break;
@@ -591,6 +607,9 @@ int hud_banner_draw(void)
     p = hud_data->banner[disp_buf];
     for (i = 0; i < hud_banner_count; i++, e++) {
         if (e->flags & 0x10) {
+            /* PERFRAME(timer): a letter's life and delay go down one per
+               frame drawn while not paused: the HUD runs from flt_draw, so
+               its counts are of frames drawn. */
             if (sys_paused == 0)
                 e->life--;
             if (e->life <= 0)
@@ -929,6 +948,12 @@ int hud_update_alerts(int a)
     int k;
     int i;
 
+    /* PERFRAME(timer): hud_alert_counts: each alert counts the frames drawn
+       (not paused) its condition has held, from 0 again when it stops. The
+       alarms repeat by these counts (low fuel every 210 from 0x6A, pull up
+       every 100 from 0x79, altitude and area every 210 and 120, lock every
+       80), the messages come at a count exactly (0xA, 0x28, 0x5A, 0x64,
+       0xA0), and hud_alert_mask below blinks each with its own period. */
     if (sys_paused == 0) {
         s1 = plr_actor;
         if (hud_data->fuel <= 0) {
@@ -1035,6 +1060,8 @@ int hud_update_alerts(int a)
                 }
             }
         }
+        /* PERFRAME(pulse): the hit flags last one step: a round's hit holds
+           the damage alert 5 frames, a missile's 0x1E. */
         if (s1->flags & 0x2000)
             hud_alert_counts[0] = 5;
         if (s1->flags & 0x1000) {
@@ -1047,6 +1074,8 @@ int hud_update_alerts(int a)
         }
         if (hud_alert_counts[8] == 1 || hud_alert_counts[7] == 1 || hud_alert_counts[5] == 1 || hud_alert_counts[6] == 1
             || hud_alert_counts[9] == 1 || hud_alert_counts[4] == 1)
+            /* PERFRAME(timer): counts 1, 10 and 11 hold 0x1E and 0x14
+               frames, down one a frame. */
             hud_alert_counts[1] = 0x1E;
         if (hud_alert_counts[1] != 0)
             hud_alert_counts[1]--;
@@ -1071,6 +1100,9 @@ int hud_update_alerts(int a)
             switch (plr_stage) {
             case 1:
                 if (flt_mission_flags & 0x200) {
+                    /* PERFRAME(timer): the landing's radio calls come at
+                       exact steps of the stage (3, 0x5A, 0x8A or 0x7C in
+                       the PAL releases; 2 and 0x50 below). */
                     switch (plr_stage_time) {
                     case 3:
                         k = USA_JPN(USA_FRA_GER(0x39, 0x38, 0x37), 0x37);
@@ -1114,6 +1146,9 @@ int hud_update_alerts(int a)
                         snd_stop(0x75);
                     }
                 }
+                /* PERFRAME(step): the landing's panels slide in 8 a frame
+                   from steps 0x1C, 0x1F, 0x2E and 0x38 of the stage (0x18 a
+                   frame and back 8 for the brake's). */
                 if (plr_stage_time >= 0x1C && hud_alert_counts[15] < 0x59)
                     hud_alert_counts[15] += 8;
                 if (plr_stage_time >= 0x1F && hud_alert_counts[16] < 0x59)
@@ -1139,6 +1174,9 @@ int hud_update_alerts(int a)
                 }
                 if (hud_alert_counts[14] >= 0x13)
                     hud_alert_counts[14] -= 8;
+                /* PERFRAME(every): the approach's calls: every 64 steps of
+                   the mode's count over the runway, every 128 for the glide
+                   path (on count 0x1F of them) and for the line-up. */
                 if (!(sys_frame_count & 0x3F) && hud_data->runway_dist == 0)
                     hud_alarm(12);
                 if ((sys_frame_count & 0x7F) == 0x1F) {
@@ -1168,6 +1206,7 @@ int hud_update_alerts(int a)
         hud_alert_counts[13] = 0x40;
     } else if (hud_alert_counts[13] != 0) {
         if (sys_paused == 0) {
+            /* PERFRAME(step): fades 0xC a frame. */
             hud_alert_counts[13] -= 0xC;
             if (hud_alert_counts[13] < 0)
                 hud_alert_counts[13] = 0;
@@ -1190,6 +1229,9 @@ int hud_update_alerts(int a)
         hud_alert_mask &= ~0x1E0;
     if (hud_alert_mask & 0x60)
         hud_alert_mask &= ~0x180;
+    /* PERFRAME(every): each alert blinks by its own count: on 0x19 frames
+       in 48 (fuel), 6 in 10 (pull up, altitude), 0x13 in 36 (area), 0xD in
+       25 (lock), 3 in 4 (missile), 8 in 15 (stall). */
     if (hud_alert_counts[7] % 48 > 0x18)
         hud_alert_mask &= ~0x80;
     if (hud_alert_counts[5] % 10 > 5)
@@ -1233,6 +1275,8 @@ void hud_phase_events(void)
             hud_data->event_flags |= 4;
         }
         if (flt_mission == 0x19) {
+            /* PERFRAME(timer): mission 0x19's times in steps of the mode:
+               180 s and 280 s, with the PAL releases' own counts. */
             if (sys_frame_count >= NTSC_PAL(0x1518, 0x1194))
                 obj_table[2]->flags &= ~4;
             if (sys_frame_count >= NTSC_PAL(0x20D0, 0x1B58)) {
@@ -1246,6 +1290,10 @@ void hud_phase_events(void)
         break;
 
     case 2:
+        /* PERFRAME(timer): the take-off phase: the banner on step 0x14
+           exactly and the hand-over from step 0x4C (2.5 s). The other
+           phases below post their messages on step 1 or 2 of the phase
+           exactly, and at counts the PAL releases change (NTSC_PAL). */
         if (flt_phase_time == 0x14)
             hud_banner_play(2);
         if (flt_mission != 0x10) {
@@ -1420,6 +1468,8 @@ void hud_phase_events(void)
         break;
     }
 
+    /* PERFRAME(timer): the message's time, down one a frame while not
+       paused; its box fades in the last 6 (20 a frame). */
     if (hud_msg_timer != 0) {
         if ((hud_data->flags & 0x20) && (flt_options & 0x100)) {
 #ifdef REGION_JAPAN
@@ -1442,6 +1492,8 @@ void hud_phase_events(void)
 
     if (hud_msg_queued != 0) {
         for (i = 0; i < hud_msg_queued; i++) {
+            /* PERFRAME(timer): a queued message is posted on the step the
+               phase's count equals its due count. */
             if (hud_msg_queue_id[i].w == flt_phase_time) {
                 t = hud_msg_queue_id[i].tag;
                 for (j = i + 1; j < hud_msg_queued; j++) {
@@ -1455,6 +1507,8 @@ void hud_phase_events(void)
         }
     }
 
+    /* PERFRAME(timer): the holds of the message's and the alarm's priority
+       and the wait for the alarm's second sound, down one a frame. */
     if (hud_msg_hold != 0 && --hud_msg_hold == 0)
         hud_msg_prio = 0;
     if (hud_alarm_delay != 0 && --hud_alarm_delay == 0)
@@ -1514,6 +1568,9 @@ void hud_update(void)
     }
 
     if (sys_paused == 0 && flt_phase == 1) {
+        /* PERFRAME(timer): the fuel is the mission's time: what is left of
+           fuel_frames steps of the mode's count, less 0x5A, and the flight
+           ends when the count passes it. */
         int t = sys_frame_count + 0x5A;
         hud_data->fuel = ((hud_data->fuel_frames - t) << 12) / (hud_data->fuel_frames - 0x5A);
         if (hud_data->fuel < 0) {
@@ -1549,6 +1606,8 @@ void hud_update(void)
         hud_flags &= ~0x10000000;
     }
 
+    /* PERFRAME(pulse): a missile's hit (flag 0x1000, one step) shakes the
+       HUD for 5 frames, an offset from hud_shake_offsets on each. */
     if ((obj_table[0]->flags & 0x1000) && hud_shake == 0) {
         hud_shake = 5;
     }
@@ -1622,6 +1681,8 @@ void hud_update(void)
                 int a;
                 if (hud_missile_result == 2) {
                     int tb[4] = { 13, 14, 17, 18 };
+                    /* PERFRAME(every): the message is picked from four by
+                       the mode's step count and the target's number. */
                     s = tb[(sys_frame_count + *(short *)((char *)e + 0x8C)) & 3];
                 } else {
                     if (e[0] & 1) {
@@ -1684,6 +1745,9 @@ void hud_update(void)
         break;
     case 1:
         if (hud_tone_prev != hud_tone_mode) {
+            /* PERFRAME(timer): the warning tone's period, 5 frames and more
+               with the threat's distance (>> 10); it sounds when the count
+               equals hud_tone_mode and stops at 0. */
             hud_tone_timer = (sp10 >> 10) + 5;
         }
         if (hud_tone_timer == hud_tone_mode) {
@@ -1734,6 +1798,11 @@ void hud_update(void)
     hud_flush_small_text();
 
     if (hud_data->radar_clear == 0 && sys_paused == 0) {
+        /* PERFRAME(timer): the jammed radar shows for a random number of
+           frames (under 18, 14 or 10 by level) and hides for another (under
+           60, 75 or 90), each drawn from rand when the last runs out,
+           counted down one a frame drawn. The draws are of the BIOS's rand,
+           which the logic shares. */
         if (hud_data->jam_timer == 0) {
             int t1[3] = { 18, 14, 10 };
             int t2[3] = { 60, 75, 90 };
@@ -1771,6 +1840,8 @@ void hud_update(void)
             evt_switch_music();
         }
     } else if (flt_mission == 0x19 && (flt_phase & 1)) {
+        /* PERFRAME(timer): mission 0x19's events at exact steps of the
+           mode's count, with the PAL releases' own. */
         if (sys_frame_count == NTSC_PAL(0x14DC, 0x1162)) {
             hud_msg_post(USA_JPN(USA_FRG(0x5A, 0x54), 0x54));
             evt_switch_music();
@@ -1814,6 +1885,9 @@ void hud_update_readouts(int *arg) {
     if (hud_data->alt_readout < 0) {
         hud_data->alt_readout = 0;
     }
+    /* PERFRAME(timer): steps to seconds and minutes: 30 and 1800 to one (25
+       and 1500 in the PAL releases), the one place a step's length is
+       written down. */
     hud_data->time_left_sec = (hud_data->time_end_frames - sys_frame_count + NTSC_PAL(29, 24)) / NTSC_PAL(30, 25);
     hud_data->clock_min = (hud_data->clock_base_frames + sys_frame_count + NTSC_PAL(29, 24)) / NTSC_PAL(1800, 1500);
     if (flt_mission_info->time_warn_sec != 0
@@ -1858,6 +1932,7 @@ void hud_update_readouts(int *arg) {
         }
         if (plr_stage == 3 || plr_stage == 4) {
             if (plr_stage == 3) {
+                /* PERFRAME(timer): 0x960 steps (80 s) for the landing. */
                 hud_data->time_end_frames = sys_frame_count + 0x960;
                 if (plr_stage_time < 3) {
                     int d, h, m;

@@ -52,6 +52,9 @@ int ai_update(char *obj)
                 vec_bearing(obj + 0x24,
                               (char *)obj_table[0] + 0x24,
                               &rec->to_plr);
+                /* PERFRAME(every): the bearing to the player is worked out
+                   on one step in 16 of the mode's count, each actor on its
+                   own (its number / 4): how often it sees the player. */
                 rec->flags |= 2;
             } else {
                 rec->flags = flags & ~2;
@@ -348,6 +351,13 @@ int mnv_bank_steer(Actor *p, int a, Bearing *b, int c, int d, int e, int f, int 
         p->st[a] = 1;
         break;
     case 1:
+        /* PERFRAME(step): each angle's rate moves 2 a step toward the rate
+           wanted and the angle moves by its rate a step; a rate is dropped
+           to 2 or 0 once what is left is under rate * rate / 4, the angle
+           covered while it falls 2 a step. Rates are whole angle units a
+           step and their changes 1, 2 or 4 a step: an acceleration per step
+           squared, the finest state the maneuvers need at a shorter step.
+           The same in every mnv_ function of this file. */
         t = b->yaw;
         if (ABS(t) >= 0x1C8) {
             if (t < 0)
@@ -494,6 +504,10 @@ int mnv_pitch_by(Actor *p, int a, int b, int c)
         p->st[a] = 1;
         break;
     case 1: {
+        /* PERFRAME(step): the pitch's rate moves 2 a step toward the rate
+           wanted (1 a step toward 2 at the end), the pitch by its rate a
+           step, and turned_pitch adds the rates up to the angle asked for;
+           the slowing starts rate * rate / 4 before it. */
         int d1 = p->m.rot_rate.pitch - spd;
         if (abs(d1) < 2) {
             p->m.rot_rate.pitch = spd;
@@ -630,6 +644,11 @@ int mnv_climb_by(Actor *p, int i, int sp, int rate)
         sp = p->goal.pitch;
         if (t3 - sp > 0)
             rate = -rate;
+        /* PERFRAME(step): the pitch's rate moves 1 a step (the STEP macro
+           above), the pitch by its rate a step; rate * rate / 2 is the
+           angle covered while the rate falls 1 a step. climbed adds the
+           vertical velocity of each step, and the pitch aimed for is in the
+           steps left to the height (lim, v). */
         if (rate * rate / 2 < ABS(t3 - sp)) {
             STEP(p->m.rot_rate.pitch, rate);
         } else if (rate < 0) {
@@ -695,6 +714,9 @@ int mnv_level_roll(Actor *a0, int a1)
     if (pos > 0)
         a1 = -a1;
 
+    /* PERFRAME(step): the roll's rate moves toward the rate wanted and the
+       roll by its rate a step; q, rate * rate / 6, is where the slowing
+       starts. */
     q = a1 * a1;
     q = q / 6;
 
@@ -775,6 +797,9 @@ int mnv_level_pitch(Actor *a0, int a1)
             a1 = 1;
         if (pos > 0)
             a1 = -a1;
+        /* PERFRAME(step): the pitch's rate moves 4 a step toward the rate
+           wanted until rate * rate / 4 from level, then 2 a step toward 2;
+           the pitch moves by its rate a step. */
         q = a1 * a1 / 4;
         if (q < apos) {
             pos = a0->m.rot_rate.pitch;
@@ -852,6 +877,9 @@ int mnv_turn_by(Actor *p, int i, int sp, int tgt, int acc)
         break;
 
     case 1:
+        /* PERFRAME(step): the yaw's rate moves 2 a step toward the rate
+           wanted, the yaw by its rate a step, and turned_yaw adds the rates
+           up; the roll follows the same way below. */
         v = p->m.rot_rate.yaw;
         d = v - sp;
         x = d >= 0 ? d : -d;
@@ -1019,6 +1047,8 @@ int mnv_yaw_by(Actor *p, int idx, int dir)
         break;
 
     case 1:
+        /* PERFRAME(step): the yaw's rate moves 1 a step, the yaw by its
+           rate a step, and turned_yaw adds the rates up. */
         cur = p->m.rot_rate.yaw;
         d = cur - dir;
         if (abs(d) <= 0) {
@@ -1154,6 +1184,11 @@ int mnv_bank_turn_step(char *base, int index, int rate, int speed)
         if (((Actor *)base)->goal.roll < 0)
             speed = -speed;
         {
+        /* PERFRAME(step): the roll's and the pitch's rates move 2 a step
+           toward the rates wanted, slowing rate * rate / 4 before the
+           angles asked for; turned_roll and turned_pitch add them up. The
+           yaw's rate (a / 256) and bank_yaw_rate (b / 128) come from the
+           roll as whole numbers. */
         int d4C = ((Actor *)base)->m.rot_rate.roll - speed;
         if (abs(d4C) < 2) {
             ((Actor *)base)->m.rot_rate.roll = speed;
@@ -1216,6 +1251,8 @@ int mnv_bank_turn_step(char *base, int index, int rate, int speed)
             break;
         if (((Actor *)base)->m.rot_rate.roll != 0)
             return 0;
+        /* PERFRAME(timer): hold_count: the steps the bank is held once the
+           turn is in. */
         if (((Actor *)base)->hold_count == 0)
             ((Actor *)base)->st[index] = 2;
         else
@@ -1258,6 +1295,10 @@ int mnv_roll_step(Actor *base, int idx, int power, int dir)
         if (dir < 0)
             power = -power;
 
+        /* PERFRAME(step): the roll's rate moves 2 a step toward power, the
+           roll by its rate a step, turned_roll adds the rates up to the
+           turns asked for, and the slowing starts power * power / 4 before
+           them. */
         accel = base->m.rot_rate.roll;
         diff = accel - power;
         adiff = (diff >= 0) ? diff : -diff;

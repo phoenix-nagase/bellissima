@@ -257,7 +257,12 @@ void plr_m21_accomplished(PS *s2)
         plr_stage++;
     case 2:
         demo_replay_load_frame();
+        /* PERFRAME(timer): the replay shows one recorded step per step: its
+           records are the flight's steps (flt_frame writes one each), not
+           times. */
         demo_replay_frame++;
+        /* PERFRAME(timer): the view follows the aircraft for 0x78 steps (4
+           s) and the stage ends a step later. */
         if (plr_stage_time < 0x78) {
             SCRATCH->vec.vz = 0;
             SCRATCH->vec.vy = 0;
@@ -302,10 +307,14 @@ void plr_m21_accomplished(PS *s2)
         plr_stage_time = 0;
         plr_stage++;
     case 4:
+        /* PERFRAME(step): the aircraft rolls 0x10 angle units a step and
+           moves by its velocity; the view moves back by its own. */
         plr_actor->m.rot.roll += 0x10;
         mat_from_angles(&plr_actor->m.rot.pitch, plr_actor->imat.f, (short *)&plr_actor->mat);
         obj_move(&plr_actor->m.pos.vx);
         obj_move_back(&cam_obj.m.pos.vx);
+        /* PERFRAME(every): an explosion every 3rd step of the phase, placed
+           with rand. */
         if (flt_phase_time % 3 == 0) {
             {
                 int t, u;
@@ -317,9 +326,13 @@ void plr_m21_accomplished(PS *s2)
             }
             fx_spawn_explosion((int *)&SCRATCH->vec, 0x12C, 0x80, 0x20);
         }
+        /* PERFRAME(timer): a sound on the stage's step 0x78 exactly: with a
+           finer step, when the time passes it. */
         if (plr_stage_time == 0x78) {
             snd_play(0x25, 0x40, 0x40);
         }
+        /* PERFRAME(every): a larger explosion every 9th step, with one of
+           three sounds by the step count modulo 27. */
         if (flt_phase_time % 9 == 0) {
             {
                 int t, u;
@@ -339,6 +352,7 @@ void plr_m21_accomplished(PS *s2)
             }
         }
         fx_sprite_update();
+        /* PERFRAME(timer): the stage lasts 0x8D steps (4.7 s). */
         if (plr_stage_time >= 0x8D) {
             plr_stage_time = 0;
             plr_stage++;
@@ -379,6 +393,9 @@ void plr_m21_accomplished(PS *s2)
         plr_stage_time = 0;
         plr_stage++;
     case 6:
+        /* PERFRAME(timer): for 0x70 steps (3.7 s) the circle shrinks 0x40
+           and the view drops 0x10 a step (step); then the height comes back
+           8 a step and the radius 0x20 a step. */
         if (plr_stage_time < 0x70) {
             cam_circle_radius -= 0x40;
             plr_m21_cam_height -= 0x10;
@@ -406,6 +423,8 @@ void plr_m21_accomplished(PS *s2)
         return;
     case 7:
         cam_circle((intptr_t)&cam_obj, 0);
+        /* PERFRAME(timer): the last view holds 0x3A3 steps (31 s; 0x308 in
+           the PAL releases, the same time at 25 a second). */
         if (plr_stage_time >= NTSC_PAL(0x3A3, 0x308) || pad_raw == 0x802F) {
             sys_mode_done = 1;
             sys_next_mode = 3;
@@ -431,6 +450,8 @@ void fx_debris_update(void) {
         if (flags & 0x100) {
             node = (FxDebris *)p;
             if (!(flags & 0x40000000)) {
+                /* PERFRAME(step): a piece moves by its velocity each step;
+                   gravity adds 0x744 to the downward velocity each step. */
                 node->x += node->vx;
                 node->y += node->vy;
                 node->z += node->vz;
@@ -446,6 +467,9 @@ void fx_debris_update(void) {
                 }
             }
             if (!(node->flags & 0x10000000)) {
+                /* PERFRAME(step): the piece spins 0x20 to 0x80 angle units
+                   a step by its slot, and odd slots 0x40 on the second
+                   axis. */
                 node->angle1 += 0x20 + ((i & 3) << 5);
                 if (node->angle1 >= 0x1000) {
                     node->angle1 &= 0xFFF;
@@ -457,6 +481,7 @@ void fx_debris_update(void) {
                     node->angle2 &= 0xFFF;
                 }
             }
+            /* PERFRAME(timer): life counts down by rate (1) a step. */
             node->life -= node->rate;
             if (node->life <= 0) {
                 node->flags = 0;
@@ -604,6 +629,9 @@ void fx_sprite_update(void)
             continue;
         p = q;
 
+        /* PERFRAME(step): a sprite's age, age_step a step; 0x100 of age is
+           one picture of its animation, and it ends at lifetime. The fade
+           goes down fade_step a step. */
         p->age += p->age_step;
         if (p->lifetime != 0 && p->age >= p->lifetime) {
             p->flags = 0;
@@ -621,6 +649,9 @@ void fx_sprite_update(void)
 
         neg = -0x8000;
         if (p->mode & 0x100) {
+            /* PERFRAME(step): smoke drifts 0x2000 sideways and 0x8000 up a
+               step, grows by grow a step, and turns with its age (age << 4
+               angle units). */
             p->x += 0x2000;
             p->y += neg;
             p->z += 0x2000;
@@ -804,6 +835,9 @@ void *fx_spawn_smoke(int *v, int a, int b, int c)
     t0->code_rgb = 0x2E000000;
     t0->fade = 0x8000;
     t0->mode = c;
+    /* PERFRAME(step): the fade and the growth per step are the whole
+       divided by the steps the sprite lives (lifetime / age_step + 1):
+       whole-number divisions, to be made again for another step. */
     t0->fade_step = 0x8000 / (t0->lifetime / t0->age_step + 1);
 
     if (c & 0x600) {
@@ -968,6 +1002,8 @@ void *fx_spawn_explosion(int *v, int a, int b, int c)
         break;
     }
 
+    /* PERFRAME(step): b is the age a step: an explosion of n pictures lasts
+       n * 0x100 / b steps. */
     t0->age_step = b;
     t0->lifetime = t0->frame_count << 8;
 
@@ -1062,6 +1098,9 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
 
     switch (((unsigned)d >> 16) & 0xF) {
     case 1:
+        /* PERFRAME(timer): when the missile homes, in steps of its age:
+           from step 0x1E (1 s) or 5, until 0x3C (2 s) or 0xFF (never
+           reached: it lives 0x5A steps, 3 s, set below). */
         p->guide_from = 0x1E;
         p->guide_until = 0x3C;
         break;
@@ -1085,6 +1124,9 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
     p->age = 0;
     p->life = 0x5A;
 
+    /* PERFRAME(step): launched 0x2000 faster than its aircraft, it may
+       reach the aircraft's speed plus 0x11C << 11 (flt_update adds 0xB2A a
+       step). */
     p->speed = ((Actor *)a)->m.speed + 0x2000;
     idx = (unsigned)d >> 24;
     if (idx < 4)
@@ -1139,6 +1181,9 @@ int wpn_spawn_bullet(char *a, char *b, char *c, int d)
     p->tail_x = p->vel_x >> 5;
     p->tail_y = p->vel_y >> 5;
     p->tail_z = p->vel_z >> 5;
+    /* PERFRAME(step): a round flies 0x100000 a step ahead, plus its
+       aircraft's velocity; it lives 0x16 steps (0.73 s) and can hit for the
+       first d of them (timer). */
     p->vel_x = p->vel_x << 8;
     p->vel_y = p->vel_y << 8;
     p->vel_z = p->vel_z << 8;
@@ -1230,6 +1275,9 @@ void cam_circle(intptr_t a0, intptr_t a1)
     cam_obj.m.rot.roll = 0;
     mat_from_angles((int *)(p + 0x10), (int *)(p + 0x64), (short *)(p + 0xAC));
 
+    /* PERFRAME(step): the circle advances one count (8 angle units) per
+       call: once per step, except where plr_land's stage 6 calls it twice
+       in a step. */
     cam_circle_angle++;
 }
 
@@ -1258,7 +1306,9 @@ void cam_mode_next(void) {
 
 /* Sets the camera block cam_obj from the watched object obj_table[cam_target]
    (flt_draw, when cam_mode is not 0): in mode 2 offset behind it, in mode 3
-   (kill camera) behind the player, turned towards the target. */
+   (kill camera) behind the player, turned towards the target. The view is
+   rigid: placed again from the object's pose each time, with nothing kept
+   or eased from one step to the next. */
 void cam_follow(void)
 {
     int *p;
@@ -1394,6 +1444,9 @@ int plr_land(PS *s2)
         s2->m.pos.vx = 0x5DC000;
         s2->m.pos.vy = 0xFBEC4000;
         s2->m.pos.vz = 0xFF448000;
+        /* PERFRAME(chance): the mode's step count stands in for a random
+           number here and at the heading below: at another rate the same
+           moment has another count. */
         if (sys_frame_count & 0x10) {
             s2->m.pos.vy = 0xFBF8C000;
         }
@@ -1430,6 +1483,8 @@ int plr_land(PS *s2)
         cam_obj.path_imat = cam_obj.imat;
         plr_stage = 1;
     case 1:
+        /* PERFRAME(timer): the view follows the aircraft for 0x78 steps (4
+           s); the stage lasts 0x97 (5 s). */
         if (plr_stage_time < 0x78) {
             int *c;
             cam_obj.m.path.roll = 0;
@@ -1530,6 +1585,8 @@ int plr_land(PS *s2)
             plr_stage++;
         }
     case 3:
+        /* PERFRAME(timer): the wait before the approach: 0x1C3 steps (15 s;
+           0x178 in the PAL releases). */
         if (plr_stage_time >= NTSC_PAL(0x1C3, 0x178)) {
             plr_stage_time = 0;
             plr_stage++;
@@ -1538,6 +1595,8 @@ int plr_land(PS *s2)
     case 4:
         plr_update_attitude(s2);
         if ((pad_held & 0x10) || ((pad_axis_mask & 1) && pad_axes[0] < 0)) {
+            /* PERFRAME(step): the approach speed moves 0x40 a step with the
+               throttle, or 0x20 a step back to 0xE000. */
             plr_land_speed += 0x40;
         } else if ((pad_held & 0x20) || ((pad_axis_mask & 1) && pad_axes[0] > 0)) {
             plr_land_speed -= 0x40;
@@ -1552,6 +1611,8 @@ int plr_land(PS *s2)
             plr_land_speed = 0xF000;
         }
         s2->m.speed = plr_land_speed;
+        /* PERFRAME(timer): the approach fails after 0x960 steps (80 s;
+           0x7D0 in the PAL releases). */
         if (plr_stage_time > NTSC_PAL(0x960, 0x7D0) || s2->m.pos.vy < (int)0xFEC78000) {
             flt_phase = 0x10;
             plr_stage_time = 0;
@@ -1589,6 +1650,8 @@ int plr_land(PS *s2)
         {
             s3 = 0;
             s4 = 0;
+            /* PERFRAME(timer): the tyres' sound on steps 0 and 2 of the
+               roll-out exactly. */
             if (plr_stage_time == 0 || plr_stage_time == 2) {
                 snd_play(0x27, 0x40, 0x40);
             }
@@ -1603,9 +1666,13 @@ int plr_land(PS *s2)
                         snd_play(0x27, 0x40, 0x40);
                     }
                 }
+                /* PERFRAME(step): the arrested landing: 0xC00 more braking
+                   a step for the first 8 steps. */
                 if ((plr_land_flags & 0x20000000) && plr_stage_time < 8) {
                     s4 += 0xC00;
                 }
+                /* PERFRAME(step): steering on the runway: 4 angle units a
+                   step. */
                 if ((pad_held & 4) || ((pad_axis_mask & 4) && pad_axes[2] < 0)) {
                     s3 = 2;
                     q[5] -= 4;
@@ -1620,6 +1687,10 @@ int plr_land(PS *s2)
                     s2->m.path = s2->m.rot;
                 }
                 {
+                    /* PERFRAME(step): the roll-out loses 0x80 of speed a
+                       step, 0x180 more with the brake; off the runway
+                       (below) 0x200 a step, with a shake every 8th step of
+                       the mode (every). The two counts are of steps. */
                     int t = q[12] - 0x80;
                     q[12] = t - s4;
                 }
@@ -1636,6 +1707,9 @@ int plr_land(PS *s2)
                     q[12] = 0;
                 } while (0);
             }
+            /* PERFRAME(every): tyre smoke on every other step for the first
+               0xF, then every 4th off the runway, or 2 steps in 4 while
+               braking. */
             if (plr_stage_time < 0xF && !(plr_stage_time & 1)) {
                 fx_spawn_smoke(q, 0x28, 0x17, 0x201);
             } else if (s3 == 0 && !(plr_stage_time & 3) && s2->m.speed > 0x2800) {
@@ -1699,6 +1773,8 @@ int plr_land(PS *s2)
         }
     case 7:
         cam_circle((intptr_t)&cam_obj, 0);
+        /* PERFRAME(timer): the flight ends 0x1C3 steps (15 s; 0x178 in the
+           PAL releases) after the aircraft stops. */
         if ((pad_pressed & 0x2000000) || plr_stage_time >= NTSC_PAL(0x1C3, 0x178)) {
             sys_mode_done = 1;
             sys_next_mode = 3;
@@ -1706,6 +1782,9 @@ int plr_land(PS *s2)
         break;
     case 8:
         if (s2->m.rot.pitch >= -0x383) {
+            /* PERFRAME(step): off the end of the deck: the nose drops 0x20
+               angle units a step and the aircraft falls by the view's pitch
+               a step. */
             s2->m.rot.pitch -= 0x20;
             mat_from_angles(&s2->m.rot.pitch, s2->imat.f, (short *)&s2->mat);
             s2->path_imat = s2->imat;

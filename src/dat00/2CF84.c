@@ -401,6 +401,9 @@ void hud_draw_gauges(void)
         clut = hud_clut;
         p = &base->s[12];
         if (hud_flags & 0x20000) {
+            /* PERFRAME(every): blinks half of every 30 steps of the mode's
+               count: once a second (in the PAL releases too, where 30 steps
+               are 1.2 s). */
             if (sys_frame_count % 30 < 15) {
                 base->s[12].clut = clut;
                 addPrim(hud_ot, p);
@@ -424,6 +427,7 @@ void hud_draw_gauges(void)
             p->clut = clut;
             p++;
             hud_fill_readout(p, clut << 16 | 6, 0x1100E5, abs(hud_data->time_left_sec));
+            /* PERFRAME(every): the last 20 seconds blink 4 steps on, 4 off. */
             if (!((((u32)(hud_data->time_left_sec - 1) < 20 && !(sys_frame_count & 4)) || (hud_flags & 0x40000))
                   && (hud_flags & 0x200000))) {
                 addPrim(hud_ot, p - 1);
@@ -460,6 +464,8 @@ void hud_draw_gauges(void)
     i = Fade(hud_data->fuel, 0xFF, 0x800);
     *(u_long *)&q->r1 = i;
     *(u_long *)&q->r3 = i;
+    /* PERFRAME(every): low fuel and (below) low damage gauges show on odd
+       steps only. */
     if (hud_data->fuel >= 0x334 || (sys_frame_count & 1))
         addPrim(hud_ot, q);
     addPrim(hud_ot, d);
@@ -1051,7 +1057,7 @@ void flt_init_mission(int arg)
     mat_identity(s4->imat.f, (short *)&s4->mat);
     s4->flags = 0x10741;
     s4->plr_dist = 0;
-    s4->f14 = 0;
+    s4->missiles_out = 0;
     s4->target = -1;
     flt_get_point(s3->point, &s4->m.pos.vx, &s4->m.rot.pitch);
     tgt_clear_record(0);
