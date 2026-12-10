@@ -436,7 +436,11 @@ void plr_m21_accomplished(PS *s2)
 /* Steps the 64 debris pieces of fx_debris: moves them, adds gravity, lets
    type 3 pieces burst (fx_spawn_explosion kind 3) where they hit the world
    and others die at ground level, spins them, and counts their life down.
-   The pieces are spinning triangles (obj_draw_all). */
+   The pieces are spinning triangles (obj_draw_all). It moves by the
+   velocity first and adds gravity (0x744) after, so the places have a
+   constant second difference (the parabola whose mid-step velocity is the
+   record's). Pieces with flag 0x40000000 (spawn flags with 0x0F000000
+   clear, e.g. the hit sparks 0x10000118) get no velocity and only spin. */
 void fx_debris_update(void) {
     int i;
     int off;
@@ -614,7 +618,10 @@ FxDebris *fx_spawn_debris(int *pos, int a1, int a2, unsigned int flags)
 /* Steps the 32 0xCC-byte sprite effects at fx_sprites (smoke, explosions,
    the shadow; drawn by obj_draw_sprites): advances the timer, clears
    expired records, decays f24, and for type 1 grows and refills the corner
-   offsets in s88 from f34. */
+   offsets in s88 from f34. A sprite ends (age >= lifetime) before that
+   step's fade, drift or growth. Only kind 1 (smoke) reads the mode;
+   fx_spawn_explosion never sets it, so the field is stale there but
+   unread. */
 void fx_sprite_update(void)
 {
     int i;

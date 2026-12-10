@@ -4506,7 +4506,9 @@ int map_ground_height(int *p)
 
 /* Distance from p1 to p2 (units of 0x800, 0x100000 when far), and in p3[0]
    and p3[1] the pitch and heading of p2 as seen from p1 in the frame turned
-   by the angles p0. */
+   by the angles p0. No side effects beyond the GTE's rotation and
+   translation and the scratch's sv/mat/vec, so it (like obj_turn and
+   obj_velocity_from_angles) can be run on a copy of a record. */
 int vec_local_angles(int *p0, int *p1, int *p2, short *p3)
 {
     int m[4];

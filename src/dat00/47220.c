@@ -575,7 +575,8 @@ void obj_velocity_from_matrix(void *a, int *m, int r) {
 
 /* Adds the body-axis turn rates q to the three angles p (x, y, z: the
    yaw and roll steps depend on the pitch p[0]), wrapping each to
-   -0x800..0x800. */
+   -0x800..0x800. Touches only p (see vec_local_angles: it can be run on
+   a copy of a record). */
 int obj_turn(int *p, int *q)
 {
     int a, b, c, d;
@@ -625,7 +626,9 @@ int obj_turn(int *p, int *q)
 
 /* Loads the rotation from words 4..6 of a into the GTE with no translation,
    rotates (0, 0, word 12 >> 5) into words 13..15 and scales them by 64: the
-   object's velocity from its angles and speed (obj_move adds it). */
+   object's velocity from its angles and speed (obj_move adds it). Only
+   the GTE and the scratch's sv/mat/vec besides words 13..15 (see
+   vec_local_angles: it can be run on a copy of a record). */
 void obj_velocity_from_angles(void *va) {
     int *a = va;
     SVECTOR *sv = &SCRATCH->sv;
