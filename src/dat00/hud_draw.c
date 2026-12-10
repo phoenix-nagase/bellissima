@@ -1620,7 +1620,12 @@ int hud_gun_lead(int idx, unsigned short *v)
         /* PERFRAME(timer): the gun's lead: a ring of hud_lead_len (0x18)
            points, one kept per frame drawn while not paused, read back q
            frames old, the round's flight to the target at hud_lead_speed a
-           frame. The ring's length and the age are counts of frames. */
+           frame. The ring's length and the age are counts of frames. The
+           entry read is pos - 1 - q, q the round's flight in frames; q is -1
+           when it passes hud_lead_len (24), and the read then lands on the
+           oldest entry, the one about to be overwritten by this call's
+           write at pos. Both the advance and the written point are per
+           frame drawn, not per game step. */
         hud_lead_pos = hud_lead_pos + 1;
     }
     t = hud_lead_pos % hud_lead_len;

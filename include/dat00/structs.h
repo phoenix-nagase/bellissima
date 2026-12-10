@@ -778,6 +778,11 @@ typedef struct {
 typedef struct { int v[3]; } Three;
 
 
+/* A replay record (24 bytes), read by demo_replay_load_frame: w0's low four
+   bits are the kind. The first record of a frame is the player: w0 its
+   flags, a/b/c its pitch/yaw/roll, x/y/z its position; its d & 0x3F is the
+   frame's record count, and (d >> 8) & 3 the demo's view in sys_mode 5
+   (demo_replay_view). */
 typedef struct { int w0; int x, y, z; short a, b, c, d; } Rec24;
 
 /* A map object (map_objs, 0x48 bytes each), set up by map_obj_init and

@@ -1500,7 +1500,8 @@ void ai_surface_update(void *arg) {
     } else {
         /* Measured on the USA disc: in mission 11 some ground units rise
            4096 a step and in mission 27 some speed up, by their script and
-           not by velocity. */
+           not by velocity; the aircraft of mission 27 (flags & 1) also
+           rise by their script with zero velocity. */
         if (p->m.speed != 0) {
             obj_move_xz(&p->m.pos.vx, p->flags2 & 4);
             p->flags2 = p->flags2 | 0x10000;

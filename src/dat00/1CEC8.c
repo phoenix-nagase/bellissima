@@ -21,7 +21,10 @@ char *hud_unused_buf;
 
 /* Replay camera: steps the view in demo_replay_view (0-3) on input bits
    0x800/0x400 and fills the position and angle block at cam_obj for it
-   (0 circles the player, 1 a fixed offset from it, 2 and 3 ride on it). */
+   (0 circles the player, 1 a fixed offset from it, 2 and 3 ride on it).
+   The player is obj_table[0] (the same actor as plr_actor); in sys_mode 5
+   the view is the demo's recorded one (demo_replay_load_frame reads it from
+   the first record's d), not stepped by the pad. */
 void demo_replay_camera(void)
 {
     short loc[4];
