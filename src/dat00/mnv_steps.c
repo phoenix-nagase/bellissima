@@ -47,6 +47,11 @@ int mnv_loop_step(char *base, int index, int rate, int speed)
         }
         if (((Actor *)base)->goal.roll < 0)
             speed = -speed;
+        /* PERFRAME(step): as the mnv_ functions of 33634.c: a rate moves 2
+           angle units a step toward the rate wanted, its angle by the rate
+           a step, a turned_ word adds the rates up, and the slowing starts
+           rate * rate / 4 before the angle asked for. The same in each step
+           function of this file. */
         diff = ((Actor *)base)->m.rot_rate.roll - speed;
         ad = abs(diff);
         if (ad < 2)
@@ -102,6 +107,9 @@ int mnv_loop_step(char *base, int index, int rate, int speed)
             ((Actor *)base)->m.rot_rate.pitch = ((Actor *)base)->m.rot_rate.pitch - 2;
         ((Actor *)base)->turned_pitch += ((Actor *)base)->m.rot_rate.pitch;
         ((Actor *)base)->flags2 |= 0x80000;
+        /* PERFRAME(every): the path's pitch rate is set on even steps of
+           the mode's count and zero on odd ones: half its rate, in whole
+           numbers. */
         if (sys_frame_count & 1)
             k = 0;
         else
@@ -123,6 +131,7 @@ int mnv_loop_step(char *base, int index, int rate, int speed)
     case 3: {
         int t;
         ((Actor *)base)->flags2 |= 0x80000;
+        /* PERFRAME(timer): hold_count: the steps the attitude is held. */
         if (--((Actor *)base)->hold_count > 0)
             break;
         t = ((Actor *)base)->m.rot.pitch;
@@ -154,6 +163,8 @@ int mnv_loop_step(char *base, int index, int rate, int speed)
             ((Actor *)base)->m.rot_rate.pitch = ((Actor *)base)->m.rot_rate.pitch - 2;
         ((Actor *)base)->turned_pitch += ((Actor *)base)->m.rot_rate.pitch;
         ((Actor *)base)->flags2 |= 0x80000;
+        /* PERFRAME(every): the path's pitch rate is set on one step in 4 of
+           the mode's count. */
         if (sys_frame_count & 3)
             k = 0;
         else
@@ -309,6 +320,8 @@ int mnv_op6_step(char *base, int index, int rate, int speed)
 
     case 2: {
         int t, e, k, ad;
+        /* PERFRAME(step): the path's heading turns a quarter of step a
+           step. */
         t = ((Actor *)base)->m.path.yaw + (step >> 2);
         ((Actor *)base)->m.path.yaw = t;
         if (t < -0x800)
@@ -348,6 +361,7 @@ int mnv_op6_step(char *base, int index, int rate, int speed)
                 ((Actor *)base)->turned_roll = 0;
                 ((Actor *)base)->st[index] = 3;
             } else {
+                /* PERFRAME(timer): hold_count, down one a step. */
                 ((Actor *)base)->hold_count--;
             }
         }
@@ -399,6 +413,8 @@ int mnv_op6_step(char *base, int index, int rate, int speed)
         ((Actor *)base)->m.rot.pitch += ((Actor *)base)->turned_pitch;
         obj_fold_pitch((int *)(base + 0x34));
         k = 0;
+        /* PERFRAME(step): the path's pitch and heading come back 0x2A angle
+           units a step. */
         if (abs(((Actor *)base)->m.path.pitch) > 0x2A)
             k = 0x2A;
         else
@@ -429,6 +445,9 @@ int mnv_op6_step(char *base, int index, int rate, int speed)
         int n;
         ((Actor *)base)->flags2 |= 0x80000;
         n = 0;
+        /* PERFRAME(step): the attitude comes back to the path's 4 angle
+           units a step on each axis, and the speed's scale 0x40 a step to
+           0x1000. */
         if (ABSD(((Actor *)base)->m.rot.pitch, ((Actor *)base)->m.path.pitch) >= 5) {
             n++;
             ((Actor *)base)->m.rot.pitch = (((Actor *)base)->m.rot.pitch < ((Actor *)base)->m.path.pitch) ? ((Actor *)base)->m.rot.pitch + 4 : ((Actor *)base)->m.rot.pitch - 4;
@@ -607,6 +626,7 @@ int mnv_op11_step(char *base, int index, int rate, int speed)
 
     case 3:
         ((Actor *)base)->flags2 |= 0x80000;
+        /* PERFRAME(step): the speed's scale falls 0x10 a step to zero. */
         ((Actor *)base)->speed_scale_fx -= 0x10;
         if (((Actor *)base)->speed_scale_fx < 0) {
             ((Actor *)base)->speed_scale_fx = 0;
@@ -1009,6 +1029,8 @@ int mnv_op10_step(intptr_t base, int index, int rate, int speed, int a4)
         }
         if (((Actor *)base)->goal.roll < 0)
             speed = -speed;
+        /* PERFRAME(step): the yaw's rate moves 1 a step toward the rate
+           wanted. */
         v = ((Actor *)base)->m.rot_rate.yaw;
         d = v - speed;
         if (abs(d) <= 0)
@@ -1074,6 +1096,10 @@ int mnv_rise_turn(Actor *base, int index, int rate, int speed)
         }
         if (base->goal_dy < 0)
             speed = -speed;
+        /* PERFRAME(step): the vertical speed (kept in turned_roll) moves
+           0x100 a step toward the speed wanted and is added to the height
+           each step; the slowing starts s * s / 2 before the height asked
+           for. The yaw's rate below moves 1 a step. */
         v = base->turned_roll;
         d = v - speed;
         if (abs(d) < 0x100)
@@ -1168,6 +1194,9 @@ int mnv_takeoff(void *arg0, int arg1, int arg2, int arg3, int arg4)
         x = arg2 * arg2 / 2;
         if (((Actor *)p)->turned_pitch >= 0x88 - x)
             arg2 = 0;
+        /* PERFRAME(step): the pitch's rate (kept in turned_roll) moves 1 a
+           step and the pitch by it a step, to 0x88 in all; then the path's
+           pitch follows arg3 a step. */
         c = ((Actor *)p)->turned_roll;
         d = c - arg2;
         ad = abs(d);

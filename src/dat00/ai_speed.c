@@ -17,6 +17,11 @@ inline int ai_step_speed(Actor *p, int a1, int a2, int a3)
     int d;
 
     n = p->base_speed;
+    /* PERFRAME(step): the actor's speed moves toward its target by a2 a
+       step: the aircraft's accel (ai_ac_specs) or a share of it, shifted up
+       to 3 left when slowing and up to 6 right when gaining by the band of
+       its speed, and never less than 1. A shifted whole number: at a
+       shorter step the small ones round to 1 or 0. */
     diff = n - a1;
     d = abs(diff);
 

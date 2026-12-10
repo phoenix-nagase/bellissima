@@ -91,6 +91,10 @@ void tgt_frame(void)
     if ((flt_phase & 0x18) && !(plr_land_flags & 0x1000000) && !flt_end_phase)
         game_state->ok = 0;
 
+    /* PERFRAME(every): the player's track is logged every 120 steps (4 s)
+       of the mode's count. The log's times (debrief_log_track,
+       debrief_log_kill) are the phase's steps / 30: seconds, with 30 steps
+       taken for one in the PAL releases too. */
     if (debrief_log_room && sys_frame_count == sys_frame_count / 120 * 120
         && flt_phase == 1 && sys_paused == 0)
         debrief_log_track();
@@ -306,6 +310,9 @@ int mnv_run_op(Actor *p) {
 // No caller; the same pick as kind-2 mnv_nodes entries, on its own struct.
 int mnv_pick_by_frame(MnvFramePick *p) {
     int i;
+    /* PERFRAME(chance): the low byte of the mode's step count stands in for
+       a random number, here and in each mnv_seq_ pick below: which maneuver
+       follows depends on the step it is asked at. */
     int t = *(unsigned char *)&sys_frame_count;
     for (i = 0; i < p->n; i++) {
         if (p->thr[i] >= t)
@@ -484,6 +491,10 @@ int ai_evade_tail(char *p, int i)
         e = mnv_nodes + s2;
         ((Actor *)p)->mnv_node = s2;
         ((Actor *)p)->speed_scale_fx = e->m.speed_scale;
+        /* PERFRAME(timer): mnv_delay: the steps before the maneuver starts,
+           the entry's delay plus up to delay_rand more by rand (one draw as
+           the state begins); counted down one a step. The same in ai_evade
+           and ai_attack_maneuvers. */
         s2 = e->m.delay_rand + 1;
         s2 = rand() / (0x8000 / s2) % s2;
         ((Actor *)p)->mnv_delay = e->m.delay + s2;
@@ -655,6 +666,8 @@ int ai_attack_maneuvers(char *p, int i, int k)
         ((Actor *)p)->c8A = 5;
         ((Actor *)p)->speed_scale_fx = 0x1000;
         ((Actor *)p)->missiles_left = s->missiles;
+        /* PERFRAME(chance): one draw of rand as the attack begins, against
+           the pilot's head_on. */
         if (rand() / 128 % 255 + 1 > s->head_on) {
             ai_set_state((Actor *)p, i, 2);
         } else {
@@ -804,6 +817,8 @@ inline void evt_end_mission(int a) {
             sys_mode_done = 1;
             sys_next_mode = 3;
             p->end_hp = hud_data->hp;
+            /* PERFRAME(timer): the mission's time, in steps of the mode
+               (the debriefing shows it doubled, as 60ths). */
             p->end_time = sys_frame_count;
         }
     }
@@ -1023,6 +1038,8 @@ int ai_run_op(Actor *pp, int arg1)
         f = p->flags2 | 1;
         p->flags2 = f;
         s2 = 0;
+        /* PERFRAME(timer): script_time against the node's times v0, v1, v3:
+           the script's waits are in steps. */
         if (e->v0 < ((Actor *)p)->script_time) {
             s2 = 1;
             p->flags2 = f & ~1;

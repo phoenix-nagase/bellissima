@@ -286,6 +286,8 @@ int hud_draw_lock_marks(short x, short y, int kind)
     short t[16];
     LINE_F3 *q;
 
+    /* PERFRAME(timer): hud_lock_timer: the lock marks close in over 0x14
+       frames, counted down while not paused. */
     n = hud_lock_timer - 1;
     if (n < 0)
         return 1;
@@ -401,6 +403,8 @@ void hud_draw_target_arrow(int *a1)
     }
 
     if (a1[4] > 0)
+        /* PERFRAME(every): the arrow's pieces light in turn, one every 4
+           steps of the mode's count. */
         x = 1 << ((3 - (sys_frame_count >> 2)) & 3);
     else
         x = 1 << ((sys_frame_count >> 2) & 3);
@@ -525,6 +529,10 @@ int hud_draw_seeker(int a0, int *a1, intptr_t a2, int a3, int arg5)
     v[0] = p0 - hud_seeker.x / 16;
     v[1] = p1 - hud_seeker.y / 16;
     vec_scale_major(q, q + 4, a3);
+    /* PERFRAME(step): the seeker moves toward the target by a3 (the
+       weapon's f78, in 16ths of a pixel) each frame drawn while not paused,
+       and locks when it arrives: the time a lock takes. It runs from the
+       HUD, so per frame drawn. */
     if (sys_paused != 1) {
         hud_seeker.x = (unsigned short)hud_seeker.x + (unsigned short)v[4];
         hud_seeker.y = (unsigned short)hud_seeker.y + (unsigned short)v[5];
@@ -620,6 +628,7 @@ set:
         code |= hud_clut << 16;
         *(u32 *)&s->x0 = *(u32 *)&r->x;
         *(u32 *)&s->u0 = code;
+        /* PERFRAME(every): a marker of this kind shows on odd steps only. */
         if ((r->flags & 3) != 2 || (sys_frame_count & 1))
             addPrim(hud_ot, s);
 
@@ -707,6 +716,8 @@ set:
                     }
                     break;
                 case 4:
+                    /* PERFRAME(every): the colour swings 14 a step by the
+                       mode's step count. */
                     c = sys_frame_count * 14;
                     if (c % 128 < 0x40)
                         c = c % 64 + 0x40;
@@ -927,6 +938,8 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             sel = hud_target_nodes;
             sel->key = t[3];
             sel->idx = hud_target;
+            /* PERFRAME(timer): the target is dropped after 0x1F frames (1
+               s) of this, counted while not paused. */
             if (lock != 0 && sys_paused == 0)
                 hud_target_lost_timer++;
             if (hud_target_lost_timer >= 0x1F) {
@@ -1115,6 +1128,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             p->clut = 0x7900;
             *(int *)&s->msg[2].x0 = ((hud_center_x + 0x29) & 0xFFFF) | ((hud_center_y + 0x49) << 16);
             addPrim(hud_ot, p);
+        /* PERFRAME(every): blinks 2 steps on, 2 off. */
         } else if (hud_lock_target >= 0 && (obj_table[hud_lock_target]->flags & 0x20000) && (sys_frame_count & 2)) {
             int c = 0x78C0;
             *(int *)&s->msg[0].x0 = ((hud_center_x + 0x29) & 0xFFFF) | ((hud_center_y + 0x49) << 16);
@@ -1200,6 +1214,8 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
                             }
                             hud_msg_post(snd);
                             hud_call_bits[0] = bits;
+                            /* PERFRAME(timer): 0x32 frames (1.7 s) to the
+                               follow-up call. */
                             hud_call_timer[0] = 0x32;
                         }
                     }
@@ -1226,6 +1242,7 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
             if (hud_msg8_frames[0] >= 0x97)
                 hud_msg_post(8);
             hud_msg8_frames[0] = 0;
+            /* PERFRAME(timer): from step 0x3D (2 s) of the phase. */
             if ((hud_data->event_flags & 2) && flt_phase_time >= 0x3D) {
                 hud_banner_post(4);
                 hud_data->event_flags &= ~2;
@@ -1252,6 +1269,9 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
         break;
     case 2:
         if (hud_seek_tone_prev != 2)
+            /* PERFRAME(timer): the seeker's tone: on and off on alternate
+               frames while seeking, on 2 frames in 5 when nearly locked;
+               hud_seek_tone_timer counts frames while not paused. */
             hud_seek_tone_timer = 1;
         if (hud_seek_tone_timer == 1)
             snd_play(0x23, 0x48, 0x48);

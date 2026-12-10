@@ -126,3 +126,47 @@ offsets are turned into addresses in place, `Krom2RawAdd`'s result, and
 the code only Japan's releases build, which no host build has compiled
 yet. The port's own documentation lists what it does
 about them.
+
+## What a step is: `PERFRAME`
+
+The flight's logic has no time in it. `flt_frame` (`src/dat00/flt_main.c`)
+runs one step, draws it and waits two vertical blanks: a 30th of a second
+in the NTSC releases, a 25th in the PAL ones. Everything the logic moves is
+an amount per step: a velocity is the distance of one step (`obj_move`), a
+turn rate the angle of one step (4,096 angle units to a turn), a timer a
+count of steps. The PAL releases change only the counts written with
+`NTSC_PAL`, the times a player would check against a clock; every other
+amount runs at five sixths of its speed there. The one place that scales by
+the time a frame took, `plr_debug_fly`, has no caller.
+
+A port that steps the logic at another rate has to make each of these a
+function of the step's length, so each place carries a tag, the first thing
+in a comment above it, as the steering tags are; the kinds are Stagecoach's (`tools/docs/tags.md`):
+
+```c
+/* PERFRAME(step): it gains 0xB2A of speed a step, up to max_speed. */
+b->speed += 0xB2A;
+```
+
+| Tag | Marks | With a step of `dt` (in 30ths of a second) |
+| --- | --- | --- |
+| `PERFRAME(step)` | an amount added once a step: a position by its velocity, an angle by its rate, a speed or a rate by its acceleration, a level by its increment | times `dt`; an acceleration feeds a rate that is itself per step, so its effect on the rate is times `dt` and on the place times `dt` squared. Whole-number amounts (a rate of 2 angle units, `>> 8` of a control) need finer units first |
+| `PERFRAME(ease)` | a share of what is left taken each step (`x += (target - x) >> n`) | `1 - (1 - k)^dt` for a share `k` |
+| `PERFRAME(timer)` | a count of steps, a limit one is tested against, or a read of the step counts (`sys_frame_count`, `flt_phase_time`, `plr_stage_time`) as a time | the count advances by `dt` and keeps its fraction; a test for equality becomes "passed since the last step" |
+| `PERFRAME(every)` | something done on the steps a count picks (`count & 7`, `count % 9`, odd steps), each actor often on its own by its number | a period: done when the time crosses a multiple of it, once however many steps that takes |
+| `PERFRAME(chance)` | a draw per step, from the BIOS's `rand` or from a step count used as a random number | `1 - (1 - p)^dt` for a chance `p` a step; a count used as a number is a new draw at another rate, and `rand` is shared with everything else that draws |
+| `PERFRAME(emit)` | one thing made per step (a puff of a missile's trail, the gun's rounds by its accumulator) | a rate: `dt` per step, the fraction kept |
+| `PERFRAME(pulse)` | a flag or effect that lasts exactly one step (the hit flags `0x1000` and `0x2000`) | stays once per event, whatever the step |
+
+The text after the colon says what the amount is, its value and units, in
+the code's own numbers. `grep -rn 'PERFRAME(' src` lists them; the kind in
+parentheses sorts them.
+
+The HUD runs from the draw (`flt_draw` calls `hud_frame`), paused or not, so
+its counts are of frames drawn and each tests `sys_paused` itself. The
+world's drawing has a few of its own, not tagged: the storm's flash and
+thunder (`sky_draw`), the rain's flicker (`obj_draw_all`), the exhaust's
+colours and length (`obj_draw_exhaust`) and a sprite's picture from its age
+(`obj_draw_sprites`), all from `sys_frame_count` or counted per frame drawn.
+The camera has none: `cam_follow` places the view from the object's pose
+each time and keeps nothing between steps.

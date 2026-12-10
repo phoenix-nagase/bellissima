@@ -405,6 +405,8 @@ void pad_read(void)
             pad_vib_on = 0;
             pad_vib_pattern = 0;
         } else if (pad_vib_pattern != 0 && sys_paused == 0) {
+            /* PERFRAME(timer): the vibration: one bit of the pattern per
+               step, for pad_vib_len steps, held while paused. */
             pad_vib_on = (pad_vib_patterns[pad_vib_pattern] & (1 << (pad_vib_tick & 0x1F))) != 0;
             pad_vib_tick++;
             if (pad_vib_len < pad_vib_tick) {
@@ -467,6 +469,8 @@ void pad_read(void)
             pad_raw_repeat = pad_raw_pressed;
             pad_repeat_timer = 0;
         } else if (k != 0) {
+            /* PERFRAME(timer): auto-repeat (the pause menu's cursor): after
+               10 steps held, then every 4th. */
             if ((unsigned)++pad_repeat_timer >= 10 && !((pad_repeat_timer - 10) & 3)) {
                 pad_raw_repeat = k;
             }
@@ -558,6 +562,10 @@ void obj_velocity_from_matrix(void *a, int *m, int r) {
     SetTransMatrix(&SCRATCH->mat);
     SCRATCH->sv.vy = 0;
     SCRATCH->sv.vx = 0;
+    /* PERFRAME(step): a velocity is the distance of one step: the speed's
+       low 5 bits are dropped, the unit vector has 12, and the result is
+       shifted back up 6, so a velocity is a multiple of 64. At a shorter
+       step the same rounding is a larger share of the distance. */
     SCRATCH->sv.vz = r >> 5;
     RotTrans(&SCRATCH->sv, (VECTOR *)m, &SCRATCH->flag);
     m[0] <<= 6;
@@ -573,6 +581,8 @@ int obj_turn(int *p, int *q)
     int a, b, c, d;
     int t1, t2, t;
 
+    /* PERFRAME(step): q is the turn of one step on each body axis, in whole
+       angle units (4096 to a turn). */
     a = rsin(p[0]);
     b = rcos(p[0]);
     rcos(p[1]);
@@ -630,6 +640,8 @@ void obj_velocity_from_angles(void *va) {
     SetTransMatrix(&SCRATCH->mat);
     sv->vy = 0;
     sv->vx = 0;
+    /* PERFRAME(step): a velocity is the distance of one step, built from
+       the speed >> 5 as in obj_velocity_from_matrix. */
     sv->vz = a[12] >> 5;
     RotTrans(&SCRATCH->sv, (VECTOR *)(a + 13), &SCRATCH->flag);
     a[13] <<= 6;
@@ -637,6 +649,8 @@ void obj_velocity_from_angles(void *va) {
     a[15] <<= 6;
 }
 
+/* PERFRAME(step): the one place most things move: position += velocity,
+   once a step. */
 /* Adds the velocity in words 13..15 to the position in words 0..2. */
 void obj_move(int *p) { p[1] += p[14]; p[0] += p[13]; p[2] += p[15]; }
 
