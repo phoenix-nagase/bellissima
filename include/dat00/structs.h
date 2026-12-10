@@ -676,7 +676,14 @@ typedef struct { u32 idx; int col; } MdlFaceF;
    - the low byte, if not 0, also keeps a near face that faces away, to be
      cut; and a far quad with exactly 4 there is fanned in the fog
      (map_draw_quad_fan).
-   - bit 30: the second set of texture words, far.
+   - bit 30: the second set of texture words, far. The half-size copy is
+     there so the far ground, read by the nearest texel, glitters less;
+     where the nearest cells switch to the first set it is the visible
+     texture "pop", about two cells from the aircraft. Measured on the USA
+     disc: mission 2's mountains and mission 16's canyon have such faces
+     (mission 16's water: 128x128 near at v 128..255, 64x64 far at v
+     64..127 of texture page (448,0)); mission 12 has none, nor has
+     mission 1's sea.
    - bits 28 and 29 are set in some triangles; the drawing does not read
      them. */
 typedef struct { u32 idx; int col; int uv[2][3]; int flags; } MapFaceT;

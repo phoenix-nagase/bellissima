@@ -190,6 +190,19 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/flt_main", _start); /* HASM: hand-writte
    up to 36.6 texels off an even mapping; mission 5's are flat but up to
    7 texels off; mission 1's are all level 4, flat and evenly textured.
 
+   Mission 16's river (USA disc, from pictures; not confirmed in code): a
+   4-bit texture in page (448,0), CLUT at (256,490) whose entry 0 is 0x0000
+   (not drawn), so the water is glints only, apparently over the canyon
+   walls mirrored below the water line. Its faces are opaque POLY_FT4,
+   colour 0x6c6c6c. The per-step MoveImage of a 16x1 strip to (112,487) in
+   flt_frame is a palette animation that nothing in mission 16's flight
+   frame uses (no primitive there has that CLUT), so it is not this water's.
+
+   The ordering table's weak spot: a face sorts at its farthest corner's
+   entry, and each aircraft part is its own model, so a part's face can land
+   nearer than a face in front of it (the title demo aircraft's nozzle is
+   drawn over its wing).
+
    Colour, light and fog. A face's colour word modulates its texture, 0x80
    leaving a texel as it is; the data's are shades baked in, most of
    them grey, one a face, or one a corner in the near models of the actors (mdl_draw_gt).
@@ -724,7 +737,8 @@ void map_draw_quad_fan(int a, int b, int c, int d)
    of texture words) is only in the demo's mission; a low byte of exactly
    4 (fanned in the far cell) is in the demo's mission and mission 5,
    not in 1 or 12. The first set of texture words
-   always; no fog, a near cell being far from entry 0x780. */
+   always (the far copy, bit 30, is the far faces' business: see
+   MapFaceT); no fog, a near cell being far from entry 0x780. */
 void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F24 *w)
 {
     int i;
@@ -2560,7 +2574,9 @@ void obj_set_part_trans(int *pos, int *vec, int *out) {
    into the ordering table at the farthest depth.
    The entry is that depth >> 6 with no test for 0 or 0x880 (the sprites
    and rounds have one). The draw-mode packet is linked last, so it is
-   the first of the five drawn at that entry, before the triangles. */
+   the first of the five drawn at that entry, before the triangles. The
+   triangles are untextured and semi-transparent, so they take their blend
+   mode from that draw-mode packet's page, not from a code of their own. */
 void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w)
 {
     int color;
@@ -5677,7 +5693,9 @@ void flt_frame(void)
                 }
 #else
                 /* PERFRAME(every): the animated strip of the texture page:
-                   one of 8 by the mode's step count, a new one each step. */
+                   one of 8 by the mode's step count, a new one each step.
+                   Nothing in mission 16's flight frame uses this palette
+                   (no primitive there has that CLUT): not the water's. */
                 r.y = 0x1E7;
                 r.w = 0x10;
                 r.h = 1;
