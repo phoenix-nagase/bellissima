@@ -210,8 +210,8 @@ void map_draw_tris(MapFaceT *a, int n, Scratch3F24 *w)
    share a fraction of a pixel apart. The cells' offsets are whole: dx
    and dz count from the camera's place rounded to 4 * 2048 of the
    world's across, h from it rounded to 8192 in height (map_draw), so the
-   ground steps by up to a pixel as the camera moves. The vertices are in half the middle's units (the
-   translation is twice the rotated middle). */
+   ground steps by up to a pixel as the camera moves. The vertices are in
+   half the middle's units (the translation is twice the rotated middle). */
 void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
 {
     int i, j, k, b;
@@ -3215,7 +3215,11 @@ void sky_init(void)
    by pitch * 0x9B9 >> 12 rows (about 0.6 of a pixel for each of the 4096
    to a turn), the height by -(vy >> 19), the yaw the horizon's band by
    (yaw + 0x800) * 0x9C >> 8 columns, each rounded to whole pixels, and the
-   roll turns the corners by the GTE's rotation, also to whole pixels. */
+   roll turns the corners by the GTE's rotation, also to whole pixels. The
+   band's quads are 0x9C columns wide, and a turn moves it 16 of them; they
+   are placed from the yaw's columns modulo one quad, so each is drawn
+   where the next was as the band moves a quad's width. The sky's corners
+   and the ground's fall on the same pixels at the horizon. */
 void sky_draw(void)
 {
     int x[4];
