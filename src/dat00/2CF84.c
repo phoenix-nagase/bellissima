@@ -1027,6 +1027,9 @@ void flt_init_mission(int arg)
     }
     hud_target_screen_dist = 0x400;
     tgt_flyby_obj = 0;
+    /* The debriefing's words end_hp and end_time, the events and the log
+       (above) start each flight cleared; the end phase's first step sets
+       end_hp and end_time (hud_msg.c; evt_end_mission for mission 0x20). */
     game_state->end_hp = 0;
     game_state->end_time = 0;
     game_state->events = 0;

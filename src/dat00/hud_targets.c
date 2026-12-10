@@ -771,7 +771,7 @@ set:
    each way. The matrix is built from the camera's whole angles, a step of
    which is 0.59 px at H = 384, while the scene uses cam_obj.mat, so the
    boxes (hud_draw_markers) step against their targets even before the
-   pixel rounding. */
+   pixel rounding. The two matrices can differ by up to about 1.9 px. */
 int hud_update_targets(int mode, int *outIdx, int *outFlag)
 {
     short ang[4];

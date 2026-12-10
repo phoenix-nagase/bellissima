@@ -1330,6 +1330,9 @@ void hud_phase_events(void)
             snd_stop(0x23);
             snd_stop(0x22);
             snd_stop_grouped();
+            /* PERFRAME(timer): the end phase's first step (flt_phase_time
+               == 1) sets end_hp and end_time, the mission's time in steps
+               (flight init cleared both). */
             if (!(plr_land_flags & 0x1000000)) {
                 W->end_hp = hud_data->hp;
                 W->end_time = sys_frame_count;

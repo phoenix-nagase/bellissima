@@ -144,7 +144,8 @@ void tgt_frame(void)
 
 /* While debrief_log_room counts down, appends a two-word entry to the stream at
    debrief_log_end with the position of the first actor scaled to 0..255 and
-   flt_phase_time / 30. */
+   flt_phase_time / 30. Called from tgt_frame, so the place is the one after
+   the player's move in that step. */
 void debrief_log_track(void)
 {
     Actor *p;
@@ -818,7 +819,9 @@ inline void evt_end_mission(int a) {
             sys_next_mode = 3;
             p->end_hp = hud_data->hp;
             /* PERFRAME(timer): the mission's time, in steps of the mode
-               (the debriefing shows it doubled, as 60ths). */
+               (the debriefing shows it doubled, as 60ths). Flight init
+               cleared it; the other endings set it at the end phase's
+               first step (hud_msg.c). */
             p->end_time = sys_frame_count;
         }
     }
