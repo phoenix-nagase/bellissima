@@ -2082,15 +2082,16 @@ unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u, Scratc
      translation; each streak's three lines join a point's place now and
      a frame ago, both relative to the camera, and a line with both ends
      ahead (depth above 0) whose point did not wrap round this frame is
-     added at entry 2.
+     added at entry 2. By mission (USA disc): rain only in mission 23.
    - the stars (by flt_mission_flags, low or high): the same way, a
      TILE_1 a star at entry 0x87F, behind everything, when its depth is
-     above 0.
+     above 0. By mission (USA disc): stars in missions 4, 16, 30 and 32.
    - the debris: a piece is a triangle turned by its own three angles,
      drawn with both sides (no facing test) as a POLY_F3 and a dot at
      its first corner, near (squared distance up to 0xEFFFF, v[1], four
      times the offset, depth / 64) or far (v[0], depth / 16), at the
-     entry of its farthest corner. */
+     entry of its farthest corner. The dot is linked after the triangle,
+     so at the same entry it is drawn first, under it. */
 void obj_draw_all(void)
 {
     int m[8];
@@ -2556,7 +2557,10 @@ void obj_set_part_trans(int *pos, int *vec, int *out) {
    sys_frame_count, and four corners), projects them through the GTE and links
    four semi-transparent POLY_F3 from the object's packet buffer for frame
    disp_buf, then entry k of the draw-mode buffer at plr_exhaust_tpages[frame],
-   into the ordering table at the farthest depth. */
+   into the ordering table at the farthest depth.
+   The entry is that depth >> 6 with no test for 0 or 0x880 (the sprites
+   and rounds have one). The draw-mode packet is linked last, so it is
+   the first of the five drawn at that entry, before the triangles. */
 void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w)
 {
     int color;
@@ -2642,7 +2646,14 @@ void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w)
    while fade_step is set; the texture words are the frame's, of the
    table frames, the frame age >> 8 modulo frame_count. Near, the shadow
    (kind 3) is cut once into four by map_subdiv_quad, with the colour
-   word 0x2E808080; the others are single quads. No facing test. */
+   word 0x2E808080; the others are single quads. No facing test.
+   Near the camera (measured on the USA disc): a puff a few units away has
+   corners thousands of pixels off the screen, which the GTE saturates at
+   +-1023 (the screen coordinates are 11 bits), so the whole puff is drawn
+   squeezed onto the screen, bright, for a few frames after a missile
+   launch. A near sprite passes the entry test on z >> 4 but is linked at
+   z >> 2 (near), which can be 0: it is then drawn at the front of the
+   table, in front of the HUD's packets. */
 void obj_draw_sprites(FxSprite *a0, void *a1, Scratch3F24 *w)
 {
     int i;
