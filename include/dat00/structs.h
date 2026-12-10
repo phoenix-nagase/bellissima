@@ -251,7 +251,7 @@ typedef struct {
     int f140;           /* ? */
     unsigned char *parts[12]; /* model parts, drawn by obj_draw_all */
     int part_ofs[12][3];      /* their offsets */
-    int part_rot[4][3];       /* ? */
+    int part_rot[4][3];       /* rest angles of parts 3, 4, 5 and 6 (obj_draw_all) */
     int roll_defl, pitch_defl, yaw_defl; /* drawing angles, from the control rates */
     int burner;         /* ? up while accelerating; shortens the exhaust */
     int nozzle[2][2];   /* exhaust centre of each engine */
@@ -277,8 +277,8 @@ typedef struct {
     unsigned short nozzle_y;
     unsigned short nozzle_z;
     unsigned short nozzle_w, nozzle_h; /* half-size of an exhaust */
-    char light_a[6];            /* flt_init_light's two arguments */
-    char light_b[6];
+    char light_a[6];            /* flt_init_light's two arguments, which it does not read: three shorts */
+    char light_b[6];            /* each, its constants: the direction 0x1000, -0x1000, 0x1000 and 0x44C thrice */
     unsigned short shadow_u, shadow_v;
     unsigned short parts[12];   /* offsets of the parts in this data, 0 for none */
 } PlrModelHead;
@@ -610,24 +610,47 @@ typedef struct {
 } MenuLine;
 
 
-/* Model headers read by mdl_draw_ft (tag 0x5920), mdl_draw_gt (0x5930) and
-   mdl_draw_lit (0x5940): face counts, vertex count and the offsets from the
-   header of the face list and, for the lit form, of the vertex normals. The
-   vertices (SVECTOR) follow the header. */
-typedef struct { u8 ntri, nquad; u16 tag; u8 nvert, pad5; u16 faces; } MdlHead;
-typedef struct { u8 ntri, nquad; u16 tag; u8 nvert, pad5; u16 f6; u16 normals; u16 faces; } MdlHeadLit;
+/* Model headers read by mdl_draw_ft (tag 0x5920: flat-coloured textured
+   faces), mdl_draw_gt (0x5930: a colour a corner) and mdl_draw_lit (0x5940:
+   lit by the GTE): the counts of triangles and quads, of vertices (under
+   159) and, in the lit form, of normals, and the offsets from the header of
+   the face records and of the normals. The vertices (SVECTOR, the fourth
+   short 0) follow the header; in the lit form the normals (SVECTOR, length
+   4096) follow the vertices; then the triangles' records and the quads'.
+   The vertices are in units (4096 of a position's) in the far and middle
+   models of the actors (0x5920) and in quarter units in the near ones
+   (0x5930) and in the player's lit parts. nface is ntri + nquad (its low
+   byte in MdlHead) in the flight's data; the drawing does not read it. */
+typedef struct { u8 ntri, nquad; u16 tag; u8 nvert, nface; u16 faces; } MdlHead;
+typedef struct { u8 ntri, nquad; u16 tag; u8 nvert, nnorm; u16 nface; u16 normals; u16 faces; } MdlHeadLit;
 
-/* A map cell model (tag 0x5907, map_models): face counts, vertex count, the
-   offset of the face list from the header; two vertex sets (far, then near)
-   of nvert SVECTOR each follow the header. */
-typedef struct { int f0; u8 ntri, nquad; u16 tag; u8 nvert, pad9; u16 faces; int fC; } MapModel;
+/* A model of the ground: a map cell's or a map object's (tag 0x5907;
+   map_models, map_high_models). After the header come two lists of nvert
+   vertices (SVECTOR, the fourth short 0): the far one, in units, and the
+   near one, the same points in quarter units (four times the numbers, with
+   the two more bits the far ones were rounded from). Then, at faces (always
+   0x10 + nvert * 16 in the data), ntri MapFaceT and nquad MapFaceQ. A
+   cell's model is about the cell's middle and may reach past its 2048
+   units; up to 64 vertices, a map object's and the high pattern's under 32.
+   level and height are heights in units for the collision
+   (map_ground_height, map_tile_height), which the drawing does not read;
+   nor does it read nface (ntri + nquad) and fC (? flags: 0 in a map
+   object's, 0 or a few values in a cell's). */
+typedef struct { s16 level, height; u8 ntri, nquad; u16 tag; u8 nvert, nface; u16 faces; int fC; } MapModel;
 
 /* Face records of the model lists drawn by mdl_draw_*: idx holds the three
-   or four vertex indices, one per byte; col the colour and GPU code word(s)
-   and uv the texture words (CLUT in the first, texture page in the second)
-   copied into the packet. The lit forms hold normal indices in nv instead;
-   a lit quad without bit 25 of uv[2] is drawn untextured with nv as its
-   colour. */
+   or four vertex indices, one per byte (a quad's in the GPU's order:
+   triangles 0 1 2 and 1 2 3; a face is seen from the side where 0 1 2 run
+   clockwise). col is the packet's colour word(s): red, green and blue from
+   the low byte up, 0x80 leaving the texture as it is, and the GPU's code in
+   the top byte (0x24 and 0x2C a textured triangle and quad, 0x34 and 0x3C
+   the shaded ones; none in the data is see-through). uv are the packet's
+   texture words: u in the low byte and v in the next, and in the high half
+   of the first the CLUT (its x / 16 in bits 0-5, its y from bit 6), of the
+   second the texture page, of the others 0. The lit forms hold in nv the
+   indices of the corners' normals, one per byte, where the others have col;
+   their third texture word has bit 25 set, without which a lit quad is
+   drawn untextured with nv as its colour word. */
 typedef struct { u32 idx; int col; int uv[3]; } MdlFaceFT3;
 typedef struct { u32 idx; int col; int uv[4]; } MdlFaceFT4;
 typedef struct { u32 idx; int col[3]; int uv[3]; } MdlFaceGT3;
@@ -639,10 +662,23 @@ typedef struct { u32 idx; int nv; int uv[4]; } MdlFaceLT4;
    the vertex indices, one per byte, and the colour and GPU code word. */
 typedef struct { u32 idx; int col; } MdlFaceF;
 
-/* Face records of the map cell models: idx holds the vertex indices, one
-   per byte; col the colour and GPU code word; uv two sets of texture words
-   (bit 30 of flags picks the second). The low bits of flags give the
-   subdivision level and, for quads, the face type. */
+/* Face records of the ground's models (MapModel): idx, col and the texture
+   words as in the records above (codes 0x24 and 0x2C). uv holds two sets of
+   texture words: the first, and a second with the same CLUT and page for a
+   half-size copy of the picture, which a far face with bit 30 of
+   flags uses (map_draw_tris). flags:
+   - bits 0-2: the level, 0 to 4: how many times a near face is cut up when
+     its cell is nearest, once fewer for each cell of distance
+     (map_draw_tris_near, map_draw_quads_near).
+   - bits 4-7, 12-15, 20-23: a field an edge, shifted and read by
+     map_subdiv_tri for which edges of a triangle to cut. The quads' records
+     have them too; a quad is always cut in four.
+   - the low byte, if not 0, also keeps a near face that faces away, to be
+     cut; and a far quad with exactly 4 there is fanned in the fog
+     (map_draw_quad_fan).
+   - bit 30: the second set of texture words, far.
+   - bits 28 and 29 are set in some triangles; the drawing does not read
+     them. */
 typedef struct { u32 idx; int col; int uv[2][3]; int flags; } MapFaceT;
 typedef struct { u32 idx; int col; int uv[2][4]; int flags; } MapFaceQ;
 
@@ -740,7 +776,8 @@ typedef struct { int w0; int x, y, z; short a, b, c, d; } Rec24;
 /* A map object (map_objs, 0x48 bytes each), set up by map_obj_init and
    flt_init_map_objs. */
 typedef struct {
-    int flags;                  /* 0x100 in use, 0x400 drawn, low byte the parent actor's slot */
+    int flags;                  /* 0x100 in use, 0x400 drawn, low byte the parent actor's slot;
+                                   0x1000000 raised by the earth's curve, 0x10000000 turned by rot_* (map_draw_objs) */
     int x, y, z;
     int f10;
     int model;                  /* index in map_models */
@@ -967,7 +1004,7 @@ typedef V16 Rec4;
 
 /* A debris piece (fx_debris, 0xA8 bytes each), spawned by fx_spawn_debris
    and moved by fx_debris_update; from 0x30 on, the triangle it is drawn as
-   (flt_draw_objects) and a dot at its first corner. */
+   (obj_draw_all) and a dot at its first corner. */
 typedef struct FxDebris {
     u32 flags;
     int life;                   /* ? counts down by rate; the piece ends at 0 */
@@ -1007,7 +1044,8 @@ typedef struct {
    fx_spawn_smoke and its siblings, stepped by fx_sprite_update and drawn by
    obj_draw_sprites: v holds the quad's corner offsets, far and near. */
 typedef struct {
-    /* 0x00 */ int flags;
+    /* 0x00 */ int flags;       /* 0x100 in use, 0x400 drawn; low bits the kind: 1 smoke, 2 explosion,
+                                   3 the shadow; 0x10000000 faces the screen (obj_draw_sprites) */
     /* 0x04 */ int x, y, z;     /* world position */
     /* 0x10 */ int grow;        /* added to radius each step */
     /* 0x14 */ int age;
@@ -1142,8 +1180,10 @@ typedef struct {
 
 /* An object's model set (obj_model_lods, indexed by an actor's lod_slot),
    filled by flt_init_objects: three models in the loaded model data and the
-   squared distances inside which the nearer two are drawn (20000, 3000 and
-   1000 squared; the first is not read). */
+   squared distances, in units, inside which the nearer two are drawn (20000,
+   3000 and 1000 squared; the first is not read). The far and the middle one
+   are of tag 0x5920, in units; the near one of tag 0x5930, in quarter units,
+   placed at four times its offset (obj_draw_all). */
 typedef struct {
     int flags;                  /* 7; bit 1 the middle model is used, bit 2 the near one */
     unsigned char *lod_far;

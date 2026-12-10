@@ -117,6 +117,84 @@ void __main(void) {
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/flt_main", _start); /* HASM: hand-written assembly */
 #endif
 
+/* The flight's 3D scene: what map_draw and obj_draw_all (flt_draw) put in
+   the ordering table, and how. Each function's comment has its own part;
+   this is what they share.
+
+   Units and axes. A position (Motion.pos, MapObj.x and the like) has 12
+   fraction bits: 4096 is one unit. x and z lie along the ground and y
+   points down, so a height is negative. An angle is 4096 to the turn. A
+   map cell is 2048 units (0x800000) across; the map is 256 cells by 256
+   about the origin.
+
+   The projection. flt_init_gfx sets the screen's distance to 384
+   (SetGeomScreen) and its middle to (160, 120): a point (x, y, z) in the
+   camera's frame, x to the right, y down and z ahead, lands on the pixel
+   (160 + 384 x / z, 120 + 384 y / z). The GTE holds x and y in 16 bits, z
+   (the depth, SZ) in 0..65535 and the pixel in -1024..1023, and saturates
+   each; nothing here reads its flags, and nothing clips a face at a near
+   plane. The rotation is the camera's, cam_obj.mat transposed (times a
+   thing's own, where it has one). The translation is never the camera's
+   place: each cell, object and effect is placed by its offset from the
+   camera, taken in whole units (the ground's and the map objects' in twos)
+   and rotated to the camera's frame, and its vertices are small numbers
+   about that point.
+
+   Two scales. What is near is drawn at four times the scale, for the two
+   more bits of a vertex that gives: its offset times four, and vertices
+   four times as large (a second list in the data, not the far ones
+   shifted). Its depths are then four times as large too and are divided
+   by 64 where the far ones' are by 16. Near is, for the ground and the map
+   objects, a middle within 0x1000 of the camera in their two-unit steps
+   (8192 units, four cells); for an actor, a missile, a sprite, a gun round
+   and a debris piece, within about 1000 units.
+
+   The ordering table. The scene has display slot 3's, 0x880 entries
+   (flt_init), drawn from entry 0x87F down to entry 0; a packet added to an
+   entry is drawn before the ones already in it. A face goes to the entry
+   of its farthest vertex's depth / 16 (in units: an entry is 16 units
+   deep, the table 34816), and is not drawn at entry 0 or at 0x880 and
+   past (the near ground's faces are not asked the second). Within an
+   entry what was added last is drawn first, and the order of adding is:
+   the map objects, the ground's cells (map_draw), then the gun rounds,
+   the sprites, the missiles, the player's aircraft in the view from
+   behind, the actors, the gun flash (entry 0), the rain (entry 2), the
+   stars (entry 0x87F) and the debris (obj_draw_all). So in one entry an
+   actor is drawn before the ground and the ground before a building. The
+   sky is another slot's (1), drawn before all of this; the HUD's packets
+   go to entry 0 of this table, in front of the scene (hud_frame); the
+   pause menu and the texts are a third slot's (2), drawn after.
+
+   Culling. A face is dropped when its first three corners are not
+   clockwise on the screen (the GTE's normal clip, a result of 0 or less),
+   whatever the kind; the fourth corner of a quad is not looked at. Quads
+   are the GPU's: corners 0 1 2, then 1 2 3. The ground and the map objects
+   also drop a face, and a whole model, whose corners are all off one edge
+   of the screen (DISP_CLIP_*); the actors' models are not tested against
+   the screen at all. Everything is dropped past a distance: the squared
+   offset over 0x120F7800, which is 17407 steps, so 34814 units for the
+   ground and the map objects and 17407 for the rest.
+
+   Colour, light and fog. A face's colour word modulates its texture, 0x80
+   leaving a texel as it is; the data's are shades baked in, most of
+   them grey, one a face, or one a corner in the near models of the actors (mdl_draw_gt).
+   Only the player's aircraft seen from behind is lit by the GTE
+   (mdl_draw_lit, flt_init_light). Only the ground and the map objects
+   fade into the distance, and by their palettes, not by the GTE's depth
+   cue: from entry 0x780 a face is drawn with the neutral colour and one
+   of 16 copies of its CLUT faded step by step to the fog's colour
+   (flt_init_fog_cluts, map_draw_tris). An actor's model just ends at
+   entry 0x880.
+
+   The rest that is projected and drawn in the scene: the gun rounds
+   (obj_draw_lines), the smoke, the explosions and the player's shadow
+   (obj_draw_sprites), the exhausts (obj_draw_exhaust), the rain, the
+   stars and the debris (obj_draw_all). The HUD projects points only: the
+   targets' boxes (hud_update_targets) and the gun's lead point
+   (hud_gun_lead) are flat marks at the pixel a point lands on, from the
+   camera's angles (the lead's from the player's) with no translation and
+   the offsets in half units. The sky is flat (sky_draw). */
+
 /* Takes n bytes from the POLY_FT3 packet pointer prim_ft3_next. */
 static inline unsigned char *GetPrimFT3(int n)
 {
@@ -125,12 +203,25 @@ static inline unsigned char *GetPrimFT3(int n)
     return p;
 }
 
-/* Draws the record list a (n records of 0x24 bytes) as textured triangles:
-   skips faces whose three vertices all share a bit in one of the clip masks
-   at w + 0x3C8..0x3D4, culls by the GTE normal clip, takes the farthest
-   vertex depth from w and links the packet into the ordering table at
-   w + 0x3B8. Record word 8 bit 30 picks the second UV set; faces past depth
-   0x780 get a neutral colour and a CLUT chosen by depth. */
+/* Draws the triangles of a far cell or map object: the n records at a (0x24
+   bytes each), their corners already projected into w (sxy, sz). Per face:
+   - the screen's edges: dropped when its three corners are all left of the
+     screen, or all right, above or below (the masks clip_l, clip_r,
+     top.mask and clip_b, a bit a vertex, which map_draw_rows filled). The
+     masks hold the first 32 vertices; a face with an index of 32 or more
+     is not tested.
+   - the facing: dropped unless its corners are clockwise on the screen
+     (normal clip above 0).
+   - the entry: the largest of its corners' depths, / 16. Dropped at entry
+     0 and from 0x880.
+   - the texture: the record's first set of texture words, or with bit 30
+     of flags its second (in the data a half-size copy of the same picture,
+     63 texels across where the first has 127).
+   - the fog: past entry 0x780 the colour is the neutral 0x808080 for the
+     record's own, and (entry - 0x780) / 16, 0 to 15, is added to the CLUT
+     word: the palette that many places to the right, each a step nearer
+     the fog's colour (flt_init_fog_cluts).
+   One POLY_FT3 a face, added at its entry of w->ot. */
 void map_draw_tris(MapFaceT *a, int n, Scratch3F24 *w)
 {
     int i;
@@ -197,21 +288,47 @@ void map_draw_tris(MapFaceT *a, int n, Scratch3F24 *w)
     }
 }
 
-/* Grid-row drawer like map_draw_rows_high with a different cell lookup: the
-   row and column are folded into 0..0xFF, the byte at map_cells[row << 8
-   | column] picks model map_models[byte] (0 is an empty cell), and models
-   may have up to 64 vertices, the first 32 clip-tested. Bit 0x400 of
-   flt_mission_flags turns off the small offset applied to the cell position.
-   That offset is the earth's curve: the cell's middle, less the camera's
-   place, (dx, h, dz), is drawn at (dx - dx/128, h + dist/128, dz - dz/128),
-   dist its distance, four times that for a near cell (dist up to 0x1000),
-   whose model's vertices are at four times the scale. Each cell is bent as
-   a whole, by its middle's distance, so two cells place a corner they
-   share a fraction of a pixel apart. The cells' offsets are whole: dx
-   and dz count from the camera's place rounded to 4 * 2048 of the
-   world's across, h from it rounded to 8192 in height (map_draw), so the
-   ground steps by up to a pixel as the camera moves. The vertices are in
-   half the middle's units (the translation is twice the rotated middle). */
+/* Draws the ground: the cells of the rows y to box.z1 of the window
+   map_find_rows left in w (box.x0..x1 across; idx is the row's place in
+   box.rows). A row with no cell marked in its mask is skipped; of a
+   marked row every column of the window is tried, and the tests below
+   decide.
+
+   The cell. Column i, row y is the square of 0x800000 (2048 units) whose
+   middle is at x = (i - 0x80) * 0x800000 + 0x400000 and
+   z = (0x80 - y) * 0x800000 + 0x400000; rows count against z. Its model
+   is map_models[map_cells[row << 8 | column]], byte 0 an empty cell.
+   Outside the 256 by 256 the map repeats its border: a row or column
+   below 0 is taken modulo 8, one past 0xFF modulo 8 in the last eight.
+
+   The place. The camera's place is cx, cz (-pos >> 11) and the height h
+   (-pos.y >> 13, map_draw). The cell's middle less the camera is
+   (dx, h, dz) in steps of two units, whole numbers: dx and dz count from
+   the camera's place rounded to half a unit and then to two units, h from
+   its height rounded to two units, so the ground steps by up to a pixel
+   as the camera moves. A cell over 17407 steps away (0x120F7800 squared)
+   is skipped; dist is the distance, in the same steps, 0x400 a cell.
+
+   The earth's curve. Unless bit 0x400 of flt_mission_flags is set, the
+   middle is drawn at (dx - dx/128, h + dist/128, dz - dz/128). Each cell
+   is bent as a whole, by its middle's distance, so two cells place a
+   corner they share a fraction of a pixel apart.
+
+   Near and far. A cell with dist over 0x1000 is far: the model's first
+   vertex list, in units, and the translation twice the rotated middle
+   (the middle is in two-unit steps). A cell within 0x1000 is near: the
+   middle times four and the model's second vertex list, the same shape
+   four times as large, in quarter units.
+
+   The vertices are projected three at a time into w (sxy, sz), up to 64;
+   the first 32 are tested against the screen's edges into the four masks
+   (DISP_CLIP_*: x below 0 or from 320, y below 0 or from 240), and a
+   model of fewer than 32 vertices that are all off one edge is skipped
+   whole. Then the faces, the triangles' records first and the quads'
+   after them: far by map_draw_tris and map_draw_quads, near by
+   map_draw_tris_near and map_draw_quads_near, which also cut them up.
+   A model without the tag 0x5907 or with more than 64 vertices is not
+   drawn and counts in dbg_error. */
 void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
 {
     int i, j, k, b;
@@ -358,12 +475,14 @@ void map_draw_rows(Scratch3F24 *w, int y, int idx, int h)
     }
 }
 
-/* Draws the record list a (n records of 0x2C bytes) as textured
-   quadrilaterals: skips faces clipped by the masks at w + 0x3C8..0x3D4, culls
-   by the GTE normal clip and takes the farthest vertex depth. Record word 10
-   bit 30 picks the second UV set; past depth 0x780 a face of type 4 is handed
-   to map_draw_quad_fan, others get a neutral colour and a CLUT chosen by depth.
-   Each POLY_FT4 is linked into the ordering table at w + 0x3B8. */
+/* The quads of a far cell or map object: the n records at a (0x2C bytes
+   each), drawn as map_draw_tris draws the triangles. The edge test takes
+   the four corners, the facing the first three, the entry the farthest of
+   the four; the second set of texture words starts at word 6 (bit 30 of
+   flags). Past entry 0x780 a quad whose flags' low byte is 4 (level 4 and
+   none of the edges' bits) goes to map_draw_quad_fan, which fades it in
+   four pieces; any other gets the neutral colour and the faded CLUT of
+   its entry as a whole. One POLY_FT4 a face. */
 void map_draw_quads(MapFaceQ *a, int n, Scratch3F24 *w)
 {
     int i;
@@ -445,9 +564,16 @@ void map_draw_quads(MapFaceQ *a, int n, Scratch3F24 *w)
     }
 }
 
-/* Draws the far terrain quad whose record is at scratchpad 0x3B4 (corners
-   a b c d) as four POLY_FT3 around the midpoint of b and c, each with its own
-   depth CLUT, linked at the ordering-table entry stored at 0x228. */
+/* Draws a far quad in the fog (the record at w->otz.face, corners a b c d
+   by index) as four POLY_FT3 about its middle, so that each fades by its
+   own depth: a-b-m, m-b-d, m-d-c and m-c-a. The middle m is half-way
+   between b and c on the screen, its texture place half-way between a's
+   and d's (the other diagonal; the same point of a parallelogram), from
+   the first set of texture words whichever the face uses. A piece's
+   depth is the largest of its two corners' and the four corners' mean;
+   its fog step is (depth / 16 - 0x780) / 16, none up to depth 0x7800, and
+   a piece at step 16 or past is not drawn. All four are added at the one
+   entry map_draw_quads found (s.map.sub_ot), with the neutral colour. */
 void map_draw_quad_fan(int a, int b, int c, int d)
 {
     Scratch3F24 *s = FLT_SCRATCH;
@@ -562,12 +688,18 @@ void map_draw_quad_fan(int a, int b, int c, int d)
     }
 }
 
-/* Quadrilateral twin of map_draw_tris_near for the record list a (n records of
-   0x2C bytes, vertex normals in u): a face whose record level (word 10 & 7)
-   exceeds w[0x3BC] >> 10 is handed to map_subdiv_quad for subdivision, with
-   w + 0x224 pointing at the work block for the levels left; others become a
-   POLY_FT4 linked into the ordering table at w + 0x3B8. Record word 10's low
-   byte set keeps back-facing faces. */
+/* The quads of a near cell or map object: the n records at a (0x2C bytes
+   each), projected in w; u is the model's near vertex list, for the cuts.
+   As map_draw_tris_near, with four corners: the entry is the farthest
+   corner's depth / 64, and a face whose level (flags & 7) is over
+   dist >> 10, the middle's distance in cells, is cut level less that many
+   times by map_subdiv_quad, each time in four: 4, 16, 64 or 256 pieces,
+   all added at the face's one entry. s.map.sub_last is set to the buffer
+   of the last cut (lv[cuts - 1]), where map_subdiv_quad stops. A face
+   with any of the low byte of flags set is kept through the facing test
+   to be cut, each piece then tested for itself; one not cut is drawn as
+   one POLY_FT4 if it faces the camera. The first set of texture words
+   always; no fog, a near cell being far from entry 0x780. */
 void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F24 *w)
 {
     int i;
@@ -638,12 +770,22 @@ void map_draw_quads_near(MapFaceQ *a, unsigned char *u, int n, Scratch3F24 *w)
     }
 }
 
-/* Splits the quad a b c d (corners in that order, texture words ta..td)
-   into four by edge and centre midpoints written to mv, projects the nine
-   points to 0x1F800100, and either recurses into each sub-quad that is not
-   wholly off one screen edge (with mv + 0x34 as the next level's buffer) or,
-   at the depth whose buffer is the one at 0x1F800224, adds a front-facing
-   POLY_FT4 per visible sub-quad at prim_ft4_next. */
+/* One cut of a near quad a b c d (model vertices, corners in the quad's
+   order: a b the first edge, c d the opposite one; ta..td their texture
+   words) into four. The five new points go to the buffer mv: the middles
+   of a-b, a-c, a-d (taken as the quad's middle), b-d and c-d, each
+   coordinate the sum of the two shifted down one. Their texture places
+   likewise: u and v each halved, the low bit dropped, and summed. The
+   nine points are projected (s.map.sub, row by row: a ab b, ac m bd,
+   c cd d) and tested against the screen's edges.
+
+   A piece whose four points are all off one edge is dropped. At the last
+   cut (mv is s.map.sub_last) each piece left is drawn as a POLY_FT4 if
+   its first three points are clockwise on the screen, with the face's
+   colour (sub_code), CLUT and texture page (sub_clut, sub_tpage), at the
+   face's entry (sub_ot); at a cut before the last, each piece left is cut
+   again, with the next buffer. The pieces are not given depths of their own.
+   obj_draw_sprites cuts the player's shadow once with this too. */
 void map_subdiv_quad(void *a, void *b, void *c, void *d, u32 ta, u32 tb, u32 tc, u32 td, void *mv)
 {
     SubQuad *m = mv;
@@ -778,12 +920,25 @@ void map_subdiv_quad(void *a, void *b, void *c, void *d, u32 ta, u32 tb, u32 tc,
         map_subdiv_quad(&m->v[2], &m->v[3], &m->v[4], d, m->uv[2], m->uv[3], m->uv[4], td, m + 1);
 }
 
-/* Draws the record list a (n records of 0x24 bytes, vertex normals in u):
-   skips faces clipped by the masks at w + 0x3C8..0x3D4, culls by the GTE
-   normal clip unless record byte 0x20 is set, and takes the farthest vertex
-   depth. A face whose record level (word 8 & 7) exceeds w[0x3BC] >> 10 is
-   handed to map_subdiv_tri for subdivision; others become a POLY_FT3 linked
-   into the ordering table at w + 0x3B8. */
+/* The triangles of a near cell or map object: the n records at a (0x24
+   bytes each), their corners projected in w at four times the scale; u is
+   the model's near vertex list, which the cuts read. Per face:
+   - the screen's edges, as map_draw_tris.
+   - the facing: dropped unless clockwise on the screen, but a face with
+     any of the low byte of flags set (a level, or an edge's bit) is kept
+     to be cut.
+   - the entry: the largest of its corners' depths / 64 (the depths are
+     four times the far ones'). Dropped at entry 0; there is no far end.
+   - the cuts: with the level (flags & 7) over dist >> 10, the distance of
+     the cell's middle in cells (0 to 4), the face is cut up by
+     map_subdiv_tri: a face of level 3 is whole from three cells away,
+     and cut once more for each cell nearer. Which edges are cut is in
+     three fields of flags, bits 4-7 for the edge 0-1, 12-15 and 20-23 for
+     the others; the fields shifted down by dist >> 10 go to
+     map_subdiv_tri. The pieces all go to the face's one entry.
+   - else one POLY_FT3 with the record's colour, if it faces the camera.
+   The first set of texture words is used whatever bit 30 says, and there
+   is no fog: a near cell is far from entry 0x780. */
 void map_draw_tris_near(MapFaceT *a, unsigned char *u, int n, Scratch3F24 *w)
 {
     int i;
@@ -847,13 +1002,26 @@ void map_draw_tris_near(MapFaceT *a, unsigned char *u, int n, Scratch3F24 *w)
     }
 }
 
-/* Splits the triangle a b c (texture words ta..tc) at its edge midpoints,
-   written to mv with their texture coordinates at mv + 0x18, and projects
-   the six points to 0x1F800100. At level 0 it instead adds the projected
-   triangle as a front-facing POLY_FT3 at prim_ft3_next. Otherwise the number
-   of non-zero nibble groups in lvl (0xF0, 0xF000, 0xF00000) picks a split
-   into four, three or two sub-triangles; each one not wholly off one
-   screen edge recurses with lvl halved and mv + 0x20 as its buffer. */
+/* One step of cutting up a near triangle a b c (model vertices; ta..tc
+   their texture words). lvl holds the three edge fields (0xF0, 0xF000,
+   0xF00000) as they stand at this depth; each step passes them on
+   shifted down one bit, so a field's highest bit says how many more
+   times its edge is cut.
+
+   With lvl 0 the triangle is projected and drawn: a POLY_FT3 if it is
+   clockwise on the screen, with the face's colour, CLUT and texture page
+   (s.map.sub_code, sub_clut, sub_tpage), at the face's entry (sub_ot).
+   Otherwise the middles of a-b, b-c and a-c go to the buffer mv (each
+   coordinate the sum of the two shifted down one; u and v each halved
+   with the low bit dropped, and summed), the six points are projected and
+   tested against the screen's edges, and the triangle is split by the
+   number of fields that are not zero:
+   - three: in four, a-ab-ac, ab-b-bc, ac-bc-c and bc-ac-ab.
+   - two: in three, a-ab-ac, ab-b-c and c-ac-ab, whichever two they are.
+   - one: in two, at the middle of a-b if it is the field 0xF0 (ab-b-c,
+     a-ab-c), else at the middle of a-c (a-b-ac, ac-b-c).
+   A piece whose points are all off one edge of the screen is dropped;
+   the others recurse with the next buffer (mv + 1). */
 void map_subdiv_tri(void *a, void *b, void *c, u32 ta, u32 tb, u32 tc, u32 lvl, void *mv)
 {
     SubTri *m = mv;
@@ -950,12 +1118,27 @@ void map_subdiv_tri(void *a, void *b, void *c, u32 ta, u32 tb, u32 tc, u32 lvl, 
     }
 }
 
-/* Draws the terrain. Unless arg0 is 0xFC568000: prepares the scratchpad
-   work area for the position cam_obj, loads the transposed matrix
-   cam_obj.mat and calls the grid-row drawer chosen by map_high (set while the
-   camera height cam_obj.m.pos.vy is above -0x3A98000): the tiled pattern of
-   map_draw_rows_high, or map_draw_objs and the map_cells grid of
-   map_draw_rows. */
+/* Draws the ground and the map's objects from the camera cam_obj into
+   display slot 3's ordering table. Nothing is drawn with the camera's
+   height exactly -0x3A98000 (arg0), the plane where the two grounds
+   change over.
+
+   First the cells in view are found (map_find_rows, or
+   map_find_rows_high): a window of the map and a mask a row, in the
+   scratchpad. Then the GTE's rotation is set to cam_obj.mat transposed,
+   world to camera, and kept in s.map.cell_m, whose translation each cell
+   and object sets for itself.
+
+   Low (map_high clear): the camera's place in half units, negated, goes
+   to cx and cz; the map objects are drawn (map_draw_objs, which may leave
+   another rotation set, so it is set again) and then the cells of
+   map_cells (map_draw_rows) with the height -pos.y >> 13, the zero plane's
+   depth under the camera in two-unit steps.
+
+   High (map_high set, the camera above -0x3A98000, 15000 units up): the
+   pattern of map_draw_rows_high, on the plane at that height
+   ((-0x3A98000 - pos.y) >> 13 under the camera) and sliding by
+   map_scroll_x and map_scroll_z; no map objects. */
 void map_draw(int arg0)
 {
     int *s2;
@@ -1324,10 +1507,12 @@ void map_mark_line_z(int x, int z, int x1, int z1)
 }
 
 
-/* Draws the record list a (n records of 0x14 bytes) as textured triangles:
-   culls each face by its GTE normal clip, takes the farthest vertex depth
-   from w and links the packet into the ordering table at w + 0x3B8. Returns
-   the end of the list. */
+/* The triangles of a model of tag 0x5920: the n records at a (0x14 bytes
+   each), corners projected in w (s.mdl). A face is dropped unless
+   clockwise on the screen; its entry is the largest of its corners'
+   halved depths / 8, so depth / 16, and it is dropped at entry 0 and from
+   0x880. One POLY_FT3 with the record's colour and texture words. No test
+   against the screen's edges, no fog. Returns the end of the list. */
 unsigned char *mdl_draw_ft3(MdlFaceFT3 *a, int n, Scratch3F24 *w)
 {
     int i;
@@ -1370,9 +1555,16 @@ unsigned char *mdl_draw_ft3(MdlFaceFT3 *a, int n, Scratch3F24 *w)
     return (unsigned char *)a;
 }
 
-/* Draws a model of format 0x5920: checks the tag, projects its vertex
-   triples through the GTE into the work area w (depth words halved), then
-   draws its triangle list (mdl_draw_ft3) and quad list (mdl_draw_ft4). */
+/* Draws a model of tag 0x5920, the far and middle models of an actor and
+   the far missile: flat-coloured textured faces, vertices in units.
+   Header (MdlHead, 8 bytes): the counts of triangles and quads, the tag,
+   the count of vertices (under 159) and the faces' offset; the vertices
+   (SVECTOR) follow it, then the triangles' records (MdlFaceFT3) and the
+   quads' (MdlFaceFT4). The caller has set the GTE's rotation and
+   translation (obj_draw_all). Projects the vertices three at a time
+   into w, keeping each depth halved, in a short, then draws the triangles
+   (mdl_draw_ft3) and the quads (mdl_draw_ft4). A wrong tag or too many
+   vertices counts in dbg_error and draws nothing. */
 void mdl_draw_ft(unsigned char *a, Scratch3F24 *w)
 {
     MdlHead *p;
@@ -1408,10 +1600,10 @@ void mdl_draw_ft(unsigned char *a, Scratch3F24 *w)
     }
 }
 
-/* Draws the record list a (n records of 0x18 bytes) as textured
-   quadrilaterals: culls each face by its GTE normal clip, takes the farthest
-   vertex depth from w and links the packet into the ordering table at
-   w + 0x3B8. Returns the end of the list. */
+/* The quads of a model of tag 0x5920: the n records at a (0x18 bytes
+   each), as mdl_draw_ft3, the facing from the first three corners and the
+   entry from the farthest of the four. One POLY_FT4 a face. Returns the
+   end of the list. */
 unsigned char *mdl_draw_ft4(MdlFaceFT4 *a, int n, Scratch3F24 *w)
 {
     int i;
@@ -1459,10 +1651,13 @@ unsigned char *mdl_draw_ft4(MdlFaceFT4 *a, int n, Scratch3F24 *w)
     return (unsigned char *)a;
 }
 
-/* Draws the record list a (n records of 0x1C bytes) as gouraud-shaded,
-   textured triangles: culls each face by its GTE normal clip, takes the
-   farthest vertex depth from w and links the packet into the ordering table
-   at w + 0x3B8. Returns the end of the list. */
+/* The triangles of a model of tag 0x5930: the n records at a (0x1C bytes
+   each), corners projected in w (s.mdl). A face is dropped unless
+   clockwise on the screen; its entry is the largest of its corners'
+   depths / 64 (the model is at four times the scale), dropped at entry 0
+   and from 0x880. One POLY_GT3 with the record's three colour words, a
+   shade a corner baked into the data, and its texture words. Returns the
+   end of the list. */
 unsigned char *mdl_draw_gt3(MdlFaceGT3 *a, int n, Scratch3F24 *w)
 {
     int i;
@@ -1507,9 +1702,14 @@ unsigned char *mdl_draw_gt3(MdlFaceGT3 *a, int n, Scratch3F24 *w)
     return (unsigned char *)a;
 }
 
-/* Draws a model of format 0x5930 (the near level of detail): checks the tag,
-   projects its vertex triples through the GTE into the work area w, then
-   draws its triangle list (mdl_draw_gt3) and quad list (mdl_draw_gt4). */
+/* Draws a model of tag 0x5930, the near model of an actor and of a
+   missile: textured faces with a colour a corner, vertices in quarter
+   units (obj_draw_all places it at four times its offset). The layout is
+   mdl_draw_ft's with larger face records (MdlFaceGT3, MdlFaceGT4); a
+   near model has its own, longer vertex list, not the middle one's
+   scaled. Projects the vertices into w with their depths whole, then
+   draws the triangles (mdl_draw_gt3) and the quads (mdl_draw_gt4).
+   Nothing is lit here: the GTE only projects. */
 void mdl_draw_gt(unsigned char *a, Scratch3F24 *w)
 {
     MdlHead *p;
@@ -1545,10 +1745,10 @@ void mdl_draw_gt(unsigned char *a, Scratch3F24 *w)
     }
 }
 
-/* Draws the record list a (n records of 0x24 bytes) as gouraud-shaded,
-   textured quadrilaterals (POLY_GT4): culls each face by its GTE normal clip,
-   takes the farthest vertex depth from w and links the packet into the
-   ordering table at w + 0x3B8. Returns the end of the list. */
+/* The quads of a model of tag 0x5930: the n records at a (0x24 bytes
+   each), as mdl_draw_gt3, the facing from the first three corners and the
+   entry from the farthest of the four. One POLY_GT4 with four colour
+   words. Returns the end of the list. */
 unsigned char *mdl_draw_gt4(MdlFaceGT4 *a, int n, Scratch3F24 *w)
 {
     int i;
@@ -1599,10 +1799,16 @@ unsigned char *mdl_draw_gt4(MdlFaceGT4 *a, int n, Scratch3F24 *w)
     return (unsigned char *)a;
 }
 
-/* Draws the record list a (n records of 0x14 bytes) as lit, textured triangles:
-   culls each face by its GTE normal clip, takes the farthest vertex depth
-   from w, lights the three vertex normals in u and links the packet into the
-   ordering table at w + 0x3B8. Returns the end of the list. */
+/* The triangles of a lit model (tag 0x5940): the n records at a (0x14
+   bytes each), corners projected in w; u is the model's list of normals.
+   A face is dropped unless clockwise on the screen; its entry is the
+   largest of its corners' depths / 64, dropped at entry 0 and from 0x880.
+   The record's second word holds three indices into the normals, a byte
+   each; the GTE lights the three (its NCT, see mdl_draw_lit) and the
+   results are the POLY_GT3's three colours. The 0x808080 loaded with the
+   code 0x34 is not a colour the light is multiplied by: this GTE
+   operation takes the code from it and nothing else. Returns the end of
+   the list. */
 unsigned char *mdl_draw_lit_gt3(MdlFaceLT3 *a, int n, unsigned char *u, Scratch3F24 *w)
 {
     int i;
@@ -1652,10 +1858,29 @@ unsigned char *mdl_draw_lit_gt3(MdlFaceLT3 *a, int n, unsigned char *u, Scratch3
     return (unsigned char *)a;
 }
 
-/* Draws a model of format 0x5940 (the player aircraft's parts): checks the
-   tag, projects its vertex triples through the GTE into the work area w, then
-   draws its lit triangle list (mdl_draw_lit_gt3) and quad list
-   (mdl_draw_lit_quads). */
+/* Draws a model of tag 0x5940: a part of the player's aircraft in the
+   view from behind (obj_draw_all), textured and lit by the GTE. Header
+   (MdlHeadLit, 12 bytes): the counts of triangles and quads, the tag, the
+   counts of vertices (under 159), of normals and of faces, and the offsets
+   of the normals and of the faces; the vertices follow it, in quarter units.
+   The normals are SVECTORs of length 4096, in the part's own axes; a face
+   record has indices into them where the others have a colour.
+
+   The light. For a normal n the GTE computes d = L n, clamped at 0, and
+   the colour = back colour + C d, the same for red, green and blue here:
+   L is the light matrix, whose first row alone counts, the direction
+   (1, -1, 1) of the world's x, y, z (so from above, y being down), not
+   made a unit (flt_init_light),
+   turned into the aircraft's axes by obj_draw_all; C is the colour
+   matrix's first column, 0x44C, or 0xC8 with bit 0x800 of
+   flt_mission_flags; the back colour is 0x40 (sys_init_timer_light).
+   With n in units of 1: shade = 64 + 68.75 * max(0, nx - ny + nz), or
+   64 + 12.5 * that, up to 183 (or 85) for a normal along the light. The
+   shade modulates the texture as any colour word does, 128 leaving it
+   unchanged. No depth cue.
+
+   Projects the vertices into w, then draws the triangles
+   (mdl_draw_lit_gt3) and the quads (mdl_draw_lit_quads). */
 void mdl_draw_lit(unsigned char *a, Scratch3F24 *w)
 {
     MdlHeadLit *p;
@@ -1692,11 +1917,13 @@ void mdl_draw_lit(unsigned char *a, Scratch3F24 *w)
     }
 }
 
-/* Draws the record list a (n records of 0x18 bytes) as quadrilaterals:
-   culls each face by its GTE normal clip and takes the farthest vertex depth
-   from w. A record with word 4 bit 25 set becomes a lit, textured POLY_GT4
-   (vertex normals in u), any other a flat POLY_F4; each is linked into the
-   ordering table at w + 0x3B8. Returns the end of the list. */
+/* The quads of a lit model (tag 0x5940): the n records at a (0x18 bytes
+   each), as mdl_draw_lit_gt3, the facing from the first three corners
+   and the entry from the farthest of the four. With bit 25 of the third
+   texture word set the face is a POLY_GT4 lit at its four normals (three
+   by the GTE's NCT and the fourth by NCS). Without it the face is a flat
+   POLY_F4 whose colour and code are the record's second word; every quad
+   of the disc's aircraft has the bit. Returns the end of the list. */
 unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u, Scratch3F24 *w)
 {
     int i;
@@ -1768,10 +1995,61 @@ unsigned char *mdl_draw_lit_quads(MdlFaceLT4 *a, int n, unsigned char *u, Scratc
     return (unsigned char *)a;
 }
 
-/* Draws the objects near the camera: the 16 entries of wpn_missiles, the
-   player object obj_table[0] part by part, the other entries of
-   obj_table, and the plr_muzzle_flash, sky_rain, sky_stars and fx_debris
-   primitives. */
+/* Draws what flies, after map_draw, into the same ordering table. The
+   rotation w->view.m is cam_obj.mat transposed, world to camera. Each
+   thing is placed by its offset from the camera in whole units
+   ((its place - the camera's) >> 12, each axis), skipped when the three
+   sum over 0xAFFF or their squares over 0x120F7800 (17407 units); the
+   offset, times four for a near thing, is rotated and set as the GTE's
+   translation, and the rotation becomes the camera's times the thing's
+   own (RotMatrixYXZ of its pitch, yaw and roll). In order:
+
+   - the gun rounds (obj_draw_lines) and the sprites (obj_draw_sprites).
+   - the 16 missiles: within 1000 units (squared distance up to 999999)
+     the near model wpn_missile_model_near by mdl_draw_gt at four times
+     the offset, else wpn_missile_model_far by mdl_draw_ft.
+   - the player's aircraft in the view from behind (cam_mode 2 with
+     cam_target 0, the player's flags 0x700): not placed in the world at
+     all but drawn in the camera's frame, part by part, with mdl_draw_lit.
+     The rotation is RotMatrix of the three control deflections alone
+     (pitch_defl, yaw_defl, roll_defl), the translation
+     (0, part_ofs[0][1], part_ofs[0][2]), in quarter units like the
+     parts' vertices: twice the data's part0_y and part0_z, about 90 of
+     them down and 500 ahead. The light matrix is gte_light_matrix times the
+     aircraft's own matrix, so the light keeps its place in the world as
+     the aircraft turns; the deflections and the parts' own turns do not
+     enter it. Part 0 is the body. A part k from 1 hangs at part_ofs[k]:
+     the translation less the rotated part_ofs[k] (obj_set_part_trans),
+     and the rotation times the part's own turn: parts 2 and 11 by brake,
+     opposite ways; 5 and 6 by -2 yaw_defl about y, with their rest
+     angles part_rot[2] and [3]; 7 and 8 by half roll_defl, opposite ways
+     (an eighth with expert_ctrl 1); 9 and 10 by f140, up to 0x200; 3 and
+     4 by 4 pitch_defl plus and minus roll_defl about x, when positive,
+     with their rest angles part_rot[0] and [1]; part 1 does not turn. Before the parts,
+     the exhausts (obj_draw_exhaust), one an engine.
+   - the actors obj_table[0..63] with flags 0x500, but not the player in
+     the cockpit view (cam_mode 1) or in the view above. With flag
+     0x1000000 the offset is bent by the earth's curve as the ground is
+     (x - x/128, y + dist/128, z - z/128). The model is one of three of
+     obj_model_lods[lod_slot]: inside dist2_near (1000 units) the near
+     one by mdl_draw_gt, at four times the offset; inside dist2_mid
+     (3000) the middle one, else the far one, both by mdl_draw_ft. The
+     scale follows dist2_near alone, the model also the record's flags,
+     which are 7 for all.
+   - the cockpit view's gun flash, a screen quad at entry 0.
+   - the rain (not with map_high): the camera's rotation with no
+     translation; each streak's three lines join a point's place now and
+     a frame ago, both relative to the camera, and a line with both ends
+     ahead (depth above 0) whose point did not wrap round this frame is
+     added at entry 2.
+   - the stars (by flt_mission_flags, low or high): the same way, a
+     TILE_1 a star at entry 0x87F, behind everything, when its depth is
+     above 0.
+   - the debris: a piece is a triangle turned by its own three angles,
+     drawn with both sides (no facing test) as a POLY_F3 and a dot at
+     its first corner, near (squared distance up to 0xEFFFF, v[1], four
+     times the offset, depth / 64) or far (v[0], depth / 16), at the
+     entry of its farthest corner. */
 void obj_draw_all(void)
 {
     int m[8];
@@ -2210,7 +2488,9 @@ void obj_draw_all(void)
     }
 }
 
-/* Stores pos minus the transformed point of vec into out[5..7] and passes out to SetTransMatrix. */
+/* Sets the GTE's translation for a part of the player's aircraft: pos (the
+   body's place in the camera's frame) less vec (the part's offset) turned
+   by the rotation set, kept in out[5..7]. */
 void obj_set_part_trans(int *pos, int *vec, int *out) {
     int t[3];
     SVECTOR *sv = (SVECTOR *)FLT_SCRATCH->sv;
@@ -2302,12 +2582,23 @@ void obj_draw_exhaust(PS *o, int k, Scratch3F24 *w)
     addPrim(w->ot + z, plr_exhaust_tpages[d] + k * 8);
 }
 
-/* Draws the 32 sprite records at a0 (0xCC bytes, flags 0x500 set) within
-   range of the camera: projects each record's quad (rotated by a1 for flag
-   0x10000000, by the angle in word 14 of plr_actor for flag bits 3), takes its texture
-   frame from the record's frame table and links the POLY_FT4 of this frame
-   into the ordering table; near type-3 records are subdivided through
-   map_subdiv_quad instead. */
+/* Draws the 32 sprites at a0 (FxSprite: smoke, explosions and the
+   player's shadow; flags 0x500): a textured quad each, POLY_FT4, about
+   the sprite's place. The place is put as obj_draw_all puts an actor's,
+   near within 1000 units (squared distance under 1000000): four times
+   the offset and the corners v[4..7], which are v[0..3] times four.
+   The corners are turned by one of two rotations: with flag 0x10000000
+   (smoke and explosions) by a1, the camera's roll alone undone, so the
+   quad faces the screen and keeps upright to the horizon; else, with a
+   kind in the low bits (the shadow, 3), by the camera's rotation times
+   the player's yaw, so the quad lies flat on the world, turned with the
+   aircraft. The entry is the farthest corner's depth / 16, / 64 near
+   (z >> 4, then >> 2); not drawn at entry 0 or from 0x880. The colour is
+   code_rgb, plus the fade's high byte on each of red, green and blue
+   while fade_step is set; the texture words are the frame's, of the
+   table frames, the frame age >> 8 modulo frame_count. Near, the shadow
+   (kind 3) is cut once into four by map_subdiv_quad, with the colour
+   word 0x2E808080; the others are single quads. No facing test. */
 void obj_draw_sprites(FxSprite *a0, void *a1, Scratch3F24 *w)
 {
     int i;
@@ -2416,12 +2707,13 @@ void obj_draw_sprites(FxSprite *a0, void *a1, Scratch3F24 *w)
     }
 }
 
-/* Projects up to 64 entries of wpn_bullets (0x60 bytes each, bit 0x100 of the
-   first word marks one in use) relative to the camera: entries within range
-   get their point and its offset transformed by the GTE, and the packet at
-   entry offset 0x40 + disp_buf * 16 receives the two screen positions and
-   is linked into the ordering table at the nearer depth. No value is
-   returned. */
+/* Draws the gun rounds: up to 64 of wpn_bullets (flag 0x100), a LINE_F2
+   each, from the round's place to its tail (tail_x, tail_y, tail_z, an
+   offset in units). The place is put as obj_draw_all puts an actor's,
+   with the camera's rotation alone; near (squared distance under
+   1000000) the offset and the tail are times four. The entry is the
+   nearer end's depth / 16, / 64 near; not drawn at entry 0 or from
+   0x880. No value is returned. */
 int obj_draw_lines(Scratch3F24 *w)
 {
     int i;
@@ -2493,14 +2785,29 @@ int obj_draw_lines(Scratch3F24 *w)
     }
 }
 
-/* Draws the map_obj_count objects of map_objs (0x48-byte records) whose
-   flags have 0x500 set and whose cell (words 6, 7) lies in the grid window
-   w[0x308..0x314]: places each relative to pos, skips far ones, optionally
-   applies the record's rotation (flag 0x10000000), then transforms,
-   clip-tests and draws model map_models[word 5] like map_draw_rows_high.
-   The places less pos are each rounded to 8192 of the world's, and bent by
-   the earth's curve as map_draw_rows bends a cell (in height only with
-   flag 0x1000000). Declared int with no return value. */
+/* Draws the map's objects, buildings and the like: the map_obj_count
+   records of map_objs (MapObj) with flags 0x500, whose cell (cell_x,
+   cell_z) is inside the window map_find_rows found. Their models are the
+   cells' kind (MapModel, tag 0x5907), from map_models[model], index 0x100
+   and up; here under 32 vertices.
+
+   The place is the cells' way (map_draw_rows): the offset from the
+   camera pos in steps of two units ((x - pos) >> 13, each axis rounded
+   for itself), skipped past 17407 steps; bent by the earth's curve,
+   x - x/128 and z - z/128 always (bit 0x400 of flt_mission_flags is not
+   asked) and y + dist/128 only with flag 0x1000000; within dist 0x1000
+   near, times four with the model's second vertex list. The translation
+   is twice the rotated offset. With flag 0x10000000 the rotation is the
+   camera's times RotMatrixYXZ of rot_x, rot_y, rot_z, which map_draw
+   undoes after the last; without it the camera's.
+
+   Then as a cell: the vertices projected and tested against the
+   screen's edges, the model skipped if all are off one edge, and the
+   faces drawn by map_draw_tris and map_draw_quads or their near twins,
+   with the fog, the cuts by the object's own distance and the entries of
+   the ground's. They are added before the ground, so in one entry a
+   building is drawn after the ground, over it. Declared int with no
+   return value. */
 int map_draw_objs(int *pos, Scratch3F24 *w)
 {
     int i;
@@ -2623,14 +2930,18 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
     }
 }
 
-/* Draws grid rows y..w[0x314] whose occupancy mask (w + 0x318 + idx * 4)
-   has a bit set: for each column w[0x308]..w[0x310] it sets the
-   translation from the cell position and height h, skips cells past
-   distance 0x120F7800 (squared), picks the cell's model through
-   map_high_cells and map_high_models, transforms and clip-tests its vertices, and
-   draws its faces with the near (distance <= 0x1000) or far routines.
-   Models without the 0x5907 tag or with 32 or more vertices bump the error
-   flags in dbg_error. */
+/* The ground seen from high up (map_high): as map_draw_rows, with
+   another lookup and bend. The cells are an 8 by 8 pattern repeated
+   without end: the model is map_high_models[map_high_cells[row << 3 |
+   column]] (16 models; under 32 vertices each), the row
+   (y + map_scroll_z / 4096) & 7 and the column
+   (i - map_scroll_x / 4096) & 7, and map_draw adds the scrolls' rest
+   (modulo 4096, a cell) to the camera's place, so the pattern slides.
+   h is the depth of the pattern's plane under the camera (map_draw).
+   The earth's curve is always applied, and differs along z: the middle is
+   drawn at (dx - dx/128, h + dist/128, dz - dz/64), dist taken with the
+   bent dz. Near and far, the tests, the faces and the fog are
+   map_draw_rows'. */
 void map_draw_rows_high(Scratch3F24 *w, int y, int idx, int h)
 {
     int i, j, k, b;
@@ -4650,7 +4961,11 @@ void flt_load_env(void)
 #undef INIT
 #undef PART
 
-/* Draws two 16-line strips by calling fog_clut_fade over a range of rows. */
+/* Makes the fog's palettes (fog_clut_fade): for each 16-colour CLUT of
+   the rows 0x1F0-0x1FF at x 0 and of the rows 0x1E0-0x1FF at x 0x100, the
+   ground's and the map objects', 15 copies to its right in the row, each
+   a step nearer the fog's colour (fog_r, fog_g, fog_b). A CLUT word plus
+   n is copy n, which is how the far faces fade (map_draw_tris). */
 void flt_init_fog_cluts(void) {
     int i;
     for (i = 0x1F0; i < 0x200; i++) {
@@ -4673,11 +4988,16 @@ void cam_init(void) {
     cam_circle_radius = 0x1000;
 }
 
-/* Sets the GTE light matrix's first row (0x1000, -0x1000, 0x1000) and the
-   colour matrix's first column (0xC8 while bit 0x800 of flt_mission_flags is set,
-   else 0x44C), clearing its other first- and second-row entries (not in
-   the first Japanese release). flt_init_player passes it two pointers into
-   the model header, which it does not read. */
+/* Sets the light the player's aircraft is drawn with (mdl_draw_lit): the
+   light matrix's first row to (0x1000, -0x1000, 0x1000), a direction in
+   the world's axes, and the colour matrix's first column to 0x44C, or to
+   0xC8 with bit 0x800 of flt_mission_flags (the dark missions); the
+   matrix's other entries of its first two rows are cleared (not in the
+   first Japanese release), and its third row's were by
+   sys_init_timer_light, which also set the back colour, 0x40. So the
+   light is white and one number a normal. flt_init_player passes two
+   pointers into the aircraft's data, which hold the same direction and
+   0x44C three times; they are not read. */
 void flt_init_light(char *a, char *b)
 {
     gte_light_matrix[1] = -0x1000;

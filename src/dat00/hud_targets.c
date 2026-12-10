@@ -755,7 +755,14 @@ set:
 /* Builds the list of on-screen targets sorted by distance, picks or cycles
    the selected target (mode 1 next, 2 previous), fills the HUD marker
    records, runs the lock-on test and the related voice and tone cues.
-   Returns the selected object index. */
+   Returns the selected object index.
+   A target is on the screen by its own projection, not the scene's: the
+   rotation from the camera's angles negated (gte_matrix_yxz), no
+   translation, and the target's place less the camera's in half units
+   (>> 11; in two-unit steps when over 0x7FFF away) through RotTransPers.
+   It counts when ahead and within 0x91 pixels of the screen's middle
+   across and 0x69 up or down; its marker's corner is that pixel less 7
+   each way. */
 int hud_update_targets(int mode, int *outIdx, int *outFlag)
 {
     short ang[4];
