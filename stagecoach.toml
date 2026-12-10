@@ -31,6 +31,13 @@ cc1_flags = ["-O2"]
 maspsx_flags = ["--aspsx-version=2.34", "--dont-expand-li", "--use-comm-section",
                 "--max-comm-alignment=4"]
 
+# The logic's step counts, read as a time, and the random number functions
+# the logic draws from: what tools/tags.py --perframe --candidates looks for
+# besides its patterns (docs/port.md, "What a step is").
+[perframe]
+counts = ["sys_frame_count", "flt_phase_time", "plr_stage_time"]
+random = ["rand"]
+
 # The programs, the boot executable first. Each one's sources default to
 # src/<name>/, its own headers to include/<name>/ and its symbols to
 # config/<release>/symbol_addrs.<name>.txt; the boot program's to src/,

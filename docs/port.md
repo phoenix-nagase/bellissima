@@ -159,8 +159,13 @@ b->speed += 0xB2A;
 | `PERFRAME(pulse)` | a flag or effect that lasts exactly one step (the hit flags `0x1000` and `0x2000`) | stays once per event, whatever the step |
 
 The text after the colon says what the amount is, its value and units, in
-the code's own numbers. `grep -rn 'PERFRAME(' src` lists them; the kind in
-parentheses sorts them.
+the code's own numbers. `tools/tags.py --perframe` lists them (`--kind
+timer` one kind, `--count` by kind and by file), and `tools/tags.py
+--perframe --candidates` the lines no tag covers that read the three step
+counts (`stagecoach.toml`, `[perframe]`), call `rand`, ease or step a
+timer by one: the drawing's own counts below are among them. How a port
+uses the tags: Stagecoach's
+[`tools/docs/delta-time.md`](../tools/docs/delta-time.md).
 
 The HUD runs from the draw (`flt_draw` calls `hud_frame`), paused or not, so
 its counts are of frames drawn and each tests `sys_paused` itself. Its
