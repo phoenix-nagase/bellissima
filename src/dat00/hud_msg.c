@@ -1255,7 +1255,12 @@ int hud_update_alerts(int a)
    hud_msg_timer counts down, passes to hud_msg_post and removes the queued
    hud_msg_queue_id entries whose frame (the second word) is flt_phase_time, and counts down hud_msg_hold, hud_alarm_delay and hud_alarm_hold.
    Japan also draws the box, empty, when no message is showing, unless in
-   phases 4 to 0x10, or at plr_stage 7 in phase 0x100, with nothing queued. */
+   phases 4 to 0x10, or at plr_stage 7 in phase 0x100, with nothing queued.
+   Runs from the draw, after the step's increment: a test of flt_phase_time
+   or sys_frame_count for an exact count (== n) sees the end of the step
+   that completes n. None of this tests sys_paused, so on the console, while
+   paused, the count stands and each exact-count block (the banner and the
+   posts) repeats on every paused frame that draws. */
 #define W game_state
 void hud_phase_events(void)
 {
@@ -1508,7 +1513,9 @@ void hud_phase_events(void)
     }
 
     /* PERFRAME(timer): the holds of the message's and the alarm's priority
-       and the wait for the alarm's second sound, down one a frame. */
+       and the wait for the alarm's second sound, down one a frame. These
+       three are the only HUD timers that do not test sys_paused: on the
+       console they keep counting down while the game is paused. */
     if (hud_msg_hold != 0 && --hud_msg_hold == 0)
         hud_msg_prio = 0;
     if (hud_alarm_delay != 0 && --hud_alarm_delay == 0)
@@ -1747,7 +1754,9 @@ void hud_update(void)
         if (hud_tone_prev != hud_tone_mode) {
             /* PERFRAME(timer): the warning tone's period, 5 frames and more
                with the threat's distance (>> 10); it sounds when the count
-               equals hud_tone_mode and stops at 0. */
+               equals hud_tone_mode and stops at 0. snd_play is called while
+               the timer stands, so on the console, paused, the tone restarts
+               on every frame drawn. */
             hud_tone_timer = (sp10 >> 10) + 5;
         }
         if (hud_tone_timer == hud_tone_mode) {
@@ -1841,7 +1850,11 @@ void hud_update(void)
         }
     } else if (flt_mission == 0x19 && (flt_phase & 1)) {
         /* PERFRAME(timer): mission 0x19's events at exact steps of the
-           mode's count, with the PAL releases' own. */
+           mode's count, with the PAL releases' own. Read from the draw, so
+           after the step's increment: == n is the end of the step that
+           completes n. evt_switch_music is called at an exact count too, so
+           on the console, paused, once on every frame drawn while the count
+           holds. */
         if (sys_frame_count == NTSC_PAL(0x14DC, 0x1162)) {
             hud_msg_post(USA_JPN(USA_FRG(0x5A, 0x54), 0x54));
             evt_switch_music();

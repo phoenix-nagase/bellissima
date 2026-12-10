@@ -163,7 +163,10 @@ the code's own numbers. `grep -rn 'PERFRAME(' src` lists them; the kind in
 parentheses sorts them.
 
 The HUD runs from the draw (`flt_draw` calls `hud_frame`), paused or not, so
-its counts are of frames drawn and each tests `sys_paused` itself. The
+its counts are of frames drawn and each tests `sys_paused` itself. Its
+reads of the step counts (`PERFRAME(timer)` in `hud_msg.c` and
+`hud_targets.c`) come after the step's increment, so `count == n` there is
+the end of the step that completes `n`, not the step that starts at `n`. The
 world's drawing has a few of its own, not tagged: the storm's flash and
 thunder (`sky_draw`), the rain's flicker (`obj_draw_all`), the exhaust's
 colours and length (`obj_draw_exhaust`) and a sprite's picture from its age

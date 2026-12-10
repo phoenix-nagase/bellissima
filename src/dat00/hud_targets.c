@@ -1278,7 +1278,9 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
         if (hud_seek_tone_prev != 2)
             /* PERFRAME(timer): the seeker's tone: on and off on alternate
                frames while seeking, on 2 frames in 5 when nearly locked;
-               hud_seek_tone_timer counts frames while not paused. */
+               hud_seek_tone_timer counts frames while not paused; snd_play
+               is called while the timer stands, so on the console, paused,
+               the tone restarts on every frame drawn. */
             hud_seek_tone_timer = 1;
         if (hud_seek_tone_timer == 1)
             snd_play(0x23, 0x48, 0x48);
