@@ -3960,6 +3960,8 @@ int flt_check_end(int a0) {
             sys_next_mode = 3;
             RETURN_UNSET;
         }
+        /* The landing starts here, from START pressed in the closing view or
+           the replay, and only in missions with flt_mission_flags & 0x100. */
         if (!(flt_mission_flags & 0x100)) {
             sys_mode_done = 1;
             sys_next_mode = 3;

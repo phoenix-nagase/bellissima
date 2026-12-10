@@ -1817,6 +1817,8 @@ int plr_land(PS *s2)
         cam_obj.m.vel.vz = s2->m.pos.vz;
         cam_circle((intptr_t)cam_obj_w, 0);
         s2->m.pos.vy += abs(cam_obj.m.rot.pitch);
+        /* PERFRAME(step): the fall ends the step y passes -0x20000 and the
+           phase goes to 8 (a crash). */
         if (s2->m.pos.vy > (int)0xFFFE0000) {
             flt_phase = 8;
             plr_stage_time = 0;

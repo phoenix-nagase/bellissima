@@ -14,7 +14,11 @@
    towards speed while 0x11C moves to the target; 2 and 4 ease 0x44 and move
    0x114 towards 0x134, setting 0x78; 3 counts 0x154 down and picks the
    target at 0x134; 5 steps 0x34..0x3C back to 0x68..0x70 by 8; 6 runs
-   mnv_level_roll and mnv_level_pitch until both report done (returns 1). */
+   mnv_level_roll and mnv_level_pitch until both report done (returns 1).
+   Every rate eases by 2 a step and some path rates alternate on even and odd
+   steps (or one step in 4) of sys_frame_count, so the turn an aircraft makes
+   in a step changes from step to step (up to about 22 angle units, measured
+   in the Alphaville port). */
 int mnv_loop_step(char *base, int index, int rate, int speed)
 {
     switch (((Actor *)base)->st[index]) {
