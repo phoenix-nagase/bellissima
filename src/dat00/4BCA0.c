@@ -158,9 +158,14 @@ u8 *func_80064000(void) { return 0; }
 void func_80064008(void) {
 }
 
-/* Reads the 16-colour CLUT at (a, b) and writes c CLUT rows from row b - g
-   that fade it towards the colour (d, e, f) (8-bit components), one step per
-   row; called with the fog colour. */
+/* Reads the 16-colour CLUT at (a, b) of the frame buffer and writes c CLUTs
+   side by side from there, 16 pixels each along row b: copy t of them is
+   the CLUT faded towards the colour (d, e, f) (8-bit components) by
+   k (2 - k) of the way, k = t / (c + g), so by the last it is almost there;
+   a colour of all zero bits stays, and the top bit is kept. With g 0, as
+   every caller has it, copy 0 is left as read. A face picks copy n by
+   adding n to its CLUT word (map_draw_tris); called with the fog's colour
+   (flt_init_fog_cluts) or the high sky's (sky_init). */
 void fog_clut_fade(int a, int b, int c, int d, int e, int f, int g)
 {
     ClutRGB col[16];
