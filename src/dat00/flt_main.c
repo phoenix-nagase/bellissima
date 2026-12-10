@@ -3537,6 +3537,9 @@ int flt_check_end(int a0) {
     int v;
     int c;
 
+    /* PERFRAME(timer): the closing view lasts 0x14A steps of the phase (11
+       s; 35 s in mission 0x1F, with the PAL releases' own count), and the
+       replay can be asked for from step 0x1F (1 s). */
     a2 = 0x14A;
 
     a1 = 4;
@@ -4773,6 +4776,9 @@ void flt_init_objects(void)
         setTagLen(&fx_debris[i].dot[0], 2);
     }
     if (flt_mission_flags & 0x10000) {
+        /* PERFRAME(timer): the storm's first flash and thunder, in steps of
+           the mode: sky_draw sets the next ones from rand and counts them
+           forward for each frame it draws while paused. */
         sky_flash_timer = 0x97;
         sky_thunder_timer = 0xB5;
         sky_rain = (RainDrop *)sys_heap_alloc(0x4E00);
@@ -5267,6 +5273,9 @@ void flt_frame(void)
                     }
                 }
 #ifdef REGION_JPN
+                /* PERFRAME(every): the animated strips of the texture page:
+                   in mission 0x1E two move on every 16th step of the mode's
+                   count, otherwise one of 8 each step. */
                 if (flt_mission == 0x1E) {
                     if ((sys_frame_count & 0xF) == 0) {
                         RECT r2;
@@ -5289,12 +5298,18 @@ void flt_frame(void)
                     MoveImage(&r, 0x70, 0x1E7);
                 }
 #else
+                /* PERFRAME(every): the animated strip of the texture page:
+                   one of 8 by the mode's step count, a new one each step. */
                 r.y = 0x1E7;
                 r.w = 0x10;
                 r.h = 1;
                 r.x = (sys_frame_count & 7) * 0x10 + 0x80;
                 MoveImage(&r, 0x70, 0x1E7);
 #endif
+                /* PERFRAME(timer): the replay is recorded for 0x5A steps (3
+                   s) into the closing phases; one record per step,
+                   replay_capacity of them: the buffer holds steps, not
+                   seconds. */
                 if ((flt_phase & 3) || ((flt_phase & 0x1C) && flt_phase_time < 0x5A)) {
                     int k = replay_rec_total % replay_capacity;
 
@@ -5332,12 +5347,17 @@ void flt_frame(void)
                 if (flt_phase == m) {
                     demo_replay_load_frame();
                     demo_replay_camera();
+                    /* PERFRAME(timer): the replay plays one recorded step
+                       per step. */
                     demo_replay_frame++;
                 }
             }
         }
         SetRotMatrix(&plr_actor->mat);
         {
+            /* PERFRAME(step): the ground's texture scrolls along the
+               aircraft's nose by an amount per step that depends on the
+               view's height alone, not on the speed. */
             i = 0x200 - (abs(cam_obj.m.pos.vy + 0x03A98000) >> 16);
             if (i < 0x40)
                 i = 0x40;
@@ -5348,6 +5368,9 @@ void flt_frame(void)
             map_scroll_x = (map_scroll_x - (SCRATCH->vec.vx >> 3)) % 0x8000;
             map_scroll_z = (map_scroll_z - (SCRATCH->vec.vz >> 3)) % 0x8000;
         }
+        /* PERFRAME(timer): the three clocks: steps of the mode, of the
+           phase and of the stage. Every `timer`, `every` and step-count
+           test of the flight reads one of them. */
         sys_frame_count++;
         flt_phase_time++;
         plr_stage_time++;
@@ -5368,6 +5391,10 @@ void flt_frame(void)
     sys_frame_total++;
     sys_work_rcnt = GetRCnt(0xF2000001);
     sys_work_vblanks = sys_frame_vblanks;
+    /* PERFRAME(timer): the length of a step: two vertical blanks, a 30th of
+       a second (a 25th in the PAL releases, which change only the counts
+       marked NTSC_PAL: there every per-step amount runs at five sixths of
+       its speed). */
     VSync(2);
     sys_frame_vblanks = 0;
     ResetRCnt(0xF2000001);
@@ -5631,6 +5658,8 @@ void flt_draw(int a)
                 font_print_ascii("LANDING", FONT_VAL(x), USA_JPN(0xCC, 0xD4));
             else
                 font_print_ascii("NEXT", FONT_VAL(x), USA_JPN(0xCC, 0xD4));
+            /* PERFRAME(timer): the replay is offered from step 0x1F of the
+               phase. */
             if (flt_phase_time >= 0x1F && !(flt_mission_flags & 0x800000) && flt_ending == 0 &&
                 !(plr_land_flags & 0x1000000)) {
                 FONT_VAL(color) = 7;
@@ -5644,6 +5673,8 @@ void flt_draw(int a)
             }
         }
     } else if (flt_phase & 0x40) {
+        /* PERFRAME(every): REPLAY blinks: shown 12 steps in 16 of the
+           mode's count. */
         if (sys_frame_count & 0xC) {
             FONT_CUR->color = 0xB;
             font_print_ascii(flt_str_replay, 0xFC, 0x10);
