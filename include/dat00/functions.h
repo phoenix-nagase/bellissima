@@ -44,7 +44,7 @@ extern int pause_draw_toggle(int a, int y, int v);
 extern void map_obj_init(char *out, int ctrl, int a2, int a3,
                           int p4, int p5, int p6, int p7,
                           int p8, int p9, int p10);
-extern int col_find_obj(int *a);
+extern int col_find_obj(Missile *a);
 extern int col_find_obj_swept(int *a, int *out);
 extern int vec_distance(int *a, int *b);
 extern int col_test_world(int self, int *pos, int mode);

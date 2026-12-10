@@ -277,7 +277,7 @@ int flt_update(void)
                 b->speed = b->max_speed;
             b->age++;
             if (s < 0)
-                s = col_find_obj((int *)b);
+                s = col_find_obj(b);
             if (s >= 0) {
                 if (flt_phase & 1) {
                     Actor **e = &obj_table[s];
