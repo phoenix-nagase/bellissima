@@ -566,7 +566,9 @@ int hud_draw_seeker(int a0, int *a1, intptr_t a2, int a3, int arg5)
 /* Links one marker sprite per record of r (hud_markers), its texture chosen
    by the selected (1), locked (2) and other flag bits, with the lock-on
    corner marks (hud_draw_lock_marks), a four-digit range readout for the
-   selected target, an icon and a type label coloured by type. */
+   selected target, an icon and a type label coloured by type. The boxes sit
+   at hud_update_targets' projection (the camera's whole angles, not
+   cam_obj.mat as the scene), so they step against their targets. */
 void hud_draw_markers(HudMarker *r, int count) {
     HudMarkerPrims *base;
     int i;
@@ -762,7 +764,10 @@ set:
    (>> 11; in two-unit steps when over 0x7FFF away) through RotTransPers.
    It counts when ahead and within 0x91 pixels of the screen's middle
    across and 0x69 up or down; its marker's corner is that pixel less 7
-   each way. */
+   each way. The matrix is built from the camera's whole angles, a step of
+   which is 0.59 px at H = 384, while the scene uses cam_obj.mat, so the
+   boxes (hud_draw_markers) step against their targets even before the
+   pixel rounding. */
 int hud_update_targets(int mode, int *outIdx, int *outFlag)
 {
     short ang[4];
