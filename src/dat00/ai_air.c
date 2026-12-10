@@ -995,7 +995,10 @@ void ai_air_update(void *arg)
     Actor *self = arg;
     int x, y, z, w, s, k;
 
-    /* PERFRAME(step): the aircraft moves by its velocity each step. */
+    /* PERFRAME(step): the aircraft moves by its velocity each step. The move
+       comes before the mode step, so where it is next depends only on the
+       velocity of the step before; what the mode step decides takes effect
+       one step later. */
     obj_move(&self->m.pos.vx);
     x = self->m.pos.vx >> 11;
     z = self->m.pos.vz >> 11;
@@ -1459,6 +1462,8 @@ void ai_surface_update(void *arg) {
         hit_puffs_blast((int *)p);
     }
 
+    /* The state is decided first and the move comes after (the reverse of
+       ai_air_update). */
     switch (p->mode) {
     case 0:
         set_state(p, 3);
@@ -1481,6 +1486,8 @@ void ai_surface_update(void *arg) {
         break;
     }
 
+    /* An attached part's vel field holds its offset from the parent, which
+       obj_place_relative applies. */
     if (p->parent != 0) {
         int *s = (int *)obj_table[p->parent];
         obj_place_relative((int *)((char *)s + 0x24), &p->m.vel.vx, &p->m.path.pitch, &p->m.pos.vx);
@@ -1491,6 +1498,9 @@ void ai_surface_update(void *arg) {
                 p->flags &= ~0x400;
         }
     } else {
+        /* Measured on the USA disc: in mission 11 some ground units rise
+           4096 a step and in mission 27 some speed up, by their script and
+           not by velocity. */
         if (p->m.speed != 0) {
             obj_move_xz(&p->m.pos.vx, p->flags2 & 4);
             p->flags2 = p->flags2 | 0x10000;
