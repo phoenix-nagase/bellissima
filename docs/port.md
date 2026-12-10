@@ -141,7 +141,7 @@ the time a frame took, `plr_debug_fly`, has no caller.
 
 A port that steps the logic at another rate has to make each of these a
 function of the step's length, so each place carries a tag, the first thing
-in a comment above it, as the steering tags are (`tools/docs/tags.md`):
+in a comment above it, as the steering tags are; the kinds are Stagecoach's (`tools/docs/tags.md`):
 
 ```c
 /* PERFRAME(step): it gains 0xB2A of speed a step, up to max_speed. */
