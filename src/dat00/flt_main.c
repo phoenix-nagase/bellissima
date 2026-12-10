@@ -133,7 +133,9 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/flt_main", _start); /* HASM: hand-writte
    (160 + 384 x / z, 120 + 384 y / z). The GTE holds x and y in 16 bits, z
    (the depth, SZ) in 0..65535 and the pixel in -1024..1023, and saturates
    each; nothing here reads its flags, and nothing clips a face at a near
-   plane. The rotation is the camera's, cam_obj.mat transposed (times a
+   plane. A corner past the clamp is drawn at it (1023, or -1024), not
+   dropped: a model beside the camera has such a polygon drawn wrongly (the
+   corner is not where it projects; obj_draw_all). The rotation is the camera's, cam_obj.mat transposed (times a
    thing's own, where it has one). The translation is never the camera's
    place: each cell, object and effect is placed by its offset from the
    camera, taken in whole units (the ground's and the map objects' in twos)
@@ -1591,7 +1593,12 @@ unsigned char *mdl_draw_ft3(MdlFaceFT3 *a, int n, Scratch3F24 *w)
    translation (obj_draw_all). Projects the vertices three at a time
    into w, keeping each depth halved, in a short, then draws the triangles
    (mdl_draw_ft3) and the quads (mdl_draw_ft4). A wrong tag or too many
-   vertices counts in dbg_error and draws nothing. */
+   vertices counts in dbg_error and draws nothing.
+
+   The facing test (the nclip on whole pixels) also drops every face whose
+   three corners' pixels are collinear, not only the ones turned away; for a
+   far model that is most of them: the game drew 2226 polygons of another
+   aircraft where 8726 face the camera in 3D (measured on the USA disc). */
 void mdl_draw_ft(unsigned char *a, Scratch3F24 *w)
 {
     MdlHead *p;
@@ -1736,7 +1743,8 @@ unsigned char *mdl_draw_gt3(MdlFaceGT3 *a, int n, Scratch3F24 *w)
    near model has its own, longer vertex list, not the middle one's
    scaled. Projects the vertices into w with their depths whole, then
    draws the triangles (mdl_draw_gt3) and the quads (mdl_draw_gt4).
-   Nothing is lit here: the GTE only projects. */
+   Nothing is lit here: the GTE only projects. As in mdl_draw_ft, the nclip
+   on whole pixels drops the faces whose corners' pixels are collinear too. */
 void mdl_draw_gt(unsigned char *a, Scratch3F24 *w)
 {
     MdlHead *p;
@@ -1907,7 +1915,13 @@ unsigned char *mdl_draw_lit_gt3(MdlFaceLT3 *a, int n, unsigned char *u, Scratch3
    unchanged. No depth cue.
 
    Projects the vertices into w, then draws the triangles
-   (mdl_draw_lit_gt3) and the quads (mdl_draw_lit_quads). */
+   (mdl_draw_lit_gt3) and the quads (mdl_draw_lit_quads).
+
+   Measured on the USA disc, in the chase view: the nclip on whole pixels
+   (as in mdl_draw_ft) also drops the collinear faces, about one face in
+   ten of this model. Its parts and body share whole pixels heavily: 9% of
+   its corners land on the pixel of another of its vertices, and 1% are a
+   pixel or more from where they project (up to 8.75). */
 void mdl_draw_lit(unsigned char *a, Scratch3F24 *w)
 {
     MdlHeadLit *p;
@@ -2517,7 +2531,10 @@ void obj_draw_all(void)
 
 /* Sets the GTE's translation for a part of the player's aircraft: pos (the
    body's place in the camera's frame) less vec (the part's offset) turned
-   by the rotation set, kept in out[5..7]. */
+   by the rotation set, kept in out[5..7]. Its ApplyRotMatrix floors the
+   turned offset to a quarter unit, about 0.77 px at the chase view's
+   distance (a part's offset z about 500 quarter units, H 384), so parts
+   with deflected controls sit up to that far from the body. */
 void obj_set_part_trans(int *pos, int *vec, int *out) {
     int t[3];
     SVECTOR *sv = (SVECTOR *)FLT_SCRATCH->sv;
