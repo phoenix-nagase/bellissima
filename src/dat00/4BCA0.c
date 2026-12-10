@@ -161,7 +161,9 @@ void func_80064008(void) {
 /* Reads the 16-colour CLUT at (a, b) of the frame buffer and writes c CLUTs
    side by side from there, 16 pixels each along row b: copy t of them is
    the CLUT faded towards the colour (d, e, f) (8-bit components) by
-   k (2 - k) of the way, k = t / (c + g), so by the last it is almost there;
+   k (2 - k) of the way, k = t / (c + g), so by the last it is almost there (in 5-bit
+   integers the step is d + (d - d t / n) of the difference d, times t / n,
+   which is the curve k (2 - k));
    a colour of all zero bits stays, and the top bit is kept. With g 0, as
    every caller has it, copy 0 is left as read. A face picks copy n by
    adding n to its CLUT word (map_draw_tris); called with the fog's colour
