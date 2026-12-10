@@ -1383,6 +1383,7 @@ void debrief_commit_records(void)
 
     q = &save_sys_rec->best_time[save_slot_rec->level][idx];
 
+    /* PERFRAME(timer): the best time and the play time are end_time * 2. */
     t = game_state->end_time * 2;
     if (t < *q || *q == 0)
         *q = t;
@@ -1439,6 +1440,7 @@ void debrief_add_time(void) {
         if (*s < 0x7FFF) *s = *s + 1;
         save_sys_rec->losses = save_sys_rec->losses + 1;
     }
+    /* PERFRAME(timer): the play time adds end_time * 2. */
     n = game_state->end_time * 2;
     if (!(game_state->flags & 0x400)) save_slot_rec->play_time += n;
     save_sys_rec->play_time += n;

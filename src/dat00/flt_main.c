@@ -5601,7 +5601,10 @@ void flt_init_player(PS *p)
 /* Game state 4, the flight: sets it up with flt_init, starts sounds 0x18
    to 0x1A and 0x1C, runs flt_frame until sys_mode_done is set,
    then clears the screen, saves flt_options to the configuration and returns
-   the next state sys_next_mode. */
+   the next state sys_next_mode.
+   Each pass of the loop reads the pad (pad_read) and
+   steps the sound (snd_update) once, along with the one flt_frame: the pad
+   and the sound go with the game's step, not with a clock of their own. */
 int flt_run(void)
 {
     RECT rect;

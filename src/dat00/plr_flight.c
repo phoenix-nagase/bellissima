@@ -266,7 +266,10 @@ int flt_update(void)
                 obj_turn(&b->rot.pitch, &b->rot_rate.pitch);
                 /* PERFRAME(step): it is taken to hit when the target is
                    nearer than it flies in one step (speed >> 11) and dead
-                   ahead. */
+                   ahead. The test runs before the missile's own move
+                   (obj_move below) and the explosion is put at the
+                   target's place as the step began: missiles are stepped
+                   before the actors move. */
                 if (r < (b->speed >> 11) && abs(b->rot_rate.pitch) < 0x24 && abs(b->rot_rate.yaw) < 0x24)
                     s = b->target;
                 obj_velocity_from_angles(b);
