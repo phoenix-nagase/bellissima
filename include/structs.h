@@ -213,6 +213,11 @@ typedef struct {
     int events;                     /* 0x58 mission event bits */
     int ok;                         /* 0x5C ? 1 at the start, 0 when failed */
     int expert_ctrl;                /* 1 with bit 0 of pad_mode_flags */
+    /* Looks misnamed: bit 0 is set by default, so 1 is the usual case, and
+       then plr_update_matrices builds the matrices from whole angles (the
+       novice behaviour); at 0 the attitude is a matrix turned each step by
+       mat_rotate_local. Unverified: check against the key config's CONTROL
+       TYPE. */
     unsigned char log[0x800];       /* 0x64 debrief_log */
     unsigned char killers[0x40];    /* 0x864 debrief_log_killers */
     int ending;                     /* 0x8A4 1-3, set by menu_init */

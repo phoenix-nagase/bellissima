@@ -633,7 +633,11 @@ int flt_update(void)
 /* Rebuilds the player's matrices: from the angles at 0x34 and 0x68 when
    word 0x60 of game_state is 1 or bit 0 of 0x110 is set, otherwise by
    turning the 0x68 matrix locally with mat_rotate_local; then the velocity
-   from the matrix and the speed at 0x54. */
+   from the matrix and the speed at 0x54.
+   Note: expert_ctrl is 1 by default (bit 0 of pad_mode_flags is set), so
+   the angle branch is the usual one (whole angles, the novice behaviour)
+   and the mat_rotate_local branch is the 0 case; the name looks reversed
+   (unverified; compare the key config's CONTROL TYPE). */
 void plr_update_matrices(PS *p)
 {
     Motion *q = &p->m;
@@ -849,7 +853,8 @@ void plr_update_attitude(PS *p)
         p->yaw_defl = p->ctl_yaw / 32;
         /* PERFRAME(step): the path's turn of this step (mat_rotate_local
            turns the matrix by it in plr_update_matrices): the control rates
-           >> 8, plus what the roll adds to yaw and pitch from the tables.
+           >> 8 (whole angle steps: one step is about 0.6 px of motion on
+           screen at the chase distance), plus what the roll adds to yaw and pitch from the tables.
            Angle units a step. */
         q->path_rate.pitch = p->ctl_pitch >> 8;
         q->path_rate.roll = (p->ctl_roll + extra) >> 8;
