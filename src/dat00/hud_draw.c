@@ -1282,6 +1282,8 @@ void hud_draw_main(void)
         *(u_long *)&((HudPrims *)b)->fED4[1].x3 = ((ya + 1) << 16) | x1;
         }
         LINK(&((HudPrims *)b)->fED4[1], &((HudPrims *)b)->fED4[0]);
+        /* PERFRAME(every): blinks 8 steps on, 8 off, by the mode's step
+           count. */
         if (sys_frame_count & 8) {
             if (g->ils_vertical > 0x190) {
                 i = 1;
@@ -1613,6 +1615,10 @@ int hud_gun_lead(int idx, unsigned short *v)
     obj = (PS *)arr[0];
 
     if (sys_paused != 1) {
+        /* PERFRAME(timer): the gun's lead: a ring of hud_lead_len (0x18)
+           points, one kept per frame drawn while not paused, read back q
+           frames old, the round's flight to the target at hud_lead_speed a
+           frame. The ring's length and the age are counts of frames. */
         hud_lead_pos = hud_lead_pos + 1;
     }
     t = hud_lead_pos % hud_lead_len;
@@ -2344,6 +2350,8 @@ void hud_draw_map(void)
             continue;
         if (e->plr_dist > 0x40000)
             continue;
+        /* PERFRAME(every): a jammed aircraft shows on the map on one step
+           in 64 of the mode's count, its own (its number). */
         if ((e->flags & 0x20) && !((sys_frame_count & 0x3F) == e->tgt && tgt_detect_range >= e->plr_dist)
             && (e->flags & 0x60000))
             continue;
@@ -2395,6 +2403,8 @@ void hud_draw_map(void)
         w[i].y = *(short *)&hud_map_y + ((x * sn + y * c) >> 12);
     }
 
+    /* PERFRAME(every): the target's arrow shows 8 steps in 16 and its
+       colour runs through 8 values, one a step. */
     if (k >= 0 && (sys_frame_count & 8)) {
         int t;
         t = sys_frame_count & 7;
@@ -2843,6 +2853,8 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     }
     if (hud_data->event_flags & 8) {
         LINE_F2 *q = &p->lb;
+        /* PERFRAME(every): blinks 16 steps on, 16 off, by the mode's step
+           count. */
         if (sys_frame_count & 0x10) {
             ln3 = &p->lc;
             if (flt_mission == 0x19) {
@@ -2983,6 +2995,8 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
         for (i = 0; i < (int)n; i++, b++) {
             type = b->type;
             col = 0x80;
+            /* PERFRAME(every): a blip of this type shows on odd steps; a
+               marked one's colour swings 8 a step, 16 steps there and back. */
             if ((type & 0x80) && (sys_frame_count & 1))
                 continue;
             switch (type & 0x1F) {
