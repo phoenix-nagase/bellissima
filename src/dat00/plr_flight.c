@@ -92,7 +92,9 @@ void sky_rain_update(void)
 
 /* Per-frame game update: steps bullets and missiles, runs the player
    state for the current game mode, moves two stage-specific models and
-   records visible objects. */
+   records visible objects. The rounds are stepped before the missiles and
+   both before the actors move later in the step, so a missile homes on
+   where its target was at the end of the previous step. */
 int flt_update(void)
 {
     int i;
@@ -158,7 +160,10 @@ int flt_update(void)
         }
         /* PERFRAME(timer): a round lives life steps and can hit for its
            first hit_steps; it moves by its velocity each step (linear), and
-           the swept test covers one step's path. */
+           the swept test covers one step's path. A round at age == life is
+           not removed in the step that brings it there: it stands still
+           that one step (the test above fails) and the next step clears it
+           (m->flags = 0 below). */
         if (m->age < m->life) {
             m->x += m->vel_x;
             m->y += m->vel_y;
@@ -214,6 +219,8 @@ int flt_update(void)
         if (!(wpn_missiles[i].flags & 0x100))
             continue;
         b = &wpn_missiles[i];
+        /* A missile at its life does the same as a round: it stands still
+           one step, and the next step clears it. */
         if (b->age < b->life) {
             s = -1;
             if (replay_recording != 0) {
@@ -231,7 +238,9 @@ int flt_update(void)
                 }
             }
             /* PERFRAME(emit): one puff of smoke per missile per step: the
-               trail's spacing is the missile's speed. */
+               trail's spacing is the missile's speed. Kind 1 has none of
+               0x100/0x200/0x400, so a puff neither drifts, grows nor turns:
+               it only fades over 6 steps with one picture. */
             fx_spawn_smoke((int *)b, 0x1E, 0x2B, 1);
             kk = b->target;
             /* PERFRAME(timer): the missile homes from its guide_from to its
