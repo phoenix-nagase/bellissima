@@ -2651,6 +2651,14 @@ void hud_init_radar(void)
         *(unsigned int *)&p->arc[2][1].x2 = 0x10036;
         *(unsigned int *)&p->arc[2][1].x3 = 0x31;
         CatPrim((int *)&p->arc[2][0], (void *)q);
+        /* The radar's frame is two LINE_F3 corners, (8,156)-(82,156)-(82,230)
+           and (82,230)-(8,230)-(8,156) (fixed values, drawn under the
+           frame's own offset, y adding this frame buffer's base a), around
+           the 73x73 background TILE at (0,0) under ofs[1]'s drawing offset
+           (9, 157 + a). The tile covers 9..81 on x and 157..229 on y, so the
+           frame's lines sit just outside it on every side. A port that draws
+           the lines thinner or thicker than one console pixel must keep them
+           outside the tile. */
         q = (char *)&p->box[0];
         SetTile(&p->bg);
         *(unsigned int *)&p->bg.r0 = 0x62000200;
