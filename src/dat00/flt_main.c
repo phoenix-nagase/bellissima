@@ -175,7 +175,10 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/flt_main", _start); /* HASM: hand-writte
    of the screen (DISP_CLIP_*); the actors' models are not tested against
    the screen at all. Everything is dropped past a distance: the squared
    offset over 0x120F7800, which is 17407 steps, so 34814 units for the
-   ground and the map objects and 17407 for the rest.
+   ground and the map objects and 17407 for the rest. These limits decide
+   only what is drawn: in a port that doubles and quadruples them (the
+   cells', the map objects', the actors' and the effects') the game's state
+   is the same frame for frame in missions 1, 8 and 16.
 
    Cuts. A near quad is cut by map_subdiv_quad, and its middle is the
    midpoint of corners 0 and 3, not of the whole quad. Cut again and
@@ -1291,7 +1294,11 @@ void map_draw(int arg0)
    any does, builds five outline points at w + 0x40 (x) and w + 0x60 (z),
    passes the outline's edges to map_mark_line and stores their bounding
    box, offset by the camera position, at w + 0x308 to w + 0x314; otherwise
-   that box is cleared. */
+   that box is cleared. The outline's far points lie
+   SquareRoot0(0x13237401 - s * s) steps ahead, s the camera's height in
+   steps (g[1] >> 13): 0x13237401 is 17919 squared, a slant distance 512
+   steps past the cells' own limit of 17407 (0x120F7800), so the rows
+   marked reach a little past the last cell drawn. */
 void map_find_rows(Scratch3F24 *w)
 {
     int i;
@@ -4826,6 +4833,10 @@ void flt_init_gfx(void)
                 flt_ceiling = -0xDAC;
             }
         }
+        /* Each frame's pools, in packets: 128 POLY_F3 (20 bytes), 128
+           POLY_F4 (24), 1536 POLY_FT3 (32), 1536 POLY_FT4 (40), 768
+           POLY_GT3 (40; 512 in the Japanese release) and 512 POLY_GT4
+           (52). */
         prim_f3_buf[j] = sys_heap_alloc(0xA00);
         prim_f4_buf[j] = sys_heap_alloc(0xC00);
         prim_ft3_buf[j] = sys_heap_alloc(0xC000);
