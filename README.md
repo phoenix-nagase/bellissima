@@ -64,6 +64,13 @@ tools/          the toolkit (Stagecoach), as a submodule
   three programs.
 - [`docs/executable.md`](docs/executable.md), [`docs/dat00.md`](docs/dat00.md),
   [`docs/dat01.md`](docs/dat01.md): each program's units and memory layout.
+- [`docs/modules.md`](docs/modules.md): the game's systems (the flight
+  model, the AI, the HUD, the camera, the mission runner, scoring, weapons,
+  effects), their code, their state and what they share.
+- [`docs/formats.md`](docs/formats.md): every file format on the disc, for
+  writing an importer.
+- [`docs/missions.md`](docs/missions.md): how a mission is defined, what is
+  data and what is code, with the first mission traced end to end.
 - [`docs/regions.md`](docs/regions.md): how the releases differ.
 - [`docs/port.md`](docs/port.md): the forms that let a native port compile
   the same C for a host (scratchpad and fixed addresses, pointer types),
