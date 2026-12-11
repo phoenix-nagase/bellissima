@@ -5023,6 +5023,12 @@ void flt_load_env(void)
         scratch_save_buf = (char *)c;
         LOAD(c);
     }
+    /* The flight's background: each frame begins with a fill of the screen
+       in it (the slot's drawing environments with isbg, SetDrawEnv), the
+       colour under what the frame does not draw. Mission 16's is a dark
+       green (0x16, 0x27, 0x28): its river's texture is nine tenths undrawn
+       texels, so the water is that green with glints and the reflected
+       walls. */
     disp_slots[1].r = flt_clear_r;
     disp_slots[1].g = flt_clear_g;
     disp_slots[1].b = flt_clear_b - 8;

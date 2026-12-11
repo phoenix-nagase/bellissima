@@ -2276,6 +2276,13 @@ void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw) {
     p->code[1] = get_tw(tw);
 }
 
+/* SetDrawEnv: packet that sets the drawing environment: the clip area, the
+   offset, the drawing mode, the texture window and the mask (cleared); with
+   isbg, a TILE of the background colour (r0, g0, b0) over the clip area,
+   relative to the offset, so that a frame's packet list starts with a fill
+   of the screen. The game's frames rely on it: what they leave undrawn, as
+   the undrawn texels of mission 16's river, shows the fill and not an
+   earlier frame. */
 void SetDrawEnv(DR_ENV *arg0, DRAWENV *arg1)
 {
     DRAWENV   *s0;
