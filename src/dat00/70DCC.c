@@ -1132,7 +1132,9 @@ void msel_draw_place_names(void)
 }
 
 /* Starts the 34 grid line records at menu_line_recs moving to the projected
-   ends of the ground grid's rows and columns. */
+   ends of the ground grid's rows and columns: records 0 to 16 go to the projected
+   x of the grid's points, records 17 to 33 to their projected y plus 80. Records 8
+   and 28 are started. */
 void msel_lines_init(void)
 {
     unsigned short xy[4];

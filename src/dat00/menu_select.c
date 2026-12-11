@@ -182,8 +182,10 @@ void msel_tabs_mark(void) {
     }
 }
 
-/* Lays the 34 line records at menu_line_recs out as a screen grid: 17 horizontal
-   lines 20 apart and 17 vertical lines 40 apart, the first of each started. */
+/* Lays the 34 line records at menu_line_recs out as a screen grid: records 0 to 16
+   are vertical lines 20 apart in x (each running down to y 480), records 17 to 33
+   horizontal lines 40 apart in y (each running across to x 320). Records 0 and 17
+   are started. */
 void menu_lines_init(void)
 {
     int i;

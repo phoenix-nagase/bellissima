@@ -83,7 +83,7 @@ int title_run(void)
     return sys_next_mode;
 }
 
-/* End of frame: saves the scratchpad words 0x00-0x48 to scratch_save_buf and loads them from the buffer that slot 3 points to at +0x3C, flips the buffer index disp_buf, clears the order tables of the eight 0x6A8-byte slots, resets the per-frame counters and selects the next buffer's tables. */
+/* End of frame: saves the scratchpad words 0x00-0x48 to scratch_save_buf and loads them from the buffer that slot 3 points to at +0x3C, flips the buffer index disp_buf, clears the order tables of the eight 0x6A8-byte slots, resets the per-frame counters and selects the next buffer's tables. Order within the frame: title_update, DrawSync, VSync(sys_vsync_mode), ResetRCnt, ResetGraph(1) (which cancels any drawing still running before the flip), PutDispEnv, then disp_slot_draw for slots 1, 3 and 2, the debug windows and slot 0. */
 void title_frame(void) {
     FontState *save;
     FontState *src;
@@ -301,7 +301,8 @@ void title_frame_hook(void) {
 /* Saves scratchpad words 0..0x48 (all but 0x1C) to the buffer scratch_save_buf
    points to, loads them from the one at 0x1434 of disp_slots, makes that
    buffer the current one with disp_cur_slot at 0x13F8, then calls
-   title_screen_update and dbg_menu_update. */
+   title_screen_update and dbg_menu_update. The menus build their primitives and link them into the
+   order tables here; there is no separate draw pass, and disp_slot_draw in title_frame only sends the tables to the GPU. */
 void title_update(void)
 {
     FontState *p;
@@ -790,7 +791,8 @@ void title_reset(void)
 /* Allocates the menu's primitive buffers, one of each per draw buffer, and
  * fills in their constant fields: 3 background quads (title_pic_prims), 48 tiles
  * cut 32x63 from an 8-column texture grid (title_tile_prims), 4 quads of which the
- * last is a full-width strip (title_strip_prims), one quad each in title_upper_quad and
+ * last is a full-width strip (title_strip_prims: strips 0 to 2 are additive clouds
+ * over y 0 to 128, scrolling and repeating every 255 pixels; strip 3 is the bottom strip, y 438 to 480, a quad textured from one texel), one quad each in title_upper_quad and
  * title_lower_quad, and 1024 green lines (title_line_prims; Japan sets up 2048
  * in the same 0x4000 bytes, and places the two quads differently). */
 void title_init_bg_prims(void)
