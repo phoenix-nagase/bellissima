@@ -736,6 +736,9 @@ int opt_menu_update(void)
         menu_font_clut = 7;
     menu_print("ADJUST SCREEN", 0x20, 0x80);
 
+    /* MODEL DISPLAY with unlocks bit 8, which debrief_commit_records sets
+       once all 16 bonus aircraft are earned (not in a free mission); MUSIC
+       PLAYER with bit 4, which debrief_tally_log sets at rank 0xB or above. */
     if (save_sys_rec->unlocks & 8) {
         if (opt_cursor == 4)
             menu_font_clut = 0;

@@ -1283,6 +1283,9 @@ void sys_reset_state(void)
     pad_raw_repeat = 0;
     pad_repeat_timer = 0;
     D_800B7C88 = 0;
+    /* The debug menu's cursor buttons (debug_menu.c, debug_info.c read
+       them): nothing else in the program writes them, so in the retail
+       game the menu dbg_menu_build makes is never chosen from. */
     dbg_cursor_buttons = 0;
 }
 

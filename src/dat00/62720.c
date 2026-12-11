@@ -779,7 +779,9 @@ void viewer_load(int arg) {
     menu_load_done = 0;
     viewer_entry = viewer_sel + 0xB3;
     cdq_load_list(&viewer_entry, 1, (intptr_t)menu_load_done_cb);
-    /* The flag is set by the callback; read it on every pass. */
+    /* The flag is set by the callback; read it on every pass. A busy wait:
+       the read finishes under the CD's and the vertical blank's interrupts
+       while this loop spins, so a host without them must yield here. */
     while (menu_load_done == 0) {
     }
     sys_load_tim((int *)(viewer_buf + ((ViewerFile *)viewer_buf)->tim));
