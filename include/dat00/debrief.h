@@ -5,7 +5,7 @@
 
 #include "structs.h"
 
-char *rank_names;
+char **rank_names;
 int rec_log_stage;
 int rec_kind; /* likely: which record the records screens show (rec_open's argument) */
 short *debrief_type_points;

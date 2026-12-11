@@ -4397,8 +4397,10 @@ int col_test_world(int self, int *pos, int mode) {
                 bx = (ax / 128) & 3;
                 bz = ((az / 128) << 2) & 0xC;
                 base = (intptr_t)sys_parts[5];
+                /* FAKE(expr): the list advanced by c words, so offs[0] is tile c's
+                   offset; offs[c] off the list itself compiles differently */
                 v = base + c4;
-                v = *(int *)(v + 4);
+                v = ((OffsetList *)v)->offs[0];
                 sp = (short *)(v + base + (iz * 8 + ix) * 2);
                 cz = *sp;
                 cb = (intptr_t)sys_parts[6];
@@ -4528,8 +4530,10 @@ int map_ground_height(int *p)
     hi = ((C / 128) << 2) & 0xC;
 
     base = (intptr_t)sys_parts[5];
+    /* FAKE(expr): as in col_test_world, offs[0] of the list advanced by the
+       tile's words */
     v = base + t0;
-    off = *(int *)(v + 4);
+    off = ((OffsetList *)v)->offs[0];
     sp = (short *)(off + base + (row * 8 + col) * 2);
     gridval = *sp;
 
@@ -5139,9 +5143,10 @@ void flt_link_data(void)
     wpn_missile_model_far = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
     s += 4;
     wpn_missile_model_near = (unsigned char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
-    v = (char *)(*(u32 *)(s + 4) + (uintptr_t)sys_parts[7]);
-    /* FAKE(expr): v is a count and ten section offsets; read as fields of a
-       struct the loads are scheduled differently */
+    s += 4;
+    v = (char *)(*(u32 *)s + (uintptr_t)sys_parts[7]);
+    /* FAKE(expr): v is a count and ten section offsets (an OffsetList); read
+       through that struct the loads are scheduled differently */
     plr_ac_specs = (PlrAcSpec *)(*(u32 *)(v + 4) + (uintptr_t)v);
     plr_roll_ctl_yaw_tab = (int *)(*(u32 *)(v + 8) + (uintptr_t)v);
     plr_roll_ctl_pitch_tab = (int *)(*(u32 *)(v + 12) + (uintptr_t)v);

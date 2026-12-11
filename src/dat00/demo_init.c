@@ -892,9 +892,9 @@ void demo_init_objects(void)
     r = obj_model_lods + obj_model_lod_count;
     obj_model_lod_count++;
     s1 = (int *)sys_parts[1];
-    r->lod_far = (unsigned char *)((intptr_t)s1 + s1[2]);
-    r->lod_mid = (unsigned char *)((intptr_t)sys_parts[1] + s1[3]);
-    r->lod_near = (unsigned char *)((intptr_t)sys_parts[1] + s1[4]);
+    r->lod_far = (unsigned char *)((intptr_t)s1 + ((WingmanFile *)s1)->lod_far);
+    r->lod_mid = (unsigned char *)((intptr_t)sys_parts[1] + ((WingmanFile *)s1)->lod_mid);
+    r->lod_near = (unsigned char *)((intptr_t)sys_parts[1] + ((WingmanFile *)s1)->lod_near);
 
     plr_actor->flags = 0;
     for (i = 0x3E; i >= 0; i--)

@@ -1244,6 +1244,18 @@ typedef struct {
 /* The block brief_data points to, as sup_init reads it. */
 typedef struct { char pad[USA_FRG(0xC28, 0x1208)]; int wC28; } Blk7EFC_C28; /* France and Germany: at 0x1208 */
 
+/* A wingman order of the support screen: Blk7EFC_C28's count of them follow
+   its count word, at brief_data + 0xC2C (France and Germany 0x120C, where
+   the record has no caption). */
+typedef struct {
+    short f0;
+    short text;                   /* index into sup_order_texts */
+#ifndef REGION_FRA_GER
+    char caption[0x20];           /* Japan loads its glyphs (sup_load_captions) */
+#endif
+    unsigned char wingman_ac[2][2]; /* [ac_set != 0][sup_wingman]: the wingman's aircraft, through menu_ac_types */
+} SupOrder;
+
 /* Texture corners of one quad, in primitive layout (clut and tpage beside
    the first two corners). */
 typedef struct {
@@ -1534,6 +1546,25 @@ typedef struct {
     int count;
     int offs[1];
 } PackHdr;
+
+/* A part that is a count and then that many offsets from its own start
+   (sys_parts[5], one per map tile: the tile's 8x8 grid of cells). */
+typedef struct {
+    int count;
+    int offs[1];
+} OffsetList;
+
+/* The replay's wingman model file (file 0x43, which sys_load_demo loads into
+   sys_parts[1]): offsets from its start of the wingman's three models
+   (demo_init_objects) and of its TIM (sys_load_demo). */
+typedef struct {
+    int f0;
+    int f4;
+    int lod_far;
+    int lod_mid;
+    int lod_near;
+    int tim;
+} WingmanFile;
 
 /* A 4-byte block a single function copies whole. */
 struct S4 { char b[4]; };

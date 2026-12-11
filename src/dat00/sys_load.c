@@ -312,9 +312,9 @@ void sys_load_demo(void)
 
     ptr = (char *)sys_parts[1];
     size = 0x8000;
-    sys_load_tim((int *)(*(int *)(ptr + 0x14) + (intptr_t)ptr));
+    sys_load_tim((int *)(((WingmanFile *)ptr)->tim + (intptr_t)ptr));
     sys_heap_alloc(0x8000);
-    sys_heap_used = sys_heap_used - (size - *(int *)(ptr + 0x14));
+    sys_heap_used = sys_heap_used - (size - ((WingmanFile *)ptr)->tim);
 }
 
 /* Loads a pack with sys_heap_alloc and loadscr_load, then records in
@@ -348,7 +348,7 @@ int sys_load_pack(void *a, int b, int c, int d)
     }
 
     if (c != 0) {
-        sys_heap_used = sys_heap_used + ((intptr_t)sys_parts[d - c] - (intptr_t)((char **)a)[0]);
+        sys_heap_used = sys_heap_used + ((intptr_t)sys_parts[d - c] - (intptr_t)*(char **)a);
     }
 }
 
@@ -415,14 +415,14 @@ void loadscr_init_prims(LoadScreen *arg0)
         SetSprt(sp);
         SetSemiTrans(sp, 0);
         i++;
-        q[6] = c0;
-        q[7] = c1;
-        *(volatile s16 *)(q + 0xA) = c2; /* FAKE(expr): volatile, as for q above */
-        *(volatile s16 *)(q + 0xC) = c2;
-        *(volatile s16 *)(q + 0x8) = clut;
-        q[-2] = c3;
-        q[-1] = c3;
-        q[0] = c3;
+        ((volatile SPRT *)(q - 6))->u0 = c0; /* FAKE(expr): volatile, as for q above; q is at b0, 6 into the SPRT */
+        ((volatile SPRT *)(q - 6))->v0 = c1;
+        ((volatile SPRT *)(q - 6))->w = c2;
+        ((volatile SPRT *)(q - 6))->h = c2;
+        ((volatile SPRT *)(q - 6))->clut = clut;
+        ((volatile SPRT *)(q - 6))->r0 = c3;
+        ((volatile SPRT *)(q - 6))->g0 = c3;
+        ((volatile SPRT *)(q - 6))->b0 = c3;
         q += 0x14;
         sp++;
     } while (i < 16);
@@ -436,13 +436,13 @@ void loadscr_init_prims(LoadScreen *arg0)
 
     do {
         SetTile(tp);
-        *(volatile s16 *)(p + 2) = 0; /* FAKE(expr): volatile, as for q above */
-        *(volatile s16 *)(p + 4) = 0;
-        *(volatile s16 *)(p + 6) = d1;
-        *(volatile s16 *)(p + 8) = d2;
-        p[-2] = d3;
-        p[-1] = d3;
-        *(u8 *)p = d3;
+        ((volatile TILE *)(p - 6))->x0 = 0; /* FAKE(expr): volatile, as for q above; p is at b0, 6 into the TILE */
+        ((volatile TILE *)(p - 6))->y0 = 0;
+        ((volatile TILE *)(p - 6))->w = d1;
+        ((volatile TILE *)(p - 6))->h = d2;
+        ((volatile TILE *)(p - 6))->r0 = d3;
+        ((volatile TILE *)(p - 6))->g0 = d3;
+        ((TILE *)(p - 6))->b0 = d3;
         SetSemiTrans(tp, 1);
         j++;
         p += 0x10;

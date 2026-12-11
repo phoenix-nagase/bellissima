@@ -635,6 +635,14 @@ int timeout(char *name)
     return 0;
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/libc_printf", func_80165944); /* HASM: hand-written assembly */
+/* DecDCTvlc's output limit: twice the words one call may write (it reads it
+   as halfwords), 0xFFFFFF for no limit. Data in the code, which
+   DecDCTvlcSize sets. */
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/libc_printf", dec_dct_vlc_limit); /* HASM: data in the code, not a function */
+
+/* Psy-Q DecDCTvlcSize: sets dec_dct_vlc_limit to twice size, or with size 1
+   or less to no limit, and returns its old value. Nothing in this program
+   calls it. */
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/libc_printf", DecDCTvlcSize); /* HASM: hand-written assembly */
 
 INCLUDE_ASM("asm/usa/dat01/nonmatchings/libc_printf", DecDCTvlc); /* HASM: hand-written assembly */

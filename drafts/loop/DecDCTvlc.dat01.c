@@ -9,7 +9,7 @@
 
 extern unsigned char dec_dct_vlc_tbl13[];
 extern unsigned char dec_dct_vlc_tbl9[];
-extern int func_80165944[];
+extern int dec_dct_vlc_limit[];
 extern int D_80165CB8[9];
 
 int DecDCTvlc(unsigned char *src, short *dst)
@@ -29,7 +29,7 @@ int DecDCTvlc(unsigned char *src, short *dst)
     unsigned char *tp;
     int loopcnt;
 
-    len = func_80165944[0];
+    len = dec_dct_vlc_limit[0];
 
     if (src == 0) {
         s = (unsigned char *)D_80165CB8[0];

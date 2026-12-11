@@ -1045,7 +1045,7 @@ void rec_menu_layout(int a0)
     }
 #undef REC4_H
 #undef REC4_B
-    win_recs[4].text = ((char **)rank_names)[rec_rank];
+    win_recs[4].text = rank_names[rec_rank];
     win_recs->text = (char *)"Exit";
     win_recs[1].text = (char *)str_rec_decoration;
     win_recs[2].text = (char *)str_rec_aircraft;

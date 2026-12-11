@@ -654,7 +654,7 @@ void title_rank_update(void)
 
         rank_draw_badge(0xA0, 0xF0, title_rank_shown, 0x3E8);
 
-        menu_print(((char **)rank_names)[title_rank_shown], 0x40, 0x40);
+        menu_print(rank_names[title_rank_shown], 0x40, 0x40);
         menu_font = 2;
 
         if (frame_counter & 0x20)
