@@ -263,6 +263,8 @@ void title_game_init(void) {
         title_game_avail[1] = 1;
         title_game_avail[0] = 1;
     }
+    /* FREE MISSION with unlocks bit 2, which debrief_tally_log sets for a
+       slot flying the second aircraft line-up (ac_set 1). */
     if (save_sys_rec->unlocks & 2) {
         title_game_avail[2] = 1;
         title_game_avail[1] = 1;

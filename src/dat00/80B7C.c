@@ -1363,8 +1363,9 @@ void debrief_commit_campaign(void)
 }
 
 /* Updates the records at save_sys_rec: the mission's cleared flag and best time,
-   total time and kills and, outside the 0x400 mode, the highest rank, the
-   aircraft owned and bit 3 of byte 0x201 once all 16 are owned. */
+   total time and kills (in a free mission, the 0x400 mode, too) and, outside
+   the 0x400 mode, the highest rank, the aircraft owned and bit 3 of byte
+   0x201 (unlocks 8, MODEL DISPLAY) once all 16 are owned. */
 void debrief_commit_records(void)
 {
     int idx;
