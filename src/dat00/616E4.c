@@ -172,7 +172,9 @@ void menu_title_hide(void) { menu_title = -1; }
    0x204 and 0x206 of save_sys_rec (each held in a range), then adds to this
    frame's lists the four arrow triangles around (160, 240), lit for the
    directions moved and dimmed at a limit, and a grid of tiles every 32
-   pixels across and 64 down. */
+   pixels across and 64 down (2 wide, the last bar at x 319). The page's other layers come from opt_init_prims:
+   a frame quad of colour (0x20, 0x40, 0x20) from y 2, a black quad inside it
+   (x 8 to 312, y 32 to 448) and the colour bars. */
 void opt_adjust_screen(void)
 {
     unsigned char m = 0;
