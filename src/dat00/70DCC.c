@@ -1246,7 +1246,9 @@ top:
 }
 
 /* Resets the 34 records at menu_line_recs: two rows of 17, positioned 30 and 60
-   apart around the middle one, with the middle record of each row flagged. */
+   apart around the middle one, with the middle record of each row flagged.
+   Across, that is x = -80 to 400 about the centre at 160, wider than the
+   320-pixel screen; menu_line_update draws only the lines that fall on it. */
 void msel_lines_reset(void)
 {
     int i;
@@ -4915,7 +4917,9 @@ void mmdl_render_dark(int a, int b, int c)
    mmdl_draw_ft4 when header bytes 0 and 1 are non-zero. A model whose tag
    is not 0x5920 is only counted in dbg_count_0. The counter's two updates are in
    do { } while (0) blocks: that loop-depth weighting (7 references over 44
-   insns) is what puts it in the register before the vertex offset's. */
+   insns) is what puts it in the register before the vertex offset's.
+   No face is tested against the screen edges, only back-facing and
+   depth-range; whatever the projection puts off screen is left to the GPU. */
 void mmdl_draw_ft(unsigned char *arg)
 {
     int pad[2]; /* FAKE(pad): frame size */
@@ -6811,7 +6815,10 @@ void brief_map_draw(void)
 /* Draws the 16 x 16 cells of the height map (brief_data + 0x3D20, 128 wide)
    from the window at (brief_map_cx, brief_map_cz): two lit triangles per cell,
    coloured from brief_terrain_colors by the cell's high nibble, and the cell
-   outlines. */
+   outlines. The patch is 16 x 16 cells; a cell is skipped only when all four
+   of its corners are off screen by the u16 compare (past 320 across and past
+   480 down, a negative coordinate counting as past), so a cell that
+   straddles an edge is still drawn. */
 void brief_terrain_draw(void)
 {
     short v[4];

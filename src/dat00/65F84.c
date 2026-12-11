@@ -145,7 +145,8 @@ void menu_link_parts(void) {
     sys_heap_used += (intptr_t)sys_parts[7] - menu_entries[0];
 }
 
-/* Display globals of state 3: 320x480, interlaced (disp_interlace), and the heap
+/* Display globals of state 3 (the title, state 2, sets the same in title_init_vars):
+   320x480, interlaced (disp_interlace), and the heap
    reset to sys_heap_mark; flt_init_globals sets the same for the flight at
    320x240. */
 void menu_init_globals(void) { disp_interlace = 1; disp_w = 0x140; dbg_count_5 = 0; dbg_count_4 = 0; dbg_count_3 = 0; dbg_count_2 = 0; dbg_count_1 = 0; dbg_count_0 = 0; disp_h = 0x1E0; sys_heap_used = sys_heap_mark; }
@@ -168,7 +169,11 @@ void menu_upload_tims(void) {
 
 /* Sets the two display environments (both at 0,0 and interlaced when
    disp_interlace is set, as menu_init_globals leaves it), the screen offset, the
-   geometry offset and the projection. */
+   geometry offset and the projection. Both buffers show VRAM 0,0, the
+   offset is the display's centre (160,240) and the projection distance
+   0x180, so the menus project about the middle of the screen as the flight
+   does. sys_vsync_mode stays 0 (sys_reset_state sets it), a new picture
+   every frame; flt_init_options sets 2 for the flight. */
 void menu_init_gfx(void) {
     SetDefDispEnv(&sys_draw_ctxs[1].disp, 0, 0, disp_w, disp_h);
     if (disp_interlace == 0) {

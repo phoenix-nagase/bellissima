@@ -378,7 +378,11 @@ void pad_repeat_update(void) {
     }
 }
 
-/* Initialises the display, sets up the packet buffers and installs the vertical-blank callback. */
+/* Initialises the display, sets up the packet buffers and installs the vertical-blank callback.
+   The title has the same display as the menus (see menu_init_gfx). Nothing is
+   cleared during a frame: slot 3, flagged 0x880 below, is the one whose draw
+   environment has a background fill (flag 0x80), which is what clears
+   the picture each frame. */
 void title_init(void) {
     int v[8];
     int i;
@@ -1049,7 +1053,8 @@ v = title_strip_scroll; if (v < 0xFF) x = v; else x = v - 0xFF;
 
 /* Projects one 0x60x0xC0 tile of the scrolling plane at grid position x, y
    with RotTransPers into the four vertices of the quad s; returns 1 when it
-   lies off the 320-wide screen. */
+   lies off the 320-wide screen (its right edge is left of 0 or its left edge
+   right of 320). Only the horizontal span is tested. */
 int title_project_tile(short *s, int x, int y)
 {
     short in[4][4];
