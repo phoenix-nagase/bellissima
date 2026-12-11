@@ -795,6 +795,10 @@ int snd_play(int a, int b, int c)
     attr.addr = *(int *)s2;
     attr.adsr1 = s2[6];
     attr.adsr2 = s2[7];
+    /* The pitches note and sample_note come to, seen in a port: 01F1h to
+       083Ch (samples at 5.4 to 22.7 kHz) in a flight's fight, 0800h
+       (22,050 Hz) for the menus' sounds; never above the SPU's 44.1 kHz
+       output. The music and the movies' sound are XA at 37,800 Hz stereo. */
     SpuSetKeyOnWithAttr(&attr);
     return s3;
 }
