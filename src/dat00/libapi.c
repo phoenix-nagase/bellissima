@@ -264,7 +264,10 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/libapi", _SendPAD); /* HASM: hand-writte
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libapi", _send_pad); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libapi", func_8009DD90); /* HASM: data in the code, not a function */
+/* The instruction _send_pad writes into the kernel's pad code (at two places,
+   0x3D8 and 0x4E0 past the function the B0 table's entry 0x5B points at):
+   `and $v0, $v0, $s5` and three nops, to the label after it. */
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libapi", send_pad_patch); /* HASM: data in the code, not a function */
 
 int rand(void)
 {

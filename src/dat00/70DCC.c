@@ -2393,7 +2393,7 @@ void sup_order_layout(void)
     q4 = EN(n);
     q4->text_mode = 0;
     q4->text_pos = 0;
-    q4->text = menu_obj_names[(unsigned char)menu_ac_types[*(unsigned char *)(rec + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x24, 4))]];
+    q4->text = menu_obj_names[(unsigned char)menu_ac_types[((SupOrder *)rec)[sup_order_cursor].wingman_ac[0][0]]];
 
     for (i = 0; i < sup_order_count; i++) {
         win_recs[i].state = 5;
@@ -2419,8 +2419,8 @@ void sup_order_layout(void)
         /* FAKE(var): copy of rec; France and Germany need it for the
            register allocation, the other releases match without it */
         base = rec;
-        q6->text = sup_order_texts[*(short *)(base + 2)];
-        rec += USA_FRG(0x28, 8);
+        q6->text = sup_order_texts[((SupOrder *)base)->text];
+        rec += sizeof(SupOrder);
     }
 }
 
@@ -2707,18 +2707,18 @@ void sup_order_frame(void)
 
     if (save_slot_rec->ac_set == 0) {
         if (sup_wingman == 0) {
-            idx = *(unsigned char *)(p + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x24, 4));
+            idx = ((SupOrder *)p)[sup_order_cursor].wingman_ac[0][0];
         }
         else if (sup_wingman == 1) {
-            idx = *(unsigned char *)(p + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x25, 5));
+            idx = ((SupOrder *)p)[sup_order_cursor].wingman_ac[0][1];
         }
     }
     else {
         if (sup_wingman == 0) {
-            idx = *(unsigned char *)(p + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x26, 6));
+            idx = ((SupOrder *)p)[sup_order_cursor].wingman_ac[1][0];
         }
         else if (sup_wingman == 1) {
-            idx = *(unsigned char *)(p + sup_order_cursor * USA_FRG(0x28, 8) + USA_FRG(0x27, 7));
+            idx = ((SupOrder *)p)[sup_order_cursor].wingman_ac[1][1];
         }
     }
 
@@ -3543,17 +3543,19 @@ void acsel_draw(int k, int a1)
         mmdl_render_dark(acsel_types[k], k, 0);
         mmdl_render_ft((unsigned char *)mmdl_models[2]);
         if (menu_tick & 0x20)
-            func_8009029C(k, -0x3E8, -0x1388);
+            acsel_draw_marker(k, -0x3E8, -0x1388);
         else
-            func_8009029C(k, 0x3E8, -0x1B58);
+            acsel_draw_marker(k, 0x3E8, -0x1B58);
     }
     SetRotMatrix((MATRIX *)&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0x180);
 }
 
-// name?: acsel_draw_marker (draws model mmdl_models[4] beside aircraft i; what it shows is not known)
-void func_8009029C(int i, int x, int y) {
+/* Draws model mmdl_models[4] beside aircraft slot i of the aircraft select,
+   at offset x or y along the row (by the camera's facing); acsel_draw passes
+   one of two offsets by menu_tick bit 0x20, so it bobs between them. */
+void acsel_draw_marker(int i, int x, int y) {
     int v[3];
     if (cam_view.m.m[0][2] > 0) {
         v[0] = cam_view.eye.vx + x + i * 3000;
@@ -7756,7 +7758,7 @@ void menu_init_tables(void) {
     msel_choice_names = msel_choice_name_tbl;
     msel_mission_names = (char *)msel_mission_name_tbl;
     menu_bonus_ac_names = (char *)bonus_ac_name_tbl;
-    rank_names = (char *)rank_name_tbl;
+    rank_names = rank_name_tbl;
 }
 
 /* Selects the aircraft order menu_ac_types: the second table (with the

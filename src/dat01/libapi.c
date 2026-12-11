@@ -233,4 +233,5 @@ INCLUDE_ASM("asm/usa/dat01/nonmatchings/libapi", _SendPAD); /* HASM: hand-writte
 
 INCLUDE_ASM("asm/usa/dat01/nonmatchings/libapi", _send_pad); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/libapi", func_80164900); /* HASM: data in the code, not a function */
+/* As dat00's (src/dat00/libapi.c). */
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/libapi", send_pad_patch); /* HASM: data in the code, not a function */

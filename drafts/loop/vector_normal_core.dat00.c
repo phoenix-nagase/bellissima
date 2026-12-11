@@ -10,7 +10,7 @@
 #define GTE_CAT(a, b) a ## b
 #define GTE_EMIT(s) GTE_CAT(__a, sm__)(s)
 
-void func_800A3480(void)
+void vector_normal_core(void)
 {
     GTE_EMIT(
         "mtc2 $8, $9\n\t"

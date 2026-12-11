@@ -170,6 +170,7 @@ DesablePAD = 0x80164780; // type:func
 _patch_pad = 0x80164794; // type:func
 _SendPAD = 0x8016485C; // type:func
 _send_pad = 0x80164884; // type:func
+send_pad_patch = 0x80164900; // type:func
 printf = 0x8016491C; // type:func main 0x801D0F60
 toupper = 0x80164FE0; // type:func main 0x801D1624
 tolower = 0x80165010; // type:func main 0x801D1654
@@ -181,6 +182,8 @@ exit = 0x801651D4; // type:func
 DecDCTout = 0x801653CC; // type:func main 0x801CFC38
 MDEC_status = 0x801657FC; // type:func main 0x801D4C4C
 timeout = 0x80165814; // type:func
+dec_dct_vlc_limit = 0x80165944; // type:func
+DecDCTvlcSize = 0x80165948; // type:func
 DecDCTvlc = 0x80165978; // type:func
 GetTPage = 0x80165FA4; // type:func
 GetClut = 0x80166074; // type:func main 0x801D27FC
@@ -300,6 +303,7 @@ setIntr = 0x8016E008; // type:func
 stopIntr = 0x8016E15C; // type:func
 restartIntr = 0x8016E208; // type:func main 0x801DB6F0
 intr_memclr = 0x8016E290; // type:func main 0x801DB778
+api_ps_stamp = 0x8016E2BC; // type:func
 _96_remove = 0x8016E2C4; // type:func
 ReturnFromException = 0x8016E2DC; // type:func
 ResetEntryInt = 0x8016E2EC; // type:func
@@ -374,7 +378,11 @@ st_unused_word = 0x80181158;
 start_saved_ra = 0x80182A60;
 pad_enable_fn = 0x80182AD8;
 pad_disable_fn = 0x80182ADC;
-// DecDCTvlc's two lookup tables: 8-byte entries indexed by the next 13 bits of the stream, 4-byte entries by the next 9.
+// DecDCTvlc's tables. Before the two lookup tables, two of 256 4-byte entries indexed by the
+// next 8 bits: the DC sizes of version 3 frames, the luminance blocks' then the chrominance's
+// (blocks 1 and 2, Cr and Cb, read the second); then 8-byte entries indexed by the next 13
+// bits of the stream, 4-byte entries by the next 9.
+dec_dct_vlc_dc_tbl = 0x8016FB40;
 dec_dct_vlc_tbl13 = 0x80170340;
 dec_dct_vlc_tbl9 = 0x80180340;
 gpu_driver_tbl = 0x80180B48;

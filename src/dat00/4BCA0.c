@@ -151,11 +151,17 @@ int dbg_win_pick(void)
         dbg_win_hover = -1;
 }
 
-// name?: dbg_frame_stub (returns 0; callers keep the result as a pointer, purpose unknown)
-u8 *func_80064000(void) { return 0; }
+/* Returns no window in this build. The two frame loops (title_frame,
+   menu_frame) pass a non-zero result to disp_slot_set_envs, which clamps a
+   slot's size to 16..640 x 16..480 and rebuilds its draw environments: the
+   debug window a drag or resize changed. */
+u8 *dbg_win_resized(void) { return 0; }
 
-// name?: dbg_win_update (empty; called each frame right after dbg_win_pick, purpose unknown)
-void func_80064008(void) {
+/* Empty in this build; called each frame right after dbg_win_pick. What
+   dbg_win_pick works out for it, the border or corner hit (dbg_win_hit_part
+   0x10-0x400) and the cursor's offset in the window (dbg_cursor_rel_x/y), is
+   read by nothing else: the debug windows' move and resize, left out. */
+void dbg_win_drag(void) {
 }
 
 /* Reads the 16-colour CLUT at (a, b) of the frame buffer and writes c CLUTs

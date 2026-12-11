@@ -1528,7 +1528,7 @@ void rank_rows_init(void)
     p->text_pos = 0;
     off = save_slot_rec->points;
     v = rank_from_points(off);
-    win_recs[15].text = ((char **)rank_names)[v];
+    win_recs[15].text = rank_names[v];
 }
 
 /* A bonus aircraft's name. With no bonus aircraft the index is -1, and the
@@ -1539,7 +1539,7 @@ void rank_rows_init(void)
 #define BONUS_AC_NAME(k) ((char **)menu_bonus_ac_names)[k]
 #else
 #define BONUS_AC_NAME(k) ((k) >= 0 ? ((char **)menu_bonus_ac_names)[k] \
-    : ((char **)rank_names)[20])
+    : rank_names[20])
 #endif
 
 /* Initialises entries 0-15 of the win_recs table: the first 14 get their
@@ -1660,7 +1660,7 @@ void rank_frame(void)
         if (menu_boxes->state == 0) {
             n = rank_from_points(id);
             rank_draw_badge(0xF4, 0xF0, n, 0x640);
-            win_recs[15].text = ((char **)rank_names)[n];
+            win_recs[15].text = rank_names[n];
         }
         for (i = 0; i < 15; i++) {
             if (win_recs[i].state != 1) {

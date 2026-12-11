@@ -21,12 +21,12 @@ dat00	libapi	_SendPAD	moonshotai/kimi-k3.1-pro	5	5 word(s) differ
 dat00	libapi	_SendPAD	z-ai/glm-5.3-flash	8	5 word(s) differ
 dat00	libapi	_send_pad	deepseek/deepseek-v4.1-flash	8	25 word(s) differ, plus 2 relocated word(s)
 dat00	libapi	_send_pad	moonshotai/kimi-k3.1-pro	5	23 word(s) differ, plus 3 relocated word(s)
-dat00	libapi	func_8009F258	deepseek/deepseek-v4.1-flash	8	9 word(s) differ
-dat00	libapi	func_8009F258	z-ai/glm-5.3-flash	4	9 word(s) differ
+dat00	libapi	patch_card2_hook	deepseek/deepseek-v4.1-flash	8	9 word(s) differ
+dat00	libapi	patch_card2_hook	z-ai/glm-5.3-flash	4	9 word(s) differ
 dat00	libapi	_patch_card2	deepseek/deepseek-v4.1-flash	8	out of tokens
 dat00	libapi	_patch_card2	z-ai/glm-5.3-flash	8	25 word(s) differ
-dat00	libapi	func_8009F2F4	deepseek/deepseek-v4.1-flash	8	size differs: retail 24, built 32
-dat00	libapi	func_8009F2F4	z-ai/glm-5.3-flash	8	size differs: retail 24, built 32
+dat00	libapi	card_delay	deepseek/deepseek-v4.1-flash	8	size differs: retail 24, built 32
+dat00	libapi	card_delay	z-ai/glm-5.3-flash	8	size differs: retail 24, built 32
 dat00	libapi	_ExitCard	deepseek/deepseek-v4.1-flash	8	6 word(s) differ, plus 8 relocated word(s)
 dat00	libapi	_ExitCard	deepseek/deepseek-v4.1-flash-1017	8	out of tokens
 dat00	libapi	_ExitCard	z-ai/glm-5.3-flash	8	out of tokens
@@ -60,7 +60,7 @@ dat00	libapi	VectorNormal	deepseek/deepseek-v4.1-flash	8	size differs: retail 44
 dat00	libapi	VectorNormal	z-ai/glm-5.3-flash	8	size differs: retail 44, built 88
 dat00	libapi	VectorNormalSS	deepseek/deepseek-v4.1-flash	8	size differs: retail 48, built 88
 dat00	libapi	VectorNormalSS	z-ai/glm-5.3-flash	8	size differs: retail 48, built 88
-dat00	libapi	func_800A3480	deepseek/deepseek-v4.1-flash	8	size differs: retail 188, built 192
+dat00	libapi	vector_normal_core	deepseek/deepseek-v4.1-flash	8	size differs: retail 188, built 192
 dat00	libapi	MatrixNormal	deepseek/deepseek-v4.1-flash	8	2 word(s) differ
 dat00	libapi	MatrixNormal	z-ai/glm-5.3-flash	1	compile error
 dat00	libapi	ApplyMatrixLV	deepseek/deepseek-v4.1-flash	8	2 word(s) differ
@@ -99,8 +99,8 @@ dat00	libapi	RotMatrixZ	z-ai/glm-5.3-flash	8	size differs: retail 408, built 376
 dat00	libapi	ratan2	deepseek/deepseek-v4.1-flash	8	size differs: retail 384, built 244
 dat00	libapi	_patch_gte	deepseek/deepseek-v4.1-flash	8	out of tokens
 dat00	libapi	_patch_gte	z-ai/glm-5.3-flash	8	size differs: retail 104, built 120
-dat00	libapi	func_800A4AB4	deepseek/deepseek-v4.1-flash-1017	8	size differs: retail 44, built 32
-dat00	libapi	func_800A4AB4	z-ai/glm-5.3-flash	8	size differs: retail 44, built 48
+dat00	libapi	patch_gte_handler	deepseek/deepseek-v4.1-flash-1017	8	size differs: retail 44, built 32
+dat00	libapi	patch_gte_handler	z-ai/glm-5.3-flash	8	size differs: retail 44, built 48
 dat00	libapi	CdInit	deepseek/deepseek-v4.1-flash	7	18 word(s) differ, plus 4 relocated word(s)
 dat00	libapi	CdControl	deepseek/deepseek-v4.1-flash	8	29 word(s) differ, plus 9 relocated word(s)
 dat00	libapi	CdControlF	deepseek/deepseek-v4.1-flash	8	27 word(s) differ, plus 9 relocated word(s)

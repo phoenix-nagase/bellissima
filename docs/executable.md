@@ -310,7 +310,10 @@ through the library code.
 
 Two eight-byte runs of data sit between functions, at `0x801D78BC` and
 `0x801DB7A4`. Each follows a function's `jr $ra` directly and decodes as a
-`jal` to an address outside RAM, and the second is followed immediately by a
-run of BIOS call stubs — the start of a library object. They are kept as their
-own assembly stubs, which assemble correctly and do not trap the function before
-them if that is converted.
+`jal` to an address outside RAM. They are library "Ps" stamps, as the data
+sections carry (`50 73`, the library's number, `0C`, then a word whose third
+byte is 0x37 in every stamp, likely the SDK's release 3.7): `gte_ps_stamp` (number 09) before libgte's
+`InitGeom`, and `api_ps_stamp` (number 00) before libapi's `_96_remove` and a
+run of BIOS call stubs. They are kept as their own assembly stubs, which
+assemble correctly and do not trap the function before them if that is
+converted.

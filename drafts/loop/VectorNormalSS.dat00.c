@@ -7,7 +7,7 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-extern void func_800A3480();  /* PROTO: hand-written libgte core shared by VectorNormal*; signature unknown */
+extern void vector_normal_core();  /* PROTO: hand-written libgte core shared by VectorNormal*; signature unknown */
 
 void VectorNormalSS(short *src, short *dst)
 {
@@ -18,7 +18,7 @@ void VectorNormalSS(short *src, short *dst)
     a = src[0];
     b = src[1];
     c = src[2];
-    func_800A3480();
+    vector_normal_core();
     dst[0] = a;
     dst[1] = b;
     dst[2] = c;

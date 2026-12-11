@@ -79,7 +79,7 @@ void *msel_points SBSS;
 int msel_grid_reveal SBSS;
 void *sky_body_quads[2] SBSS ALIGN8; /* size: to the next name */
 int demo_loops SBSS;
-void *rank_names SBSS;
+char **rank_names SBSS;
 int sys_vsync_mode SBSS;
 int D_800B7D3C SBSS;
 void *viewer_text SBSS;

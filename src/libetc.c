@@ -460,7 +460,9 @@ void intr_memclr(int *p, int n) {
     }
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/libetc", func_801DB7A4); /* HASM: data in the code, not a function */
+/* A "Ps" stamp (50 73 00 0C, then the release word): eight bytes of data in
+   the code, before libapi's objects (_96_remove and the BIOS call stubs). */
+INCLUDE_ASM("asm/usa/main/nonmatchings/libetc", api_ps_stamp); /* HASM: data in the code, not a function */
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libetc", _96_remove); /* HASM: hand-written assembly */
 

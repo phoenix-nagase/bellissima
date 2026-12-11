@@ -67,7 +67,7 @@ int title_run(void)
         }
         pad_read();
         pad_repeat_update();
-        func_80067DA0();
+        dbg_input_hook();
         snd_update();
         title_frame();
     }
@@ -106,9 +106,9 @@ void title_frame(void) {
     intptr_t t;
 
     dbg_win_pick();
-    func_80064008();
+    dbg_win_drag();
     sys_paused = 0;
-    func_8006E34C();
+    title_frame_hook();
     save = (FontState *)scratch_save_buf;
     save->x = FONT_VAL(x);
     save->y = FONT_VAL(y);
@@ -154,7 +154,7 @@ void title_frame(void) {
     FONT_VAL(alt_v) = src->alt_v;
     FONT_VAL(wide_w) = src->wide_w;
     title_update();
-    r = func_80064000();
+    r = dbg_win_resized();
 
     if (disp_slots[4].flags & 2) {
         dbg_info_draw();
@@ -294,8 +294,8 @@ void title_frame(void) {
 
 }
 
-// name?: title_frame_hook (empty; called once per frame by title_frame, purpose unknown)
-void func_8006E34C(void) {
+/* Empty; called once per frame by title_frame. */
+void title_frame_hook(void) {
 }
 
 /* Saves scratchpad words 0..0x48 (all but 0x1C) to the buffer scratch_save_buf
@@ -387,7 +387,7 @@ void title_init(void) {
     sys_load_mode();
     disp_init();
     sys_reset_state();
-    func_8006EB04();
+    title_init_hook();
     k = 3;
     for (i = 7; i >= 0; i--) {
         v[i] = k;
@@ -413,12 +413,13 @@ void title_start_stream(void) { int v[4]; v[0] = 0x1C; v[1] = 0x17; v[2] = 0x1D;
    cleared, the heap offset sys_heap_used back at sys_heap_mark. */
 void title_init_vars(void) { disp_interlace = 1; disp_w = 0x140; dbg_count_5 = 0; dbg_count_4 = 0; dbg_count_3 = 0; dbg_count_2 = 0; dbg_count_1 = 0; dbg_count_0 = 0; disp_h = 0x1E0; sys_heap_used = sys_heap_mark; }
 
-// name?: title_load_header (no caller found; what the header describes is not pinned)
-/* Allocates a buffer of the size at offset sys_heap_used of sys_heap (rounded
-   down to a word), stores the two section pointers its header gives in
-   sys_parts and moves sys_heap_used back by the distance from the second
-   section (offs[1]) to the end its size gives. */
-void func_8006E7A0(void)
+/* Claims the pack already loaded at the heap's free end: allocates its size
+   (the first word at offset sys_heap_used of sys_heap, rounded down to a
+   word), stores the two section pointers its header gives in sys_parts[0]
+   and [1] and moves sys_heap_used back by the distance from the second
+   section (offs[1]) to the end its size gives, so that section's memory is
+   free again. No caller. */
+void sys_claim_heap_pack(void)
 {
     char *buf;
     int i;
@@ -527,8 +528,8 @@ void disp_init(void)
     prim_gt4_next = f;
 }
 
-// name?: title_init_hook (empty; called once by title_init, purpose unknown)
-void func_8006EB04(void) {
+/* Empty; called once by title_init. */
+void title_init_hook(void) {
 }
 
 /* Initialises the draw-slot records of the frame's packet buffers (mode words, size and offset fields), points each slot's source record at font_table + 0x48 and copies it into the scratchpad words 0x10-0x48, then sets up the two semi-transparent sprite strips. */
@@ -1242,7 +1243,7 @@ int title_draw_shape(int idx, int mode, int scale)
 
 /* Boot-time set-up of the title scene's state, from sys_init_globals: checks
    or rebuilds the game-state block (sys_init_state_block) and runs an empty hook. */
-void title_init_once(void) { title_init_state_block(); func_8007EE0C(); }
+void title_init_once(void) { title_init_state_block(); title_init_once_hook(); }
 
 // name?: title_check_state (wrapper of sys_init_state_block; its role beyond that is unknown)
 /* A wrapper that adds nothing but a frame. The compiler of this era does not

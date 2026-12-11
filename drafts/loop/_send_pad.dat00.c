@@ -9,7 +9,7 @@
 
 extern void FlushCache(void);
 extern int send_pad_func;
-extern int func_8009DD90[];
+extern int send_pad_patch[];
 extern int D_8009DDA0;
 
 int _send_pad(void)
@@ -21,7 +21,7 @@ int _send_pad(void)
 
     EnterCriticalSection();
     base = (int *)*(int *)(((int (*)())0xB0)(0x57) + 0x16C);
-    src = func_8009DD90;
+    src = send_pad_patch;
     end = &D_8009DDA0;
     send_pad_func = (int)((char *)base + 0x7A0);
 
