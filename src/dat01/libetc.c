@@ -282,7 +282,8 @@ void intr_memclr(int *p, int n) {
     }
 }
 
-INCLUDE_ASM("asm/usa/dat01/nonmatchings/libetc", func_8016E2BC); /* HASM: data in the code, not a function */
+/* A "Ps" stamp, as main's (src/libetc.c). */
+INCLUDE_ASM("asm/usa/dat01/nonmatchings/libetc", api_ps_stamp); /* HASM: data in the code, not a function */
 
 INCLUDE_ASM("asm/usa/dat01/nonmatchings/libetc", _96_remove); /* HASM: hand-written assembly */
 

@@ -1475,7 +1475,7 @@ top:
         pad_read();
         pad_repeat_update();
         snd_update();
-        func_80067DA0();
+        dbg_input_hook();
         menu_frame();
         goto top; /* FAKE(goto): goto shapes the control flow; kept from the matched draft (pass 2: kept; while and for (;;) with break are rotated (test copied before the loop); retail tests at the top and jumps back at the bottom) */
     }
@@ -1508,13 +1508,13 @@ void menu_frame(void) {
     intptr_t t;
 
     dbg_win_pick();
-    func_80064008();
+    dbg_win_drag();
     sys_paused = 0;
-    func_8007D594();
+    menu_frame_hook();
     sys_frame_count = sys_frame_count + 1;
     menu_update_slots();
 
-    s1 = func_80064000();
+    s1 = dbg_win_resized();
     font_kanji_upload((KanjiCache *)font_kanji_cache);
     font_kanji_upload((KanjiCache *)(font_kanji_cache + sizeof(KanjiCache)));
 
@@ -1650,8 +1650,8 @@ void menu_frame(void) {
                                               (void *)sys_draw_ctxs);
 }
 
-// name?: menu_frame_hook (empty; called by menu_frame before the frame counter)
-void func_8007D594(void) {
+/* Empty; called by menu_frame before the frame counter. */
+void menu_frame_hook(void) {
 }
 
 

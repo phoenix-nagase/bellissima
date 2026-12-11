@@ -434,7 +434,7 @@ void demo_draw(void) {
         }
     }
     FONT_CUR->color = 7;
-    func_80067D98();
+    dbg_frame_hook();
     dbg_menu_update();
 }
 

@@ -58,7 +58,7 @@ void menu_init_sync(void) {
     menu_alloc_prims();
     sys_load_mode();
     sys_reset_state();
-    func_8007E6AC();
+    menu_init_hook();
     disp_init_slots(disp_w, disp_h, 8, 0);
     menu_init_slots();
     disp_slots_setup();
@@ -76,7 +76,7 @@ void menu_init_async(void) {
     int o1, o2;
     menu_init_common();
     sys_reset_state();
-    func_8007E6AC();
+    menu_init_hook();
     disp_init_slots(disp_w, disp_h, 8, 0);
     menu_init_slots();
     disp_slots_setup();
@@ -263,8 +263,8 @@ void menu_alloc_prims_min(void) {
     prim_gt4_next = prim_gt4_buf[disp_buf];
 }
 
-// name?: menu_init_hook (empty; called by menu_init_sync and menu_init_async after sys_reset_state)
-void func_8007E6AC(void) {
+/* Empty; called by menu_init_sync and menu_init_async after sys_reset_state. */
+void menu_init_hook(void) {
 }
 
 /* Sets up the positions, sizes and flags of slots 0 to 5 at disp_slots,
@@ -382,8 +382,8 @@ void menu_entry_ids(int *o1, int *o2, int n) {
     *o2 = save_slot_rec->ac_set + 4;
 }
 
-// name?: title_init_hook (empty; called only by title_init_once)
-void func_8007EE0C(void) {
+/* Empty; called only by title_init_once. */
+void title_init_once_hook(void) {
 }
 
 /* Named for its one caller, the title game menu on leaving for the menus (sets msel_state to 1 and the state's +0x5C, with which menu_init_async asks for the next mission; called before state 3 is entered from the title menus; what +0x5C stands for is not pinned) */

@@ -962,8 +962,10 @@ void evt_run(int a)
     }
 }
 
-// name?: ai_script_child (no caller; identical to mnv_seq_child, owner table unknown)
-int func_8005E608(S2C *p, int i) { int r; if (i < p->n) r = p->d[i]; else r = -1; return r; }
+/* Child i of an AI script node, or -1 past its count. No caller: the AI
+   script code's copy of mnv_seq_child, standing where that one stands before
+   mnv_seq_leaf and mnv_seq_next (ai_script_leaf and ai_script_next follow). */
+int ai_script_child(S2C *p, int i) { int r; if (i < p->n) r = p->d[i]; else r = -1; return r; }
 
 /* Follows the chain of links from node a while the entries are of kind 1; returns the node of kind 0 reached, or -1. */
 inline int ai_script_leaf(int a, int b) {

@@ -93,8 +93,8 @@ casts.
 
 Kept as assembly: the `syscall` wrappers
 `EnterCriticalSection` and `ExitCriticalSection`, the hand-written `EnablePAD`,
-`DesablePAD`, `_patch_pad` and `_send_pad`, and the data island
-`func_80164900`. The BIOS call stubs are left out by `tools/batch.py` itself.
+`DesablePAD`, `_patch_pad` and `_send_pad`, and the instruction it patches in,
+`send_pad_patch`. The BIOS call stubs are left out by `tools/batch.py` itself.
 
 ## Writable data
 

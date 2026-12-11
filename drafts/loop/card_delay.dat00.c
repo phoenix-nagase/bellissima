@@ -1,4 +1,4 @@
-/* z-ai/glm-5.3-flash, round 1 of 4: 9 word(s) differ */
+/* z-ai/glm-5.3-flash, round 6 of 8: size differs: retail 24, built 32 */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -7,11 +7,13 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-void func_8009F258(void)
+extern char D_31FFFF[];
+
+void card_delay(void)
 {
     int i;
 
-    func_8009F258();
-    for (i = 200; i != 0; i--)
-        ;
+    i = (int)D_31FFFF;
+    do {
+    } while (i-- != 0);
 }

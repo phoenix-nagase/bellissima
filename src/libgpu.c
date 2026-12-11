@@ -144,15 +144,27 @@ INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", StartCARD2); /* HASM: hand-writt
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", StopCARD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", func_801D2244); /* HASM: hand-written assembly */
+/* The kernel patch _patch_card installs: it copies the first five words (a
+   jump to the rest of this code) into the kernel's exception code, 0x28 past
+   the address it reads from there, and saves where to resume in
+   patch_card_resume. The rest tests bit 7 at $v1 + 0x1074 and, if set, waits
+   while bit 7 at $v1 + 0x1044 is set (with $v1 the I/O base, the interrupt
+   mask and the pad/card port's status), then jumps to patch_card_resume. */
+INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", patch_card_hook); /* HASM: hand-written assembly */
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _patch_card); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", func_801D2324); /* HASM: hand-written assembly */
+/* The kernel patch _patch_card2 installs: it swaps the first five words (a
+   call to this code's own address) with five words of the kernel's code, so
+   the kernel calls here, runs its own five words, then a 200-count delay
+   loop. A second _patch_card2 (StopCARD) swaps them back. */
+INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", patch_card2_hook); /* HASM: hand-written assembly */
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _patch_card2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", func_801D23C0); /* HASM: hand-written assembly */
+/* A busy wait of 0x320000 turns, between the card patches; nothing calls
+   it. */
+INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", card_delay); /* HASM: hand-written assembly */
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _ExitCard); /* HASM: hand-written assembly */
 
@@ -2085,7 +2097,9 @@ void *memset(unsigned char *s, int c, int n) {
     return r;
 }
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", func_801D78BC); /* HASM: data in the code, not a function */
+/* libgte's "Ps" stamp (50 73 09 0C, then the release word, 0x37 for 3.7):
+   eight bytes of data in the code, before InitGeom's object. */
+INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", gte_ps_stamp); /* HASM: data in the code, not a function */
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", InitGeom); /* HASM: hand-written assembly */
 
@@ -2093,5 +2107,9 @@ INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", SetGeomOffset); /* HASM: hand-wr
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _patch_gte); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", func_801D79DC); /* HASM: hand-written assembly */
+/* The kernel patch _patch_gte installs: it copies this (from the two words
+   before it to CdInit) over the start of the kernel's exception handler,
+   which then saves $at, $v0, $v1 and $ra in the current thread's registers
+   (through the table at 0x100) and reads the Cause register. */
+INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", patch_gte_handler); /* HASM: hand-written assembly */
 

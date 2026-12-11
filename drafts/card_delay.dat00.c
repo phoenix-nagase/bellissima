@@ -1,5 +1,5 @@
 #include "common.h"
-void func_8009F2F4(void)
+void card_delay(void)
 {
     int i = 0x31FFFF;
     while (i-- != 0) {

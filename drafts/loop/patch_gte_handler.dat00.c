@@ -10,7 +10,7 @@
 /* Handwritten function: this stub manipulates $k0, $at, $v0, $v1 and $ra
    directly (exception-handler dispatch through the table at 0x100), which
    cannot be expressed in portable C. Best-effort C reproduction follows. */
-void func_800A4AB4(void)
+void patch_gte_handler(void)
 {
     volatile u32 *k0;
 

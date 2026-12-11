@@ -4,8 +4,8 @@
 ENTRY(
     ".text\n"
     ".set noreorder\n"
-    ".globl func_800A4AB4\n"
-    "func_800A4AB4:\n"
+    ".globl patch_gte_handler\n"
+    "patch_gte_handler:\n"
     "addiu $k0, $zero, 0x100\n"
     "lw $k0, 0x8($k0)\n"
     "nop\n"

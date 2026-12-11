@@ -231,12 +231,12 @@ void dbg_info_camera(void)
     }
 }
 
-// name?: dbg_frame_hook (empty; called before dbg_menu_update each frame, purpose unknown)
-void func_80067D98(void) {
+/* Empty; called each frame just before dbg_menu_update (flight and demo). */
+void dbg_frame_hook(void) {
 }
 
-// name?: dbg_input_hook (empty; called after the pad is read each frame, purpose unknown)
-void func_80067DA0(void) {
+/* Empty; called each frame after the pad is read (title_run, menu_run). */
+void dbg_input_hook(void) {
 }
 
 /* The game state record. Its word follows this unit's literals in .sdata,

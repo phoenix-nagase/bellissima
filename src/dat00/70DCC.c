@@ -3543,17 +3543,19 @@ void acsel_draw(int k, int a1)
         mmdl_render_dark(acsel_types[k], k, 0);
         mmdl_render_ft((unsigned char *)mmdl_models[2]);
         if (menu_tick & 0x20)
-            func_8009029C(k, -0x3E8, -0x1388);
+            acsel_draw_marker(k, -0x3E8, -0x1388);
         else
-            func_8009029C(k, 0x3E8, -0x1B58);
+            acsel_draw_marker(k, 0x3E8, -0x1B58);
     }
     SetRotMatrix((MATRIX *)&cam_view);
     SetGeomOffset(0xA0, 0xF0);
     SetGeomScreen(0x180);
 }
 
-// name?: acsel_draw_marker (draws model mmdl_models[4] beside aircraft i; what it shows is not known)
-void func_8009029C(int i, int x, int y) {
+/* Draws model mmdl_models[4] beside aircraft slot i of the aircraft select,
+   at offset x or y along the row (by the camera's facing); acsel_draw passes
+   one of two offsets by menu_tick bit 0x20, so it bobs between them. */
+void acsel_draw_marker(int i, int x, int y) {
     int v[3];
     if (cam_view.m.m[0][2] > 0) {
         v[0] = cam_view.eye.vx + x + i * 3000;

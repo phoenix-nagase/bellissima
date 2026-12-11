@@ -1,4 +1,4 @@
-/* z-ai/glm-5.3-flash, round 6 of 8: size differs: retail 24, built 32 */
+/* z-ai/glm-5.3-flash, round 1 of 4: 9 word(s) differ */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -7,13 +7,11 @@
 #include "dat00/variables.h"
 #include "dat00/functions.h"
 
-extern char D_31FFFF[];
-
-void func_8009F2F4(void)
+void patch_card2_hook(void)
 {
     int i;
 
-    i = (int)D_31FFFF;
-    do {
-    } while (i-- != 0);
+    patch_card2_hook();
+    for (i = 200; i != 0; i--)
+        ;
 }

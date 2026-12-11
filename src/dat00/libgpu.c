@@ -91,15 +91,18 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", StartCARD2); /* HASM: hand-writ
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", StopCARD2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_8009F178); /* HASM: hand-written assembly */
+/* As main's (src/libgpu.c). */
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", patch_card_hook); /* HASM: hand-written assembly */
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _patch_card); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_8009F258); /* HASM: hand-written assembly */
+/* As main's (src/libgpu.c). */
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", patch_card2_hook); /* HASM: hand-written assembly */
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _patch_card2); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_8009F2F4); /* HASM: hand-written assembly */
+/* As main's (src/libgpu.c): nothing calls it. */
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", card_delay); /* HASM: hand-written assembly */
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _ExitCard); /* HASM: hand-written assembly */
 
@@ -2921,7 +2924,8 @@ int catan(int arg0) {
     return Z[12];
 }
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_800A3264); /* HASM: data in the code, not a function */
+/* libgte's "Ps" stamp, as main's (src/libgpu.c). */
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", gte_ps_stamp); /* HASM: data in the code, not a function */
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", InitGeom); /* HASM: hand-written assembly */
 
@@ -2935,7 +2939,11 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", VectorNormal); /* HASM: hand-wr
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", VectorNormalSS); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_800A3480); /* HASM: hand-written assembly */
+/* The core VectorNormal, VectorNormalSS and MatrixNormal call: squares the
+   vector in $t0-$t2 (sqr), counts the leading zeros of the sum, looks up
+   inv_sqrt_tbl and scales the vector by it (gpf), leaving the unit vector in
+   $t0-$t2 and the squared length in $v0. */
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", vector_normal_core); /* HASM: hand-written assembly */
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", MatrixNormal); /* HASM: hand-written assembly */
 
@@ -3087,5 +3095,6 @@ int ratan2(int y, int x)
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _patch_gte); /* HASM: hand-written assembly */
 
-INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", func_800A4AB4); /* HASM: hand-written assembly */
+/* As main's (src/libgpu.c). */
+INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", patch_gte_handler); /* HASM: hand-written assembly */
 

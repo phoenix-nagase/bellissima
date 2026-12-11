@@ -6113,7 +6113,7 @@ void flt_draw(int a)
         FONT_CUR->color = 7;
         font_print_ascii("PRESS START BUTTON", 0x9C, 0xDC);
     }
-    func_80067D98();
+    dbg_frame_hook();
     dbg_menu_update();
 }
 
