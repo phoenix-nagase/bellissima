@@ -403,7 +403,11 @@ int win_step_y(char *p) {
 
 /* Steps a menu line's slide (16 frames from its start to its end points,
    eased) and, unless it is off screen, adds it to ordering-table entry
-   0x7FF (field 4 = 0) or entry 2 (field 4 = 1). */
+   0x7FF (field 4 = 0) or entry 2 (field 4 = 1). The end points are u16, so
+   the off-screen test (an end at or past 0x141 across or 0x1E1 down) also
+   rejects a negative one. The grids of msel_lines_reset run past the screen
+   on every side, and the line buffers hold 128 lines (menu_line_prims_init),
+   so the culled lines are not drawn. */
 void menu_line_update(char *arg)
 {
     MenuLine *p = (MenuLine *)arg;
