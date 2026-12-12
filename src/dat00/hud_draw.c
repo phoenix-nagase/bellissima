@@ -87,11 +87,11 @@ void hud_init_prims(void)
 
         SetSprt((SPRT *)p);
         SetSemiTrans(p, 1);
-        p->spd.strip.r0 = 0x40;
-        p->spd.strip.g0 = 0x40;
-        p->spd.strip.b0 = 0x40;
-        *(int *)&p->spd.strip.w = 0x940006;
-        q = &p->spd.strip;
+        p->alt.strip.r0 = 0x40;
+        p->alt.strip.g0 = 0x40;
+        p->alt.strip.b0 = 0x40;
+        *(int *)&p->alt.strip.w = 0x940006;
+        q = &p->alt.strip;
         {
         int u;
         if (hud_flags & 2) {
@@ -103,7 +103,7 @@ void hud_init_prims(void)
             }
             u |= 0x6C00;
         }
-        *(int *)&p->spd.strip.u0 = u;
+        *(int *)&p->alt.strip.u0 = u;
         }
         q++;
         for (j = 0; j < 5; j++) {
@@ -134,7 +134,7 @@ void hud_init_prims(void)
                 CatPrim((int *)(q - 1), (void *)q);
             }
         }
-        l = (char *)p->spd.frame;
+        l = (char *)p->alt.frame;
         for (j = 0; j < 2; j++) {
             SetLineF3((LINE_F3 *)l);
             if (j != 0) {
@@ -142,22 +142,22 @@ void hud_init_prims(void)
             }
             l += 0x18;
         }
-        SetLineF2(&p->spd.mark[0]);
-        SetLineF2(&p->spd.mark[1]);
-        setlen(&p->spd.area, 2);
+        SetLineF2(&p->alt.mark[0]);
+        SetLineF2(&p->alt.mark[1]);
+        setlen(&p->alt.area, 2);
         {
         int y = i ? 0xF0 : 0;
-        p->spd.area.code[0] = 0xE3000000 | (y << 10);
-        p->spd.area.code[1] = 0xE4000000 | ((y + 0xEF) << 10) | 0x13F;
+        p->alt.area.code[0] = 0xE3000000 | (y << 10);
+        p->alt.area.code[1] = 0xE4000000 | ((y + 0xEF) << 10) | 0x13F;
         }
-        q = &p->alt.strip;
+        q = &p->spd.strip;
 
         SetSprt(q);
         SetSemiTrans(q, 1);
-        p->alt.strip.r0 = 0x40;
-        p->alt.strip.g0 = 0x40;
-        p->alt.strip.b0 = 0x40;
-        *(int *)&p->alt.strip.w = 0x940006;
+        p->spd.strip.r0 = 0x40;
+        p->spd.strip.g0 = 0x40;
+        p->spd.strip.b0 = 0x40;
+        *(int *)&p->spd.strip.w = 0x940006;
  {
         int u;
         if (hud_flags & 2) {
@@ -169,7 +169,7 @@ void hud_init_prims(void)
             }
             u |= 0x6C00;
         }
-        *(int *)&p->alt.strip.u0 = u;
+        *(int *)&p->spd.strip.u0 = u;
         }
         q++;
         for (j = 0; j < 5; j++) {
@@ -196,7 +196,7 @@ void hud_init_prims(void)
                 CatPrim((int *)(q - 1), (void *)q);
             }
         }
-        l = (char *)p->alt.frame;
+        l = (char *)p->spd.frame;
         for (j = 0; j < 2; j++) {
             SetLineF3((LINE_F3 *)l);
             if (j != 0) {
@@ -204,13 +204,13 @@ void hud_init_prims(void)
             }
             l += 0x18;
         }
-        SetLineF2(&p->alt.mark[0]);
-        SetLineF2(&p->alt.mark[1]);
-        setlen(&p->alt.area, 2);
+        SetLineF2(&p->spd.mark[0]);
+        SetLineF2(&p->spd.mark[1]);
+        setlen(&p->spd.area, 2);
         {
         int y = i ? 0xF0 : 0;
-        p->alt.area.code[0] = 0xE3000000 | (y << 10);
-        p->alt.area.code[1] = 0xE4000000 | ((y + 0xEF) << 10) | 0x13F;
+        p->spd.area.code[0] = 0xE3000000 | (y << 10);
+        p->spd.area.code[1] = 0xE4000000 | ((y + 0xEF) << 10) | 0x13F;
         }
         q = &p->hdg.strip;
 
@@ -284,8 +284,8 @@ void hud_init_prims(void)
             }
         }
         {
-        char *a = (char *)&p->f7AC[0];
-        k = (intptr_t)&p->f7AC[1];
+        char *a = (char *)&p->ladder_flat[0];
+        k = (intptr_t)&p->ladder_flat[1];
         SetLineF2((LINE_F2 *)a);
         SetLineF2((void *)k);
         CatPrim((int *)a, (void *)k);
@@ -304,7 +304,7 @@ void hud_init_prims(void)
         p->area.code[0] = 0xE3000000 | (y << 10);
         p->area.code[1] = 0xE4000000 | ((y + 0xEF) << 10) | 0x13F;
         }
-        k = (intptr_t)p->fA84;
+        k = (intptr_t)p->sight_wing;
         for (j = 0; j < 2; j++) {
             SetLineF2((void *)k);
             if (j != 0) {
@@ -366,40 +366,40 @@ void hud_init_prims(void)
         setlen(&p->alert_tpage[2], 1);
         p->alert_tpage[2].code[0] = 0xE1000419;
 
-        q = &p->fDE4[0];
+        q = &p->tape_label[0];
         SetSprt(q);
         SetSemiTrans(q, 1);
-        p->fDE4[0].r0 = 0x40;
-        p->fDE4[0].g0 = 0x40;
-        p->fDE4[0].b0 = 0x40;
-        *(int *)&p->fDE4[0].u0 = 0xA490;
-        *(int *)&p->fDE4[0].w = 0x7001E;
-        q = &p->fDE4[1];
+        p->tape_label[0].r0 = 0x40;
+        p->tape_label[0].g0 = 0x40;
+        p->tape_label[0].b0 = 0x40;
+        *(int *)&p->tape_label[0].u0 = 0xA490;
+        *(int *)&p->tape_label[0].w = 0x7001E;
+        q = &p->tape_label[1];
         SetSprt(q);
         SetSemiTrans(q, 1);
-        p->fDE4[1].r0 = 0x40;
-        p->fDE4[1].g0 = 0x40;
-        p->fDE4[1].b0 = 0x40;
-        *(int *)&p->fDE4[1].u0 = 0xAB90;
-        *(int *)&p->fDE4[1].w = 0x7001E;
-        CatPrim((int *)&p->fDE4[0], (void *)q);
-        q = &p->fDE4[2];
+        p->tape_label[1].r0 = 0x40;
+        p->tape_label[1].g0 = 0x40;
+        p->tape_label[1].b0 = 0x40;
+        *(int *)&p->tape_label[1].u0 = 0xAB90;
+        *(int *)&p->tape_label[1].w = 0x7001E;
+        CatPrim((int *)&p->tape_label[0], (void *)q);
+        q = &p->tape_label[2];
         SetSprt(q);
         SetSemiTrans(q, 1);
-        p->fDE4[2].r0 = 0x40;
-        p->fDE4[2].g0 = 0x40;
-        p->fDE4[2].b0 = 0x40;
-        *(int *)&p->fDE4[2].u0 = 0x9090;
-        *(int *)&p->fDE4[2].w = 0x7001E;
-        q = &p->fDE4[3];
+        p->tape_label[2].r0 = 0x40;
+        p->tape_label[2].g0 = 0x40;
+        p->tape_label[2].b0 = 0x40;
+        *(int *)&p->tape_label[2].u0 = 0x9090;
+        *(int *)&p->tape_label[2].w = 0x7001E;
+        q = &p->tape_label[3];
         SetSprt(q);
         SetSemiTrans(q, 1);
-        p->fDE4[3].r0 = 0x40;
-        p->fDE4[3].g0 = 0x40;
-        p->fDE4[3].b0 = 0x40;
-        *(int *)&p->fDE4[3].u0 = 0xABAE;
-        *(int *)&p->fDE4[3].w = 0x7001E;
-        CatPrim((int *)&p->fDE4[2], (void *)q);
+        p->tape_label[3].r0 = 0x40;
+        p->tape_label[3].g0 = 0x40;
+        p->tape_label[3].b0 = 0x40;
+        *(int *)&p->tape_label[3].u0 = 0xABAE;
+        *(int *)&p->tape_label[3].w = 0x7001E;
+        CatPrim((int *)&p->tape_label[2], (void *)q);
 
         t = p->fE34;
         for (j = 0; j < 10; j++, t++) {
@@ -580,7 +580,7 @@ void hud_draw_main(void)
     int k, j;
     int top1, top2, top4, top5, top7, top8, top9, top10;
     int h2, h3, h5, h6, h8, h9;
-    int alt, hdg, x4;
+    int spd, hdg, x4;
     SPRT *a3;
     int xx, yy;
     int d;
@@ -597,9 +597,9 @@ void hud_draw_main(void)
     }
     t5 &= 0x7FFF;
     s4 = b;
-    t7 = (char *)((HudPrims *)b)->spd.mark;
-    t6 = (char *)((HudPrims *)b)->spd.frame;
-    s5 = (char *)&((HudPrims *)b)->spd.area;
+    t7 = (char *)((HudPrims *)b)->alt.mark;
+    t6 = (char *)((HudPrims *)b)->alt.frame;
+    s5 = (char *)&((HudPrims *)b)->alt.area;
     cy = hud_center_y;
     cx = hud_center_x + hud_data->f48;
     LINK(s5, s5);
@@ -749,24 +749,24 @@ void hud_draw_main(void)
         LINK(t7, t7);
     }
 
-    /* second tape */
-    alt = hud_data->speed_readout;
-    t8 = alt / 1000;
+    /* second tape: speed (the first, in the altitude tape, is above) */
+    spd = hud_data->speed_readout;
+    t8 = spd / 1000;
     t5 = 0;
     if (t8 < 0) {
         t8 = 0;
     } else {
         if (hud_flags < 0) {
-            t5 = alt * 3 / 5000;
+            t5 = spd * 3 / 5000;
         } else {
-            t5 = alt * 3 / 10000;
+            t5 = spd * 3 / 10000;
         }
         t5 &= 0x7FFF;
     }
-    s4 = (char *)&((HudPrims *)b)->alt.strip;
-    t7 = (char *)((HudPrims *)b)->alt.mark;
-    t6 = (char *)((HudPrims *)b)->alt.frame;
-    s5 = (char *)&((HudPrims *)b)->alt.area;
+    s4 = (char *)&((HudPrims *)b)->spd.strip;
+    t7 = (char *)((HudPrims *)b)->spd.mark;
+    t6 = (char *)((HudPrims *)b)->spd.frame;
+    s5 = (char *)&((HudPrims *)b)->spd.area;
     cy = hud_center_y;
     cx = hud_center_x + hud_data->f46;
     LINK(s5, s5);
@@ -1036,7 +1036,7 @@ void hud_draw_main(void)
 
     /* pitch ladder */
     s4 = (char *)((HudPrims *)b)->ladder_num;
-    t7 = (char *)((HudPrims *)b)->f7AC;
+    t7 = (char *)((HudPrims *)b)->ladder_flat;
     t6 = (char *)((HudPrims *)b)->ladder;
     s5 = (char *)&((HudPrims *)b)->area;
     cx = hud_center_x;
@@ -1189,20 +1189,20 @@ void hud_draw_main(void)
         LINK(q - 0x1C, q - 0x1C0);
     }
     if (!(hud_flags & 0x4000)) {
-        *(u_long *)&((HudPrims *)b)->fA84[0].r0 = hud_color | 0x42000000;
-        *(u_long *)&((HudPrims *)b)->fA84[0].x0 = (cx - hud_data->f52 / 2 - hud_data->f54) | (cy << 16);
-        *(u_long *)&((HudPrims *)b)->fA84[0].x1 = (cx - hud_data->f52 / 2) | (cy << 16);
-        *(u_long *)&((HudPrims *)b)->fA84[1].r0 = hud_color | 0x42000000;
-        *(u_long *)&((HudPrims *)b)->fA84[1].x0 = (cx + hud_data->f52 / 2) | (cy << 16);
-        *(u_long *)&((HudPrims *)b)->fA84[1].x1 = (cx + hud_data->f52 / 2 + hud_data->f54) | (cy << 16);
-        LINK(&((HudPrims *)b)->fA84[1], &((HudPrims *)b)->fA84[0]);
+        *(u_long *)&((HudPrims *)b)->sight_wing[0].r0 = hud_color | 0x42000000;
+        *(u_long *)&((HudPrims *)b)->sight_wing[0].x0 = (cx - hud_data->f52 / 2 - hud_data->f54) | (cy << 16);
+        *(u_long *)&((HudPrims *)b)->sight_wing[0].x1 = (cx - hud_data->f52 / 2) | (cy << 16);
+        *(u_long *)&((HudPrims *)b)->sight_wing[1].r0 = hud_color | 0x42000000;
+        *(u_long *)&((HudPrims *)b)->sight_wing[1].x0 = (cx + hud_data->f52 / 2) | (cy << 16);
+        *(u_long *)&((HudPrims *)b)->sight_wing[1].x1 = (cx + hud_data->f52 / 2 + hud_data->f54) | (cy << 16);
+        LINK(&((HudPrims *)b)->sight_wing[1], &((HudPrims *)b)->sight_wing[0]);
     }
     cx = hud_center_x + hud_data->f48;
     cy = hud_center_y;
     if (hud_flags & 0x20000000) {
-        s4 = (char *)&((HudPrims *)b)->fDE4[2];
+        s4 = (char *)&((HudPrims *)b)->tape_label[2];
     } else {
-        s4 = (char *)((HudPrims *)b)->fDE4;
+        s4 = (char *)((HudPrims *)b)->tape_label;
     }
     ((SPRT *)s4)->y0 = cy - 0x40;
     ((SPRT *)s4)->x0 = cx;
@@ -1593,7 +1593,13 @@ SPRT *hud_fill_readout(SPRT *p, u32 mode, u32 pos, int v)
 /* Gun lead point: records the point 0x300 ahead of the player in the ring
    hud_lead_points (hud_lead_len entries, one per frame) and projects to v
    (screen offset from the centre) the entry as old as a bullet's flight
-   to target idx; returns that target's distance (0x100000 without one). */
+   to target idx; returns that target's distance (0x100000 without one).
+   The age is the whole number (plr_dist << 4) / hud_lead_speed, from the
+   target's plr_dist as the last game step left it, so the age steps by one
+   whenever that quotient changes and the mark jumps to the next
+   entry of the ring rather than sliding; it is -1 (the oldest entry) past
+   hud_lead_len. The ring's entries are one per frame drawn, as the comment
+   below says, so the age counts frames drawn. */
 int hud_gun_lead(int idx, unsigned short *v)
 {
     int pad0[4]; /* FAKE(pad): frame size */

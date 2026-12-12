@@ -437,7 +437,12 @@ void hud_draw_target_arrow(int *a1)
 /* Draws one flat triangle from the three points of hud_ring_ptr_shape, turned to
    angle a0 + 0x800 on the ring of radius f50 + 1 around the HUD centre
    (hud_center_x, hud_center_y). hud_update_targets passes hdg_diff of the player's
-   tgt_records record. */
+   tgt_records record: the attitude difference to the target, not a bearing.
+   tgt_update_player computed it at the end of the last frame's hud_update.
+   While the HUD draws, hud_update has cleared the player's target
+   (tgt_clear_player_target; tgt_records->target is -1) and sets it after
+   hud_update_targets returns, so this function's target is hud_target and
+   hdg_diff is of the one chosen the frame before. */
 void hud_draw_ring_pointer(int a0)
 {
     int x;
