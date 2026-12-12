@@ -1,3 +1,4 @@
+/* AI scripts and mission events (ai_script_*, evt_*), with the evasion sequences (mnv_seq_*); also the debriefing log. */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -13,7 +14,7 @@
 #include "dat00/tgt.h"
 #include "dat00/functions.h"
 
-/* 441E4's .sbss, 0x800B7A00-0x800B7A18: its statics, in this order. */
+/* ai_script's .sbss, 0x800B7A00-0x800B7A18: its statics, in this order. */
 static char *debrief_log_end;
 static char *debrief_log_killers;
 static int debrief_log_room;

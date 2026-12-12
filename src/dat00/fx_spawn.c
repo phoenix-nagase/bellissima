@@ -1,3 +1,4 @@
+/* Named by its biggest part, the effect spawners; also the kill camera, missile and bullet spawning, and plr_land. */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -13,7 +14,7 @@
 #include "dat00/sys.h"
 #include "dat00/functions.h"
 
-/* 19078's .data, 0x800AAA50-0x800AAFB4. */
+/* fx_spawn's .data, 0x800AAA50-0x800AAFB4. */
 char plr_muzzle_flash_tbl[144] = {
     0, 0x40, 0x84, 0x79, 0x4F, 0x40, 0x37, 0,
     0, 0x7F, 0, 0, 0x4F, 0x7F, 0, 0,
@@ -194,17 +195,17 @@ LandRect plr_land_runways[4] = {
     { 0x0F806000, 0x01FFD800, 0x0F9F3800, 0x04FF6000 },
 };
 
-/* 19078's .sbss, 0x800B7938-0x800B793C. */
+/* fx_spawn's .sbss, 0x800B7938-0x800B793C. */
 static int plr_m21_cam_height;
 
-/* 19078's .bss, 0x800B8780-0x800B8790: the texture corners of the player's
+/* fx_spawn's .bss, 0x800B8780-0x800B8790: the texture corners of the player's
    ground shadow (fx_spawn_shadow). */
 static UvQuad fx_shadow_quad[1];
 
 /* Used by this file alone; defined in another (a common in commons.c). */
 extern LandRect land_zone; /* land_rect widened by 0x2710000 on each side (plr_land) */
 
-/* 19078's uninitialised data: commons, which the linker places. */
+/* fx_spawn's uninitialised data: commons, which the linker places. */
 int plr_land_off_runway_frames;
 int plr_land_speed;
 /* ? */ /* plr_land counts it up while the roll-out slows; nothing reads it. */

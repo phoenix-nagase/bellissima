@@ -1,3 +1,4 @@
+/* Controller reading and vibration, the matrix and vector math, object movement; also main and font_printf. */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -68,7 +69,7 @@ typedef char *va_list;
         } \
     }
 
-/* 47220's .data, 0x800AB42C-0x800AC528. */
+/* pad_read's .data, 0x800AB42C-0x800AC528. */
 unsigned int pad_vib_patterns[14] = {
     0, 0xFFFFFFFF, 0x55555555, 0x11111111, 0x01010101, 0x49249249, 0x33333333, 0xDB6DB6DB,
     0x842256EF, 0x4108959B, 0x2D257D9F, 0x22212537, 0x12112431, 0x01420841,
@@ -213,16 +214,16 @@ int mat_sin_tbl[1025] = {
     0x4000,
 };
 
-/* 47220's .sbss, 0x800B7A18-0x800B7A28: its statics, in this order. */
+/* pad_read's .sbss, 0x800B7A18-0x800B7A28: its statics, in this order. */
 static int pad_vib_motor;
 static int pad_vib_pattern;
 static int pad_vib_len;
 static int pad_vib_tick;
 
-/* 47220's .sdata, 0x800B7100-0x800B7104. */
+/* pad_read's .sdata, 0x800B7100-0x800B7104. */
 int pad_held_prev = 0;
 
-/* 47220's uninitialised data: commons, which the linker places. */
+/* pad_read's uninitialised data: commons, which the linker places. */
 int pad_vib_on;
 
 /* Starts vibration pattern a of pad_vib_patterns for b frames, unless a

@@ -78,10 +78,10 @@ first time they are used, and mark as done:
 
 - The mission block (flight pack part 2, `Reloc`): a word, non-zero on
   the disc, then twelve offsets from the block's start.
-  `flt_link_mission` (`2CF84.c`) adds the block's address to each and
+  `flt_link_mission` (`flt_init.c`) adds the block's address to each and
   clears the word. The sections are in [`missions.md`](missions.md).
 - The HUD block (flight pack part 7, `HudBlock`): a word, 0 on the disc,
-  then five offsets; `hud_init` (`1CEC8.c`) adds the address and sets the
+  then five offsets; `hud_init` (`hud_init.c`) adds the address and sets the
   word to 1.
 
 A port that loads a pack once and reuses it, or loads it again, has to
@@ -109,7 +109,7 @@ mission differ only in part 2, and parts 5 and 7 are the same in all 90.
 | 6 | `[8]` | the environment, 20 bytes (below) | `flt_init`, `flt_load_env` |
 | 7 | `[9]` | the HUD block (below) | `hud_init` |
 | 8, 9 | `[10]`, `[11]` | TIM packs: the ground's and the objects' textures, the HUD's | `sys_load_tim_pack` |
-| 10 | `[12]` | sound samples for the mission, uploaded to SPU address `0x697D0`; 4 bytes in the missions that have none | `snd_upload_extra` (`497F0.c`) |
+| 10 | `[12]` | sound samples for the mission, uploaded to SPU address `0x697D0`; 4 bytes in the missions that have none | `snd_upload_extra` (`font_print.c`) |
 
 The two entries read before it:
 
@@ -229,13 +229,13 @@ model's `level` shifted left 12 if that is lower (nearer the top), less
 
 ## Textures and palettes
 
-TIM files, Sony's format: `sys_load_tim` (`4BCA0.c`) accepts id `0x10`
+TIM files, Sony's format: `sys_load_tim` (`font_kanji.c`) accepts id `0x10`
 with pixel modes 0 to 3 and uploads the palette block, if the flags say
 there is one, and the image block to the positions they give in VRAM.
 Nothing else positions a texture: the models' texture words name the
 page and the CLUT.
 
-LZSS (`lzss_decode`, `62720.c`), used by the aircraft line-ups and by the
+LZSS (`lzss_decode`, `save_card.c`), used by the aircraft line-ups and by the
 boot module's two title images: a byte, the number of a back-reference's
 bits that are the distance (the rest are the length); then runs of
 eight items, each run led by a flag byte read from bit 0 up, 1 a literal
@@ -282,22 +282,22 @@ libraries (`mov_play`, `mov_next`).
 
 | Text | Where | Read by |
 |---|---|---|
-| Menu captions, names, the briefing's labels | the executable's data (`70DCC.c` and others) | the menus |
-| The briefing's text | the mission entries' `0x7D20`-byte blocks | `brief_*` (`70DCC.c`) |
+| Menu captions, names, the briefing's labels | the executable's data (`brief_main.c` and others) | the menus |
+| The briefing's text | the mission entries' `0x7D20`-byte blocks | `brief_*` (`brief_main.c`) |
 | Radio messages and banners | the flight pack's HUD block (above) | `hud_msg_post`, `hud_banner_play` |
 | Fixed strings of the flight (`PAUSE`, `REPLAY`) | the executable | `flt_draw` |
 
 The fonts are glyph sheets in VRAM, uploaded with the TIM packs; four
-`FontEntry` records (`font_init`, `497F0.c`) give each one's cell sizes,
+`FontEntry` records (`font_init`, `font_print.c`) give each one's cell sizes,
 texture page, origin and CLUT (`FontGlyphSet`, values in the code).
 Two-byte (Shift-JIS) characters are drawn from the console's Kanji ROM
-(`font_kanji_glyph16`, `font_kanji_glyph12`, `4BCA0.c`) into a cache
+(`font_kanji_glyph16`, `font_kanji_glyph12`, `font_kanji.c`) into a cache
 uploaded to VRAM (`KanjiCache`).
 
 ## Save files
 
 One file on the memory card, one block, named for the release
-(`BASLUS-00404ACECMBT2` in the USA; `SAVE_FILE_NAME`, `62720.c`), written
+(`BASLUS-00404ACECMBT2` in the USA; `SAVE_FILE_NAME`, `save_card.c`), written
 whole from `game_state->file` by `save_write_file` (`SaveFile`,
 `include/structs.h`):
 

@@ -2,5 +2,5 @@
 
 [[allow]]
 terms = ["Phoenix"]
-files = ["src/dat00/5AF00.c"]
+files = ["src/dat00/title_init.c"]
 reason = "the game's own save signature string, \"ACECOMBAT2 PHOENIX TEAM SCARFACE\" (Phoenix is the player's call sign), not a repository's name"

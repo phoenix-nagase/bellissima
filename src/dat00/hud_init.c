@@ -1,3 +1,4 @@
+/* HUD setup: hud_init, hud_frame and the demo replay's camera helpers. */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -15,7 +16,7 @@
 #include "dat00/sys.h"
 #include "dat00/functions.h"
 
-/* 1CEC8's uninitialised data: commons, which the linker places. */
+/* hud_init's uninitialised data: commons, which the linker places. */
 /* 0x400 bytes hud_init allocates after hud_data; no reader found. */
 char *hud_unused_buf;
 

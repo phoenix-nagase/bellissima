@@ -1,3 +1,4 @@
+/* Mission setup: flt_init_mission and the object initialisers; also the HUD gauges' setup and drawing. */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -20,11 +21,11 @@
 #define IN_RANGE(x, lo, hi) ((x) >= (lo) && (x) <= (hi))
 #define LINK2(first, last) setaddr(last, getaddr(hud_ot)), setaddr(hud_ot, first)
 
-/* 2CF84's .sbss, 0x800B79F8-0x800B7A00: the two HUD panel prim blocks, one
+/* flt_init's .sbss, 0x800B79F8-0x800B7A00: the two HUD panel prim blocks, one
    per display buffer. */
 static HudGaugePrims *hud_gauge_prims[2];
 
-/* 2CF84's uninitialised data: commons, which the linker places. */
+/* flt_init's uninitialised data: commons, which the linker places. */
 char *flt_map_obj_places;
 Placement *flt_placements;
 char *flt_mission_block;

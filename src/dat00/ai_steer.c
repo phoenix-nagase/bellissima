@@ -1,3 +1,4 @@
+/* ai_update and the maneuver steering primitives (mnv_*); also the vector and angle helpers they use. */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"

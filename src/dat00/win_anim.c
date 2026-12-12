@@ -1,3 +1,4 @@
+/* Window animation and drawing (win_*); also the menu title, time formatting and the mission-select panels (msel_*). */
 #include "common.h"
 #include "psyq/libgpu.h"
 #include "structs.h"
@@ -15,7 +16,7 @@ extern char *menu_title_mode[];
 /* FAKE(expr): the current slot's ordering table (DispSlot.ot[disp_buf]) by raw offset; the field form allocates win_draw_solid's registers differently */
 #define OT (*(u32 **)(disp_buf * sizeof(u32 *) + disp_cur_slot + OFFSET_OF(DispSlot, ot)))
 
-/* 6991C's .data, 0x800AEECC-0x800AEFC4 in USA. */
+/* win_anim's .data, 0x800AEECC-0x800AEFC4 in USA. */
 char menu_title_tab_y[224] = {
     0x70, 1, 8, 0, 0, 0, 0x80, 0,
     0x70, 1, 8, 0, 0x40, 0, 0x80, 0,
@@ -49,10 +50,10 @@ char menu_title_tab_y[224] = {
 char msel_str_mission[12] = "Mission";
 char msel_str_arsenal[12] = "Arsenal";
 
-/* 6991C's .sbss, 0x800B7BC0-0x800B7BC4. */
+/* win_anim's .sbss, 0x800B7BC0-0x800B7BC4. */
 static int menu_title_fade;
 
-/* 6991C's uninitialised data: commons, which the linker places. */
+/* win_anim's uninitialised data: commons, which the linker places. */
 SPRT *menu_title_sprt;
 // name?: (cleared once; nothing reads it)
 int D_800B82AC;
@@ -647,7 +648,7 @@ void fmt_mission_time(int frames, u8 *out) {
 
 /* Write n right-aligned in width - 1 characters: the sign (space or minus) in
    buf[0], digits ending at buf[width - 2], spaces before them, a terminating
-   zero; 0 shows as a single 0. Japan links it in 70DCC.c. */
+   zero; 0 shows as a single 0. Japan links it in brief_main.c. */
 #ifndef REGION_JAPAN
 void fmt_int_right(int n, char *buf, int width) {
     int start;

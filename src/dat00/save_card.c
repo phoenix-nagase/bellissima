@@ -1,3 +1,4 @@
+/* Memory card and save file access (card_*, save_*); also the model viewer, the sound test and the menu loop (menu_run, menu_frame). */
 #include "common.h"
 #include "psyq/libgpu.h"
 #include "structs.h"
@@ -22,7 +23,7 @@ extern int *viewer_models[];
 extern struct DIRENTRY card_dir[];
 
 
-/* 62720's .data, 0x800AE97C-0x800AEC74 in USA. */
+/* save_card's .data, 0x800AE97C-0x800AEC74 in USA. */
 char save_icon_clut[32] = {
     -1, -1, 0x1D, 0x80, 0x7B, 0xEF, 0x39, 0xE7,
     0xB5, 0xD6, 0xD3, 0x98, 0x13, 0x80, 0x31, 0xC6,
@@ -126,7 +127,7 @@ char save_icon_2[128] = {
 };
 #endif
 
-/* 62720's .sbss, 0x800B7B90-0x800B7BC0: its statics, in this order. */
+/* save_card's .sbss, 0x800B7B90-0x800B7BC0: its statics, in this order. */
 static int sndtest_track;
 static int sndtest_cursor;
 static int sndtest_playing;
@@ -138,7 +139,7 @@ static char *sndtest_lines[2]; /* one per display buffer */
 static int sndtest_line_count;
 static int sndtest_view;
 
-/* 62720's uninitialised data: commons, which the linker places. */
+/* save_card's uninitialised data: commons, which the linker places. */
 intptr_t viewer_entry;
 char *viewer_text;
 char *viewer_mdl;

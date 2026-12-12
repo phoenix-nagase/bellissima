@@ -13,13 +13,13 @@ demo are summarised at the end.
 
 ## The step
 
-`main` (`47220.c`) runs one scene at a time by `sys_mode`: 2 the title,
+`main` (`pad_read.c`) runs one scene at a time by `sys_mode`: 2 the title,
 3 the menus and briefing, 4 the flight, 5 the demo; each returns the next
 mode ([`dat00.md`](dat00.md), "Scenes"). The flight is `flt_run`
 (`flt_main.c`), which loops, once a step:
 
-1. `pad_read` (`47220.c`): the controller.
-2. `snd_update` (`497F0.c`): frees voices whose sounds ended.
+1. `pad_read` (`pad_read.c`): the controller.
+2. `snd_update` (`font_print.c`): frees voices whose sounds ended.
 3. `flt_frame` (`flt_main.c`), unless paused:
    1. every actor's distance to the player (`Actor.plr_dist`); an actor
       nearer than `0x10000` is woken (flag `0x200`).
@@ -29,15 +29,15 @@ mode ([`dat00.md`](dat00.md), "Scenes"). The flight is `flt_run`
       (`fx_sprite_update`) and the debris (`fx_debris_update`); the 64
       gun rounds; the 16 missiles; the player (by phase, below), the
       player's gun and missiles; the kill camera's end; the player's death;
-      missions 0x19 and 0x21's moving models; `tgt_frame` (`441E4.c`); every
+      missions 0x19 and 0x21's moving models; `tgt_frame` (`ai_script.c`); every
       awake actor: its ground height (`map_tile_height`), its distance, then
-      `ai_update` (`33634.c`); the flyby sound; the map objects that ride on
+      `ai_update` (`ai_steer.c`); the flyby sound; the map objects that ride on
       an actor; the end of the mission when no target is left.
    4. the ground texture's scroll; `sys_frame_count`, `flt_phase_time`
       and `plr_stage_time` go up by one.
 4. `flt_draw` (`flt_main.c`), paused or not: the camera (`cam_follow`),
    the sky (`sky_draw`), the ground (`map_draw`), the actors and effects
-   (`obj_draw_all`), then `hud_frame` (`1CEC8.c`), the pause menu and the
+   (`obj_draw_all`), then `hud_frame` (`hud_init.c`), the pause menu and the
    closing texts.
 5. `VSync(2)`: a step is two vertical blanks.
 
@@ -56,14 +56,14 @@ after the step's counters went up, and runs while paused
 | The actors: `obj_table[64]`, slot 0 the player's `PS` (`plr_actor`), slots 1-63 `Actor` records (`obj_actors`) | `include/dat00/obj.h`, `structs.h` | `flt_init_objects`, `flt_init_mission`, the AI, `flt_update` (damage), `death_update` | every flight system |
 | The phase: `flt_phase`, `flt_phase_time`, `plr_stage`, `plr_stage_time` | `flt.h`, `plr.h` | `flt_update`, `hud_phase_events`, `hud_update`, `evt_run`, `flt_check_end`, `plr_land`, `plr_crash` | the HUD, the player, `evt_run` (does nothing unless `flt_phase & ~0x83` is 0: phases 1 and 2), the camera, sound cues |
 | The clocks: `sys_frame_count` (steps of the mode, stopped while paused), `sys_paused` | `sys.h` | `flt_frame` | the AI's timers, the HUD's clock and fuel, the debriefing log, the respawns |
-| The random numbers: one seed, `rand_seed`, `rand` (`libapi.c`) | | `rand`; `srand` only from `hud_draw_radar`, while paused and jammed | the AI's choices (most calls, `38640.c`), effects, rain and stars, the demo's choice of aircraft (`sys_load_demo`), mission 13's set-up. Every draw moves the sequence for all |
+| The random numbers: one seed, `rand_seed`, `rand` (`libapi.c`) | | `rand`; `srand` only from `hud_draw_radar`, while paused and jammed | the AI's choices (most calls, `ai_orders.c`), effects, rain and stars, the demo's choice of aircraft (`sys_load_demo`), mission 13's set-up. Every draw moves the sequence for all |
 | The targeting records: `tgt_records`, one per actor slot (`Actor.tgt`) | `tgt.h` | `tgt.c`, `ai_update` (bearing to the player every 16 steps), `hud_update` (the player's target) | the AI, the HUD's markers, the debriefing log (who killed whom) |
 | The map objects: `map_objs`, 24 records | `map.h` | `flt_init_map_objs`, `evt_set_map_obj` and event 9, `flt_update` (riders), missions 0x19 and 0x21 | the ground's drawing, `col_test_world` |
 | The game state: `game_state`, at `0x80010000` | `sys.h`, `include/structs.h` | the menus (mission, aircraft, level), the flight (results, log) | every scene; `dat01` reads its movie number from it |
 | The scratchpad | `structs.h`: `GameScratch`, `Scratch3F24` | each pass, overlaid | ([`port.md`](port.md)) |
 | `hud_target_screen_dist` | `hud.h` | `hud_update_targets` (from the draw) | `plr_steer_2axis`: the player's steering uses what the HUD measured the step before |
 | The loaded parts: `sys_parts[14]` | `sys.h` | `sys_load_pack` | each scene's set-up |
-| The heap: `sys_heap`, `sys_heap_used` | `sys.h` | `sys_heap_alloc` (`4BCA0.c`), each set-up | |
+| The heap: `sys_heap`, `sys_heap_used` | `sys.h` | `sys_heap_alloc` (`font_kanji.c`), each set-up | |
 
 ### An actor's flags
 
@@ -91,7 +91,7 @@ that sets and tests each bit. Bits not listed are not understood.
 
 | | |
 |---|---|
-| Files | `plr_flight.c`; `flt_init_player` (`flt_main.c`); `plr_land` and `plr_m21_accomplished` (`19078.c`) |
+| Files | `plr_flight.c`; `flt_init_player` (`flt_main.c`); `plr_land` and `plr_m21_accomplished` (`fx_spawn.c`) |
 | Main functions | `plr_update_attitude` (controls to rates and angles), `plr_steer_2axis` and `plr_steer_3axis` (the two control schemes), `plr_throttle`, `plr_thrust_accel`, `plr_thrust_brake`, `plr_thrust_idle`, `plr_speed_up`, `plr_speed_down`, `plr_speed_drift`, `plr_update_matrices` (attitude matrix, then velocity from the speed), `plr_update_ground` (height above the ground, ground contact, engine sound), `plr_crash` (phase 8), `plr_orbit_view` (phases 4 and 0x10), `plr_land` (phase 0x100) |
 | Owns | `plr_actor` (`PS`, `0x3F8` bytes); the aircraft table `plr_ac_specs` (`PlrAcSpec`, one per aircraft) and the curves `plr_roll_ctl_yaw_tab` to `plr_drift_tab`, all from the flight pack's part 5 (`flt_link_data`); `plr_ac_flags_tbl` (in the executable: engines, gun barrels); `plr_land_flags`, `land_rect`, `plr_muzzle_flash`, `plr_shadow` |
 | Reads | the controller: `pad_held`, `pad_pressed`, `pad_axes`, `pad_axis_mask`; `game_state->expert_ctrl` (which of the two attitude models runs, `plr_update_matrices`); `hud_target_screen_dist`; `map_ground_height` and `col_test_world`; `flt_phase`, `flt_mission_flags` |
@@ -108,10 +108,10 @@ a missile goes on a press of its button when one is left and fewer than
 
 | | |
 |---|---|
-| Files | `33634.c` (`ai_update`; the bearings `vec_bearing`, `vec_angles_to`; the steering helpers `mnv_bank_steer` to `mnv_roll_step`), `ai_air.c` (`ai_air_update`, `ai_fighter_step`, `ai_evasive_step`, `ai_scripted_update`, `ai_scripted_step`, `ai_surface_update`, `ai_surface_fire`, `ai_fire_ahead`, `death_update`), `38640.c` (the death steps `death_*`, the manoeuvres `mnv_*` and the scripted behaviours `ai_bomb_point`, `ai_escort`, `ai_guard_point`, `ai_takeoff`, `ai_head_to` and the rest), `mnv_steps.c`, `441E4.c` (`mnv_run_op`, `mnv_seq_*`, `ai_evade`, `ai_attack_maneuvers`, `ai_run_op`, `ai_script_step`), `ai_speed.c` (`ai_update_speed`), `46CA4.c` (`obj_deactivate_marked`, `obj_wake_all`), `obj_debris.c` |
-| Owns | per actor: the `Actor` record from `0x88` on (AI mode `c88`, `mode`, class `ai_kind`, the state stack `a[6]`, the step words, script and manoeuvre positions, timers, goal); the mission's AI tables (`ai_ac_specs`, `ai_pilot_specs`, `ai_surface_specs`, `mnv_nodes`, `ai_script_nodes`, `death_specs`), linked from the mission block by `flt_link_mission` (`2CF84.c`); `ai_missile_kind_tbl` (executable) |
+| Files | `ai_steer.c` (`ai_update`; the bearings `vec_bearing`, `vec_angles_to`; the steering helpers `mnv_bank_steer` to `mnv_roll_step`), `ai_air.c` (`ai_air_update`, `ai_fighter_step`, `ai_evasive_step`, `ai_scripted_update`, `ai_scripted_step`, `ai_surface_update`, `ai_surface_fire`, `ai_fire_ahead`, `death_update`), `ai_orders.c` (the death steps `death_*`, the manoeuvres `mnv_*` and the scripted behaviours `ai_bomb_point`, `ai_escort`, `ai_guard_point`, `ai_takeoff`, `ai_head_to` and the rest), `mnv_steps.c`, `ai_script.c` (`mnv_run_op`, `mnv_seq_*`, `ai_evade`, `ai_attack_maneuvers`, `ai_run_op`, `ai_script_step`), `ai_speed.c` (`ai_update_speed`), `pad_init.c` (`obj_deactivate_marked`, `obj_wake_all`), `obj_debris.c` |
+| Owns | per actor: the `Actor` record from `0x88` on (AI mode `c88`, `mode`, class `ai_kind`, the state stack `a[6]`, the step words, script and manoeuvre positions, timers, goal); the mission's AI tables (`ai_ac_specs`, `ai_pilot_specs`, `ai_surface_specs`, `mnv_nodes`, `ai_script_nodes`, `death_specs`), linked from the mission block by `flt_link_mission` (`flt_init.c`); `ai_missile_kind_tbl` (executable) |
 | Reads | `obj_table` (the player and each other), `tgt_records`, `Actor.ground_y` (set by `flt_update` from `map_tile_height`), `sys_frame_count` (timers; which step an actor looks at the player), `rand`, `flt_phase`, `flt_level` through the mission block chosen by level |
-| Writes | the actor's motion (`obj_move`, `obj_turn`, `obj_velocity_from_angles`, `47220.c`); `tgt_records`; rounds and missiles (`wpn_spawn_bullet`, `wpn_spawn_missile` through `ai_fire_gun`, `ai_fire_missile`, `ai_fire_mounted_gun` in `tgt.c`); effects; radio messages (`hud_msg_post`, `hud_msg_post_wingman`, `hud_banner_post`) on deaths and hits; `game_state->events` bit 0 (the ace shot down); events through `evt_run` (below) |
+| Writes | the actor's motion (`obj_move`, `obj_turn`, `obj_velocity_from_angles`, `pad_read.c`); `tgt_records`; rounds and missiles (`wpn_spawn_bullet`, `wpn_spawn_missile` through `ai_fire_gun`, `ai_fire_missile`, `ai_fire_mounted_gun` in `tgt.c`); effects; radio messages (`hud_msg_post`, `hud_msg_post_wingman`, `hud_banner_post`) on deaths and hits; `game_state->events` bit 0 (the ace shot down); events through `evt_run` (below) |
 | Per step | `ai_update`: AI mode 0 none; 1 and 3 sleep when far (`0xFFFF`, `0x88B8`). Then by flag 0: `ai_air_update` moves the aircraft by last step's velocity, then runs its mode: 0 start (to 3 when it has a script, `Actor.s98`, else 2); 1 dying (`death_update`); 2 by class (`ai_kind` 1 `ai_fighter_step`, 2-4 `ai_evasive_step` with the mounted gun for 3 and 4, 5 `ai_fire_ahead`); 3 scripted (`ai_scripted_update`, back to 2 when the script ends); then the speed (`ai_update_speed`) and the turns its step asked for. Surface units run `ai_surface_update` |
 
 An aircraft's class comes from its `AiAcSpec.kind` (`obj_init_aircraft`):
@@ -126,7 +126,7 @@ a blast, a fall, a fire.
 
 | | |
 |---|---|
-| Files | `tgt.c`; `tgt_frame` (`441E4.c`); `tgt_rank_candidate` (`ai_air.c`) |
+| Files | `tgt.c`; `tgt_frame` (`ai_script.c`); `tgt_rank_candidate` (`ai_air.c`) |
 | Owns | `tgt_records` (`TgtRecord`, `0x58` bytes, one per placed actor plus two, allocated by `flt_init_mission`); the player's attacker list `tgt_player_attackers` and its candidates; `tgt_attacker_max` and the caps by distance (from the mission's `MissionInfo`); `tgt_detect_range` (by level: `0xDEA8`, `0x7530`, `0x4E20`); `tgt_flyby_obj` |
 | Reads | `obj_table`, `flt_placement_count` |
 | Writes | each record's target, pursuer and count of pursuers, the bearings and the grade (0 gun range, 1 missile range, 2-4 farther, `tgt_update`); `Actor.target` |
@@ -140,7 +140,7 @@ the step before (tailing ones first).
 
 | | |
 |---|---|
-| Files | `wpn_spawn_bullet`, `wpn_spawn_missile` (`19078.c`); the rounds and missiles are stepped in `flt_update` (`plr_flight.c`); `col_find_obj`, `col_find_obj_swept`, `col_test_world`, `map_tile_height`, `map_ground_height`, `vec_local_angles` (`flt_main.c`); the AI's firing in `tgt.c` |
+| Files | `wpn_spawn_bullet`, `wpn_spawn_missile` (`fx_spawn.c`); the rounds and missiles are stepped in `flt_update` (`plr_flight.c`); `col_find_obj`, `col_find_obj_swept`, `col_test_world`, `map_tile_height`, `map_ground_height`, `vec_local_angles` (`flt_main.c`); the AI's firing in `tgt.c` |
 | Owns | `wpn_bullets` (64 `Bullet`), `wpn_missiles` (16 `Missile`), the missile's two models (`wpn_missile_model_far`, `_near`, from part 5) |
 | Reads | `obj_table` (boxes, hit points, sides), `map_objs`, the ground (`map_cells`, `map_models`, the height parts 3 and 4), `col_tile_kind1_end` and `col_tile_kind2_end` (from the mission's environment part), `flt_mission_flags` `0x400` (a cell without a ground model counts as ground, result 2) |
 | Writes | `Actor.hp`: a round takes 7 (10 for a round with flag `0x40`), a missile the low 7 bits of its `damage`; flags `0x1000` and `0x2000`; the kill camera (`cam_start_kill_view`); `plr_view_target`; explosions, debris and sounds; vibration when the player is hit |
@@ -156,7 +156,7 @@ move, so it aims at where its target was at the end of the step before.
 
 | | |
 |---|---|
-| Files | `19078.c`: `fx_spawn_smoke`, `fx_spawn_explosion`, `fx_spawn_shadow`, `fx_spawn_debris`, `fx_sprite_update`, `fx_debris_update`, `plr_muzzle_flash_init`; the death puffs and blasts in `38640.c`; `hit_puffs`; `sky_rain_update` (`plr_flight.c`); drawn by `obj_draw_sprites`, `obj_draw_all`, `obj_draw_lines` (`flt_main.c`) |
+| Files | `fx_spawn.c`: `fx_spawn_smoke`, `fx_spawn_explosion`, `fx_spawn_shadow`, `fx_spawn_debris`, `fx_sprite_update`, `fx_debris_update`, `plr_muzzle_flash_init`; the death puffs and blasts in `ai_orders.c`; `hit_puffs`; `sky_rain_update` (`plr_flight.c`); drawn by `obj_draw_sprites`, `obj_draw_all`, `obj_draw_lines` (`flt_main.c`) |
 | Owns | `fx_sprites` (32 `FxSprite`: smoke, explosion, the shadow), `fx_debris` (64 `FxDebris`), `plr_muzzle_flash` (2), `sky_rain` (128 `RainDrop`), `sky_stars` |
 | Reads | `rand`, `col_test_world` (debris bursting on the ground) |
 | Writes | the replay's effect records while `replay_recording` |
@@ -165,7 +165,7 @@ move, so it aims at where its target was at the end of the step before.
 
 | | |
 |---|---|
-| Files | `19078.c`: `cam_follow`, `cam_circle`, `cam_start_kill_view`, `cam_mode_next` (not called); `cam_init` (`flt_main.c`); the closing views in `plr_orbit_view`, `plr_crash`, `plr_land`; the replay's `demo_replay_camera` (`1CEC8.c`) |
+| Files | `fx_spawn.c`: `cam_follow`, `cam_circle`, `cam_start_kill_view`, `cam_mode_next` (not called); `cam_init` (`flt_main.c`); the closing views in `plr_orbit_view`, `plr_crash`, `plr_land`; the replay's `demo_replay_camera` (`hud_init.c`) |
 | Owns | `cam_obj` (`CamObj`: a motion state and its matrices), `cam_mode` (0 free, set by others; 1 cockpit; 2 behind; 3 the kill view), `cam_mode_saved`, `cam_target`, `cam_kill_time`, `cam_circle_*` |
 | Reads | `obj_table[cam_target]`, `pad_pressed` (the view button toggles 1 and 2 in `flt_update`; any of `0x1F00` ends the kill view) |
 | Writes | `cam_obj`, which the sky, the ground and the objects are drawn from; `map_high` (`flt_frame`, from its height) |
@@ -179,7 +179,7 @@ frames. The menus' camera (`cam_view`, `menu_cam`) is another object
 
 | | |
 |---|---|
-| Files | `1CEC8.c` (`hud_init`, `hud_init_state`, `hud_frame`), `hud_msg.c` (messages, banners, alerts, `hud_phase_events`, `hud_update`, `hud_update_readouts`), `hud_draw.c` (tapes, gunsight, map, radar), `hud_targets.c` (markers, lock, seeker, `hud_update_targets`), `2CF84.c` (`hud_init_gauges`, `hud_draw_gauges`: fuel, damage, missiles, time), `29FF4.c` (range classes) |
+| Files | `hud_init.c` (`hud_init`, `hud_init_state`, `hud_frame`), `hud_msg.c` (messages, banners, alerts, `hud_phase_events`, `hud_update`, `hud_update_readouts`), `hud_draw.c` (tapes, gunsight, map, radar), `hud_targets.c` (markers, lock, seeker, `hud_update_targets`), `flt_init.c` (`hud_init_gauges`, `hud_draw_gauges`: fuel, damage, missiles, time), `hud_range.c` (range classes) |
 | Owns | `hud_data` (`HudData`: fuel, hit points, clock, time left, the radar's state, the warnings), the packet buffers (`HudPrims`, `RadarPrims` and the rest), `hud_flags`, the message state (`hud_msg_timer`, `hud_msg_queue_id`, priorities), the banner state, `hud_alert_counts`, the 17 mission message words `hud_msg4_frames` to `evt_radio_cue_last` (set per mission by `flt_init_mission`), the message and banner tables (`hud_msg_table`, `hud_msg_strings`, `hud_banner_strings`, from the flight pack's part 7) |
 | Reads | `obj_table`, `tgt_records`, `wpn_missiles` (warnings, radar), `flt_mission_info` (clock, time limit, the height band, `radar_clear`), `game_state` (units, heading format), `flt_options` (the HUD and radio switches), the per-aircraft record of part 7 (lock ranges, seeker size, the fuel's seconds) |
 | Writes | the phase (take-off to flying; failed when the fuel runs out or the player leaves the area; mission 0x19's times), `game_state->end_hp` and `end_time`, the player's target (`tgt_records[0]`), `hud_target_screen_dist`, the music cues (`cdq_stream_ctl`), sounds |
@@ -196,8 +196,8 @@ deaths (`death_update`), hits on the wingman, the alerts
 
 | | |
 |---|---|
-| Files | `2CF84.c` (`flt_init_mission`, `flt_link_mission`, `obj_init_placed`, `obj_init_aircraft`, `obj_init_surface`, `flt_init_map_objs`, `flt_get_point`, `obj_respawn`), `441E4.c` (`evt_run` and its actions, `ai_run_op`, `ai_script_step`), `flt_check_end` (`flt_main.c`), `hud_phase_events` (`hud_msg.c`), the end tests in `flt_update` |
-| Owns | the mission block's tables (`flt_placements`, `flt_points`, `evt_table`, `flt_mission_info`, the map object tables) and counts; `flt_mission`, `flt_mission_flags`, `flt_level`, `flt_phase` and its times, `flt_ending`, `flt_end_phase`, `flt_start_locked`, `flt_wingman_obj`, `flt_ace_obj`; the goal and fail masks (`evt_goal_mask`, `evt_fail_mask`, statics of `441E4.c`) |
+| Files | `flt_init.c` (`flt_init_mission`, `flt_link_mission`, `obj_init_placed`, `obj_init_aircraft`, `obj_init_surface`, `flt_init_map_objs`, `flt_get_point`, `obj_respawn`), `ai_script.c` (`evt_run` and its actions, `ai_run_op`, `ai_script_step`), `flt_check_end` (`flt_main.c`), `hud_phase_events` (`hud_msg.c`), the end tests in `flt_update` |
+| Owns | the mission block's tables (`flt_placements`, `flt_points`, `evt_table`, `flt_mission_info`, the map object tables) and counts; `flt_mission`, `flt_mission_flags`, `flt_level`, `flt_phase` and its times, `flt_ending`, `flt_end_phase`, `flt_start_locked`, `flt_wingman_obj`, `flt_ace_obj`; the goal and fail masks (`evt_goal_mask`, `evt_fail_mask`, statics of `ai_script.c`) |
 | Reads | `game_state` (level, aircraft, wingman, aces), `sys_parts[4]` and `[8]` |
 | Writes | the actors' set-up; `game_state->killers` and `log` (cleared), `ok`, `events`; the music list (`cdq_set_stream_list`); `sys_mode_done`, `sys_next_mode` (3: back to the menus) |
 
@@ -207,7 +207,7 @@ deaths (`death_update`), hits on the wingman, the alerts
 
 | | |
 |---|---|
-| Files | in the flight: `debrief_log_init`, `debrief_log_track`, `debrief_log_kill` (`441E4.c`); in the menus: `80B7C.c` (`debrief_*`, `rank_*`), `851C4.c` (`dmgcost_*`, the repair cost screen) |
+| Files | in the flight: `debrief_log_init`, `debrief_log_track`, `debrief_log_kill` (`ai_script.c`); in the menus: `debrief.c` (`debrief_*`, `rank_*`), `dmgcost.c` (`dmgcost_*`, the repair cost screen) |
 | Owns | the log in `game_state->log` (`0x800` bytes of `DebriefLogEntry` words: the player's place every 120 steps, each kill with its place, time and type) and `game_state->killers` (who shot each actor); in the menus the tables in the executable: `debrief_points_tbl` (points per target type), `debrief_mission_points_tbl`, `rank_thresholds` (20), the bonus aircraft tables |
 | Reads | `game_state` (`end_time`, `end_hp`, `events`, `mission`, `flags` `0x400` free mission), `save_slot_rec` |
 | Writes | `save_slot_rec` (money, points, stage, aircraft, kills, times: `debrief_commit_campaign`), `save_sys_rec` (cleared missions, best times, totals: `debrief_commit_records`), `msel_branch` (`debrief_check_branch`) |
@@ -220,7 +220,7 @@ the debriefing.
 
 | | |
 |---|---|
-| Files | `497F0.c` (`snd_init`, `snd_play`, `snd_play_note`, `snd_update`, `snd_set_volume`, `snd_stop_all`, voices), `snd_play_at`, `snd_pan_1c_at` (`flt_main.c`: by distance and side); the CD streams in `cd_queue.c` and `cd_loader.c` (`cdq_set_stream_list`, `cdq_stream_ctl`, `cdld_stream_step`, `cdvol_*`) |
+| Files | `font_print.c` (`snd_init`, `snd_play`, `snd_play_note`, `snd_update`, `snd_set_volume`, `snd_stop_all`, voices), `snd_play_at`, `snd_pan_1c_at` (`flt_main.c`: by distance and side); the CD streams in `cd_queue.c` and `cd_loader.c` (`cdq_set_stream_list`, `cdq_stream_ctl`, `cdld_stream_step`, `cdvol_*`) |
 | Owns | `snd_table` (139 `SndEntry`, in the executable), the 24 voices, `snd_se_volume`, `snd_cd_volume`, `snd_mono`; the stream list `cdq_list` |
 | Reads | `sys_paused` (lowers the volume), the listener (the player) for the panned sounds |
 | Writes | the SPU; the CD-ROM drive's XA playback |
@@ -233,7 +233,7 @@ later code asks for one of them by its place in the list (below and
 
 | | |
 |---|---|
-| Files | `flt_main.c`: `map_draw`, `map_find_rows`, `map_draw_*`, `map_subdiv_*`, `map_draw_objs`, `map_draw_rows_high`, `sky_init`, `sky_draw`, `flt_load_env`, `flt_init_fog_cluts`, `fog_clut_fade` (`4BCA0.c`); the models' drawing `mdl_draw_*`, `obj_draw_all` |
+| Files | `flt_main.c`: `map_draw`, `map_find_rows`, `map_draw_*`, `map_subdiv_*`, `map_draw_objs`, `map_draw_rows_high`, `sky_init`, `sky_draw`, `flt_load_env`, `flt_init_fog_cluts`, `fog_clut_fade` (`font_kanji.c`); the models' drawing `mdl_draw_*`, `obj_draw_all` |
 | Owns | `map_cells`, `map_models`, `map_high_models`, `map_objs`, `map_scroll_x`, `map_scroll_z`, `map_high`; the sky's colours (`sky_top_*`, `sky_mid_*`, `fog_*`, `flt_clear_*` from the environment part; `sky_high_colors` in the executable) and packets; `obj_model_lods` |
 | Reads | `cam_obj`, `flt_mission_flags` (stars, rain, the high sky's palette, the earth's curve) |
 | Writes | the ordering tables only, and the scratchpad |
@@ -242,7 +242,7 @@ later code asks for one of them by its place in the list (below and
 
 | | |
 |---|---|
-| Files | `47220.c` (`pad_read`, `pad_scale_axes`, `pad_vib_*`), `46CA4.c` (`pad_init`, `pad_decode_all`, `pad_set_act`), the key configuration in `keycfg.c` |
+| Files | `pad_read.c` (`pad_read`, `pad_scale_axes`, `pad_vib_*`), `pad_init.c` (`pad_init`, `pad_decode_all`, `pad_set_act`), the key configuration in `keycfg.c` |
 | Owns | `pad_held`, `pad_pressed`, `pad_raw*`, `pad_repeat`, `pad_axes[4]` (throttle, pitch, roll, yaw), `pad_type`, the four `PadCfg` configurations |
 | Shared | read by the player, the camera, the pause, `flt_check_end`; the configurations are saved in `SaveSys` |
 
@@ -261,11 +261,11 @@ ending ([`formats.md`](formats.md), "Flight packs").
 
 | System | Files |
 |---|---|
-| Start-up, heap, loading, fonts | `497F0.c` (`sys_init_hw`, `font_init`, `font_print`), `4BCA0.c` (`sys_heap_alloc`, `sys_load_tim`, the Kanji ROM glyphs), `sys_load.c`, `sys_exec.c`, `cd_loader.c`, `cd_queue.c` |
+| Start-up, heap, loading, fonts | `font_print.c` (`sys_init_hw`, `font_init`, `font_print`), `font_kanji.c` (`sys_heap_alloc`, `sys_load_tim`, the Kanji ROM glyphs), `sys_load.c`, `sys_exec.c`, `cd_loader.c`, `cd_queue.c` |
 | Display slots, debug windows | `disp_slots_init.c`, `disp_slot.c`, `debug_menu.c`, `debug_info.c` |
-| Title, options, key configuration | `title_main.c`, `title_screens.c`, `5AF00.c`, `keycfg.c`, `616E4.c` |
-| Memory card and saves | `616E4.c` (`card_*`), `62720.c` (`save_*`), `65F84.c` (`save_slot_*`, `save_sys_*`), `70DCC.c` (`save_write_slot`, `save_load_slot`) |
-| Menus: mission select, briefing, shop, aircraft select, records | `62720.c` (`menu_run`, the model viewer, the sound test), `65F84.c` (`menu_init*`, `menu_entry_ids`), `67AC4.c`, `menu_text.c`, `menu_widgets.c`, `6991C.c`, `menu_select.c` (`msel_*`, `shop_*`, `rec_*`), `70DCC.c` (`brief_*`, `sup_*`, `acsel_*`, `mmdl_*` menu models, `cam_*` menu camera) |
-| Debriefing and ranks | `80B7C.c`, `851C4.c` |
+| Title, options, key configuration | `title_main.c`, `title_screens.c`, `title_init.c`, `keycfg.c`, `card_event.c` |
+| Memory card and saves | `card_event.c` (`card_*`), `save_card.c` (`save_*`), `menu_init.c` (`save_slot_*`, `save_sys_*`), `brief_main.c` (`save_write_slot`, `save_load_slot`) |
+| Menus: mission select, briefing, shop, aircraft select, records | `save_card.c` (`menu_run`, the model viewer, the sound test), `menu_init.c` (`menu_init*`, `menu_entry_ids`), `menu_page.c`, `menu_text.c`, `menu_widgets.c`, `win_anim.c`, `menu_select.c` (`msel_*`, `shop_*`, `rec_*`), `brief_main.c` (`brief_*`, `sup_*`, `acsel_*`, `mmdl_*` menu models, `cam_*` menu camera) |
+| Debriefing and ranks | `debrief.c`, `dmgcost.c` |
 | Demo | `demo_main.c`, `demo_init.c`, `demo_replay.c` |
 | Movies | `dat01` ([`dat01.md`](dat01.md), [`formats.md`](formats.md)) |

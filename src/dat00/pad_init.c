@@ -1,3 +1,4 @@
+/* Controller setup and decoding (pad_*); also obj_deactivate_marked, obj_ai_off_2_3 and obj_wake_all. */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"

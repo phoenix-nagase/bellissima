@@ -32,7 +32,7 @@ int menu_proj_from;
 int menu_proj_to;
 char *menu_line_recs;
 int menu_line_count;
-// name?: (set to -1 by menu_select and 70DCC as a menu screen starts; nothing reads it)
+// name?: (set to -1 by menu_select and brief_main as a menu screen starts; nothing reads it)
 int D_800B8268;
 int menu_page_switch_latch;
 int menu_scene_time; /* likely: frames since the hangar or shop scene began */
@@ -59,8 +59,8 @@ extern TILE *menu_tile_prims[];
 int menu_ac_loaded;
 extern CamSet menu_cam; /* the menus' camera moves */
 extern CamView cam_view;
-/* ALIAS: cam_view.at.vx under its own symbol; some of 70DCC's and
-   menu_select's accesses only match through it (70DCC declares the other
+/* ALIAS: cam_view.at.vx under its own symbol; some of brief_main's and
+   menu_select's accesses only match through it (brief_main declares the other
    words it alone names so) */
 PART_NAME(int, cam_view_at, &cam_view.at.vx);
 

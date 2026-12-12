@@ -1,3 +1,4 @@
+/* Text drawing (font_*); also the sound driver (snd_*) and the system start-up (sys_init*). */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -18,7 +19,7 @@ extern SPRT sys_unused_sprts[]; /* two 8x8 SPRT sys_init_timer_light fills in; n
 extern unsigned char snd_voice_of[0x100]; /* commons.c */
 extern S4 snd_voices[];
 
-/* 497F0's .data, 0x800AC528-0x800ACED8. */
+/* font_print's .data, 0x800AC528-0x800ACED8. */
 /* Two rising 128-byte curves; nothing names them. */
 // name?: curve_exp_log_tbl (two 128-byte 0..255 curves, one exponential, one logarithmic; no reader found)
 unsigned int D_800AC528[64] = {
@@ -173,7 +174,7 @@ SndEntry snd_table[139] = {
     { 0x000697D0, 0x14, 0x2400, 0x483F, 0x80FF, 0x1FC0 },
 };
 
-/* 497F0's uninitialised data: commons, which the linker places. */
+/* font_print's uninitialised data: commons, which the linker places. */
 // name?: (the D_ commons here are written only, by sys_reset_state and font_put_kanji; nothing in this program reads them, so the code gives no name)
 int D_800B7C5C;
 int D_800B7C60;
