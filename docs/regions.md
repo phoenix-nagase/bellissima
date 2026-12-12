@@ -249,28 +249,28 @@ game code:
 3. **Two changes inside game files, both releases of Japan:**
    - At the end of `title_screens.c`: USA has `title_screen5_init` (empty),
      `title_screen5_update`, then `title_goto_top`, the first function of the
-     *between* file `5AF00.c`. Japan has a 32-byte function of its own, the
+     *between* file `title_init.c`. Japan has a 32-byte function of its own, the
      twin of `title_screen5_update`, a 44-byte function, then the empty function,
      then the twin of `disp_clear_frame`. The 44-byte function is the ancestor
      of `title_goto_top`: `title_screen5_update`'s twin calls it where USA's calls
      `title_goto_top`, and like it, it sets two byte flags (and calls the empty
      function). In Japan it lies between two functions that USA puts in
      `title_screens.c`.
-   - `fmt_int_right` (number to text, in the *between* file `6991C.c`) is,
+   - `fmt_int_right` (number to text, in the *between* file `win_anim.c`) is,
      in Japan, between the twins of `debrief_draw_amount` and `debrief_sum_credit`,
-     inside USA's `70DCC.c`; its USA place holds an unrelated 80-byte
+     inside USA's `brief_main.c`; its USA place holds an unrelated 80-byte
      function. The function changed objects between the two versions.
 
 What it implies for the between ranges:
 
-- `5AF00.c` (`0x80072F00`-`0x80073D60`): a lead, not proof. If
+- `title_init.c` (`0x80072F00`-`0x80073D60`): a lead, not proof. If
   `title_screen5_init` and `title_screen5_update` were in one object in Japan, as they
   are in USA, `title_goto_top`'s ancestor was in that object too, which puts
   `title_goto_top` in `title_screens.c` and moves the start of the between file to
   `0x80072F14`. That assumes the source file that held them did not change
   its membership between April and July 1997, and the empty function did move
   inside it. The build allows either placement.
-- `6991C.c`: nothing. `fmt_int_right` is inside the range, not at an edge,
+- `win_anim.c`: nothing. `fmt_int_right` is inside the range, not at an edge,
   and its move says only that the object holding it was edited.
 - The other fourteen: nothing. Around and inside each, the other builds
   change some functions (most often by a few instructions) and add or drop
@@ -453,7 +453,7 @@ HUD message queue's delays, and the key-configuration types.
   (`caption_modes`, `caption_sprts`, `caption_count`,
   `title_story_captions`); `regionmap.py` reports the rest as collisions.
 - **`config/<tag>/regionmap.txt`** also fixes subsegment starts the mapping
-  gets wrong: the read-only data after `sys_load.c`, `menu_widgets.c` and `70DCC.c`,
+  gets wrong: the read-only data after `sys_load.c`, `menu_widgets.c` and `brief_main.c`,
   where translated strings come before USA's first.
 - **Tools.** `trycc.py --region` and `asmdiff.py --region` resolve `$gp`
   against the release's value; `make progress` counts a release's
@@ -519,7 +519,7 @@ whose names come from Rev 1's split.
   `#ifndef REGION_JPN`, and `libetc.c` includes the four at its end.
 - **Link order of title_screens.c.** `title_goto_top`'s ancestor is the
   last function but one of `title_screens.c`, after `title_screen5_update`
-  (see "Link order"); 5AF00.c starts at `disp_clear_frame`
+  (see "Link order"); title_init.c starts at `disp_clear_frame`
   (`config/<tag>/regionmap.txt`). Japan's `title_screen5_init` is a
   32-byte function in USA's place and the empty one follows
   `title_goto_top`.
@@ -533,7 +533,7 @@ whose names come from Rev 1's split.
   that lost its address to another variable (USA's `rsin_tbl_minus_c00`
   lands on `keycfg_rows_negcon` in Rev 1).
 - **Read-only data.** As in France and Germany, the strings after the jump
-  tables of `sys_load.c`, `menu_widgets.c` and `70DCC.c` start with Japan's
+  tables of `sys_load.c`, `menu_widgets.c` and `brief_main.c` start with Japan's
   own (`regionmap.txt`).
 - **The caption.** Japan prints a caption under the menus as France and
   Germany do, with a printer of its own, `caption_print`: `MENU_CAPTION(s)`
@@ -564,7 +564,7 @@ caption C: `keycfg_exit_store`, `keycfg_mode_update`, `keycfg_type_update`,
 `msel_data_frame`, `msel_system_frame`, `msel_mission_frame`,
 `acsel_draw_gauges`, `brief_text_frame`, `sup_order_frame`,
 `dmgcost_frame`, `flt_init_mission`, `title_story_text_draw`, and
-`fmt_int_right` (6991C.c's C, linked in `70DCC.c` in Japan). With Japan's
+`fmt_int_right` (win_anim.c's C, linked in `brief_main.c` in Japan). With Japan's
 calls to its caption functions in `#ifdef REGION_JAPAN` blocks:
 `menu_init_common`, `menu_init_data`, `dmgcost_init`, `rec_log_start`,
 `rec_log_frame`, `rec_times_frame`, `title_ending_update`,

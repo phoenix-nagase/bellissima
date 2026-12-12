@@ -1682,7 +1682,7 @@ void title_screen5_update(void)
     }
 }
 
-/* Japan links title_goto_top (5AF00.c in USA) here, and an empty function
+/* Japan links title_goto_top (title_init.c in USA) here, and an empty function
    after it. */
 #ifdef REGION_JAPAN
 void title_goto_top(void) { title_screen_new = 1; title_screen = 0; func_80073E64(1); }

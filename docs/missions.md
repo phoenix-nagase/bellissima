@@ -22,7 +22,7 @@ occur. Below, a mission's number is `flt_mission` unless said.
 ## Which mission is flown
 
 The campaign is a list of stages (`save_slot_rec->stage`, at most
-`0x14`). `msel_stage_missions` (`80B7C.c`) gives a stage's one or two
+`0x14`). `msel_stage_missions` (`debrief.c`) gives a stage's one or two
 missions from `msel_stage_first_mission` (in the executable):
 
 - a second choice at four stages when the last debriefing set
@@ -33,7 +33,7 @@ missions from `msel_stage_first_mission` (in the executable):
 `debrief_check_branch` sets `msel_branch` after five missions
 (`game_state->mission` 2, 5, 8, 21, 23), each by a count of kills of a
 kind the debriefing tallied. The briefing entry (6 to 29) follows the
-stage and the route (`menu_entry_ids`, `65F84.c`). The difficulty level is `game_state->level`
+stage and the route (`menu_entry_ids`, `menu_init.c`). The difficulty level is `game_state->level`
 (`flt_level`, 0 to 2).
 
 ## What is data
@@ -42,12 +42,12 @@ stage and the route (`menu_entry_ids`, `65F84.c`). The difficulty level is `game
 |---|---|---|
 | The ground, the map, the models, the textures | flight pack parts 0, 1, 3, 4, 8, 9 | `flt_link_data`, `flt_init_objects` |
 | The sky's colours, the fog, the two ground classes, the mission number | flight pack part 6 | `flt_init`, `flt_load_env` |
-| The actors, their AI, their scripts, the events, the settings, the map objects | flight pack part 2, the mission block (below), one per level | `flt_init_mission` (`2CF84.c`) |
+| The actors, their AI, their scripts, the events, the settings, the map objects | flight pack part 2, the mission block (below), one per level | `flt_init_mission` (`flt_init.c`) |
 | The radio's texts and the message chain | flight pack part 7, the same in every mission | `hud_init`, `hud_msg_post` |
 | The mission's extra sound samples | flight pack part 10 | `snd_upload_extra` |
 | The mission's flags (weather, stars, landing, special rules) | `mission_flags_tbl[34]` in the executable (`flt_main.c`) | `flt_init` into `flt_mission_flags` |
 | The music | two tables of 34 stream numbers in the executable (`flt_init_mission`) | `cdq_set_stream_list` |
-| Points, rewards, targets for the debriefing | the executable (`menu_init_tables`, `70DCC.c`): `debrief_points_tbl`, `debrief_mission_points_tbl`, `menu_mission_reward_tbl`, `menu_mission_target_tbl` | `80B7C.c` |
+| Points, rewards, targets for the debriefing | the executable (`menu_init_tables`, `brief_main.c`): `debrief_points_tbl`, `debrief_mission_points_tbl`, `menu_mission_reward_tbl`, `menu_mission_target_tbl` | `debrief.c` |
 | The briefing (map, text, points shown) | entries 6 to 29 | `menu_init_mission`, `brief_*` |
 
 Only the mission block differs between a mission's three levels; the
@@ -134,7 +134,7 @@ aircraft fights by its class ([`modules.md`](modules.md), "The AI").
 A script node (24 bytes, `ai_script_nodes`) is either an op (byte 0 = 0;
 byte 1 the op; byte 2 an event; words for the op's arguments) or a list
 (byte 0 = 1; byte 1 a count; then node numbers). `ai_script_step`
-(`441E4.c`) runs a list's ops one after the other, going down nested
+(`ai_script.c`) runs a list's ops one after the other, going down nested
 lists; when an op ends with result 1 its event is run (`0xFF` none);
 when the list ends the actor goes back to unscripted flight. The ops
 (`ai_run_op`):
@@ -154,7 +154,7 @@ when the list ends the actor goes back to unscripted flight. The ops
 
 ## Events and triggers
 
-An event (`EvtEntry`, `evt_run` in `441E4.c`) is a group (byte 0 not 0:
+An event (`EvtEntry`, `evt_run` in `ai_script.c`) is a group (byte 0 not 0:
 a count and up to ten event numbers, run in turn) or an action:
 
 | Kind | Action |
@@ -236,8 +236,8 @@ the menus (mode 3) on START or when the closing view ends.
 
 `game_state->ok` is set at the start and cleared when the flight ends in
 phase 8 or `0x10` (unless landed, `tgt_frame`) and by events 4 and 6.
-Back in the menus (`menu_init` in `62720.c`, `menu_init_result_state` in
-`65F84.c`) an accomplished mission opens the debriefing
+Back in the menus (`menu_init` in `save_card.c`, `menu_init_result_state` in
+`menu_init.c`) an accomplished mission opens the debriefing
 (`debrief_frame`); otherwise the menus open on the repair bill
 (`dmgcost_frame`) and load the briefing entries with `menu_entry_ids(..,
 0)` instead of 1, which reads as another try at the same stage
@@ -247,10 +247,10 @@ Back in the menus (`menu_init` in `62720.c`, `menu_init_result_state` in
 
 ## Scoring
 
-The flight keeps a log in `game_state->log` (`debrief_log_*`, `441E4.c`):
+The flight keeps a log in `game_state->log` (`debrief_log_*`, `ai_script.c`):
 the player's position every 120 steps, and each kill with its place,
 time and type (the placement's `s8E`) and whether the player made it
-(`game_state->killers`). The debriefing (`80B7C.c`) replays the log on
+(`game_state->killers`). The debriefing (`debrief.c`) replays the log on
 the map and then:
 
 - `debrief_tally_log`, `debrief_add_kill`: counts the kills by type and
@@ -276,13 +276,13 @@ Every test of a mission's number in the flight, by file:
 
 | File | Missions | What |
 |---|---|---|
-| `2CF84.c` (`flt_init_mission`) | 9, 12, 13, 17, 22, 25, 27, 31, 32, 33 | radio words; 13 marks one of eight actors, picked at random; `0x21` makes slots 3-7 come back after death |
-| `2CF84.c` (`flt_init_mission`) | all | the nine music streams: the mission's own two (tables `a` and `b`), then fixed ones for the end, the landing and the endings of `0x1F` and `0x21` |
+| `flt_init.c` (`flt_init_mission`) | 9, 12, 13, 17, 22, 25, 27, 31, 32, 33 | radio words; 13 marks one of eight actors, picked at random; `0x21` makes slots 3-7 come back after death |
+| `flt_init.c` (`flt_init_mission`) | all | the nine music streams: the mission's own two (tables `a` and `b`), then fixed ones for the end, the landing and the endings of `0x1F` and `0x21` |
 | `flt_main.c` | 6, `0x10`, `0x18`, `0x19`, `0x1E`, `0x21` | ceiling, the start's height test, map objects (`flt_init_objects`), collisions (`col_test_world`), Japan's texture strip |
 | `plr_flight.c` | 8, `0x17`, `0x19`, `0x1F`, `0x20`, `0x21` | moving models, the end at a time, the special endings |
-| `19078.c` | `0xF`, `0x18`, `0x1A`, `0x1E` (`plr_land_mission_ids`) | the landing missions |
-| `hud_msg.c`, `hud_draw.c`, `1CEC8.c` | 6, `0x10`, `0x19`, `0x1F`, `0x20`, `0x21` | warnings, messages at the end, the readouts |
-| `ai_air.c`, `441E4.c` | `0x20`, `0x21` | deaths and events with a special ending |
+| `fx_spawn.c` | `0xF`, `0x18`, `0x1A`, `0x1E` (`plr_land_mission_ids`) | the landing missions |
+| `hud_msg.c`, `hud_draw.c`, `hud_init.c` | 6, `0x10`, `0x19`, `0x1F`, `0x20`, `0x21` | warnings, messages at the end, the readouts |
+| `ai_air.c`, `ai_script.c` | `0x20`, `0x21` | deaths and events with a special ending |
 
 ## Mission 1, end to end
 

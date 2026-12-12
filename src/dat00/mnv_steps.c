@@ -51,7 +51,7 @@ int mnv_loop_step(char *base, int index, int rate, int speed)
         }
         if (((Actor *)base)->goal.roll < 0)
             speed = -speed;
-        /* PERFRAME(step): as the mnv_ functions of 33634.c: a rate moves 2
+        /* PERFRAME(step): as the mnv_ functions of ai_steer.c: a rate moves 2
            angle units a step toward the rate wanted, its angle by the rate
            a step, a turned_ word adds the rates up, and the slowing starts
            rate * rate / 4 before the angle asked for. The same in each step

@@ -1,3 +1,4 @@
+/* Kanji glyph upload and caching (font_kanji_*); also the debug window handlers, the vsync callbacks and TIM loading. */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -48,7 +49,7 @@
     { int t = *p; if (v) t |= 0x70; *p = t; } \
     p++;
 
-/* 4BCA0's uninitialised data: commons, which the linker places. */
+/* font_kanji's uninitialised data: commons, which the linker places. */
 int dbg_cursor_rel_x;
 
 /* Finds the open debug window under the cursor (dbg_cursor_x/y, 8.8 fixed):

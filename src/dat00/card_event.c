@@ -16,7 +16,7 @@
 extern char *gamecfg_labels[9];
 extern POLY_F4 *gamecfg_bar_quads[];
 
-/* 616E4's uninitialised data: commons, which the linker places. */
+/* card_event's uninitialised data: commons, which the linker places. */
 int card_ev_sw_ioe;
 int card_ev_sw_error;
 int card_ev_sw_timeout;

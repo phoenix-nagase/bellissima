@@ -1,12 +1,12 @@
 # tools/regionmap.py --write reads this (see region_config there).
 # subsegment <program> <USA offset> <offset here>: a start it would map wrongly.
 #
-# 5AF00.c starts at disp_clear_frame: title_goto_top, its first function in
+# title_init.c starts at disp_clear_frame: title_goto_top, its first function in
 # USA, is linked at the end of title_screens.c here (docs/regions.md, "Link
 # order").
 subsegment dat00 0x5AF00 0x5BE6C
 #
-# The strings after menu_widgets.c's and 80B7C.c's jump tables: this release
+# The strings after menu_widgets.c's and debrief.c's jump tables: this release
 # has its own before USA's first, so the mapped start falls among them.
 subsegment dat00 0x22C0 0x2B84
 subsegment dat00 0x3240 0x3DFC
@@ -18,10 +18,10 @@ subsegment dat00 0x11C4 0x11C4
 subsegment dat00 0x955E0 0x97160
 # keycfg's data is C for USA only (REGION(data)): its action names and
 # layouts differ here.
-# 616E4's data is C for USA only (REGION(data)): its label pointers do not
+# card_event's data is C for USA only (REGION(data)): its label pointers do not
 # map to this release's strings.
 # menu_select's data starts with three pairs of menu captions that USA lacks,
-# after 6991C's two tab names.
+# after win_anim's two tab names.
 subsegment dat00 0x96FC4 0x98CD4
 # menu_select's data is C for USA only (REGION(data)): France, Germany and
 # Japan have save-screen captions in it that USA lacks.

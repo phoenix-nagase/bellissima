@@ -61,11 +61,11 @@ Rules that follow from them:
   keeps the console's form under `PSX_BUILD` and the host's is the full
   object or the value read: `acsel_saved_cams` (`src/dat00/commons.c`),
   `TITLE_GAME_AVAIL` (`src/dat00/title_screens.c`), and
-  `SPU_SET_VOICE_ATTR` (`src/dat00/497F0.c`) for the result of a library
+  `SPU_SET_VOICE_ATTR` (`src/dat00/font_print.c`) for the result of a library
   function this release returns a value from and later SDK headers declare
   `void`.
 - Variable arguments are read with `va_start`, `va_arg` and `va_end`.
-  `font_printf` (`src/dat00/47220.c`) defines the SDK header's forms of
+  `font_printf` (`src/dat00/pad_read.c`) defines the SDK header's forms of
   them for the matching build (a pointer stepped along the stack) and
   includes `<stdarg.h>` for a host.
 - SDK functions are declared in `include/psyq/` with the SDK's own
@@ -88,7 +88,7 @@ Rules that follow from them:
   form is the one the console's code needs. Only
   a shift that stands for a pointer's size has no such form and is split
   under `PSX_BUILD` (`OBJ_SUM` in `src/dat00/hud_targets.c`,
-  `viewer_draw_model` in `src/dat00/62720.c`).
+  `viewer_draw_model` in `src/dat00/save_card.c`).
 - A local buffer is as large as what a callee writes to it or reads from
   it (`int pos[4]` for a point `fx_spawn_debris` copies as four words, a
   `short [4]` for an `SVECTOR`), and two locals a callee reads as one
@@ -104,7 +104,7 @@ Rules that follow from them:
   `src/dat00/demo_main.c`, under `PSX_BUILD`).
 - A file's words stay what the file holds. Where the console turns offsets
   into addresses in place, a host keeps the offsets and adds the base at
-  each use: `HUD_SECTION` (`src/dat00/1CEC8.c`) for the HUD block's
+  each use: `HUD_SECTION` (`src/dat00/hud_init.c`) for the HUD block's
   sections.
 
 `tools/hostlint.py`, run on a host build's `compile_commands.json` with
@@ -118,7 +118,7 @@ Reads one past an array, which the console takes from whatever data follows,
 are found by running the port under AddressSanitizer. The fix keeps the
 console's form under `PSX_BUILD` and gives a host the same bytes from the
 object that follows on the console, as `FONT_WIDTH` (`src/dat00/menu_widgets.c`)
-and `RANK_THRESHOLD_BELOW` and `BONUS_AC_NAME` (`src/dat00/80B7C.c`) do.
+and `RANK_THRESHOLD_BELOW` and `BONUS_AC_NAME` (`src/dat00/debrief.c`) do.
 
 What a 64-bit host still needs: the file table at 0x80016804 (counts and entry
 addresses in one `int` array), the other records read from files whose

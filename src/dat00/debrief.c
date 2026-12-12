@@ -1,3 +1,4 @@
+/* Debriefing (debrief_*); also the ranking screen (rank_*). */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -51,11 +52,11 @@ extern POLY_FT4 *rank_grid_quads[];
     p->v3 = (V) + (H)
 #define PUT_NUM2(base, k) do { int *b = (base); int *q = b + (k); debrief_count_buf[2] = *q / 10 + 0x30; debrief_count_buf[3] = *q % 10 + 0x30; menu_print((char *)out, x + 0x70, y); } while (0)
 
-/* 80B7C's .sbss, 0x800B7BF8-0x800B7BFD: the text of a count ("x" and
+/* debrief's .sbss, 0x800B7BF8-0x800B7BFD: the text of a count ("x" and
    digits). */
 static char debrief_count_buf[5];
 
-/* 80B7C's uninitialised data: commons, which the linker places. */
+/* debrief's uninitialised data: commons, which the linker places. */
 POLY_FT4 *debrief_map_quads;
 int *debrief_launcher_credit;
 int *debrief_gun_credit;
@@ -92,8 +93,8 @@ int rank_cursor;
 char *debrief_log;
 
 /* The debriefing and the rank screen. Their strings and data follow
-   70DCC.c's, and the jump tables after them are 8-aligned from this file's
-   first string, not from 70DCC.c's in every release. */
+   brief_main.c's, and the jump tables after them are 8-aligned from this file's
+   first string, not from brief_main.c's in every release. */
 
 /* Two words before debrief_ace_types that no code reads by this name. */
 /* FAKE(section): small object retail has in .data, reached with lui; cc1 -G8 would put it in .sdata */
@@ -1113,7 +1114,7 @@ int debrief_draw_amount(int i, int x, int y) {
 }
 
 #ifdef REGION_JAPAN
-/* Japan links fmt_int_right here, not in 6991C.c: the same C as there. */
+/* Japan links fmt_int_right here, not in win_anim.c: the same C as there. */
 void fmt_int_right(int n, char *buf, int width) {
     int start;
 

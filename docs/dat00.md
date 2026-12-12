@@ -98,27 +98,27 @@ limit of one, and may hold several objects.
 |---|---|---|---|---|
 | `flt_main.c` | `0x8001BF24`-`0x8002B970` | 62 | `0x80018068` | start of code: an empty function, then crt0 |
 | `plr_flight.c` | `0x8002B970`-`0x80031078` | 19 | | *between*: the tables at `0x80018068` (`flt_draw`) and `0x8001807C` (`plr_m21_accomplished`) differ mod 8 |
-| `19078.c` | `0x80031078`-`0x80034968` | 15 | `0x8001807C`-`0x80018180` | last place for the boundary above |
+| `fx_spawn.c` | `0x80031078`-`0x80034968` | 15 | `0x8001807C`-`0x80018180` | last place for the boundary above |
 | `demo_replay.c` | `0x80034968`-`0x80034EC8` | 1 | `0x80018180` | found: `plr_land`'s table ends at `0x80018180`, not a multiple of 8 from `0x8001807C`, and `demo_replay_load_frame`'s follows unpadded; the two functions are adjacent |
-| `1CEC8.c` | `0x80034EC8`-`0x80035F40` | 6 | | *between*: the table at `0x80018180` is followed by constants of `hud_update` (`0x800181A4`) |
+| `hud_init.c` | `0x80034EC8`-`0x80035F40` | 6 | | *between*: the table at `0x80018180` is followed by constants of `hud_update` (`0x800181A4`) |
 | `hud_msg.c` | `0x80035F40`-`0x8003A8B0` | 19 | `0x80018224`-`0x8001825C` | one unit from here to its end by its interleaved `.sbss` statics (`0x800B7940`-`0x800B7998`) |
 | `hud_draw.c` | `0x8003A8B0`-`0x80041FF4` | 12 | `0x800182B4`-`0x80018314` | found: the table at `0x80018244` is followed by data of `hud_init_prims`, and everything before is one unit |
-| `29FF4.c` | `0x80041FF4`-`0x80042064` | 2 | | *between*: the table at `0x800182D4` (`hud_draw_radar`) is followed by constants of `hud_update_targets` (`0x80018314`) |
+| `hud_range.c` | `0x80041FF4`-`0x80042064` | 2 | | *between*: the table at `0x800182D4` (`hud_draw_radar`) is followed by constants of `hud_update_targets` (`0x80018314`) |
 | `hud_targets.c` | `0x80042064`-`0x80044F84` | 8 | | `hud_init_markers` to `hud_update_targets` share `.sbss` statics (`0x800B79D0`-`0x800B79F4`); the object's read-only data is `hud_update_targets`'s table of message ids (`0x80018314`), and all of the old unit's `.data` and `.sdata` are its own |
-| `2CF84.c` | `0x80044F84`-`0x80047C60` | 12 | `0x80018420`-`0x800184E4` | found: the tables are 8-aligned from `hud_init_gauges`'s constants (`0x80018330`) and not from the message-id table before them, which `hud_update_targets`, the function before, reads |
+| `flt_init.c` | `0x80044F84`-`0x80047C60` | 12 | `0x80018420`-`0x800184E4` | found: the tables are 8-aligned from `hud_init_gauges`'s constants (`0x80018330`) and not from the message-id table before them, which `hud_update_targets`, the function before, reads |
 | `ai_air.c` | `0x80047C60`-`0x8004B634` | 20 | `0x8001850C`-`0x80018590` | found: one object from `ai_set_state` to `ai_surface_update`, which has `ai_set_state`, `obj_move_xz` and `obj_velocity_from_heading` expanded in place, the last two called by nothing ("Inline expansions" below). The table at `0x80018480` (`flt_init_mission`) is followed by constants of `death_update` (`0x800184E4`), so the object starts no earlier than `ai_set_state` |
-| `33634.c` | `0x8004B634`-`0x8004DF98` | 17 | | *between*: the tables at `0x8001857C` (`ai_air_update`) and `0x80018590` (`mnv_loop_step`) differ mod 8 |
+| `ai_steer.c` | `0x8004B634`-`0x8004DF98` | 17 | | *between*: the tables at `0x8001857C` (`ai_air_update`) and `0x80018590` (`mnv_loop_step`) differ mod 8 |
 | `mnv_steps.c` | `0x8004DF98`-`0x80050488` | 9 | `0x80018590`-`0x800185FC` | last place for the boundary above |
 | `obj_debris.c` | `0x80050488`-`0x80050640` | 1 | | *between*: the table at `0x800185E8` (`mnv_takeoff`) is followed by constants of `death_blast_puff` (`0x800185FC`) |
-| `38640.c` | `0x80050640`-`0x80059B2C` | 65 | `0x800188B4`-`0x800189D0` | last place for the boundary above; the unit runs to `mnv_level_fire`, whose constant (`0x800188A4`) precedes its tables |
+| `ai_orders.c` | `0x80050640`-`0x80059B2C` | 65 | `0x800188B4`-`0x800189D0` | last place for the boundary above; the unit runs to `mnv_level_fire`, whose constant (`0x800188A4`) precedes its tables |
 | `tgt.c` | `0x80059B2C`-`0x8005B670` | 25 | | *between*: the tables at `0x800189BC` (`ai_head_to_step`) and `0x800189D0` (`ai_update_speed`) differ mod 8 |
 | `ai_speed.c` | `0x8005B670`-`0x8005C1E4` | 2 | `0x800189D0`-`0x80018A3C` | starts at `ai_step_speed` at the latest: nothing calls it and `ai_update_speed` has it expanded in place ("Inline expansions" below) |
-| `441E4.c` | `0x8005C1E4`-`0x8005ECA4` | 33 | `0x80018A3C`-`0x80018B40` | found: `ai_update_speed`'s tables end at `0x80018A3C`, not a multiple of 8 from `0x800189D0`, and `mnv_run_op`'s follows unpadded; `debrief_log_init` on share `.sbss` statics with `evt_run`. It ends after `ai_script_step` at the earliest: that function has `ai_script_leaf`, `ai_script_next` and `ai_script_head` expanded in place, which nothing calls ("Inline expansions" below) |
-| `46CA4.c` | `0x8005ECA4`-`0x8005F220` | 8 | | *between*: the table at `0x80018AF4` (`ai_run_op`) is followed by constants of `pad_read` (`0x80018B40`). `pad_init` to `pad_set_act` share `.bss` statics, so are in one object |
-| `47220.c` | `0x8005F220`-`0x800617F0` | 28 | `0x80018B68` | `pad_vib_start` and `pad_read` share `.sbss` statics (`0x800B7A1C`) |
-| `497F0.c` | `0x800617F0`-`0x80063A60` | 39 | | *between*: the table at `0x80018B68` (`font_printf`) is followed by a string of `sys_exec_load_and_run` (`0x80018C40`) |
+| `ai_script.c` | `0x8005C1E4`-`0x8005ECA4` | 33 | `0x80018A3C`-`0x80018B40` | found: `ai_update_speed`'s tables end at `0x80018A3C`, not a multiple of 8 from `0x800189D0`, and `mnv_run_op`'s follows unpadded; `debrief_log_init` on share `.sbss` statics with `evt_run`. It ends after `ai_script_step` at the earliest: that function has `ai_script_leaf`, `ai_script_next` and `ai_script_head` expanded in place, which nothing calls ("Inline expansions" below) |
+| `pad_init.c` | `0x8005ECA4`-`0x8005F220` | 8 | | *between*: the table at `0x80018AF4` (`ai_run_op`) is followed by constants of `pad_read` (`0x80018B40`). `pad_init` to `pad_set_act` share `.bss` statics, so are in one object |
+| `pad_read.c` | `0x8005F220`-`0x800617F0` | 28 | `0x80018B68` | `pad_vib_start` and `pad_read` share `.sbss` statics (`0x800B7A1C`) |
+| `font_print.c` | `0x800617F0`-`0x80063A60` | 39 | | *between*: the table at `0x80018B68` (`font_printf`) is followed by a string of `sys_exec_load_and_run` (`0x80018C40`) |
 | `sys_exec.c` | `0x80063A60`-`0x80063CA0` | 2 | `0x80018C50` | `sys_exec_load_done_cb` and `sys_exec_load_and_run` share a `.sbss` static (`0x800B7A28`) |
-| `4BCA0.c` | `0x80063CA0`-`0x80065034` | 12 | | *between*: the tables at `0x80018C50` (`sys_exec_load_and_run`) and `0x80018C64` (`disp_init_slots`) differ mod 8 |
+| `font_kanji.c` | `0x80063CA0`-`0x80065034` | 12 | | *between*: the tables at `0x80018C50` (`sys_exec_load_and_run`) and `0x80018C64` (`disp_init_slots`) differ mod 8 |
 | `disp_slots_init.c` | `0x80065034`-`0x80065834` | 1 | `0x80018C64` | last place for the boundary above |
 | `disp_slot.c` | `0x80065834`-`0x800665E0` | 4 | | *between*: the table at `0x80018C64` is followed by strings (`0x80018C8C`) that only the pointer array `dbg_menu_labels` reaches, and `dbg_menu_update`'s table follows those |
 | `debug_menu.c` | `0x800665E0`-`0x8006728C` | 2 | `0x80018D24` | `dbg_menu_build` and `dbg_menu_update` share a `.bss` static (`0x800B8C48`) |
@@ -130,19 +130,19 @@ limit of one, and may hold several objects.
 | `sys_load.c` | `0x8006C8C8`-`0x8006DB4C` | 13 | `0x800190D0`-`0x800191C4` | the tables are 8-aligned from `loadscr_load`'s string (`0x800190C0`) and not from `demo_init`'s table strings before it, and `.sdata` has a second `""` for `loadscr_load`: a new object starts after `demo_init`, at one of the six function starts from `0x8006BF70` to `0x8006C8C8`. The five functions between reach no unit-local data and only `demo_init` calls them (nothing calls `demo_init_light`), so they are placed with it |
 | `title_main.c` | `0x8006DB4C`-`0x800708E8` | 25 | | *between*: the table at `0x800191B0` (`sys_load_demo`) is followed by strings of `title_game_update` (`0x800191EC`), whose unit's tables start with `title_screen_update`'s |
 | `title_screens.c` | `0x800708E8`-`0x80072F00` | 22 | `0x80019A5C`-`0x80019A94` | last place for the boundary above; its read-only data starts at `0x800191C4` with its tables' strings, the tables 8-aligned from there in every release |
-| `5AF00.c` | `0x80072F00`-`0x80073D60` | 12 | | *between*: the table at `0x80019A7C` (`title_game_update`) is followed by strings of `opt_menu_update` (`0x80019BC8`), whose unit's tables start with `opt_update`'s |
+| `title_init.c` | `0x80072F00`-`0x80073D60` | 12 | | *between*: the table at `0x80019A7C` (`title_game_update`) is followed by strings of `opt_menu_update` (`0x80019BC8`), whose unit's tables start with `opt_update`'s |
 | `keycfg.c` | `0x80073D60`-`0x800796E4` | 57 | `0x80019E74`-`0x80019F14` | last place for the boundary above |
-| `616E4.c` | `0x800796E4`-`0x8007A720` | 13 | | *between*: the table at `0x80019EFC` (`gamecfg_update`) is followed by strings of `card_dir_count` (`0x80019F14`). `gamecfg_labels`, which only `gamecfg_draw_choice` and `gamecfg_draw_volume` read, is defined in `keycfg.c` (its literals are shared with that file's and lie before its jump tables), so the boundary is after `gamecfg_draw_volume` |
-| `62720.c` | `0x8007A720`-`0x8007DF84` | 38 | | last place for the boundary above; its read-only data is strings and constants only, `0x80019F14`-`0x8001A26C`, ending with `menu_init_music`'s |
-| `65F84.c` | `0x8007DF84`-`0x8007FAC4` | 34 | | *between*: `62720.c`'s strings and `menu_update`'s table are two objects (France and Japan have 4 bytes more before the table, which follows unpadded), and nothing in between reaches read-only data |
-| `67AC4.c` | `0x8007FAC4`-`0x8007FCF0` | 1 | `0x8001A26C` | last place for the boundary above |
+| `card_event.c` | `0x800796E4`-`0x8007A720` | 13 | | *between*: the table at `0x80019EFC` (`gamecfg_update`) is followed by strings of `card_dir_count` (`0x80019F14`). `gamecfg_labels`, which only `gamecfg_draw_choice` and `gamecfg_draw_volume` read, is defined in `keycfg.c` (its literals are shared with that file's and lie before its jump tables), so the boundary is after `gamecfg_draw_volume` |
+| `save_card.c` | `0x8007A720`-`0x8007DF84` | 38 | | last place for the boundary above; its read-only data is strings and constants only, `0x80019F14`-`0x8001A26C`, ending with `menu_init_music`'s |
+| `menu_init.c` | `0x8007DF84`-`0x8007FAC4` | 34 | | *between*: `save_card.c`'s strings and `menu_update`'s table are two objects (France and Japan have 4 bytes more before the table, which follows unpadded), and nothing in between reaches read-only data |
+| `menu_page.c` | `0x8007FAC4`-`0x8007FCF0` | 1 | `0x8001A26C` | last place for the boundary above |
 | `menu_text.c` | `0x8007FCF0`-`0x80080428` | 9 | | *between*: the tables at `0x8001A26C` (`menu_update`) and `0x8001A288` (`menu_print`) differ mod 8 |
 | `menu_widgets.c` | `0x80080428`-`0x8008191C` | 15 | `0x8001A288`-`0x8001A2C0` | last place for the boundary above |
-| `6991C.c` | `0x8008191C`-`0x80083530` | 27 | | *between*: the table at `0x8001A2A8` (`win_update`) is followed by strings of `rec_menu_frame` (`0x8001A2CC`), whose unit starts by `msel_frame` |
+| `win_anim.c` | `0x8008191C`-`0x80083530` | 27 | | *between*: the table at `0x8001A2A8` (`win_update`) is followed by strings of `rec_menu_frame` (`0x8001A2CC`), whose unit starts by `msel_frame` |
 | `menu_select.c` | `0x80083530`-`0x80088DCC` | 54 | `0x8001A478`-`0x8001A4C4` | one unit from here to its end: `msel_frame`'s table follows `menu_draw_confirm`'s strings |
-| `70DCC.c` | `0x80088DCC`-`0x80098B7C` | 122 | `0x8001A4C4`-`0x8001B10C` | found: `NONE` in `.sdata` twice, for `save_menu_layout` and `save_write_slot`; `0x80083530` up to here is one unit. Its read-only data is constants and strings, the last those of the tables `menu_init_tables` reads |
-| `80B7C.c` | `0x80098B7C`-`0x8009D1C4` | 46 | `0x8001B10C`-`0x8001B240` | found: the tables at `0x8001B1B4` are 8-aligned from `0x8001B10C` in every release, from `0x8001A4C4` not in Europe; its data, from `debrief_row_labels`, is read by the debriefing alone. The cut may be one function later, at `debrief_init` |
-| `851C4.c` | `0x8009D1C4`-`0x8009D5DC` | 2 | `0x8001B240`-`0x8001B318` | found: its strings follow `80B7C.c`'s tables, and it has its own `NOW LOADING` and `PRESS ANY BUTTON`. The cut may be earlier, after `rank_frame` |
+| `brief_main.c` | `0x80088DCC`-`0x80098B7C` | 122 | `0x8001A4C4`-`0x8001B10C` | found: `NONE` in `.sdata` twice, for `save_menu_layout` and `save_write_slot`; `0x80083530` up to here is one unit. Its read-only data is constants and strings, the last those of the tables `menu_init_tables` reads |
+| `debrief.c` | `0x80098B7C`-`0x8009D1C4` | 46 | `0x8001B10C`-`0x8001B240` | found: the tables at `0x8001B1B4` are 8-aligned from `0x8001B10C` in every release, from `0x8001A4C4` not in Europe; its data, from `debrief_row_labels`, is read by the debriefing alone. The cut may be one function later, at `debrief_init` |
+| `dmgcost.c` | `0x8009D1C4`-`0x8009D5DC` | 2 | `0x8001B240`-`0x8001B318` | found: its strings follow `debrief.c`'s tables, and it has its own `NOW LOADING` and `PRESS ANY BUTTON`. The cut may be earlier, after `rank_frame` |
 | `libapi.c` | `0x8009D5DC`-`0x8009DEC4` | 53 |  | the SDK, `-G0` from here to the end: no `$gp` from here on; the BIOS call stubs start here; its statics follow all the game's |
 | `libc_printf.c` | `0x8009DEC4`-`0x8009E6EC` | 6 | `0x8001B318` | `printf`, the twin of the function that starts the boot module's `libc_printf.c` |
 | `libc_sprintf.c` | `0x8009E6EC`-`0x8009EF48` | 1 | `0x8001B52C` | the second formatter, as the boot module's `libc_sprintf.c`: digit strings twice, table aligned from its own strings |
@@ -161,8 +161,8 @@ The game units are `-G8` and the SDK units, `libapi.c` to the end, `-G0`;
 the Makefile names the `-G0` units of dat00 (`DAT00_G0`) and builds the rest at 8, so a new game unit needs no change
 there.
 
-Seven switch functions are converted, one each in `80B7C.c`, `menu_widgets.c`,
-`keycfg.c`, `demo_main.c`, `2CF84.c`, `ai_air.c` and `38640.c`, which shows the
+Seven switch functions are converted, one each in `debrief.c`, `menu_widgets.c`,
+`keycfg.c`, `demo_main.c`, `flt_init.c`, `ai_air.c` and `ai_orders.c`, which shows the
 placement working for a table at the start of a slice, after padding, in the
 middle of a stretch and next to another file's slice. The other fifteen
 owning units rest on the rebuild with their tables still attached to
@@ -185,12 +185,12 @@ strongest first:
 1. Unit-local data shared with a neighbour, or placed inside a neighbour's
    span: read-only data, small literals in `.sdata`, `.sbss` and `.bss`
    statics. The functions reach almost none of it: no read-only data at
-   all, two `.sdata` literals and one `.sbss` static (`6991C.c`) and the
-   `.bss` statics of `46CA4.c`. No item is shared with another file, and the
+   all, two `.sdata` literals and one `.sbss` static (`win_anim.c`) and the
+   `.bss` statics of `pad_init.c`. No item is shared with another file, and the
    few items they own sit between their neighbours' in every section. With
    `--data` (initialised data taken as local to its users, an assumption) the
-   `.data` objects of `33634.c`, `tgt.c`, `497F0.c`, `5AF00.c`, `616E4.c`,
-   `menu_text.c` and `6991C.c` also sit between their neighbours' and tie only
+   `.data` objects of `ai_steer.c`, `tgt.c`, `font_print.c`, `title_init.c`, `card_event.c`,
+   `menu_text.c` and `win_anim.c` also sit between their neighbours' and tie only
    functions of the same file together.
 2. Access mode: the only small variables reached with `$gp` in one function
    and with a plain `lui` load or store in another are `demo_input_seq` and
@@ -213,25 +213,25 @@ at `0x800AF014` of `rec_menu_frame`).
 
 | File | Cat. 1 and 2 | Cat. 3: outside callers only before / only after / none / several; neighbour functions called only from here | Cat. 4 | Verdict |
 |---|---|---|---|---|
-| `plr_flight.c` | none | 1 / 3 / 14 / 1; `flt_main.c`: `flt_check_end`, `col_find_obj`, `col_find_obj_swept`, `map_tile_height`, `snd_pan_1c_at`; `19078.c`: `cam_start_kill_view`, `plr_land` | | still open |
-| `1CEC8.c` | none | 0 / 0 / 2 / 4; `hud_msg.c`: `hud_reset_state`, `hud_phase_events`, `hud_update`, `hud_update_readouts` | | still open |
-| `29FF4.c` | none | 0 / 0 / 0 / 2 (both called only from `hud_msg.c`) | | still open |
-| `33634.c` | none; with `--data`, `vec_bearing_noroll`-`vec_bearing` share `0x800AB3F4` | 0 / 1 / 0 / 16, most from `38640.c`; `ai_air.c`: `ai_air_update`, `ai_surface_update` | the state halfwords at `+0xE4` as in `mnv_steps.c`; `mnv_roll_step`'s body is four fifths in several of `mnv_steps.c`'s steps, which is the same accelerate-and-wrap code written again, not an expansion (it has a caller and a state switch of its own) | still open; was `3296C.c`, whose first five functions are `ai_air.c`'s (below) |
+| `plr_flight.c` | none | 1 / 3 / 14 / 1; `flt_main.c`: `flt_check_end`, `col_find_obj`, `col_find_obj_swept`, `map_tile_height`, `snd_pan_1c_at`; `fx_spawn.c`: `cam_start_kill_view`, `plr_land` | | still open |
+| `hud_init.c` | none | 0 / 0 / 2 / 4; `hud_msg.c`: `hud_reset_state`, `hud_phase_events`, `hud_update`, `hud_update_readouts` | | still open |
+| `hud_range.c` | none | 0 / 0 / 0 / 2 (both called only from `hud_msg.c`) | | still open |
+| `ai_steer.c` | none; with `--data`, `vec_bearing_noroll`-`vec_bearing` share `0x800AB3F4` | 0 / 1 / 0 / 16, most from `ai_orders.c`; `ai_air.c`: `ai_air_update`, `ai_surface_update` | the state halfwords at `+0xE4` as in `mnv_steps.c`; `mnv_roll_step`'s body is four fifths in several of `mnv_steps.c`'s steps, which is the same accelerate-and-wrap code written again, not an expansion (it has a caller and a state switch of its own) | still open; was `3296C.c`, whose first five functions are `ai_air.c`'s (below) |
 | `obj_debris.c` | none | 0 / 1 / 0 / 0 | | still open |
 | `tgt.c` | none; with `--data`, `ai_fire_missile_at`-`ai_fire_missile` share `0x800AB414` | 0 / 0 / 1 / 24 | `tgt_angle_diff`'s body is in `tgt_update` and `tgt_update_player`, all three inside the file | still open; its last function went to `ai_speed.c` (below) |
-| `46CA4.c` | `.bss` statics `0x800B8BC0`-`0x800B8C2D` make `pad_init`-`pad_set_act` one object (known before) | 0 / 2 (`pad_decode_all`, `pad_set_act`) / 1 / 5 | dat01's `pad.c` holds twins of `pad_init` to `pad_set_act`, in the same order, after the twin of `cdld_file_frames` (`demo_main.c`) and before the SDK; the three functions before `pad_init` have none. dat01 compiles its copy `-G0`, so the two are separate compilations and the file's contents may differ between the programs: `pad_read`, which follows in `47220.c`, is pad code too | still open; was `46A68.c`, whose first function is `441E4.c`'s (below). The twins suggest a split at `0x8005EDB4` |
-| `497F0.c` | none; with `--data`, `snd_voice_assign` and `snd_voice_alloc` share `0x800AC62C` | 4 / 1 / 20 / 14; `47220.c`: `pad_reset` | `sys_shutdown` is the twin of the boot module's `sys_shutdown` (`boot.c`); that unit's twins are spread over five game files | still open |
-| `4BCA0.c` | none | 0 / 0 / 1 / 11 (`sys_heap_alloc`, the heap allocator, from 14 files) | `sys_load_tim`, `sys_load_tim_block`: twins of `boot.c`, as above | still open |
+| `pad_init.c` | `.bss` statics `0x800B8BC0`-`0x800B8C2D` make `pad_init`-`pad_set_act` one object (known before) | 0 / 2 (`pad_decode_all`, `pad_set_act`) / 1 / 5 | dat01's `pad.c` holds twins of `pad_init` to `pad_set_act`, in the same order, after the twin of `cdld_file_frames` (`demo_main.c`) and before the SDK; the three functions before `pad_init` have none. dat01 compiles its copy `-G0`, so the two are separate compilations and the file's contents may differ between the programs: `pad_read`, which follows in `pad_read.c`, is pad code too | still open; was `46A68.c`, whose first function is `ai_script.c`'s (below). The twins suggest a split at `0x8005EDB4` |
+| `font_print.c` | none; with `--data`, `snd_voice_assign` and `snd_voice_alloc` share `0x800AC62C` | 4 / 1 / 20 / 14; `pad_read.c`: `pad_reset` | `sys_shutdown` is the twin of the boot module's `sys_shutdown` (`boot.c`); that unit's twins are spread over five game files | still open |
+| `font_kanji.c` | none | 0 / 0 / 1 / 11 (`sys_heap_alloc`, the heap allocator, from 14 files) | `sys_load_tim`, `sys_load_tim_block`: twins of `boot.c`, as above | still open |
 | `disp_slot.c` | none | 0 / 0 / 0 / 4; `disp_slot_close` is taken by `disp_slots_init.c` and called by `debug_menu.c` | | still open |
 | `title_main.c` | none | 1 / 1 / 19 / 4; `title_screens.c`: `title_screen_update` | | still open; most of its functions are called only from inside it |
-| `5AF00.c` | none | 3 / 1 / 1 / 7, mostly from `title_main.c`; `keycfg.c`: `keycfg_load_record`, `gamecfg_set_defaults` | `disp_clear_frame`, which nothing calls, is written again whole in `menu_run` (`62720.c`): two copies, as `keycfg.c`'s object lies between them | still open |
-| `616E4.c` | none; with `--data`, `gamecfg_draw_choice`-`gamecfg_draw_volume` share `0x800AE958` | 3 / 6 / 1 / 3; the six are `card_init`-`card_clear_hw_events` but `card_stop` | `card_init`-`card_clear_hw_events` are `$gp` twins of the boot module's `0x801D0424`-`0x801D0880` (`save_card.c`), which there run on into the twin of `card_dir_count`, the next unit's first; dat00 orders `save_card.c`'s other twins differently (`cdld_file_frames`, `save_open`, `save_sys_check_sum`). The boot module's memory-card code is not known to be one object (it is the `-G0` game code between the loader and the SDK, and holds the twin of `cdld_file_frames`, which here is in another object), so its order does not settle this one | still open; calls and twins suggest a split at `0x8007A31C`, the rest to the unit after |
-| `65F84.c` | none, with `--data` too | 5 / 0 / 14 / 15; `62720.c`: `menu_init_music` | `save_sys_check_sum` is the twin of the boot module's function before `card_init`'s twin; here it follows `62720.c`'s save functions, so the card and save code is in another order than there | still open; cut from `62720.c` (below) |
+| `title_init.c` | none | 3 / 1 / 1 / 7, mostly from `title_main.c`; `keycfg.c`: `keycfg_load_record`, `gamecfg_set_defaults` | `disp_clear_frame`, which nothing calls, is written again whole in `menu_run` (`save_card.c`): two copies, as `keycfg.c`'s object lies between them | still open |
+| `card_event.c` | none; with `--data`, `gamecfg_draw_choice`-`gamecfg_draw_volume` share `0x800AE958` | 3 / 6 / 1 / 3; the six are `card_init`-`card_clear_hw_events` but `card_stop` | `card_init`-`card_clear_hw_events` are `$gp` twins of the boot module's `0x801D0424`-`0x801D0880` (`save_card.c`), which there run on into the twin of `card_dir_count`, the next unit's first; dat00 orders `save_card.c`'s other twins differently (`cdld_file_frames`, `save_open`, `save_sys_check_sum`). The boot module's memory-card code is not known to be one object (it is the `-G0` game code between the loader and the SDK, and holds the twin of `cdld_file_frames`, which here is in another object), so its order does not settle this one | still open; calls and twins suggest a split at `0x8007A31C`, the rest to the unit after |
+| `menu_init.c` | none, with `--data` too | 5 / 0 / 14 / 15; `save_card.c`: `menu_init_music` | `save_sys_check_sum` is the twin of the boot module's function before `card_init`'s twin; here it follows `save_card.c`'s save functions, so the card and save code is in another order than there | still open; cut from `save_card.c` (below) |
 | `menu_text.c` | none; with `--data`, `menu_snd_reset` and `menu_snd_update` share `0x800AEC74` | 3 / 0 / 0 / 6 | | still open |
-| `6991C.c` | `.sbss` `menu_title_fade` (`menu_title_draw`) and `.sdata` `Data`, `System` (`msel_tabs_init`) lie between `62720.c`'s and `menu_select.c`'s, as either side allows | 6 / 3 / 10 / 8; the six include the five handlers `win_update` (`menu_widgets.c`) dispatches to; `menu_widgets.c`: `menu_print_nth_char` | `menu_title_fade` is followed by a 4-byte hole before `menu_select.c`'s statics; if a hole ends an object (unproven, below: objects here do hold statics nothing reaches) the boundary is after `menu_title_draw` | still open |
+| `win_anim.c` | `.sbss` `menu_title_fade` (`menu_title_draw`) and `.sdata` `Data`, `System` (`msel_tabs_init`) lie between `save_card.c`'s and `menu_select.c`'s, as either side allows | 6 / 3 / 10 / 8; the six include the five handlers `win_update` (`menu_widgets.c`) dispatches to; `menu_widgets.c`: `menu_print_nth_char` | `menu_title_fade` is followed by a 4-byte hole before `menu_select.c`'s statics; if a hole ends an object (unproven, below: objects here do hold statics nothing reaches) the boundary is after `menu_title_draw` | still open |
 
-No range has evidence of the first two kinds. A seventeenth file, `65F84.c`, was
-cut later from `62720.c` when that unit's data became C in every release:
+No range has evidence of the first two kinds. A seventeenth file, `menu_init.c`, was
+cut later from `save_card.c` when that unit's data became C in every release:
 its strings and constants and `menu_update`'s jump table cannot be one
 object in France and Japan, whose save status captions put the table 4
 bytes off the alignment it has from the strings. What would settle one is unit-local
@@ -240,7 +240,7 @@ realistic sources are another build of the game (a demo or another region)
 whose link puts these functions elsewhere, or a symbol file. The five other
 retail releases link the game objects in USA's order (`docs/regions.md`,
 "Link order"); the first Japanese release gives one lead, on the start of
-`5AF00.c`.
+`title_init.c`.
 
 ### Inline expansions
 
@@ -263,9 +263,9 @@ rows crossed an edge:
 
 | Standing copy, nothing calls it | Expanded in | What it placed |
 |---|---|---|
-| `ai_script_leaf`, `ai_script_next`, `ai_script_head` (`441E4.c`) | `ai_script_step`, first function of `46A68.c` | `ai_script_step` is `441E4.c`'s; the between file starts at `0x8005ECA4` (`46CA4.c`) |
+| `ai_script_leaf`, `ai_script_next`, `ai_script_head` (`ai_script.c`) | `ai_script_step`, first function of `46A68.c` | `ai_script_step` is `ai_script.c`'s; the between file starts at `0x8005ECA4` (`pad_init.c`) |
 | `ai_step_speed`, last function of `tgt.c` | `ai_update_speed` (`ai_speed.c`) | `ai_step_speed` is `ai_speed.c`'s; `tgt.c` ends at `0x8005B670` |
-| `obj_move_xz`, `obj_velocity_from_heading` (`2FC60.c`) | `ai_surface_update`, fifth function of `3296C.c` | one object from `obj_move_xz` to `ai_surface_update`, so all of `ai_air.c` between them; `ai_set_state`, `2FC60.c`'s first function, is expanded there and in `ai_air.c`'s steps too (it has callers in other units, which reach the standing copy). `2FC60.c` is merged whole and the between file after `ai_air.c` starts at `0x8004B634` (`33634.c`) |
+| `obj_move_xz`, `obj_velocity_from_heading` (`2FC60.c`) | `ai_surface_update`, fifth function of `3296C.c` | one object from `obj_move_xz` to `ai_surface_update`, so all of `ai_air.c` between them; `ai_set_state`, `2FC60.c`'s first function, is expanded there and in `ai_air.c`'s steps too (it has callers in other units, which reach the standing copy). `2FC60.c` is merged whole and the between file after `ai_air.c` starts at `0x8004B634` (`ai_steer.c`) |
 
 The match is a share of instruction shapes in a window, so a row is a lead
 until the build agrees. Two functions written alike show up the same way
@@ -279,14 +279,14 @@ argument folded into it.
 For the sixteen files that remain (three of them narrowed above):
 
 - **Cleared data** (see "Cleared data"): every object's `.sbss` and `.bss`
-  start on a multiple of 8. Only `6991C.c` (`menu_title_fade`, then a 4-byte
-  hole before `menu_select.c`'s statics) and `46CA4.c` (the pad buffers)
+  start on a multiple of 8. Only `win_anim.c` (`menu_title_fade`, then a 4-byte
+  hole before `menu_select.c`'s statics) and `pad_init.c` (the pad buffers)
   own any. Both build as a file of their own and would build as part of the
   unit after with one unused static in the hole, so the alignment does not
   choose. Objects here do hold statics that nothing reaches: the 8 bytes
   after `cd_queue.c`'s run (`0x800B7AA0`) are not alignment, as that run
   ends on a multiple of 8. The other 4-byte holes, after the runs of
-  `19078.c`, `hud_msg.c`, `cd_loader.c` and `menu_select.c`, each fall where
+  `fx_spawn.c`, `hud_msg.c`, `cd_loader.c` and `menu_select.c`, each fall where
   a boundary was found by other evidence. That agrees with a hole ending an
   object but does not show that one must.
   The small commons are not in link order (the first user of each,
@@ -297,7 +297,7 @@ For the sixteen files that remain (three of them narrowed above):
   initialised data is local to its user's unit; `units.py --data` adds that
   as an assumption and narrows a few ranges by a function or two, no more.
   The objects' `.data` and `.sdata` start on any multiple of 4, so they have
-  no padding to read. `gamecfg_labels` (`616E4.c`'s row above) is defined in
+  no padding to read. `gamecfg_labels` (`card_event.c`'s row above) is defined in
   `keycfg.c`'s object, which is certain from its strings, but that its two
   readers are in that object too is this assumption, not a finding: the file
   is not re-cut for it.
@@ -305,14 +305,14 @@ For the sixteen files that remain (three of them narrowed above):
   have an inline function expanded, so a `jal` to one from after its
   definition separates caller and callee. No between file calls one of the
   functions known to be inline from after it (`hud_reset_state`'s caller in
-  `1CEC8.c` comes before it, where no expansion is possible).
+  `hud_init.c` comes before it, where no expansion is possible).
 - **Expansions at lower shares** (`inlines.py dat00 --ratio 0.6 --min 4`):
   past one whole match, no body of a function that nothing calls is held
   across an edge of a between file at more than 71%. That match,
   `disp_clear_frame` in `menu_run`, is the same code written twice
-  (`5AF00.c`'s row). An expansion of `func_8005A394` (returns 1),
+  (`title_init.c`'s row). An expansion of `func_8005A394` (returns 1),
   `func_80062F44` and `func_80062F4C` (return their argument) or
-  `6991C.c`'s four empty functions would leave nothing to find.
+  `win_anim.c`'s four empty functions would leave nothing to find.
 - **Twins and the other releases**: as above; nothing new.
 
 The loader's two read-only slices start at `0x80018E54` and `0x80018EC0`, and
@@ -411,7 +411,7 @@ reached by nothing: the 8-byte alignment of the cleared data's start,
 which the linker script makes (the Makefile's `ldalign.py --start`), so the
 word is the image's padding and no object's. The
 second Japanese release, whose `.sdata` ends on a multiple of 8, has none,
-and links crt0 after the game, so its cleared data starts with `19078.c`'s
+and links crt0 after the game, so its cleared data starts with `fx_spawn.c`'s
 static (its crt0 names that static's address as where it clears from).
 
 ## Declarations

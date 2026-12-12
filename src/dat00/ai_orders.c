@@ -1,3 +1,4 @@
+/* The AI's orders (ai_goto_point, ai_escort, ai_attack_obj, ...) and the maneuvers; also the death and hit effects (death_*, hit_puffs). */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -1629,7 +1630,7 @@ int ai_bank_to_target(Actor *p) {
 /* Returns 1 when the actor's height lies inside the band of its ai_ac_specs
    record (+0x28 and +0x2C); otherwise sets the climb or dive back into it
    (state 0), levels the wings and pitch (1) and climbs or dives (2). Run by
-   the maneuver sequences of 441E4.c after each maneuver. */
+   the maneuver sequences of ai_script.c after each maneuver. */
 int mnv_keep_alt_band(char *p) {
     Actor *self = (Actor *)p;
     AiAcSpec *s1;

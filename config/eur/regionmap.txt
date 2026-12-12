@@ -8,5 +8,5 @@
 subsegment dat01 0x22A60 0x22B1C
 # keycfg's data is C for USA only (REGION(data)): its action names and
 # layouts differ here.
-# 616E4's data is C for USA only (REGION(data)): its label pointers do not
+# card_event's data is C for USA only (REGION(data)): its label pointers do not
 # map to this release's strings.

@@ -66,22 +66,22 @@ segments:
       # objects that happen to line up. tools/analysis/units.py --plan lists
       # them with the functions that use them.
       - [0x0, .rodata, flt_main]
-      - [0x7C, .rodata, 19078]
+      - [0x7C, .rodata, fx_spawn]
       - [0x180, .rodata, demo_replay]
       - [0x1A4, .rodata, hud_msg]
       - [0x25C, .rodata, hud_draw]
       # hud_targets.c: hud_update_targets's table of message ids, the whole
       # of the object's read-only data (it has no switch).
       - [0x314, .rodata, hud_targets]
-      # 2CF84.c starts with hud_init_gauges's constants: its jump tables
+      # flt_init.c starts with hud_init_gauges's constants: its jump tables
       # (0x80018420 on) are 0 mod 8 from here and 4 mod 8 from 0x80018314.
-      - [0x330, .rodata, 2CF84]
+      - [0x330, .rodata, flt_init]
       - [0x4E4, .rodata, ai_air]
       - [0x590, .rodata, mnv_steps]
-      - [0x5FC, .rodata, 38640]
+      - [0x5FC, .rodata, ai_orders]
       - [0x9D0, .rodata, ai_speed]
-      - [0xA3C, .rodata, 441E4]
-      - [0xB40, .rodata, 47220]
+      - [0xA3C, .rodata, ai_script]
+      - [0xB40, .rodata, pad_read]
       - [0xC40, .rodata, sys_exec]
       - [0xC64, .rodata, disp_slots_init]
       - [0xC8C, .rodata, debug_menu]
@@ -109,22 +109,22 @@ segments:
       # the tables, so the GAME CONFIG functions up to gamecfg_draw are this
       # object's.
       - [0x2344, .rodata, keycfg]
-      - [0x2C94, .rodata, 62720]
-      - [0x307C, .rodata, 67AC4]
+      - [0x2C94, .rodata, save_card]
+      - [0x307C, .rodata, menu_page]
       - [0x3098, .rodata, menu_widgets]
       # menu_select.c's table strings, literals and copied constants, then
       # its jump tables. The object starts here: its tables sit 8-aligned
       # from 0x8001A2C0. In France, Germany and Japan the piece starts with
       # the strings of the six menu captions (msel_captions).
       - [0x31B8, .rodata, menu_select]
-      # 70DCC's constants and strings, then 80B7C's strings and jump tables:
-      # in Europe the tables are 8-aligned from 80B7C's first string, not
-      # from 0x8001A4C4. The strings after the tables are 851C4's: a -G8
+      # brief_main's constants and strings, then debrief's strings and jump tables:
+      # in Europe the tables are 8-aligned from debrief's first string, not
+      # from 0x8001A4C4. The strings after the tables are dmgcost's: a -G8
       # unit's tables follow all its literals, and "NOW LOADING" and "PRESS
       # ANY BUTTON" are there a second time.
-      - [0x354C, .rodata, 70DCC]
-      - [0x4798, .rodata, 80B7C]
-      - [0x48CC, .rodata, 851C4]
+      - [0x354C, .rodata, brief_main]
+      - [0x4798, .rodata, debrief]
+      - [0x48CC, .rodata, dmgcost]
       # The SDK's read-only data, 0x8001B318 to the start of code. The SDK is
       # -G0, so each object's strings and jump tables are in function order,
       # and a table is 8-aligned from the start of its object's slice. Five
@@ -178,11 +178,11 @@ segments:
       # The evidence for each line is in docs/dat00.md, "Units".
       - [0x55BC, c, flt_main]
       - [0x15008, c, plr_flight]   # between
-      - [0x1A710, c, 19078]
+      - [0x1A710, c, fx_spawn]
       # 0x80034968: plr_land's table ends at 0x80018180, not a multiple
       # of 8 from 0x8001807C, and demo_replay_load_frame's follows without padding.
       - [0x1E000, c, demo_replay]
-      - [0x1E560, c, 1CEC8]   # between
+      - [0x1E560, c, hud_init]   # between
       # 0x80035F40-0x8003A8B0 is one unit (its .sbss statics interleave), and
       # its last jump table, hud_update_alerts's at 0x80018244, is followed by
       # data of hud_init_prims. Under -G a unit's jump tables come after all
@@ -190,7 +190,7 @@ segments:
       # place left for it is 0x8003A8B0.
       - [0x1F5E4, c, hud_msg]
       - [0x23F58, c, hud_draw]
-      - [0x2B69C, c, 29FF4]   # between
+      - [0x2B69C, c, hud_range]   # between
       # hud_init_markers to hud_update_targets: they share .sbss statics
       # (0x800B79D0-0x800B79F4) and hud_update_targets's table is the
       # object's only read-only data.
@@ -199,18 +199,18 @@ segments:
       # before, since a slice starting there would put this object's jump
       # tables 4 bytes off their 8-alignment, and the next constants
       # (0x80018330) are hud_init_gauges's, the next function.
-      - [0x2E62C, c, 2CF84]
+      - [0x2E62C, c, flt_init]
       # ai_air is one object from ai_set_state (0x80047C60) to
       # ai_surface_update (0x8004B200): ai_surface_update has obj_move_xz
       # and obj_velocity_from_heading (which nothing calls) and ai_set_state
       # expanded in place, so those are inline functions of its object; the
-      # object's first function is the first place its boundary with 2CF84
+      # object's first function is the first place its boundary with flt_init
       # could be, so it starts there.
       - [0x31308, c, ai_air]
-      - [0x34CDC, c, 33634]   # between
+      - [0x34CDC, c, ai_steer]   # between
       - [0x37640, c, mnv_steps]
       - [0x39B30, c, obj_debris]   # between
-      - [0x39CE8, c, 38640]
+      - [0x39CE8, c, ai_orders]
       - [0x431D4, c, tgt]   # between
       # ai_speed starts at ai_step_speed (0x8005B670) or earlier: nothing
       # calls that function and ai_update_speed has it expanded in place, so
@@ -219,18 +219,18 @@ segments:
       # 0x800189D0 and mnv_run_op's at 0x80018A3C is not, so a unit ends
       # between them; debrief_log_init to evt_run share .sbss statics.
       - [0x44D18, c, ai_speed]
-      - [0x4588C, c, 441E4]
-      # 441E4 reaches ai_script_step (0x8005EA68): it has ai_script_leaf,
+      - [0x4588C, c, ai_script]
+      # ai_script reaches ai_script_step (0x8005EA68): it has ai_script_leaf,
       # ai_script_next and ai_script_head expanded in place, three functions
       # nothing calls, so they are `inline` and defined in its object (one
       # definition compiles to both the standing copy and the expansion).
       # pad_init to pad_set_act share .bss statics; the three functions
       # before them and the pad code are not placed.
-      - [0x4834C, c, 46CA4]   # between
-      - [0x488C8, c, 47220]
-      - [0x4AEA0, c, 497F0]   # between
+      - [0x4834C, c, pad_init]   # between
+      - [0x488C8, c, pad_read]
+      - [0x4AEA0, c, font_print]   # between
       - [0x4D118, c, sys_exec]
-      - [0x4D358, c, 4BCA0]   # between
+      - [0x4D358, c, font_kanji]   # between
       - [0x4E6EC, c, disp_slots_init]
       - [0x4EEEC, c, disp_slot]   # between
       - [0x4FC98, c, debug_menu]
@@ -266,37 +266,37 @@ segments:
       - [0x55FD4, c, sys_load]
       - [0x57258, c, title_main]   # between
       - [0x5A018, c, title_screens]
-      - [0x5C814, c, 5AF00]   # between
+      - [0x5C814, c, title_init]   # between
       - [0x5D674, c, keycfg]
-      - [0x63220, c, 616E4]   # between
-      - [0x6425C, c, 62720]
-      # 62720.c's strings and constants (0x80019F14-0x8001A26C) and
+      - [0x63220, c, card_event]   # between
+      - [0x6425C, c, save_card]
+      # save_card.c's strings and constants (0x80019F14-0x8001A26C) and
       # menu_update's jump table (0x8001A26C) are two objects: France's and
       # Japan's save status captions put 4 bytes more before the table, which
       # then follows unpadded, so its object starts at the table. The
       # strings end with menu_init_music's constant; nothing from
       # menu_init_sync to menu_update reaches read-only data.
-      - [0x67ADC, c, 65F84]   # between
-      - [0x69620, c, 67AC4]
+      - [0x67ADC, c, menu_init]   # between
+      - [0x69620, c, menu_page]
       - [0x6984C, c, menu_text]   # between
       - [0x6A0D8, c, menu_widgets]
-      - [0x6B874, c, 6991C]   # between
+      - [0x6B874, c, win_anim]   # between
       # 0x80088DCC: the string "NONE" is in .sdata twice, used by
       # save_menu_layout (0x800B75A0) and save_write_slot (0x800B7618), so they are
       # in different units; the functions from 0x80083530 to 0x80088DCC are
       # one unit (msel_frame's jump table follows menu_draw_confirm's
       # strings), which leaves 0x80088DCC.
       - [0x6D464, c, menu_select]
-      - [0x72DC8, c, 70DCC]
+      - [0x72DC8, c, brief_main]
       # The debriefing and the rank screen, from debrief_init_prims (or
       # debrief_init, the first to use its data): menu_init_tables reads
-      # 70DCC's tables up to menu_mission_target_tbl, the debriefing those
+      # brief_main's tables up to menu_mission_target_tbl, the debriefing those
       # from debrief_row_labels on (read-only data above).
-      - [0x82D0C, c, 80B7C]
+      - [0x82D0C, c, debrief]
       # The damage costs screen, from dmgcost_init: its strings follow
-      # 80B7C's jump tables (above). The cut could be as early as after
+      # debrief's jump tables (above). The cut could be as early as after
       # rank_frame, whose literal is the last before the tables.
-      - [0x87354, c, 851C4]
+      - [0x87354, c, dmgcost]
       # 0x8009D5DC-0x800AA874: the SDK, -G0. Nothing from here on uses $gp;
       # the function before ends exactly here, where the BIOS call stubs
       # begin (twins of the boot module's 0x801D0E20), and the SDK's .sbss
@@ -344,43 +344,43 @@ segments:
       # Writable data from the end of the last function, then zeros to the end
       # of the image.
       - [0x94A48, .data, flt_main]
-      - [0x94C24, .data, 19078]
+      - [0x94C24, .data, fx_spawn]
       - [0x95188, .data, hud_msg]
       - [0x95390, .data, hud_draw]
       - [0x953D4, .data, hud_targets]
-      - [0x955C8, .data, 33634]
+      - [0x955C8, .data, ai_steer]
       - [0x955E8, .data, tgt]
-      - [0x95600, .data, 47220]
-      - [0x966FC, .data, 497F0]
+      - [0x95600, .data, pad_read]
+      - [0x966FC, .data, font_print]
       - [0x970AC, .data, debug_menu]
       - [0x9711C, .data, demo_main]
       - [0x97134, .data, demo_init]
       # The loading screen's messages (loadscr_load).
       - [0x97710, .data, sys_load]
       - [0x977B4, .data, title_screens]
-      - [0x97BA4, .data, 5AF00]
+      - [0x97BA4, .data, title_init]
       - [0x97C50, .data, keycfg]
-      # gamecfg_labels (0x96958, read only by 616E4.c's gamecfg_draw_choice
+      # gamecfg_labels (0x96958, read only by card_event.c's gamecfg_draw_choice
       # and gamecfg_draw_volume) is defined in keycfg.c: its strings lie
       # before keycfg's jump tables, its "" is the one keycfg's caption
       # table emits, and the caption table France, Germany and Japan have
       # after it shares its first string with keycfg's. So keycfg.c's object
-      # reaches at least to gamecfg_draw_volume, and 616E4.c (#11) is cut too
+      # reaches at least to gamecfg_draw_volume, and card_event.c (#11) is cut too
       # early: its boundary lies between gamecfg_draw_volume and card_init.
-      - [0x98C74, .data, 62720]
+      - [0x98C74, .data, save_card]
       - [0x98F9C, .data, menu_text]
       - [0x98FCC, .data, menu_widgets]
-      - [0x99274, .data, 6991C]
-      # 6991C's data ends with its two tab names in every release; the six
+      - [0x99274, .data, win_anim]
+      # win_anim's data ends with its two tab names in every release; the six
       # menu captions France, Germany and Japan have next are menu_select's
-      # (only it reads them; 6991C.c's loader walks all six), and their
+      # (only it reads them; win_anim.c's loader walks all six), and their
       # strings open menu_select's read-only data there, before "Best Rank".
-      # So 6991C (#11) is not menu_widgets' object: nothing of it lies
+      # So win_anim (#11) is not menu_widgets' object: nothing of it lies
       # before menu_widgets' tables.
       - [0x9936C, .data, menu_select]
-      - [0x99494, .data, 70DCC]
-      - [0x9A000, .data, 80B7C]
-      - [0x9A100, .data, 851C4]
+      - [0x99494, .data, brief_main]
+      - [0x9A000, .data, debrief]
+      - [0x9A100, .data, dmgcost]
       - [0x9A124, .data, libapi]
       - [0x9A148, .data, libc_printf]
       - [0x9A1CC, .data, libc_sprintf]
@@ -400,7 +400,7 @@ segments:
       - {start: 0xA1554, type: .sdata, name: hud_msg, linker_section_order: .data}
       - {start: 0xA155C, type: .sdata, name: hud_draw, linker_section_order: .data}
       - {start: 0xA1564, type: .sdata, name: hud_targets, linker_section_order: .data}
-      - {start: 0xA156C, type: .sdata, name: 47220, linker_section_order: .data}
+      - {start: 0xA156C, type: .sdata, name: pad_read, linker_section_order: .data}
       - {start: 0xA1570, type: .sdata, name: sys_exec, linker_section_order: .data}
       - {start: 0xA1578, type: .sdata, name: debug_menu, linker_section_order: .data}
       # dbg_info_stats's and dbg_info_camera's small literals, then
@@ -414,18 +414,18 @@ segments:
       - {start: 0xA166C, type: .sdata, name: sys_load, linker_section_order: .data}
       - {start: 0xA1670, type: .sdata, name: title_screens, linker_section_order: .data}
       - {start: 0xA16BC, type: .sdata, name: keycfg, linker_section_order: .data}
-      - {start: 0xA1914, type: .sdata, name: 62720, linker_section_order: .data}
-      # A zero word that nothing names or reaches, after 62720's "ON" and
-      # before 6991C's "Data": 62720's, 6991C's or that of a unit between
-      # them (65F84, 67AC4, menu_text, menu_widgets), unknown which. Not
-      # alignment: 6991C's literals start 4 bytes past a multiple of 8, and
+      - {start: 0xA1914, type: .sdata, name: save_card, linker_section_order: .data}
+      # A zero word that nothing names or reaches, after save_card's "ON" and
+      # before win_anim's "Data": save_card's, win_anim's or that of a unit between
+      # them (menu_init, menu_page, menu_text, menu_widgets), unknown which. Not
+      # alignment: win_anim's literals start 4 bytes past a multiple of 8, and
       # every release has the word.
-      - [0xA1968, data, sdata_62720_end]
-      - {start: 0xA196C, type: .sdata, name: 6991C, linker_section_order: .data}
+      - [0xA1968, data, sdata_save_card_end]
+      - {start: 0xA196C, type: .sdata, name: win_anim, linker_section_order: .data}
       - {start: 0xA197C, type: .sdata, name: menu_select, linker_section_order: .data}
-      - {start: 0xA1A68, type: .sdata, name: 70DCC, linker_section_order: .data}
-      - {start: 0xA1D68, type: .sdata, name: 80B7C, linker_section_order: .data}
-      - {start: 0xA1D78, type: .sdata, name: 851C4, linker_section_order: .data}
+      - {start: 0xA1A68, type: .sdata, name: brief_main, linker_section_order: .data}
+      - {start: 0xA1D68, type: .sdata, name: debrief, linker_section_order: .data}
+      - {start: 0xA1D78, type: .sdata, name: dmgcost, linker_section_order: .data}
       # Cleared data, which the image does not hold, laid out as the boot
       # module's (main.yaml): each object's statics in a C file's `.sbss` or
       # `.bss`, the commons in commons.c. Every piece starts at the offset
@@ -440,13 +440,13 @@ segments:
       # starts where they end, and holds the 4-byte hole before the next
       # object when there is one.
       - {start: 0xA1D7C, type: sbss, vram: 0x800B9D80, name: sbss_crt0}
-      - {start: 0xA1D7C, type: .sbss, vram: 0x800B9D88, name: 19078}
+      - {start: 0xA1D7C, type: .sbss, vram: 0x800B9D88, name: fx_spawn}
       - {start: 0xA1D7C, type: .sbss, vram: 0x800B9D90, name: hud_msg}
       - {start: 0xA1D7C, type: .sbss, vram: 0x800B9DF0, name: hud_draw}
       - {start: 0xA1D7C, type: .sbss, vram: 0x800B9E20, name: hud_targets}
-      - {start: 0xA1D7C, type: .sbss, vram: 0x800B9E48, name: 2CF84}
-      - {start: 0xA1D7C, type: .sbss, vram: 0x800B9E50, name: 441E4}
-      - {start: 0xA1D7C, type: .sbss, vram: 0x800B9E68, name: 47220}
+      - {start: 0xA1D7C, type: .sbss, vram: 0x800B9E48, name: flt_init}
+      - {start: 0xA1D7C, type: .sbss, vram: 0x800B9E50, name: ai_script}
+      - {start: 0xA1D7C, type: .sbss, vram: 0x800B9E68, name: pad_read}
       - {start: 0xA1D7C, type: .sbss, vram: 0x800B9E78, name: sys_exec}
       - {start: 0xA1D7C, type: .sbss, vram: 0x800B9E80, name: cd_loader}
       - {start: 0xA1D7C, type: .sbss, vram: 0x800B9EC0, name: cd_queue}
@@ -459,12 +459,12 @@ segments:
       - {start: 0xA1D7C, type: sbss, vram: 0x800B9EF0, name: sbss_cd_queue_end}
       - {start: 0xA1D7C, type: .sbss, vram: 0x800B9EF8, name: title_screens}
       - {start: 0xA1D7C, type: .sbss, vram: 0x800B9F30, name: keycfg}
-      - {start: 0xA1D7C, type: .sbss, vram: 0x800B9FE0, name: 62720}
-      - {start: 0xA1D7C, type: .sbss, vram: 0x800BA010, name: 6991C}
+      - {start: 0xA1D7C, type: .sbss, vram: 0x800B9FE0, name: save_card}
+      - {start: 0xA1D7C, type: .sbss, vram: 0x800BA010, name: win_anim}
       - {start: 0xA1D7C, type: .sbss, vram: 0x800BA018, name: menu_select}
-      - {start: 0xA1D7C, type: .sbss, vram: 0x800BA030, name: 70DCC}
-      - {start: 0xA1D7C, type: .sbss, vram: 0x800BA048, name: 80B7C}
-      - {start: 0xA1D7C, type: .sbss, vram: 0x800BA050, name: 851C4}
+      - {start: 0xA1D7C, type: .sbss, vram: 0x800BA030, name: brief_main}
+      - {start: 0xA1D7C, type: .sbss, vram: 0x800BA048, name: debrief}
+      - {start: 0xA1D7C, type: .sbss, vram: 0x800BA050, name: dmgcost}
       # HASM(data): the SDK objects' own (libapi's, libgpu's), which only
       # their hand-written routines reach.
       - {start: 0xA1D7C, type: sbss, vram: 0x800BA058, name: sbss_libs}
@@ -472,17 +472,17 @@ segments:
       # order (as the others below).
       - {start: 0xA1D7C, type: .sbss, vram: 0x800BA0A8, name: commons}
       # Each object's .bss starts on a multiple of 8 (tools/ldalign.py).
-      - {start: 0xA1D7C, type: .bss, vram: 0x800BABE0, name: 19078}
+      - {start: 0xA1D7C, type: .bss, vram: 0x800BABE0, name: fx_spawn}
       - {start: 0xA1D7C, type: .bss, vram: 0x800BABF0, name: hud_msg}
       - {start: 0xA1D7C, type: .bss, vram: 0x800BAD70, name: hud_draw}
-      - {start: 0xA1D7C, type: .bss, vram: 0x800BB020, name: 46CA4}
+      - {start: 0xA1D7C, type: .bss, vram: 0x800BB020, name: pad_init}
       - {start: 0xA1D7C, type: .bss, vram: 0x800BB0A8, name: debug_menu}
       - {start: 0xA1D7C, type: .bss, vram: 0x800BB0E8, name: cd_loader}
       - {start: 0xA1D7C, type: .bss, vram: 0x800BB0F8, name: cd_queue}
       - {start: 0xA1D7C, type: .bss, vram: 0x800BBBC8, name: title_screens}
       - {start: 0xA1D7C, type: .bss, vram: 0x800BBC18, name: keycfg}
       - {start: 0xA1D7C, type: .bss, vram: 0x800BBCA0, name: menu_select}
-      - {start: 0xA1D7C, type: .bss, vram: 0x800BBD00, name: 70DCC}
+      - {start: 0xA1D7C, type: .bss, vram: 0x800BBD00, name: brief_main}
       - {start: 0xA1D7C, type: .bss, vram: 0x800BBD60, name: libapi}
       - {start: 0xA1D7C, type: .bss, vram: 0x800BBD78, name: libc_printf}
       - {start: 0xA1D7C, type: .bss, vram: 0x800BBD80, name: libgpu}

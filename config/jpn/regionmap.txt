@@ -11,10 +11,10 @@ subsegment dat00 0x855DC 0x86FF4
 # libetc.c's data starts at video_mode's end, not at the stack-size word.
 subsegment dat00 0x9E728 0xA0544
 #
-# 5AF00.c starts at disp_clear_frame, as in Rev 1.
+# title_init.c starts at disp_clear_frame, as in Rev 1.
 subsegment dat00 0x5AF00 0x5BDB0
 #
-# The strings after menu_widgets.c's and 80B7C.c's jump tables, and after
+# The strings after menu_widgets.c's and debrief.c's jump tables, and after
 # sys_load.c's: this release's own come first, as in Rev 1.
 subsegment dat00 0x22C0 0x2B64
 subsegment dat00 0x3240 0x3DDC
@@ -28,10 +28,10 @@ names-from jpn1
 subsegment dat00 0x955E0 0x971BC
 # keycfg's data is C for USA only (REGION(data)): its action names and
 # layouts differ here.
-# 616E4's data is C for USA only (REGION(data)): its label pointers do not
+# card_event's data is C for USA only (REGION(data)): its label pointers do not
 # map to this release's strings.
 # menu_select's data starts with three pairs of menu captions that USA lacks,
-# after 6991C's two tab names.
+# after win_anim's two tab names.
 subsegment dat00 0x96FC4 0x98D2C
 # menu_select's data is C for USA only (REGION(data)): France, Germany and
 # Japan have save-screen captions in it that USA lacks.
@@ -53,7 +53,7 @@ subsegment dat00 0x9F204 0xA104C
 subsegment dat00 0x9F24C 0xA1088
 subsegment dat00 0x9F24C 0xA1098 keycfg
 #
-# dat00's cleared data starts where 851C4's .sdata ends, 0x800B9770: crt0
+# dat00's cleared data starts where dmgcost's .sdata ends, 0x800B9770: crt0
 # is linked after the game here, and USA's word of padding before the
 # cleared data is not needed (USA's data ends at 0x800B792C and its cleared
 # data starts at 0x800B7930, the next multiple of 8; here both are one

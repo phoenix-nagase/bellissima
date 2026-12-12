@@ -411,7 +411,7 @@ void title_init(void) {
 
 /* Sets the stream list to file entries 0x1C, 0x17, 0x1D and 0x20 and starts
    the stream (cdq_stream_ctl mode 0); called by title_init and from two
-   places in 62720.c. */
+   places in save_card.c. */
 void title_start_stream(void) { int v[4]; v[0] = 0x1C; v[1] = 0x17; v[2] = 0x1D; v[3] = 0x20; cdq_set_stream_list(v, 4); cdq_stream_ctl(0, 0x800, 0x100); }
 
 /* Title scene defaults: 320x480 interlaced display, the per-frame counters

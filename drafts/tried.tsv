@@ -6,7 +6,7 @@ dat00	hud_draw	sys_reset_state	z-ai/glm-5.3-flash	8	size differs: retail 528, bu
 dat00	hud_draw	snd_play	deepseek/deepseek-v4.1-flash	8	size differs: retail 372, built 360
 dat00	hud_draw	sys_init_timer_light	deepseek/deepseek-v4.1-flash	8	61 word(s) differ, plus 23 relocated word(s)
 dat00	hud_draw	sys_init_timer_light	z-ai/glm-5.3-flash	8	61 word(s) differ, plus 23 relocated word(s)
-dat00	70DCC	msel_choice_boxes_init	deepseek/deepseek-v4.1-flash	8	size differs: retail 280, built 276
+dat00	brief_main	msel_choice_boxes_init	deepseek/deepseek-v4.1-flash	8	size differs: retail 280, built 276
 dat00	libapi	EnterCriticalSection	deepseek/deepseek-v4.1-flash	8	size differs: retail 16, built 32
 dat00	libapi	EnterCriticalSection	z-ai/glm-5.3-flash	8	size differs: retail 16, built 8
 dat00	libapi	GetRCnt	deepseek/deepseek-v4.1-flash	8	7 word(s) differ, plus 1 relocated word(s)

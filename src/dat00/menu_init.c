@@ -1,3 +1,4 @@
+/* Menu setup (menu_init_*) and the save slot and system record initialisation. */
 #include "common.h"
 #include "psyq/libgpu.h"
 #include "structs.h"
@@ -45,7 +46,7 @@
         FONT_VAL(alt_v) = r->alt_v; \
         FONT_VAL(wide_w) = r->wide_w;
 
-/* 65F84's uninitialised data: commons, which the linker places. */
+/* menu_init's uninitialised data: commons, which the linker places. */
 int menu_heap_mark;
 /* The menus' two CD entries, the list cdq_load_list loads: [0] the aircraft
    set's, [1] the mission's; entry numbers, which the load turns into the

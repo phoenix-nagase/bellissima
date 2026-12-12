@@ -1,3 +1,4 @@
+/* Briefing screens (brief_*); also the mission select (msel_*), supply (sup_*), aircraft select (acsel_*), hangar, model rendering (mmdl_*) and camera helpers. */
 #include "common.h"
 #include "structs.h"
 #include "psyq/libgpu.h"
@@ -33,7 +34,7 @@ extern int caption_glyph_codes[]; /* the caption glyph cache: the character code
 #endif
 SVECTOR brief_path_dir;
 
-/* ALIAS: fields of cam_view under their own symbols; some of 70DCC's
+/* ALIAS: fields of cam_view under their own symbols; some of brief_main's
    accesses only match through these (cam_view_at, which menu_select
    uses too, is in menu.h) */
 PART_NAME(int, cam_view_eye, &cam_view.eye.vx);
@@ -73,7 +74,7 @@ extern POLY_F4 *brief_trail_polys[2];
     q = (unsigned char *)brief_data + brief_point_index * 64;
 #define MB win_recs
 
-/* 70DCC's data, defined further down where its strings and constants fall
+/* brief_main's data, defined further down where its strings and constants fall
    among the functions' literals. */
 extern const char msel_gauge_levels[];
 extern int brief_text_durations[];
@@ -107,17 +108,17 @@ extern char *rank_name_tbl[];
 extern char *bonus_ac_name_tbl[];
 extern char menu_mission_target_tbl[];
 
-/* 70DCC's .sbss, 0x800B7BE0-0x800B7BF8: its statics, in this order. */
+/* brief_main's .sbss, 0x800B7BE0-0x800B7BF8: its statics, in this order. */
 static int msel_ofs_x;
 static int msel_ofs_y;
 static int acsel_takeoff_end;
 static int acsel_skip;
 static u8 brief_coord_buf[8]; /* a coordinate as text: axis letter, space, digits */
 
-/* 70DCC's .bss, 0x800B98D0-0x800B9930: 12-byte records, by id. */
+/* brief_main's .bss, 0x800B98D0-0x800B9930: 12-byte records, by id. */
 static char save_write_times[0x60];
 
-/* 70DCC's uninitialised data: commons, which the linker places. */
+/* brief_main's uninitialised data: commons, which the linker places. */
 int sup_with;
 SVECTOR *brief_trails[2];
 int acsel_saved_proj_from;
