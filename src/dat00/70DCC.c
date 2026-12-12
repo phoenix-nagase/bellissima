@@ -830,7 +830,10 @@ void msel_grid_init(void)
    over 20 frames) into cam_view, eases the geometry offset, projects the
    17x17 vertices at msel_grid_rows and links each on-screen quad of msel_grid_quads
    into the ordering table by its mean depth. Below 0x100 each quad's width
-   is scaled by (2 * msel_grid_reveal - index) / 16, clamped to 0..1. */
+   is scaled by (2 * msel_grid_reveal - index) / 16, clamped to 0..1. The
+   quads are POLY_FT4 of texture page 133 (tpage 0x85); the line grid over
+   the page is the 34 LINE_F2 records of msel_lines_init, and the briefing's
+   flat quads are brief_trail_draw's. */
 void msel_grid_draw(void)
 {
     int unused[8]; /* FAKE(pad): frame size */
@@ -6248,6 +6251,10 @@ void brief_trail_reset(void)
    two-triangle marker at cam_view_at. Unless brief_trail_reset_req asks for a reset, it
    first shifts the trails when the position has moved more than 0x40 and
    writes their head points either side of it along the heading brief_heading.
+   The 63 quads are flat and untextured (code 0x28, POLY_F4, yellow), linked
+   at the table entry of the mean of two corner depths from RotTransPers
+   (z[0][i] and z[1][i + 1]) from entry 3 on, so the C gives each quad its own
+   key, not one key for the scene.
    The scratchpad words 0..0x48 are saved to the scratch_save_buf buffer around the
    projection (0x1C is restored but not saved). */
 void brief_trail_draw(void)

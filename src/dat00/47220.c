@@ -478,7 +478,13 @@ void pad_read(void)
     }
 }
 
-/* Extracts three angles from the short rotation matrix a into the int triple at b. */
+/* Extracts three angles from the short rotation matrix a into the int triple at b.
+   Each comes from ratan2, which looks the angle up in a table by an integer
+   quotient and does not round, so the result is the nearest angle step
+   toward zero (a step off a nearest rounding of the same attitude, in either
+   direction depending on the sign). The HUD's heading, pitch and roll are
+   these angles: mat_rotate_local stores them in the object, and
+   hud_update_readouts reads them from there. */
 void mat_to_angles(short *a, int *b)
 {
     LBlk16 bufLow;

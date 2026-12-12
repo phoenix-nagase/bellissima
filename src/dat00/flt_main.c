@@ -5673,7 +5673,10 @@ top:
    environment, and swaps and clears the ordering tables of the eight draw
    environments at disp_slots. The first Japanese release, when flt_mission
    is 0x1E, moves two other 16x1 strips of the frame buffer every 16 frames
-   instead of the one strip each frame. */
+   instead of the one strip each frame. The copy loads the 16x1 palette at
+   (112, 487) from one of eight strips of VRAM every step; the flight's
+   own frames, which are drawn in the 320x240 buffers, are not read back by
+   any primitive. */
 void flt_frame(void)
 {
     DispSlot *w;

@@ -1319,7 +1319,11 @@ void cam_mode_next(void) {
    Rebuilt from rounded angles: with the matrix controls the angles come
    from the attitude matrix via mat_to_angles (ratan2), so the camera
    differs from the attitude by up to an angle step per angle (about 0.6 px
-   at H 384).
+   at H 384). The kill camera's aim is whole angles throughout: the angles
+   vec_local_angles returns (catan, ints of 4096 to a turn, with the roll
+   word of the frame it is given set to 0) go to cam_obj's pitch and yaw
+   as they are and mat_from_angles builds the matrix from them, with no
+   fractional part anywhere.
    The camera and the aircraft use different offsets: the camera sits at
    part_ofs[0] >> 1 turned by RotMatrixYXZ of the whole angles and rounded
    to half a unit, while the aircraft is drawn at the unhalved part_ofs

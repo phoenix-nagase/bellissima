@@ -1885,7 +1885,10 @@ void hud_update(void)
    results of vec_distance/vec_local_angles for it (f58-f60). Of what it
    works out, the game reads hud_alt_agl, the height above the ground
    (hud_update_alerts' ground warning); the angles f18, f1C, f20 and
-   hud_map_angle are only drawn (the ladder, the tapes, the radar). */
+   hud_map_angle are only drawn (the ladder, the tapes, the radar). The
+   angles it copies (words 4 to 6 of the object) are those mat_to_angles
+   worked out from the attitude matrix, which cuts toward zero, so they can
+   differ by a step from the nearest rounding of the attitude. */
 void hud_update_readouts(int *arg) {
     short sv[2];
     int *o = (int *)obj_table[0];
