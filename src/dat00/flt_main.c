@@ -193,13 +193,20 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/flt_main", _start); /* HASM: hand-writte
    up to 36.6 texels off an even mapping; mission 5's are flat but up to
    7 texels off; mission 1's are all level 4, flat and evenly textured.
 
+   The ground's textures, measured by the Alphaville port: mostly 32 and 64
+   texel tiles. The sea's 64x64 texture is at texel (128,48) of page 0xC, not
+   on a 64-texel boundary. The sea's palette is rewritten every game
+   step (the MoveImage of flt_frame; the C does not say which faces use that
+   CLUT).
+
    Mission 16's river (USA disc, from pictures; not confirmed in code): a
    4-bit texture in page (448,0), CLUT at (256,490) whose entry 0 is 0x0000
    (not drawn), so the water is glints only, apparently over the canyon
    walls mirrored below the water line. Its faces are opaque POLY_FT4,
    colour 0x6c6c6c. The per-step MoveImage of a 16x1 strip to (112,487) in
    flt_frame is a palette animation that nothing in mission 16's flight
-   frame uses (no primitive there has that CLUT), so it is not this water's.
+   frame uses (no primitive there has that CLUT), so it is not this water's;
+   the port finds the same strip rewritten every step for the sea.
 
    The ordering table's weak spot: a face sorts at its farthest corner's
    entry, and each aircraft part is its own model, so a part's face can land
@@ -5737,6 +5744,8 @@ void flt_frame(void)
 #else
                 /* PERFRAME(every): the animated strip of the texture page:
                    one of 8 by the mode's step count, a new one each step.
+                   The sea's palette animation, rewritten every step (see the
+                   ground's textures in the comment above).
                    Nothing in mission 16's flight frame uses this palette
                    (no primitive there has that CLUT): not the water's. */
                 r.y = 0x1E7;

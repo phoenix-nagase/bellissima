@@ -446,7 +446,7 @@ typedef struct {
     int lock_time;      /* time on that target */
     int pursuer;        /* slot that claimed it as its target, -1 for none */
     int pursuers;       /* how many actors target it */
-    int hdg_diff;       /* tgt_angle_diff of its attitude against the target's */
+    int hdg_diff;       /* the attitude difference to the target (tgt_angle_diff; the player's by tgt_update_player), not a bearing */
     unsigned int grade; /* 0 gun range, 1 missile range, 2-4 farther (tgt_update) */
     Bearing to_tgt;     /* to the target (or the object it follows) */
     Bearing to_point;   /* to the point it flies to */
@@ -1366,7 +1366,7 @@ typedef struct {
     LINE_F2 mark[2];
     DR_AREA area;
     DR_AREA clip[3];
-} HudSpdTape;
+} HudAltTape;
 
 typedef struct {
     SPRT strip;
@@ -1376,7 +1376,7 @@ typedef struct {
     LINE_F2 mark[2];
     DR_AREA area;
     DR_AREA clip[3];
-} HudAltTape;
+} HudSpdTape;
 
 typedef struct {
     SPRT strip;
@@ -1391,20 +1391,20 @@ typedef struct {
 /* One frame's half of the main HUD packets (hud_prims), drawn by
    hud_draw_main and hud_draw_alerts. */
 typedef struct {
-    HudSpdTape spd;             /* ? speed: 3-digit rows, vertical strip */
-    HudAltTape alt;             /* ? altitude: 4-digit rows, vertical strip */
+    HudAltTape alt;             /* altitude (alt_readout): 3-digit rows, 5-digit readout, vertical strip */
+    HudSpdTape spd;             /* speed (speed_readout): 4-digit rows, 4-digit readout, vertical strip */
     HudHdgTape hdg;             /* heading: 3-digit rows, horizontal strip */
     SPRT ladder_num[14];        /* ? */
-    LINE_F2 f7AC[2];
+    LINE_F2 ladder_flat[2];     /* the ladder's flat rungs (0 and +-90 degrees), as a pair of lines; the other rungs are in ladder */
     LINE_F3 ladder[28];         /* ? linked in pairs */
     DR_AREA area;
     DR_AREA clip;
-    LINE_F2 fA84[2];
+    LINE_F2 sight_wing[2];      /* the sight's two wing lines, left and right of the centre */
     LINE_F4 fAA4[16];
     DR_TPAGE alert_tpage[3];    /* before, between and after the alert rows */
     TILE alert_bg[10];          /* alert flag bits 0..9 */
     SPRT alert[10];             /* alert flag bits 0..9 */
-    SPRT fDE4[4];
+    SPRT tape_label[4];         /* the tapes' label sprites: an altitude and a speed label, twice (hud_flags bit 29 picks the pair) */
     TILE fE34[10];
     POLY_FT4 fED4[2];
     POLY_F3 fF24[2];

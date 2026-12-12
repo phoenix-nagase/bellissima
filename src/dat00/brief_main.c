@@ -4016,12 +4016,17 @@ void acsel_load_captions(void)
    str_stealth_fighter is "STEALTH FIGHTER"). Seven horizontal gauge bars with their
    labels: each bar's width
    in acsel_gauge_w moves towards value * 12 + 8 (the values come from row
-   menu_ac_types[arg0] of the acsel_stats table) by 1 or 2 per call, and is
+   menu_ac_types[arg0] of the acsel_stats table) by 1 per call, or 2 while it
+   is 0x11 or more away, and is
    drawn as two flat quads in the colour acsel_gauge_colors[i] and a darker shade.
+   The bars start at x = 0, the panel's left edge, and the row i of the seven
+   is at y + 0x12 with y = 0x118 + 0x14 * i (the USA release; the other
+   regions' top is set above), the labels at x = 0x10 (a shadow at 0x11).
    Rows 9, 14, 15 and 23 get the extra label str_stealth_fighter. In Europe, at
    difficulty 0 the panel moves up 0x1C and a caption from D_800AF698 is
    drawn below it (caption_print_font1); in France, Germany and Japan it moves up
-   0x2C and the caption is D_800B16D4's (MENU_CAPTION). */
+   0x2C and the caption is D_800B16D4's (MENU_CAPTION). The width is a count
+   of the calls, so the bars grow with the frames drawn, not with the time. */
 void acsel_draw_gauges(int arg0)
 {
     char *xs[7] = {
@@ -4794,7 +4799,13 @@ void mmdl_init_aircraft_tables(void)
 
 /* Saves the scratchpad words to scratch_save_buf, sets the OT and primitive buffer
    pointers, draws mmdl_aircraft entry a with mmdl_draw_gt (or, from 0x20 on,
-   mmdl_aircraft_flat entry a - 0x20 with mmdl_draw_f) and restores the scratchpad. */
+   mmdl_aircraft_flat entry a - 0x20 with mmdl_draw_f, every face of it at
+   ordering-table place 0x7FE, the back, as mmdl_flat_at_back is set here) and
+   restores the scratchpad. The aircraft select draws the selected aircraft
+   (acsel_types[k]) with three calls, at a, a + 0x10 and a + 0x20 (the
+   third is 0x20 or more, so a flat model), and the other aircraft in view
+   with mmdl_render_dark plus mmdl_models[2] (mmdl_render_ft); the hangar's
+   props are mmdl_models[0], [1] and [3] (hgr_draw_props). */
 void mmdl_render_aircraft(int a, int b, int c)
 {
     FontState *p;
@@ -5270,8 +5281,11 @@ void mmdl_draw_dark(unsigned char *a, int flags, int arg)
 /* Emits a 0x20-byte primitive for each visible face of a list of 7-word
    records (three vertex indices, then three words copied into the packet):
    back-face test on the projected vertices in the scratchpad, depth from the
-   largest of the three table entries / 16, tpage id in the packet, linked
-   into the ordering table. Returns the end of the list. */
+   largest of the three table entries / 16 (not the average, as mmdl_draw_gt3
+   takes), tpage id in the packet, linked into the ordering table. The
+   packets are taken from MMDL_SCRATCH->prims + sys_prim_ofs (this one is
+   0x20 bytes, mmdl_draw_dark_ft4's 0x28). Faces at place 0 or 0x880 and over
+   are dropped. Returns the end of the list. */
 unsigned char *mmdl_draw_dark_ft3(MdlFaceGT3 *rec, int count, int id, int flag)
 {
     int i;
@@ -5423,7 +5437,14 @@ static inline char *GetPrim(int n)
 
 /* Draws the 0x1C-byte triangle records whose three scratchpad vertices face
    the camera as 0x28-byte primitives at the average depth, setting the tpage
-   and blend bits from arg2/arg3; returns the end of the records. */
+   and blend bits from arg2/arg3; returns the end of the records. The
+   ordering-table place is the average of the three corners' depths shifted right by
+   4, so it moves in steps of 16 depth units, and a face at place 0 or 0x880
+   or over is dropped. Two overlapping faces at nearly one depth can have
+   the places swap between two updates as the model turns, which makes the
+   hangar's and the console's models flicker; mmdl_draw_dark_ft3 uses the
+   largest depth instead. The packets come from prim_gt3_next, not from
+   MMDL_SCRATCH->prims. */
 unsigned char *mmdl_draw_gt3(MdlFaceGT3 *rec, int count, int arg2, int arg3)
 {
     int i;
@@ -5481,7 +5502,9 @@ static inline char *GetPrim34(void)
 
 /* Draws the 0x24-byte quad records whose scratchpad vertices face the camera
    as 0x34-byte primitives at the average depth of the four vertices, setting
-   the tpage and blend bits from arg2/arg3; returns the end of the records. */
+   the tpage and blend bits from arg2/arg3; returns the end of the records.
+   The place in the ordering table is that average shifted right by 4 and
+   faces at 0 or 0x880 and over are dropped, as in mmdl_draw_gt3. */
 unsigned char *mmdl_draw_gt4(MdlFaceGT4 *rec, int count, int arg2, int arg3)
 {
     int i;

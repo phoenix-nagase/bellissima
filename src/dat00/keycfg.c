@@ -3126,7 +3126,10 @@ void keycfg_draw_pad(void)
     }
 }
 
-/* Draws the pad_type 1 model, tilted while bit 28 or 29 of pad_held is set, and projects its button points. */
+/* Draws the pad_type 1 model, tilted while bit 28 or 29 of pad_held is set, and projects its button points.
+   Those bits (pad_held & 0x30000000) are the shoulder buttons: the pad's
+   halfword shifted left 16. The tilt moves 0x40 a call, up to 0x1C0, and back
+   to 0. */
 void keycfg_draw_pad1(void) {
     int buf[22];
     int i;
