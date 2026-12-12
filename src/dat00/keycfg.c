@@ -705,7 +705,10 @@ void opt_update(void)
 
 /* Options list: draws EXIT, KEY CONFIG, GAME CONFIG, ADJUST SCREEN and,
    when unlocked (bits 3 and 2 of byte 0x201 of save_sys_rec), MODEL DISPLAY and
-   MUSIC PLAYER; moves opt_cursor and on confirm sets opt_screen to it. */
+   MUSIC PLAYER; moves opt_cursor and on confirm sets opt_screen to it. The
+   entry under the cursor is drawn with menu_font_clut 0 (CLUT 0x7A88,
+   31368), the others with 7 (0x7A8F, 31375): menu_print adds the offset to
+   0x7A88. */
 int opt_menu_update(void)
 {
     D_800B8178 = 0x10;

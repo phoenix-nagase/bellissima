@@ -953,7 +953,16 @@ int title_draw(void)
     return title_phase;
 }
 
-/* Places the 48 scrolling tiles and four more textured quads, with brightness from title_fade, links the visible ones into the ordering table and advances the two scroll counters. */
+/* Places the 48 scrolling tiles and four more textured quads, with brightness from title_fade, links the visible ones into the ordering table and advances the two scroll counters.
+   The tiles are 16 columns (i & 0xF, every 32 units, 3 rows) projected with
+   RotTransPers about the screen's middle (x - 0x100, scaled by 3). Their u
+   comes from 8 columns (u = (i << 5) & 0xE0, the second 8 on the next
+   texture page), and the column at u 0xE0 is cut 0x1F wide, so its far u is
+   0xFF and does not wrap to 0. The three cloud strips (strip_prims 0 to 2)
+   are placed from title_strip_scroll: strips 0 and 1 are moved along the
+   screen, 0xFF wide at most and cut at the right edge, and strip 2 enters at
+   x 0 with its u stepping back as it widens, so a strip's u moves only for
+   the one entering. */
 void title_draw_tiles(void)
 {
     int unused[4]; /* FAKE(pad): frame size */
