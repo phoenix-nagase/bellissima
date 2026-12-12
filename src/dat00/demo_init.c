@@ -471,9 +471,8 @@ Item38 *demo_end_texts;
    up the display slots, the camera, the objects and the replay data, then
    puts the draw and display environments and ends with SetDispMask(1).
    There is no SetDispMask(0) in it before that: the display has been on
-   since sys_load_mode's loadscr_init, so the frames shown before cam_mode and
-   the camera are set are whatever VRAM holds (a frame of the red logo over
-   the sky and one of grey ground, on the way from the title). */
+   since sys_load_mode's loadscr_init, so it stays on while cam_mode and the
+   camera are set. */
 void demo_init(void)
 {
     int depth[8];
