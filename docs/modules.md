@@ -74,6 +74,9 @@ that sets and tests each bit. Bits not listed are not understood.
 |---|---|---|
 | `0x1`, `0x2` | aircraft, surface unit | `obj_init_placed` from the placement's kind; `ai_update` picks `ai_air_update` or `ai_surface_update` |
 | `0x20` | hidden beyond `tgt_detect_range` (inferred from the range's comment); set for aircraft classes 2 and 4 and the player's aircraft 9, 14, 15 and 23 | `obj_init_aircraft`, `flt_init_mission` |
+| `0x10` | the player may pick it as a target (the HUD's cycle list); cleared for the player's side and behaviours 10-14, and on death (`0x890`) | `obj_init_placed`, `hud_update_targets` |
+| `0x40` | a combatant; AI targeting needs `0x140` (`tgt_find_nearest`), the HUD's automatic pick an enemy with `0x20040` on screen; cleared with `0x80` for behaviours 5-9 | `obj_init_placed`, `tgt_find_nearest`, `hud_update_targets` |
+| `0x80` | listed by the HUD with a box (`hud_update_targets` tests `0x180`); cleared for behaviours 5-9 and on death | `obj_init_placed`, `hud_update_targets` |
 | `0x100` | in use | everything |
 | `0x200` | awake: its AI runs | `flt_frame` (near the player), events 0, `ai_update` (asleep again when far, AI modes 1 and 3) |
 | `0x400` | drawn | `obj_init_placed` (no model: off) |

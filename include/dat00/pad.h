@@ -7,6 +7,8 @@
 
 /* KEY CONFIG: bit 0 MODE, bits 1-2 axis inversions, bit 3 TYPE 4 (pad_type 5). */
 int pad_mode_flags;
+/* pad_pressed 0x100 is next target (mode 1 of hud_update_targets), 0x200
+   previous (mode 2), on whichever buttons KEY CONFIG assigns. */
 int pad_pressed;
 int pad_axis_mask;
 int pad_held;
