@@ -777,7 +777,29 @@ set:
    each way. The matrix is built from the camera's whole angles, a step of
    which is 0.59 px at H = 384, while the scene uses cam_obj.mat, so the
    boxes (hud_draw_markers) step against their targets even before the
-   pixel rounding. The two matrices can differ by up to about 1.9 px. */
+   pixel rounding. The two matrices can differ by up to about 1.9 px.
+
+   The player's target (hud_target, this file's static) changes without a
+   press (mode 0) in three ways only; mission events, the wingman and the AI
+   only read it, through tgt_records->target, which hud_update clears and
+   sets from hud_target each frame (tgt_clear_player_target,
+   tgt_set_player_target).
+   Gone: the target fails (f & 0x1D0) == 0x1D0, has no 0x60000 side bit, or
+   has hp <= 0 (death clears 0x890 in ai_air.c; ai_sink_step clears 0x100);
+   it is dropped at once, with the lock and the seeker.
+   Lost: still valid but not in the on-screen list while an enemy (0x20040)
+   is. The list excludes targets behind, outside 0x91 by 0x69 pixels of the
+   middle, past 0x88B8 away, or with flag 0x20 and past tgt_detect_range.
+   After 0x1F frames of this it is dropped. hud_target_lost_timer counts
+   only while not paused and an enemy is on screen, and is reset only by a
+   frame with the target on screen.
+   Picked: with no target and an enemy (0x20040) on screen, mode is forced
+   to 1, taking the head's next node: the nearest on-screen target with 0x10
+   by plr_dist (possibly a third-side target).
+   Presses: with nothing on screen, next (mode 1) takes best, the nearest
+   off-screen enemy with 0x10 and 0x40 not hidden, or -1; mode 2 then does
+   nothing. With no target a press does nothing. Losing the seeker cone
+   (0xF0) or range drops hud_lock_target only. */
 int hud_update_targets(int mode, int *outIdx, int *outFlag)
 {
     short ang[4];

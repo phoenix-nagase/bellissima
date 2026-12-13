@@ -228,6 +228,8 @@ int death_update(Actor *self)
         if (t->target >= 0)
             tgt_clear_target((char *)self);
         debrief_log_kill(self);
+        /* The wingman's call 0x20: it killed an actor that was not the
+           player's target. */
         if (flt_wingman_obj >= 0 && t->pursuer == flt_wingman_obj
             && tgt_records->target != self->tgt) {
             hud_msg_post_wingman(0x20);

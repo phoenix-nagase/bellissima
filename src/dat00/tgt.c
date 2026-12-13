@@ -610,7 +610,9 @@ int tgt_set_target(char *a, int i) {
 }
 
 /* Makes a the player's target and counts the player in a's pursuers; when
-   a's pursuer is none or the player it is set to 0 and 1 is returned. */
+   a's pursuer is none or the player it is set to 0 and 1 is returned. The
+   player becomes the target's pursuer (pursuer = 0), so the player's target
+   changes which actors the AI pursues. */
 int tgt_set_player_target(int a) {
     TgtRecord *b = tgt_records;
     TgtRecord *t;
