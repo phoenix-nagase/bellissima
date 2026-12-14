@@ -226,6 +226,9 @@ void main(void) {
     e = filetab_entry(1, ids[mode]);
     len = ((FileEnt *)e)->len;
 #ifdef REGION_PAL
+    /* PAL: the movies play at 25 frames a second, 6 sectors a frame, and
+       the blanks come 50 a second, so the same file's limits in blanks are
+       50/60 of NTSC's. */
     limit = len * 6 / 15;
     n = len / 5;
     limit = limit * 50 / 60;

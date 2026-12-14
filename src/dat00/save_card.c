@@ -436,7 +436,10 @@ int save_write_card(void) { return save_status = save_write_file((char *)&game_s
    returns the status, also kept in save_status. */
 int save_format_card(void) { return save_status = save_open_format(); }
 
-/* The save file's name on the card: the product code and ACECMBT2. */
+/* The save file's name on the card: the product code and ACECMBT2. Japan
+   and its Rev 1 have the same code, so either reads the other's save;
+   France's and Germany's saves are the same as each other's but for the
+   name. */
 #if defined(REGION_FRA)
 #define SAVE_FILE_NAME "BESCES-00901ACECMBT2"
 #elif defined(REGION_GER)
