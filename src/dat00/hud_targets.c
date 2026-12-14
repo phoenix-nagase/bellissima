@@ -28,6 +28,16 @@ PART_NAME(int, hud_msg8_frames, &hud_msg4_frames[8]);
 PART_NAME(int, hud_msg9_frames, &hud_msg4_frames[9]);
 
 /* hud_targets's .data, 0x800AB200-0x800AB3F4. */
+/* The name tag beside a marker, by the target's icon: 84 pairs of
+   (u | v << 8, width) on the HUD page, 6 texels high. In order they read
+   A4, F4, KFC7, A6, F16, X29, A10, MiG29, F14, F117A, RM01, EF2000, F/A18E,
+   Su35, YF23A, F22, MiG21, SF35, Su25, TNDF3, MiG31, SF39, F15S, XFA27,
+   B52B, A7, SF37, Mr2000, JF2A, F15E, F20, XF3, AV8, YAK141, F/A18D, SR71,
+   Su37, ADF01, B1, B2, B52, XB70, XB10, B10, E767, C5, C17, C130, AH64,
+   RAH66, MiL24, CH47, STORAGE, OIL TANK, HANGAR, GAS TANK, TANKER, GRND,
+   VEHICLE, HIGHWAY, TOWER, SILO, GUN, BRIDGE, CRANE, TANK, BASE, DUCT, SLBM,
+   DOCK YARD, SHIP, EXHAUST, POW.PLANT, HQ, LAB, FORTRESS, MSSL, SUBMARINE,
+   CARRIER, RADARSITE, OIL FIELD, TRANSPORT, WARSHIP, CONTAINER. */
 u16 hud_icon_tex_tbl[168] = {
     0x5F86, 0x000C, 0x418C, 0x000A, 0x6B90, 0x0014, 0x47C0, 0x000C,
     0x59B0, 0x000E, 0x5392, 0x0010, 0x47B2, 0x000E, 0x7D9C, 0x0018,
@@ -51,6 +61,10 @@ u16 hud_icon_tex_tbl[168] = {
     0x716C, 0x0012, 0x7D12, 0x002C, 0x7D3E, 0x0024, 0x8312, 0x002C,
     0x833E, 0x0026, 0x8912, 0x002C, 0x893E, 0x0024, 0x37C6, 0x002A,
 };
+/* The second tag, by the marker's type, as hud_icon_tex_tbl: none, FRND,
+   NUR, N.TGT, TGT, then GOOSE, HANGMEN, TALLMAN, JIAN,
+   F.F.F., Z.O.E., D.R.2000, M.SPHERE, MAX, D.COWBOY, RICOCHET, DAO, XIAO,
+   SUPERFLY, STALKER, RAZORBACK. */
 u16 hud_label_tex_tbl[42] = {
     0, 0, 0x4774, 0x0012, 0x7D62, 0x0010, 0x6B68, 0x0016,
     0x6B5A, 0x000E, 0x4174, 0x0018, 0x4712, 0x0022, 0x4D12, 0x0024,
@@ -361,7 +375,11 @@ int hud_draw_lock_marks(short x, short y, int kind)
 
 /* Draws three flat triangles from the nine points of hud_arrow_shape, rotated by
    a1[2] about a point above the hud_center_x/hud_center_y centre, unless the
-   scaled position in a1 is within a box around the centre. Triangle k is
+   scaled position in a1 is within a box around the centre. The box, 0x8D
+   by 0x5B of the bearing times 0.618, ends about 7 angle units inside the
+   screen's sides (where hud_update_targets' 0x91 falls) and about 14 rows
+   inside its top and bottom, so a target just inside the edges of
+   hud_update_targets' window has both its box and the arrow. Triangle k is
    left out while bit k of 1 << ((sys_frame_count >> 2) & 3) is set (the phase
    counted backwards when a1[4] > 0). */
 void hud_draw_target_arrow(int *a1)
@@ -963,6 +981,10 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
         if (o[0] & 0x20000) {
             int ex = sxy[0] - 0xA0;
             int ey = sxy[1] - 0x78;
+            /* A slip in the original: s is the last pick's distance, not
+               (ex, ey)'s, and min2 is 0 after the first, so best2 is the
+               first enemy on the screen in table order, not the one
+               nearest the middle (hud_target_screen_dist). */
             int s = abs(dx) + abs(dy);
             if (s < min2) {
                 min2 = s;
@@ -1158,6 +1180,8 @@ int hud_update_targets(int mode, int *outIdx, int *outFlag)
         *outFlag = side;
     } else {
         *outIdx = alt;
+        /* A slip in the original: i is where the marker loop stopped, not
+           alt, so the flag is an unrelated slot's. */
         *outFlag = obj_table[i]->flags & 1;
     }
 
