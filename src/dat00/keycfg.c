@@ -2520,7 +2520,10 @@ void keycfg_calib_reset(void) { int i; for (i = 0; i < 4; i++) { keycfg_calib_ma
 
 /* Tracks the lowest and highest value seen on each input axis (pad_analog),
    draws the prompt and, on confirm with every axis near 0x80 and its range
-   wide enough, stores low, centre, high and dead zone per axis. */
+   wide enough, stores low, centre, high and dead zone per axis. It returns
+   no value in any release (the callers ignore it); Japan's, France's and
+   Germany's leave early with a bare return, which the console's compiler
+   let pass and newer host compilers refuse by default (Clang 16, GCC 14). */
 #if defined(REGION_JAPAN)
 /* Japan: the prompt elsewhere and no tile behind it ("CANCEL: " misspelt
    in the first release). */

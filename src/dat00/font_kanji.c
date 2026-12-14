@@ -322,6 +322,11 @@ void font_kanji_upload(KanjiCache *p) {
         p->slot[i] &= 0x0FFFFFFF;
 }
 
+/* The Kanji ROM is the console's BIOS's: Krom2RawAdd takes a Shift JIS
+   code and gives the address of its 16x15 glyph there (two bytes a row, the
+   left dot the top bit). The disc has no Kanji of its own; a port
+   without the BIOS needs a font of its own for the Japanese captions. */
+
 /* Expands the Kanji ROM glyph of code arg into dst, one byte per pixel pair
    of bits (0, 7, 0x70 or 0x77), 120 bytes, then clears dst up to 0x80. */
 void font_kanji_glyph16(u8 *dst, int arg)
