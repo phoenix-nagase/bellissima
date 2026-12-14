@@ -8,7 +8,11 @@
 /* A host's HUD anchors (docs/port.md): the packets in [start, end) kept to
    the edges side names (HUD_ANCHOR_*, one of left and right and one of top
    and bottom) of a view wider or taller than the console's 320 by 240, slot
-   (0 to 7) naming the range. Nothing on the console. */
+   (0 to 7) naming the range. Nothing on the console.
+   The ranges lie in blocks from sys_heap_alloc that last only as long as
+   the flight: the next mode's blocks take the same bytes (the hangar's
+   acsel_gauge_prims, brief_main.c, over hud_gauge_prims, flt_init.c), so a
+   host forgets the ranges when the flight or demo ends. */
 #ifndef HUD_ANCHOR
 #define HUD_ANCHOR(slot, start, end, side)
 #endif

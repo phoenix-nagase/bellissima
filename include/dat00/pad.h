@@ -25,6 +25,10 @@ extern PadCfg pad_cfg_analog;
 extern PadCfg pad_cfg_joystick;
 extern short pad_buttons[8];
 extern int pad_axes[4]; /* throttle, pitch, roll, yaw */
+/* Per port, the sticks as pad_decode stores them from the reply's bytes:
+   [0] right vertical, [1] right across, [2] left vertical, [3] left across,
+   0x80 at rest. KEY CONFIG's test draws [0] and [2] up and down, [1] and [3]
+   across (keycfg.c). */
 extern short pad_analog[8][4];
 extern PadCfg pad_cfg_negcon;
 extern u16 pad_cfg_digital[0x20];

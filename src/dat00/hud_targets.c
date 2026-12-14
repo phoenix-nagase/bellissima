@@ -773,8 +773,9 @@ set:
    translation, and the target's place less the camera's in half units
    (>> 11; in two-unit steps when over 0x7FFF away) through RotTransPers.
    It counts when ahead and within 0x91 pixels of the screen's middle
-   across and 0x69 up or down; its marker's corner is that pixel less 7
-   each way. The matrix is built from the camera's whole angles, a step of
+   across and 0x69 up or down (145 of 160 and 105 of 120: all but 15
+   pixels at each edge of the 320 by 240 screen); its marker's corner is
+   that pixel less 7 each way. The matrix is built from the camera's whole angles, a step of
    which is 0.59 px at H = 384, while the scene uses cam_obj.mat, so the
    boxes (hud_draw_markers) step against their targets even before the
    pixel rounding. The two matrices can differ by up to about 1.9 px.

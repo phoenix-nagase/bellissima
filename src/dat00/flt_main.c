@@ -3628,7 +3628,14 @@ void sky_init(void)
    band's quads are 0x9C columns wide, and a turn moves it 16 of them; they
    are placed from the yaw's columns modulo one quad, so each is drawn
    where the next was as the band moves a quad's width. The sky's corners
-   and the ground's fall on the same pixels at the horizon. */
+   and the ground's fall on the same pixels at the horizon.
+   The POLY_F4 above the band is flat sky from 0x78 to 0x190 rows above the
+   middle, 0xCD columns each side, moved by the pitch and height offset
+   b + c. Past lim of pitch it fills the screen instead; lim shrinks with
+   height as c grows, so b + c stays at most about 205 before that and the
+   top edge at least about 195 rows up: enough for 120, but not for a
+   taller view, and a corner of the 320 by 240 screen turned by the roll
+   reaches 200. */
 void sky_draw(void)
 {
     int x[4];
