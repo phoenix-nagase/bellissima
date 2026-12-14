@@ -834,8 +834,9 @@ inline void hud_draw_small_text(int x, int y, unsigned char *s)
    draws it at (x, y) with hud_draw_small_text. The low byte of flags is the field
    width (8 or more returns -1); 0x100 pads with zeros instead of spaces,
    0x400 stops at the last digit instead of padding, 0x200 puts a sign glyph
-   in front (0x3A when negative, 0x3B otherwise). Zero prints as "0" only
-   through the preset last digit. */
+   in front (0x3A when negative, 0x3B otherwise; at u 40 and 44 of the HUD
+   page these are the two halves of an arrow, not a minus and a plus).
+   Zero prints as "0" only through the preset last digit. */
 int hud_draw_number(int x, int y, int num, int flags)
 {
     char buf[8];
@@ -1602,6 +1603,9 @@ void hud_update(void)
             || (flt_mission == 0x10 && obj_table[0]->m.pos.vy < (int)0xFFA24000))) {
         s3 = 0;
     }
+    /* While tgt_player_threat finds a missile (returns 0) or the player is
+       hit, 0x78C0 (red, as for the hit's shake below) or 0x7907 in the band;
+       else the green palette above, 0x7880 outside the band, 0x7906 in it. */
     if (s3 == 0 || (obj_table[0]->flags & 0x3000)) {
         if (hud_flags & 0x20000000) {
             hud_clut = 0x7907;
