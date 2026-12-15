@@ -171,6 +171,7 @@ int CdGetSector(void *madr, int size) {
 
 void (*CdDataCallback(void (*func)())) {
     DMACallback(3, (int)func);
+    FELL_OFF(0);
 }
 
 int CdDataSync(int mode) {

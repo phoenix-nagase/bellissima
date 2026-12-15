@@ -393,7 +393,7 @@ void debrief_window_tally(void) {
 void debrief_frame(void)
 {
     int x;
-    int mode;
+    int mode UNSET_INIT(0);
     int i;
 
     x = 1;
@@ -1086,6 +1086,7 @@ int debrief_draw_count(int type, int idx, int x, int y)
         }
         PUT_NUM2(debrief_class_kills, i);
     }
+    FELL_OFF(0);
 }
 
 /* Draws the label for entry i at (x + 0x78, y). Returns nothing but is not
@@ -1111,6 +1112,7 @@ int debrief_draw_amount(int i, int x, int y) {
         fmt_int_right(debrief_row_credit[i], buf, 8);
         menu_print((char *)buf, x + 0x78, y);
     }
+    FELL_OFF(0);
 }
 
 #ifdef REGION_JAPAN
@@ -1644,7 +1646,7 @@ void rank_windows_new_ac(void)
 void rank_frame(void)
 {
     unsigned char found;
-    int s1;
+    int s1 UNSET_INIT(0);
     int s0;
     int id;
     int n;

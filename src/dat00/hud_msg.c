@@ -594,10 +594,10 @@ int hud_banner_draw(void)
     BannerGlyph *tex;
     int i, j, count;
     int type;
-    int n;
-    int c0, c1, c2, c3;
-    int dx, dy;
-    short scale;
+    int n UNSET_INIT(0);
+    int c0 UNSET_INIT(0), c1 UNSET_INIT(0), c2 UNSET_INIT(0), c3 UNSET_INIT(0);
+    int dx UNSET_INIT(0), dy UNSET_INIT(0);
+    short scale UNSET_INIT(0);
     short age;
     int x, y, x1, y2;
     short x0, y0;
@@ -798,8 +798,8 @@ inline void hud_draw_small_text(int x, int y, unsigned char *s)
 {
     SPRT *p;
     unsigned char c;
-    short b;
-    int v;
+    short b UNSET_INIT(0);
+    int v UNSET_INIT(0);
     int i;
 
     if (hud_small_text_off != 0)
@@ -883,6 +883,7 @@ int hud_draw_number(int x, int y, int num, int flags)
     }
 
     hud_draw_small_text(x, y, (unsigned char *)p);
+    FELL_OFF(0);
 }
 
 /* Links this frame's small-text sprites (hud_draw_small_text) and a draw

@@ -44,6 +44,7 @@ int puts(const char *s)
 
     while ((c = *p++) != 0)
         putchar(c);
+    FELL_OFF(0);
 }
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", exit); /* HASM: hand-written assembly */
@@ -55,6 +56,7 @@ INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _card_load); /* HASM: hand-writ
 int _card_clear(int value) {
     _new_card();
     _card_write(value, 0x3F, 0);
+    FELL_OFF(0);
 }
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", _card_write); /* HASM: hand-written assembly */
@@ -77,12 +79,14 @@ int StartCARD(void) {
     StartCARD2();
     ChangeClearPAD(0);
     ExitCriticalSection();
+    FELL_OFF(0);
 }
 
 int StopCARD(void) {
     StopCARD2();
     _patch_card2();
     _ExitCard();
+    FELL_OFF(0);
 }
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", InitCARD2); /* HASM: hand-written assembly */
@@ -2002,6 +2006,7 @@ int DrawSync(int arg)
         GPU_printf("DrawSync(%d)...\n", arg);
     }
     gpu_driver_ptr->call[14](arg);
+    FELL_OFF(0);
 }
 
 void checkRECT(const char *name, RECT *r)
@@ -2049,6 +2054,7 @@ int LoadImage(RECT *rect, u_long *data) {
     checkRECT("LoadImage", rect);
     driver = gpu_driver_ptr;
     driver->call[1](driver->call[7], rect, 8, data);
+    FELL_OFF(0);
 }
 
 int StoreImage(RECT *rect, u_long *data)
@@ -2058,6 +2064,7 @@ int StoreImage(RECT *rect, u_long *data)
     checkRECT("StoreImage", rect);
     d = gpu_driver_ptr;
     d->call[1](d->call[6], rect, 8, data);
+    FELL_OFF(0);
 }
 
 /* Copies a frame-buffer rectangle to (x, y); returns -1 for an empty one.
@@ -3035,6 +3042,7 @@ MATRIX *SetMulMatrix(MATRIX *a0, MATRIX *a1)
           "ctc2 $t8, $3\n\t"
           "ctc2 $t2, $4\n\t"
           "addu $v0, $a0, $zero");
+    FELL_OFF(0);
 }
 
 INCLUDE_ASM("asm/usa/dat00/nonmatchings/libgpu", SetMulRotMatrix); /* HASM: hand-written assembly */

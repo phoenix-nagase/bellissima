@@ -1311,7 +1311,7 @@ void map_find_rows(Scratch3F24 *w)
     int i;
     int f;
     int s;
-    int m;
+    int m UNSET_INIT(0);
     int a;
     int dx, dy;
     int *g;
@@ -2881,6 +2881,7 @@ int obj_draw_lines(Scratch3F24 *w)
         *(u_long *)&p->x1 = w->s.obj.sxy[1];
         addPrim(w->ot + z, p);
     }
+    FELL_OFF(0);
 }
 
 /* Draws the map's objects, buildings and the like: the map_obj_count
@@ -3026,6 +3027,7 @@ int map_draw_objs(int *pos, Scratch3F24 *w)
                 map_draw_quads_near((MapFaceQ *)(a + m->ntri * 0x24), v, m->nquad, w);
         }
     }
+    FELL_OFF(0);
 }
 
 /* The ground seen from high up (map_high): as map_draw_rows, with
@@ -3231,7 +3233,7 @@ void map_find_rows_high(Scratch3F24 *w)
     int i;
     int f;
     int s;
-    int m;
+    int m UNSET_INIT(0);
     int a;
     int dx, dy;
     int *g;
@@ -4052,6 +4054,7 @@ int flt_check_end(int a0) {
     plr_stage = 0;
     flt_phase_time = 0;
     demo_replay_clear();
+    FELL_OFF(0);
 }
 
 
@@ -4075,6 +4078,7 @@ int pause_draw_toggle(int a, int y, int v)
         font_print_ascii(USA_FRA_GER("OFF", "NON", "AUS"), FONT_CUR->x, y);
     if (a == v)
         FONT_CUR->color = 7;
+    FELL_OFF(0);
 }
 
 
@@ -4678,6 +4682,7 @@ int snd_play_at(int id, int vol, void *pos)
     CLIP7F(b);
     if (a > 0 || b > 0)
         snd_play(id, a, b);
+    FELL_OFF(0);
 }
 
 
@@ -4707,6 +4712,7 @@ int snd_pan_1c_at(int vol, void *pos)
     CLIP7F(b);
     if (a > 0 || b > 0)
         snd_set_volume(0x1C, a, b);
+    FELL_OFF(0);
 }
 
 /* Runs a sequence of setup steps, sets flt_mission and flt_mission_flags from byte
@@ -4967,6 +4973,7 @@ int flt_init_slots(void)
     p->w = 0x140;
     p->h = 0xF0;
     scratch_save_buf = (char *)p->rec;
+    FELL_OFF(0);
 }
 
 /* The text state scratch_save_buf points to. */

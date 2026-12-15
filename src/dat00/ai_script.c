@@ -348,6 +348,7 @@ inline int mnv_seq_leaf(int a, int b) {
         }
         return mnv_seq_leaf((n + i)[2], b);
     }
+    FELL_OFF(2);
 }
 
 /* Child b + 1 of sequence node a, or -1 when a is not a sequence or has no more. */
@@ -751,6 +752,7 @@ int ai_attack_maneuvers(char *p, int i, int k)
         }
         break;
     }
+    FELL_OFF(0);
 }
 
 /* Event kind 0: activates object i (flags 0x300, byte 0x88 = 2) if it is alive. */
@@ -979,6 +981,7 @@ inline int ai_script_leaf(int a, int b) {
         if (v >= 0) return ai_script_leaf(v, b);
         return -1;
     }
+    FELL_OFF(1);
 }
 
 /* Next step (b + 1) of script node a, or -1 when a is not a list or has no more. */
@@ -1035,7 +1038,7 @@ int ai_run_op(Actor *pp, int arg1)
     Actor *p = (Actor *)pp;
     D00Entry *e;
     int f;
-    int s2;
+    int s2 UNSET_INIT(0);
 
     e = (D00Entry *)(ai_script_nodes + p->script * 24);
 

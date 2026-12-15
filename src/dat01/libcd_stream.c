@@ -232,7 +232,7 @@ void StCdInterrupt(void)
     volatile unsigned short st0; /* FAKE(pad): unused: places the others in the frame */
     volatile unsigned short st;
     volatile unsigned short st1;
-    CdlLOC loc;
+    CdlLOC loc UNSET_INIT({0});
     unsigned char result[8];
     unsigned char *p;
     unsigned int *src;

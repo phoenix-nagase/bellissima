@@ -198,7 +198,7 @@ void menu_lines_init(void)
     int w2;
     int y2;
     int v2;
-    intptr_t p2;
+    intptr_t p2 UNSET_INIT(0);
     int off;
 
     i = 0;
@@ -675,6 +675,7 @@ int shop_frame(void)
             msel_reenter();
         }
     }
+    FELL_OFF(0);
 }
 
 /* Sets up the shop_count 0x2C-byte menu entries at win_recs: spaced 100
@@ -775,7 +776,7 @@ void shop_input(void)
 void shop_draw_aircraft(int id, int unused)
 {
     int t;
-    int step;
+    int step UNSET_INIT(0);
     int *p;
     int *base;
     CamView *s;
@@ -1982,7 +1983,7 @@ void rec_times_frame(void)
     int c;
     int j;
     int y;
-    int w;
+    int w UNSET_INIT(0);
     TILE *t;
 
     i = 0;
@@ -3113,6 +3114,7 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
         }
         MENU_CAPTION(str);
     }
+    FELL_OFF(0);
 }
 #else
 int save_menu_draw_row(int arg0, int arg1, int arg2)
@@ -3160,6 +3162,7 @@ int save_menu_draw_row(int arg0, int arg1, int arg2)
     }
 
     menu_font_prop = 0;
+    FELL_OFF(0);
 }
 #endif
 

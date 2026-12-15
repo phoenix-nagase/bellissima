@@ -22,7 +22,7 @@ CdlFILE *CdSearchFile(CdlFILE *fpp, char *name)
 {
     unsigned char dir[32];
     unsigned char *p;
-    unsigned char *q;
+    unsigned char *q UNSET_INIT(0);
     int i;
     int lv;
 

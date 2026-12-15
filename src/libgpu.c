@@ -97,6 +97,7 @@ int puts(const char *s)
 
     while ((c = *p++) != 0)
         putchar(c);
+    FELL_OFF(0);
 }
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", exit); /* HASM: hand-written assembly */
@@ -108,6 +109,7 @@ INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _card_load); /* HASM: hand-writt
 int _card_clear(int value) {
     _new_card();
     _card_write(value, 0x3F, 0);
+    FELL_OFF(0);
 }
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", _card_write); /* HASM: hand-written assembly */
@@ -130,12 +132,14 @@ int StartCARD(void) {
     StartCARD2();
     ChangeClearPAD(0);
     ExitCriticalSection();
+    FELL_OFF(0);
 }
 
 int StopCARD(void) {
     StopCARD2();
     _patch_card2();
     _ExitCard();
+    FELL_OFF(0);
 }
 
 INCLUDE_ASM("asm/usa/main/nonmatchings/libgpu", InitCARD2); /* HASM: hand-written assembly */
@@ -708,6 +712,7 @@ int DrawSync(int arg)
         GPU_printf("DrawSync(%d)...\n", arg);
     }
     gpu_driver_ptr->call[14](arg);
+    FELL_OFF(0);
 }
 
 /* Reports a rectangle that falls outside the frame buffer, by debug level. */
@@ -756,6 +761,7 @@ int LoadImage(RECT *rect, u_long *data) {
     checkRECT("LoadImage", rect);
     driver = gpu_driver_ptr;
     driver->call[1](driver->call[7], rect, 8, data);
+    FELL_OFF(0);
 }
 
 int StoreImage(RECT *rect, u_long *data)
@@ -765,6 +771,7 @@ int StoreImage(RECT *rect, u_long *data)
     checkRECT("StoreImage", rect);
     d = gpu_driver_ptr;
     d->call[1](d->call[6], rect, 8, data);
+    FELL_OFF(0);
 }
 
 
@@ -1596,6 +1603,7 @@ TIM_IMAGE *ReadTIM(TIM_IMAGE *timimg)
 /* Passes its own two arguments straight through and adds three pointers. */
 int OpenTMD(u_long *a, int b) {
     gpu_tmd_nprim = get_tmd_addr((int *)a, b, &gpu_tmd_prim, &gpu_tmd_vert, &gpu_tmd_norm);
+    FELL_OFF(0);
 }
 
 /* Unpacks the next primitive of the open TMD object into *tmdprim, with its

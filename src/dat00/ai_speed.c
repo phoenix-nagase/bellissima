@@ -87,7 +87,7 @@ void ai_update_speed(Actor *self)
     AiAcSpec *sp;
     TgtRecord *t;
     int s1;
-    int s0;
+    int s0 UNSET_INIT(0);
     int s5;
 
     sp = ai_ac_specs + self->spec;

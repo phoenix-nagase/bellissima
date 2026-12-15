@@ -451,6 +451,7 @@ int tgt_rank_candidate(Actor *p, int a)
             }
         }
     }
+    FELL_OFF(0);
 }
 
 /* Picks the actor's next top-level state from tgt_find_nearest's target and
@@ -946,8 +947,9 @@ dec:
 int ai_scripted_update(Actor *p) {
     /* FAKE(asm): r is kept in $a1, the register of a second parameter that
        the original most likely had and no caller passes; for a class with no
-       step it is returned unset, as on the console */
-    register int r HARD_REG("$5");
+       step it is returned unset, as on the console (what hit_puffs left
+       there; 0 on a host) */
+    register int r UNSET_INIT(0) HARD_REG("$5");
 
     switch (((Actor *)p)->ai_kind) {
     case 1:

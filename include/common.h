@@ -64,6 +64,29 @@
 #define RETURN_UNSET return 0
 #endif
 
+/* FELL_OFF(v): the end of a function with a result type that the original
+   leaves without a return, its caller then getting whatever the result
+   register holds. A host compiler's result there is undefined and differs
+   from platform to platform, so on a host the function returns v: the
+   console's where its code fixes one (and a caller reads it), else 0. */
+#ifdef PSX_BUILD
+#define FELL_OFF(v)
+#else
+#define FELL_OFF(v) return (v)
+#endif
+
+/* UNSET_INIT(v): a host's first value for a local that the original may
+   read before setting, or that a host compiler cannot prove set before it
+   is read; written after the name (int k UNSET_INIT(0);). The console reads
+   what its register or stack slot held from earlier code, a host's would
+   differ from platform to platform: v is the console's where it is known
+   and constant, else 0. */
+#ifdef PSX_BUILD
+#define UNSET_INIT(v)
+#else
+#define UNSET_INIT(v) = v
+#endif
+
 /* SCRATCHPAD(off): the address of byte off of the console's scratchpad, the
    1024 bytes of fast memory at 0x1F800000, as a char *. Every use of the
    scratchpad in the game's units goes through it, so a host build can

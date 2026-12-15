@@ -83,6 +83,7 @@ int a1, a2, a3;
     (void)&a2;
     (void)&a3;
     prnt(1, fmt, ap);
+    FELL_OFF(0);
 }
 
 /* The console formatter behind printf: walks fmt, taking arguments from

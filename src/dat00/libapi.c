@@ -176,12 +176,14 @@ int InitPAD(char *a, int b, char *c, int d) {
     SetPatchPad();
     InitPAD2((int)a, b, (int)c, d);
     pad_init_flag = 1;
+    FELL_OFF(0);
 }
 
 int StartPAD(void) {
     StartPAD2();
     ChangeClearPAD(0);
     EnablePAD();
+    FELL_OFF(0);
 }
 
 void StopPAD(void) {

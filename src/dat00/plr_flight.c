@@ -633,6 +633,7 @@ int flt_update(void)
         plr_stage = 0;
         flt_phase_time = 0;
     }
+    FELL_OFF(0);
 }
 
 /* Rebuilds the player's matrices: from the angles at 0x34 and 0x68 when
@@ -1919,6 +1920,7 @@ int plr_crash(PS *p)
         flt_check_end(1);
         break;
     }
+    FELL_OFF(0);
 }
 
 /* Per-frame update of an object with an orbiting view: eases f54 towards

@@ -1062,6 +1062,7 @@ int msel_draw_route(void)
         if (msel_state != 6)
             msel_draw_mission_info();
     }
+    FELL_OFF(0);
 }
 
 /* Draws the selected mission's name and number: a text line from the
@@ -1259,7 +1260,7 @@ void msel_lines_reset(void)
 {
     int i;
     int j;
-    MenuLine *base;
+    MenuLine *base UNSET_INIT(0);
 
     for (i = 0; i < 17; i++) {
         ((MenuLine *)menu_line_recs)[i].layer = 0;
@@ -2648,6 +2649,7 @@ int sup_choice_frame(void)
         menu_page_new = 1;
         menu_snd_queue |= 4;
     }
+    FELL_OFF(0);
 }
 
 /* In the small data after sup_choice_frame's "DOWN". */
@@ -2690,7 +2692,7 @@ void sup_order_frame(void)
 {
     int n;
     char *p;
-    int idx;
+    int idx UNSET_INIT(0);
     unsigned char val;
     int i;
 
@@ -3240,6 +3242,7 @@ int acsel_frame(void)
             menu_snd_queue |= 4;
         }
     }
+    FELL_OFF(0);
 }
 
 /* Aircraft select cursor. Update of a row of acsel_count entries with a
@@ -3352,8 +3355,8 @@ void acsel_draw(int k, int a1)
     VECTOR ra;
     VECTOR rb;
     S96 tab;
-    int *cnt;
-    int lim;
+    int *cnt UNSET_INIT(0);
+    int lim UNSET_INIT(0);
     int d;
     int i;
     int j;
@@ -3700,7 +3703,7 @@ void hgr_draw_floor(void)
     } s;
     int i, j, k, m;
     int t0, t1;
-    u16 *p;
+    u16 *p UNSET_INIT(0);
     int idx;
     u32 *ot;
 
@@ -6203,6 +6206,7 @@ int brief_view_frame(void)
     }
     brief_draw_sprites();
     SetGeomOffset(disp_w / 2, disp_h / 2);
+    FELL_OFF(0);
 }
 
 /* Allocates the trail's two 64-point position buffers and its 64 flat quads
@@ -6287,8 +6291,8 @@ void brief_trail_draw(void)
     SVECTOR q[4];
     int p, f;
     int *ot;
-    short sn;
-    short cs;
+    short sn UNSET_INIT(0);
+    short cs UNSET_INIT(0);
     int h;
     int i, j;
     int dx, dz;
@@ -6638,12 +6642,12 @@ void brief_map_draw(void)
 {
     int mask;
     POLY_FT4 *q;
-    TILE *t;
+    TILE *t UNSET_INIT(0);
     TILE *last;
     int n;
     int i;
     u8 *e;
-    LINE_F2 *l;
+    LINE_F2 *l UNSET_INIT(0);
     int x0, y0, x1, y1;
     int cnt;
 
@@ -6862,7 +6866,7 @@ void brief_terrain_draw(void)
     int off, t, z3;
     u8 *t6, *t5;
     u8 c, h0, h1, h2, h3;
-    int g, z, sh0, sh1, lum, r, gg, b;
+    int g, z UNSET_INIT(0), sh0, sh1, lum, r, gg, b;
     short col, row;
     int ci;
     u8 us;
@@ -7628,6 +7632,7 @@ int caption_glyphs_load(unsigned char *s)
         }
         s++;
     }
+    FELL_OFF(0);
 }
 
 /* Loads the glyph of two-byte character c into the caption glyph cache,
@@ -7644,7 +7649,7 @@ int caption_glyph_load(int c)
 
     for (i = 0; i < 0x100; i++) {
         if (c == caption_glyph_codes[i])
-            return;
+            RETURN_UNSET;
         if ((caption_glyph_codes[i] & 0xFFFF) == 0) {
             found = 1;
             break;
@@ -7661,6 +7666,7 @@ int caption_glyph_load(int c)
         LoadImage(&rect, (u_long *)buf);
         DrawSync(0);
     }
+    FELL_OFF(0);
 }
 
 /* Outlines a 16 x 15 glyph of two pixels a byte (0x80 bytes, the last 8
@@ -7735,6 +7741,7 @@ int caption_draw_str(unsigned char *s, int x, int y)
         }
         s++;
     }
+    FELL_OFF(0);
 }
 
 /* Queues the glyph of two-byte character c at (x, y) as the next of the

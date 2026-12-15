@@ -815,6 +815,7 @@ int opt_menu_update(void)
             title_screen_new = 1;
         }
     }
+    FELL_OFF(0);
 }
 
 /* KEY CONFIG entry: clears the cursor state and reads MODE, TYPE,
@@ -1280,8 +1281,8 @@ int keycfg_axis_action(int i, int b)
    text number. */
 int keycfg_draw_label(int idx)
 {
-    int x;
-    int y;
+    int x UNSET_INIT(0);
+    int y UNSET_INIT(0);
     int t;
     int w;
     int lx;
@@ -1690,6 +1691,7 @@ int keycfg_response_update(void) {
         pad_opt_flags &= ~2;
         pad_opt_flags |= 4;
     }
+    FELL_OFF(0);
 }
 
 /* The RESPONSE row's values. */
@@ -2087,6 +2089,7 @@ int keycfg_custom_enter(void) {
     case 0:
         break;
     }
+    FELL_OFF(0);
 }
 
 /* List menu step: rows chosen by pad_type, up/down moves the row,
@@ -2097,9 +2100,9 @@ int keycfg_custom_enter(void) {
 void keycfg_custom_update(void)
 {
     int i;
-    int n;
+    int n UNSET_INIT(0);
     int v3;
-    int *p;
+    int *p UNSET_INIT(0);
     int r;
     int k;
     int m;
@@ -2529,7 +2532,7 @@ void keycfg_calib_reset(void) { int i; for (i = 0; i < 4; i++) { keycfg_calib_ma
    in the first release). */
 int keycfg_calib_update(void)
 {
-    unsigned char start, n, hi, lo, c;
+    unsigned char start UNSET_INIT(0), n UNSET_INIT(0), hi UNSET_INIT(0), lo UNSET_INIT(0), c UNSET_INIT(0);
     int i, y;
     unsigned char *w;
     char pad[8]; /* FAKE(pad): frame size */
@@ -2600,7 +2603,7 @@ int keycfg_calib_update(void)
     if (pad_pressed & 0x8000000) {
         snd_play(2, 0x54, 0x54);
         title_wipe = 2;
-        return;
+        RETURN_UNSET;
     }
     if (title_wipe == 0 && (pad_pressed & 0x2000000)) {
         for (i = start; i < n; i++) {
@@ -2608,13 +2611,13 @@ int keycfg_calib_update(void)
             if (pad_type == 5 && i == 2)
                 keycfg_calib_mid[2] = (keycfg_calib_min[2] + keycfg_calib_max[2]) >> 1;
             if (keycfg_calib_mid[i] < 0x80 - c)
-                return;
+                RETURN_UNSET;
             if (0x80 + c < keycfg_calib_mid[i])
-                return;
+                RETURN_UNSET;
             if (keycfg_calib_min[i] > lo)
-                return;
+                RETURN_UNSET;
             if (keycfg_calib_max[i] < hi)
-                return;
+                RETURN_UNSET;
         }
         snd_play(1, 0x54, 0x54);
         title_wipe = 2;
@@ -2626,7 +2629,7 @@ int keycfg_calib_update(void)
         else if (pad_type == 4)
             w = pad_cfg_analog.calib[0];
         else
-            return;
+            RETURN_UNSET;
         for (i = start; i < n; i++) {
             w[i * 4 + 0] = keycfg_calib_min[i];
             w[i * 4 + 1] = keycfg_calib_mid[i];
@@ -2638,6 +2641,7 @@ int keycfg_calib_update(void)
         keycfg_save_record();
         opt_screen = 0;
     }
+    FELL_OFF(0);
 }
 #elif defined(REGION_FRA_GER)
 /* The two strings, reached by name: "CANCEL: " and "Button". */
@@ -2648,7 +2652,7 @@ char D_800B9908[8] = "Button";
    9 or 4. */
 int keycfg_calib_update(void)
 {
-    unsigned char start, n, hi, lo, c;
+    unsigned char start UNSET_INIT(0), n UNSET_INIT(0), hi UNSET_INIT(0), lo UNSET_INIT(0), c UNSET_INIT(0);
     int i, y;
     int v; /* FAKE(var): holds the tile index, then the 1 stored to menu_font; the reuse keeps that store below the tile address */
     TILE *t;
@@ -2739,7 +2743,7 @@ int keycfg_calib_update(void)
     if (pad_pressed & 0x8000000) {
         snd_play(2, 0x54, 0x54);
         title_wipe = 2;
-        return;
+        RETURN_UNSET;
     }
     if (title_wipe == 0 && (pad_pressed & 0x2000000)) {
         for (i = start; i < n; i++) {
@@ -2747,13 +2751,13 @@ int keycfg_calib_update(void)
             if (pad_type == 5 && i == 2)
                 keycfg_calib_mid[2] = (keycfg_calib_min[2] + keycfg_calib_max[2]) >> 1;
             if (keycfg_calib_mid[i] < 0x80 - c)
-                return;
+                RETURN_UNSET;
             if (0x80 + c < keycfg_calib_mid[i])
-                return;
+                RETURN_UNSET;
             if (keycfg_calib_min[i] > lo)
-                return;
+                RETURN_UNSET;
             if (keycfg_calib_max[i] < hi)
-                return;
+                RETURN_UNSET;
         }
         snd_play(1, 0x54, 0x54);
         title_wipe = 2;
@@ -2765,7 +2769,7 @@ int keycfg_calib_update(void)
         else if (pad_type == 4)
             w = (intptr_t)(pad_cfg_analog.calib[0]);
         else
-            return;
+            RETURN_UNSET;
         for (i = start; i < n; i++) {
             ((unsigned char *)w)[i * 4 + 0] = keycfg_calib_min[i];
             ((unsigned char *)w)[i * 4 + 1] = keycfg_calib_mid[i];
@@ -2777,11 +2781,12 @@ int keycfg_calib_update(void)
         keycfg_save_record();
         opt_screen = 0;
     }
+    FELL_OFF(0);
 }
 #else
 int keycfg_calib_update(void)
 {
-    unsigned char start, n, hi, lo, c;
+    unsigned char start UNSET_INIT(0), n UNSET_INIT(0), hi UNSET_INIT(0), lo UNSET_INIT(0), c UNSET_INIT(0);
     int i, y;
     int v; /* FAKE(var): holds the tile index, then the 1 stored to menu_font; the reuse keeps that store below the tile address */
     TILE *t;
@@ -2909,6 +2914,7 @@ int keycfg_calib_update(void)
         keycfg_save_record();
         opt_screen = 0;
     }
+    FELL_OFF(0);
 }
 #endif
 
@@ -3105,6 +3111,7 @@ int keycfg_calib_draw_sticks(int mode)
     } else if (pad_type == 4) {
         keycfg_draw_pad4();
     }
+    FELL_OFF(0);
 }
 
 /* Draws the model of the connected pad (pad_type), except on the analog pad's TYPE E. */

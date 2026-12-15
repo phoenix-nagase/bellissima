@@ -285,7 +285,7 @@ void win_draw_solid(void *arg)
 int win_draw(char *p)
 {
     Win *s = (Win *)p;
-    int old;
+    int old UNSET_INIT(0);
 
     if (s->x >= 0x141) RETURN_UNSET;
     if (s->x + s->w < 0) RETURN_UNSET;
@@ -356,6 +356,7 @@ int win_draw(char *p)
         win_draw_outlined(s);
     else
         win_draw_solid(s);
+    FELL_OFF(0);
 }
 
 /* Moves the window's width one of twelve steps from its start toward its

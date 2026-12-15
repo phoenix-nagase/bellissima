@@ -292,6 +292,7 @@ int _spu_writeByIO(int src, int size)
             }
         } while ((_spu_RXX[0xD7] & 0x7FF) != s3);
     }
+    FELL_OFF(0);
 }
 
 /* Sound-chip interrupt handler: waits for the status bits to clear, then calls the spu_dma_callback callback or DeliverEvent. */
