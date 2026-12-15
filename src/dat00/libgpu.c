@@ -516,6 +516,8 @@ int gpu_exeque_intr_mask = 0;
 int gpu_reset_intr_mask = 0;
 int gpu_alarm_vsync = 0;
 int gpu_alarm_count = 0;
+/* libgte's sine over a quarter turn, 0..1024 of 4096 (4096 is 1), which
+   rsin, rcos and sin_1 read: round(4096 sin), entry for entry. */
 s16 rsin_tbl[1026] = {
     0, 6, 0x000D, 0x0013, 0x0019, 0x001F, 0x0026, 0x002C,
     0x0032, 0x0039, 0x003F, 0x0045, 0x004B, 0x0052, 0x0058, 0x005E,
@@ -647,6 +649,10 @@ s16 rsin_tbl[1026] = {
     0x1000, 0x1000, 0x1000, 0x1000, 0x1000, 0x1000, 0x1000, 0x1000,
     0x1000,
 };
+/* catan's twelve CORDIC steps, in 4096ths of a turn. catan is these steps,
+   not ratan2's table: the two are a unit or two apart on most tangents, and
+   catan(0) is 1, which a bearing straight ahead (vec_bearing_noroll) turns
+   into a heading of -1. */
 int catan_angle_tbl[12] = {
     0x1FF, 0x12E, 0x9F, 0x51, 0x29, 0x14, 0xA, 5,
     3, 1,
@@ -704,6 +710,14 @@ short inv_sqrt_tbl[198] = {
     0x0843, 0x083E, 0x083A, 0x0836, 0x0831, 0x082D, 0x0829, 0x0824,
     0x0820, 0x081C, 0x0818, 0x0814, 0x0810, 0x080C, 0x0808, 0x0804,
 };
+/* libgte's sine and cosine of each of the 4096 angles in pairs (even
+   entries the sine), which the hand-written RotMatrix family reads. Not
+   rsin_tbl's: its cosines, and its sines past a quarter turn, are up to 7
+   off rsin's (at 45 degrees the sine is 2896, the cosine 2892), and every
+   matrix the game builds from angles has them. A host's libgte needs this
+   table, not one worked out: with round(4096 sin) Alphaville's mission 10
+   formation steered a unit off from the first steps and climbed past the
+   ceiling. */
 short rcossin_tbl[8192] = {
     0, 0x1000, 6, 0x1000, 0x000D, 0x1000, 0x0013, 0x1000,
     0x0019, 0x1000, 0x001F, 0x1000, 0x0026, 0x1000, 0x002C, 0x1000,
