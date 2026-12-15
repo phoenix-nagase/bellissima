@@ -101,6 +101,7 @@ int sys_init_state_block(void)
         save_sys_init(q);
     save_slot_init(save_slot_rec);
     save_apply_settings();
+    FELL_OFF(0);
 }
 
 /* Copies the progress fields of the save slot record save_slot_rec into the
@@ -335,7 +336,7 @@ void title_link_data(void)
     int i;
     int n;
     int *src;
-    int *s0;
+    int *s0 UNSET_INIT(0);
 
     keycfg_pad1_models = (char **)sys_heap_alloc(2 * sizeof(char *));
     keycfg_pad2_models = (char **)sys_heap_alloc(4 * sizeof(char *));

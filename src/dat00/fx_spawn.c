@@ -1140,6 +1140,7 @@ int wpn_spawn_missile(char *a, void *b, void *c, int d)
     if (idx < 4)
         idx = 0x11C;
     p->max_speed = ((Actor *)a)->m.speed + (idx << 11);
+    FELL_OFF(0);
 }
 
 /* Fires a bullet from `a` into the first free one of the 64 0x60-byte
@@ -1213,6 +1214,7 @@ int wpn_spawn_bullet(char *a, char *b, char *c, int d)
     if (d <= 0)
         d = 7;
     p->hit_steps = d;
+    FELL_OFF(0);
 }
 
 /* Starts the kill camera (cam_mode 3, watching object n; the previous mode
@@ -1875,4 +1877,5 @@ int plr_land(PS *s2)
     plr_stage_time = 0;
     plr_stage = 0;
     flt_phase_time = 0;
+    FELL_OFF(0);
 }

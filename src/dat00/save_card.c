@@ -476,7 +476,7 @@ int save_check_space(void) {
    error; status 1 none, 3 error, 9 new card, 0 present. */
 int save_probe(void) {
     int i;
-    int r;
+    int r UNSET_INIT(0);
     for (i = 0; i < 3; i++) {
         r = card_check(0, 0);
         if (r != -3) break;
@@ -543,6 +543,7 @@ int save_open_format(void) {
     case -3:
         return 3;
     }
+    FELL_OFF(ret < 0 ? -1 : 1);
 }
 
 /* Reads the one-block save file SAVE_FILE_NAME into buf (three tries):
@@ -1462,6 +1463,7 @@ int sndtest_draw(void)
         viewer_rot[2] = 0;
         viewer_draw_model();
     }
+    FELL_OFF(0);
 }
 
 /* Game state 3, the briefing and hangar menus: sets it up with menu_init,

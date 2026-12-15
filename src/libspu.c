@@ -301,6 +301,7 @@ int _spu_writeByIO(unsigned short *src, unsigned int size)
             }
         } while ((_spu_RXX[0xD7] & 0x7FF) != (unsigned short)s3);
     }
+    FELL_OFF(0);
 }
 
 /* Sound-chip interrupt handler: waits for the status bits to clear, then calls the _spu_transferCallback callback or DeliverEvent. */
@@ -545,4 +546,5 @@ SpuTransferCallbackProc SpuSetTransferCallback(SpuTransferCallbackProc value) {
     if ((int)value != _spu_transferCallback) {
         _spu_transferCallback = (int)value;
     }
+    FELL_OFF(0);
 }

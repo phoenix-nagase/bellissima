@@ -1877,12 +1877,14 @@ int mnv_roll(u8 *s0, int a1, int a2)
 /* Maneuver op 3: levels the wings, then climbs or dives to the player's
    height (obj_table[0], kept inside the actor's height band) at a rate
    scaled by a1 and flies on for 45 frames; returns 1 at the end. In case 1,
-   t is read before it is set; the retail code reads the same uninitialised
-   register. */
+   t is read before it is set, as in the binary, where it is the caller's s2:
+   from ai_fighter_step a pointer into RAM, negative as an int, so that the
+   actor climbs or dives (state 2); from ai_engage the target's index, so
+   that it does not (state 3). A host starts it at the first. */
 int mnv_match_player_alt(Actor *p, int a1)
 {
     AiAcSpec *rec;
-    int t;
+    int t UNSET_INIT(-0x7FFFFFFF - 1);
     int i;
     int idx;
     int ret;
@@ -3080,7 +3082,8 @@ int ai_bomb_point(char *p, int i, intptr_t v) {
 /* Follows the object obj_table[a]: steers on it with mnv_bank_steer at its
    height and speed (+0x54), speeding up or slowing with the distance, and
    once past it aims 4500 ahead of it along its heading. k is read before it
-   is set, as in the binary. */
+   is set, as in the binary, where it is the caller's s3: a byte, an index or
+   a pointer (negative as an int), each under 0x8000 as 0 is, a host's. */
 int ai_follow_obj(Actor *p, int a)
 {
     int n = a;
@@ -3088,7 +3091,7 @@ int ai_follow_obj(Actor *p, int a)
     int *t = (int *)obj_table[n];
     AiAcSpec *r = ai_ac_specs + p->spec;
     TgtRecord *e = tgt_records + p->tgt;
-    int k;
+    int k UNSET_INIT(0);
     unsigned lim;
     int dd, v;
     int dx, dy[2];

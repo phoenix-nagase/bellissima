@@ -198,4 +198,5 @@ int disp_init_slots(int w, int h, int n, intptr_t d)
         SetDrawEnv(&SL->drenv2[0], &SL->env2[0]);
         SetDrawEnv(&SL->drenv2[1], &SL->env2[1]);
     }
+    FELL_OFF(0);
 }

@@ -74,6 +74,7 @@ int ai_update(char *obj)
             ((Actor *)obj)->c88 = 2;
         }
     }
+    FELL_OFF(0);
 }
 
 /* Angles from point a to point b (12-bit fixed point coordinates >> 11):

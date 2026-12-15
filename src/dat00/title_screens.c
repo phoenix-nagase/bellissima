@@ -1126,6 +1126,7 @@ int title_ending_update(void) {
         title_screen = 0;
         title_screen_new = 1;
     }
+    FELL_OFF(0);
 }
 
 /* Sets up a text-and-camera sequence, 0 the new-game prologue, 1 the ending:
@@ -1580,6 +1581,7 @@ int title_top_update(void)
         title_screen_new = 1;
         title_screen = title_cursor;
     }
+    FELL_OFF(0);
 }
 
 /* Shrinks the draw area to the screen centre over ten frames; sets

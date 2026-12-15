@@ -629,6 +629,7 @@ int obj_turn(int *p, int *q)
         p[2] -= 0x1000;
     if (p[2] < -0x800)
         p[2] += 0x1000;
+    FELL_OFF(0);
 }
 
 /* Loads the rotation from words 4..6 of a into the GTE with no translation,
@@ -684,6 +685,7 @@ int vec_len_near_unit(int a) {
         i--;
         p--;
     }
+    FELL_OFF(0x3FE8);
 }
 
 /* Scales a to length 0x4000 into b, in two passes of vec_len_near_unit. */
@@ -715,7 +717,7 @@ void vec_cross(int *a, int *b, int *out) {
 void mat_orthonormalize(int *a, int *m, int *out)
 {
     int v0[4], v1[4], v2[4], v3[4];
-    int i;
+    int i UNSET_INIT(0);
     intptr_t off;
 
     if (a[0] == 0 && a[1] == 0 && a[2] == 0)

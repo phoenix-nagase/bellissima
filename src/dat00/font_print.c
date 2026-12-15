@@ -626,6 +626,7 @@ int font_print(u8 *str, int a1, int a2) {
         }
         s0++;
     }
+    FELL_OFF(0);
 }
 
 /* Turns CD audio off, uploads the sound bank at sys_parts[0] to SPU address
@@ -869,6 +870,7 @@ int snd_set_volume(int a, int b, int c)
         attr.volume.right = b;
     }
     SpuSetVoiceAttr(&attr);
+    FELL_OFF(0);
 }
 
 /* FAKE(expr): SPU_SET_VOICE_ATTR(a): SpuSetVoiceAttr's result, which this

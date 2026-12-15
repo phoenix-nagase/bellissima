@@ -154,7 +154,7 @@ static unsigned char font_width(unsigned char *font, int i)
    widest line. */
 int menu_print(char *a0, int x, int y)
 {
-    unsigned char *font;
+    unsigned char *font UNSET_INIT(0);
     unsigned char *str = (unsigned char *)a0;
     int c, i, x0, maxx, clut, w;
     SPRT *p;
@@ -555,6 +555,7 @@ int menu_box_step(MenuBox *arg)
         menu_box_draw_frame(p);
     else
         menu_box_draw_crosshair(p);
+    FELL_OFF(0);
 }
 
 /* Draws the record's box as an outline with cross-hair lines: six TILEs
@@ -904,4 +905,5 @@ int win_update(intptr_t p) {
     case 0:
         break;
     }
+    FELL_OFF(0);
 }

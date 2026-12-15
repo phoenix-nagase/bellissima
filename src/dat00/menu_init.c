@@ -424,6 +424,7 @@ int menu_init_data(void) {
     p = game_state;
     v = p->flags;
     if (v & 0x800) p->flags = (v & ~3) | 4;
+    FELL_OFF(0);
 }
 
 /* Starts the menus on page 3 (msel_frame): resets the page state, sets up

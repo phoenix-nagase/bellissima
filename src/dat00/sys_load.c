@@ -217,7 +217,7 @@ void sys_load_flight(void) {
    five at random), and pack 0x43. */
 void sys_load_demo(void)
 {
-    intptr_t code;
+    intptr_t code UNSET_INIT(0);
     int id;
     int flags;
     int size;
@@ -350,6 +350,7 @@ int sys_load_pack(void *a, int b, int c, int d)
     if (c != 0) {
         sys_heap_used = sys_heap_used + ((intptr_t)sys_parts[d - c] - (intptr_t)*(char **)a);
     }
+    FELL_OFF(0);
 }
 
 /* Load every TIM in a pack: a count, then that many offsets from the start of
@@ -517,8 +518,8 @@ void loadscr_load(void *a0, int a1, char *a2)
     LoadScreen *q;
     unsigned short u0, u1;
     char *str;
-    int px;
-    int py;
+    int px UNSET_INIT(0);
+    int py UNSET_INIT(0);
     LoadScreen *bf;
     SPRT *sp;
     u_long *ot;

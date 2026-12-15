@@ -2782,7 +2782,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     RadarEnv2 *B;
     DR_TPAGE *T;
     unsigned int n;
-    int uu, vv, w, h;
+    int uu UNSET_INIT(0), vv UNSET_INIT(0), w UNSET_INIT(0), h UNSET_INIT(0);
     RadarPrims *p;
     LINE_F3 *q;
     int c, s;
@@ -2804,7 +2804,7 @@ void hud_draw_radar(int mode, int tgt, int lock, int sel)
     unsigned char col;
     int v;
     int clut;
-    int X, Y;
+    int X UNSET_INIT(0), Y UNSET_INIT(0);
 
     n = 0;
     b = SCRATCH->hud.blips;

@@ -188,6 +188,7 @@ void cdld_file_frames(int arg) {
    value (see sys_init_files). */
 int save_init(int pad) {
     card_init(pad);
+    FELL_OFF(0);
 }
 
 /* Build the save file in the game's buffer: the 0x200-byte header at 0xE30

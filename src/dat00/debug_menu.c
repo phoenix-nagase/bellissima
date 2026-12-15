@@ -343,4 +343,5 @@ int dbg_menu_update(void)
         b[5].y = dbg_cursor_y / 256 - 3;
         disp_slot_set_envs(rec);
     }
+    FELL_OFF(0);
 }

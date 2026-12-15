@@ -76,6 +76,7 @@ int a1, a2, a3;
     (void)&a2;
     (void)&a3;
     prnt(1, fmt, ap);
+    FELL_OFF(0);
 }
 
 /* The console formatter behind printf: walks fmt, taking arguments from
@@ -400,6 +401,7 @@ int puts(const char *s)
 
     while ((c = *p++) != 0)
         putchar(c);
+    FELL_OFF(0);
 }
 
 INCLUDE_ASM("asm/usa/dat01/nonmatchings/libc_printf", exit); /* HASM: hand-written assembly */
@@ -513,10 +515,12 @@ int DecDCToutSync(int a0)
 
 int DecDCTinCallback(void(*a0)()) {
     DMACallback(0, (int)a0);
+    FELL_OFF(0);
 }
 
 int DecDCToutCallback(void(*a)()) {
     DMACallback(1, (int)a);
+    FELL_OFF(0);
 }
 
 void MDEC_reset(int option)

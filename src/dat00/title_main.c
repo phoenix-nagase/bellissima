@@ -968,9 +968,9 @@ void title_draw_tiles(void)
     int unused[4]; /* FAKE(pad): frame size */
     int i;
     int mode;
-    int x;
-    int y;
-    int z;
+    int x UNSET_INIT(0);
+    int y UNSET_INIT(0);
+    int z UNSET_INIT(0);
     int v;
     POLY_FT4 *p;
     int *q;

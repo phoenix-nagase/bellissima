@@ -565,6 +565,7 @@ int DrawSync(int arg) {
         GPU_printf("DrawSync(%d)...\n", arg);
     }
     gpu_driver_ptr->call[14](arg);
+    FELL_OFF(0);
 }
 
 void checkRECT(const char *name, RECT *r)
@@ -614,6 +615,7 @@ int LoadImage(RECT *r, u_long *a)
     checkRECT("LoadImage", r);
     d = gpu_driver_ptr;
     d->call[1](d->call[7], r, 8, a);
+    FELL_OFF(0);
 }
 
 int StoreImage(RECT *rect, u_long *data)
@@ -623,6 +625,7 @@ int StoreImage(RECT *rect, u_long *data)
     checkRECT("StoreImage", rect);
     d = gpu_driver_ptr;
     d->call[1](d->call[6], rect, 8, data);
+    FELL_OFF(0);
 }
 
 /* Copies a frame-buffer rectangle to (x, y); returns -1 for an empty one.

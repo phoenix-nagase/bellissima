@@ -150,6 +150,7 @@ int dbg_win_pick(void)
 
     if (i == dbg_win_count)
         dbg_win_hover = -1;
+    FELL_OFF(0);
 }
 
 /* Returns no window in this build. The two frame loops (title_frame,

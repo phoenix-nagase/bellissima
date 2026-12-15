@@ -187,7 +187,7 @@ int cdq_load_list(intptr_t *ids, unsigned int n, intptr_t arg) {
     int *e;
     unsigned int v;
     unsigned int len;
-    unsigned int pos;
+    unsigned int pos UNSET_INIT(0);
     unsigned int x;
     unsigned int y;
 
