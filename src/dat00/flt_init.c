@@ -697,7 +697,12 @@ void flt_get_point(int idx, int *s1, int *s2)
     s2[2] = p->h6;
 }
 
-/* Resets tgt_records record i: no target, no pursuer, grade 4. */
+/* Resets tgt_records record i: no target, no pursuer, grade 4. The heading
+   difference and the bearings are left as they were: ai_update_speed's
+   mode 5 reads hdg_diff in the step an actor first takes a target, before
+   tgt_update has written it (mission 10's close enemy at step 101), so
+   there the console's game reads what the memory held before (on a host
+   that starts from zeroed memory, 0). */
 void tgt_clear_record(int i) { TgtRecord *p = tgt_records + i; p->target = -1; p->pursuer = -1; p->flags = 0; p->lock_time = 0; p->pursuers = 0; p->grade = 4; }
 
 /* Resets the state fields of actor arg0 to their defaults, with its
